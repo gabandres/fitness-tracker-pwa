@@ -18,7 +18,8 @@
  *
  * Stephanie (stph.ctllo@gmail.com, targets 1,500 / 110)
  *   11/27 rows   breakfast 600/67 [ZmMWBJcEsoj0HMF99J1Y]; lunch created →
- *                1,194 / 131. Day stays open. Nothing else touched.
+ *                1,194 / 131, then corrected in place (95 g of steak uneaten)
+ *                → 394/36, day 994 / 103. Day stays open. Nothing else touched.
  *
  * A log row has no "estimated" flag: the note says it. Dry run unless
  * `--apply`; a re-run plans nothing.
@@ -85,10 +86,19 @@ s.note('owner: sodium, fibre, added sugar and "1 slice ≈ 58 kcal" have no My F
 s.note('owner, left alone: planned dinner (protein oats 470/43) is not logged · targets · steps are not read or written (ADR-0024)');
 
 // ═══ Stephanie: the lunch row only ═══
-await lunch(steph, 'Stephanie', { ZmMWBJcEsoj0HMF99J1Y: [600, 67] }, {
-  day: DAY, time: '14:20', slot: 'lunch', label: 'Thin beef steak + vegetables + yuca bites + amarillo', kcal: 594, protein: 64,
-  note: "Estimated. Steak ~200 g cooked (estimated, slightly smaller than Gabriel's 238 g) ~420/58 · broccoli + cauliflower 164 g 46/4 · 2 Catalina cheese yuca bites 70/1 · 1 amarillo slice (~35 g) 58/0.5.",
-}, [1194, 131]);
+// Corrected the same day (third prompt): 95 g of the steak was left uneaten,
+// so the row first written as 594/64 is set to 394/36 in place → day 994 / 103.
+const STEPH_LUNCH = {
+  day: DAY, time: '14:20', slot: 'lunch', label: 'Thin beef steak + vegetables + yuca bites + amarillo', kcal: 394, protein: 36,
+  note: 'Estimated. Steak ~200 g cooked (estimated), 95 g left uneaten (weighed) → ~105 g eaten ~220/30 · broccoli + cauliflower 164 g 46/4 · 2 Catalina cheese yuca bites 70/1 · 1 amarillo slice (~35 g) 58/0.5.',
+} as const;
+const first = (await dayRows(steph, DAY)).filter((d) => d.get('mealLabel') === STEPH_LUNCH.label && d.get('calories') === 594);
+if (first.length > 1) s.problem(`Stephanie: ${first.length} rows "${STEPH_LUNCH.label}" at 594`);
+else if (first[0]) {
+  if (first[0].get('protein') !== 64) s.problem(`Stephanie: [${first[0].id}] is 594/${first[0].get('protein')}, written as 594/64`);
+  else s.update(first[0], { calories: STEPH_LUNCH.kcal, protein: STEPH_LUNCH.protein, note: STEPH_LUNCH.note }, `Stephanie: [${first[0].id}] "${STEPH_LUNCH.label}" 594/64 → ${STEPH_LUNCH.kcal}/${STEPH_LUNCH.protein} + note (95 g steak uneaten)`);
+  s.markDay(await steph.collection('dailyLogged').doc(DAY).get(), null);
+} else await lunch(steph, 'Stephanie', { ZmMWBJcEsoj0HMF99J1Y: [600, 67] }, STEPH_LUNCH, [994, 103]);
 s.note('Stephanie, left alone: everything else');
 
 await s.run({
