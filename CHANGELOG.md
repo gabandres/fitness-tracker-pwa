@@ -4,6 +4,12 @@ Entries below that cite "the row in `apps/mobile/AGENTS.md`" mean the OTA/build
 ledger, which moved verbatim to `apps/mobile/docs/fingerprint-ledger.md` on
 2026-09-14 (AGENTS.md keeps only the current-fingerprint table).
 
+## 2026-11-29 — Sentry: IGNIA-MOBILE-1C closed as noise
+
+Headless Sentry auto-fix run. **IGNIA-MOBILE-1C** (1.2.11 / build 75, 1 event): an iOS "App Hang Non Fully
+Blocked" of 2–2.8 s at cold launch on the owner's own iPhone 16 Pro; the main thread was idle in its run loop when
+sampled (expo-updates check and keyboard presentation in the breadcrumbs). Resolved in Sentry, no code change.
+
 ## 2026-11-26 — A session records its template's version, "v2.4" (`93020444`; OTAs on iOS build 75, Android vc 53)
 
 Owner: sessions started from v2.4 templates were saved as "v2". The app wrote only the Program v2 draft marker
