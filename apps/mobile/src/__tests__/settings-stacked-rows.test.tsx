@@ -26,13 +26,8 @@ jest.mock('@/lib/auth', () => ({
     deleteAccount: jest.fn(),
   }),
 }));
-jest.mock('@/lib/ledger', () => ({
-  importLogs: jest.fn(),
-  setCalorieFloor: jest.fn(),
-  setDayStartHour: jest.fn(),
-  setProteinFloor: jest.fn(),
-  setTrainingSettings: jest.fn(),
-}));
+jest.mock('firebase/firestore', () => require('@/test-support/memory-firestore').firestoreModule);
+jest.mock('@/lib/firebase', () => ({ db: {}, auth: {} }));
 jest.mock('@/lib/medication', () => ({ useMedicationLog: () => ({ log: { medications: [], doses: [] } }) }));
 jest.mock('@/hooks/useDailyTargets', () => ({ useDailyTargets: () => ({ loaded: false, error: null }) }));
 jest.mock('@/hooks/useProgram', () => ({

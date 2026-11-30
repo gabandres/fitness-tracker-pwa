@@ -26,13 +26,8 @@ jest.mock('@/lib/auth', () => ({
     deleteAccount: jest.fn(),
   }),
 }));
-jest.mock('@/lib/ledger', () => ({
-  importLogs: jest.fn(),
-  setPreferredLocale: jest.fn(),
-  setProteinFirst: jest.fn(),
-  setUnitSystem: jest.fn(),
-  setWeeklyDigestOptIn: jest.fn(),
-}));
+jest.mock('firebase/firestore', () => require('@/test-support/memory-firestore').firestoreModule);
+jest.mock('@/lib/firebase', () => ({ db: {}, auth: {} }));
 jest.mock('@/lib/medication', () => ({ useMedicationLog: () => ({ log: mockMedication }) }));
 jest.mock('@/components/ConfirmSheet', () => ({
   ConfirmHost: () => null,
