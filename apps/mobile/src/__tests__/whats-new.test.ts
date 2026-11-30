@@ -5,7 +5,7 @@
  * it over someone mid-task (onboarding, the tour, a sub-screen), and showing a
  * fresh install release notes for a release they never saw the "before" of.
  */
-import { WHATS_NEW_ITEMS, WHATS_NEW_VERSION, shouldAutoOpenWhatsNew } from '@/lib/whatsNew';
+import { WHATS_NEW_ITEMS, WHATS_NEW_VERSION, shouldAutoOpenWhatsNew, whatsNewItemsFor } from '@/lib/whatsNew';
 import { en } from '@/i18n/en';
 import { esPR } from '@/i18n/es-PR';
 import { ptBR } from '@/i18n/pt-BR';
@@ -55,5 +55,26 @@ describe('the release notes', () => {
         expect(dict[item.bodyKey]).toBeTruthy();
       }
     }
+  });
+});
+
+// S25 R2 SET-10: an iPhone read about the Android home-screen widget.
+describe('whatsNewItemsFor', () => {
+  it('never tells an iPhone about something only Android has, in any locale', () => {
+    for (const item of whatsNewItemsFor('ios')) {
+      for (const dict of [en, esPR, ptBR] as Record<string, string>[]) {
+        expect(dict[item.bodyKey]).toBeTruthy();
+        expect(dict[item.bodyKey]).not.toMatch(/Android|Quick Settings|Ajustes rápidos|Configurações Rápidas/);
+      }
+    }
+  });
+
+  it('keeps the shared body on Android, and filters an item to its platform', () => {
+    expect(whatsNewItemsFor('android').map((i) => i.bodyKey)).toContain('whatsNew.proteinSurfaces.body');
+    const items = [
+      { icon: 'star' as const, titleKey: 'whatsNew.title' as const, bodyKey: 'whatsNew.subtitle' as const, only: 'android' as const },
+    ];
+    expect(whatsNewItemsFor('ios', items)).toEqual([]);
+    expect(whatsNewItemsFor('android', items)).toHaveLength(1);
   });
 });

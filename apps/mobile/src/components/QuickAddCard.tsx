@@ -116,6 +116,12 @@ export function QuickAddCard() {
       <Text style={styles.rowLabel} accessibilityRole="header">{t('settings.quickAdd')}</Text>
       {/* The Quick Settings tile is Android-only; iOS has the widget and Siri. */}
       <Text style={styles.rowValue}>{t(Platform.OS === 'ios' ? 'settings.quickAddSubIos' : 'settings.quickAddSub')}</Text>
+      {/* How many of the three are taken, before the list (S25 R2 SET-5). */}
+      {presets.length > 0 ? (
+        <Text style={styles.count} testID="quick-add-count">
+          {t('settings.quickAddCount', { n: String(liveSlots.length), max: String(QUICK_ADD_MAX) })}
+        </Text>
+      ) : null}
 
       {presets.length === 0 ? (
         // Not an error state: presets are created from the add sheet, and a user
@@ -158,10 +164,12 @@ export function QuickAddCard() {
                   <Text style={styles.badgeText}>{slot + 1}</Text>
                 </View>
               ) : (
+                // A SQUARE, a checkbox (S25 R2 SET-5): an empty circle read as
+                // a radio — pick one — on a list where up to three are picked.
                 // `lineStrong`: an empty checkbox is a control's edge (3:1,
                 // WCAG 1.4.11); `line` is ~1.2:1 and all but vanished in
                 // light mode (Android QA, UX_AUDIT S22).
-                <Ionicons name="ellipse-outline" size={22} color={colors.lineStrong} />
+                <Ionicons name="square-outline" size={24} color={colors.lineStrong} testID={`quick-add-${preset.id}-box`} />
               )}
             </TouchableOpacity>
           );
@@ -215,10 +223,11 @@ const createStyles = ({ colors }: Theme) =>
     rowText: { flex: 1 },
     name: { fontSize: font.body, color: colors.ink },
     macros: { fontSize: font.tiny, color: colors.muted },
+    // A filled square carrying the slot number: the checked checkbox.
     badge: {
       width: 22,
       height: 22,
-      borderRadius: radius.pill,
+      borderRadius: 5,
       backgroundColor: colors.ink,
       alignItems: 'center',
       justifyContent: 'center',
@@ -226,4 +235,5 @@ const createStyles = ({ colors }: Theme) =>
     badgeText: { fontSize: font.tiny, fontWeight: '700', color: colors.onInk },
     problem: { fontSize: font.small, color: colors.warn, marginTop: space.sm },
     hint: { fontSize: font.tiny, color: colors.muted, marginTop: space.xs },
+    count: { fontSize: font.small, color: colors.muted, fontWeight: '600', marginTop: space.xs },
   });

@@ -228,17 +228,42 @@ export async function markWhatsNewSeen(): Promise<void> {
  * rows, not a paragraph. Rewrite this list with every `WHATS_NEW_VERSION`
  * bump; the previous release's items do not carry over.
  */
+export type WhatsNewPlatform = 'ios' | 'android';
+
 export interface WhatsNewItem {
   icon: keyof typeof Ionicons.glyphMap;
   titleKey: I18nKey;
   bodyKey: I18nKey;
+  /** A body for one platform, where the shared one names something only the
+   *  other has (S25 R2 SET-10: an iPhone read about the Android widget). */
+  bodyKeyFor?: Partial<Record<WhatsNewPlatform, I18nKey>>;
+  /** The item is shown on these platforms only; absent, on both. */
+  only?: WhatsNewPlatform;
 }
 
 export const WHATS_NEW_ITEMS: readonly WhatsNewItem[] = [
   { icon: 'medical-outline', titleKey: 'whatsNew.medication.title', bodyKey: 'whatsNew.medication.body' },
   { icon: 'document-text-outline', titleKey: 'whatsNew.labelScan.title', bodyKey: 'whatsNew.labelScan.body' },
-  { icon: 'fish-outline', titleKey: 'whatsNew.proteinSurfaces.title', bodyKey: 'whatsNew.proteinSurfaces.body' },
+  {
+    icon: 'fish-outline',
+    titleKey: 'whatsNew.proteinSurfaces.title',
+    bodyKey: 'whatsNew.proteinSurfaces.body',
+    bodyKeyFor: { ios: 'whatsNew.proteinSurfaces.bodyIos' },
+  },
 ];
+
+/** The items this platform shows, each with the body written for it. Pure:
+ *  the screen passes `Platform.OS`. Anything but iOS/Android (web, tests)
+ *  reads as Android's, the superset. */
+export function whatsNewItemsFor(
+  os: string,
+  items: readonly WhatsNewItem[] = WHATS_NEW_ITEMS,
+): { icon: WhatsNewItem['icon']; titleKey: I18nKey; bodyKey: I18nKey }[] {
+  const platform: WhatsNewPlatform = os === 'ios' ? 'ios' : 'android';
+  return items
+    .filter((item) => !item.only || item.only === platform)
+    .map((item) => ({ icon: item.icon, titleKey: item.titleKey, bodyKey: item.bodyKeyFor?.[platform] ?? item.bodyKey }));
+}
 
 /**
  * Should the What's New screen open by itself right now — and if not, should

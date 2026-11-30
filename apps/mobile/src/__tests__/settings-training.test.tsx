@@ -76,7 +76,9 @@ async function renderSettings() {
 
 it('reads an untouched profile as cut, auto-apply off and no gate', async () => {
   const ui = await renderSettings();
-  expect(ui.getByTestId('settings-phase-cut')).toBeSelected();
+  // S25 R2 SET-3: one line naming the goal it follows, no second goal picker.
+  expect(ui.getByTestId('settings-phase-status')).toHaveTextContent('Follows your goal (Lose fat)');
+  expect(ui.queryByTestId('settings-phase-cut')).toBeNull();
   expect(ui.getByTestId('settings-auto-apply')).toHaveProp('value', false);
   expect(ui.getByTestId('settings-volume-gate')).toHaveProp('value', '');
 });
@@ -92,19 +94,38 @@ it('shows no Training group to an account without a template', async () => {
 it('follows the diet goal until a phase is picked', async () => {
   mockProfile = { profileCompleted: true, goalDirection: 'gain' };
   const ui = await renderSettings();
+  expect(ui.getByTestId('settings-phase-status')).toHaveTextContent('Follows your goal (Build)');
+  await fireEvent.press(ui.getByTestId('settings-phase-override'));
   expect(ui.getByTestId('settings-phase-bulk')).toBeSelected();
 });
 
-it('keeps a picked phase whatever the diet goal says', async () => {
+it("keeps a picked phase whatever the diet goal says, and says it is the user's own", async () => {
   mockProfile = { profileCompleted: true, goalDirection: 'gain', trainingPhase: 'cut' };
   const ui = await renderSettings();
   expect(ui.getByTestId('settings-phase-cut')).toBeSelected();
+  expect(ui.getByTestId('settings-phase-status')).toHaveTextContent('Your own choice. Your goal is Build.');
+  expect(ui.queryByTestId('settings-phase-override')).toBeNull();
 });
 
 it('writes the phase, and only the phase', async () => {
   const ui = await renderSettings();
+  await fireEvent.press(ui.getByTestId('settings-phase-override'));
   await fireEvent.press(ui.getByTestId('settings-phase-maintenance'));
   await waitFor(() => expect(mockSetTrainingSettings).toHaveBeenCalledWith('u1', { trainingPhase: 'maintenance' }));
+});
+
+it("stores the goal's own phase when it is picked on purpose", async () => {
+  const ui = await renderSettings();
+  await fireEvent.press(ui.getByTestId('settings-phase-override'));
+  await fireEvent.press(ui.getByTestId('settings-phase-cut'));
+  await waitFor(() => expect(mockSetTrainingSettings).toHaveBeenCalledWith('u1', { trainingPhase: 'cut' }));
+});
+
+it('goes back to following the goal by deleting the override', async () => {
+  mockProfile = { profileCompleted: true, goalDirection: 'gain', trainingPhase: 'cut' };
+  const ui = await renderSettings();
+  await fireEvent.press(ui.getByTestId('settings-phase-follow-goal'));
+  await waitFor(() => expect(mockSetTrainingSettings).toHaveBeenCalledWith('u1', { trainingPhase: null }));
 });
 
 it('turns auto-apply on', async () => {

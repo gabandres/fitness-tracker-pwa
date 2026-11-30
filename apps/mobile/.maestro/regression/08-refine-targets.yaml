@@ -46,7 +46,7 @@ appId: fit.ignia.app
           end: 10%, 45%
 - assertVisible:
     id: 'refine-save'
-- assertVisible: 'Save targets'
+- assertVisible: 'Save'
 - takeScreenshot: .maestro/regression/shots/08-refine-bottom
 # Two screens back: Today → Settings → Refine are all on the ROOT stack since
 # S21-1 (2026-10-06), so one back returns to Settings and a second to Today.

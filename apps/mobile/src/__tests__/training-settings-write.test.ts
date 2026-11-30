@@ -103,6 +103,11 @@ describe('setTrainingSettings', () => {
     expect(lastPatch()).toEqual({ autoApplyProgression: false, volumeGateLb: 185 });
   });
 
+  it('clears the phase override with a field delete (S25 R2 SET-3)', async () => {
+    await setTrainingSettings('u1', { trainingPhase: null });
+    expect(lastPatch()).toEqual({ trainingPhase: DELETE });
+  });
+
   it('clears the gate with a field delete', async () => {
     await setTrainingSettings('u1', { volumeGateLb: null });
     expect(lastPatch()).toEqual({ volumeGateLb: DELETE });

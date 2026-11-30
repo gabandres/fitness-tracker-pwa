@@ -79,6 +79,13 @@ const TRACKER_LABEL: Record<TrackerKey, I18nKey> = {
   dayLogged: 'settings.trackerDayLogged',
 };
 
+/** A sub-line for the trackers whose name alone does not say what they do
+ *  (S25 R2 SET-6): Fasting, Water and Sleep explain themselves. */
+const TRACKER_SUB: Partial<Record<TrackerKey, I18nKey>> = {
+  hunger: 'settings.trackerHungerSub',
+  dayLogged: 'settings.trackerDayLoggedSub',
+};
+
 /** The meal windows `planReminders` can schedule, in the order they occur.
  *  Every entry here is user-controllable — that's the point of the row. */
 const MEAL_ROWS: { key: MealKey; labelKey: I18nKey }[] = [
@@ -94,7 +101,7 @@ const MEAL_ROWS: { key: MealKey; labelKey: I18nKey }[] = [
  * units scrolled past an owner's training rules, safety floors and a program
  * switcher. It keeps what people come to change and to find:
  *
- *   Profile & targets · Help & feedback · Preferences · Reminders · Quick add
+ *   Profile & targets · Preferences · Help & feedback · Reminders · Quick add
  *   · (Travel) · Apps & records · More → Your data & account / Advanced
  *
  * The two sub-pages are one row each, at the bottom:
@@ -108,9 +115,10 @@ const MEAL_ROWS: { key: MealKey; labelKey: I18nKey }[] = [
  * Every testID that was here still exists — on this page or on the page its
  * row moved to — and the new rows have their own.
  *
- * Help & feedback is SECOND on purpose: it was moved up after a user named the
- * barrier to sending one as social, not technical (UX_AUDIT, Abdiel Medina) —
- * position is the feature.
+ * Help & feedback was SECOND after a user named the barrier to sending one as
+ * social, not technical (UX_AUDIT, Abdiel Medina). It is THIRD since S25 R2
+ * SET-8 — Preferences, what most visits are for, comes first and is now one
+ * card — and still on the second screen, above every switch below it.
  */
 export default function Settings() {
   const t = useT();
@@ -328,6 +336,58 @@ export default function Settings() {
           />
         </View>
 
+        {/* ── Preferences ── how everything else is shown. SECOND since S25
+            R2 SET-8: units, theme and language are what most people open
+            Settings to change, so they sit right under the targets, in one
+            card (three cards of one control each were three boxes of
+            chrome). Help & feedback follows — see the note on the
+            component. */}
+        <SettingsSection>{t('settings.preferencesSection')}</SettingsSection>
+        <View style={styles.card}>
+          <Text style={styles.rowLabel}>{t('settings.portionDisplay')}</Text>
+          <Text style={styles.rowValue}>{t('settings.portionDisplaySub')}</Text>
+          <ChoiceRow
+            label={t('settings.portionDisplay')}
+            options={(['us', 'metric'] as UnitSystem[]).map((u) => ({
+              key: u,
+              label: u === 'us' ? t('settings.unitUs') : t('settings.unitMetric'),
+              testID: `settings-unit-${u}`,
+            }))}
+            value={unit}
+            onPick={pickUnit}
+            disabled={offline || savingUnit}
+            dimmed={offline}
+            stacked={stacked}
+          />
+          <Text style={[styles.rowLabel, styles.blockDivided]}>{t('settings.theme')}</Text>
+          <ChoiceRow
+            label={t('settings.theme')}
+            options={(
+              [
+                { value: 'system', labelKey: 'settings.themeSystem' },
+                { value: 'light', labelKey: 'settings.themeLight' },
+                { value: 'dark', labelKey: 'settings.themeDark' },
+              ] as const
+            ).map((opt) => ({ key: opt.value, label: t(opt.labelKey), testID: `settings-theme-${opt.value}` }))}
+            value={preference}
+            onPick={(v) => {
+              haptics.tap();
+              setPreference(v);
+            }}
+            stacked={stacked}
+          />
+          <Text style={[styles.rowLabel, styles.blockDivided]}>{t('settings.language')}</Text>
+          <ChoiceRow
+            label={t('settings.language')}
+            options={LANGUAGES.map((l) => ({ key: l.value, label: l.label, testID: `settings-lang-${l.value}` }))}
+            value={locale}
+            onPick={pickLanguage}
+            disabled={offline}
+            dimmed={offline}
+            stacked={stacked}
+          />
+        </View>
+
         {/* ── Help & feedback ── the tour leads: someone who came here
             confused should meet it before the report box. */}
         <SettingsSection>{t('settings.helpFeedbackSection')}</SettingsSection>
@@ -393,69 +453,19 @@ export default function Settings() {
         </View>
         {FEATURES.tips ? <TipSheet visible={showTip} onClose={() => setShowTip(false)} /> : null}
 
-        {/* ── Preferences ── how everything else is shown. */}
-        <SettingsSection>{t('settings.preferencesSection')}</SettingsSection>
-        <View style={styles.card}>
-          <Text style={styles.rowLabel}>{t('settings.portionDisplay')}</Text>
-          <Text style={styles.rowValue}>{t('settings.portionDisplaySub')}</Text>
-          <ChoiceRow
-            label={t('settings.portionDisplay')}
-            options={(['us', 'metric'] as UnitSystem[]).map((u) => ({
-              key: u,
-              label: u === 'us' ? t('settings.unitUs') : t('settings.unitMetric'),
-              testID: `settings-unit-${u}`,
-            }))}
-            value={unit}
-            onPick={pickUnit}
-            disabled={offline || savingUnit}
-            dimmed={offline}
-            stacked={stacked}
-          />
-        </View>
-
-        <View style={styles.card}>
-          <Text style={styles.rowLabel}>{t('settings.theme')}</Text>
-          <ChoiceRow
-            label={t('settings.theme')}
-            options={(
-              [
-                { value: 'system', labelKey: 'settings.themeSystem' },
-                { value: 'light', labelKey: 'settings.themeLight' },
-                { value: 'dark', labelKey: 'settings.themeDark' },
-              ] as const
-            ).map((opt) => ({ key: opt.value, label: t(opt.labelKey), testID: `settings-theme-${opt.value}` }))}
-            value={preference}
-            onPick={(v) => {
-              haptics.tap();
-              setPreference(v);
-            }}
-            stacked={stacked}
-          />
-        </View>
-
-        <View style={styles.card}>
-          <Text style={styles.rowLabel}>{t('settings.language')}</Text>
-          <ChoiceRow
-            label={t('settings.language')}
-            options={LANGUAGES.map((l) => ({ key: l.value, label: l.label, testID: `settings-lang-${l.value}` }))}
-            value={locale}
-            onPick={pickLanguage}
-            disabled={offline}
-            dimmed={offline}
-            stacked={stacked}
-          />
-        </View>
-
         {/* What Today shows (2026-11-19): one switch per secondary tracker.
             Hiding a row deletes nothing. Whole rows (S25 AND-7): the 51×29 dp
-            switches were the smallest targets in Settings. */}
+            switches were the smallest targets in Settings. Its own heading
+            and after Help since S25 R2 SET-8, so Preferences stays one card
+            and Help & feedback stays on the second screen. */}
+        <SettingsSection>{t('settings.trackersTitle')}</SettingsSection>
         <View style={styles.card} testID="settings-trackers">
-          <Text style={styles.rowLabel} accessibilityRole="header">{t('settings.trackersTitle')}</Text>
           <Text style={styles.rowValue}>{t('settings.trackersCaption')}</Text>
           {TRACKER_KEYS.map((key) => (
             <SwitchRow
               key={key}
               label={t(TRACKER_LABEL[key])}
+              sub={TRACKER_SUB[key] ? t(TRACKER_SUB[key]) : null}
               value={trackers.prefs[key]}
               disabled={!trackers.ready}
               onValueChange={(on) => {

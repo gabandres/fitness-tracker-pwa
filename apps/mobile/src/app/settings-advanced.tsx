@@ -280,10 +280,24 @@ export default function SettingsAdvanced() {
     setGateErr(false);
   }
 
+  // A stored `trainingPhase` is an override; absent, the phase is the goal's.
+  const phaseOverridden = profile?.trainingPhase != null;
+  const goalName = t(PHASE_LABEL[effectiveTrainingPhase({ goalDirection: profile?.goalDirection })]);
+  const [phaseOpen, setPhaseOpen] = useState(false);
+  const phaseChooserOpen = phaseOverridden || phaseOpen;
+
   async function pickPhase(next: TrainingPhase) {
-    if (!user || next === trainingPhase) return;
+    // Picking the phase the goal already gives still writes when nothing is
+    // stored: the tap is the choice to set one's own.
+    if (!user || (next === trainingPhase && phaseOverridden)) return;
     haptics.tap();
     await setTrainingSettings(user.uid, { trainingPhase: next }).catch(saveFailed('training phase'));
+  }
+  async function followGoal() {
+    if (!user) return;
+    haptics.tap();
+    setPhaseOpen(false);
+    await setTrainingSettings(user.uid, { trainingPhase: null }).catch(saveFailed('training phase'));
   }
   async function toggleAutoApply(next: boolean) {
     if (!user) return;
@@ -336,17 +350,47 @@ export default function SettingsAdvanced() {
           <>
             <SettingsSection>{t('settings.trainingSection')}</SettingsSection>
             <View style={styles.card} testID="settings-training">
-              <Text style={styles.rowLabel}>{t('settings.trainingPhase')}</Text>
-              <Text style={styles.rowValue}>{t('settings.trainingPhaseSub')}</Text>
-              <ChoiceRow
-                label={t('settings.trainingPhase')}
-                options={TRAINING_PHASES.map((p) => ({ key: p, label: t(PHASE_LABEL[p]), testID: `settings-phase-${p}` }))}
-                value={trainingPhase}
-                onPick={pickPhase}
-                disabled={offline}
-                dimmed={offline}
-                stacked={stacked}
-              />
+              {/* Phase follows the goal (S25 R2 SET-3): a three-way choice
+                  with the goal's own three names read as a SECOND goal. Until
+                  someone overrides it, it is one line naming the goal it
+                  follows; the chooser is behind a link, and an override has
+                  its way back. */}
+              <View style={styles.phaseHead} testID="settings-phase">
+                <Text style={styles.rowLabel}>{t('settings.trainingPhase')}</Text>
+                <Text style={styles.rowValue} testID="settings-phase-status">
+                  {phaseOverridden
+                    ? t('settings.trainingPhaseOwn', { goal: goalName })
+                    : t('settings.trainingPhaseFollows', { goal: t(PHASE_LABEL[trainingPhase]) })}
+                </Text>
+              </View>
+              {phaseChooserOpen ? (
+                <>
+                  <ChoiceRow
+                    label={t('settings.trainingPhase')}
+                    options={TRAINING_PHASES.map((p) => ({ key: p, label: t(PHASE_LABEL[p]), testID: `settings-phase-${p}` }))}
+                    value={trainingPhase}
+                    onPick={pickPhase}
+                    disabled={offline}
+                    dimmed={offline}
+                    stacked={stacked}
+                  />
+                  <Text style={styles.rowSub}>{t('settings.trainingPhaseSub')}</Text>
+                </>
+              ) : null}
+              {phaseOverridden || !phaseChooserOpen ? (
+                <TouchableOpacity
+                  style={[styles.textBtn, styles.selfStart]}
+                  onPress={phaseOverridden ? followGoal : () => setPhaseOpen(true)}
+                  disabled={offline}
+                  accessibilityRole="button"
+                  accessibilityState={{ disabled: offline }}
+                  testID={phaseOverridden ? 'settings-phase-follow-goal' : 'settings-phase-override'}
+                >
+                  <Text style={[styles.linkText, offline && styles.segmentBtnOff]}>
+                    {t(phaseOverridden ? 'settings.trainingPhaseFollowGoal' : 'settings.trainingPhaseOverride')}
+                  </Text>
+                </TouchableOpacity>
+              ) : null}
               <SwitchRow
                 divided
                 label={t('settings.autoApply')}

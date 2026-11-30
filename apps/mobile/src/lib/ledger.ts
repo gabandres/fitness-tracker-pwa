@@ -2098,7 +2098,8 @@ export async function setProteinFirst(uid: string, on: boolean): Promise<void> {
 export async function setTrainingSettings(
   uid: string,
   patch: {
-    trainingPhase?: TrainingPhase;
+    /** `null` deletes the override, and the phase follows the goal again. */
+    trainingPhase?: TrainingPhase | null;
     autoApplyProgression?: boolean;
     /** Body weight in lb; `null` deletes it. */
     volumeGateLb?: number | null;
@@ -2111,7 +2112,7 @@ export async function setTrainingSettings(
   const body: Record<string, unknown> = {};
   if (patch.dumbbellHalfSteps !== undefined) body['dumbbellHalfSteps'] = patch.dumbbellHalfSteps;
   if (patch.deloadStartedAt !== undefined) body['deloadStartedAt'] = patch.deloadStartedAt === null ? deleteField() : Timestamp.fromDate(patch.deloadStartedAt);
-  if (patch.trainingPhase !== undefined) body['trainingPhase'] = patch.trainingPhase;
+  if (patch.trainingPhase !== undefined) body['trainingPhase'] = patch.trainingPhase === null ? deleteField() : patch.trainingPhase;
   if (patch.autoApplyProgression !== undefined) body['autoApplyProgression'] = patch.autoApplyProgression;
   if (patch.volumeGateLb !== undefined) body['volumeGateLb'] = patch.volumeGateLb === null ? deleteField() : patch.volumeGateLb;
   if (Object.keys(body).length === 0) return;

@@ -100,6 +100,7 @@ async function renderSettings(Page: React.ComponentType = Settings) {
 
 it('says so when a training write fails', async () => {
   const ui = await renderSettings(SettingsAdvanced);
+  await fireEvent.press(ui.getByTestId('settings-phase-override'));
   await fireEvent.press(ui.getByTestId('settings-phase-maintenance'));
   await waitFor(() => expect(mockShowToast).toHaveBeenCalledWith(SAVE_FAILED));
 });

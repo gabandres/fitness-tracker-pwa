@@ -249,6 +249,14 @@ export const createSettingsStyles = ({ colors }: Theme) => StyleSheet.create({
   },
   tipBtn: { marginTop: space.md, alignSelf: 'flex-start', minHeight: TARGET },
   textBtn: { minHeight: TARGET, justifyContent: 'center' },
+  /** A text action inside a card ("Choose a different phase"): teal, the
+   *  palette's secondary-action colour, as the sign-in rows'. */
+  linkText: { fontSize: font.body, color: colors.teal, fontWeight: '700' },
+  phaseHead: { gap: 2 },
+  /** A label that opens the second or later control of a group card
+   *  (Preferences: Theme, Language): the rule above it, the card's gap
+   *  below the control before it. */
+  blockDivided: { paddingTop: space.md, borderTopWidth: 1, borderTopColor: colors.line },
   selfStart: { alignSelf: 'flex-start' },
   rowLabel: { fontSize: font.body, color: colors.ink, fontWeight: '600' },
   legalNote: { fontSize: font.tiny, color: colors.muted, marginTop: space.sm, lineHeight: font.tiny * 1.5 },

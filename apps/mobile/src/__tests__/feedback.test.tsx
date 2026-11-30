@@ -49,6 +49,15 @@ import FeedbackScreen, { feedbackDirty } from '@/app/feedback';
 beforeEach(() => mockSendFeedback.mockClear());
 
 describe('Feedback composer', () => {
+  // S25 R2 SET-13: a greyed Send with no reason reads as broken.
+  it('says why Send is off while the box is empty, and stops once there is text', async () => {
+    const { getByTestId, queryByTestId } = await render(<FeedbackScreen />);
+    expect(getByTestId('feedback-send-hint')).toHaveTextContent('Write a message to send it.');
+    expect(getByTestId('feedback-send').props.accessibilityHint).toBe('Write a message to send it.');
+    await fireEvent.changeText(getByTestId('feedback-message'), 'hi');
+    expect(queryByTestId('feedback-send-hint')).toBeNull();
+  });
+
   it('sends with no category chosen', async () => {
     const { getByTestId } = await render(<FeedbackScreen />);
     await fireEvent.changeText(getByTestId('feedback-message'), 'the dial covers the result');
