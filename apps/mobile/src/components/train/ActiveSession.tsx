@@ -58,6 +58,7 @@ import { plural } from '@/i18n/grammar';
 import { announce, isScreenReaderOn } from '@/lib/a11y';
 import { noteFocusTrigger, useReturnFocusOnClose } from '@/lib/return-focus';
 import { tabBarOverlap } from '@/lib/glass';
+import { PILL_TAB_CLEARANCE } from './ActiveWorkoutPill';
 import { useColumnGutter } from '@/lib/content-width';
 import { nowMs } from '@/lib/clock';
 import { reentryNote } from '@/lib/reentry-note';
@@ -95,7 +96,6 @@ import {
   musclesAllowingCluster,
   recentSleepHours,
   recommendationFor,
-  sideRecommendationsFor,
   spokenDuration,
 } from './train-summary';
 import { createStyles } from './train-styles';
@@ -398,6 +398,9 @@ export function ActiveSession({
    *  clear of it. Its offset from the bottom is already inside the list's
    *  bottom band (`TAB_SCROLL_BAND`, which also covers the glass bar). */
   const [restBarHeight, setRestBarHeight] = useState(0);
+  // What the tab bar and the raised + take from the list's foot with no rest
+  // running (S25 round 2, Train-3): "Add exercise" ended under the +.
+  const footClear = tabBarOverlap(useSafeAreaInsets().bottom) + PILL_TAB_CLEARANCE;
   // The one-time "buzz when rest is over" priming (UX_AUDIT S18-10). Opened
   // by the FIRST rest start on this device when the OS has not been asked
   // yet; both answers record it as shown (`rest-notify-priming.ts`).
@@ -1283,7 +1286,6 @@ export function ActiveSession({
   function exerciseMenuShape(index: number): ExerciseMenuShape | null {
     const ex = session.exercises[index];
     if (!ex) return null;
-    const templateRow = templateRowFor(ex.exerciseId);
     const catalogEx = catalogFor(ex.exerciseId);
     const canAdd = canAddFor(index);
     const override = restOverride[ex.exerciseId];
@@ -1312,19 +1314,9 @@ export function ActiveSession({
         ? t('train.superset.restDesc', { switch: `${rests.transitionRestSec} s`, round: `${rests.roundRestSec} s` })
         : t('train.restTimerDesc', { time: clock(override ?? restFallback(index)) }),
       restNow: clock(manualRestSeconds(index)),
-      // Only where the card has no gear of its own: a single call's note
-      // carries one, the per-side notes do not (L8 — the row duplicated the
-      // gear and pushed Remove below the fold).
-      lift: catalogEx != null
-        && (() => {
-          const sides = sideRecommendationsFor(
-            { recentSessions: train.recentSessions, catalog: train.engineCatalog ?? train.catalog },
-            ex.exerciseId,
-            templateRow,
-            ex,
-          );
-          return sides != null && (['L', 'R'] as const).some((k) => sides[k] != null && sides[k]!.action !== 'none');
-        })(),
+      // Every catalog lift (S25 round 2, Train-2): the card's sliders icon
+      // was a second menu beside this one, and its one row lives here now.
+      lift: catalogEx != null,
     };
   }
 
@@ -1922,7 +1914,7 @@ export function ActiveSession({
               the last card and Add exercise can always be scrolled out from
               under it (S23-3 / F7, R27) — on Android it sat over them with no
               way to reach them but Skip. */}
-          <View style={{ height: 40 + (rest.endsAt != null ? restBarHeight : 0) }} testID="session-end-pad" />
+          <View style={{ height: 40 + (rest.endsAt != null ? Math.max(restBarHeight, footClear) : footClear) }} testID="session-end-pad" />
         </RevealAboveKeyboardContext.Provider>
       </SessionScroll>
 
@@ -1957,6 +1949,7 @@ export function ActiveSession({
         visible={sheetSet != null}
         set={sheetSet}
         label={sheetLabel}
+        name={sheetEx?.name}
         kinds={setSheet ? setKindsFor(setSheet.exerciseIndex).kinds : undefined}
         moreKinds={setSheet ? setKindsFor(setSheet.exerciseIndex).more : undefined}
         rirOnly={setSheet?.rirOnly === true}

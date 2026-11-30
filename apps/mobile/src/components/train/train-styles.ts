@@ -70,6 +70,18 @@ export const createStyles = ({ colors, scheme, shadow }: Theme) => StyleSheet.cr
     overflow: 'hidden',
   },
   trendChipValue: { color: colors.heroText, fontFamily: type.heading },
+  // "Sets per muscle ›" at the foot of the hero (S25 round 2, Train-10).
+  heroLink: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: space.xs,
+    minHeight: TARGET,
+    marginTop: space.xs,
+    alignSelf: 'center',
+    paddingHorizontal: space.md,
+  },
+  heroLinkText: { fontSize: font.small, color: colors.heroText, fontWeight: '700' },
   startBtn: { backgroundColor: colors.ink, borderRadius: radius.md, paddingVertical: space.lg, alignItems: 'center' },
   startBtnText: { color: colors.onInk, fontWeight: '700', fontSize: font.h3 },
   list: { gap: space.sm },
@@ -294,9 +306,11 @@ export const createStyles = ({ colors, scheme, shadow }: Theme) => StyleSheet.cr
   // A fixed TARGET square that never shrinks (S25 AND-16: TalkBack measured
   // the cell 44dp on a 360dp row, under Android's 48).
   setDoneCell: { width: TARGET, minHeight: TARGET, flexShrink: 0, alignItems: 'center', justifyContent: 'center' },
+  // 38, not 30 (S25 round 2, Train-17): the box drawn is what reads as the
+  // target, and 30 inside a 44 cell looked like a 29 pt control.
   doneBox: {
-    width: 30,
-    height: 30,
+    width: 38,
+    height: 38,
     borderRadius: radius.sm,
     borderWidth: 1,
     borderColor: colors.lineStrong,
@@ -860,10 +874,23 @@ export const createStyles = ({ colors, scheme, shadow }: Theme) => StyleSheet.cr
   // The countdown is a button now — it opens this lift's rest picker (L16).
   restLabelBtn: { minHeight: TARGET, alignItems: 'center' },
   restActions: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
-  restBtn: { minHeight: TARGET, minWidth: TARGET, justifyContent: 'center', alignItems: 'center' },
-  restPlus: { color: colors.onInk, fontWeight: '700', fontSize: font.small, opacity: 0.85, fontVariant: ['tabular-nums'] },
+  // Drawn buttons, not floating text (S25 round 2, Train-3): "−30s +30s
+  // SKIP" read as three small words; each is now a visible 44/48 pill.
+  restBtn: {
+    minHeight: TARGET,
+    minWidth: TARGET,
+    paddingHorizontal: space.sm,
+    justifyContent: 'center',
+    alignItems: 'center',
+    borderRadius: radius.pill,
+    borderWidth: 1,
+    // `faint` on `ink`: 3.5:1 light, 3.3:1 dark — a visible edge in both.
+    borderColor: colors.faint,
+  },
+  restPlus: { color: colors.onInk, fontWeight: '700', fontSize: font.body, fontVariant: ['tabular-nums'] },
   // onInk, not `ring`: coral on the light `ink` of the dark theme read 2.5:1.
-  restSkip: { color: colors.onInk, fontWeight: '800', fontSize: font.small, textTransform: 'uppercase', letterSpacing: 0.5 },
+  // Sentence case, like every other button (S25 round 2, Train-3).
+  restSkip: { color: colors.onInk, fontWeight: '800', fontSize: font.body },
   // Progress through the rest: a track and a fill, redrawn per tick (no
   // animation, so Reduce Motion has nothing to turn off).
   restTrack: { height: 3, borderRadius: 2, backgroundColor: colors.onInk, opacity: 0.25 },
@@ -991,7 +1018,9 @@ export const createStyles = ({ colors, scheme, shadow }: Theme) => StyleSheet.cr
   // not a field. Right-aligned against the input beside it so the two read as
   // a comparison rather than as two entries.
   setPrevCell: { width: 52, paddingHorizontal: 2 },
-  setPrevText: { fontSize: font.tiny, color: colors.muted, textAlign: 'center' },
+  // `small`, not `tiny` (S25 round 2, Train-17): at 11 pt the muted PREV
+  // read as disabled in the dark theme; it still shrinks to fit its column.
+  setPrevText: { fontSize: font.small, color: colors.muted, textAlign: 'center', fontVariant: ['tabular-nums'] },
   setPrevEmpty: { color: colors.faint },
   // Swipe-left reveal behind a set row.
   swipeDelete: {
@@ -1206,6 +1235,11 @@ export const createStyles = ({ colors, scheme, shadow }: Theme) => StyleSheet.cr
   },
   callChipMove: { color: colors.ink },
   callToggle: { minWidth: TARGET, minHeight: TARGET, alignItems: 'center', justifyContent: 'center' },
+  // "Update Upper A to 175 lb" + its switch (S25 round 2, Train-1).
+  callSwitchRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: TARGET, marginTop: space.xs },
+  // The finish footer's second row: Keep training · Discard (Train-5).
+  finishSecondaryRow: { justifyContent: 'space-between' },
+  keepTrainingText: { color: colors.teal, fontWeight: '700', fontSize: font.body },
   callApplied: { fontSize: font.small, color: colors.teal, fontWeight: '700' },
   // The Apply button: the session's secondary action, outlined so Complete
   // stays the one filled button on the sheet.

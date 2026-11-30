@@ -125,17 +125,24 @@ async function open(train: ReturnType<typeof makeTrain>) {
 }
 
 describe('finish sheet — the engine calls, read with this session as the newest', () => {
-  it('lists each lift with its call, new load, expectation and reason', async () => {
+  // S25 round 2, Train-1: ONE line for next time, against today's weight, and
+  // a labelled switch — no "· HOLD", no "Template 100 → 105", no counter.
+  it('says next time\'s weight against today\'s, once, with a labelled switch for the template', async () => {
     const ui = await open(makeTrain());
-    expect(ui.getByTestId('finish-call-press-headline').props.children).toBe('105 lb · INCREASE');
-    expect(ui.getByText('Expected: about 10 reps at the new load — an estimate, not a guarantee.')).toBeTruthy();
+    expect(ui.getByTestId('finish-call-press-headline').props.children).toBe('Next time: 105 lb (up from 100 lb)');
+    // A change keeps its reason; the engine's vocabulary does not show.
     expect(ui.getByText('Every cluster at the top of the range (12; lowest 12). Next step 105 lb, +5%.')).toBeTruthy();
-    expect(ui.getByTestId('finish-change-press').props.children).toBe('Template 100 lb → 105 lb');
-    expect(ui.getByTestId('finish-call-row-headline').props.children).toBe('80 lb · HOLD');
-    expect(ui.getByText('Target: ≥ 11 reps')).toBeTruthy();
-    // A hold at the template's own load moves nothing: no toggle for it.
+    expect(ui.queryByText(/INCREASE|HOLD/)).toBeNull();
+    expect(ui.queryByText(/^Expected:/)).toBeNull();
+    const toggle = ui.getByTestId('finish-toggle-press');
+    expect(toggle.props.accessibilityRole).toBe('switch');
+    expect(toggle.props.accessibilityLabel).toBe('Update Push A to 105 lb');
+    expect(ui.getByTestId('finish-change-press').props.children).toBe('Update Push A to 105 lb');
+    // A hold says it is the same weight, and needs no reason.
+    expect(ui.getByTestId('finish-call-row-headline').props.children).toBe('Next time: 80 lb (same as today)');
+    expect(ui.queryByTestId('finish-call-row-reason')).toBeNull();
+    // A hold at the template's own load moves nothing: no switch for it.
     expect(ui.queryByTestId('finish-toggle-row')).toBeNull();
-    expect(ui.getByTestId('finish-toggle-press')).toBeTruthy();
   });
 });
 

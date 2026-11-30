@@ -2,7 +2,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { useMemo } from 'react';
 import { ScrollView, Text, View } from 'react-native';
 import { Touchable } from './Touchable';
-import { finishSummary, formatLoad, otherSetCells, rowUnitSystem, sessionCounts } from '@macrolog/core';
+import { finishSummary, formatLoad, otherSetCells, rowUnitSystem, sessionCardioSec, sessionCounts } from '@macrolog/core';
 import { BottomSheet } from '@/components/BottomSheet';
 import { SheetHeader } from '@/components/SheetHeader';
 import { type I18nKey, useLocale, useT } from '@/i18n';
@@ -88,7 +88,10 @@ export function SessionDetailSheet({
             <Text style={[styles.sessionEyebrow, { color: colors.teal }]}>
               {formatDate(session.date, locale, { weekday: 'long', month: 'short', day: 'numeric' })}
             </Text>
-            <Text style={styles.sheetHint}>{sessionSummary(session, t)}</Text>
+            {/* The counts only when cardio adds to them (S25 round 2,
+                Train-9): "3 exercises · 9 sets" over a "9 SETS" tile said the
+                sets twice, and the lifts are listed right below. */}
+            {sessionCardioSec(session) > 0 ? <Text style={styles.sheetHint}>{sessionSummary(session, t)}</Text> : null}
           </View>
 
           <View style={styles.summaryGrid}>
@@ -110,7 +113,9 @@ export function SessionDetailSheet({
 
           {summary.prs.map((pr) => (
             <View key={pr.exerciseId} style={styles.syncRow} testID={`detail-pr-${pr.exerciseId}`}>
-              <Ionicons name="trophy-outline" size={16} color={colors.accent} />
+              {/* The Finish sheet's trophy and colour (S25 round 2, Train-9):
+                  red here, green there, for the same record. */}
+              <Ionicons name="trophy-outline" size={16} color={colors.good} />
               <Text style={styles.summaryBest}>
                 {t('train.summaryNewBest', { name: pr.name, weight: formatLoad(pr.weight, rowUnitSystem(session.exercises.find((e) => e.exerciseId === pr.exerciseId)?.loadUnit, unitSystem) ?? unitSystem), reps: pr.reps })}
               </Text>

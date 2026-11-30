@@ -1,8 +1,9 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Platform, ScrollView, Text, View, useWindowDimensions } from 'react-native';
+import { Platform, ScrollView, Switch, Text, View, useWindowDimensions } from 'react-native';
 import { Touchable } from './Touchable';
 import Animated from 'react-native-reanimated';
+import { AdaptiveRow } from '@/components/AdaptiveRow';
 import { SheetHeader } from '@/components/SheetHeader';
 import { SheetTextInput } from '@/components/SheetTextInput';
 import {
@@ -123,9 +124,9 @@ export function durationText(min: number, t: TFn): string {
  *
  * Complete is PINNED under the scroll (train-ux F1/J1, 2026-10-11): it was the
  * scroll's last child and opened below the fold on every template workout,
- * where the calls fill the sheet. The header carries the visible way back
- * ("Keep training"), and Discard sits under Complete (F14) — finish, discard
- * or keep going, all on the sheet.
+ * where the calls fill the sheet. "Keep training" and Discard sit under
+ * Complete (F14; S25 round 2, Train-5 moved Keep training down from the
+ * header) — finish, discard or keep going, all on the sheet.
  *
  * Complete no longer waits on the network (Train review bug 2): `onFinish`
  * resolves as soon as the finish is recorded on the device. It resolves
@@ -310,6 +311,14 @@ export function FinishSheet({
   const vsLast = summary.previousVolume && summary.previousVolume > 0 && summary.compareVolume > 0
     ? Math.round(((summary.compareVolume - summary.previousVolume) / summary.previousVolume) * 100)
     : null;
+  // "Bench Press: +5 lb vs last time" — up to two lifts named, then a count.
+  const loadLines = summary.loadChanges.length > UNSTARTED_NAMED_MAX
+    ? [plural(t, locale, 'train.summaryLoadMoved', summary.loadChanges.length)]
+    : summary.loadChanges.map((c) => {
+        const units = unitsOf(c.exerciseId);
+        const amount = formatLoad(Math.abs(c.delta), units);
+        return t('train.summaryLoadVsLast', { name: c.name, delta: `${c.delta > 0 ? '+' : '−'}${amount}` });
+      });
   // The real length a forgotten workout was given (F15) is typed too: a swipe
   // must not throw it away unasked (fix R).
   const typed = bodyweight.trim() !== '' || sleep.trim() !== '' || (length.trim() !== '' && length !== prefill) || keepLong;
@@ -542,16 +551,22 @@ export function FinishSheet({
   // their own. Up to two lifts are named; past that the list ran to five
   // lines on a sheet that opens at 60 % on Android, so it is a count (owner,
   // 2026-11-21).
+  //
+  // S25 round 2, Train-6: "Left out: Barbell Row, Overhead Press (not
+  // started); 2 planned sets not done" is now "Not done: Barbell Row,
+  // Overhead Press, 2 sets of Bench Press" — one list, one name for it.
   const dropped = [
     summary.unstarted.length > UNSTARTED_NAMED_MAX
-      ? t('train.notSavedUnstartedMany', { n: summary.unstarted.length })
+      ? plural(t, locale, 'train.notDoneLifts', summary.unstarted.length)
       : summary.unstarted.length > 0
-        ? t('train.notSavedUnstarted', { names: summary.unstarted.join(', ') })
+        ? summary.unstarted.join(', ')
         : null,
-    summary.skippedSets > 0 ? plural(t, locale, 'train.notSavedSkipped', summary.skippedSets) : null,
+    ...(summary.skipped.length > UNSTARTED_NAMED_MAX
+      ? [plural(t, locale, 'train.notDoneSets', summary.skippedSets)]
+      : summary.skipped.map((s) => plural(t, locale, 'train.notDoneSetsOf', s.n, { name: s.name }))),
   ].filter((s): s is string => s != null);
   const notes = [
-    dropped.length > 0 ? { id: 'finish-not-saved', text: t('train.notSaved', { items: dropped.join('; ') }) } : null,
+    dropped.length > 0 ? { id: 'finish-not-saved', text: t('train.notDone', { items: dropped.join(', ') }) } : null,
     summary.untickedSets > 0
       ? { id: 'finish-unticked', text: plural(t, locale, 'train.untickedSets', summary.untickedSets) }
       : null,
@@ -609,17 +624,32 @@ export function FinishSheet({
       >
         <Text style={styles.finishText}>{busy ? t('common.saving') : t('train.complete')}</Text>
       </Touchable>
-      {onDiscard ? (
+      {/* The two other ways off the sheet, under the one it exists for (S25
+          round 2, Train-5): "Keep training" sat in the header as a teal
+          phrase that pushed the title off-centre. Here it is the way back,
+          and Discard the way out — never beside each other's colour. */}
+      <AdaptiveRow style={styles.finishSecondaryRow} gap={space.sm}>
         <Touchable
           style={styles.finishDiscardBtn}
-          onPress={onDiscard}
+          onPress={requestClose}
           disabled={busy}
           accessibilityRole="button"
-          testID="finish-discard"
+          testID="finish-keep-training"
         >
-          <Text style={styles.discardText}>{t('train.discardWorkout')}</Text>
+          <Text style={styles.keepTrainingText}>{t('train.keepTraining')}</Text>
         </Touchable>
-      ) : null}
+        {onDiscard ? (
+          <Touchable
+            style={styles.finishDiscardBtn}
+            onPress={onDiscard}
+            disabled={busy}
+            accessibilityRole="button"
+            testID="finish-discard"
+          >
+            <Text style={styles.discardText}>{t('train.discardWorkout')}</Text>
+          </Touchable>
+        ) : null}
+      </AdaptiveRow>
     </View>
   );
 
@@ -638,9 +668,12 @@ export function FinishSheet({
       contentStyle={styles.sheetBody}
       maxHeight="80%"
     >
+      {/* A plain title (S25 round 2, Train-5): "Keep training" is in the
+          pinned footer. At accessibility sizes the footer ends the scroll, so
+          there the way back stays up here too. */}
       <SheetHeader
         title={t('train.finishTitle')}
-        leading={{ label: t('train.keepTraining'), onPress: requestClose, testID: 'finish-keep-training' }}
+        leading={inlineFooter ? { label: t('train.keepTraining'), onPress: requestClose, testID: 'finish-keep-training-top' } : undefined}
       />
       {/* Scroll so the numeric keyboard can't hide the fields (the sheet
           route pads a height-detent sheet for the keyboard, so the footer
@@ -749,13 +782,19 @@ export function FinishSheet({
         ) : null}
         {/* Like for like (F4): the lifts this session logged, against the
             same lifts last time — and said so when last time had more. */}
-        {vsLast != null && vsLast !== 0 ? (
+        {/* S25 round 2, Train-6: what moved, in the lifter's own unit —
+            "Bench Press: +5 lb vs last time" — rather than "+3% volume vs last
+            time, on the 1 set done both times". The volume line is kept only
+            for a workout where no lift's weight moved. */}
+        {loadLines.length > 0 ? (
+          <View testID="finish-vs-last">
+            {loadLines.map((line) => (
+              <Text key={line} style={styles.summaryLine}>{line}</Text>
+            ))}
+          </View>
+        ) : vsLast != null && vsLast !== 0 ? (
           <Text style={styles.summaryLine} testID="finish-vs-last">
-            {summary.previousSameLiftsOnly
-              ? plural(t, locale, 'train.summaryVsLastMatched', summary.matchedSets, {
-                  delta: `${vsLast > 0 ? '+' : '−'}${Math.abs(vsLast)}%`,
-                })
-              : t('train.summaryVsLast', { delta: `${vsLast > 0 ? '+' : '−'}${Math.abs(vsLast)}%` })}
+            {t('train.summaryVsLast', { delta: `${vsLast > 0 ? '+' : '−'}${Math.abs(vsLast)}%` })}
           </Text>
         ) : null}
 
@@ -785,6 +824,7 @@ export function FinishSheet({
                 call={c}
                 change={changeFor.get(c.exerciseId)}
                 toggle={canOffer && changeFor.has(c.exerciseId)}
+                templateName={templateName}
                 on={isOn(c.exerciseId)}
                 onToggle={() =>
                   setFlipped((cur) => {
@@ -1015,9 +1055,14 @@ export function FinishSheet({
 }
 
 /**
- * One lift's call on the finish sheet: name and headline ("35 lb ·
- * INCREASE"), the rep target, what to expect at a new load, the reason, and —
- * when the call would move the template — the move itself with its box.
+ * One lift's call on the finish sheet (S25 round 2, Train-1): the name, ONE
+ * line for next time — "Next time: 175 lb (same as today)" — and, when the
+ * call would move the template, a labelled switch that says what it does:
+ * "Update Upper A to 175 lb". It said "175 lb · HOLD", "Based on 1 of 3
+ * sets", "Lowest set was 8 of 8 reps… 1 so far", "Template 170 → 175 (the
+ * weight you lifted)" and an unlabelled box: one answer told three ways.
+ * The reason stays only where it explains a CHANGE (more weight, less, a
+ * stall, a session it could not read); a hold needs none.
  */
 function FinishCallRow({
   call,
@@ -1025,13 +1070,15 @@ function FinishCallRow({
   toggle,
   on,
   onToggle,
+  templateName,
 }: {
   call: FinishCall;
   change?: TemplateLoadChange;
-  /** Offer the per-lift template-update box. */
+  /** Offer the per-lift template-update switch. */
   toggle: boolean;
   on: boolean;
   onToggle: () => void;
+  templateName: string | null;
 }) {
   const t = useT();
   const unitSystem = useUnitSystem();
@@ -1039,53 +1086,56 @@ function FinishCallRow({
   const { colors } = useTheme();
   const text = recommendationText(call.rec, unitSystem, t);
   if (!text) return null;
-  const moves = text.call === 'increase' || text.call === 'drop';
   const fmt = (lb: number) => formatLoad(lb, unitSystem);
-  // A HOLD whose template still names another load moves the template to the
-  // weight actually lifted. "175 lb · HOLD" beside "Template 170 → 175" read
-  // as a contradiction, so the line says why (F16).
-  const changeKey = change?.from == null
-    ? 'train.rec.finish.changeNew'
-    : !moves && change.to !== change.from
-      ? 'train.rec.finish.changeMatch'
-      : 'train.rec.finish.change';
+  const load = call.rec.load != null && (call.rec.load !== 0 || call.rec.assisted) ? call.rec.load : null;
+  const today = call.today ?? null;
+  const next = load == null
+    ? null
+    : today == null
+      ? t('train.rec.finish.next', { load: fmt(load) })
+      : Math.abs(load - today) < 0.01
+        ? t('train.rec.finish.nextSame', { load: fmt(load) })
+        : t(load > today ? 'train.rec.finish.nextUp' : 'train.rec.finish.nextDown', { load: fmt(load), today: fmt(today) });
+  const why = text.call !== 'hold' || next == null;
+  const switchLabel = change && templateName != null
+    ? t('train.rec.finish.updateTo', { template: templateName, load: fmt(change.to) })
+    : null;
   return (
     <View style={styles.callRow} testID={`finish-call-${call.exerciseId}`}>
       <View style={styles.callMain}>
-        <View style={styles.callHead}>
-          <Text style={styles.callName}>{call.name}</Text>
-          <Text style={[styles.callChip, moves && styles.callChipMove]} testID={`finish-call-${call.exerciseId}-headline`}>
-            {text.headline}
-          </Text>
-        </View>
-        {/* A call read off part of the lift says so first (S25 Train-2). */}
-        {call.logged < call.planned ? (
-          <Text style={styles.recPlain} testID={`finish-call-${call.exerciseId}-partial`}>
+        <Text style={styles.callName}>{call.name}</Text>
+        {next ? (
+          <Text style={styles.recPlain} testID={`finish-call-${call.exerciseId}-headline`}>{next}</Text>
+        ) : null}
+        {why ? <Text style={styles.recReason} testID={`finish-call-${call.exerciseId}-reason`}>{text.reason}</Text> : null}
+        {why && text.stall.length > 0 ? <Text style={styles.recNote}>{text.stall[0]}</Text> : null}
+        {/* A call read off part of the lift says so (S25 Train-2), beside the
+            switch whose default it decides. */}
+        {toggle && call.logged < call.planned ? (
+          <Text style={styles.recNote} testID={`finish-call-${call.exerciseId}-partial`}>
             {t('train.rec.finish.partial', { done: call.logged, planned: call.planned })}
           </Text>
         ) : null}
-        {text.target ? <Text style={styles.recTarget}>{text.target}</Text> : null}
-        {text.expect ? <Text style={styles.recNote}>{text.expect}</Text> : null}
-        <Text style={styles.recReason}>{text.reason}</Text>
-        {text.stall.length > 0 ? <Text style={styles.recNote}>{text.stall[0]}</Text> : null}
-        {change ? (
-          <Text style={styles.recNote} testID={`finish-change-${call.exerciseId}`}>
-            {t(changeKey, { from: change.from != null ? fmt(change.from) : '', to: fmt(change.to) })}
-          </Text>
+        {toggle && switchLabel ? (
+          <Touchable
+            style={styles.callSwitchRow}
+            onPress={onToggle}
+            accessibilityRole="switch"
+            accessibilityState={{ checked: on }}
+            accessibilityLabel={switchLabel}
+            testID={`finish-toggle-${call.exerciseId}`}
+          >
+            <Text style={[styles.recPlain, { flex: 1 }]} testID={`finish-change-${call.exerciseId}`}>{switchLabel}</Text>
+            <Switch
+              value={on}
+              onValueChange={onToggle}
+              trackColor={{ true: colors.tealSolid, false: colors.lineStrong }}
+              importantForAccessibility="no-hide-descendants"
+              accessibilityElementsHidden
+            />
+          </Touchable>
         ) : null}
       </View>
-      {toggle ? (
-        <Touchable
-          style={styles.callToggle}
-          onPress={onToggle}
-          accessibilityRole="checkbox"
-          accessibilityState={{ checked: on }}
-          accessibilityLabel={t('train.rec.finish.toggleA11y', { name: call.name })}
-          testID={`finish-toggle-${call.exerciseId}`}
-        >
-          <Ionicons name={on ? 'checkbox' : 'square-outline'} size={22} color={on ? colors.teal : colors.faint} />
-        </Touchable>
-      ) : null}
     </View>
   );
 }

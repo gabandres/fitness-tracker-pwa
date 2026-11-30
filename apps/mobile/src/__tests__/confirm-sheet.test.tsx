@@ -150,6 +150,30 @@ describe('ConfirmSheet — native path', () => {
     expect(onSecondary).toHaveBeenCalledTimes(1);
   });
 
+  // S25 round 2, Train-7: a way out that is itself an answer ("Keep going").
+  it('onCancel runs on the Cancel slot — iOS index, Android button and dismiss — and never on the main action', async () => {
+    const sheet = jest.spyOn(ActionSheetIOS, 'showActionSheetWithOptions').mockImplementation(() => {});
+    const onConfirm = jest.fn();
+    const onCancel = jest.fn();
+    await render(<ConfirmHost />);
+    confirmNative({ title: 'Still training?', confirmText: 'End workout', cancelText: 'Keep going', onConfirm, onCancel });
+    const [opts, pick] = sheet.mock.calls[0];
+    expect(opts.options).toEqual(['End workout', 'Keep going']);
+    pick(0);
+    expect(onCancel).not.toHaveBeenCalled();
+    pick(1);
+    expect(onCancel).toHaveBeenCalledTimes(1);
+
+    jest.replaceProperty(Platform, 'OS', 'android');
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+    confirmNative({ title: 'Still training?', confirmText: 'End workout', cancelText: 'Keep going', onConfirm, onCancel });
+    const [, , buttons, options] = alert.mock.calls[0];
+    buttons![0].onPress!();
+    expect(onCancel).toHaveBeenCalledTimes(2);
+    options!.onDismiss!();
+    expect(onCancel).toHaveBeenCalledTimes(3);
+  });
+
   it('fails closed with no host mounted, like the branded path', () => {
     const sheet = jest.spyOn(ActionSheetIOS, 'showActionSheetWithOptions').mockImplementation(() => {});
     const onConfirm = jest.fn();

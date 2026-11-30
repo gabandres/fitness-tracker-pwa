@@ -180,14 +180,28 @@ export function RecommendationNote({
   );
 
   // The live card (S25 Train-5): the instruction and its reason are ONE
-  // sentence beside the gear, and the weight is not repeated — the set rows
-  // under it already hold the call's load. "175 lb · INCREASE", "Template:
-  // 170 lb", "Add weight today.", the reason and "175 lb (79.4 kg)" were five
-  // lines and four copies of the weight above set 1. The headline comes back
-  // only as the chip that puts the call's load back on the sets, and the
-  // template's load is a link on the footer row beside "How to do it".
+  // sentence, and the weight is not repeated — the set rows under it already
+  // hold the call's load. "175 lb · INCREASE", "Template: 170 lb", "Add
+  // weight today.", the reason and "175 lb (79.4 kg)" were five lines and
+  // four copies of the weight above set 1. The headline comes back only as
+  // the chip that puts the call's load back on the sets.
+  //
+  // S25 round 2, Train-2: the template's load is folded INTO the sentence —
+  // "175 lb today, up from 170 lb." — where it was a teal "Template: 170 lb"
+  // chip, a fourth way the card showed a weight. The lift's settings moved to
+  // the card's ⋯ (no gear here when `onSettings` is absent).
   if (inline) {
-    const sentence = [plainKey ? t(plainKey) : text.headline, text.reason].filter(Boolean).join(' ');
+    const from = templateLoad != null && rec.load != null && differs(templateLoad, rec.load) ? formatLoad(templateLoad, unitSystem) : null;
+    const lead = from && text.load
+      ? text.call === 'increase'
+        ? t('train.rec.plain.increaseFrom', { load: text.load, from })
+        : text.call === 'drop'
+          ? t('train.rec.plain.dropFrom', { load: text.load, from })
+          : text.call === 'hold'
+            ? t('train.rec.plain.holdFrom', { load: text.load, from })
+            : null
+      : null;
+    const sentence = [lead ?? (plainKey ? t(plainKey) : text.headline), text.reason].filter(Boolean).join(' ');
     return (
       <View style={styles.recBlock} testID={testID}>
         {acceptChip ? <View style={styles.recHeadRow}>{acceptChip}</View> : null}
@@ -199,10 +213,9 @@ export function RecommendationNote({
           {gear}
         </View>
         {tail}
-        {templateLink || footer ? (
+        {footer ? (
           <AdaptiveRow gap={16} testID={testID ? `${testID}-footer` : undefined}>
             {footer}
-            {templateLink}
           </AdaptiveRow>
         ) : null}
       </View>

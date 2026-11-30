@@ -239,7 +239,8 @@ describe('L4 — the workout gets the screen', () => {
     const ui = await render(<TrainScreen />);
     expect(ui.queryByTestId('train-glossary-open')).toBeNull();
     await fireEvent.press(ui.getByTestId('session-menu'));
-    expect(ui.getByTestId('session-menu-glossary')).toHaveTextContent('Glossary', { exact: false });
+    // One name for the sheet it opens (S25 round 2, Train-13).
+    expect(ui.getByTestId('session-menu-glossary')).toHaveTextContent('Training terms', { exact: false });
   });
 
   it('keeps it on the idle screen', async () => {

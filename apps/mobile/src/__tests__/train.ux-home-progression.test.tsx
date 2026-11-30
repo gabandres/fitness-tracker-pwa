@@ -69,7 +69,8 @@ describe('session detail', () => {
     const ui = await render(
       <SessionDetailSheet visible session={session} history={[session]} onClose={onClose} onEdit={jest.fn()} onShare={jest.fn()} onDelete={jest.fn()} />,
     );
-    expect(ui.getByText('135×8   135×7')).toBeTruthy();
+    // The unit once, after the loads (S25 round 2, Train-9).
+    expect(ui.getByText('135×8   135×7   lb')).toBeTruthy();
     expect(ui.getByTestId('detail-other-sets-0')).toHaveTextContent('Warm-up 95×8 · Drop 115×6');
     await fireEvent.press(ui.getByTestId('session-detail-done'));
     expect(onClose).toHaveBeenCalled();

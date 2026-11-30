@@ -24,6 +24,9 @@ export const IONICON_TO_SF: Readonly<Record<string, string>> = {
   'layers-outline': 'square.stack.3d.up',
   'options-outline': 'slider.horizontal.3',
   'reorder-three-outline': 'arrow.up.arrow.down',
+  // "Log this lift in kg" and the one-tap swaps had no image (S25 round 2, Train-15).
+  'scale-outline': 'scalemass',
+  'shuffle-outline': 'shuffle',
   'stats-chart-outline': 'chart.line.uptrend.xyaxis',
   'swap-horizontal-outline': 'arrow.left.arrow.right',
   'timer-outline': 'timer',

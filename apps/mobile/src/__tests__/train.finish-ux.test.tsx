@@ -59,7 +59,24 @@ describe('volume vs last time is like for like (F4)', () => {
       <FinishSheet visible session={session} recentSessions={[last]} invalid={[]} onFinish={jest.fn()} onClose={jest.fn()} />,
     );
     // 1100 against Bench's 1000 — not against the 2500 of all three lifts.
-    expect(ui.getByTestId('finish-vs-last')).toHaveTextContent('+10% volume vs last time, on the 1 set done both times');
+    // No qualifier (S25 round 2, Train-6): the comparison is like for like.
+    expect(ui.getByTestId('finish-vs-last')).toHaveTextContent('+10% volume vs last time');
+    expect(ui.getByTestId('finish-vs-last')).not.toHaveTextContent(/both times/);
+  });
+
+  it('says which lift moved, in pounds, when one did (S25 round 2, Train-6)', async () => {
+    const last = {
+      id: 'prev', status: 'completed', date: day(1), templateId: 'push',
+      exercises: [ex('bench', [set(170, 8), set(170, 8)]), ex('row', [set(100, 10)])],
+    } as unknown as WorkoutSession;
+    const session = live([ex('bench', [set(175, 8), { kind: 'working' }]), ex('row', [set(100, 10)]), ex('curl', [])], { templateId: 'push' });
+    const ui = await render(
+      <FinishSheet visible session={session} recentSessions={[last]} invalid={[]} onFinish={jest.fn()} onClose={jest.fn()} />,
+    );
+    expect(ui.getByTestId('finish-vs-last')).toHaveTextContent('Bench: +5 lb vs last time');
+    expect(ui.getByTestId('finish-vs-last')).not.toHaveTextContent(/volume|Row/);
+    // One "Not done" list: the lift not started, then the set skipped.
+    expect(ui.getByTestId('finish-not-saved')).toHaveTextContent('Not done: Curl, 1 set of Bench.');
   });
 });
 
@@ -174,8 +191,11 @@ describe('a record is spoken, not only shown (F12)', () => {
   });
 });
 
+// F16, restated by S25 round 2 (Train-1): "80 lb · HOLD" beside "Template
+// 75 → 80 (the weight you lifted)" was one answer told three ways. Now: the
+// weight against today's, and a switch that names what it does.
 describe('a HOLD that moves the template says why (F16)', () => {
-  it('reads "the weight you lifted" beside a hold', async () => {
+  it('reads "same as today" and offers "Update Pull A to 80 lb"', async () => {
     const cluster = (w: number, act: number) => [
       { kind: 'activation' as const, group: 1, weight: w, reps: act, rir: 0, done: true },
       { kind: 'mini' as const, group: 1, weight: w, reps: 3, rir: 0, done: true },
@@ -199,8 +219,9 @@ describe('a HOLD that moves the template says why (F16)', () => {
     };
     const ui = await render(<TrainFinishSheet train={train} visible onClose={() => {}} />);
     await waitFor(() => expect(ui.getByTestId('finish-call-row-headline')).toBeTruthy());
-    expect(ui.getByTestId('finish-call-row-headline').props.children).toBe('80 lb · HOLD');
-    expect(ui.getByTestId('finish-change-row').props.children).toBe('Template 75 lb → 80 lb (the weight you lifted)');
+    expect(ui.getByTestId('finish-call-row-headline').props.children).toBe('Next time: 80 lb (same as today)');
+    expect(ui.getByTestId('finish-change-row').props.children).toBe('Update Pull A to 80 lb');
+    expect(ui.queryByText(/HOLD|the weight you lifted/)).toBeNull();
   });
 });
 
@@ -279,7 +300,7 @@ describe('round 2 — one coherent statement (F4) and the Android partial detent
   const { ptBR } = jest.requireActual('@/i18n/pt-BR') as { ptBR: Record<string, string> };
 
   it('F4: what is left out never says "won\'t be saved" beside "your sets are saved"', () => {
-    const dropped = ['train.notSaved', 'train.notSavedUnstarted', 'train.notSavedUnstartedMany', 'train.notSavedSkipped.one', 'train.notSavedSkipped.other', 'train.unloggedCardio'] as const;
+    const dropped = ['train.notDone', 'train.notDoneLifts.one', 'train.notDoneLifts.other', 'train.notDoneSetsOf.one', 'train.notDoneSetsOf.other', 'train.unloggedCardio'] as const;
     for (const k of dropped) expect(en[k]).not.toMatch(/saved/i);
     expect(en['train.invalidHint']).not.toMatch(/saved/i);
     for (const dict of [esPR, ptBR]) {

@@ -701,6 +701,13 @@ export interface FinishSummary {
   /** Sets not logged inside a lift that WAS started — the save drops them
    *  (`dropEmptySets`). Lifts not started at all are `unstarted` instead. */
   skippedSets: number;
+  /** `skippedSets` per lift, in session order — "2 sets of Bench Press"
+   *  (S25 round 2, Train-6). */
+  skipped: { name: string; n: number }[];
+  /** Lifts worked at a different load than the last time they were logged
+   *  (any session, not only this template's), in session order — "Bench
+   *  Press: +5 lb vs last time" (S25 round 2, Train-6). Pounds, as stored. */
+  loadChanges: { exerciseId: string; name: string; delta: number }[];
   /** Sets with their numbers typed but never ticked done. The save keeps
    *  them as performed (`isLoggedSet` reads the count, not the tick), so
    *  the sheet says so while it can still be fixed (train-ux F9). */
@@ -763,6 +770,24 @@ function matchedVolumes(
   return { current: Math.round(current), previous: Math.round(previous), sets, partial: unmatched > 0 };
 }
 
+/**
+ * The load a lift was worked at in one session: its heaviest logged working
+ * set (pounds, as stored). Null for a lift that is not `weight-reps`, or with
+ * no loaded working set logged. One definition for "today's weight", read by
+ * the finish summary's "vs last time" and the finish sheet's "Next time:
+ * 175 lb (same as today)" (S25 round 2, Train-1/6).
+ */
+export function topWorkingLoad(ex: Pick<SessionExercise, 'sets' | 'logStyle'>): number | null {
+  const style = ex.logStyle ?? DEFAULT_LOG_STYLE;
+  if (style !== 'weight-reps') return null;
+  let top: number | null = null;
+  for (const s of ex.sets) {
+    if (!isWorkingSet(s) || !isLoggedSet(s, style) || s.weight == null || s.weight <= 0) continue;
+    if (top == null || s.weight > top) top = s.weight;
+  }
+  return top;
+}
+
 export function finishSummary(
   session: Pick<WorkoutSession, 'id' | 'date' | 'exercises' | 'templateId' | 'segments'>,
   completed: readonly WorkoutSession[],
@@ -773,6 +798,9 @@ export function finishSummary(
   const prs: SessionPr[] = [];
   const unstarted: string[] = [];
   let skippedSets = 0;
+  const skipped: { name: string; n: number }[] = [];
+  const loadChanges: { exerciseId: string; name: string; delta: number }[] = [];
+  const compared = new Set<string>();
   let untickedSets = 0;
   let topSet: SessionPr | null = null;
   let topMetric = 0;
@@ -781,8 +809,27 @@ export function finishSummary(
     const logged = ex.sets.filter((s) => isLoggedSet(s, style));
     if (logged.length === 0) unstarted.push(ex.name);
     else {
-      skippedSets += ex.sets.length - logged.length;
+      const n = ex.sets.length - logged.length;
+      skippedSets += n;
+      if (n > 0) skipped.push({ name: ex.name, n });
       untickedSets += logged.filter((s) => !s.done).length;
+    }
+    // Today's load against the last time this lift was logged with one.
+    const today = topWorkingLoad(ex);
+    if (today != null && !compared.has(ex.exerciseId)) {
+      compared.add(ex.exerciseId);
+      let before: number | null = null;
+      for (const p of prior) {
+        for (const pe of p.exercises) {
+          if (pe.exerciseId !== ex.exerciseId) continue;
+          const load = topWorkingLoad(pe);
+          if (load != null && (before == null || load > before)) before = load;
+        }
+        if (before != null) break;
+      }
+      if (before != null && Math.abs(today - before) >= 0.01) {
+        loadChanges.push({ exerciseId: ex.exerciseId, name: ex.name, delta: today - before });
+      }
     }
     if (style === 'weight-reps') {
       for (const s of ex.sets) {
@@ -823,6 +870,8 @@ export function finishSummary(
     unstarted,
     topSet,
     skippedSets,
+    skipped,
+    loadChanges,
     untickedSets,
   };
 }
