@@ -86,7 +86,15 @@ export function RelogSheet({
           const key = keyOf(log, i);
           const on = selected.has(key);
           const name = log.mealLabel || t('today.entry');
-          const amount = t('relog.kcal', { n: formatNumber(log.calories, locale) });
+          // kcal AND protein: the app counts both, and a row that said only
+          // kcal hid half of what re-logging it adds (S25 GAP-4).
+          const protein = Math.round(log.protein ?? 0);
+          const amount = protein > 0
+            ? t('relog.kcalProtein', { n: formatNumber(log.calories, locale), p: protein })
+            : t('relog.kcal', { n: formatNumber(log.calories, locale) });
+          const spoken = protein > 0
+            ? t('relog.kcalProteinA11y', { n: formatNumber(log.calories, locale), p: protein })
+            : amount;
           // Which meal it was: two "Chicken bowl" rows are told apart by it.
           const meal = log.mealType ? capitalizeFirst(t(`meal.${log.mealType}` as I18nKey), locale) : null;
           return (
@@ -96,7 +104,7 @@ export function RelogSheet({
               onPress={() => toggle(key)}
               accessibilityRole="checkbox"
               accessibilityState={{ checked: on }}
-              accessibilityLabel={meal ? `${name}, ${meal}, ${amount}` : `${name}, ${amount}`}
+              accessibilityLabel={meal ? `${name}, ${meal}, ${spoken}` : `${name}, ${spoken}`}
               testID={`relog-row-${i}`}
             >
               <Ionicons name={on ? 'checkbox' : 'square-outline'} size={24} color={on ? colors.tealSolid : colors.muted} />

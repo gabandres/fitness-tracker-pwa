@@ -273,7 +273,8 @@ export function shouldAutoOpenWhatsNew(args: {
   if (seen === WHATS_NEW_VERSION) return 'none';
   if (!profileCompleted) return 'none';
   if (seen === null && !tourSeen) return 'mark';
-  if (!tourSeen) return 'none';
+  // No longer waits on the tour: since S25 FR-5 the tour does not open by
+  // itself, so an existing user who never toured would never see a release.
   if (held) return 'none';
   return route === 'index' ? 'open' : 'none';
 }

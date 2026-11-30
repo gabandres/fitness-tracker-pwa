@@ -1188,7 +1188,8 @@ function TodayScreen({ onRetry }: { onRetry: () => void }) {
           {/* The reminders ask, after a first log — LOWEST in the Nudge queue. */}
           <ReminderAskCard
             ask={reminderAsk}
-            suppressed={nudge !== 'reminderAsk'}
+            // One onboarding card at a time: the tour offer first (S25 FR-5).
+            suppressed={nudge !== 'reminderAsk' || offerTour}
             onEnabled={() =>
               // Re-plan now: `useReminderSync` only re-plans when its inputs
               // move, and the master switch is not one of them. The same call

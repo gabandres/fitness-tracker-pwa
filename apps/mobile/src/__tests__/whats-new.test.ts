@@ -30,10 +30,14 @@ describe('shouldAutoOpenWhatsNew', () => {
     expect(shouldAutoOpenWhatsNew({ ...ready, seen: null, tourSeen: true })).toBe('open');
   });
 
-  it('waits behind onboarding, the tour and the first-log sheet', () => {
+  it('waits behind onboarding and the first-log sheet', () => {
     expect(shouldAutoOpenWhatsNew({ ...ready, profileCompleted: false })).toBe('none');
-    expect(shouldAutoOpenWhatsNew({ ...ready, tourSeen: false })).toBe('none');
     expect(shouldAutoOpenWhatsNew({ ...ready, held: true })).toBe('none');
+  });
+
+  it('does not wait on a tour that no longer opens by itself (S25 FR-5)', () => {
+    // An existing user (a stored version) who never toured still reads it.
+    expect(shouldAutoOpenWhatsNew({ ...ready, tourSeen: false })).toBe('open');
   });
 
   it('only opens from the tab root, never over a sub-screen', () => {

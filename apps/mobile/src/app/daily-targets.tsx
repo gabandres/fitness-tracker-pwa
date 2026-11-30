@@ -487,7 +487,10 @@ export default function DailyTargetsScreen() {
                       })}
                 </Text>
               ) : (
-                <Text style={styles.note}>{t('onboarding.goalWeightOptional')}</Text>
+                // What the field changes, said where it is set (S25 GAP-6).
+                <Text style={styles.note}>
+                  {t('onboarding.goalWeightOptional')} {t('targets.goalWeightNote')}
+                </Text>
               )}
             </View>
           ) : null}

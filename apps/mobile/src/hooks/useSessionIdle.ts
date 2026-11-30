@@ -188,7 +188,10 @@ export function useSessionIdle(
       askedFor.current = st.promptAt.getTime();
       confirmNative({
         title: t('train.idle.notifTitle'),
-        body: t('train.idle.askBody', { n: IDLE_PROMPT_MIN }),
+        // With no set logged there is no "last set" to end at (S25 GAP-3).
+        body: endAtLastSet(s)
+          ? t('train.idle.askBody', { n: IDLE_PROMPT_MIN })
+          : t('train.idle.askBodyNoSets', { n: IDLE_PROMPT_MIN }),
         confirmText: t('train.idle.actionContinue'),
         onConfirm: keepGoing,
         secondaryText: t('train.idle.actionEnd'),
