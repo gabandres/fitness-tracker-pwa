@@ -880,7 +880,7 @@ function TodayScreen({ onRetry }: { onRetry: () => void }) {
                   hitSlop={STREAK_SLOP}
                   onPress={() => {
                     haptics.tap();
-                    router.push('/milestones' as Href);
+                    router.push({ pathname: '/milestones', params: { streak: String(streak) } } as Href);
                   }}
                   testID="streak-chip"
                   accessibilityRole="button"

@@ -1,11 +1,12 @@
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import Animated from 'react-native-reanimated';
+import { useLocalSearchParams } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { sortMilestones } from '@macrolog/core';
 import { type I18nKey, useLocale, useT } from '@/i18n';
 import { useMilestoneRecord } from '@/hooks/useMilestones';
 import { useAuth } from '@/lib/auth';
-import { formatDate } from '@/lib/date-format';
+import { formatDate, formatNumber } from '@/lib/date-format';
 import { enterUp } from '@/lib/motion';
 import { useThemedStyles, type Theme } from '@/lib/theme-context';
 import { contentColumn, font, radius, space, type } from '@/theme';
@@ -71,10 +72,28 @@ export default function MilestonesScreen() {
 
   const { earned, ready } = useMilestoneRecord(user?.uid);
   const rows = sortMilestones(Object.keys(earned));
+  // The streak Today's chip shows, handed over by the chip (S25 LOG-4: "21"
+  // in a flame was never explained anywhere). Absent or 0: no header.
+  const { streak: streakParam } = useLocalSearchParams<{ streak?: string }>();
+  const streak = Math.max(0, Math.floor(Number(streakParam) || 0));
+  // The first run BACKFILLS: everything earned before milestones existed was
+  // recorded the day they arrived, so several rows share that first date
+  // (S25 LOG-4, "all dated today"). The date cannot be rewritten — the record
+  // is write-once — so the screen says why they match instead.
+  const firstDay = rows.length > 1 ? Math.min(...rows.map((k) => earned[k].getTime())) : null;
+  const backfilled =
+    firstDay != null &&
+    rows.filter((k) => formatDate(earned[k], locale, MILESTONE_DATE) === formatDate(new Date(firstDay), locale, MILESTONE_DATE)).length > 1;
 
   return (
     <SafeAreaView style={styles.screen} edges={['bottom']}>
       <ScrollView contentContainerStyle={styles.body}>
+        {streak > 0 ? (
+          <View style={styles.streakCard} accessible testID="milestones-streak">
+            <Text style={styles.streakValue}>{t('milestones.streakValue', { n: formatNumber(streak, locale) })}</Text>
+            <Text style={styles.streakBody}>{t('milestones.streakBody')}</Text>
+          </View>
+        ) : null}
         <Text style={styles.subtitle}>{t('milestones.settingsSub')}</Text>
 
         {/* `ready` gates the empty state, not the list. Showing "nothing here
@@ -114,6 +133,11 @@ export default function MilestonesScreen() {
             );
           })
         )}
+        {backfilled ? (
+          <Text style={styles.footnote} testID="milestones-backfill-note">
+            {t('milestones.backfillNote', { date: formatDate(new Date(firstDay as number), locale, MILESTONE_DATE) })}
+          </Text>
+        ) : null}
       </ScrollView>
     </SafeAreaView>
   );
@@ -138,10 +162,12 @@ const makeStyles = ({ colors }: Theme) =>
       paddingRight: space.lg,
       overflow: 'hidden',
     },
+    // Teal, not the brand red (S25 TODAY-5): red is for errors and destructive
+    // actions; a record of something done is neither.
     rule: {
       width: 3,
       alignSelf: 'stretch',
-      backgroundColor: colors.accent,
+      backgroundColor: colors.teal,
       borderTopRightRadius: radius.sm,
       borderBottomRightRadius: radius.sm,
     },
@@ -149,4 +175,9 @@ const makeStyles = ({ colors }: Theme) =>
     // Manrope — never paired with `fontWeight` (ADR-0014).
     rowTitle: { fontSize: font.body, fontFamily: type.heading, color: colors.ink },
     rowMeta: { fontSize: font.small, color: colors.muted },
+    streakCard: { backgroundColor: colors.card, borderRadius: radius.lg, padding: space.lg, gap: space.xs },
+    // Manrope — never paired with `fontWeight` (ADR-0014).
+    streakValue: { fontSize: font.h3, fontFamily: type.heading, color: colors.ink },
+    streakBody: { fontSize: font.small, color: colors.muted, lineHeight: 20 },
+    footnote: { fontSize: font.small, color: colors.muted, lineHeight: 20, marginTop: space.sm },
   });

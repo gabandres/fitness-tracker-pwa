@@ -2379,10 +2379,13 @@ export const esPR: Record<I18nKey, string> = {
   // this feature exists precisely because it is not one.
   'milestones.title': 'Hitos',
   'milestones.settingsSub': 'Lo que has registrado hasta ahora',
+  'milestones.streakValue': 'Racha de {n} días registrando',
+  'milestones.streakBody': 'Días seguidos con al menos una entrada registrada: el número junto a la llama en Hoy.',
   'milestones.recorded': 'Registrado el {date}',
   'milestones.todayLine': 'Registrado hoy: {title}',
   'milestones.todayLineMore': 'Registrado hoy: {title} y {n} más',
   'milestones.empty': 'Nada todavía. Los hitos aparecen según vas registrando.',
+  'milestones.backfillNote': 'Ignia empezó a llevar este registro el {date}, así que los hitos alcanzados antes tienen esa fecha.',
   'milestones.streak-7': 'Una semana registrando',
   'milestones.streak-14': 'Dos semanas registrando',
   'milestones.streak-30': 'Treinta días registrando',
