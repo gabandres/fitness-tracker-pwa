@@ -95,11 +95,12 @@ const TRACK_LIFT = 0.55;
  * The hero panel's fill. Near-black in light — the brand anchor on the
  * off-white canvas. In dark that same near-black measured 1.02:1 on the
  * canvas, and even with an edge the reviewer read the hero as "≈ canvas,
- * border only" (S25 r2): there it is the raised warm surface, `slab`, which
- * keeps `heroText`/`heroMuted` at AA and lifts the hero off the screen.
+ * border only" (S25 r2). The dark `heroPanel` token is now lifted off the
+ * canvas itself (#25221e, `theme-contrast.test.ts`), so Today, Trends and Body
+ * all read the one token and their heroes match in both themes.
  */
 export function heroPanelFill(theme: Pick<Theme, 'colors' | 'scheme'>): string {
-  return theme.scheme === 'dark' ? theme.colors.slab : theme.colors.heroPanel;
+  return theme.colors.heroPanel;
 }
 
 export function ringTrack(hue: string, panel: string): string {

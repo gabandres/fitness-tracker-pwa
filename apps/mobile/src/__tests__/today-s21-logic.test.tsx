@@ -177,7 +177,7 @@ describe('ringTrack — the empty ring reads neutral, not muddy', () => {
   it('dark: the hero sits on a raised fill, off the canvas, with its text still AA and its tracks still an edge', () => {
     const dark = palettes.dark;
     const fill = heroPanelFill({ colors: dark.colors, scheme: 'dark' });
-    expect(fill).not.toBe(dark.colors.heroPanel);
+    expect(fill).toBe(dark.colors.heroPanel);
     expect(ratio(fill, dark.colors.paper)).toBeGreaterThan(1.3);
     expect(ratio(dark.colors.heroText, fill)).toBeGreaterThanOrEqual(4.5);
     expect(ratio(dark.colors.heroMuted, fill)).toBeGreaterThanOrEqual(4.5);

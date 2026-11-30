@@ -130,8 +130,8 @@ const dark: ColorTokens = {
   // paper, 1.09:1 on a card), still dark enough that the rings glow and the
   // brand reads as in light; its text keeps 14:1 / 5.8:1. The track moved
   // with it, so a ring's unfilled arc stays as visible as it was (1.36:1).
-  heroPanel: '#25221e',
-  heroTrack: '#3d3832',
+  heroPanel: '#302c27', // 1.35:1 on paper: the hero lifts off the dark canvas (S25 r2)
+  heroTrack: '#48423b', // 1.4:1 on the dark hero panel
   heroText: '#f3f1ec',
   heroMuted: '#a39c91',
   heroTrend: '#3fd6c0',
