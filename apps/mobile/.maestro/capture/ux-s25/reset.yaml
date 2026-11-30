@@ -1,0 +1,24 @@
+# Back to Today, signed in, with one-time cards dismissed. Every section of the
+# S25 capture starts here, so a wrong selector in one section cannot strand the
+# next one on a stray sheet.
+appId: fit.ignia.app
+---
+- launchApp:
+    clearState: false
+    stopApp: true
+- extendedWaitUntil:
+    visible:
+      id: 'settings-open'
+    timeout: 60000
+- tapOn:
+    id: 'tour-skip'
+    optional: true
+- tapOn:
+    id: 'store-update-dismiss'
+    optional: true
+- tapOn:
+    id: 'whats-new-continue'
+    optional: true
+- tapOn:
+    id: 'recalibration-ack'
+    optional: true

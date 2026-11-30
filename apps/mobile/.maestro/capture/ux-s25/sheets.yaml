@@ -1,0 +1,227 @@
+# S25 UX review: every sheet and secondary screen reachable from Today, Trends and Body.
+# Each section starts from reset.yaml; taps are optional so a miss costs one frame, not the run.
+appId: fit.ignia.app
+---
+# ── Log speed dial, add sheet, search, food detail ──
+- runFlow: reset.yaml
+- tapOn: {id: 'log-button'}
+- waitForAnimationToEnd: {timeout: 3000}
+- takeScreenshot: ${OUT}/s-dial
+- tapOn: {id: 'log-manual', optional: true}
+- extendedWaitUntil: {visible: {id: 'food-search-input'}, timeout: 20000, optional: true}
+- takeScreenshot: ${OUT}/s-add-empty-kbd
+- pressKey: Enter
+- takeScreenshot: ${OUT}/s-add-empty
+- swipe: {start: '50%,80%', end: '50%,40%'}
+- takeScreenshot: ${OUT}/s-add-empty-02
+- tapOn: {id: 'food-search-input', optional: true}
+- inputText: ${SEARCH}
+- extendedWaitUntil: {visible: {id: 'search-hit-(?!add-).*'}, timeout: 45000, optional: true}
+- pressKey: Enter
+- takeScreenshot: ${OUT}/s-add-search
+- swipe: {start: '50%,80%', end: '50%,40%'}
+- takeScreenshot: ${OUT}/s-add-search-02
+- tapOn: {id: 'search-hit-(?!add-).*', index: 0, optional: true}
+- waitForAnimationToEnd: {timeout: 3000}
+- takeScreenshot: ${OUT}/s-food-detail
+- swipe: {start: '50%,80%', end: '50%,40%'}
+- takeScreenshot: ${OUT}/s-food-detail-02
+
+# typed kcal path
+- runFlow: reset.yaml
+- tapOn: {id: 'log-button'}
+- tapOn: {id: 'log-manual', optional: true}
+- extendedWaitUntil: {visible: {id: 'food-search-input'}, timeout: 20000, optional: true}
+- inputText: '350'
+- waitForAnimationToEnd: {timeout: 3000}
+- takeScreenshot: ${OUT}/s-add-typed-kcal
+
+# every door in the add sheet
+- runFlow: reset.yaml
+- tapOn: {id: 'log-button'}
+- tapOn: {id: 'log-manual', optional: true}
+- pressKey: Enter
+- tapOn: {id: 'open-manual', optional: true}
+- waitForAnimationToEnd: {timeout: 3000}
+- takeScreenshot: ${OUT}/s-add-manual
+- runFlow: reset.yaml
+- tapOn: {id: 'log-button'}
+- tapOn: {id: 'log-manual', optional: true}
+- pressKey: Enter
+- tapOn: {id: 'open-more', optional: true}
+- waitForAnimationToEnd: {timeout: 3000}
+- takeScreenshot: ${OUT}/s-add-more
+- tapOn: {id: 'open-recipe', optional: true}
+- waitForAnimationToEnd: {timeout: 3000}
+- takeScreenshot: ${OUT}/s-add-recipe
+- runFlow: reset.yaml
+- tapOn: {id: 'log-button'}
+- tapOn: {id: 'log-manual', optional: true}
+- pressKey: Enter
+- tapOn: {id: 'open-more', optional: true}
+- tapOn: {id: 'open-recipe-import', optional: true}
+- waitForAnimationToEnd: {timeout: 3000}
+- takeScreenshot: ${OUT}/s-add-recipe-import
+- runFlow: reset.yaml
+- tapOn: {id: 'log-button'}
+- tapOn: {id: 'log-manual', optional: true}
+- pressKey: Enter
+- tapOn: {id: 'open-more', optional: true}
+- tapOn: {id: 'open-mealtext', optional: true}
+- waitForAnimationToEnd: {timeout: 3000}
+- takeScreenshot: ${OUT}/s-add-mealtext
+- runFlow: reset.yaml
+- tapOn: {id: 'log-button'}
+- tapOn: {id: 'log-manual', optional: true}
+- pressKey: Enter
+- tapOn: {id: 'manage-quick-add', optional: true}
+- waitForAnimationToEnd: {timeout: 3000}
+- takeScreenshot: ${OUT}/s-quickadd-manage
+- runFlow: reset.yaml
+- tapOn: {id: 'log-button'}
+- tapOn: {id: 'log-manual', optional: true}
+- pressKey: Enter
+- tapOn: {id: 'open-barcode', optional: true}
+- tapOn: {id: 'search-scan-barcode', optional: true}
+- waitForAnimationToEnd: {timeout: 3000}
+- takeScreenshot: ${OUT}/s-barcode
+
+# photo scan
+- runFlow: reset.yaml
+- tapOn: {id: 'log-button'}
+- tapOn: {id: 'log-scan', optional: true}
+- waitForAnimationToEnd: {timeout: 4000}
+- takeScreenshot: ${OUT}/s-scan
+- tapOn: {text: 'Not Now|Don.t Allow|No ahora|No permitir', optional: true}
+- takeScreenshot: ${OUT}/s-scan-02
+
+# weight from the dial
+- runFlow: reset.yaml
+- tapOn: {id: 'log-button'}
+- tapOn: {id: 'log-weight', optional: true}
+- waitForAnimationToEnd: {timeout: 3000}
+- takeScreenshot: ${OUT}/s-weight
+
+# ── Today: entry rows, long-press menu, metric sheets, glossary, history ──
+- runFlow: reset.yaml
+- scrollUntilVisible: {element: {id: 'entry-[A-Za-z0-9]{12,}'}, direction: DOWN, timeout: 15000, optional: true}
+- tapOn: {id: 'entry-[A-Za-z0-9]{12,}', index: 0, optional: true}
+- waitForAnimationToEnd: {timeout: 3000}
+- takeScreenshot: ${OUT}/s-entry-edit
+- swipe: {start: '50%,80%', end: '50%,40%'}
+- takeScreenshot: ${OUT}/s-entry-edit-02
+- runFlow: reset.yaml
+- scrollUntilVisible: {element: {id: 'entry-[A-Za-z0-9]{12,}'}, direction: DOWN, timeout: 15000, optional: true}
+- longPressOn: {id: 'entry-[A-Za-z0-9]{12,}', index: 0, optional: true}
+- waitForAnimationToEnd: {timeout: 3000}
+- takeScreenshot: ${OUT}/s-entry-menu
+
+- runFlow: reset.yaml
+- tapOn: {id: 'today-glossary-open', optional: true}
+- waitForAnimationToEnd: {timeout: 3000}
+- takeScreenshot: ${OUT}/s-today-glossary
+- swipe: {start: '50%,80%', end: '50%,30%'}
+- takeScreenshot: ${OUT}/s-today-glossary-02
+
+- runFlow: reset.yaml
+- tapOn: {id: 'streak-chip', optional: true}
+- waitForAnimationToEnd: {timeout: 3000}
+- takeScreenshot: ${OUT}/s-streak
+
+- runFlow: reset.yaml
+- tapOn: {id: 'hero-caption', optional: true}
+- waitForAnimationToEnd: {timeout: 3000}
+- takeScreenshot: ${OUT}/s-hero-tap
+
+- runFlow: reset.yaml
+- scrollUntilVisible: {element: {id: 'water-open'}, direction: DOWN, timeout: 15000, optional: true}
+- tapOn: {id: 'water-open', optional: true}
+- waitForAnimationToEnd: {timeout: 3000}
+- takeScreenshot: ${OUT}/s-water
+- runFlow: reset.yaml
+- scrollUntilVisible: {element: {id: 'sleep-open'}, direction: DOWN, timeout: 15000, optional: true}
+- tapOn: {id: 'sleep-open', optional: true}
+- waitForAnimationToEnd: {timeout: 3000}
+- takeScreenshot: ${OUT}/s-sleep
+- runFlow: reset.yaml
+- scrollUntilVisible: {element: {id: 'hunger-open'}, direction: DOWN, timeout: 15000, optional: true}
+- tapOn: {id: 'hunger-open', optional: true}
+- waitForAnimationToEnd: {timeout: 3000}
+- takeScreenshot: ${OUT}/s-hunger
+- runFlow: reset.yaml
+- scrollUntilVisible: {element: {id: 'fast-open'}, direction: DOWN, timeout: 15000, optional: true}
+- tapOn: {id: 'fast-open', optional: true}
+- waitForAnimationToEnd: {timeout: 3000}
+- takeScreenshot: ${OUT}/s-fast
+
+- runFlow: reset.yaml
+- tapOn: {id: 'today-prev-day', optional: true}
+- waitForAnimationToEnd: {timeout: 3000}
+- takeScreenshot: ${OUT}/s-yesterday
+
+- runFlow: reset.yaml
+- tapOn: {id: 'open-history', optional: true}
+- waitForAnimationToEnd: {timeout: 3000}
+- takeScreenshot: ${OUT}/s-history
+- swipe: {start: '50%,80%', end: '50%,40%'}
+- takeScreenshot: ${OUT}/s-history-02
+- tapOn: {id: 'recent-.*', index: 0, optional: true}
+- tapOn: {id: 'day-\d{4}-\d{2}-\d{2}', index: 3, optional: true}
+- waitForAnimationToEnd: {timeout: 3000}
+- takeScreenshot: ${OUT}/s-history-day
+- swipe: {start: '50%,80%', end: '50%,40%'}
+- takeScreenshot: ${OUT}/s-history-day-02
+- tapOn: {id: 'history-relog', optional: true}
+- waitForAnimationToEnd: {timeout: 3000}
+- takeScreenshot: ${OUT}/s-relog
+
+# ── Trends ──
+- runFlow: reset.yaml
+- tapOn: {id: 'tab-trends', optional: true}
+- tapOn: {id: 'trends-glossary-open', optional: true}
+- waitForAnimationToEnd: {timeout: 3000}
+- takeScreenshot: ${OUT}/s-trends-glossary
+- runFlow: reset.yaml
+- tapOn: {id: 'tab-trends', optional: true}
+- scrollUntilVisible: {element: {id: 'coach-entry'}, direction: DOWN, timeout: 20000, optional: true}
+- tapOn: {id: 'coach-entry', optional: true}
+- waitForAnimationToEnd: {timeout: 3000}
+- takeScreenshot: ${OUT}/s-coach
+- runFlow: reset.yaml
+- tapOn: {id: 'tab-trends', optional: true}
+- scrollUntilVisible: {element: {id: 'budget-open-day'}, direction: DOWN, timeout: 20000, optional: true}
+- tapOn: {id: 'budget-open-day', optional: true}
+- waitForAnimationToEnd: {timeout: 3000}
+- takeScreenshot: ${OUT}/s-budget-day
+
+# ── Body ──
+- runFlow: reset.yaml
+- tapOn: {id: 'tab-body', optional: true}
+- tapOn: {id: 'body-glossary-open', optional: true}
+- waitForAnimationToEnd: {timeout: 3000}
+- takeScreenshot: ${OUT}/s-body-glossary
+- runFlow: reset.yaml
+- tapOn: {id: 'tab-body', optional: true}
+- tapOn: {id: 'body-hero-tap', optional: true}
+- waitForAnimationToEnd: {timeout: 3000}
+- takeScreenshot: ${OUT}/s-body-hero-tap
+- runFlow: reset.yaml
+- tapOn: {id: 'tab-body', optional: true}
+- scrollUntilVisible: {element: {id: 'add-measurement'}, direction: DOWN, timeout: 20000, optional: true}
+- tapOn: {id: 'add-measurement', optional: true}
+- waitForAnimationToEnd: {timeout: 3000}
+- takeScreenshot: ${OUT}/s-measure
+- swipe: {start: '50%,80%', end: '50%,40%'}
+- takeScreenshot: ${OUT}/s-measure-02
+- runFlow: reset.yaml
+- tapOn: {id: 'tab-body', optional: true}
+- scrollUntilVisible: {element: {id: 'tdee-method-toggle'}, direction: DOWN, timeout: 20000, optional: true}
+- tapOn: {id: 'tdee-method-toggle', optional: true}
+- waitForAnimationToEnd: {timeout: 3000}
+- takeScreenshot: ${OUT}/s-tdee-method
+- runFlow: reset.yaml
+- tapOn: {id: 'tab-body', optional: true}
+- scrollUntilVisible: {element: {id: 'bodyfat-info'}, direction: DOWN, timeout: 20000, optional: true}
+- tapOn: {id: 'bodyfat-info', optional: true}
+- waitForAnimationToEnd: {timeout: 3000}
+- takeScreenshot: ${OUT}/s-bodyfat-info

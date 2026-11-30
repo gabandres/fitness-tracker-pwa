@@ -1,0 +1,130 @@
+# S25 UX review: first run, from a wiped install to the first log and the tour.
+# Signs UP a throwaway (NEW_EMAIL, delivered+…@resend.dev) — delete it afterwards with
+# scripts/web-check/cleanup-account.mjs. Leaves the device signed in as that account.
+appId: fit.ignia.app
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil: {visible: {id: 'welcome-intro'}, timeout: 60000, optional: true}
+- takeScreenshot: ${OUT}/f-01-welcome
+- tapOn: {id: 'welcome-cta', optional: true}
+- extendedWaitUntil: {visible: {id: 'signin-submit'}, timeout: 15000, optional: true}
+- takeScreenshot: ${OUT}/f-02-signup
+- tapOn: {id: 'signin-submit', optional: true}
+- waitForAnimationToEnd: {timeout: 2000}
+- takeScreenshot: ${OUT}/f-03-signup-empty-submit
+- tapOn: {id: 'firstName', optional: true}
+- inputText: 'Ana'
+- tapOn: {id: 'flame', optional: true}
+- tapOn: {id: 'lastName', optional: true}
+- inputText: 'Review'
+- tapOn: {id: 'flame', optional: true}
+- scrollUntilVisible: {element: {id: 'email'}, direction: DOWN, timeout: 10000, optional: true}
+- tapOn: {id: 'email', optional: true}
+- inputText: ${NEW_EMAIL}
+- tapOn: {id: 'flame', optional: true}
+- scrollUntilVisible: {element: {id: 'password'}, direction: DOWN, timeout: 10000, optional: true}
+- tapOn: {id: 'toggle-password', optional: true}
+- tapOn: {id: 'password', optional: true}
+- inputText: ${PASSWORD}
+- takeScreenshot: ${OUT}/f-04-signup-filled
+- pressKey: Enter
+- waitForAnimationToEnd: {timeout: 3000}
+- tapOn: {id: 'signin-submit', optional: true}
+- tapOn: {text: 'Not Now', optional: true}
+- extendedWaitUntil: {visible: {id: 'onboarding-dots'}, timeout: 45000, optional: true}
+- takeScreenshot: ${OUT}/f-05-after-signup
+
+# ── onboarding: goal → weight → body → activity → plan → first log ──
+- takeScreenshot: ${OUT}/f-10-goal
+- tapOn: {id: 'onboarding-goal-.*', index: 0, optional: true}
+- takeScreenshot: ${OUT}/f-11-goal-picked
+- tapOn: {id: 'onboarding-age-attest', optional: true}
+- tapOn: {id: 'onboarding-next', optional: true}
+- waitForAnimationToEnd: {timeout: 2000}
+- takeScreenshot: ${OUT}/f-12-weight
+- tapOn: {id: 'onboarding-weight', optional: true}
+- inputText: '165'
+- takeScreenshot: ${OUT}/f-13-weight-typed
+- tapOn: {id: 'onboarding-dots', optional: true}
+- tapOn: {id: 'onboarding-next', optional: true}
+- waitForAnimationToEnd: {timeout: 2000}
+- takeScreenshot: ${OUT}/f-14-body
+- tapOn: {id: 'onboarding-sex-.*', index: 0, optional: true}
+- tapOn: {id: 'onboarding-feet', optional: true}
+- inputText: '5'
+- tapOn: {id: 'onboarding-inches', optional: true}
+- inputText: '5'
+- tapOn: {id: 'onboarding-height-cm', optional: true}
+- inputText: '165'
+- tapOn: {id: 'onboarding-age', optional: true}
+- inputText: '34'
+- tapOn: {id: 'onboarding-dots', optional: true}
+- takeScreenshot: ${OUT}/f-15-body-filled
+- swipe: {start: '50%,75%', end: '50%,35%'}
+- takeScreenshot: ${OUT}/f-15b-body-filled-scrolled
+- tapOn: {id: 'onboarding-next', optional: true}
+- waitForAnimationToEnd: {timeout: 2000}
+- takeScreenshot: ${OUT}/f-16-activity
+- tapOn: {id: 'onboarding-activity-.*', index: 1, optional: true}
+- tapOn: {id: 'onboarding-next', optional: true}
+- waitForAnimationToEnd: {timeout: 2000}
+- takeScreenshot: ${OUT}/f-17-plan
+- swipe: {start: '50%,75%', end: '50%,35%'}
+- takeScreenshot: ${OUT}/f-17b-plan-scrolled
+- tapOn: {id: 'onboarding-save', optional: true}
+- waitForAnimationToEnd: {timeout: 4000}
+- takeScreenshot: ${OUT}/f-18-first-log
+- tapOn: {id: 'onboarding-first-log-cta', optional: true}
+- waitForAnimationToEnd: {timeout: 4000}
+- takeScreenshot: ${OUT}/f-19-first-log-sheet
+- inputText: 'banana'
+- waitForAnimationToEnd: {timeout: 6000}
+- pressKey: Enter
+- takeScreenshot: ${OUT}/f-20-first-search
+- tapOn: {id: 'search-hit-add-.*', index: 0, optional: true}
+- waitForAnimationToEnd: {timeout: 3000}
+- takeScreenshot: ${OUT}/f-21-first-added
+- tapOn: {id: 'entry-added-done', optional: true}
+- waitForAnimationToEnd: {timeout: 4000}
+- takeScreenshot: ${OUT}/f-22-after-first-log
+
+# ── tour ──
+- takeScreenshot: ${OUT}/f-30-tour-1
+- tapOn: {id: 'tour-next', optional: true}
+- takeScreenshot: ${OUT}/f-31-tour-2
+- tapOn: {id: 'tour-next', optional: true}
+- takeScreenshot: ${OUT}/f-32-tour-3
+- tapOn: {id: 'tour-next', optional: true}
+- takeScreenshot: ${OUT}/f-33-tour-4
+- tapOn: {id: 'tour-next', optional: true}
+- takeScreenshot: ${OUT}/f-34-tour-5
+- tapOn: {id: 'tour-next', optional: true}
+- takeScreenshot: ${OUT}/f-35-tour-6
+- tapOn: {id: 'tour-next', optional: true}
+- takeScreenshot: ${OUT}/f-36-tour-7
+- tapOn: {id: 'tour-done', optional: true}
+- tapOn: {id: 'tour-skip', optional: true}
+- waitForAnimationToEnd: {timeout: 3000}
+
+# ── new-user Today, Trends, Train, Body (the empty states) ──
+- takeScreenshot: ${OUT}/f-40-today-new
+- swipe: {start: '50%,75%', end: '50%,35%'}
+- takeScreenshot: ${OUT}/f-41-today-new-02
+- swipe: {start: '50%,75%', end: '50%,35%'}
+- takeScreenshot: ${OUT}/f-42-today-new-03
+- tapOn: {id: 'tab-trends', optional: true}
+- waitForAnimationToEnd: {timeout: 3000}
+- takeScreenshot: ${OUT}/f-43-trends-new
+- swipe: {start: '50%,75%', end: '50%,35%'}
+- takeScreenshot: ${OUT}/f-44-trends-new-02
+- tapOn: {id: 'tab-train', optional: true}
+- waitForAnimationToEnd: {timeout: 3000}
+- takeScreenshot: ${OUT}/f-45-train-new
+- swipe: {start: '50%,75%', end: '50%,35%'}
+- takeScreenshot: ${OUT}/f-46-train-new-02
+- tapOn: {id: 'tab-body', optional: true}
+- waitForAnimationToEnd: {timeout: 3000}
+- takeScreenshot: ${OUT}/f-47-body-new
+- swipe: {start: '50%,75%', end: '50%,35%'}
+- takeScreenshot: ${OUT}/f-48-body-new-02

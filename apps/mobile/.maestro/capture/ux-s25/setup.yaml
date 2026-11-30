@@ -1,0 +1,42 @@
+# S25: make sure the device is signed in as EMAIL and set THEME (light|dark|system) and LANG (en|es-PR|pt-BR).
+# Signs in only when signed out: a signed-in device keeps its session (scrolling Settings to Sign out
+# timed out at 60 s on iOS 27), so firstrun.yaml, which signs up new accounts, must run LAST.
+appId: fit.ignia.app
+---
+- launchApp:
+    clearState: false
+    stopApp: true
+- extendedWaitUntil:
+    visible: {id: 'settings-open|welcome-signin|welcome-cta|signin-submit'}
+    timeout: 60000
+    optional: true
+- tapOn: {id: 'tour-skip', optional: true}
+- runFlow:
+    when:
+      notVisible: {id: 'settings-open'}
+    commands:
+      - tapOn: {id: 'welcome-signin', optional: true}
+      - extendedWaitUntil: {visible: {id: 'signin-submit'}, timeout: 15000}
+      - tapOn: {id: 'email'}
+      - eraseText: 80
+      - inputText: ${EMAIL}
+      - tapOn: {id: 'flame', optional: true}
+      - tapOn: {id: 'toggle-password', optional: true}
+      - tapOn: {id: 'password'}
+      - eraseText: 80
+      - inputText: ${PASSWORD}
+      - pressKey: Enter
+      - waitForAnimationToEnd: {timeout: 3000}
+      - tapOn: {id: 'signin-submit', optional: true}
+      - tapOn: {text: 'Not Now', optional: true}
+      - extendedWaitUntil: {visible: {id: 'settings-open|tour-skip'}, timeout: 60000}
+      - tapOn: {id: 'tour-skip', optional: true}
+- extendedWaitUntil: {visible: {id: 'settings-open'}, timeout: 30000}
+- tapOn: {id: 'whats-new-continue', optional: true}
+- tapOn: {id: 'settings-open'}
+- scrollUntilVisible: {element: {id: 'settings-theme-${THEME}'}, direction: DOWN, timeout: 90000, centerElement: true}
+- tapOn: {id: 'settings-theme-${THEME}'}
+- scrollUntilVisible: {element: {id: 'settings-lang-${LANG}'}, direction: DOWN, timeout: 90000, centerElement: true}
+- tapOn: {id: 'settings-lang-${LANG}'}
+- waitForAnimationToEnd: {timeout: 3000}
+- takeScreenshot: setup-done-${THEME}-${LANG}

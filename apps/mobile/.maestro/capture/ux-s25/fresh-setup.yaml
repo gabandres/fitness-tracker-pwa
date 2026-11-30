@@ -1,0 +1,6 @@
+# setup.yaml from a wiped install: use after firstrun.yaml, which leaves a different account signed in.
+appId: fit.ignia.app
+---
+- launchApp:
+    clearState: true
+- runFlow: setup.yaml

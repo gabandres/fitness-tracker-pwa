@@ -1,0 +1,109 @@
+# S25 gaps: the surfaces the first pass missed. The + opens Add food on a TAP and the dial
+# on a LONG-PRESS; log weight lives on Body; native context menus close with a tap outside.
+appId: fit.ignia.app
+---
+# ── the dial, photo scan ──
+- runFlow: reset.yaml
+- longPressOn: {id: 'log-button'}
+- waitForAnimationToEnd: {timeout: 3000}
+- takeScreenshot: ${OUT}/g-dial
+- tapOn: {id: 'log-scan', optional: true}
+- waitForAnimationToEnd: {timeout: 4000}
+- takeScreenshot: ${OUT}/g-scan
+- tapOn: {text: 'Not Now|Don.t Allow|Ahora no|No permitir', optional: true}
+- waitForAnimationToEnd: {timeout: 2000}
+- takeScreenshot: ${OUT}/g-scan-02
+- runFlow: reset.yaml
+- longPressOn: {id: 'log-button'}
+- tapOn: {id: 'log-manual', optional: true}
+- waitForAnimationToEnd: {timeout: 3000}
+- takeScreenshot: ${OUT}/g-dial-manual
+
+# ── food detail ──
+- runFlow: reset.yaml
+- tapOn: {id: 'log-button'}
+- extendedWaitUntil: {visible: {id: 'food-search-input'}, timeout: 20000, optional: true}
+- inputText: ${SEARCH}
+- waitForAnimationToEnd: {timeout: 8000}
+- pressKey: Enter
+- takeScreenshot: ${OUT}/g-search
+- tapOn: {text: '${HIT}', index: 0, optional: true}
+- waitForAnimationToEnd: {timeout: 4000}
+- takeScreenshot: ${OUT}/g-food-detail
+- swipe: {start: '3%,80%', end: '3%,40%'}
+- takeScreenshot: ${OUT}/g-food-detail-02
+- tapOn: {id: 'food-qty-plus', optional: true}
+- tapOn: {id: 'portion-.*', index: 1, optional: true}
+- takeScreenshot: ${OUT}/g-food-detail-03
+
+# ── log weight, Body hero tap ──
+- runFlow: reset.yaml
+- tapOn: {id: 'tab-body', optional: true}
+- tapOn: {id: 'log-weight', optional: true}
+- waitForAnimationToEnd: {timeout: 3000}
+- takeScreenshot: ${OUT}/g-weight
+- runFlow: reset.yaml
+- tapOn: {id: 'tab-body', optional: true}
+- tapOn: {id: 'hero-caption', optional: true}
+- tapOn: {id: 'body-hero', optional: true}
+- waitForAnimationToEnd: {timeout: 3000}
+- takeScreenshot: ${OUT}/g-body-hero
+
+# ── Log again from yesterday ──
+- runFlow: reset.yaml
+- tapOn: {id: 'today-prev-day', optional: true}
+- waitForAnimationToEnd: {timeout: 3000}
+- scrollUntilVisible: {element: {id: 'history-relog'}, direction: DOWN, timeout: 15000, optional: true}
+- tapOn: {id: 'history-relog', optional: true}
+- waitForAnimationToEnd: {timeout: 3000}
+- takeScreenshot: ${OUT}/g-relog
+- swipe: {start: '3%,80%', end: '3%,40%'}
+- takeScreenshot: ${OUT}/g-relog-02
+
+# ── Train: exercise detail, editor exercise, cues, session menu ──
+- runFlow: reset.yaml
+- tapOn: {id: 'tab-train', optional: true}
+- scrollUntilVisible: {element: {text: 'Romanian Deadlift'}, direction: DOWN, timeout: 20000, optional: true}
+- tapOn: {text: 'Romanian Deadlift', index: 0, optional: true}
+- waitForAnimationToEnd: {timeout: 3000}
+- takeScreenshot: ${OUT}/g-exercise-detail
+- swipe: {start: '3%,80%', end: '3%,35%'}
+- takeScreenshot: ${OUT}/g-exercise-detail-02
+- swipe: {start: '3%,80%', end: '3%,35%'}
+- takeScreenshot: ${OUT}/g-exercise-detail-03
+- runFlow: reset.yaml
+- tapOn: {id: 'tab-train', optional: true}
+- scrollUntilVisible: {element: {id: 'edit-template-demo-template-upper'}, direction: DOWN, timeout: 20000, optional: true}
+- tapOn: {id: 'template-demo-template-upper', optional: true}
+- tapOn: {id: 'edit-template-demo-template-upper', optional: true}
+- waitForAnimationToEnd: {timeout: 3000}
+- tapOn: {id: 'template-ex-toggle-0', optional: true}
+- tapOn: {id: 'template-more-0', optional: true}
+- waitForAnimationToEnd: {timeout: 3000}
+- takeScreenshot: ${OUT}/g-editor-exercise
+- swipe: {start: '3%,80%', end: '3%,35%'}
+- takeScreenshot: ${OUT}/g-editor-exercise-02
+- swipe: {start: '3%,80%', end: '3%,35%'}
+- takeScreenshot: ${OUT}/g-editor-exercise-03
+- runFlow: reset.yaml
+- tapOn: {id: 'tab-train', optional: true}
+- tapOn: {id: 'next-up-start', optional: true}
+- extendedWaitUntil: {visible: {id: 'set-done-0-0'}, timeout: 30000, optional: true}
+- tapOn: {id: 'cues-toggle-0', optional: true}
+- tapOn: {id: 'cues-0', optional: true}
+- waitForAnimationToEnd: {timeout: 3000}
+- takeScreenshot: ${OUT}/g-cues
+- tapOn: {point: '50%,8%', optional: true}
+- tapOn: {id: 'session-menu', optional: true}
+- waitForAnimationToEnd: {timeout: 3000}
+- takeScreenshot: ${OUT}/g-session-menu
+- tapOn: {point: '50%,8%', optional: true}
+- scrollUntilVisible: {element: {id: 'finish-workout'}, direction: DOWN, timeout: 30000, optional: true}
+- tapOn: {id: 'finish-workout', optional: true}
+- waitForAnimationToEnd: {timeout: 3000}
+- takeScreenshot: ${OUT}/g-finish-top
+- scrollUntilVisible: {element: {id: 'finish-discard'}, direction: DOWN, timeout: 15000, optional: true}
+- tapOn: {id: 'finish-discard', optional: true}
+- tapOn: {text: 'Discard workout|Descartar.*', index: 0, optional: true}
+- waitForAnimationToEnd: {timeout: 3000}
+- takeScreenshot: ${OUT}/g-after-discard

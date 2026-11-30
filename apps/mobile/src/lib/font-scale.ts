@@ -282,6 +282,22 @@ export function largeTitleFor(fontScale: number): LargeTitle {
   return fontScale >= ACCESSIBILITY_FONT_SCALE ? STACKED : INLINE;
 }
 
+/**
+ * From this font scale up, a row that puts a label beside a value or an action
+ * (a food row, a totals strip, a card title beside a link) stacks into a column
+ * instead of truncating. 1.35 is where HeroRings, MealEntries and Toast already
+ * stack: past it, two 17-pt phrases no longer fit side by side on a 360-dp
+ * phone. S25 (2026-11-30) found 16 of 20 screens clipping at AX5 because each
+ * row rolled its own threshold or none — new rows use {@link useStacked} and
+ * `components/AdaptiveRow` rather than a local constant.
+ */
+export const STACK_FONT_SCALE = 1.35;
+
+/** True when side-by-side rows should stack at the current font scale. */
+export function useStacked(threshold: number = STACK_FONT_SCALE): boolean {
+  return useWindowDimensions().fontScale >= threshold;
+}
+
 /** The large-title layout for the current font scale (Today, Trends, Body,
  *  Train headers). */
 export function useLargeTitle(): LargeTitle {

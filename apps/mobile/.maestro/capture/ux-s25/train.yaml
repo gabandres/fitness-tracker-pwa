@@ -1,0 +1,121 @@
+# S25 UX review: Train beyond the home scroll — glossary, starters, library, editor,
+# a live session (set row, RIR sheet, rest bar, exercise menu, cues), Finish, past session.
+# Ends by DISCARDING the session so the next pass starts clean.
+appId: fit.ignia.app
+---
+- runFlow: reset.yaml
+- tapOn: {id: 'tab-train', optional: true}
+- tapOn: {id: 'train-glossary-open', optional: true}
+- waitForAnimationToEnd: {timeout: 3000}
+- takeScreenshot: ${OUT}/r-glossary
+- swipe: {start: '50%,80%', end: '50%,30%'}
+- takeScreenshot: ${OUT}/r-glossary-02
+
+- runFlow: reset.yaml
+- tapOn: {id: 'tab-train', optional: true}
+- scrollUntilVisible: {element: {id: 'browse-starters'}, direction: DOWN, timeout: 20000, optional: true}
+- tapOn: {id: 'browse-starters', optional: true}
+- waitForAnimationToEnd: {timeout: 3000}
+- takeScreenshot: ${OUT}/r-starters
+- swipe: {start: '50%,80%', end: '50%,35%'}
+- takeScreenshot: ${OUT}/r-starters-02
+- tapOn: {id: 'starter-preview-.*', index: 0, optional: true}
+- waitForAnimationToEnd: {timeout: 3000}
+- takeScreenshot: ${OUT}/r-starter-preview
+
+- runFlow: reset.yaml
+- tapOn: {id: 'tab-train', optional: true}
+- scrollUntilVisible: {element: {id: 'browse-exercises'}, direction: DOWN, timeout: 20000, optional: true}
+- tapOn: {id: 'browse-exercises', optional: true}
+- waitForAnimationToEnd: {timeout: 3000}
+- takeScreenshot: ${OUT}/r-library
+- tapOn: {id: 'exercise-.*', index: 0, optional: true}
+- waitForAnimationToEnd: {timeout: 3000}
+- takeScreenshot: ${OUT}/r-exercise-detail
+- swipe: {start: '50%,80%', end: '50%,35%'}
+- takeScreenshot: ${OUT}/r-exercise-detail-02
+
+- runFlow: reset.yaml
+- tapOn: {id: 'tab-train', optional: true}
+- scrollUntilVisible: {element: {id: 'template-demo-template-upper'}, direction: DOWN, timeout: 20000, optional: true}
+- tapOn: {id: 'template-demo-template-upper', optional: true}
+- waitForAnimationToEnd: {timeout: 3000}
+- takeScreenshot: ${OUT}/r-template-card
+- tapOn: {id: 'edit-template-demo-template-upper', optional: true}
+- waitForAnimationToEnd: {timeout: 3000}
+- takeScreenshot: ${OUT}/r-editor
+- swipe: {start: '50%,80%', end: '50%,35%'}
+- takeScreenshot: ${OUT}/r-editor-02
+- tapOn: {id: 'template-ex-toggle-0', optional: true}
+- waitForAnimationToEnd: {timeout: 3000}
+- takeScreenshot: ${OUT}/r-editor-exercise
+- swipe: {start: '50%,80%', end: '50%,35%'}
+- takeScreenshot: ${OUT}/r-editor-exercise-02
+
+- runFlow: reset.yaml
+- tapOn: {id: 'tab-train', optional: true}
+- scrollUntilVisible: {element: {id: 'session-[A-Za-z0-9-]{8,}'}, direction: DOWN, timeout: 25000, optional: true}
+- tapOn: {id: 'session-(?!menu)[A-Za-z0-9-]{8,}', index: 0, optional: true}
+- waitForAnimationToEnd: {timeout: 3000}
+- takeScreenshot: ${OUT}/r-past-session
+- swipe: {start: '50%,80%', end: '50%,35%'}
+- takeScreenshot: ${OUT}/r-past-session-02
+
+# ── live session ──
+- runFlow: reset.yaml
+- tapOn: {id: 'tab-train', optional: true}
+- tapOn: {id: 'next-up-start', optional: true}
+- runFlow:
+    when:
+      notVisible: {id: 'set-done-0-0'}
+    commands:
+      - scrollUntilVisible: {element: {id: 'start-template-demo-template-upper'}, direction: DOWN, timeout: 20000, optional: true}
+      - tapOn: {id: 'start-template-demo-template-upper', optional: true}
+- extendedWaitUntil: {visible: {id: 'set-done-0-0'}, timeout: 30000, optional: true}
+- takeScreenshot: ${OUT}/r-session-01
+- swipe: {start: '50%,80%', end: '50%,35%'}
+- takeScreenshot: ${OUT}/r-session-02
+- swipe: {start: '50%,35%', end: '50%,80%'}
+- tapOn: {id: 'set-rir-0-0', optional: true}
+- waitForAnimationToEnd: {timeout: 3000}
+- takeScreenshot: ${OUT}/r-rir-sheet
+- tapOn: {id: 'set-sheet-rir-2', optional: true}
+- tapOn: {id: 'set-done-0-0', optional: true}
+- waitForAnimationToEnd: {timeout: 2000}
+- takeScreenshot: ${OUT}/r-after-tick
+- tapOn: {id: 'rest-notify-not-now', optional: true}
+- takeScreenshot: ${OUT}/r-rest
+- tapOn: {id: 'exercise-menu-0', optional: true}
+- waitForAnimationToEnd: {timeout: 3000}
+- takeScreenshot: ${OUT}/r-exercise-menu
+- tapOn: {id: 'ex-menu-.*cancel.*', optional: true}
+- swipe: {start: '50%,30%', end: '50%,90%'}
+- tapOn: {id: 'cues-toggle-0', optional: true}
+- waitForAnimationToEnd: {timeout: 3000}
+- takeScreenshot: ${OUT}/r-cues
+- swipe: {start: '50%,30%', end: '50%,90%'}
+- tapOn: {id: 'session-menu', optional: true}
+- waitForAnimationToEnd: {timeout: 3000}
+- takeScreenshot: ${OUT}/r-session-menu
+- runFlow: reset.yaml
+- takeScreenshot: ${OUT}/r-today-with-pill
+- tapOn: {id: 'tab-train', optional: true}
+- scrollUntilVisible: {element: {id: 'finish-workout'}, direction: DOWN, timeout: 30000, optional: true}
+- takeScreenshot: ${OUT}/r-session-bottom
+- tapOn: {id: 'finish-workout', optional: true}
+- waitForAnimationToEnd: {timeout: 3000}
+- takeScreenshot: ${OUT}/r-finish
+- swipe: {start: '50%,80%', end: '50%,35%'}
+- takeScreenshot: ${OUT}/r-finish-02
+- swipe: {start: '50%,80%', end: '50%,35%'}
+- takeScreenshot: ${OUT}/r-finish-03
+- scrollUntilVisible: {element: {id: 'finish-discard'}, direction: DOWN, timeout: 15000, optional: true}
+- tapOn: {id: 'finish-discard', optional: true}
+- waitForAnimationToEnd: {timeout: 2000}
+- takeScreenshot: ${OUT}/r-discard-confirm
+# iOS shows a NATIVE alert here (no testID); its button sits above the page's own
+# "Discard workout" link, so index 0 is the alert's.
+- tapOn: {id: 'confirm-go', optional: true}
+- tapOn: {text: 'Discard workout|Descartar.*|Descartar', index: 0, optional: true}
+- waitForAnimationToEnd: {timeout: 3000}
+- takeScreenshot: ${OUT}/r-after-discard

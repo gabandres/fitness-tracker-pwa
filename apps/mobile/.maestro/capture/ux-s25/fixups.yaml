@@ -1,0 +1,69 @@
+# S25 fixups: Trends and Body scrolled from the left margin (a swipe on a chart pans the chart),
+# and the diary row opened by its text. OUT as in tabs.yaml.
+appId: fit.ignia.app
+---
+- runFlow: reset.yaml
+- tapOn: {id: 'tab-trends', optional: true}
+- waitForAnimationToEnd: {timeout: 5000}
+- takeScreenshot: ${OUT}/x-trends-01
+- swipe: {start: '3%,72%', end: '3%,30%', duration: 600}
+- takeScreenshot: ${OUT}/x-trends-02
+- swipe: {start: '3%,72%', end: '3%,30%', duration: 600}
+- takeScreenshot: ${OUT}/x-trends-03
+- swipe: {start: '3%,72%', end: '3%,30%', duration: 600}
+- takeScreenshot: ${OUT}/x-trends-04
+- swipe: {start: '3%,72%', end: '3%,30%', duration: 600}
+- takeScreenshot: ${OUT}/x-trends-05
+- swipe: {start: '3%,72%', end: '3%,30%', duration: 600}
+- takeScreenshot: ${OUT}/x-trends-06
+- swipe: {start: '3%,72%', end: '3%,30%', duration: 600}
+- takeScreenshot: ${OUT}/x-trends-07
+- swipe: {start: '3%,72%', end: '3%,30%', duration: 600}
+- takeScreenshot: ${OUT}/x-trends-08
+- swipe: {start: '3%,72%', end: '3%,30%', duration: 600}
+- takeScreenshot: ${OUT}/x-trends-09
+- swipe: {start: '3%,72%', end: '3%,30%', duration: 600}
+- takeScreenshot: ${OUT}/x-trends-10
+- swipe: {start: '3%,72%', end: '3%,30%', duration: 600}
+- takeScreenshot: ${OUT}/x-trends-11
+- swipe: {start: '3%,72%', end: '3%,30%', duration: 600}
+- takeScreenshot: ${OUT}/x-trends-12
+- runFlow: reset.yaml
+- tapOn: {id: 'tab-body', optional: true}
+- waitForAnimationToEnd: {timeout: 5000}
+- takeScreenshot: ${OUT}/x-body-01
+- swipe: {start: '3%,72%', end: '3%,30%', duration: 600}
+- takeScreenshot: ${OUT}/x-body-02
+- swipe: {start: '3%,72%', end: '3%,30%', duration: 600}
+- takeScreenshot: ${OUT}/x-body-03
+- swipe: {start: '3%,72%', end: '3%,30%', duration: 600}
+- takeScreenshot: ${OUT}/x-body-04
+- swipe: {start: '3%,72%', end: '3%,30%', duration: 600}
+- takeScreenshot: ${OUT}/x-body-05
+- swipe: {start: '3%,72%', end: '3%,30%', duration: 600}
+- takeScreenshot: ${OUT}/x-body-06
+- swipe: {start: '3%,72%', end: '3%,30%', duration: 600}
+- takeScreenshot: ${OUT}/x-body-07
+- swipe: {start: '3%,72%', end: '3%,30%', duration: 600}
+- takeScreenshot: ${OUT}/x-body-08
+- swipe: {start: '3%,72%', end: '3%,30%', duration: 600}
+- takeScreenshot: ${OUT}/x-body-09
+- swipe: {start: '3%,72%', end: '3%,30%', duration: 600}
+- takeScreenshot: ${OUT}/x-body-10
+- runFlow: reset.yaml
+- scrollUntilVisible: {element: {text: 'Chicken burrito bowl'}, direction: DOWN, timeout: 15000, optional: true}
+- tapOn: {text: 'Chicken burrito bowl', optional: true}
+- waitForAnimationToEnd: {timeout: 3000}
+- takeScreenshot: ${OUT}/x-entry-edit
+- swipe: {start: '50%,80%', end: '50%,40%'}
+- takeScreenshot: ${OUT}/x-entry-edit-02
+- runFlow: reset.yaml
+- scrollUntilVisible: {element: {text: 'Chicken burrito bowl'}, direction: DOWN, timeout: 15000, optional: true}
+- longPressOn: {text: 'Chicken burrito bowl', optional: true}
+- waitForAnimationToEnd: {timeout: 3000}
+- takeScreenshot: ${OUT}/x-entry-menu
+- runFlow: reset.yaml
+- scrollUntilVisible: {element: {text: 'Chicken burrito bowl'}, direction: DOWN, timeout: 15000, optional: true}
+- swipe: {from: {text: 'Chicken burrito bowl'}, direction: LEFT, optional: true}
+- waitForAnimationToEnd: {timeout: 2000}
+- takeScreenshot: ${OUT}/x-entry-swipe

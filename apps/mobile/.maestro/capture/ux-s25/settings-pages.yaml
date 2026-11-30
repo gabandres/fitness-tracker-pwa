@@ -1,0 +1,158 @@
+# S25 UX review: every Settings sub-screen and confirm. Navigation rows only: never a switch
+# (an earlier version tapped settings-protein-first and turned the mode on).
+appId: fit.ignia.app
+---
+- runFlow: reset.yaml
+- tapOn: {id: 'settings-open'}
+- waitForAnimationToEnd: {timeout: 3000}
+- scrollUntilVisible: {element: {id: 'settings-daily-targets'}, direction: DOWN, timeout: 30000, centerElement: true, optional: true}
+- takeScreenshot: ${OUT}/p-daily-targets-row
+- tapOn: {id: 'settings-daily-targets', optional: true}
+- waitForAnimationToEnd: {timeout: 4000}
+- takeScreenshot: ${OUT}/p-daily-targets
+- swipe: {start: '3%,80%', end: '3%,35%'}
+- takeScreenshot: ${OUT}/p-daily-targets-02
+- swipe: {start: '3%,80%', end: '3%,35%'}
+- takeScreenshot: ${OUT}/p-daily-targets-03
+- tapOn: {id: 'confirm-cancel', optional: true}
+- tapOn: {id: 'onboarding-cancel', optional: true}
+- runFlow: reset.yaml
+- tapOn: {id: 'settings-open'}
+- waitForAnimationToEnd: {timeout: 3000}
+- scrollUntilVisible: {element: {id: 'settings-refine'}, direction: DOWN, timeout: 30000, centerElement: true, optional: true}
+- takeScreenshot: ${OUT}/p-refine-row
+- tapOn: {id: 'settings-refine', optional: true}
+- waitForAnimationToEnd: {timeout: 4000}
+- takeScreenshot: ${OUT}/p-refine
+- swipe: {start: '3%,80%', end: '3%,35%'}
+- takeScreenshot: ${OUT}/p-refine-02
+- swipe: {start: '3%,80%', end: '3%,35%'}
+- takeScreenshot: ${OUT}/p-refine-03
+- tapOn: {id: 'confirm-cancel', optional: true}
+- tapOn: {id: 'onboarding-cancel', optional: true}
+- runFlow: reset.yaml
+- tapOn: {id: 'settings-open'}
+- waitForAnimationToEnd: {timeout: 3000}
+- scrollUntilVisible: {element: {id: 'settings-connected-apps'}, direction: DOWN, timeout: 30000, centerElement: true, optional: true}
+- takeScreenshot: ${OUT}/p-connected-apps-row
+- tapOn: {id: 'settings-connected-apps', optional: true}
+- waitForAnimationToEnd: {timeout: 4000}
+- takeScreenshot: ${OUT}/p-connected-apps
+- swipe: {start: '3%,80%', end: '3%,35%'}
+- takeScreenshot: ${OUT}/p-connected-apps-02
+- swipe: {start: '3%,80%', end: '3%,35%'}
+- takeScreenshot: ${OUT}/p-connected-apps-03
+- tapOn: {id: 'confirm-cancel', optional: true}
+- tapOn: {id: 'onboarding-cancel', optional: true}
+- runFlow: reset.yaml
+- tapOn: {id: 'settings-open'}
+- waitForAnimationToEnd: {timeout: 3000}
+- scrollUntilVisible: {element: {id: 'settings-medication'}, direction: DOWN, timeout: 30000, centerElement: true, optional: true}
+- takeScreenshot: ${OUT}/p-medication-row
+- tapOn: {id: 'settings-medication', optional: true}
+- waitForAnimationToEnd: {timeout: 4000}
+- takeScreenshot: ${OUT}/p-medication
+- swipe: {start: '3%,80%', end: '3%,35%'}
+- takeScreenshot: ${OUT}/p-medication-02
+- swipe: {start: '3%,80%', end: '3%,35%'}
+- takeScreenshot: ${OUT}/p-medication-03
+- tapOn: {id: 'confirm-cancel', optional: true}
+- tapOn: {id: 'onboarding-cancel', optional: true}
+- runFlow: reset.yaml
+- tapOn: {id: 'settings-open'}
+- waitForAnimationToEnd: {timeout: 3000}
+- scrollUntilVisible: {element: {id: 'settings-milestones'}, direction: DOWN, timeout: 30000, centerElement: true, optional: true}
+- takeScreenshot: ${OUT}/p-milestones-row
+- tapOn: {id: 'settings-milestones', optional: true}
+- waitForAnimationToEnd: {timeout: 4000}
+- takeScreenshot: ${OUT}/p-milestones
+- swipe: {start: '3%,80%', end: '3%,35%'}
+- takeScreenshot: ${OUT}/p-milestones-02
+- swipe: {start: '3%,80%', end: '3%,35%'}
+- takeScreenshot: ${OUT}/p-milestones-03
+- tapOn: {id: 'confirm-cancel', optional: true}
+- tapOn: {id: 'onboarding-cancel', optional: true}
+- runFlow: reset.yaml
+- tapOn: {id: 'settings-open'}
+- waitForAnimationToEnd: {timeout: 3000}
+- scrollUntilVisible: {element: {id: 'settings-feedback'}, direction: DOWN, timeout: 30000, centerElement: true, optional: true}
+- takeScreenshot: ${OUT}/p-feedback-row
+- tapOn: {id: 'settings-feedback', optional: true}
+- waitForAnimationToEnd: {timeout: 4000}
+- takeScreenshot: ${OUT}/p-feedback
+- swipe: {start: '3%,80%', end: '3%,35%'}
+- takeScreenshot: ${OUT}/p-feedback-02
+- swipe: {start: '3%,80%', end: '3%,35%'}
+- takeScreenshot: ${OUT}/p-feedback-03
+- tapOn: {id: 'confirm-cancel', optional: true}
+- tapOn: {id: 'onboarding-cancel', optional: true}
+- runFlow: reset.yaml
+- tapOn: {id: 'settings-open'}
+- waitForAnimationToEnd: {timeout: 3000}
+- scrollUntilVisible: {element: {id: 'settings-tour'}, direction: DOWN, timeout: 30000, centerElement: true, optional: true}
+- takeScreenshot: ${OUT}/p-tour-row
+- tapOn: {id: 'settings-tour', optional: true}
+- waitForAnimationToEnd: {timeout: 4000}
+- takeScreenshot: ${OUT}/p-tour
+- swipe: {start: '3%,80%', end: '3%,35%'}
+- takeScreenshot: ${OUT}/p-tour-02
+- swipe: {start: '3%,80%', end: '3%,35%'}
+- takeScreenshot: ${OUT}/p-tour-03
+- tapOn: {id: 'confirm-cancel', optional: true}
+- tapOn: {id: 'onboarding-cancel', optional: true}
+- runFlow: reset.yaml
+- tapOn: {id: 'settings-open'}
+- waitForAnimationToEnd: {timeout: 3000}
+- scrollUntilVisible: {element: {id: 'settings-redo-setup'}, direction: DOWN, timeout: 30000, centerElement: true, optional: true}
+- takeScreenshot: ${OUT}/p-redo-setup-row
+- tapOn: {id: 'settings-redo-setup', optional: true}
+- waitForAnimationToEnd: {timeout: 4000}
+- takeScreenshot: ${OUT}/p-redo-setup
+- swipe: {start: '3%,80%', end: '3%,35%'}
+- takeScreenshot: ${OUT}/p-redo-setup-02
+- swipe: {start: '3%,80%', end: '3%,35%'}
+- takeScreenshot: ${OUT}/p-redo-setup-03
+- tapOn: {id: 'confirm-cancel', optional: true}
+- tapOn: {id: 'onboarding-cancel', optional: true}
+- runFlow: reset.yaml
+- tapOn: {id: 'settings-open'}
+- waitForAnimationToEnd: {timeout: 3000}
+- scrollUntilVisible: {element: {id: 'settings-signout'}, direction: DOWN, timeout: 30000, centerElement: true, optional: true}
+- takeScreenshot: ${OUT}/p-signout-row
+- tapOn: {id: 'settings-signout', optional: true}
+- waitForAnimationToEnd: {timeout: 4000}
+- takeScreenshot: ${OUT}/p-signout
+- swipe: {start: '3%,80%', end: '3%,35%'}
+- takeScreenshot: ${OUT}/p-signout-02
+- swipe: {start: '3%,80%', end: '3%,35%'}
+- takeScreenshot: ${OUT}/p-signout-03
+- tapOn: {id: 'confirm-cancel', optional: true}
+- tapOn: {id: 'onboarding-cancel', optional: true}
+- runFlow: reset.yaml
+- tapOn: {id: 'settings-open'}
+- waitForAnimationToEnd: {timeout: 3000}
+- scrollUntilVisible: {element: {id: 'settings-delete-account'}, direction: DOWN, timeout: 30000, centerElement: true, optional: true}
+- takeScreenshot: ${OUT}/p-delete-account-row
+- tapOn: {id: 'settings-delete-account', optional: true}
+- waitForAnimationToEnd: {timeout: 4000}
+- takeScreenshot: ${OUT}/p-delete-account
+- swipe: {start: '3%,80%', end: '3%,35%'}
+- takeScreenshot: ${OUT}/p-delete-account-02
+- swipe: {start: '3%,80%', end: '3%,35%'}
+- takeScreenshot: ${OUT}/p-delete-account-03
+- tapOn: {id: 'confirm-cancel', optional: true}
+- tapOn: {id: 'onboarding-cancel', optional: true}
+- runFlow: reset.yaml
+- tapOn: {id: 'settings-open'}
+- waitForAnimationToEnd: {timeout: 3000}
+- scrollUntilVisible: {element: {id: 'whats-new'}, direction: DOWN, timeout: 30000, centerElement: true, optional: true}
+- takeScreenshot: ${OUT}/p-whats-new-row
+- tapOn: {id: 'whats-new', optional: true}
+- waitForAnimationToEnd: {timeout: 4000}
+- takeScreenshot: ${OUT}/p-whats-new
+- swipe: {start: '3%,80%', end: '3%,35%'}
+- takeScreenshot: ${OUT}/p-whats-new-02
+- swipe: {start: '3%,80%', end: '3%,35%'}
+- takeScreenshot: ${OUT}/p-whats-new-03
+- tapOn: {id: 'confirm-cancel', optional: true}
+- tapOn: {id: 'onboarding-cancel', optional: true}
