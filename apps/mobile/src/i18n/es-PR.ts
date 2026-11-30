@@ -494,8 +494,6 @@ export const esPR: Record<I18nKey, string> = {
   'offline.queuedCount.other': '{n} registros guardados sin conexión, esperando sincronizar.',
 
   // ── food-search provenance badges ──
-  'food.trustLab': 'De laboratorio',
-  'food.trustUsda': 'USDA',
   'food.trustCommunity': 'Comunidad',
   'food.trustCheck': 'Verifica',
 

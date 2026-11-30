@@ -1544,9 +1544,14 @@ export function EntrySheet({
       /** What `onRemove` does, as its menu item says it. */
       removeLabel?: string;
     };
+    // A recent that shares its name with a Quick add is not listed twice
+    // (S25 r2 ADD-2): "Whey shake + banana 280 kcal" in Quick add over the
+    // same name at 312 in Recent read as one food with two numbers. The
+    // Quick add — the one the user saved on purpose — is the one shown.
+    const quickNames = new Set(presets.map((p) => normalizeName(p.name)));
     // Built with `map`, not `push`: the compiler reads an object holding a
     // ref-reading closure, handed to `push`, as a ref read during render.
-    const recentRows = recentEntries.map(
+    const recentRows = recentEntries.filter((r) => !r.mealLabel || !quickNames.has(normalizeName(r.mealLabel))).map(
       (r): Row => ({
         key: `recent-${r.id}`,
         name: r.mealLabel ?? '',
@@ -1639,7 +1644,7 @@ export function EntrySheet({
     // MY_FOODS_RESERVED); any of the cap recents leave unused goes to them too.
     const recentsShown = recentRows.slice(0, BROWSE_ROW_CAP - Math.min(foodRows.length, MY_FOODS_RESERVED));
     return [...recentsShown, ...foodRows.slice(0, BROWSE_ROW_CAP - recentsShown.length)];
-  }, [recentEntries, customFoods, onHideRecent, onDeleteCustomFood, prefill, t, locale, quickLogRef]);
+  }, [recentEntries, presets, customFoods, onHideRecent, onDeleteCustomFood, prefill, t, locale, quickLogRef]);
 
   /**
    * The same foods, offered to SEARCH. Typing a saved food's name found
@@ -2081,30 +2086,14 @@ export function EntrySheet({
     </View>
     {moreOpen ? (
       <View style={styles.moreList}>
-        {/* Photo scan's second door. Since the + went tap-to-search
-            (UX_AUDIT S18-18) the only other way in is a long-press on it,
-            which nothing on screen shows. See `photoScanDoor`. */}
-        {photoScanDoor ? (
-          <Tappable
-            style={styles.moreRow}
-            onPress={openPhotoScan}
-            accessibilityRole="button"
-            testID="open-scan"
-          >
-            {moreIcon('camera', 'camera-outline')}
-            <Text style={styles.moreRowText} maxFontSizeMultiplier={2.2}>{t('log.scan')}</Text>
-          </Tappable>
-        ) : null}
+        {/* Scan meal and Scan a barcode are NOT here (S25 r2 ADD-3): both are
+            the camera and barcode icons in the search field right above, and
+            listing them twice made five doors look like seven. The field's
+            icons are the visible door S18-18 asked for. */}
         <Tappable style={styles.moreRow} onPress={() => { haptics.tap(); setMoreOpen(false); setMode('meal'); }} accessibilityRole="button" testID="open-mealtext">
           {moreIcon('text.bubble', 'chatbubble-ellipses-outline')}
           <Text style={styles.moreRowText} maxFontSizeMultiplier={2.2}>{t('entry.describeMeal')}</Text>
         </Tappable>
-        {Platform.OS !== 'web' ? (
-          <Tappable style={styles.moreRow} onPress={openScanner} accessibilityRole="button" testID="open-barcode">
-            {moreIcon('barcode.viewfinder', 'barcode-outline')}
-            <Text style={styles.moreRowText} maxFontSizeMultiplier={2.2}>{t('entry.scanBarcode')}</Text>
-          </Tappable>
-        ) : null}
         {/* A packaged food the barcode database does not have: photograph its
             label and have it read. Behind the photo scan's switch and its
             daily scans (`lib/labelScan.ts`). */}

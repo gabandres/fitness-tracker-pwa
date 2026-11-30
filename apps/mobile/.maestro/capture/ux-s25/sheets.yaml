@@ -81,7 +81,6 @@ appId: fit.ignia.app
 - tapOn: {id: 'log-button'}
 - tapOn: {id: 'log-manual', optional: true}
 - pressKey: Enter
-- tapOn: {id: 'open-barcode', optional: true}
 - tapOn: {id: 'search-scan-barcode', optional: true}
 - waitForAnimationToEnd: {timeout: 3000}
 - takeScreenshot: ${OUT}/s-barcode

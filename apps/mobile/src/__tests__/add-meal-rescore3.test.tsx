@@ -203,8 +203,7 @@ describe('photo-scan door (gap 3)', () => {
     // A presented native sheet, as the portal counts it.
     markSheetActive('entry');
     const screen = await render(sheet({ onClose }));
-    await fireEvent.press(screen.getByTestId('open-more'));
-    await fireEvent.press(screen.getByTestId('open-scan'));
+    await fireEvent.press(screen.getByTestId('search-scan-meal'));
     expect(onClose).toHaveBeenCalled();
     expect(mockNavigate).not.toHaveBeenCalled();
     await act(async () => clearSheetActive('entry'));

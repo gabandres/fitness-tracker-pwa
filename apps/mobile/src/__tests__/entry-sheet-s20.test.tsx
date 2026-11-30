@@ -237,6 +237,18 @@ describe('U3 — ⊕ on a search hit', () => {
     );
     expect(screen.queryByTestId('portion-0')).toBeNull();
   });
+
+  // S25 r2 ADD-4: "USDA" / "Lab tested" on every verified row were
+  // unexplained; only a caution is said, and the serving line wraps.
+  it('says nothing about a verified row\'s source, and names a community one', async () => {
+    mockSearchFoods.mockResolvedValue([{ ...bananaHit, dataType: 'sr_legacy_food' }, { ...bananaHit, source: 'off', id: 'c1', dataType: 'off' }]);
+    const screen = await render(<EntrySheet visible editing={null} onSave={jest.fn()} onClose={jest.fn()} />);
+    await fireEvent.changeText(screen.getByTestId('food-search-input'), 'banana');
+    const verified = await waitFor(() => screen.getByTestId('search-hit-usda-b1'));
+    expect(verified.props.accessibilityLabel).not.toMatch(/USDA|Lab|Community/);
+    expect(screen.queryByText('USDA')).toBeNull();
+    expect(screen.getByTestId('search-hit-off-c1').props.accessibilityLabel).toMatch(/Community$/);
+  });
 });
 
 describe('the slot a per-slot add row opened the sheet for', () => {

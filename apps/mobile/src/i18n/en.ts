@@ -544,8 +544,6 @@ export const en = {
   // Two databases feed one list: lab-analyzed USDA rows and crowd-entered Open
   // Food Facts products. Saying which is which is the honest answer to
   // Cronometer's "verified, not crowdsourced" pitch, and it costs nothing.
-  'food.trustLab': 'Lab tested',
-  'food.trustUsda': 'USDA',
   'food.trustCommunity': 'Community',
   'food.trustCheck': 'Check numbers',
 

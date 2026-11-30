@@ -492,8 +492,6 @@ export const ptBR: Record<I18nKey, string> = {
   'offline.queuedCount.other': '{n} registros salvos offline, aguardando sincronização.',
 
   // ── food-search provenance badges ──
-  'food.trustLab': 'Testado em laboratório',
-  'food.trustUsda': 'USDA',
   'food.trustCommunity': 'Comunidade',
   'food.trustCheck': 'Confira os números',
 
