@@ -1,7 +1,6 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
+import type Ionicons from '@expo/vector-icons/Ionicons';
 import { useState } from 'react';
 import {
-  ActivityIndicator,
   Alert,
   Platform,
   StyleSheet,
@@ -11,6 +10,7 @@ import {
   View,
 } from 'react-native';
 import { confirm } from '@/components/ConfirmSheet';
+import { ConnectRow } from '@/components/ConnectRow';
 import { useAuth } from '@/lib/auth';
 import { LinkError, type LinkableProvider } from '@/lib/link-error';
 import { type I18nKey, useT } from '@/i18n';
@@ -126,46 +126,21 @@ export function SignInMethodsCard() {
     icon: keyof typeof Ionicons.glyphMap,
   ) {
     const connected = linkedProviders.includes(provider);
-    const working = busy === provider;
+    // The shared connect row (S25 R2 SET-4) — the same name, status line and
+    // button Connected apps uses. Its spoken name says WHICH account
+    // ("Disconnect Google"): "Disconnect" alone, three times down the card,
+    // said nothing (S21-2).
     return (
-      <View style={styles.row} key={provider}>
-        <Ionicons name={icon} size={18} style={styles.rowIcon} />
-        <View style={{ flex: 1 }}>
-          <Text style={styles.rowLabel}>{label}</Text>
-          <Text style={styles.rowSub}>
-            {connected ? t('signInMethods.connected') : t('signInMethods.notConnected')}
-          </Text>
-        </View>
-        {working ? (
-          <ActivityIndicator />
-        ) : connected ? (
-          <TouchableOpacity
-            style={styles.actionBtn}
-            onPress={() => confirmDisconnect(provider, label)}
-            disabled={isLast}
-            accessibilityRole="button"
-            // "Disconnect" alone, three times down the card, said nothing
-            // about which account (S21-2).
-            accessibilityLabel={t('settings.disconnectProviderA11y', { provider: label })}
-            accessibilityState={{ disabled: isLast }}
-            testID={`signin-methods-disconnect-${provider}`}
-          >
-            <Text style={[styles.action, isLast && styles.actionDisabled]}>
-              {t('signInMethods.disconnect')}
-            </Text>
-          </TouchableOpacity>
-        ) : (
-          <TouchableOpacity
-            style={styles.actionBtn}
-            onPress={() => connect(provider)}
-            accessibilityRole="button"
-            accessibilityLabel={t('settings.connectProviderA11y', { provider: label })}
-            testID={`signin-methods-connect-${provider}`}
-          >
-            <Text style={styles.action}>{t('signInMethods.connect')}</Text>
-          </TouchableOpacity>
-        )}
-      </View>
+      <ConnectRow
+        key={provider}
+        icon={icon}
+        name={label}
+        connected={connected}
+        onPress={() => (connected ? confirmDisconnect(provider, label) : void connect(provider))}
+        busy={busy === provider}
+        disabled={connected && isLast}
+        actionTestID={connected ? `signin-methods-disconnect-${provider}` : `signin-methods-connect-${provider}`}
+      />
     );
   }
 
@@ -185,43 +160,18 @@ export function SignInMethodsCard() {
           ? renderRow('apple.com', 'Apple', 'logo-apple')
           : null}
 
-        <View style={styles.row}>
-          <Ionicons name="mail-outline" size={18} style={styles.rowIcon} />
-          <View style={{ flex: 1 }}>
-            <Text style={styles.rowLabel}>{t('signInMethods.password')}</Text>
-            <Text style={styles.rowSub}>
-              {hasPassword ? t('signInMethods.connected') : t('signInMethods.notConnected')}
-            </Text>
-          </View>
-          {busy === 'password' ? (
-            <ActivityIndicator />
-          ) : hasPassword ? (
-            <TouchableOpacity
-              style={styles.actionBtn}
-              onPress={() => confirmDisconnect('password', t('signInMethods.password'))}
-              disabled={isLast}
-              accessibilityRole="button"
-              accessibilityLabel={t('settings.disconnectProviderA11y', { provider: t('signInMethods.password') })}
-              accessibilityState={{ disabled: isLast }}
-              testID="signin-methods-disconnect-password"
-            >
-              <Text style={[styles.action, isLast && styles.actionDisabled]}>
-                {t('signInMethods.disconnect')}
-              </Text>
-            </TouchableOpacity>
-          ) : (
-            <TouchableOpacity
-              style={styles.actionBtn}
-              onPress={() => setPasswordOpen((v) => !v)}
-              accessibilityRole="button"
-              accessibilityLabel={t('settings.connectProviderA11y', { provider: t('signInMethods.password') })}
-              accessibilityState={{ expanded: passwordOpen }}
-              testID="signin-methods-add-password"
-            >
-              <Text style={styles.action}>{t('signInMethods.connect')}</Text>
-            </TouchableOpacity>
-          )}
-        </View>
+        <ConnectRow
+          icon="mail-outline"
+          name={t('signInMethods.password')}
+          connected={hasPassword}
+          onPress={() =>
+            hasPassword ? confirmDisconnect('password', t('signInMethods.password')) : setPasswordOpen((v) => !v)
+          }
+          busy={busy === 'password'}
+          disabled={hasPassword && isLast}
+          expanded={hasPassword ? undefined : passwordOpen}
+          actionTestID={hasPassword ? 'signin-methods-disconnect-password' : 'signin-methods-add-password'}
+        />
 
         {passwordOpen && !hasPassword ? (
           <View style={styles.passwordBox}>
@@ -284,17 +234,7 @@ const createStyles = ({ colors }: Theme) =>
     // a line short and clipped its last words mid-word ("…shared with the
     // provide"). The system line height scales with the text, too.
     explainer: { fontSize: font.small, color: colors.muted, alignSelf: 'stretch' },
-    row: { flexDirection: 'row', alignItems: 'center', gap: space.md },
-    rowIcon: { color: colors.muted },
-    rowLabel: { fontSize: font.body, color: colors.ink, fontWeight: '600' },
     rowSub: { fontSize: font.small, color: colors.faint, marginTop: 2 },
-    // 44pt iOS / 48dp Android: the text alone was a ~17pt target (S21-2).
-    // Padded rather than enlarged, so the row's look does not change.
-    actionBtn: { minHeight: 48, minWidth: 48, justifyContent: 'center', alignItems: 'flex-end', paddingHorizontal: space.sm },
-    // Teal, the palette's secondary-action colour (S25 SET-9): coral "Connect"
-    // read as the destructive red beside Connected apps' own buttons.
-    action: { fontSize: font.small, color: colors.teal, fontWeight: '700' },
-    actionDisabled: { color: colors.faint },
     passwordBox: { gap: space.sm },
     input: {
       borderWidth: 1,

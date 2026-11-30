@@ -55,7 +55,7 @@ beforeEach(() => {
 it('shows the rationale before asking, and Continue runs the connect', async () => {
   const ui = await render(<ConnectedAppsScreen />);
   expect(ui.queryByTestId('health-prime')).toBeNull();
-  await fireEvent(ui.getByTestId('health-toggle'), 'valueChange', true);
+  await fireEvent.press(ui.getByTestId('health-toggle'));
   await waitFor(() => expect(ui.getByTestId('health-prime')).toBeTruthy());
   expect(mockConnect).not.toHaveBeenCalled();
 
@@ -67,7 +67,7 @@ it('shows the rationale before asking, and Continue runs the connect', async () 
 
 it('Not now asks nothing and changes nothing', async () => {
   const ui = await render(<ConnectedAppsScreen />);
-  await fireEvent(ui.getByTestId('health-toggle'), 'valueChange', true);
+  await fireEvent.press(ui.getByTestId('health-toggle'));
   await waitFor(() => expect(ui.getByTestId('health-prime')).toBeTruthy());
   const notNow = ui.getByTestId('health-prime-not-now');
   expect(notNow.props.accessibilityRole).toBe('button');
@@ -76,10 +76,10 @@ it('Not now asks nothing and changes nothing', async () => {
   expect(mockDisconnect).not.toHaveBeenCalled();
 });
 
-it('switching OFF disconnects without a sheet', async () => {
+it('Disconnect disconnects without a sheet', async () => {
   mockHealth = { ...mockHealth, connected: true };
   const ui = await render(<ConnectedAppsScreen />);
-  await fireEvent(ui.getByTestId('health-toggle'), 'valueChange', false);
+  await fireEvent.press(ui.getByTestId('health-toggle'));
   await waitFor(() => expect(mockDisconnect).toHaveBeenCalledTimes(1));
   expect(ui.queryByTestId('health-prime')).toBeNull();
 });
@@ -88,7 +88,7 @@ describe('a failed connect (IGNIA-MOBILE-19)', () => {
   const { captureError } = jest.requireMock('@/lib/sentry') as { captureError: jest.Mock };
 
   async function connectVia(ui: Awaited<ReturnType<typeof render>>) {
-    await fireEvent(ui.getByTestId('health-toggle'), 'valueChange', true);
+    await fireEvent.press(ui.getByTestId('health-toggle'));
     await waitFor(() => expect(ui.getByTestId('health-prime')).toBeTruthy());
     await fireEvent.press(ui.getByTestId('health-prime-continue'));
     await waitFor(() => expect(mockConnect).toHaveBeenCalledTimes(1));
@@ -98,9 +98,9 @@ describe('a failed connect (IGNIA-MOBILE-19)', () => {
     mockConnect.mockRejectedValueOnce(new Error('Error Domain=com.apple.healthkit Code=5 "(null)"'));
     const ui = await render(<ConnectedAppsScreen />);
     await connectVia(ui);
-    // The catch ran: the user is told, and the switch stays off.
+    // The catch ran: the user is told, and Health stays not connected.
     await waitFor(() => expect(ui.getByText(/^Permission denied\./)).toBeTruthy());
-    expect(ui.getByTestId('health-toggle').props.value).toBe(false);
+    expect(ui.getByTestId('health-row-status')).toHaveTextContent('Not connected');
     expect(captureError).not.toHaveBeenCalled();
   });
 

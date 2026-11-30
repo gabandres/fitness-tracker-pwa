@@ -93,16 +93,21 @@ it('shows when Health last synced and what came back (bug 14)', async () => {
   expect(ui.getByText('3 updated on the last sync.')).toBeTruthy();
 });
 
-it('the Health switch says what it switches (A6)', async () => {
+// S25 R2 SET-4: one connect pattern — the button names its act and its
+// provider, and holds the visible word (WCAG 2.5.3).
+it('the Health button says what it connects (A6)', async () => {
   const ui = await render(<ConnectedAppsScreen />);
-  expect(ui.getByTestId('health-toggle').props.accessibilityLabel).toBe('Sync with Apple Health');
+  // Connected in this file's default mock: the button offers the opposite.
+  expect(ui.getByTestId('health-toggle').props.accessibilityLabel).toBe('Disconnect Apple Health');
+  expect(ui.getByTestId('health-toggle')).toHaveTextContent('Disconnect');
+  expect(ui.getByTestId('health-row-status')).toHaveTextContent('Connected');
 });
 
 it('a denied permission offers the way to fix it (U11)', async () => {
   mockConnect.mockResolvedValueOnce(false);
   mockHealth = { ...mockHealth, connected: false };
   const ui = await render(<ConnectedAppsScreen />);
-  await fireEvent(ui.getByTestId('health-toggle'), 'valueChange', true);
+  await fireEvent.press(ui.getByTestId('health-toggle'));
   await waitFor(() => expect(ui.getByTestId('health-prime')).toBeTruthy());
   await fireEvent.press(ui.getByTestId('health-prime-continue'));
   await waitFor(() => expect(ui.getByTestId('health-open-settings')).toBeTruthy());
