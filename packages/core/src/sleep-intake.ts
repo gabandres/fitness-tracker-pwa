@@ -236,15 +236,7 @@ export function sleepIntakeContrast(
   sleepByDay: Readonly<Record<string, SleepEntry>>,
   days: readonly DaySummary[],
 ): SleepContrast | null {
-  // Only nights whose own day is fully logged: the pairing is the claim, and
-  // half a pair is not evidence.
-  const paired: { dateKey: string; hours: number; kcal: number }[] = [];
-  for (const day of days) {
-    if (!(day.mealCount > 0) || !(day.totalCalories > 0)) continue;
-    const entry = sleepByDay[day.dateKey];
-    if (entry == null || !Number.isFinite(entry.hours) || entry.hours <= 0) continue;
-    paired.push({ dateKey: day.dateKey, hours: entry.hours, kcal: day.totalCalories });
-  }
+  const paired = pairedNights(sleepByDay, days);
   if (paired.length < SLEEP_MIN_NIGHTS) return null;
 
   const mid = median(paired.map((p) => p.hours));
@@ -266,6 +258,80 @@ export function sleepIntakeContrast(
     shortKeys: short.map((p) => p.dateKey),
     medianHours: mid,
   };
+}
+
+/** Only nights whose own day is fully logged: the pairing is the claim, and
+ *  half a pair is not evidence. */
+function pairedNights(
+  sleepByDay: Readonly<Record<string, SleepEntry>>,
+  days: readonly DaySummary[],
+): { dateKey: string; hours: number; kcal: number }[] {
+  const paired: { dateKey: string; hours: number; kcal: number }[] = [];
+  for (const day of days) {
+    if (!(day.mealCount > 0) || !(day.totalCalories > 0)) continue;
+    const entry = sleepByDay[day.dateKey];
+    if (entry == null || !Number.isFinite(entry.hours) || entry.hours <= 0) continue;
+    paired.push({ dateKey: day.dateKey, hours: entry.hours, kcal: day.totalCalories });
+  }
+  return paired;
+}
+
+/**
+ * WHY there is no comparison sentence (S25 TB-3), so the card never promises a
+ * threshold the user has already passed. It said "14 nights so far. At 12,
+ * Ignia will…" to a user with fourteen nights: the twelve that count are
+ * nights paired with a fully logged day, and even past twelve the comparison
+ * stays silent when the two groups ate about the same.
+ *
+ * - `too-few` — fewer than {@link SLEEP_MIN_NIGHTS} nights have a fully logged
+ *   day beside them; `paired` is how many do.
+ * - `uneven` — enough nights, but too many tie the median to make two groups
+ *   of {@link SLEEP_MIN_GROUP}.
+ * - `no-link` — the comparison ran and the two groups' intake is under
+ *   {@link SLEEP_MIN_KCAL_GAP} apart: there is no pattern to report, and that
+ *   is itself the honest answer.
+ * - `shown` — {@link sleepIntakeContrast} returns the sentence.
+ *
+ * The gates are `sleepIntakeContrast`'s own, in its order.
+ */
+export type SleepContrastGate =
+  | { kind: 'too-few'; paired: number }
+  | { kind: 'uneven'; paired: number }
+  | { kind: 'no-link'; paired: number }
+  | { kind: 'shown'; paired: number };
+
+export function sleepContrastGate(
+  sleepByDay: Readonly<Record<string, SleepEntry>>,
+  days: readonly DaySummary[],
+): SleepContrastGate {
+  const paired = pairedNights(sleepByDay, days);
+  const n = paired.length;
+  if (n < SLEEP_MIN_NIGHTS) return { kind: 'too-few', paired: n };
+  const mid = median(paired.map((p) => p.hours));
+  const short = paired.filter((p) => p.hours < mid);
+  const long = paired.filter((p) => p.hours > mid);
+  if (short.length < SLEEP_MIN_GROUP || long.length < SLEEP_MIN_GROUP) return { kind: 'uneven', paired: n };
+  const diff =
+    Math.round(sum(short.map((p) => p.kcal)) / short.length) - Math.round(sum(long.map((p) => p.kcal)) / long.length);
+  return Math.abs(diff) < SLEEP_MIN_KCAL_GAP ? { kind: 'no-link', paired: n } : { kind: 'shown', paired: n };
+}
+
+/** A night "near your typical night" is within this many hours of the median. */
+export const SLEEP_STEADY_BAND_HOURS = 1;
+/** The share of nights inside that band from which the window reads "steady". */
+export const SLEEP_STEADY_SHARE = 0.75;
+
+/**
+ * The strip's one-sentence takeaway (S25 TB-5, rubric A64): how many of the
+ * nights with a reading sit within an hour of the user's own median. A count
+ * of their own nights against their own typical night — never a population
+ * standard (ADR-0033). Null under {@link SLEEP_CARD_MIN_NIGHTS} readings.
+ */
+export function sleepSteadiness(window: SleepWindow): { within: number; total: number; steady: boolean } | null {
+  const readings = window.nights.flatMap((n) => (n.hours == null ? [] : [n.hours]));
+  if (readings.length < SLEEP_CARD_MIN_NIGHTS) return null;
+  const within = readings.filter((h) => Math.abs(h - window.medianHours) <= SLEEP_STEADY_BAND_HOURS).length;
+  return { within, total: readings.length, steady: within / readings.length >= SLEEP_STEADY_SHARE };
 }
 
 /**

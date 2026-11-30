@@ -6,8 +6,10 @@ import {
   SLEEP_STRIP_CEILING_HOURS,
   SLEEP_WINDOW_DAYS,
   sleepBarFraction,
+  sleepContrastGate,
   sleepHoursParts,
   sleepIntakeContrast,
+  sleepSteadiness,
   sleepWindow,
   type SleepEntry,
 } from './sleep-intake';
@@ -251,5 +253,45 @@ describe('presentation helpers', () => {
     expect(sleepBarFraction(SLEEP_STRIP_CEILING_HOURS)).toBe(1);
     expect(sleepBarFraction(SLEEP_STRIP_CEILING_HOURS + 4)).toBe(1);
     expect(sleepBarFraction(null)).toBe(0);
+  });
+});
+
+describe('sleepContrastGate — why there is no sentence (S25 TB-3)', () => {
+  it('agrees with sleepIntakeContrast when the sentence shows', () => {
+    const { sleepByDay, days } = fixture();
+    expect(sleepIntakeContrast(sleepByDay, days)).not.toBeNull();
+    expect(sleepContrastGate(sleepByDay, days)).toEqual({ kind: 'shown', paired: SLEEP_WINDOW_DAYS });
+  });
+
+  it('counts only nights paired with a fully logged day', () => {
+    const { sleepByDay, days } = fixture();
+    // Fourteen nights, but four of their days were never logged.
+    const thin = days.map((d, i) => (i < 4 ? { ...d, mealCount: 0, totalCalories: 0 } : d));
+    expect(sleepContrastGate(sleepByDay, thin)).toEqual({ kind: 'too-few', paired: 10 });
+  });
+
+  it('says no-link when the groups ate about the same, past the night gate', () => {
+    const { sleepByDay, days } = fixture({ shortKcal: 2050, longKcal: 2000 });
+    expect(sleepIntakeContrast(sleepByDay, days)).toBeNull();
+    expect(sleepContrastGate(sleepByDay, days)).toEqual({ kind: 'no-link', paired: SLEEP_WINDOW_DAYS });
+  });
+
+  it('says uneven when ties leave a group under the minimum', () => {
+    const { sleepByDay, days } = fixture({ shortCount: 3 });
+    expect(sleepContrastGate(sleepByDay, days).kind).toBe('uneven');
+  });
+});
+
+describe('sleepSteadiness — the strip takeaway', () => {
+  it('counts nights within an hour of the median', () => {
+    const entries: Record<string, SleepEntry> = {};
+    [7, 7.2, 6.8, 7.5, 4].forEach((h, i) => {
+      entries[key(i)] = night(h);
+    });
+    expect(sleepSteadiness(sleepWindow(entries, windowKeys))).toEqual({ within: 4, total: 5, steady: true });
+  });
+
+  it('is null under three readings', () => {
+    expect(sleepSteadiness(sleepWindow({ [key(0)]: night(7) }, windowKeys))).toBeNull();
   });
 });
