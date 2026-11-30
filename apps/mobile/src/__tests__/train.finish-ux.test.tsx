@@ -59,7 +59,7 @@ describe('volume vs last time is like for like (F4)', () => {
       <FinishSheet visible session={session} recentSessions={[last]} invalid={[]} onFinish={jest.fn()} onClose={jest.fn()} />,
     );
     // 1100 against Bench's 1000 — not against the 2500 of all three lifts.
-    expect(ui.getByTestId('finish-vs-last')).toHaveTextContent('+10% volume on the same lifts vs last time');
+    expect(ui.getByTestId('finish-vs-last')).toHaveTextContent('+10% volume vs last time, on the 1 set done both times');
   });
 });
 
@@ -169,7 +169,7 @@ describe('a record is spoken, not only shown (F12)', () => {
     await render(
       <FinishSheet visible session={live([ex('bench', [set(110, 5)])])} recentSessions={[prior]} invalid={[]} onFinish={jest.fn()} onClose={jest.fn()} />,
     );
-    await waitFor(() => expect(mockAnnounce).toHaveBeenCalledWith('New personal record!'));
+    await waitFor(() => expect(mockAnnounce).toHaveBeenCalledWith('New best: Bench 110 lb × 5'));
     expect(mockAnnounce).toHaveBeenCalledTimes(1);
   });
 });
@@ -279,7 +279,7 @@ describe('round 2 — one coherent statement (F4) and the Android partial detent
   const { ptBR } = jest.requireActual('@/i18n/pt-BR') as { ptBR: Record<string, string> };
 
   it('F4: what is left out never says "won\'t be saved" beside "your sets are saved"', () => {
-    const dropped = ['train.unstarted.one', 'train.unstarted.other', 'train.unstartedMany', 'train.skippedSets.one', 'train.skippedSets.other', 'train.unloggedCardio'] as const;
+    const dropped = ['train.notSaved', 'train.notSavedUnstarted', 'train.notSavedUnstartedMany', 'train.notSavedSkipped.one', 'train.notSavedSkipped.other', 'train.unloggedCardio'] as const;
     for (const k of dropped) expect(en[k]).not.toMatch(/saved/i);
     expect(en['train.invalidHint']).not.toMatch(/saved/i);
     for (const dict of [esPR, ptBR]) {

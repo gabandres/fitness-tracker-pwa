@@ -139,6 +139,28 @@ describe('finish sheet — the engine calls, read with this session as the newes
   });
 });
 
+describe('a lift logged in part (S25 Train-2)', () => {
+  it('says which sets the call read, and leaves its template box unticked', async () => {
+    const train = makeTrain();
+    const press = session.exercises[0];
+    train.active = {
+      ...session,
+      exercises: [
+        { ...press, sets: [...press.sets, { kind: 'activation', group: 2, weight: 100 }, { kind: 'mini', group: 2 }, { kind: 'mini', group: 2 }] },
+        session.exercises[1],
+      ],
+    } as unknown as WorkoutSession;
+    const ui = await open(train);
+    expect(ui.getByTestId('finish-call-press-partial')).toHaveTextContent('Based on 3 of 6 sets.');
+    expect(ui.getByTestId('finish-toggle-press').props.accessibilityState).toEqual({ checked: false });
+    // A full lift says nothing of the kind.
+    expect(ui.queryByTestId('finish-call-row-partial')).toBeNull();
+    // Ticking it is still one tap.
+    await fireEvent.press(ui.getByTestId('finish-toggle-press'));
+    expect(ui.getByTestId('finish-toggle-press').props.accessibilityState).toEqual({ checked: true });
+  });
+});
+
 describe('auto-apply OFF (the default): the template moves only on the tap', () => {
   it('Complete asks once, with the system action sheet; "Keep original" leaves the template untouched', async () => {
     const train = makeTrain(undefined);
