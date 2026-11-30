@@ -366,7 +366,7 @@ export default function SettingsAdvanced() {
                 disabled={offline}
                 testID="settings-dumbbell-half-steps"
               />
-              <View style={[styles.floorStacked, styles.digestRow]}>
+              <View style={styles.floorStackedDivided} testID="settings-volume-gate-row">
                 <View>
                   <Text style={styles.rowLabel}>{t('settings.volumeGate')}</Text>
                   <Text style={styles.rowValue}>{t('settings.volumeGateSub')}</Text>
@@ -410,7 +410,7 @@ export default function SettingsAdvanced() {
             S25 SET-5: the rows already said "minimum"; now the heading does). */}
         <SettingsSection>{t('settings.floorsSection')}</SettingsSection>
         <View style={styles.card}>
-          <View style={styles.floorStacked}>
+          <View style={styles.floorStacked} testID="settings-calorie-floor-row">
             <View>
               <Text style={styles.rowLabel}>{t('settings.calorieFloor')}</Text>
               <Text style={styles.rowValue}>{t('settings.calorieFloorSub')}</Text>
@@ -428,7 +428,7 @@ export default function SettingsAdvanced() {
               plusTestID="calorie-floor-plus"
             />
           </View>
-          <View style={[styles.floorStacked, styles.digestRow]}>
+          <View style={styles.floorStackedDivided} testID="settings-protein-floor-row">
             <View>
               <Text style={styles.rowLabel}>{t('settings.proteinFloor')}</Text>
               <Text style={styles.rowValue}>{t('settings.proteinFloorSub')}</Text>

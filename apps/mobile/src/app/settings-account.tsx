@@ -251,7 +251,7 @@ export default function SettingsAccount() {
           </View>
           {exportMsg ? <Text style={styles.exportMsg} accessibilityLiveRegion="polite">{exportMsg}</Text> : null}
 
-          <View style={[styles.floorStacked, styles.digestRow]}>
+          <View style={styles.floorStackedDivided} testID="settings-import-row">
             <View>
               <Text style={styles.rowLabel}>{t('settings.importTitle')}</Text>
               <Text style={styles.rowValue}>{t('settings.importSub')}</Text>

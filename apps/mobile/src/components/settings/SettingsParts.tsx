@@ -279,7 +279,19 @@ export const createSettingsStyles = ({ colors }: Theme) => StyleSheet.create({
   importActions: { flexDirection: 'row', alignItems: 'center', gap: space.lg, marginTop: space.sm },
   importCancel: { fontSize: font.body, color: colors.muted, fontWeight: '700' },
   programDurations: { marginTop: space.md, paddingTop: space.md, borderTopWidth: 1, borderTopColor: colors.line, gap: 2 },
-  digestRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingTop: space.sm, borderTopWidth: 1, borderTopColor: colors.line },
+  /** `floorStacked` for the second and later blocks of a card: the column
+   *  AND the rule above it in one style (S25 round 2 SET-1/SET-2). It was
+   *  `[floorStacked, digestRow]`, and `digestRow`'s `flexDirection: 'row'`
+   *  came last and won — the Import button and the protein stepper were laid
+   *  out beside their paragraphs and pushed off the card's right edge. One
+   *  style, so no order of two can bring the row back. */
+  floorStackedDivided: {
+    gap: space.md,
+    alignItems: 'flex-start',
+    paddingTop: space.md,
+    borderTopWidth: 1,
+    borderTopColor: colors.line,
+  },
   segment: { flexDirection: 'row', gap: space.sm },
   segmentStacked: { flexDirection: 'column' },
   // `flex: 1` shares a row's width; in a column it would share a height
