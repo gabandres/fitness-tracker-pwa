@@ -15,6 +15,8 @@ import {
   volumeWaiver,
   muscleSignals,
   nextTemplateUp,
+  previousHistory,
+  suggestProgression,
   sessionCounts,
   sessionVolume,
   templateLastPerformed,
@@ -62,9 +64,9 @@ import { toMenuButtonActions } from './exercise-menu-native';
 import { SessionDetailSheet } from './SessionDetailSheet';
 import { setCountText } from './template-draft';
 import { StarterTemplatesSheet } from './StarterTemplatesSheet';
-import { logStyleKey } from './train-shared';
 import {
   countsLine,
+  lastHint,
   recommendationFor,
   sessionSummary,
   setLine,
@@ -250,6 +252,16 @@ export function StartView({
       boundary: dayBoundaryOf({ dayBoundary }),
     }),
     [train.templates, train.recentSessions, now, dayBoundary, travelPeriods],
+  );
+  // The inline exercise rows say what you last did there (S25 Train-9):
+  // "Weight × reps" on every row told nobody anything.
+  const inlineCatalog = useMemo(
+    () => train.catalog.filter((e) => !e.pickerHidden).slice(0, CATALOG_INLINE).map((e) => {
+      const style = e.logStyle ?? 'weight-reps';
+      const last = lastHint(suggestProgression(previousHistory(train.recentSessions, { exerciseId: e.id ?? '' }), undefined, style), style, t, unitSystem);
+      return { e, sub: last ?? t('train.exNotLogged') };
+    }),
+    [train.catalog, train.recentSessions, t, unitSystem],
   );
   const lastByTemplate = useMemo(
     () => templateLastPerformed(train.recentSessions),
@@ -509,6 +521,7 @@ export function StartView({
           style={styles.textAction}
           onPress={() => setVolumeOpen(true)}
           accessibilityRole="button"
+          accessibilityLabel={t('train.volume.open')}
           testID="weekly-volume-open"
         >
           <Ionicons name="stats-chart-outline" size={16} color={colors.teal} />
@@ -554,6 +567,7 @@ export function StartView({
               tpl={tpl}
               last={tpl.id ? lastByTemplate[tpl.id] : undefined}
               open={nextOpen === tpl.id}
+              isNextUp={nextUp != null && nextUp.template.id === tpl.id}
               train={train}
               onEdit={setEditing}
               onToggleNext={(id) => setNextOpen((cur) => (cur === id ? null : id))}
@@ -588,17 +602,23 @@ export function StartView({
             ) : null}
           </View>
           <View style={styles.list}>
-            {train.catalog.filter((e) => !e.pickerHidden).slice(0, CATALOG_INLINE).map((e) => (
+            {inlineCatalog.map(({ e, sub }) => (
               <Pressable
                 key={e.id}
                 style={[styles.exLibRow, rippleClip(styles.exLibRow)]}
                 android_ripple={TRAIN_RIPPLE}
                 onPress={() => setDetailEx(e)}
                 accessibilityRole="button"
+                accessibilityLabel={`${e.name}, ${sub}`}
                 testID={`exercise-${e.id}`}
               >
-                <Text style={styles.histDate}>{e.name}</Text>
-                <Text style={styles.histSub}>{t(logStyleKey(e.logStyle))}</Text>
+                <View style={styles.exLibRowLine}>
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.histDate}>{e.name}</Text>
+                    <Text style={styles.histSub}>{sub}</Text>
+                  </View>
+                  <Ionicons name="chevron-forward" size={18} color={colors.muted} />
+                </View>
               </Pressable>
             ))}
           </View>
@@ -610,9 +630,6 @@ export function StartView({
         <Text style={styles.empty}>{t('train.noWorkouts')}</Text>
       ) : (
         <View style={styles.list}>
-          <Text style={styles.histHint} importantForAccessibility="no" accessibilityElementsHidden>
-            {t('train.editHint')}
-          </Text>
           {train.recentSessions.slice(0, HISTORY_INLINE).map((s) => (
             <SessionRow
               key={s.id}
@@ -728,6 +745,7 @@ const TemplateCard = memo(function TemplateCard({
   tpl,
   last,
   open,
+  isNextUp = false,
   train,
   onEdit,
   onToggleNext,
@@ -735,6 +753,9 @@ const TemplateCard = memo(function TemplateCard({
   tpl: WorkoutTemplate;
   last: Date | undefined;
   open: boolean;
+  /** Next up already offers this template's Start (S25 Train-9): the card
+   *  drops its own, so the screen has one Start per template. */
+  isNextUp?: boolean;
   train: TrainState;
   onEdit: (tpl: WorkoutTemplate) => void;
   onToggleNext: (id: string) => void;
@@ -839,7 +860,7 @@ const TemplateCard = memo(function TemplateCard({
       onFallbackPress={() => setMenuOpen(true)}
     />
   );
-  const startBtn = (
+  const startBtn = isNextUp ? null : (
     <Touchable
       style={styles.tplStart}
       onPress={start}
@@ -1302,7 +1323,7 @@ const SessionRow = memo(function SessionRow({
       // iOS: the system context menu takes the long-press (below).
       onLongPress={CONTEXT_MENUS ? undefined : () => setMenuOpen(true)}
       accessibilityRole="button"
-      accessibilityLabel={[s.templateName, date, summary, vol].filter(Boolean).join(', ')}
+      accessibilityLabel={[s.templateName, date, summary, vol ? t('train.histLifted', { load: vol }) : null].filter(Boolean).join(', ')}
       accessibilityHint={t('train.sessionRowHint')}
       accessibilityActions={[
         { name: 'activate' },
@@ -1322,7 +1343,7 @@ const SessionRow = memo(function SessionRow({
         <Text style={styles.histDate}>{title}</Text>
         <Text style={styles.histSub}>{sub}</Text>
       </View>
-      {vol ? <Text style={styles.histVol}>{vol}</Text> : null}
+      {vol ? <Text style={styles.histVol}>{t('train.histLifted', { load: vol })}</Text> : null}
     </Pressable>
   );
   // Wrapped in the context menu either way, as the template card is: off iOS

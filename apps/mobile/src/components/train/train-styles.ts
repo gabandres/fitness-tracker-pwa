@@ -870,6 +870,7 @@ export const createStyles = ({ colors, scheme, shadow }: Theme) => StyleSheet.cr
   restFill: { position: 'absolute', left: 0, top: 0, bottom: 0, borderRadius: 2, backgroundColor: colors.ring },
   restTrackWrap: { height: 3, marginBottom: space.xs },
   // exercise library + detail
+  exLibRowLine: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   exLibRow: {
     backgroundColor: colors.card,
     borderRadius: radius.md,

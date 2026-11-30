@@ -231,10 +231,12 @@ describe('accessibility text sizes (N10, N11)', () => {
 
   it('fontScale 2: names in full, Start on its own row, and the title row scrolls away', async () => {
     atFontScale(2);
-    mockTrain.templates = [pushA];
+    // Push A is Next up, which carries its Start (S25 Train-9); Push B's card has its own.
+    mockTrain.templates = [pushA, { ...pushA, id: 't2', name: 'Push B' }];
     const ui = await render(<TrainScreen />);
     expect(ui.getByTestId('template-names-t1').props.numberOfLines).toBeUndefined();
-    expect(within(ui.getByTestId('template-actions-row-t1')).getByTestId('start-template-t1')).toBeTruthy();
+    expect(within(ui.getByTestId('template-actions-row-t2')).getByTestId('start-template-t2')).toBeTruthy();
+    expect(ui.queryByTestId('start-template-t1')).toBeNull();
     expect(within(ui.getByTestId('train-start-scroll')).getByTestId('train-glossary-open')).toBeTruthy();
     expect(ui.getAllByTestId('train-header')).toHaveLength(1);
   });
