@@ -8,6 +8,7 @@ import {
   balanceVerdict,
   bodyWeightUnit,
   calorieRangeState,
+  paceDirection,
   toDisplayWeight,
 } from '@macrolog/core';
 import type { Locale, TFn } from '@/i18n';
@@ -24,10 +25,27 @@ import { formatNumber } from '@/lib/date-format';
  *  `toFixed(1)` printed "0.5" to Brazilian users after that — the decimal is
  *  the locale's (`0,5 kg/sem`), which is why it goes through `formatNumber`. */
 export function slopeLabel(slopeLbPerWeek: number, unitSystem: UnitSystem, t: TFn, locale: Locale): string {
-  if (Math.abs(slopeLbPerWeek) < 0.1) return t('body.holdingSteady');
+  if (paceDirection(slopeLbPerWeek) === 'steady') return t('body.holdingSteady');
   const shown = toDisplayWeight(Math.abs(slopeLbPerWeek), unitSystem);
   const n = formatNumber(shown, locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
   return `${slopeLbPerWeek < 0 ? '−' : '+'}${n} ${bodyWeightUnit(unitSystem)}/${t('body.perWeek')}`;
+}
+
+/**
+ * THE pace, in words: "Losing 1.4 lb a week (last 4 weeks)" (S25 r2 TB-1).
+ *
+ * Every weight-change statement on Body and Trends goes through here, from
+ * core's `weightPace` — the hero sentence, the answer card, the weight chart
+ * card. They said "Down 4.9 lb in 4 weeks", "Down 4.5 lb over the last 21
+ * days", "about 1.4 lb a week" and "−1.4 lb/wk" for one account on one day.
+ * Now each says one number, per week, with its window named. No full stop:
+ * callers end the sentence or extend it.
+ */
+export function paceText(lbPerWeek: number, unitSystem: UnitSystem, t: TFn, locale: Locale): string {
+  const direction = paceDirection(lbPerWeek);
+  if (direction === 'steady') return keepUnitsTogether(t('pace.steady'));
+  const n = formatNumber(toDisplayWeight(Math.abs(lbPerWeek), unitSystem), locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  return keepUnitsTogether(t(direction === 'down' ? 'pace.down' : 'pace.up', { rate: `${n} ${bodyWeightUnit(unitSystem)}` }));
 }
 
 /**
@@ -165,19 +183,10 @@ export function trendsAnswer(input: {
       weighInsNeeded: ANSWER_WEIGH_INS,
     };
   }
+  // The insights' slope is fitted over `pacePoints` (useTrends), so this is
+  // the same number Body's hero states, in the same words.
   const slope = insights.weightSlopeLbPerWeek;
-  let weight: string | null = null;
-  if (slope != null) {
-    if (Math.abs(slope) < 0.1) {
-      weight = t('trends.answer.steady');
-    } else {
-      const shown = toDisplayWeight(Math.abs(slope), unitSystem);
-      const n = formatNumber(shown, locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
-      weight = t(slope < 0 ? 'trends.answer.losing' : 'trends.answer.gaining', {
-        rate: `${n} ${bodyWeightUnit(unitSystem)}`,
-      });
-    }
-  }
+  const weight = slope != null ? `${paceText(slope, unitSystem, t, locale)}.` : null;
   let eating: string | null = null;
   const pf = input.proteinFirst;
   if (pf && insights.avgProtein != null && insights.avgCalories != null) {

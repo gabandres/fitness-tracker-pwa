@@ -19,8 +19,13 @@ import { useTheme, useThemedStyles, type Theme } from '@/lib/theme-context';
 import { font, radius, space, TARGET, type } from '@/theme';
 import { chartDate, chartNumber as formatNumber } from './chart-format';
 import { Glyph } from './Glyph';
+import { paceText } from './trend-copy';
 import { TrendChart, type TrendChartProps } from './TrendChart';
 import { SegmentedControl } from './SegmentedControl';
+import Svg, { Line as SvgLine } from 'react-native-svg';
+
+/** The legend's line swatch, in px — long enough for two dash periods. */
+const LEGEND_SWATCH_W = 18;
 
 /**
  * The two lines Trends was missing (review 2026-10-04: "Trends draws no line
@@ -64,9 +69,17 @@ export function fitsAllRange(historyDays: number): boolean {
 }
 
 /** The chips a cap can honestly offer: a 6M chip under a 90-day cap would be a
- *  second 3M. "1M", "3M" and "All" always show. */
-export function rangesFor(cap: number): TrendRange[] {
-  return TREND_RANGES.filter((r) => r === 'all' || r === '1m' || r === '3m' || RANGE_NOMINAL[r] <= cap);
+ *  second 3M. "1M", "3M" and "All" always show — unless `historyDays` is
+ *  given, when a fixed chip as long as the account's whole history or longer
+ *  is left out too (S25 r2 TB-9): with 21 days logged, 1M, 3M, 6M and 1Y were
+ *  four names for the same 21-day chart, and "All" sat selected over cards
+ *  that each said "Last 21 days". */
+export function rangesFor(cap: number, historyDays?: number): TrendRange[] {
+  return TREND_RANGES.filter(
+    (r) =>
+      r === 'all' ||
+      ((r === '1m' || r === '3m' || RANGE_NOMINAL[r] <= cap) && (historyDays == null || RANGE_NOMINAL[r] < historyDays)),
+  );
 }
 
 const RANGE_LABEL: Record<TrendRange, { label: I18nKey; a11y: I18nKey }> = {
@@ -222,23 +235,27 @@ export function RangeChips({
   range,
   onChange,
   cap,
+  historyDays,
   t,
 }: {
   range: TrendRange;
   onChange: (r: TrendRange) => void;
   /** The chart cap, in days — which chips exist, and what "All" reaches. */
   cap: number;
+  /** The account's history in days: chips that would only repeat "All" are
+   *  left out (`rangesFor`). */
+  historyDays?: number;
   t: TFn;
 }) {
   const segments = useMemo(
     () =>
-      rangesFor(cap).map((r) => ({
+      rangesFor(cap, historyDays).map((r) => ({
         key: r,
         label: t(RANGE_LABEL[r].label),
         a11yLabel: t(RANGE_LABEL[r].a11y, { n: cap }),
         testID: `trend-range-${r}`,
       })),
-    [cap, t],
+    [cap, historyDays, t],
   );
   return (
     <SegmentedControl
@@ -261,7 +278,21 @@ function LegendItem({ color, label, dashed, dotted, dot, diamond }: { color: str
       ) : dot ? (
         <View style={[styles.legendDot, { backgroundColor: color }]} />
       ) : (
-        <View style={[styles.legendLine, { borderColor: color, borderStyle: dotted ? 'dotted' : dashed ? 'dashed' : 'solid' }]} />
+        // Drawn with the chart's own stroke (S25 r2 TB-6): a one-sided RN
+        // border ignores `dotted`/`dashed` on iOS, so the Target swatch drew a
+        // solid bar beside a dotted line.
+        <Svg width={LEGEND_SWATCH_W} height={4} testID={dotted ? 'legend-swatch-dotted' : dashed ? 'legend-swatch-dashed' : undefined}>
+          <SvgLine
+            x1={dotted ? 1 : 0}
+            x2={LEGEND_SWATCH_W - (dotted ? 1 : 0)}
+            y1={2}
+            y2={2}
+            stroke={color}
+            strokeWidth={dotted ? 1.75 : 2}
+            strokeDasharray={dotted ? '0.1 4' : dashed ? '4 4' : undefined}
+            strokeLinecap={dotted ? 'round' : 'butt'}
+          />
+        </Svg>
       )}
       <Text style={styles.legendText}>{label}</Text>
     </View>
@@ -510,6 +541,8 @@ export interface WeightTrendCardProps {
   days: number;
   unitSystem: UnitSystem;
   milestones: Record<string, Date>;
+  /** THE pace (core `weightPace`), lb/week — the card's sentence. */
+  paceLbPerWeek?: number | null;
   onOpenBody: () => void;
   /** The empty state's next action (opens the weigh-in sheet). Omit and the
    *  empty state is text only. */
@@ -523,7 +556,7 @@ export interface WeightTrendCardProps {
   locale: Locale;
 }
 
-function WeightTrendCardImpl({ keys, series, days, unitSystem, milestones, onOpenBody, onLogWeight, onOpenDay, range, onRange, cap, t, locale }: WeightTrendCardProps) {
+function WeightTrendCardImpl({ keys, series, days, unitSystem, milestones, paceLbPerWeek = null, onOpenBody, onLogWeight, onOpenDay, range, onRange, cap, t, locale }: WeightTrendCardProps) {
   const styles = useThemedStyles(createStyles);
   const { colors } = useTheme();
   const unit = bodyWeightUnit(unitSystem);
@@ -577,22 +610,12 @@ function WeightTrendCardImpl({ keys, series, days, unitSystem, milestones, onOpe
             trend: t(trendKey),
           })
         : t('trends.chart.weightEmpty', { days: k.length });
-    // The change over the window, in sight (re-score 3, U1) — on the same
-    // steady threshold the summary uses.
-    // A sentence (S25 TB-5): "Down 4.5 lb over the last 21 days.", not a
-    // signed figure the reader has to turn into one.
-    const readout =
-      first != null && last != null
-        ? flat
-          ? t('trends.chart.weightSteady', { days: k.length })
-          : t(delta < 0 ? 'trends.chart.weightDownTake' : 'trends.chart.weightUpTake', {
-              delta: formatNumber(Math.abs(delta), locale, oneDecimal),
-              u: unit,
-              days: k.length,
-            })
-        : null;
+    // THE pace since S25 r2 (TB-1), not the change across the drawn range:
+    // "Down 4.5 lb over the last 21 days" here beside Body's "Down 4.9 lb in
+    // 4 weeks" were two answers to one question.
+    const readout = paceLbPerWeek != null ? `${paceText(paceLbPerWeek, unitSystem, t, locale)}.` : null;
     return { k, scale, trend, labels, bubbles, summary, readout, marks, weighIns };
-  }, [keys, series, days, unitSystem, milestones, t, locale, unit]);
+  }, [keys, series, days, unitSystem, milestones, paceLbPerWeek, t, locale, unit]);
 
   const lines = useMemo(() => [{ key: 'trend', values: view.trend, color: colors.teal, width: 2.5 }], [view, colors.teal]);
   const dots = useMemo(() => [{ key: 'scale', values: view.scale, color: colors.lineStrong, radius: 2.75 }], [view, colors.lineStrong]);
@@ -995,7 +1018,6 @@ const createStyles = ({ colors }: Theme) =>
     rangeFaceText: { fontSize: font.small, color: colors.teal, fontWeight: '700' },
     legend: { flexDirection: 'row', flexWrap: 'wrap', gap: space.md },
     legendItem: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-    legendLine: { width: 16, height: 0, borderTopWidth: 2 },
     legendDot: { width: 6, height: 6, borderRadius: 3 },
     // The milestone mark as the chart draws it: a 6-pt square turned 45°.
     legendDiamond: { width: 6, height: 6, transform: [{ rotate: '45deg' }] },

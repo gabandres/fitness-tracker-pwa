@@ -136,9 +136,15 @@ describe('the weigh-in sheet matches the water sheet', () => {
     await waitFor(() => expect(view.queryByTestId('weight-input')).toBeNull());
   });
 
-  it('names the current weight at rest', async () => {
+  it('shows the current weight in the field at rest, and the note does not repeat it (S25 r2 TB-16)', async () => {
     const view = await openSheet();
-    expect(view.getByTestId('weight-note').props.children).toContain('180.4');
+    expect(view.getByTestId('weight-input').props.value).toContain('180.4');
+    expect(String(view.getByTestId('weight-note').props.children)).not.toContain('180.4');
+  });
+
+  it('has one commit control: no keypad Done pill beside Save', async () => {
+    const view = await openSheet();
+    expect(view.getByTestId('weight-input').props.inputAccessoryViewButtonLabel).toBeUndefined();
   });
 
   it('names the result once a new weight is typed', async () => {
@@ -206,7 +212,8 @@ describe('the weigh-in sheet in kilograms', () => {
 
   it('labels the field kg, not lb', async () => {
     const view = await openSheet();
-    expect(view.getByTestId('weight-note').props.children).toContain('kg');
+    expect(view.getAllByText('kg').length).toBeGreaterThan(0);
+    expect(view.queryByText('lb')).toBeNull();
   });
 
   it('SAVES POUNDS when the user types kilograms', async () => {

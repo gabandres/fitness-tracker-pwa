@@ -161,7 +161,7 @@ export * from './weight-projection';
 // it is not the projection's fitted line.
 export * from './weight-trend';
 // The one sentence a weight chart leads with (S25 TB-4).
-export * from './weight-takeaway';
+export * from './weight-pace';
 // Bodyweight sanity rules (shared by both frontends — logger, workout-finish
 // mirror, store backstop). Distinct from ./macro-heuristic's CALC_WEIGHT_*
 // input range; see the header of ./weight-bounds.

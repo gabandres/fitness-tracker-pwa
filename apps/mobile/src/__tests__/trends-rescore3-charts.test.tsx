@@ -182,7 +182,7 @@ describe('the maintenance card', () => {
   it('shows the change over the range in sight, and marks where the estimate turned measured', async () => {
     const series = [pt(keys[0], 2300, 'formula'), pt(keys[1], 2310, 'formula'), pt(keys[2], 2380, 'measured'), pt(keys[3], 2420, 'measured'), pt(keys[4], 2450, 'measured')];
     const view = await render(<ExpenditureCard {...base} series={series} />);
-    expect(view.getByTestId('expenditure-readout', { includeHiddenElements: true })).toHaveTextContent('Your maintenance rose 70 kcal over 5 days, to 2,450.');
+    expect(view.getByTestId('expenditure-readout', { includeHiddenElements: true })).toHaveTextContent('Your maintenance rose 70 kcal, to 2,450.');
     // The window in words — the chips moved above the charts (S25 TB-11).
     expect(view.getByTestId('expenditure-window')).toHaveTextContent('Last 5 days');
     await fireEvent(view.getByTestId('expenditure-chart-plot'), 'layout', { nativeEvent: { layout: { width: 320, height: 132 } } });
@@ -214,7 +214,7 @@ describe('the weight card', () => {
   const keys = keysEnding('2026-10-04', 10);
   const series: WeightSeriesPoint[] = keys.map((dateKey, i) => ({ dateKey, scale: i % 2 ? null : 180 - i * 0.3, trend: 180 - i * 0.3 }) as WeightSeriesPoint);
 
-  it('states the trend’s change in sight, and changes the shared range from its caption (U1/U4)', async () => {
+  it('states THE pace in sight, and changes the shared range from its caption (U1/U4, S25 r2 TB-1)', async () => {
     const onRange = jest.fn();
     const view = await render(
       <WeightTrendCard
@@ -223,6 +223,7 @@ describe('the weight card', () => {
         days={10}
         unitSystem="us"
         milestones={{}}
+        paceLbPerWeek={-1.42}
         onOpenBody={jest.fn()}
         onOpenDay={jest.fn()}
         range="1m"
@@ -232,7 +233,7 @@ describe('the weight card', () => {
         locale="en"
       />,
     );
-    expect(view.getByTestId('weight-trend-readout', { includeHiddenElements: true })).toHaveTextContent('Down 2.7 lb over the last 10 days.');
+    expect(view.getByTestId('weight-trend-readout', { includeHiddenElements: true })).toHaveTextContent('Losing 1.4\u00a0lb a week (last 4 weeks).');
     expect(view.getByTestId('weight-trend-window')).toHaveTextContent('Last 10 days');
     // No native menu in jest: the caption steps to the next range.
     const menu = view.getByTestId('weight-trend-window-menu');
@@ -275,7 +276,7 @@ describe('the macro card (U3)', () => {
   it('has the new copy in every locale', () => {
     const keysUsed = [
       'trends.chart.expDownTake', 'trends.chart.expUpTake', 'trends.chart.expSteadyTake', 'trends.chart.ateSoFar', 'trends.chart.measuredMark', 'trends.chart.measuredFrom',
-      'trends.chart.weightDownTake', 'trends.chart.weightUpTake', 'trends.chart.weightSteady', 'trends.chart.proteinHitTake', 'trends.chart.macroTake',
+      'pace.down', 'pace.up', 'pace.steady', 'trends.chart.proteinHitTake', 'trends.chart.macroTake',
       'trends.chart.carbsName', 'trends.chart.fatName', 'trends.chart.macroPoint', 'trends.chart.bubbleMacro',
       'trends.chart.macroSummary', 'trends.chart.macroEmpty', 'trends.legendDaily', 'trends.chart.rangeMenuTitle',
       'trends.chart.rangeMenuA11y', 'trends.chart.rangeMenuHint', 'trends.budgetUsedAssumedValue',

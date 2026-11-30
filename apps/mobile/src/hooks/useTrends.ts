@@ -36,7 +36,9 @@ import {
   targetStreak,
   tdeeSeries,
   trailingDateKeys,
-  weightPointsForDays,
+  type WeightPace,
+  pacePoints,
+  weightPace,
   weightTrendSeries,
 } from '@macrolog/core';
 import { useCoreSnapshot } from '@/hooks/useCoreSnapshot';
@@ -67,7 +69,6 @@ import { type FastingTrends, useFastingTrends } from '@/hooks/useFastingTrends';
 import { type WaterTrends, useWaterTrends } from '@/hooks/useWaterTrends';
 
 const INSIGHT_DAYS = 7;
-const SLOPE_WINDOW_DAYS = 28;
 
 /**
  * How far BEFORE a chart's first day the replay needs rows: the estimator's
@@ -168,6 +169,9 @@ export interface TrendsState {
   /** The last-7-days window the insights read (ending YESTERDAY), for the
    *  caption that names it. */
   insightWindow: { from: DateKey; to: DateKey };
+  /** THE weight pace (core `weightPace`, the last 4 weeks), or null below its
+   *  fit gate — every weight-change sentence on Trends reads this. */
+  pace: WeightPace | null;
   /** Complete days in a row at or under target, ending yesterday
    *  (`targetStreak`). */
   streak: number;
@@ -296,14 +300,19 @@ export function useTrends(rangeDays: number = 30, opts: TrendsOptions = {}): Tre
   );
   const week7 = useMemo(() => summarizeDays(weekKeys, logs, weights, boundary), [weekKeys, logs, weights, boundary]);
 
+  // THE pace (core `weight-pace.ts`, S25 r2 TB-1): Body's hero, the answer
+  // card and the weight card all state this one number. The insights' slope
+  // is fitted over the SAME points, so it cannot drift from it.
+  const paceDayKey = dayKeyAt(focusDay, boundary);
+  const pace = useMemo(() => weightPace(weights, paceDayKey), [weights, paceDayKey]);
   const insights = useMemo(() => {
-    const points = weightPointsForDays(weights, SLOPE_WINDOW_DAYS, focusDay, boundary);
+    const points = pacePoints(weights, paceDayKey);
     // The deficit is measured against the number the hero shows, and only
     // when that number is MEASURED — a formula figure is a population
     // average, and "312 under maintenance" against it claims an observation.
     const maintenance = targets.tdee.source === 'measured' ? targets.tdee.trueTdee : null;
     return computeWeeklyInsights(week7, targets.calorieTarget, points, targets.proteinTarget, maintenance);
-  }, [week7, weights, targets, boundary, focusDay]);
+  }, [week7, weights, targets, paceDayKey]);
 
   const loggedThisWeek = useMemo(
     () => week7.filter((d) => d.mealCount > 0 && d.totalCalories > 0).length,
@@ -704,6 +713,7 @@ export function useTrends(rangeDays: number = 30, opts: TrendsOptions = {}): Tre
     display,
     historyClip,
     insightWindow: { from: weekKeys[0], to: weekKeys[weekKeys.length - 1] },
+    pace,
     streak,
     settledKey,
     expenditure,

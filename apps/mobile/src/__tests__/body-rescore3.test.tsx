@@ -235,6 +235,7 @@ describe('Remove in the edit sheets', () => {
     mockState = body({ measurements: [m] });
     mockDeleteMeasurement.mockResolvedValue({ landed: Promise.resolve('saved') });
     const s = await render(<BodyScreen />);
+    await fireEvent.press(s.getByTestId('measurements-toggle'));
     await fireEvent.press(s.getByTestId('measurement-m1'));
     await fireEvent.press(s.getByTestId('measure-delete'));
     await waitFor(() => expect(mockDeleteMeasurement).toHaveBeenCalledWith('m1'));
@@ -249,6 +250,7 @@ describe('measurement trends open a per-site chart', () => {
     ];
     mockState = body({ measurements });
     const s = await render(<BodyScreen />);
+    await fireEvent.press(s.getByTestId('measurements-toggle'));
     const card = s.getByTestId('measure-trend-waist');
     expect(card.props.accessibilityRole).toBe('button');
     await fireEvent.press(card);

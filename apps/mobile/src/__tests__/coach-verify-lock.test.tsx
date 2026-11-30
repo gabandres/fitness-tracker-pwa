@@ -96,3 +96,13 @@ it('the composer has a visible label, and a question passed in is typed but not 
   // Prefilled only: an ask spends a consultation, so nothing went out.
   expect(mockStream).not.toHaveBeenCalled();
 });
+
+it('says how many QUESTIONS are left, and why Ask is greyed (S25 r2 TB-14)', async () => {
+  mockVerified = true;
+  const screen = await render(<Coach />);
+  await waitFor(() => expect(screen.getByTestId('coach-remaining')).toHaveTextContent('3 of 3 questions left today'));
+  expect(screen.getByTestId('coach-ask').props.accessibilityState).toMatchObject({ disabled: true });
+  expect(screen.getByTestId('coach-ask-hint')).toHaveTextContent('Type a question, or tap one above');
+  await fireEvent.changeText(screen.getByTestId('coach-input'), 'Am I eating enough protein?');
+  expect(screen.queryByTestId('coach-ask-hint')).toBeNull();
+});

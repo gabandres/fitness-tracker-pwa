@@ -117,6 +117,14 @@ describe('the stub row must act, and must not lie about why it is empty', () => 
     expect(mockReplace).toHaveBeenCalledWith('/(app)');
   });
 
+  it('names where it goes in words, beside a labelled Hide — not a chevron next to Hide (S25 r2 TB-12)', async () => {
+    const { getByTestId } = await render(
+      <FastingTrendsCard fasting={{ kind: 'empty', recorded: 0, fastRunning: false }} />,
+    );
+    expect(getByTestId('fasting-empty-link')).toHaveTextContent(/Open Today$/);
+    expect(getByTestId('fasting-stub-dismiss')).toHaveTextContent('Hide');
+  });
+
   it('does not tell someone mid-fast that they have no fasts', async () => {
     const { queryByText, getByTestId } = await render(
       <FastingTrendsCard fasting={{ kind: 'empty', recorded: 0, fastRunning: true }} />,

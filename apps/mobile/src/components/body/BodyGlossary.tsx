@@ -1,4 +1,7 @@
+import type { UnitSystem } from '@macrolog/core';
 import { Glossary, type GlossarySection } from '@/components/Glossary';
+import { useLocale } from '@/i18n';
+import { formatNumber } from '@/lib/date-format';
 
 /**
  * What Body's numbers mean, behind the same "?" Today, Trends and Train carry
@@ -10,22 +13,36 @@ import { Glossary, type GlossarySection } from '@/components/Glossary';
  * The weigh-in count ("Weighed in 14 of the last 14 days") lived in the hero
  * as one more number under eleven others (S25 TB-4); it is a fact about how
  * the trend is fed, so it is defined here, with the user's own count in it.
+ *
+ * The "7-day average" entry went with the number it defined (S25 r2 TB-3).
+ * The amounts are in the user's own unit (S25 r2 TB-17): "often by 1–2 kg
+ * (2–4 lb)" led with kilograms to a pound account.
  */
-const BASE_TERMS = ['weighIn', 'trend', 'why', 'weekAvg', 'pace', 'chart'];
+const BASE_TERMS = ['weighIn', 'trend', 'why', 'pace', 'chart'];
 
 export function BodyGlossary({
   visible,
   onClose,
   consistency = null,
+  unitSystem = 'us',
 }: {
   visible: boolean;
   onClose: () => void;
   /** Weigh-ins in the trailing window, when there are any. */
   consistency?: { logged: string; days: string } | null;
+  unitSystem?: UnitSystem;
 }) {
+  const locale = useLocale();
+  const metric = unitSystem === 'metric';
   const sections: GlossarySection[] = [
     { title: 'body.glossary.title', terms: consistency ? [...BASE_TERMS, 'consistency'] : BASE_TERMS },
   ];
+  const termParams: Record<string, Record<string, string | number>> = {
+    // A day's water swing, and the pace "holding steady" stops at.
+    why: { swing: metric ? '1–2 kg' : '2–4 lb' },
+    pace: { steady: metric ? `${formatNumber(0.05, locale)} kg` : `${formatNumber(0.1, locale)} lb` },
+  };
+  if (consistency) termParams.consistency = { n: consistency.logged, days: consistency.days };
   return (
     <Glossary
       visible={visible}
@@ -34,7 +51,7 @@ export function BodyGlossary({
       introKey="body.glossary.intro"
       prefix="body.glossary"
       sections={sections}
-      termParams={consistency ? { consistency: { n: consistency.logged, days: consistency.days } } : undefined}
+      termParams={termParams}
       testID="body-glossary-title"
     />
   );

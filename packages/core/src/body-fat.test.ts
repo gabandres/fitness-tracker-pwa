@@ -118,7 +118,7 @@ describe('bodyFatToShow — a measured value beats the tape estimate when it is 
   });
 
   it('a tape newer than the DXA goes back to the Navy estimate', () => {
-    expect(bodyFatToShow([tape(3), dxa(1)], 'male', 70)).toEqual({ source: 'navy', pct: latestNavyBodyFat([tape(3)], 'male', 70) });
+    expect(bodyFatToShow([tape(3), dxa(1)], 'male', 70)).toEqual({ source: 'navy', pct: latestNavyBodyFat([tape(3)], 'male', 70), dateKey: '2026-10-03', since: null });
   });
 
   it('same day: the measured value wins, whichever row came later', () => {
@@ -151,12 +151,28 @@ describe('bodyFatToShow — a measured value beats the tape estimate when it is 
     expect(bodyFatToShow(rows, 'female', 65)).toEqual({
       source: 'navy',
       pct: navyBodyFat('female', 65, 30, 13, 40),
+      dateKey: '2026-10-20',
+      since: null,
     });
   });
 
   it('same day, DXA and another method: DXA wins even when the other is later', () => {
     const other = { date: at(3, 18), bodyFatPct: 26, bodyFatMethod: 'other' as const };
     expect(bodyFatToShow([other, dxa(3, 20)], 'male', 70)).toMatchObject({ source: 'measured', method: 'dxa', pct: 20 });
+  });
+
+  it('names the day of the estimate and the earliest estimate it changed from (S25 r2 TB-7)', () => {
+    const rows = [
+      { date: at(30), waist: 33.3, neck: 15.5 },
+      { date: at(16), chest: 41 },
+      { date: at(3), waist: 34.5, neck: 15.5 },
+    ];
+    expect(bodyFatToShow(rows, 'male', 70)).toEqual({
+      source: 'navy',
+      pct: navyBodyFat('male', 70, 33.3, 15.5),
+      dateKey: '2026-10-30',
+      since: { dateKey: '2026-10-03', pct: navyBodyFat('male', 70, 34.5, 15.5) },
+    });
   });
 
   it('a newer waist-only tape (no Navy estimate) does not knock a DXA off', () => {

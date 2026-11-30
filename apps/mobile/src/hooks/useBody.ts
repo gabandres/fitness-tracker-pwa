@@ -27,7 +27,8 @@ import {
   goalTrendCrossed,
   newLedgerId,
   parseYmd,
-  projectWeight,
+  type WeightPace,
+  weightPace,
   sortedWeighIns,
   trailingAverageLb,
   travelPeriodsOf,
@@ -37,7 +38,6 @@ import {
   trendWeightSeries,
   weighInConsistency,
   weighInDeltas,
-  weightPointsForDays,
   weightSeriesForDays,
 } from '@macrolog/core';
 import { useAuth } from '@/lib/auth';
@@ -185,6 +185,9 @@ export interface BodyState {
   /** Linear-fit weight trend + projected goal date, or null when there
    *  aren't enough weigh-ins to fit a line. */
   projection: WeightProjection | null;
+  /** THE weight pace (core `weightPace`): the fit `projection` is, with its
+   *  direction and window, for the hero sentence. Optional for stale mocks. */
+  pace?: WeightPace | null;
   /** Whether the fitted trend has crossed the user's own goal weight — the
    *  OBJECTIVE half only (`goalTrendCrossed`, never `goalReached`). What the
    *  `goal-reached` milestone prompt asks a question with; the person answering
@@ -210,7 +213,6 @@ export interface BodyState {
   refresh?: () => Promise<void>;
 }
 
-const PROJECTION_WINDOW_DAYS = 28;
 const FORECAST_DAYS = 7;
 
 const EMPTY_OVERLAY: PendingBodyOverlay = { weights: {}, added: [], updated: {}, deleted: [] };
@@ -493,19 +495,12 @@ export function useBody(): BodyState {
 
   const goalWeight = profile?.targetWeightLbs ?? profile?.goalWeightLbs ?? null;
 
-  // The 28-day window both the projection and the goal-crossing read — built
-  // ONCE (Pf2; it was rebuilt per consumer on every render).
-  const projectionPoints = useMemo(
-    () => weightPointsForDays(weights, PROJECTION_WINDOW_DAYS, nowOn(todayKey), boundary),
-    [weights, boundary, todayKey],
-  );
-
-  // Fit the trend over a 28-day window of daily weights (longer than the
-  // history list so this week's water-weight noise doesn't dominate).
-  const projection = useMemo<WeightProjection | null>(
-    () => projectWeight(projectionPoints, goalWeight),
-    [projectionPoints, goalWeight],
-  );
+  // THE pace (core `weight-pace.ts`, S25 r2 TB-1): a least-squares fit over
+  // the last 28 days, the one Trends states too. The projection — the dash and
+  // the goal date — IS that fit, so the hero's "losing 1.4 lb a week" and "at
+  // this pace: 172 lb around Jan 3" are one line said twice.
+  const pace = useMemo<WeightPace | null>(() => weightPace(weights, todayKey, { goalLb: goalWeight }), [weights, todayKey, goalWeight]);
+  const projection: WeightProjection | null = pace?.projection ?? null;
 
   /**
    * Has the weight TREND crossed the goal the user set for themselves?
@@ -524,9 +519,9 @@ export function useBody(): BodyState {
         goalDirection: profile?.goalDirection,
         targetWeightLbs: goalWeight,
         trendWeightLb: projection?.currentFittedLb ?? null,
-        readingCount: projectionPoints.length,
+        readingCount: pace?.readings ?? 0,
       }),
-    [profile?.goalDirection, goalWeight, projection, projectionPoints.length],
+    [profile?.goalDirection, goalWeight, projection, pace?.readings],
   );
 
   // 14-day weight line (oldest → newest), missed days dropped.
@@ -734,6 +729,7 @@ export function useBody(): BodyState {
     deleteMeasurement,
     restoreMeasurement,
     projection,
+    pace,
     goalCrossed,
     weightSeries,
     projectedSeries,

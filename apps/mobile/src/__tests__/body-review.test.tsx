@@ -116,7 +116,9 @@ describe('the weigh-in sheet names the day it writes (bug 4, C3, U2)', () => {
     const s = await render(<BodyScreen />);
     await fireEvent.press(s.getByTestId('weighin-2026-09-20'));
     await waitFor(() => expect(titleOf(s)).toBe('Edit weigh-in · Sep 20'));
-    expect(noteOf(s)).toBe('Was 181.5 lb');
+    // The field shows the day's weight; the note never repeats it, and
+    // never says Today (S25 r2 TB-16).
+    expect(noteOf(s)).not.toMatch(/Today|181\.5/);
   });
 
   it('a missed day is reachable with the day stepper, and saves to THAT day', async () => {
@@ -297,12 +299,59 @@ describe('S25 Body (TB-4, TB-8, TB-9)', () => {
       trendWeight: trend[27].weightLb,
       goalWeight: 172,
       projection: { slopeLbPerWeek: -1.4, goalDateKey: '2027-01-03' },
+      pace: {
+        lbPerWeek: -1.4,
+        direction: 'down',
+        windowDays: 28,
+        readings: 28,
+        projection: { slopeLbPerWeek: -1.4, currentFittedLb: 178.6, lastDateKey: '2026-09-28', goalDateKey: '2027-01-03' },
+      },
     });
     const s = await render(<BodyScreen />);
-    expect(s.getByTestId('body-takeaway')).toHaveTextContent('Down 5.4 lb in 4 weeks — on pace for 172 lb around Jan 3.');
+    // THE pace, in the words Trends uses too (S25 r2 TB-1), and the goal date
+    // from the same fit.
+    expect(s.getByTestId('body-takeaway')).toHaveTextContent(/^Losing 1\.4.lb a week \(last 4 weeks\)\. At this pace: 172 lb around Jan 3\.$/);
     expect(within(s.getByTestId('body-hero')).getByTestId('log-weight')).toBeTruthy();
     // The pace / goal-date chips are gone: the sentence says both.
     expect(s.queryByTestId('trend-card')).toBeNull();
+  });
+
+  it('collapses saved tapes to one summary line that opens on tap (S25 r2 structural, TB-20)', async () => {
+    mockState = body({
+      measurements: [
+        { id: 'b', date: new Date(2026, 8, 20, 12), waist: 33.3, neck: 15.5 },
+        { id: 'a', date: new Date(2026, 8, 3, 12), waist: 34.5, neck: 15.5 },
+      ],
+    });
+    const s = await render(<BodyScreen />);
+    const toggle = s.getByTestId('measurements-toggle');
+    expect(toggle.props.accessibilityState).toEqual({ expanded: false });
+    expect(s.getByTestId('measurements-summary')).toHaveTextContent(/^Last taped Sep.20 · Waist 33\.3 in, −1\.2 in since Sep.3$/);
+    // The visible text is in the button's name (WCAG 2.5.3).
+    expect(toggle.props.accessibilityLabel).toMatch(/^Measurements, Last taped/);
+    expect(s.queryByTestId('measure-trends')).toBeNull();
+    expect(s.queryByTestId('measure-how-toggle')).toBeNull();
+    // Add stays one tap away, collapsed or not.
+    expect(s.getByTestId('add-measurement')).toBeTruthy();
+    await fireEvent.press(toggle);
+    expect(s.getByTestId('measure-trends')).toBeTruthy();
+    expect(s.getByTestId('measurement-b')).toBeTruthy();
+    // The "what a tape is for" paragraph is behind How to measure now.
+    expect(s.queryByText(/A tape measure is how the app estimates/)).toBeNull();
+    await fireEvent.press(s.getByTestId('measure-how-toggle'));
+    expect(within(s.getByTestId('measure-how')).getByText(/A tape measure is how the app estimates/)).toBeTruthy();
+  });
+
+  it('the body-fat card names its tape day, the change, and when to tape next (TB-7)', async () => {
+    mockState = body({
+      measurements: [{ id: 'a', date: new Date(2026, 8, 20, 12), waist: 33, neck: 15 }],
+      bodyFat: 15.1,
+      bodyFatShown: { source: 'navy', pct: 15.1, dateKey: '2026-09-20', since: { dateKey: '2026-09-03', pct: 15.7 } },
+    });
+    const s = await render(<BodyScreen />);
+    expect(s.getByTestId('bodyfat-since')).toHaveTextContent(/^From your Sep.20 tape · −0\.6% since Sep.3$/);
+    // Today is Sep 28 in this harness: due Oct 4.
+    expect(s.getByTestId('bodyfat-next')).toHaveTextContent(/^Next tape around Oct.4/);
   });
 
   it('the body-fat sheet says its own thing, once, with Done in the header', async () => {

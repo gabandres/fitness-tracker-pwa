@@ -94,11 +94,11 @@ describe('the hero footer', () => {
   // S25 TODAY-1/2/4: the footer is the number and ONE status word — core's
   // `maintenanceStatus`, the same word Trends' badge prints — and an ⓘ that
   // always opens the range and every caveat in full.
-  it('a settling estimate says "Measured · still settling", never "formula"', async () => {
+  it('a settling estimate says "Measured · firming up" (S25 r2 TB-18), never "formula"', async () => {
     const screen = await render(
       <HeroRings {...base} maintenance={mv({ reliable: false, provisional: true })} />,
     );
-    expect(screen.getByTestId('maintenance-status')).toHaveTextContent('Measured · still settling');
+    expect(screen.getByTestId('maintenance-status')).toHaveTextContent('Measured · firming up');
     expect(screen.getByTestId('maintenance-line')).not.toHaveTextContent(/formula/i);
     // The caveats are not printed in the panel.
     expect(screen.queryByText(en['today.maintenanceProvisional'])).toBeNull();

@@ -272,13 +272,11 @@ describe('bug 9 — changing only the body-fat method still asks before discardi
 });
 
 describe('gaps', () => {
-  it('a 7-day average rides on the trend line (S25 TB-4)', async () => {
+  it('no 7-day average beside the trend: a third weight a tenth apart (S25 r2 TB-3)', async () => {
     mockState = body({ weekAverage: { avgLb: 180.44, count: 3 } });
     const s = await render(<BodyScreen />);
-    const chip = s.getByTestId('week-average');
-    const text = (chip.props.children as unknown[]).flat(3).map((c) => (typeof c === 'string' ? c : '')).join('');
-    expect(text).toContain('7-day avg');
-    expect(s.getByText(/180\.4/)).toBeTruthy();
+    expect(s.queryByTestId('week-average')).toBeNull();
+    expect(s.queryByText(/7-day avg/)).toBeNull();
   });
 
   it('a site with two readings gets a trend card with one spoken sentence', async () => {
@@ -288,6 +286,7 @@ describe('gaps', () => {
     ];
     mockState = body({ measurements: rows });
     const s = await render(<BodyScreen />);
+    await fireEvent.press(s.getByTestId('measurements-toggle'));
     // S21: the card also names the range its sparkline spans.
     expect(s.getByTestId('measure-trend-waist').props.accessibilityLabel).toBe('Waist 33.0 in, down 1.0 in since Aug 2, Range 33.0–34.0 in');
     // One neck reading is not a trend.

@@ -31,6 +31,19 @@ it('draws the goal only when it is near enough not to flatten the line', () => {
   expect(weightChartGeometry(p, p, frame, { goalLb: 150 })!.goalY).toBeNull();
 });
 
+it('keeps a goal a full span away, and names the edge of one further out (S25 r2 TB-15)', () => {
+  // The 6M shape: readings 184 → 178.5 with no dash, goal 172 — 6.5 below a
+  // 5.5 span. Half a span dropped it; one span... still out, so it is named.
+  const p = pts([['2026-06-01', 184], ['2026-11-30', 178.5]]);
+  expect(weightChartGeometry(p, p, frame, { goalLb: 174 })!.goalY).not.toBeNull();
+  const far = weightChartGeometry(p, p, frame, { goalLb: 172 })!;
+  expect(far.goalY).toBeNull();
+  expect(far.goalOff).toBe('below');
+  expect(weightChartGeometry(p, p, frame, { goalLb: 200 })!.goalOff).toBe('above');
+  expect(weightChartGeometry(p, p, frame, { goalLb: 180 })!.goalOff).toBeNull();
+  expect(weightChartGeometry(p, p, frame)!.goalOff).toBeNull();
+});
+
 it('stretches the x axis to hold the forecast dash', () => {
   const p = pts([['2026-09-01', 182], ['2026-09-11', 180]]);
   const g = weightChartGeometry(p, p, frame, { slopeLbPerWeek: -1, forecastDays: 10 })!;

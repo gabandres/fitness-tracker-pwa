@@ -91,7 +91,9 @@ export function MeasurementTrends({
         const short = Math.abs(d) < 0.05 ? '±0' : `${d < 0 ? '−' : '+'}${n}`;
         const spoken =
           Math.abs(d) < 0.05 ? t('body.deltaSame') : t(d < 0 ? 'body.deltaDown' : 'body.deltaUp', { n, unit });
-        const date = formatDate(parseYmd(first.dateKey), locale, { month: 'short', day: 'numeric' });
+        const spokenDate = formatDate(parseYmd(first.dateKey), locale, { month: 'short', day: 'numeric' });
+        // Never broken between month and day on screen (S25 r2 TB-8: "since Nov ↵ 3").
+        const date = spokenDate.replace(/ /g, '\u00a0');
         const one = { minimumFractionDigits: 1, maximumFractionDigits: 1 };
         // One fixed decimal (S25 TB-13): "41" beside "41.2" read as two precisions.
         const value = formatNumber(shownLast, locale, one);
@@ -117,8 +119,8 @@ export function MeasurementTrends({
             accessibilityRole={onOpen ? 'button' : 'text'}
             accessibilityLabel={
               low === high
-                ? `${label}, ${value} ${unit}, ${t('body.measureNoChange', { date })}`
-                : `${t('body.measureTrendA11y', { field: label, value, unit, change: spoken, date })}, ${t('body.measureTrendRange', { low, high, unit })}`
+                ? `${label}, ${value} ${unit}, ${t('body.measureNoChange', { date: spokenDate })}`
+                : `${t('body.measureTrendA11y', { field: label, value, unit, change: spoken, date: spokenDate })}, ${t('body.measureTrendRange', { low, high, unit })}`
             }
             accessibilityHint={onOpen ? t('body.measureTrendHint') : undefined}
             testID={`measure-trend-${field.key}`}
@@ -130,28 +132,18 @@ export function MeasurementTrends({
               {value} <Text style={styles.unit}>{unit}</Text>
             </Text>
             <Spark series={series} />
-            {/* A site that never moved says so in words (S25 TB-13) — not
-                "Range 15.5–15.5 in" over "±0 in since Nov 3". */}
-            {low === high ? (
-              <Text style={styles.since} testID={`measure-trend-range-${field.key}`}>
-                {t('body.measureNoChange', { date })}
-              </Text>
-            ) : (
-              <>
-                <Text style={styles.since} numberOfLines={stacked ? undefined : 1} testID={`measure-trend-range-${field.key}`}>
-                  {t('body.measureTrendRange', { low, high, unit })}
-                </Text>
-                <Text style={styles.since} numberOfLines={stacked ? undefined : 2}>
-                  {t('body.measureTrendSince', { delta: `${short} ${unit}`, date })}
-                </Text>
-              </>
-            )}
+            {/* One line under the spark (S25 r2 TB-8): the change since the
+                first reading, or "No change" in words (S25 TB-13). The "Range
+                33.3–34.5 in" line restated what the spark draws; the screen
+                reader keeps it. */}
+            <Text style={styles.since} testID={`measure-trend-range-${field.key}`}>
+              {low === high ? t('body.measureNoChange', { date }) : t('body.measureTrendSince', { delta: `${short}\u00a0${unit}`, date })}
+            </Text>
           </TouchableOpacity>
         );
       })}
-      {/* An odd count keeps every card half width: the lone last card used to
-          stretch across the row under a two-column pair (review 2026-10-06). */}
-      {!stacked && sites.length % 2 === 1 && sites.length > 1 ? <View style={[styles.card, styles.spacer]} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden /> : null}
+      {/* An odd last card takes the whole row (S25 r2 TB-8): the invisible
+          spacer that kept it half width left a hole beside it. */}
     </View>
   );
 }
@@ -186,8 +178,7 @@ function Spark({ series }: { series: DatedWeight[] }) {
 const createStyles = ({ colors, scheme }: Theme) =>
   StyleSheet.create({
     grid: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
-    // Two to a row, like the sheet's fields. An odd count is padded with an
-    // invisible spacer (above) so the last card keeps its column.
+    // Two to a row, like the sheet's fields; an odd last card fills its row.
     card: {
       flexGrow: 1,
       flexBasis: '45%',
@@ -207,5 +198,4 @@ const createStyles = ({ colors, scheme }: Theme) =>
     unit: { fontSize: font.small, color: colors.muted },
     // `small`: these are sentences, and the theme keeps 12 pt for eyebrows.
     since: { fontSize: font.small, color: colors.muted },
-    spacer: { backgroundColor: 'transparent', borderColor: 'transparent' },
   });

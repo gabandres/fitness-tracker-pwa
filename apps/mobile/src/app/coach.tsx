@@ -29,6 +29,7 @@ import * as haptics from '@/lib/haptics';
 import { useTheme, useThemedStyles, type Theme } from '@/lib/theme-context';
 import { contentColumn, font, radius, space, TARGET } from '@/theme';
 import { Touchable } from '@/components/Touchable';
+import { Glyph } from '@/components/charts/Glyph';
 
 type Status = 'idle' | 'streaming' | 'done' | 'error';
 
@@ -312,7 +313,10 @@ export default function Coach() {
             </Text>
           ) : null}
 
-          {/* Suggested prompts */}
+          {/* Suggested prompts — a list of full-width rows under a heading
+              (S25 r2 TB-14): three loose pills over an empty lower half did
+              not say that a tap ASKS (it spends one of the day's questions). */}
+          <Text style={styles.inputLabel} accessibilityRole="header">{t('coach.suggestHeading')}</Text>
           <View style={styles.chips}>
             {SUGGESTIONS.map((key) => (
               <TouchableOpacity
@@ -325,6 +329,7 @@ export default function Coach() {
                 testID={`coach-suggest-${key}`}
               >
                 <Text style={styles.chipText}>{t(key)}</Text>
+                <Glyph ios="arrow.up.circle" android="arrow-up-circle-outline" size={20} color={colors.muted} />
               </TouchableOpacity>
             ))}
           </View>
@@ -365,6 +370,11 @@ export default function Coach() {
               <Text style={styles.askText}>{t('coach.ask')}</Text>
             )}
           </Touchable>
+          {/* Why Ask is greyed, in words (S25 r2 TB-14): a disabled button
+              with no reason read as broken. Offline says so above. */}
+          {!streaming && !offline && !question.trim() ? (
+            <Text style={styles.askHint} testID="coach-ask-hint">{t('coach.askHint')}</Text>
+          ) : null}
 
           {/* Response */}
           {status !== 'idle' ? (
@@ -399,19 +409,23 @@ const createStyles = ({ colors }: Theme) => StyleSheet.create({
   counter: { fontSize: font.small, color: colors.teal, marginTop: space.xs, fontVariant: ['tabular-nums'] },
   disclaimer: { fontSize: font.tiny, color: colors.faint, marginTop: space.xs },
   offline: { fontSize: font.small, color: colors.muted, marginTop: space.md, lineHeight: 20 },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, marginTop: space.lg },
+  chips: { gap: space.sm, marginTop: space.xs },
   chipOff: { opacity: 0.4 },
   // 44pt tall — they were ~26 (WCAG 2.5.5 / Apple HIG).
+  // Full-width rows (S25 r2 TB-14), each a whole question with a send glyph.
   chip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.sm,
     borderWidth: 1,
     borderColor: colors.line,
-    borderRadius: radius.pill,
+    borderRadius: radius.md,
     paddingHorizontal: space.md,
+    paddingVertical: space.sm,
     minHeight: TARGET,
-    justifyContent: 'center',
     backgroundColor: colors.inputBg,
   },
-  chipText: { fontSize: font.small, color: colors.ink },
+  chipText: { flex: 1, fontSize: font.body, color: colors.ink },
   inputLabel: { fontSize: font.small, color: colors.ink, fontWeight: '700', marginTop: space.lg },
   input: {
     borderWidth: 1,
@@ -436,6 +450,7 @@ const createStyles = ({ colors }: Theme) => StyleSheet.create({
     alignItems: 'center',
   },
   askBtnOff: { opacity: 0.4 },
+  askHint: { fontSize: font.small, color: colors.muted, marginTop: space.xs, textAlign: 'center' },
   askText: { color: colors.onSlab, fontSize: font.body, fontWeight: '700' },
   reply: { marginTop: space.xl },
   replyStamp: {

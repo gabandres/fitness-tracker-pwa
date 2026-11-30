@@ -61,7 +61,7 @@ import {
 } from '@/components/charts/TrendsCharts';
 import { SegmentedControl } from '@/components/charts/SegmentedControl';
 import { TrendsSkeleton } from '@/components/charts/TrendsSkeleton';
-import { maintenanceBreakdown, maintenanceLine, rangeLine, slopeLabel, targetLine, trendsAnswer } from '@/components/charts/trend-copy';
+import { maintenanceBreakdown, maintenanceLine, trendsAnswer } from '@/components/charts/trend-copy';
 import { TrendsAnswerCard } from '@/components/TrendsAnswerCard';
 import { useAdjustableDays } from '@/components/charts/useAdjustableDays';
 import { useTrends } from '@/hooks/useTrends';
@@ -184,13 +184,17 @@ function TrendsScreen({ onRetry }: { onRetry: () => void }) {
     loading, error, insights, loggedThisWeek, proteinTarget, tdee, targetCalories, budget, basalKcal,
     activityLevel, sleep, fasting, water, composition, chartKeys, weightSeries, intakeSeries,
     proteinSeries, carbsSeries, fatSeries, todayKey, historyClip, insightWindow, streak, settledKey,
-    expenditure, historyDays, milestones, progress, zone2, hunger, travelCheck, display, travelPeriods, proteinFirst,
+    expenditure, historyDays, milestones, progress, zone2, hunger, travelCheck, display, travelPeriods, proteinFirst, pace,
   } = useTrends(requestedDays, { maxDays: cap, refreshKey });
   // A new account opened on "1M" and saw 27 blank days of a 30-day axis (sim
   // review 2026-10-06). Under a month of history every fixed range is mostly
   // empty, so the default is the range that fits the data — "All", which is
   // what Body already does — until the user picks one.
-  const range: TrendRange = !rangePicked && !loading && fitsAllRange(historyDays) ? 'all' : storedRange;
+  // Chips longer than the account's history are not offered (S25 r2 TB-9), so
+  // a stored one of those reads as "All" — the same chart it would have drawn.
+  const ranges = loading ? rangesFor(cap) : rangesFor(cap, historyDays);
+  const range: TrendRange =
+    (!rangePicked && !loading && fitsAllRange(historyDays)) || !ranges.includes(storedRange) ? 'all' : storedRange;
   // Clipped to the days the cache covers in full when the older rows could
   // not be fetched — "nothing logged" over logged days is worse than a
   // shorter chart that says why.
@@ -255,15 +259,8 @@ function TrendsScreen({ onRetry }: { onRetry: () => void }) {
       pendingHabitsScroll.current = null;
     }
   }
-  // Remembered per device, in AsyncStorage — a cache, not a setting.
-  //
-  // No profile field and therefore no `firestore.rules` change, which is the
-  // whole reason this is cheap: ADR-0034's option C stores hidden-card ids on
-  // the PROFILE, and `hasOnly` is evaluated against the merged document, so
-  // that deploy is cross-frontend and can reject the frozen web's writes too.
-  // Remembering which tab you were on costs none of that, and losing it on
-  // reinstall costs one tap.
-  const [weeklyTab, setWeeklyTab] = usePersistedTab('trends.tab.weekly', WEEKLY_TABS, 'week');
+  // The habits strip's face, remembered per device in AsyncStorage — a cache,
+  // not a setting (no profile field, so no `firestore.rules` change; ADR-0034).
   // `HABIT_TABS` — the full list, not the faces present right now — is what the
   // stored value is validated against, deliberately. A tab you were on last week
   // whose card has since gone quiet is still a *valid preference*; forgetting it
@@ -314,6 +311,9 @@ function TrendsScreen({ onRetry }: { onRetry: () => void }) {
       }),
     [insights, loggedThisWeek, weightSeries, targetCalories, proteinFirst, compUnits, t, locale],
   );
+  // Whether the answer card draws its "Ask the Coach about this" (its one
+  // action once the weight direction is known) — mirrors `TrendsAnswerCard`.
+  const answerHasCoach = answer.kind === 'sentence' && !answer.needsWeighIns && (answer.weight != null || answer.eating != null);
 
   // Activity-level correction.
   //
@@ -451,17 +451,36 @@ function TrendsScreen({ onRetry }: { onRetry: () => void }) {
           {/* A state readout, same slot it has on Today (UX_AUDIT S18-12). */}
           <OfflineBanner />
 
-          {/* 0. The answer, then the method (UX_AUDIT S24-5). */}
+          {/* 0. The answer, then the method (UX_AUDIT S24-5). Since S25 r2 the
+              week's numbers live IN this card: the "Last 7 days" stats card
+              at the foot of the screen restated the same week a second time,
+              with "241 under target" beside this card's "about 240". */}
           <TrendsAnswerCard
             answer={answer}
             onLogFood={logFood}
             onLogWeight={logWeight}
+            windowLabel={insightWindow?.from ? t('trends.answer.titleWindow', { from: shortDay(insightWindow.from, locale), to: shortDay(insightWindow.to, locale) }) : undefined}
             // The Coach from the answer it would be asked about (S25 TB-15 /
             // S24-11) — it was reachable only from the foot of this screen.
             // The question is prefilled, never sent: an ask costs a
             // consultation, so the user still presses Ask.
             onAskCoach={isPro ? (q) => router.push({ pathname: '/coach', params: { q } } as Href) : undefined}
-          />
+          >
+            {insights ? (
+              <ThisWeek
+                insights={insights}
+                streak={streak}
+                proteinTarget={proteinTarget}
+                proteinFirst={proteinFirst}
+                isPro={isPro}
+                onUpsell={() => router.push('/coach' as Href)}
+                styles={styles}
+                colors={colors}
+                t={t}
+                locale={locale}
+              />
+            ) : null}
+          </TrendsAnswerCard>
 
           {/* 1. Maintenance hero — the anchor, always populated with at least
               a formula estimate (never a dash once onboarding is done). */}
@@ -609,10 +628,15 @@ function TrendsScreen({ onRetry }: { onRetry: () => void }) {
               cards each carried a pull-down of their own — two picker styles
               for one setting, and a reader counted six windows on the page.
               Each card still names its window in words. */}
-          <Animated.View entering={enterUp(1)} style={styles.rangeBlock} testID="trends-range-block">
-            <Text style={styles.rangeHeading} accessibilityRole="header">{t('trends.chart.rangeHeading')}</Text>
-            <RangeChips range={range} onChange={setRange} cap={cap} t={t} />
-          </Animated.View>
+          {/* Only when there is a choice (S25 r2 TB-9): under a month of
+              history every chip drew the same chart, so the control goes and
+              each card names its window ("Last 21 days") on its own. */}
+          {ranges.length > 1 ? (
+            <Animated.View entering={enterUp(1)} style={styles.rangeBlock} testID="trends-range-block">
+              <Text style={styles.rangeHeading} accessibilityRole="header">{t('trends.chart.rangeHeading')}</Text>
+              <RangeChips range={range} onChange={setRange} cap={cap} historyDays={historyDays} t={t} />
+            </Animated.View>
+          ) : null}
           <Animated.View entering={enterUp(1)}>
             <ExpenditureCard
               keys={chartKeys}
@@ -730,6 +754,7 @@ function TrendsScreen({ onRetry }: { onRetry: () => void }) {
               days={shownDays}
               unitSystem={compUnits}
               milestones={milestones}
+              paceLbPerWeek={pace?.lbPerWeek ?? null}
               onOpenBody={openBody}
               onLogWeight={logWeight}
               onOpenDay={openDay}
@@ -758,51 +783,14 @@ function TrendsScreen({ onRetry }: { onRetry: () => void }) {
             />
           </Animated.View>
 
-          {/* 2. WEEKLY PANEL — Last 7 days ⇄ Budget behind one tab strip.
-              ADR-0034 decision 4: consolidation is the lever to reach for
-              before configuration, and this is the mobile half of the merge the
-              web already did (`CONTEXT.md` → Weekly panel).
-
-              **Two different windows, and the labels now say so.** The first
-              face is the TRAILING seven days (the insight gate needs three
-              logged days, which a Monday-start week cannot offer until
-              Wednesday); the budget is the Mon–Sun week, because banking only
-              means something inside a fixed week. Both were labelled "week"
-              until 2026-10-04, so one tab strip promised one window and showed
-              two.
-
-              Both faces are "always render, never blank", so the strip is
-              unconditional here. The tabs sit where the two uppercase section
-              labels used to, which is what keeps the page rhythm intact — one
-              label slot, one card, instead of two of each. */}
-          <Animated.View entering={enterUp(3)}>
-            <PanelTabs
-              tabs={[
-                { key: 'week', label: t('trends.last7Days') },
-                { key: 'budget', label: t('trends.budgetTitle') },
-              ]}
-              active={weeklyTab}
-              onSelect={setWeeklyTab}
-            />
-            {weeklyTab === 'week' ? (
-              <ThisWeek
-                insights={insights}
-                loggedThisWeek={loggedThisWeek}
-                window={insightWindow}
-                streak={streak}
-                proteinTarget={proteinTarget}
-                proteinFirst={proteinFirst}
-                isPro={isPro}
-                onUpsell={() => router.push('/coach' as Href)}
-                onOpenBody={openBody}
-                styles={styles}
-                colors={colors}
-                t={t}
-                locale={locale}
-              />
-            ) : (
-              <Budget budget={budget} onOpenDay={openDay} styles={styles} colors={colors} t={t} locale={locale} />
-            )}
+          {/* 2. WEEKLY BUDGET — the Mon–Sun week, because banking only means
+              something inside a fixed week. It shared a tab strip with "Last 7
+              days" (ADR-0034 decision 4) until S25 r2 folded that face into the
+              answer card at the top, so this is the one weekly card left, under
+              its own heading. */}
+          <Animated.View entering={enterUp(3)} style={styles.budgetBlock}>
+            <Text style={styles.budgetHeading} accessibilityRole="header">{t('trends.budgetTitle')}</Text>
+            <Budget budget={budget} onOpenDay={openDay} styles={styles} colors={colors} t={t} locale={locale} />
           </Animated.View>
 
           {/* 3. HABITS PANEL — Sleep ⇄ Fasting ⇄ Water.
@@ -901,9 +889,11 @@ function TrendsScreen({ onRetry }: { onRetry: () => void }) {
             <Zone2TrendsCard summary={zone2} />
           </Animated.View>
 
-          {/* 6. Coach — the Pro AI action. */}
+          {/* 6. Coach — the Pro AI action. Not repeated at the foot when the
+              answer card at the top already offers it (S25 r2: one action,
+              one place). */}
           <Animated.View entering={enterUp(6)}>
-            {isPro ? (
+            {isPro && answerHasCoach ? null : isPro ? (
               <PressScale
                 style={styles.coachBtn}
                 accessibilityRole="button"
@@ -965,13 +955,8 @@ function TrendsScreen({ onRetry }: { onRetry: () => void }) {
  * screen: option C needs a rules deploy that would reject the frozen web's
  * profile writes if it were got wrong, and this needs none of it.
  */
-/** The keys each panel's tab strip may store. Declared at module scope so the
- *  arrays are referentially stable — a fresh literal per render would re-run
- *  the hook's effect on every frame. They are also what `usePersistedTab`
- *  validates a stored value against, so a renamed tab falls back instead of
- *  selecting a face that no longer exists. */
-const WEEKLY_TABS = ['week', 'budget'] as const;
-// HABIT_TABS moved to `lib/habit-identity` — the Today shortcut needs the same
+// The weekly panel's tab strip (Last 7 days ⇄ Budget) went in S25 r2: the
+// 7-day face moved into the answer card. HABIT_TABS moved to `lib/habit-identity` — the Today shortcut needs the same
 // list and storage key, and two copies is how they drift.
 
 /** The strip's label per face. A map rather than a ternary chain because the
@@ -1006,7 +991,10 @@ function PanelTabs({
   );
   return (
     <View style={panelTabsWrap}>
-      <SegmentedControl segments={segments} value={active} onChange={onSelect} testID="panel-tabs" />
+      {/* Full width like the range and macro controls (S25 r2 TB-11): the
+          habit dots keep this on the JS control, which sized to its labels
+          and read as a chip beside the native ones. */}
+      <SegmentedControl segments={segments} value={active} onChange={onSelect} stretch testID="panel-tabs" />
     </View>
   );
 }
@@ -1015,16 +1003,26 @@ function PanelTabs({
 const panelTabsWrap = { marginTop: space.lg, marginBottom: space.xs } as const;
 
 // ─── Last-7-days adherence ──────────────────────────────────────
+/**
+ * The week's numbers, drawn INSIDE the answer card (S25 r2 structural): the
+ * card above already says which way the weight is going and how the eating
+ * compares with the target, so this face only adds what that sentence does
+ * not — the two averages, the logged-day count, the on-target run, and the
+ * best and off day. It used to be a second card at the foot of the screen
+ * with its own window caption, its own "241 kcal under target" beside the
+ * answer's "about 240", and a "Weight trend −1.4 lb/wk" row that restated the
+ * answer's first sentence.
+ *
+ * Below the insight gate the answer card is a checklist and this face is not
+ * drawn at all — the checklist already says what the week is waiting for.
+ */
 function ThisWeek({
   insights,
-  loggedThisWeek,
-  window,
   streak,
   proteinTarget,
   proteinFirst,
   isPro,
   onUpsell,
-  onOpenBody,
   styles,
   colors,
   t,
@@ -1033,87 +1031,33 @@ function ThisWeek({
   /** Protein-first mode: protein leads, and calories are placed in a range
    *  instead of being scored against the target. */
   proteinFirst?: ProteinFirstView | null;
-  insights: WeeklyInsights | null;
-  loggedThisWeek: number;
-  /** The seven complete days the face reads — named, like the budget's week. */
-  window: { from: string; to: string };
+  insights: WeeklyInsights;
   /** Complete days in a row at or under target (`targetStreak`). */
   streak: number;
   proteinTarget: number;
   isPro: boolean;
   onUpsell: () => void;
-  onOpenBody: () => void;
   styles: ReturnType<typeof createStyles>;
   colors: Theme['colors'];
   t: TFn;
   locale: Locale;
 }) {
-  const unitSystem = useUnitSystem();
   // The two stat tiles stack at the app's one threshold (S25 AX; was a local 1.5).
   const stacked = useStacked();
-  // Names the window: seven COMPLETE days, ending yesterday — today joins once
-  // it is over (a half-logged day dragged every average down).
-  const windowLine = window?.from ? (
-    <Text style={styles.sub} testID="insights-window">
-      {t('trends.last7Window', { from: shortDay(window.from, locale), to: shortDay(window.to, locale) })}
-    </Text>
-  ) : null;
-  // Below the 3-day insight gate: a preview skeleton + a "keep logging" nudge,
-  // so day zero still says what the card will show and prompts the next log.
-  if (!insights) {
-    // LOCKED, not loading: the faded bars read as a skeleton that never
-    // finished (sim review 2026-10-06). An outlined, dashed slot with the
-    // unlock condition in it says what the tile is waiting for.
-    const unlock = plural(t, locale, 'trends.unlocksAfter', Math.max(1, MIN_INSIGHT_DAYS - loggedThisWeek));
-    return (
-      <View style={styles.card} testID="insights-card">
-        {windowLine}
-        <View style={[styles.tileRow, stacked && styles.tileRowStacked]}>
-          <StatTile label={t('trends.avgIntake')} locked={unlock} styles={styles} />
-          <View style={stacked ? styles.divider : styles.tileDivider} />
-          <StatTile label={t('trends.avgProtein')} locked={unlock} styles={styles} />
-        </View>
-        <View style={styles.divider} />
-        <Text style={styles.weekNudge}>
-          {loggedThisWeek > 0 ? t('trends.daysLogged', { n: loggedThisWeek }) : t('trends.weekStart')}
-        </Text>
-        <Text style={styles.weekHint}>{t('trends.weekLowHint')}</Text>
-      </View>
-    );
-  }
 
   // The deficit is against the MEASURED maintenance (the hero's number) when
-  // there is one; the target line is labelled as such and is the only line in
-  // formula/seed mode. Owner, on device 2026-10-04: "'−1 Avg deficit' is
-  // misleading. It compares intake against your 1,850 target, not against
-  // maintenance." Whole sentences per side — no sign glyph glued to a noun.
-  const vsTarget = balanceVerdict(insights.avgUnderTarget);
+  // there is one. The vs-TARGET verdict is the answer sentence's ("about 240
+  // kcal a day under your target"), so the tile no longer prints it a second
+  // time as "241 kcal under target" (S25 r2: one number per concept).
   const vsMaint = insights.avgUnderMaintenance != null ? balanceVerdict(insights.avgUnderMaintenance) : null;
-  // `good` against `danger`, and the WORDS carry the direction, so neither
-  // depends on colour (light `accent` and `danger` are 1.13:1 apart — UX_AUDIT
-  // S18, 2026-09-28). Maintenance is a fact, not a verdict: it reads in ink.
-  const targetColor = vsTarget.kind === 'over' ? colors.danger : colors.good;
-  const intakeTile = proteinFirst ? (
-    // Protein first: the calories are a place in a range. No verdict against
-    // the target or maintenance, and nothing in red.
+  const intakeTile = (
     <StatTile
       label={t('trends.avgIntake')}
       value={formatNumber(insights.avgCalories, locale)}
       unit={t('trends.kcalUnit')}
-      sub={rangeLine(insights.avgCalories, proteinFirst, t, locale) ?? undefined}
+      // Protein first: the range placement is the answer's sentence too.
+      sub={!proteinFirst && vsMaint ? maintenanceLine(vsMaint, t, locale) : undefined}
       subColor={colors.ink}
-      testID="insights-intake"
-      styles={styles}
-    />
-  ) : (
-    <StatTile
-      label={t('trends.avgIntake')}
-      value={formatNumber(insights.avgCalories, locale)}
-      unit={t('trends.kcalUnit')}
-      sub={vsMaint ? maintenanceLine(vsMaint, t, locale) : targetLine(vsTarget, t, locale)}
-      subColor={vsMaint ? colors.ink : targetColor}
-      sub2={vsMaint ? targetLine(vsTarget, t, locale) : undefined}
-      sub2Color={targetColor}
       testID="insights-intake"
       styles={styles}
     />
@@ -1138,72 +1082,49 @@ function ThisWeek({
     />
   );
   return (
-    <View style={styles.card} testID="insights-card">
-      {windowLine}
+    <View style={styles.weekFace} testID="insights-card">
       <View style={[styles.tileRow, stacked && styles.tileRowStacked]}>
         {proteinFirst ? proteinTile : intakeTile}
         <View style={stacked ? styles.divider : styles.tileDivider} />
         {proteinFirst ? intakeTile : proteinTile}
       </View>
 
-      <View style={styles.divider} />
       <Text style={styles.sub}>{t('trends.daysLogged', { n: insights.loggedDays })}</Text>
       {/* The panel's one celebratory line, and only when there is something
-          to celebrate — a run that ended says nothing (UX_AUDIT §S12). */}
-      {/* Not in protein-first mode: "in a row at or under your target" is a
-          calorie verdict, and that mode scores nothing against the target
-          (seen on the OnePlus, 2026-11-20). */}
+          to celebrate — a run that ended says nothing (UX_AUDIT §S12). Not in
+          protein-first mode: "at or under your target" is a calorie verdict.
+          A target, not a flame (S25 r2 TB-2): the flame is Today's LOGGING
+          streak, a different count, and two flames with two numbers read as
+          one streak that disagreed with itself. */}
       {streak >= TARGET_STREAK_MIN_DAYS && !proteinFirst ? (
-        <View style={styles.streakRow} testID="insights-streak">
-          <Glyph ios="flame.fill" android="flame" size={14} color={colors.good} />
+        <View style={styles.streakRow} testID="insights-streak" accessible accessibilityLabel={t('trends.targetStreak', { n: formatNumber(streak, locale) })}>
+          <Glyph ios="scope" android="locate-outline" size={15} color={colors.good} />
           <Text style={styles.streakText}>{t('trends.targetStreak', { n: formatNumber(streak, locale) })}</Text>
         </View>
       ) : null}
 
-      {/* Deeper insight rows — Pro. */}
-      <View style={styles.divider} />
+      {/* Best and off day rank the week by distance from the CALORIE target —
+          verdicts protein-first mode does not give. */}
       {isPro ? (
-        <>
-          {/* Best and off day rank the week by distance from the CALORIE
-              target — verdicts protein-first mode does not give. */}
-          {!proteinFirst ? (
-            <>
-              {/* Each says what it ranks by, in place (S25 TB-10): "Best
-                  day" / "Off day" with no definition read as a verdict on
-                  the day, not as distance from the target. */}
-              <AdaptiveRow style={styles.kv} testID="insights-best-day">
-                <View style={styles.kvLabelBlock}>
-                  <Text style={styles.kvLabel}>{t('trends.bestDay')}</Text>
-                  <Text style={styles.kvHint}>{t('trends.bestDayHint')}</Text>
-                </View>
-                <Text style={styles.kvValue}>{dayLabel(insights.bestDay.dateKey, locale)}</Text>
-              </AdaptiveRow>
-              <AdaptiveRow style={styles.kv} testID="insights-off-day">
-                <View style={styles.kvLabelBlock}>
-                  <Text style={styles.kvLabel}>{t('trends.offDay')}</Text>
-                  <Text style={styles.kvHint}>{t('trends.offDayHint')}</Text>
-                </View>
-                <Text style={styles.kvValue}>{dayLabel(insights.worstDay.dateKey, locale)}</Text>
-              </AdaptiveRow>
-            </>
-          ) : null}
-          {insights.weightSlopeLbPerWeek != null ? (
-            // The row names a trend the Body tab draws — so it goes there.
-            <PressScale
-              style={[styles.kv, styles.kvLink]}
-              accessibilityRole="link"
-              accessibilityHint={t('a11y.opensBody')}
-              onPress={() => { haptics.tap(); onOpenBody(); }}
-              testID="weight-trend-row"
-            >
-              <Text style={styles.kvLabel}>{t('trends.weightTrend')}</Text>
-              <View style={styles.kvLinkValue}>
-                <Text style={styles.kvValue}>{slopeLabel(insights.weightSlopeLbPerWeek, unitSystem, t, locale)}</Text>
-                <Glyph ios="chevron.right" android="chevron-forward" size={14} color={colors.faint} />
+        !proteinFirst ? (
+          <View style={styles.dayPair}>
+            {/* Each says what it ranks by, in place (S25 TB-10). */}
+            <AdaptiveRow style={styles.kv} testID="insights-best-day">
+              <View style={styles.kvLabelBlock}>
+                <Text style={styles.kvLabel}>{t('trends.bestDay')}</Text>
+                <Text style={styles.kvHint}>{t('trends.bestDayHint')}</Text>
               </View>
-            </PressScale>
-          ) : null}
-        </>
+              <Text style={styles.kvValue}>{dayLabel(insights.bestDay.dateKey, locale)}</Text>
+            </AdaptiveRow>
+            <AdaptiveRow style={styles.kv} testID="insights-off-day">
+              <View style={styles.kvLabelBlock}>
+                <Text style={styles.kvLabel}>{t('trends.offDay')}</Text>
+                <Text style={styles.kvHint}>{t('trends.offDayHint')}</Text>
+              </View>
+              <Text style={styles.kvValue}>{dayLabel(insights.worstDay.dateKey, locale)}</Text>
+            </AdaptiveRow>
+          </View>
+        ) : null
       ) : (
         <PressScale
           style={styles.proRow}
@@ -1597,9 +1518,12 @@ const createStyles = ({ colors, shadow, scheme }: Theme) =>
     weekNudge: { fontSize: font.body, color: colors.ink, fontWeight: '600' },
     weekHint: { fontSize: font.small, color: colors.muted },
     divider: { height: 1, backgroundColor: colors.line, marginVertical: space.xs },
+    // The week's numbers inside the answer card (S25 r2): no card of their own.
+    weekFace: { gap: space.sm },
+    dayPair: { gap: space.xs, marginTop: space.xs },
+    budgetBlock: { gap: space.xs, marginTop: space.lg },
+    budgetHeading: { fontSize: font.small, color: colors.muted, fontWeight: '700' },
     kv: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.sm },
-    kvLink: { minHeight: TARGET },
-    kvLinkValue: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
     kvLabel: { fontSize: font.body, color: colors.muted, flexShrink: 1 },
     kvLabelBlock: { flexShrink: 1, gap: 1 },
     kvHint: { fontSize: font.small, color: colors.faint },

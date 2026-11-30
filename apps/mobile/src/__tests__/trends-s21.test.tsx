@@ -166,13 +166,19 @@ describe('the first load and a young account', () => {
     expect(view.getByTestId('trends-skeleton').props.accessibilityLabel).toBe('Loading trends');
   });
 
-  it('opens on "All" under a month of history, and honours a chip tapped after', async () => {
+  it('under a month of history draws "All" and offers no chips that would repeat it (S25 r2 TB-9)', async () => {
     expect(fitsAllRange(12)).toBe(true);
     expect(fitsAllRange(30)).toBe(false);
     mockTrends.mockReturnValue(state({ historyDays: 12 }));
     const view = await render(<Trends />);
-    expect(view.getByTestId('trend-range-all').props.accessibilityState).toEqual({ selected: true });
+    expect(view.queryByTestId('trends-range-block')).toBeNull();
     expect(view.getByTestId('weight-trend-window')).toHaveTextContent('Last 12 days');
+  });
+
+  it('with more history than a month offers 1M and honours a chip tapped', async () => {
+    mockTrends.mockReturnValue(state({ historyDays: 45 }));
+    const view = await render(<Trends />);
+    expect(view.queryByTestId('trend-range-3m')).toBeNull();
     await fireEvent.press(view.getByTestId('trend-range-1m'));
     expect(view.getByTestId('trend-range-1m').props.accessibilityState).toEqual({ selected: true });
   });
@@ -183,9 +189,8 @@ describe('one segmented control', () => {
     mockTrends.mockReturnValue(state());
     const view = await render(<Trends />);
     for (const [list, tab] of [
-      ['trend-range', 'trend-range-3m'],
+      ['trend-range', 'trend-range-1m'],
       ['macro-tabs', 'macro-tab-carbs'],
-      ['panel-tabs', 'panel-tab-budget'],
     ]) {
       expect(view.getByTestId(list).props.accessibilityRole).toBe('tablist');
       expect(view.getByTestId(tab).props.accessibilityRole).toBe('tab');
@@ -195,16 +200,17 @@ describe('one segmented control', () => {
 });
 
 describe('locked and empty, not loading', () => {
-  it('a locked weekly tile says what unlocks it', async () => {
+  it('below the insight gate the answer card says what unlocks the week, with no locked tiles (S25 r2)', async () => {
     mockTrends.mockReturnValue(state({ insights: null, loggedThisWeek: 1 }));
     const view = await render(<Trends />);
-    expect(view.getAllByTestId('insights-locked')[0]).toHaveTextContent('Unlocks after 2 more logged days');
+    expect(view.getByTestId('trends-checklist')).toBeTruthy();
+    expect(view.getByText('1 of 3')).toBeTruthy();
+    expect(view.queryByTestId('insights-card')).toBeNull();
   });
 
   it('an empty budget draws seven dashed slots in a ≥3:1 colour', async () => {
     mockTrends.mockReturnValue(state({ budget: null }));
     const view = await render(<Trends />);
-    await fireEvent.press(view.getByTestId('panel-tab-budget'));
     const bars = view.getAllByTestId('budget-placeholder-bar', { includeHiddenElements: true });
     expect(bars).toHaveLength(7);
     const s = flat(bars[0].props.style);

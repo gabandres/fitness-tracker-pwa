@@ -23,7 +23,7 @@ const SECTIONS: GlossarySection[] = [
   },
   {
     title: 'numbers.glossary.sectionTrends',
-    terms: ['measured', 'estimate', 'range', 'formulaLine', 'completeness', 'trend', 'budget', 'atTarget', 'milestoneMark'],
+    terms: ['measured', 'estimate', 'range', 'formulaLine', 'completeness', 'trend', 'pace', 'targetRun', 'budget', 'atTarget', 'milestoneMark'],
   },
 ];
 
