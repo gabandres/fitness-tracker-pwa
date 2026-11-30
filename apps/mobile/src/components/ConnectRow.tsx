@@ -1,0 +1,129 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
+import type { ReactNode } from 'react';
+import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { AdaptiveRow } from '@/components/AdaptiveRow';
+import { useStacked } from '@/lib/font-scale';
+import { Touchable } from '@/components/Touchable';
+import { useT } from '@/i18n';
+import { useTheme, useThemedStyles, type Theme } from '@/lib/theme-context';
+import { font, radius, space, TARGET } from '@/theme';
+
+/**
+ * One way to connect anything (S25 R2 SET-4). Health had a switch, Oura a
+ * status pill over a full-width button, and the sign-in methods a teal text
+ * link — three patterns for one act, two of them on one screen. Every
+ * connectable thing is now this row: its name, one status line ("Connected" /
+ * "Not connected"), and one button at the end that does the opposite —
+ * **Connect** filled, **Disconnect** outlined. Large text stacks the button
+ * under the name (`AdaptiveRow`).
+ *
+ * The button's spoken name carries the visible word and the thing ("Connect
+ * Google", WCAG 2.5.3); the row's status is plain text before it, so a screen
+ * reader hears name, state, action in order.
+ */
+export function ConnectRow({
+  name,
+  connected,
+  onPress,
+  icon,
+  large = false,
+  description,
+  busy = false,
+  busyLabel,
+  disabled = false,
+  expanded,
+  testID,
+  actionTestID,
+  children,
+}: {
+  name: string;
+  connected: boolean;
+  /** Connect when off, disconnect when on — the caller asks first if it must. */
+  onPress: () => void;
+  /** A leading brand/mail glyph (the sign-in methods). */
+  icon?: keyof typeof Ionicons.glyphMap;
+  /** A provider card's heading (Connected apps) rather than a list row. */
+  large?: boolean;
+  /** What connecting does, under the status line. */
+  description?: string | null;
+  busy?: boolean;
+  /** Said on the button while `busy` ("Connecting…"); a spinner without it. */
+  busyLabel?: string;
+  disabled?: boolean;
+  /** For a Connect that opens a form below (the password). */
+  expanded?: boolean;
+  testID?: string;
+  actionTestID: string;
+  /** Lines under the description (evidence, notices). */
+  children?: ReactNode;
+}) {
+  const t = useT();
+  const styles = useThemedStyles(createStyles);
+  const { colors } = useTheme();
+  const stacked = useStacked();
+  const off = disabled || busy;
+  const verb = connected ? t('signInMethods.disconnect') : t('signInMethods.connect');
+  return (
+    <AdaptiveRow style={styles.row} stackedStyle={styles.rowStacked} gap={space.md} testID={testID}>
+      {icon ? (
+        <Ionicons name={icon} size={20} color={colors.muted} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" />
+      ) : null}
+      <View style={styles.text}>
+        <Text style={large ? styles.nameLarge : styles.name} accessibilityRole={large ? 'header' : undefined}>
+          {name}
+        </Text>
+        <View style={styles.status} testID={testID ? `${testID}-status` : undefined}>
+          {connected ? <View style={styles.dot} /> : null}
+          <Text style={connected ? styles.statusOn : styles.statusOff}>
+            {connected ? t('connected.statusConnected') : t('connected.statusOff')}
+          </Text>
+        </View>
+        {description ? <Text style={styles.description}>{description}</Text> : null}
+        {children}
+      </View>
+      <Touchable
+        style={[styles.btn, { alignSelf: stacked || large ? 'flex-start' : 'center' }, connected ? styles.btnQuiet : styles.btnPrimary, off && styles.btnOff]}
+        onPress={onPress}
+        disabled={off}
+        accessibilityRole="button"
+        accessibilityLabel={t(connected ? 'settings.disconnectProviderA11y' : 'settings.connectProviderA11y', { provider: name })}
+        accessibilityState={{ disabled: off, busy, ...(expanded === undefined ? null : { expanded }) }}
+        testID={actionTestID}
+      >
+        {busy && !busyLabel ? (
+          <ActivityIndicator color={connected ? colors.ink : colors.onInk} />
+        ) : (
+          <Text style={connected ? styles.btnTextQuiet : styles.btnTextPrimary}>{busy ? busyLabel : verb}</Text>
+        )}
+      </Touchable>
+    </AdaptiveRow>
+  );
+}
+
+const createStyles = ({ colors }: Theme) =>
+  StyleSheet.create({
+    row: { alignItems: 'flex-start' },
+    rowStacked: { alignItems: 'stretch' },
+    text: { flex: 1, gap: 2 },
+    name: { fontSize: font.body, color: colors.ink, fontWeight: '600' },
+    nameLarge: { fontSize: font.h3, color: colors.ink, fontWeight: '800' },
+    status: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
+    dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.tealSolid },
+    statusOn: { fontSize: font.small, color: colors.teal, fontWeight: '700' },
+    statusOff: { fontSize: font.small, color: colors.muted },
+    description: { fontSize: font.small, color: colors.muted, marginTop: space.xs },
+    // 44pt / 48dp floor, one size for every connect button on every screen.
+    btn: {
+      minHeight: TARGET,
+      minWidth: 112,
+      paddingHorizontal: space.lg,
+      borderRadius: radius.md,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    btnPrimary: { backgroundColor: colors.ink },
+    btnQuiet: { borderWidth: 1, borderColor: colors.lineStrong },
+    btnOff: { opacity: 0.5 },
+    btnTextPrimary: { color: colors.onInk, fontWeight: '700', fontSize: font.body },
+    btnTextQuiet: { color: colors.ink, fontWeight: '700', fontSize: font.body },
+  });

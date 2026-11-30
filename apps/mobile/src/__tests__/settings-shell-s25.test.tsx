@@ -120,10 +120,14 @@ describe('AX-10 / DK-3 — the workout pill is chrome, on the slab', () => {
 describe('AND-15 / AND-17 / DK-2 — the detail header', () => {
   const root = read('app/_layout.tsx');
 
+  // The button and the rule moved to `components/DetailHeader.tsx` (S25 R2
+  // SHELL-1) so a nested stack can wear the same one; the root still uses it.
   it('Android always draws our back button: Material arrow, named in the app language', () => {
-    expect(root).toMatch(/canGoBack && Platform\.OS !== 'android'/);
-    expect(root).toMatch(/Platform\.OS === 'android' \? 'arrow-back' : 'chevron-back'/);
-    expect(root).toMatch(/accessibilityLabel=\{t\('common\.back'\)\}/);
+    const shared = read('components/DetailHeader.tsx');
+    expect(root).toMatch(/headerLeft: needsDrawnBack\(canGoBack\)/);
+    expect(shared).toMatch(/return !canGoBack \|\| Platform\.OS === 'android';/);
+    expect(shared).toMatch(/Platform\.OS === 'android' \? 'arrow-back' : 'chevron-back'/);
+    expect(shared).toMatch(/accessibilityLabel=\{t\('common\.back'\)\}/);
   });
 
   it('the navigation theme follows the app scheme, so iOS headers are not pinned to light', () => {

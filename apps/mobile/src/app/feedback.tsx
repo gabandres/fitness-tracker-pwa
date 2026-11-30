@@ -206,12 +206,21 @@ export default function FeedbackScreen() {
         </ScrollView>
 
         <View style={styles.footer}>
+          {/* Why Send is greyed, said beside it (S25 R2 SET-13): a disabled
+              button with no reason reads as broken. Over the limit has its own
+              line above, so this is only the empty box. */}
+          {!busy && message.trim().length === 0 ? (
+            <Text style={[styles.note, styles.sendHint]} testID="feedback-send-hint">
+              {t('feedback.sendHint')}
+            </Text>
+          ) : null}
           <Touchable
             style={[styles.send, !canSend && styles.sendDisabled]}
             disabled={!canSend}
             onPress={onSend}
             accessibilityRole="button"
             accessibilityLabel={t('feedback.send')}
+            accessibilityHint={message.trim().length === 0 ? t('feedback.sendHint') : undefined}
             accessibilityState={{ disabled: !canSend, busy }}
             testID="feedback-send"
           >
@@ -277,6 +286,7 @@ const createStyles = ({ colors }: Theme) =>
     },
     send: { backgroundColor: colors.ink, borderRadius: radius.md, paddingVertical: space.lg, alignItems: 'center' },
     sendDisabled: { opacity: 0.4 },
+    sendHint: { textAlign: 'center', marginBottom: space.sm },
     sendText: { color: colors.onInk, fontWeight: '700', fontSize: font.h3 },
     doneWrap: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: space.sm, paddingHorizontal: space.xl },
     doneTitle: { fontSize: font.h2, fontWeight: '800', color: colors.ink, textAlign: 'center' },

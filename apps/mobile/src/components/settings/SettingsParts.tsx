@@ -249,6 +249,14 @@ export const createSettingsStyles = ({ colors }: Theme) => StyleSheet.create({
   },
   tipBtn: { marginTop: space.md, alignSelf: 'flex-start', minHeight: TARGET },
   textBtn: { minHeight: TARGET, justifyContent: 'center' },
+  /** A text action inside a card ("Choose a different phase"): teal, the
+   *  palette's secondary-action colour, as the sign-in rows'. */
+  linkText: { fontSize: font.body, color: colors.teal, fontWeight: '700' },
+  phaseHead: { gap: 2 },
+  /** A label that opens the second or later control of a group card
+   *  (Preferences: Theme, Language): the rule above it, the card's gap
+   *  below the control before it. */
+  blockDivided: { paddingTop: space.md, borderTopWidth: 1, borderTopColor: colors.line },
   selfStart: { alignSelf: 'flex-start' },
   rowLabel: { fontSize: font.body, color: colors.ink, fontWeight: '600' },
   legalNote: { fontSize: font.tiny, color: colors.muted, marginTop: space.sm, lineHeight: font.tiny * 1.5 },
@@ -279,7 +287,19 @@ export const createSettingsStyles = ({ colors }: Theme) => StyleSheet.create({
   importActions: { flexDirection: 'row', alignItems: 'center', gap: space.lg, marginTop: space.sm },
   importCancel: { fontSize: font.body, color: colors.muted, fontWeight: '700' },
   programDurations: { marginTop: space.md, paddingTop: space.md, borderTopWidth: 1, borderTopColor: colors.line, gap: 2 },
-  digestRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingTop: space.sm, borderTopWidth: 1, borderTopColor: colors.line },
+  /** `floorStacked` for the second and later blocks of a card: the column
+   *  AND the rule above it in one style (S25 round 2 SET-1/SET-2). It was
+   *  `[floorStacked, digestRow]`, and `digestRow`'s `flexDirection: 'row'`
+   *  came last and won — the Import button and the protein stepper were laid
+   *  out beside their paragraphs and pushed off the card's right edge. One
+   *  style, so no order of two can bring the row back. */
+  floorStackedDivided: {
+    gap: space.md,
+    alignItems: 'flex-start',
+    paddingTop: space.md,
+    borderTopWidth: 1,
+    borderTopColor: colors.line,
+  },
   segment: { flexDirection: 'row', gap: space.sm },
   segmentStacked: { flexDirection: 'column' },
   // `flex: 1` shares a row's width; in a column it would share a height

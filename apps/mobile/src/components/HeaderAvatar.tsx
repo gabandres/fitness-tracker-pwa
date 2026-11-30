@@ -3,6 +3,7 @@ import { router } from 'expo-router';
 import { Image, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { useT } from '@/i18n';
 import { useAuth } from '@/lib/auth';
+import { ACCESSIBILITY_FONT_SCALE, useStacked } from '@/lib/font-scale';
 import { useTheme, useThemedStyles, type Theme } from '@/lib/theme-context';
 import { font, TARGET } from '@/theme';
 
@@ -28,6 +29,11 @@ function initials(name: string | null | undefined): string {
  * only way in. The button is a full platform target (it measured 37dp on
  * Android, inside a 10dp hitSlop the target audit does not count), and its
  * name is "Settings" — the visible picture is the person, the badge the place.
+ *
+ * At accessibility text sizes the word itself shows under the picture (S25 R2
+ * settings discovery): someone who reads at that size is exactly who a
+ * monogram with a 17 dp badge fails. Capped at 1.3× — it is chrome, and the
+ * header row has to keep its title. The hint says what is behind it.
  */
 export function HeaderAvatar() {
   const t = useT();
@@ -36,6 +42,7 @@ export function HeaderAvatar() {
   const styles = useThemedStyles(createStyles);
   const photo = user?.photoURL ?? null;
   const label = user?.displayName || user?.email || null;
+  const showWord = useStacked(ACCESSIBILITY_FONT_SCALE);
 
   return (
     <TouchableOpacity
@@ -44,6 +51,7 @@ export function HeaderAvatar() {
       style={styles.target}
       accessibilityRole="button"
       accessibilityLabel={t('nav.settings')}
+      accessibilityHint={t('nav.settingsHint')}
       // A 34dp circle does not grow with Dynamic Type, so iOS's large-content
       // viewer (long-press at accessibility sizes) is how it gets bigger.
       accessibilityShowsLargeContentViewer
@@ -81,6 +89,11 @@ export function HeaderAvatar() {
           />
         </View>
       </View>
+      {showWord ? (
+        <Text style={styles.word} maxFontSizeMultiplier={1.3} numberOfLines={1} testID="settings-open-word">
+          {t('nav.settings')}
+        </Text>
+      ) : null}
     </TouchableOpacity>
   );
 }
@@ -110,6 +123,7 @@ const createStyles = ({ colors }: Theme) => StyleSheet.create({
     justifyContent: 'center',
     paddingHorizontal: 4,
   },
+  word: { fontSize: font.tiny, color: colors.ink, fontWeight: '700', marginTop: 6 },
   initials: {
     color: colors.ink,
     fontSize: font.small,

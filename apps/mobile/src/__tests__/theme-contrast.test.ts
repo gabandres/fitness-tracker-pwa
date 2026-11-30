@@ -143,6 +143,14 @@ describe('dark surfaces', () => {
   it('the hero panel edge reads against the canvas', () => {
     expect(contrastRatio(c.heroEdge, c.paper)).toBeGreaterThanOrEqual(1.5);
   });
+  // S25 R2: the panel itself is lifted — it is a surface above the canvas and
+  // the cards, not the canvas with a line round it — and a ring's track still
+  // shows on it.
+  it('the hero panel is a lifted surface, above the canvas and the cards', () => {
+    expect(contrastRatio(c.heroPanel, c.paper)).toBeGreaterThanOrEqual(1.15);
+    expect(contrastRatio(c.heroPanel, c.card)).toBeGreaterThan(1.05);
+    expect(contrastRatio(c.heroTrack, c.heroPanel)).toBeGreaterThanOrEqual(1.3);
+  });
 });
 
 describe('contrastRatio', () => {

@@ -203,9 +203,15 @@ export default function SettingsAccount() {
     haptics.tap();
     confirm({
       title: t('settings.signOut'),
-      // A medication log lives only on this phone and sign-out removes it:
-      // said HERE, where the choice is made.
-      body: t(medication.log.medications.length > 0 ? 'settings.signOutMedication' : 'settings.signOutConfirm'),
+      // What stays and what goes (S25 R2 SET-7): the account keeps every
+      // log; a medication log lives only on this phone and sign-out removes
+      // it — said HERE, where the choice is made, whenever there is one
+      // (a medicine OR a dose on record).
+      body: t(
+        medication.log.medications.length > 0 || medication.log.doses.length > 0
+          ? 'settings.signOutMedication'
+          : 'settings.signOutConfirm',
+      ),
       confirmText: t('settings.signOut'),
       destructive: true,
       onConfirm: () => {
@@ -251,7 +257,7 @@ export default function SettingsAccount() {
           </View>
           {exportMsg ? <Text style={styles.exportMsg} accessibilityLiveRegion="polite">{exportMsg}</Text> : null}
 
-          <View style={[styles.floorStacked, styles.digestRow]}>
+          <View style={styles.floorStackedDivided} testID="settings-import-row">
             <View>
               <Text style={styles.rowLabel}>{t('settings.importTitle')}</Text>
               <Text style={styles.rowValue}>{t('settings.importSub')}</Text>

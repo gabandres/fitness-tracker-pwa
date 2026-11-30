@@ -1,6 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useRouter } from 'expo-router';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeInDown, FadeInUp, ReduceMotion } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { BrandMark } from '@/components/BrandMark';
@@ -8,7 +8,7 @@ import { useT } from '@/i18n';
 import * as haptics from '@/lib/haptics';
 import { PressScale } from '@/lib/motion';
 import { useTheme, useThemedStyles, type Theme } from '@/lib/theme-context';
-import { WHATS_NEW_ITEMS, markWhatsNewSeen } from '@/lib/whatsNew';
+import { markWhatsNewSeen, whatsNewItemsFor } from '@/lib/whatsNew';
 import { font, motion, radius, space, TARGET, type } from '@/theme';
 
 /**
@@ -77,7 +77,7 @@ export default function WhatsNew() {
         </Animated.View>
 
         <View style={styles.card}>
-          {WHATS_NEW_ITEMS.map((item, i) => (
+          {whatsNewItemsFor(Platform.OS).map((item, i) => (
             <Animated.View
               key={item.titleKey}
               entering={rowEnter(i)}

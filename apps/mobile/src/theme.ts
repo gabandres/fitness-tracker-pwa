@@ -124,12 +124,18 @@ const dark: ColorTokens = {
   onInk: '#131210', // `ink` is LIGHT here, so on-ink text is the dark canvas
   onFill: '#131210', // the fills are light-toned here: dark text, as Material's on-primary
   inputBg: '#1d1b18', // fields sit as card-toned wells, not glaring white
-  heroPanel: '#161412', // hero canvas is shared across themes (brand anchor)
-  heroTrack: '#2e2a25',
+  // S25 R2: lifted off the canvas. At #161412 the panel was the canvas's own
+  // near-black (1.02:1) and only its hairline said where it ended — the
+  // reviewers' "hero ≈ canvas". Now a surface ABOVE the cards (1.18:1 on
+  // paper, 1.09:1 on a card), still dark enough that the rings glow and the
+  // brand reads as in light; its text keeps 14:1 / 5.8:1. The track moved
+  // with it, so a ring's unfilled arc stays as visible as it was (1.36:1).
+  heroPanel: '#25221e',
+  heroTrack: '#3d3832',
   heroText: '#f3f1ec',
   heroMuted: '#a39c91',
   heroTrend: '#3fd6c0',
-  // The panel is the canvas's near-black, 1.02:1 against it: without a line
+  // The panel WAS the canvas's near-black, 1.02:1 against it: without a line
   // the hero had no edge at all (S25 DK-4; was a 6% white hairline, ~1.1:1).
   heroEdge: '#423c34', // 1.7:1 on paper — an edge, not a frame
   slab: '#34302a', // raised warm surface: `onSlab` 11.6:1 on it

@@ -88,11 +88,12 @@ describe('S21-4 / S25 SET-2 — Settings reads top to bottom in the order people
     return i;
   };
 
-  it('targets, help, preferences, reminders, records, then the two sub-pages — in that order', () => {
+  // S25 R2 SET-8: Preferences second, above Help & feedback.
+  it('targets, preferences, help, reminders, records, then the two sub-pages — in that order', () => {
     const order = [
       "t('settings.profileTargetsSection')",
-      "t('settings.helpFeedbackSection')",
       "t('settings.preferencesSection')",
+      "t('settings.helpFeedbackSection')",
       "t('settings.reminders')",
       "t('settings.recordsSection')",
       'testID="settings-data-account"',
@@ -125,7 +126,7 @@ describe('S21-4 / S25 SET-2 — Settings reads top to bottom in the order people
   });
 
   it('the target doors share one group, each with its own subtitle', () => {
-    const group = src.slice(at("t('settings.profileTargetsSection')"), at("t('settings.helpFeedbackSection')"));
+    const group = src.slice(at("t('settings.profileTargetsSection')"), at("t('settings.preferencesSection')"));
     for (const id of ['settings-daily-targets', 'settings-refine', 'settings-protein-first']) {
       expect(group).toContain(`testID="${id}"`);
     }
@@ -252,8 +253,11 @@ describe('S21-2 — Sign-in methods', () => {
     expect(ui.getByTestId('signin-methods-connect-google.com').props.accessibilityLabel).toBe('Connect Google');
   });
 
+  // The shared connect row since S25 R2 SET-4: its button is the platform
+  // target (TARGET = 44 iOS / 48 Android), and the card draws no other.
   it('the controls are at least 44pt tall', () => {
-    expect(read('components/SignInMethodsCard.tsx')).toMatch(/actionBtn: \{ minHeight: 48, minWidth: 48/);
+    expect(read('components/SignInMethodsCard.tsx')).toContain('<ConnectRow');
+    expect(read('components/ConnectRow.tsx')).toMatch(/btn: \{\s*minHeight: TARGET,/);
   });
 });
 

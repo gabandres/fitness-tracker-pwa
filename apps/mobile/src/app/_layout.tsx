@@ -4,7 +4,6 @@
 import { Manrope_700Bold } from '@expo-google-fonts/manrope/700Bold';
 import { Manrope_800ExtraBold } from '@expo-google-fonts/manrope/800ExtraBold';
 import { useFonts } from '@expo-google-fonts/manrope/useFonts';
-import Ionicons from '@expo/vector-icons/Ionicons';
 import {
   DarkTheme,
   DefaultTheme,
@@ -17,7 +16,7 @@ import {
 } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useMemo, useState } from 'react';
-import { AccessibilityInfo, LogBox, Platform, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { AccessibilityInfo, LogBox, Platform, StyleSheet, Text, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { KeyboardProvider } from 'react-native-keyboard-controller';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -34,8 +33,9 @@ import { registerNavigationForTracing, Sentry } from '@/lib/sentry';
 import { ThemeProvider, useTheme } from '@/lib/theme-context';
 import { HorizontalSafeArea } from '@/lib/content-width';
 import { ToastProvider } from '@/components/Toast';
+import { HeaderBack, needsDrawnBack, useDetailHeaderOptions } from '@/components/DetailHeader';
 import { sheetOptions } from '@/lib/sheet-options';
-import { font, space, TARGET, type } from '@/theme';
+import { font, space } from '@/theme';
 
 // Silence Expo Go's expo-notifications warnings: we use LOCAL notifications
 // (which work in Expo Go); remote push is deferred to a dev build (ADR-0015),
@@ -141,39 +141,18 @@ const HEADER_SCREENS: { name: string; titleKey: I18nKey; backTestID: string }[] 
 ];
 
 /**
- * The detail header's back button, where the platform's own will not do.
+ * The detail header's back button, where the platform's own will not do —
+ * the shared `HeaderBack` (`components/DetailHeader.tsx`, S25 R2 SHELL-1).
  *
  * - **Opened cold** (`ignia://coach`, a notification) with nothing beneath it,
  *   the native header shows no back button and the screen would be a dead
  *   end: this goes to Today.
  * - **Android, always** (S25 AND-15 / AND-17): the toolbar's own button is
- *   named by the SYSTEM locale ("Navigate up" in an app set to Spanish), and
- *   the cold-open fallback drew an iOS chevron beside Material arrows. One
- *   button, the platform's glyph — Material's ← on Android, the chevron on
- *   iOS — named in the app's language.
+ *   named by the SYSTEM locale ("Navigate up" in an app set to Spanish).
  */
-function HeaderBack({ testID, canGoBack }: { testID: string; canGoBack: boolean }) {
-  const t = useT();
-  const { colors } = useTheme();
+function RootHeaderBack({ testID, canGoBack }: { testID: string; canGoBack: boolean }) {
   const router = useRouter();
-  return (
-    <TouchableOpacity
-      onPress={() => (canGoBack ? router.back() : router.replace('/(app)'))}
-      hitSlop={10}
-      style={styles.headerBack}
-      accessibilityRole="button"
-      accessibilityLabel={t('common.back')}
-      testID={testID}
-    >
-      <Ionicons
-        name={Platform.OS === 'android' ? 'arrow-back' : 'chevron-back'}
-        size={Platform.OS === 'android' ? 24 : 26}
-        color={colors.ink}
-        accessibilityElementsHidden
-        importantForAccessibility="no-hide-descendants"
-      />
-    </TouchableOpacity>
-  );
+  return <HeaderBack testID={testID} onPress={() => (canGoBack ? router.back() : router.replace('/(app)'))} />;
 }
 
 /**
@@ -214,25 +193,9 @@ function AuthGate({ fontsReady }: { fontsReady: boolean }) {
     accountDeleting,
   } = useAuth();
   const t = useT();
-  const { colors } = useTheme();
-  // The shared native header (S21-9). `minimal` drops the back title beside
-  // the chevron; `headerBackTitle` is still what VoiceOver reads for it —
-  // without it the button announces the previous route's NAME ("(app)").
-  // Manrope for the title, without a weight (ADR-0014).
-  const detailHeader = useMemo(
-    () => ({
-      headerShown: true,
-      animation: 'default' as const,
-      gestureEnabled: true,
-      headerBackButtonDisplayMode: 'minimal' as const,
-      headerBackTitle: t('common.back'),
-      headerShadowVisible: false,
-      headerStyle: { backgroundColor: colors.paper },
-      headerTintColor: colors.ink,
-      headerTitleStyle: { color: colors.ink, fontFamily: type.heading },
-    }),
-    [t, colors],
-  );
+  // The shared native header (S21-9) — one definition for every pushed
+  // screen, nested stacks included (`components/DetailHeader.tsx`).
+  const detailHeader = useDetailHeaderOptions();
   const offline = useIsOffline();
   const segments = useSegments();
   const router = useRouter();
@@ -346,10 +309,9 @@ function AuthGate({ fontsReady }: { fontsReady: boolean }) {
       return {
         ...detailHeader,
         title: t(screen.titleKey),
-        headerLeft:
-          canGoBack && Platform.OS !== 'android'
-            ? undefined
-            : () => <HeaderBack testID={screen.backTestID} canGoBack={canGoBack} />,
+        headerLeft: needsDrawnBack(canGoBack)
+          ? () => <RootHeaderBack testID={screen.backTestID} canGoBack={canGoBack} />
+          : undefined,
       };
     };
   }
@@ -456,7 +418,6 @@ const styles = StyleSheet.create({
     marginTop: space.lg,
     fontSize: font.small,
   },
-  headerBack: { minWidth: TARGET, minHeight: TARGET, justifyContent: 'center' },
 });
 
 function RootLayout() {

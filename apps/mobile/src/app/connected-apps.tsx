@@ -6,7 +6,6 @@ import {
   Platform,
   ScrollView,
   StyleSheet,
-  Switch,
   Text,
   TouchableOpacity,
   View,
@@ -14,6 +13,8 @@ import {
 import Animated, { FadeInUp, FadeOut, ReduceMotion } from 'react-native-reanimated';
 import { BottomSheet } from '@/components/BottomSheet';
 import { ConfirmHost, confirm } from '@/components/ConfirmSheet';
+import { ConnectRow } from '@/components/ConnectRow';
+import { HeaderBack } from '@/components/DetailHeader';
 import { useAuth } from '@/lib/auth';
 import { useLocale, useT } from '@/i18n';
 import { announce } from '@/lib/a11y';
@@ -121,7 +122,7 @@ export default function ConnectedAppsScreen() {
   const [healthPrimeOpen, setHealthPrimeOpen] = useState(false);
 
   /** The health calls do not catch (`health-sync.ts`); a rejection from the
-   *  OS bridge used to leave the Switch flipped with nothing said and reach
+   *  OS bridge used to leave the control flipped with nothing said and reach
    *  Sentry unhandled. The denied copy is the honest fallback: whatever the
    *  cause, Health is not connected. */
   async function connectHealthNow() {
@@ -143,8 +144,8 @@ export default function ConnectedAppsScreen() {
   async function toggleHealth(next: boolean) {
     haptics.tap();
     if (next) {
-      // Explain first, ask second. The Switch stays off until the OS says
-      // yes — its value is `healthSync.connected`, not this tap.
+      // Explain first, ask second. The row stays "Not connected" until the
+      // OS says yes — its state is `healthSync.connected`, not this tap.
       setHealthPrimeOpen(true);
       return;
     }
@@ -283,24 +284,8 @@ export default function ConnectedAppsScreen() {
         options={
           orphan
             ? {
-                headerLeft: () => (
-                  <TouchableOpacity
-                    onPress={() => router.replace('/settings')}
-                    hitSlop={10}
-                    style={styles.backBtn}
-                    accessibilityRole="button"
-                    accessibilityLabel={t('common.back')}
-                    testID="connected-apps-back"
-                  >
-                    <Ionicons
-                      name={Platform.OS === 'android' ? 'arrow-back' : 'chevron-back'}
-                      size={Platform.OS === 'android' ? 24 : 26}
-                      color={colors.ink}
-                      accessibilityElementsHidden
-                      importantForAccessibility="no-hide-descendants"
-                    />
-                  </TouchableOpacity>
-                ),
+                // The shared back button (S25 R2 SHELL-1), to Settings.
+                headerLeft: () => <HeaderBack testID="connected-apps-back" onPress={() => router.replace('/settings')} />,
               }
             : {}
         }
@@ -317,25 +302,18 @@ export default function ConnectedAppsScreen() {
             Body's footer sends people here to find it. */}
         {healthSync.available ? (
           <View style={styles.card} testID="provider-health">
-            <View style={styles.cardHead}>
-              <View style={styles.cardHeadText}>
-                {/* The provider's NAME, like Oura's card: the heading read
-                    "Connect Health Connect" until S21-5, an action label
-                    standing in for a name — the Switch beside it is the action. */}
-                <Text style={styles.provider} accessibilityRole="header">
-                  {store}
-                </Text>
-                <Text style={styles.providerSub}>{t('settings.healthSub')}</Text>
-              </View>
-              <Switch
-                value={healthSync.connected}
-                onValueChange={toggleHealth}
-                trackColor={{ true: colors.tealSolid, false: colors.lineStrong }}
-                // A bare Switch reads "switch, off" (A6) — sync WHAT, with whom.
-                accessibilityLabel={t('health.switchA11y', { store })}
-                testID="health-toggle"
-              />
-            </View>
+            {/* The provider's NAME, its status and one button — the same row
+                as Oura's and the sign-in methods' (S25 R2 SET-4). It was a
+                Switch: three patterns for one act, two on this screen. */}
+            <ConnectRow
+              large
+              name={store}
+              connected={healthSync.connected}
+              onPress={() => void toggleHealth(!healthSync.connected)}
+              description={t('settings.healthSub')}
+              testID="health-row"
+              actionTestID="health-toggle"
+            />
 
             {healthSync.connected ? (
               <>
@@ -441,19 +419,23 @@ export default function ConnectedAppsScreen() {
         ) : null}
 
         <View style={styles.card} testID="provider-oura">
-          <View style={styles.cardHead}>
-            <View style={styles.cardHeadText}>
-              <Text style={styles.provider} accessibilityRole="header">{t('oura.title')}</Text>
-              <Text style={styles.providerSub}>
-                {connected ? t('oura.subConnected') : t('oura.subDisconnected')}
-              </Text>
-            </View>
-            <View style={[styles.pill, connected ? styles.pillOn : styles.pillOff]}>
-              <Text style={[styles.pillText, connected ? styles.pillTextOn : styles.pillTextOff]}>
-                {connected ? t('connected.statusConnected') : t('connected.statusOff')}
-              </Text>
-            </View>
-          </View>
+          {/* The shared connect row (S25 R2 SET-4): the status pill and the
+              full-width Connect under it became the one status line and the
+              one button every connectable thing has. The lock is shared, the
+              words are not (bug 9 / C1): only a RUNNING connect or disconnect
+              says so on this button. */}
+          <ConnectRow
+            large
+            name={t('oura.title')}
+            connected={connected}
+            onPress={connected ? confirmOuraDisconnect : oura.connect}
+            description={connected ? t('oura.subConnected') : t('oura.subDisconnected')}
+            busy={oura.action === 'connect' || oura.action === 'disconnect'}
+            busyLabel={oura.action === 'connect' ? t('oura.connecting') : t('connected.disconnecting')}
+            disabled={oura.busy || !oura.ready}
+            testID="oura-row"
+            actionTestID="oura-toggle"
+          />
 
           {/*
             The evidence row — the whole reason this screen exists. A connected
@@ -491,33 +473,8 @@ export default function ConnectedAppsScreen() {
             </View>
           ) : null}
 
-          <View style={styles.actions}>
-            {/* The lock is shared, the words are not (bug 9 / C1): only the
-                button whose action is RUNNING says so. */}
-            <Touchable
-              onPress={connected ? confirmOuraDisconnect : oura.connect}
-              disabled={oura.busy || !oura.ready}
-              style={[
-                styles.btn,
-                connected ? styles.btnQuiet : styles.btnPrimary,
-                (oura.busy || !oura.ready) && styles.btnDisabled,
-              ]}
-              accessibilityRole="button"
-              accessibilityState={{ disabled: oura.busy || !oura.ready, busy: oura.action === 'connect' || oura.action === 'disconnect' }}
-              testID="oura-toggle"
-            >
-              <Text style={[styles.btnText, connected ? styles.btnTextQuiet : styles.btnTextPrimary]}>
-                {oura.action === 'connect'
-                  ? t('oura.connecting')
-                  : oura.action === 'disconnect'
-                    ? t('connected.disconnecting')
-                    : connected
-                      ? t('oura.disconnect')
-                      : t('oura.connect')}
-              </Text>
-            </Touchable>
-
-            {connected ? (
+          {connected ? (
+            <View style={styles.actions}>
               <Touchable
                 onPress={oura.syncNow}
                 disabled={oura.busy}
@@ -530,8 +487,8 @@ export default function ConnectedAppsScreen() {
                   {oura.action === 'sync' ? t('connected.syncing') : t('oura.syncNow')}
                 </Text>
               </Touchable>
-            ) : null}
-          </View>
+            </View>
+          ) : null}
 
           {/*
             Four outcomes, four sentences. A single "sync failed" would tell a
@@ -610,8 +567,8 @@ export default function ConnectedAppsScreen() {
 
       {/* Same idiom as the rest-timer priming sheet on Train (`RestNotifySheet`)
           and `ConfirmSheet`: the app explains in its own voice, then the OS
-          asks. Not now leaves the Switch off and nothing recorded — a user
-          who wants to read the details first can flip it again. */}
+          asks. Not now leaves Health not connected and nothing recorded — a
+          user who wants to read the details first can tap Connect again. */}
       <BottomSheet
         visible={healthPrimeOpen}
         onClose={() => setHealthPrimeOpen(false)}
@@ -665,7 +622,6 @@ export default function ConnectedAppsScreen() {
 const makeStyles = ({ colors }: Theme) =>
   StyleSheet.create({
     screen: { flex: 1, backgroundColor: colors.paper },
-    backBtn: { width: TARGET, minHeight: TARGET, justifyContent: 'center' },
     body: { ...contentColumn, paddingHorizontal: space.xl, paddingTop: space.md, paddingBottom: space.xl, gap: space.lg },
     subtitle: { fontSize: font.body, color: colors.muted },
 
@@ -675,20 +631,6 @@ const makeStyles = ({ colors }: Theme) =>
       padding: space.lg,
       gap: space.md,
     },
-    cardHead: { flexDirection: 'row', alignItems: 'flex-start', gap: space.md },
-    /** `flex: 1` so a long provider description yields instead of pushing the
-     *  status pill off screen — the defect this screen was built after. */
-    cardHeadText: { flex: 1, gap: 2 },
-    provider: { fontSize: font.h3, fontWeight: '800', color: colors.ink },
-    providerSub: { fontSize: font.body, color: colors.muted },
-
-    pill: { borderRadius: radius.pill, paddingHorizontal: space.md, paddingVertical: 4 },
-    pillOn: { backgroundColor: colors.tealSoft },
-    pillOff: { backgroundColor: colors.inputBg },
-    pillText: { fontSize: font.small, fontWeight: '700' },
-    pillTextOn: { color: colors.tealSolid },
-    pillTextOff: { color: colors.muted },
-
     evidence: {
       gap: 2,
       paddingTop: space.sm,
