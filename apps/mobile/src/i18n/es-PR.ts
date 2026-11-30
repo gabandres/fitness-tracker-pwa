@@ -142,6 +142,8 @@ export const esPR: Record<I18nKey, string> = {
   'signIn.tabSignUp': 'Registrarte',
   'signIn.firstName': 'Nombre',
   'signIn.lastName': 'Apellido',
+  'signIn.lastNameOptional': 'Apellido (opcional)',
+  'signIn.passwordUnmet': 'A tu contraseña le falta algo de la lista de arriba.',
   'signIn.showPassword': 'Mostrar contraseña',
   'signIn.hidePassword': 'Ocultar contraseña',
   'signIn.reqLen': 'Al menos 10 caracteres',

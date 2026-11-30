@@ -922,7 +922,7 @@ function TrendsScreen({ onRetry }: { onRetry: () => void }) {
                 testID="coach-locked"
               >
                 <View style={styles.proIcon}>
-                  <Glyph ios="sparkles" android="sparkles" size={18} color={colors.onInk} />
+                  <Glyph ios="sparkles" android="sparkles" size={18} color={colors.onSlab} />
                 </View>
                 <View style={{ flex: 1 }}>
                   <Text style={styles.proCardTitle}>{t('coach.entry')}</Text>
@@ -1555,7 +1555,7 @@ const createStyles = ({ colors, shadow, scheme }: Theme) =>
     retryBtn: { borderWidth: 1, borderColor: colors.ink, borderRadius: radius.pill, paddingHorizontal: space.md, minHeight: TARGET, justifyContent: 'center' },
     retryText: { fontSize: font.small, fontWeight: '700', color: colors.ink },
     // Hero
-    heroPanel: { backgroundColor: colors.heroPanel, borderRadius: radius.xl, paddingVertical: space.xl, paddingHorizontal: space.lg, alignItems: 'center', gap: space.xs, ...shadow.e2 },
+    heroPanel: { backgroundColor: colors.heroPanel, borderWidth: 1, borderColor: colors.heroEdge, borderRadius: radius.xl, paddingVertical: space.xl, paddingHorizontal: space.lg, alignItems: 'center', gap: space.xs, ...shadow.e2 },
     heroTop: { alignItems: 'center', gap: space.xs, alignSelf: 'stretch' },
     hero: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-end', justifyContent: 'center', gap: space.xs, marginTop: space.xs },
     heroValue: { fontFamily: type.display, fontSize: 52, color: colors.heroText, lineHeight: 56 },
@@ -1616,12 +1616,12 @@ const createStyles = ({ colors, shadow, scheme }: Theme) =>
     correctionEvidence: { fontSize: font.small, color: colors.muted, marginTop: space.xs },
     correctionActions: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.sm, marginTop: space.md },
     // Both 44pt — they were ~33.
-    correctionPrimary: { backgroundColor: colors.ink, borderRadius: radius.md, minHeight: TARGET, justifyContent: 'center', paddingHorizontal: space.lg },
-    correctionPrimaryText: { color: colors.onInk, fontSize: font.small, fontWeight: '700' },
+    correctionPrimary: { backgroundColor: colors.slab, borderWidth: 1, borderColor: colors.slabLine, borderRadius: radius.md, minHeight: TARGET, justifyContent: 'center', paddingHorizontal: space.lg },
+    correctionPrimaryText: { color: colors.onSlab, fontSize: font.small, fontWeight: '700' },
     correctionDismiss: { minHeight: TARGET, justifyContent: 'center', paddingHorizontal: space.md },
     correctionDismissText: { color: colors.muted, fontSize: font.small, fontWeight: '600' },
     proCard: { flexDirection: 'row', alignItems: 'center', gap: space.md, marginTop: space.lg, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.line, borderRadius: radius.lg, padding: space.lg },
-    proIcon: { width: 38, height: 38, borderRadius: radius.md, backgroundColor: colors.ink, alignItems: 'center', justifyContent: 'center' },
+    proIcon: { width: 38, height: 38, borderRadius: radius.md, backgroundColor: colors.slab, alignItems: 'center', justifyContent: 'center' },
     proCardTitle: { fontSize: font.body, fontWeight: '700', color: colors.ink },
     proCardSub: { fontSize: font.small, color: colors.muted, marginTop: 1 },
     proPill: { flexDirection: 'row', alignItems: 'center', gap: 3, backgroundColor: colors.accent, borderRadius: radius.pill, paddingHorizontal: space.sm, paddingVertical: 3 },
@@ -1637,14 +1637,14 @@ const createStyles = ({ colors, shadow, scheme }: Theme) =>
       justifyContent: 'center',
       gap: space.sm,
       marginTop: space.lg,
-      backgroundColor: scheme === 'dark' ? colors.card : colors.ink,
-      borderWidth: scheme === 'dark' ? 1 : 0,
-      borderColor: colors.ink,
+      backgroundColor: colors.slab,
+      borderWidth: 1,
+      borderColor: colors.slabLine,
       borderRadius: radius.md,
       paddingVertical: space.md,
       minHeight: TARGET,
     },
-    coachBtnText: { color: scheme === 'dark' ? colors.ink : colors.onInk, fontSize: font.body, fontWeight: '700' },
+    coachBtnText: { color: colors.onSlab, fontSize: font.body, fontWeight: '700' },
     // The page's one range control, above the charts it sets.
     rangeBlock: { gap: space.xs, marginTop: space.md },
     rangeHeading: { fontSize: font.small, color: colors.muted, fontWeight: '700' },
@@ -1668,8 +1668,8 @@ const createStyles = ({ colors, shadow, scheme }: Theme) =>
     barDayOver: { textDecorationLine: 'underline', fontWeight: '800', color: colors.ink },
     barDay: { fontSize: font.tiny, color: colors.faint, textTransform: 'uppercase' },
     menu: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: space.xs },
-    menuBtn: { minHeight: TARGET, justifyContent: 'center', paddingHorizontal: space.md, borderRadius: radius.pill, backgroundColor: colors.ink },
-    menuText: { color: colors.onInk, fontSize: font.small, fontWeight: '700' },
+    menuBtn: { minHeight: TARGET, justifyContent: 'center', paddingHorizontal: space.md, borderRadius: radius.pill, backgroundColor: colors.slab, borderWidth: 1, borderColor: colors.slabLine },
+    menuText: { color: colors.onSlab, fontSize: font.small, fontWeight: '700' },
     menuClose: { minHeight: TARGET, minWidth: TARGET, alignItems: 'center', justifyContent: 'center' },
     menuPreview: { flex: 1, justifyContent: 'center', padding: space.md, backgroundColor: colors.card },
     menuPreviewText: { fontSize: font.small, color: colors.ink, fontWeight: '600' },

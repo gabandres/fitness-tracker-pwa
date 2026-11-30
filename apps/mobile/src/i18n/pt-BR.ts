@@ -143,6 +143,8 @@ export const ptBR: Record<I18nKey, string> = {
   'signIn.tabSignUp': 'Cadastrar',
   'signIn.firstName': 'Nome',
   'signIn.lastName': 'Sobrenome',
+  'signIn.lastNameOptional': 'Sobrenome (opcional)',
+  'signIn.passwordUnmet': 'Sua senha precisa de todos os itens da lista acima.',
   'signIn.showPassword': 'Mostrar senha',
   'signIn.hidePassword': 'Ocultar senha',
   'signIn.reqLen': 'No mínimo 10 caracteres',

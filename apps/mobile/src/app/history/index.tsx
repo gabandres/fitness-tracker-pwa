@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useRouter } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Platform, Pressable, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { type DaySummary, balanceVerdict, dailyTargetsOn, formatBodyWeight, dayKeyAt, monthGrid, parseYmd } from '@macrolog/core';
 import { OfflineBanner } from '@/components/OfflineBanner';
@@ -125,7 +125,7 @@ function HistoryCalendarScreen({ onRetry }: { onRetry: () => void }) {
           accessibilityLabel={t('common.back')}
           testID="history-back"
         >
-          <Ionicons name="chevron-back" size={26} color={colors.ink} />
+          <Ionicons name={Platform.OS === 'android' ? 'arrow-back' : 'chevron-back'} size={26} color={colors.ink} />
         </TouchableOpacity>
         <Text style={styles.title} accessibilityRole="header" {...largeTitle.titleProps}>
           {t('nav.history')}

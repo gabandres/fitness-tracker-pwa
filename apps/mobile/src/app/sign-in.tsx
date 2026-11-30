@@ -142,7 +142,9 @@ export default function SignIn() {
         return;
       }
       if (!strongPassword) {
-        setError(t('signIn.passwordHint'));
+        // The checklist right above already lists the rules; repeating them
+        // in red under it said the same thing twice (S25 FR-7).
+        setError(t('signIn.passwordUnmet'));
         return;
       }
     }
@@ -431,7 +433,7 @@ export default function SignIn() {
                   ) : null}
                 </View>
                 <View style={[styles.field, !stackNames && styles.nameField]}>
-                  <FieldLabel text={t('signIn.lastName')} styles={styles} />
+                  <FieldLabel text={t('signIn.lastNameOptional')} styles={styles} />
                   <TextInput
                     style={styles.input}
                     placeholderTextColor={colors.faint}
@@ -440,7 +442,7 @@ export default function SignIn() {
                     autoComplete="family-name"
                     value={lastName}
                     onChangeText={setLastName}
-                    accessibilityLabel={t('signIn.lastName')}
+                    accessibilityLabel={t('signIn.lastNameOptional')}
                     testID="lastName"
                   />
                 </View>

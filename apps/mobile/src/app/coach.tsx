@@ -428,13 +428,15 @@ const createStyles = ({ colors }: Theme) => StyleSheet.create({
   },
   askBtn: {
     marginTop: space.md,
-    backgroundColor: colors.ink,
+    backgroundColor: colors.slab,
+    borderWidth: 1,
+    borderColor: colors.slabLine,
     borderRadius: radius.md,
     paddingVertical: space.md,
     alignItems: 'center',
   },
   askBtnOff: { opacity: 0.4 },
-  askText: { color: colors.onInk, fontSize: font.body, fontWeight: '700' },
+  askText: { color: colors.onSlab, fontSize: font.body, fontWeight: '700' },
   reply: { marginTop: space.xl },
   replyStamp: {
     fontSize: font.tiny,

@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
-import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Platform, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useColumnGutter } from '@/lib/content-width';
 import {
@@ -287,7 +287,7 @@ function DayDetailScreen({ onRetry }: { onRetry: () => void }) {
               accessibilityLabel={t('common.back')}
               testID="day-back"
             >
-              <Ionicons name="chevron-back" size={26} color={colors.ink} />
+              <Ionicons name={Platform.OS === 'android' ? 'arrow-back' : 'chevron-back'} size={26} color={colors.ink} />
             </TouchableOpacity>
           ),
           headerBackButtonDisplayMode: 'minimal',

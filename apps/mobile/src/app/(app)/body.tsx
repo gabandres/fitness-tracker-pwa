@@ -1133,6 +1133,9 @@ const createStyles = ({ colors, shadow }: Theme) => StyleSheet.create({
   // both themes.
   heroPanel: {
     backgroundColor: colors.heroPanel,
+    // S25 DK-4: the panel is the dark canvas's own colour; its edge is `heroEdge`.
+    borderWidth: 1,
+    borderColor: colors.heroEdge,
     borderRadius: radius.xl,
     paddingVertical: space.xl,
     paddingHorizontal: space.lg,

@@ -153,6 +153,8 @@ export const en = {
   'signIn.tabSignUp': 'Sign up',
   'signIn.firstName': 'First name',
   'signIn.lastName': 'Last name',
+  'signIn.lastNameOptional': 'Last name (optional)',
+  'signIn.passwordUnmet': 'Your password needs every item on the list above.',
   'signIn.showPassword': 'Show password',
   'signIn.hidePassword': 'Hide password',
   'signIn.reqLen': 'At least 10 characters',
