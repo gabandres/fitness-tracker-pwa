@@ -33,6 +33,7 @@ import {
   parseYmd,
 } from '@macrolog/core';
 import { HeaderAvatar } from '@/components/HeaderAvatar';
+import { HeaderIconButton } from '@/components/HeaderIconButton';
 import { OfflineBanner } from '@/components/OfflineBanner';
 import { NumbersGlossary } from '@/components/NumbersGlossary';
 import { SleepTrendsCard } from '@/components/SleepTrendsCard';
@@ -407,15 +408,14 @@ function TrendsScreen({ onRetry }: { onRetry: () => void }) {
         {/* UX_AUDIT F6. Same icon, same place, same sheet as the Train tab's
             "?" — this screen leads with a MEASURED badge, a maintenance
             estimate and a completeness percentage, and defined none of them. */}
-        <TouchableOpacity
+        <HeaderIconButton
+          ios="questionmark.circle"
+          android="help-circle-outline"
+          label={t('numbers.glossaryOpen')}
           onPress={() => { haptics.tap(); setGlossaryOpen(true); }}
-          accessibilityRole="button"
-          accessibilityLabel={t('numbers.glossaryOpen')}
           style={styles.headerHelp}
           testID="trends-glossary-open"
-        >
-          <Glyph ios="questionmark.circle" android="help-circle-outline" size={24} color={colors.muted} />
-        </TouchableOpacity>
+        />
         <HeaderAvatar />
         <Animated.View style={[styles.headerEdge, headerEdge]} />
       </View>

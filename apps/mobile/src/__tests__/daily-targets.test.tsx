@@ -302,13 +302,13 @@ describe('discard guard', () => {
 });
 
 describe('below the calorie minimum', () => {
-  it('names Safety floors and offers the way there', async () => {
+  it('names Minimums (Settings → Advanced) and offers the way there', async () => {
     const { getByTestId } = await render(<DailyTargetsScreen />);
     await fireEvent.press(getByTestId('targets-mode-custom'));
     await fireEvent.changeText(getByTestId('targets-kcal'), '1300');
-    expect(getByTestId('targets-kcal-note')).toHaveTextContent(/Settings \u2192 Safety floors/);
+    expect(getByTestId('targets-kcal-note')).toHaveTextContent(/Settings \u2192 Advanced \u2192 Minimums/);
     expect(getByTestId('targets-open-floors').props.accessibilityRole).toBe('button');
-    expect(getByTestId('targets-open-floors')).toHaveTextContent('Open Safety floors');
+    expect(getByTestId('targets-open-floors')).toHaveTextContent('Open Minimums');
   });
 
   it('says Ignia estimates the maintenance, not that it measures it', async () => {

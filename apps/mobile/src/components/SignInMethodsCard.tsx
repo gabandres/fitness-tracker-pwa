@@ -280,7 +280,10 @@ const createStyles = ({ colors }: Theme) =>
       padding: space.lg,
       gap: space.md,
     },
-    explainer: { fontSize: font.small, color: colors.muted, lineHeight: font.small * 1.5 },
+    // No fixed `lineHeight` (S25 SET-1): with one, iOS measured the paragraph
+    // a line short and clipped its last words mid-word ("…shared with the
+    // provide"). The system line height scales with the text, too.
+    explainer: { fontSize: font.small, color: colors.muted, alignSelf: 'stretch' },
     row: { flexDirection: 'row', alignItems: 'center', gap: space.md },
     rowIcon: { color: colors.muted },
     rowLabel: { fontSize: font.body, color: colors.ink, fontWeight: '600' },
@@ -288,7 +291,9 @@ const createStyles = ({ colors }: Theme) =>
     // 44pt iOS / 48dp Android: the text alone was a ~17pt target (S21-2).
     // Padded rather than enlarged, so the row's look does not change.
     actionBtn: { minHeight: 48, minWidth: 48, justifyContent: 'center', alignItems: 'flex-end', paddingHorizontal: space.sm },
-    action: { fontSize: font.small, color: colors.accent, fontWeight: '700' },
+    // Teal, the palette's secondary-action colour (S25 SET-9): coral "Connect"
+    // read as the destructive red beside Connected apps' own buttons.
+    action: { fontSize: font.small, color: colors.teal, fontWeight: '700' },
     actionDisabled: { color: colors.faint },
     passwordBox: { gap: space.sm },
     input: {
@@ -312,5 +317,5 @@ const createStyles = ({ colors }: Theme) =>
     },
     submitDisabled: { opacity: 0.4 },
     submitText: { color: colors.onInk, fontWeight: '700', fontSize: font.body },
-    lastNote: { fontSize: font.tiny, color: colors.faint, lineHeight: font.tiny * 1.5 },
+    lastNote: { fontSize: font.tiny, color: colors.faint },
   });

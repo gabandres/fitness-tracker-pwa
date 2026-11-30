@@ -1,9 +1,9 @@
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { BottomSheet, NATIVE_SHEETS } from './BottomSheet';
-import { Touchable } from './Touchable';
+import { SheetHeader } from './SheetHeader';
 import { useT, type I18nKey } from '@/i18n';
 import { useThemedStyles, type Theme } from '@/lib/theme-context';
-import { font, space, TARGET } from '@/theme';
+import { font, space } from '@/theme';
 
 /**
  * Plain-language definitions for one screen's vocabulary, in a bottom sheet
@@ -74,21 +74,15 @@ export function Glossary({
   return (
     <BottomSheet visible={visible} onClose={onClose} backdropTestID="glossary-backdrop" native detents={[0.5, 1]}>
       {/* A visible Done beside the title (train-ux H7): the sheet drags to a
-          full-height detent where the grabber was the only way out. The same
-          trailing slot `SheetHeader` draws; the title keeps its own testID,
-          which the glossary flows and tests read. */}
-      <View style={styles.titleRow}>
-        <Text style={styles.title} testID={testID} accessibilityRole="header">{t(titleKey)}</Text>
-        <Touchable
-          style={styles.done}
-          onPress={onClose}
-          accessibilityRole="button"
-          hitSlop={4}
-          testID={testID ? `${testID}-done` : undefined}
-        >
-          <Text style={styles.doneText} maxFontSizeMultiplier={1.6} numberOfLines={1}>{t('common.done')}</Text>
-        </Touchable>
-      </View>
+          full-height detent where the grabber was the only way out. It IS
+          `SheetHeader` now (S25 AX-6): its own row broke "Glosario" mid-word
+          beside Done at AX sizes, where the shared header stacks. The title
+          keeps its own testID, which the glossary flows and tests read. */}
+      <SheetHeader
+        title={t(titleKey)}
+        titleTestID={testID}
+        trailing={{ label: t('common.done'), onPress: onClose, testID: testID ? `${testID}-done` : undefined }}
+      />
       <Text style={styles.intro}>{t(introKey)}</Text>
       <ScrollView nestedScrollEnabled style={NATIVE_SHEETS ? styles.scrollNative : styles.scroll} contentContainerStyle={styles.scrollBody}>
         {sections.map((section) => (
@@ -118,10 +112,6 @@ export function Glossary({
 }
 
 const createStyles = ({ colors }: Theme) => StyleSheet.create({
-  titleRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: TARGET },
-  title: { flex: 1, fontSize: font.h2, fontWeight: '800', color: colors.ink },
-  done: { minWidth: TARGET, minHeight: TARGET, justifyContent: 'center', alignItems: 'flex-end' },
-  doneText: { fontSize: font.body, color: colors.teal, fontWeight: '800' },
   intro: { fontSize: font.small, color: colors.muted, marginTop: space.xs },
   // Capped so a long glossary scrolls inside the sheet instead of pushing the
   // sheet past its own maxHeight and clipping the last terms.

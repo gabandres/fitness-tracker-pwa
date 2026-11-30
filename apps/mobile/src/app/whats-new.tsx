@@ -49,12 +49,16 @@ export default function WhatsNew() {
   const { colors } = useTheme();
   const router = useRouter();
 
-  /** `replace`, like the tour's exit: hardware back must not land back on a
-   *  screen the person just finished reading. */
+  /** Back to what is underneath: Today after the once-per-release open, and
+   *  Settings when it was opened from there (S25 SET-2, a row of its own) —
+   *  `replace('/(app)')` dropped the reader on Today from either. Popping
+   *  takes this screen off the stack, so hardware back still cannot land on
+   *  it again; a cold open with nothing beneath goes to Today. */
   function leave() {
     haptics.tap();
     void markWhatsNewSeen();
-    router.replace('/(app)');
+    if (router.canGoBack()) router.back();
+    else router.replace('/(app)');
   }
 
   const rowEnter = (i: number) =>

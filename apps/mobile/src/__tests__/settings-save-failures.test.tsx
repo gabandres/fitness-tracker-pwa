@@ -75,6 +75,10 @@ jest.mock('@/components/OfflineBanner', () => ({ OfflineBanner: () => null }));
 jest.mock('expo-router', () => ({ useRouter: () => ({ push: jest.fn(), replace: jest.fn(), back: jest.fn() }) }));
 
 import Settings from '@/app/settings';
+// Settings' two sub-pages since S25 (SET-2): the training and minimum writes
+// moved to Advanced, sign-out and deletion to Your data & account.
+import SettingsAccount from '@/app/settings-account';
+import SettingsAdvanced from '@/app/settings-advanced';
 
 const SAVE_FAILED = "Couldn't save that. Check your connection and try again.";
 
@@ -88,21 +92,21 @@ beforeEach(() => {
 });
 afterEach(() => jest.restoreAllMocks());
 
-async function renderSettings() {
-  const ui = await render(<Settings />);
+async function renderSettings(Page: React.ComponentType = Settings) {
+  const ui = await render(<Page />);
   await act(async () => {});
   return ui;
 }
 
 it('says so when a training write fails', async () => {
-  const ui = await renderSettings();
+  const ui = await renderSettings(SettingsAdvanced);
   await fireEvent.press(ui.getByTestId('settings-phase-maintenance'));
   await waitFor(() => expect(mockShowToast).toHaveBeenCalledWith(SAVE_FAILED));
 });
 
 it('puts the volume gate back to what is stored when its write fails', async () => {
   mockProfile = { profileCompleted: true, volumeGateLb: 185 };
-  const ui = await renderSettings();
+  const ui = await renderSettings(SettingsAdvanced);
   await fireEvent.changeText(ui.getByTestId('settings-volume-gate'), '200');
   await fireEvent(ui.getByTestId('settings-volume-gate'), 'endEditing');
   await waitFor(() => expect(mockShowToast).toHaveBeenCalledWith(SAVE_FAILED));
@@ -111,7 +115,7 @@ it('puts the volume gate back to what is stored when its write fails', async () 
 
 it('says so when sign-out fails, instead of only logging', async () => {
   mockSignOut.mockRejectedValue(new Error('boom'));
-  const ui = await renderSettings();
+  const ui = await renderSettings(SettingsAccount);
   await fireEvent.press(ui.getByTestId('settings-signout'));
   await waitFor(() => expect(mockShowToast).toHaveBeenCalledWith("Couldn't sign out. Try again."));
 });
@@ -127,7 +131,7 @@ function confirmBothAlerts() {
 it('deletes through the auth layer and shows no error when it succeeds', async () => {
   confirmBothAlerts();
   mockDeleteAccount.mockResolvedValue('deleted');
-  const ui = await renderSettings();
+  const ui = await renderSettings(SettingsAccount);
   await fireEvent.press(ui.getByTestId('settings-delete-account'));
   await waitFor(() => expect(mockDeleteAccount).toHaveBeenCalledTimes(1));
   // Two confirm alerts, no failure alert.
@@ -137,7 +141,7 @@ it('deletes through the auth layer and shows no error when it succeeds', async (
 it('shows the failure when the account is still intact', async () => {
   confirmBothAlerts();
   mockDeleteAccount.mockRejectedValue({ code: 'functions/internal' });
-  const ui = await renderSettings();
+  const ui = await renderSettings(SettingsAccount);
   await fireEvent.press(ui.getByTestId('settings-delete-account'));
   await waitFor(() => expect((Alert.alert as jest.Mock).mock.calls).toHaveLength(3));
   expect((Alert.alert as jest.Mock).mock.calls[2][1]).toMatch(/couldn't delete your account/i);
@@ -157,10 +161,10 @@ it('says why the reminders switch fell back off, with a way to Settings', async 
   expect(open).toHaveBeenCalledTimes(1);
 });
 
-// ── Safety floors read with their units, grouped, and spoken in words ─────
+// ── Minimums (Advanced) read with their units, grouped, and spoken in words ─────
 it('the floor steppers show "1,500 kcal" / "120 g" and say them in words', async () => {
   mockProfile = { profileCompleted: true, calorieFloor: 1500, proteinFloor: 120 };
-  const ui = await renderSettings();
+  const ui = await renderSettings(SettingsAdvanced);
   const kcal = ui.getByTestId('calorie-floor');
   expect(kcal).toHaveTextContent('1,500 kcal');
   expect(kcal.props.accessibilityLabel).toBe('1,500 calories');

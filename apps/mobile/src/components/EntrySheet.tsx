@@ -1809,7 +1809,7 @@ export function EntrySheet({
                   >
                     <Text style={styles.presetName} numberOfLines={1} maxFontSizeMultiplier={2.2}>{p.name}</Text>
                     {manageQuick ? (
-                      <Ionicons name="close" size={font.tiny + 2} color={colors.onInk} />
+                      <Ionicons name="close" size={font.tiny + 2} color={colors.onSlab} />
                     ) : (
                       // Protein beside kcal: this app tracks the two together, and a
                       // chip that showed one left the user guessing the other.
@@ -2944,15 +2944,15 @@ const createStyles = ({ scheme, colors, shadow }: Theme) => StyleSheet.create({
   moreRowText: { fontSize: font.body, color: colors.ink },
   presetStrip: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
   // TARGET tall (was ~33): a one-tap log is the last control to make small.
-  presetChip: { flexDirection: 'row', alignItems: 'center', gap: space.xs, paddingVertical: space.sm, paddingHorizontal: space.md, minHeight: TARGET, maxWidth: '100%', borderRadius: radius.pill, backgroundColor: colors.ink },
+  presetChip: { flexDirection: 'row', alignItems: 'center', gap: space.xs, paddingVertical: space.sm, paddingHorizontal: space.md, minHeight: TARGET, maxWidth: '100%', borderRadius: radius.pill, backgroundColor: colors.slab, borderWidth: 1, borderColor: colors.slabLine }, // the slab (S25 DK-3)
   // No fixed `maxWidth` (A1): 150pt cut a name to "Chi…" at a large text
   // size. The chip caps at the row, and the name gives way to the numbers.
   // The NAME keeps its room and the numbers give way: in Spanish ("g de
   // proteína") the macro line was long enough to cut the meal's own name to
   // "Chicken + rice (meal pr…" (Maestro 09). Capped so a very long name still
   // leaves the kcal visible.
-  presetName: { fontSize: font.small, fontWeight: '600', color: colors.onInk, flexShrink: 0, maxWidth: '72%' },
-  presetKcal: { fontSize: font.tiny, color: colors.onInk, opacity: 0.7, flexShrink: 1 },
+  presetName: { fontSize: font.small, fontWeight: '600', color: colors.onSlab, flexShrink: 0, maxWidth: '72%' },
+  presetKcal: { fontSize: font.tiny, color: colors.onSlab, opacity: 0.7, flexShrink: 1 },
   rowTag: { fontSize: font.tiny, color: colors.muted, marginRight: space.sm },
   rowName: { fontSize: font.body, color: colors.ink, fontWeight: '600', flex: 1, marginRight: space.md },
   rowKcal: { fontSize: font.body, color: colors.muted, fontWeight: '700' },

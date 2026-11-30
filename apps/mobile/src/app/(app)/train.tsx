@@ -8,6 +8,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { bestE1RMByExercise, improvedExercises } from '@macrolog/core';
 import { useTrain } from '@/hooks/useTrain';
 import { HeaderAvatar } from '@/components/HeaderAvatar';
+import { HeaderIconButton } from '@/components/HeaderIconButton';
 import { TrainGlossary } from '@/components/TrainGlossary';
 // The route keeps the screen and nothing else. Since the 2026-10-04 Train
 // review (item 32) the idle screen, the live session, each sheet and the
@@ -109,16 +110,14 @@ function TrainScreen({ onRetry }: { onRetry: () => void }) {
       </Text>
       {/* The tab is full of lifting vocabulary (RIR, cluster, e1RM); this is
           the always-available way to look any of it up. */}
-      <TouchableOpacity
+      <HeaderIconButton
+        ios="questionmark.circle"
+        android="help-circle-outline"
+        label={t('train.glossaryOpen')}
         onPress={() => setGlossaryOpen(true)}
-        hitSlop={10}
-        accessibilityRole="button"
-        accessibilityLabel={t('train.glossaryOpen')}
         style={styles.headerHelp}
         testID="train-glossary-open"
-      >
-        <Ionicons name="help-circle-outline" size={24} color={colors.muted} />
-      </TouchableOpacity>
+      />
       <HeaderAvatar />
     </View>
   );

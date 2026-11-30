@@ -43,6 +43,7 @@ import { HomeCheckInCard } from '@/components/HomePlanCards';
 import { GoalMilestonePrompt } from '@/components/GoalMilestonePrompt';
 import { MaintenanceSwitchCard } from '@/components/MaintenanceSwitchCard';
 import { HeaderAvatar } from '@/components/HeaderAvatar';
+import { HeaderIconButton } from '@/components/HeaderIconButton';
 import { OfflineBanner } from '@/components/OfflineBanner';
 import { showToast } from '@/components/Toast';
 import { type WeighIn, useBody } from '@/hooks/useBody';
@@ -667,18 +668,17 @@ function BodyScreen({ onRetry }: { onRetry: () => void }) {
         </Text>
         {/* The "?" Today, Trends and Train carry — same icon, same place —
             defining "Trend" and why it is not the latest weigh-in. */}
-        <TouchableOpacity
+        <HeaderIconButton
+          ios="questionmark.circle"
+          android="help-circle-outline"
+          label={t('body.glossaryOpen')}
           onPress={() => {
             haptics.tap();
             setGlossaryOpen(true);
           }}
-          accessibilityRole="button"
-          accessibilityLabel={t('body.glossaryOpen')}
           style={styles.headerHelp}
           testID="body-glossary-open"
-        >
-          <Glyph ios="questionmark.circle" android="help-circle-outline" size={24} color={colors.muted} />
-        </TouchableOpacity>
+        />
         <HeaderAvatar />
         <Animated.View style={[styles.headerEdge, headerEdge]} />
       </View>

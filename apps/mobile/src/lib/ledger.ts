@@ -46,6 +46,7 @@ import {
   type DailyActivity,
   type DocCodec,
   type Fast,
+  type GoalDirection,
   isStorableFast,
   type MeasurementInput,
   type UsageCounts,
@@ -2143,12 +2144,9 @@ export async function saveRefinedTargets(uid: string, s: RefineTargetsSubmission
     ...(s.activityMultiplier === undefined
       ? {}
       : { activityMultiplier: s.activityMultiplier === null ? deleteField() : s.activityMultiplier }),
-    targetPaceLbsPerWeek: s.goalDirection === 'maintain' ? 0 : clampCutPace(s.targetPaceLbsPerWeek),
-    ...(s.goalDirection ? { goalDirection: s.goalDirection } : {}),
-    // Maintain has no goal weight — cleared in both legacy fields, as the
-    // wizard and the maintenance switch do, or a stale one keeps Body's
-    // progress bar measuring toward a goal that no longer exists.
-    ...(s.goalDirection === 'maintain' ? { targetWeightLbs: deleteField(), goalWeightLbs: deleteField() } : {}),
+    // Goal and pace moved to Daily targets (S25 SET-3): Refine ("About you")
+    // sends neither, and an absent pair leaves both untouched.
+    ...goalPacePatch(s.goalDirection, s.targetPaceLbsPerWeek),
     // The mode is NOT touched (2026-10-15). This wrote `targetMode: 'auto'`
     // on the theory that refining is a request to be automatic — but Daily
     // targets owns the mode now, and a user on their own numbers who came
@@ -2168,7 +2166,14 @@ export async function saveRefinedTargets(uid: string, s: RefineTargetsSubmission
 export async function saveTargetMode(
   uid: string,
   mode: TargetMode,
-  targets: { calories?: number | null; protein?: number | null; goalWeightLb?: number | null } = {},
+  targets: {
+    calories?: number | null;
+    protein?: number | null;
+    goalWeightLb?: number | null;
+    /** The goal and its pace (Daily targets since S25 SET-3). Absent = untouched. */
+    goalDirection?: GoalDirection;
+    paceLbsPerWeek?: number;
+  } = {},
 ): Promise<void> {
   const patch: Record<string, unknown> = { targetMode: mode, lastSeenAt: Timestamp.now() };
   // The goal weight lives in two fields (core `toOnboardingV2Patch`): written
@@ -2184,7 +2189,28 @@ export async function saveTargetMode(
   if (targets.protein !== undefined) {
     patch['manualProteinTarget'] = targets.protein == null ? deleteField() : targets.protein;
   }
+  // Last, so a goal of Maintain clears a goal weight sent beside it.
+  Object.assign(patch, goalPacePatch(targets.goalDirection, targets.paceLbsPerWeek));
   await updateDoc(userDoc(uid), patch);
+}
+
+/**
+ * The goal and pace fields, as both target writers store them (Refine wrote
+ * them until S25 SET-3; Daily targets does now). Either half absent leaves
+ * its field alone. Maintain stores a zero pace and has no goal weight —
+ * cleared in both legacy fields, as the wizard and the maintenance switch do,
+ * or a stale one keeps Body's progress bar measuring toward a goal that no
+ * longer exists.
+ */
+function goalPacePatch(goalDirection: GoalDirection | undefined, pace: number | undefined): Record<string, unknown> {
+  const patch: Record<string, unknown> = {};
+  if (pace !== undefined) patch['targetPaceLbsPerWeek'] = goalDirection === 'maintain' ? 0 : clampCutPace(pace);
+  if (goalDirection) patch['goalDirection'] = goalDirection;
+  if (goalDirection === 'maintain') {
+    patch['targetWeightLbs'] = deleteField();
+    patch['goalWeightLbs'] = deleteField();
+  }
+  return patch;
 }
 
 /** Append `hiddenRecentLabels` to the profile. Mirrors the PWA's

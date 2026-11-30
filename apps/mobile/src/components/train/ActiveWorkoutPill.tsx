@@ -56,6 +56,14 @@ export function pillSceneInset(glass: boolean, measured: number | null, insetBot
   return measured ?? TARGET + space.xs + PILL_TAB_CLEARANCE + GLASS_BAR_HEIGHT + glassBarGap(insetBottom);
 }
 
+/**
+ * The pill is chrome, like the tab labels under it (S25 AX-10): at AX5 its
+ * text grew it to a second bar, and pill plus tab bar took ~25% of the
+ * screen. Capped at 1.3x it stays one compact row; the whole name and time
+ * are in its spoken label, and iOS's large-content viewer shows them big.
+ */
+const PILL_TEXT_MAX_SCALE = 1.3;
+
 export function ActiveWorkoutPill({ onResume }: { onResume: () => void }) {
   const t = useT();
   const styles = useThemedStyles(createStyles);
@@ -87,17 +95,19 @@ export function ActiveWorkoutPill({ onResume }: { onResume: () => void }) {
           ? t('train.activePillRestA11y', { name, time: rest.label })
           : t('train.activePillA11y', { name, time: time ?? '' })
       }
+      accessibilityShowsLargeContentViewer
+      accessibilityLargeContentTitle={name}
       testID="active-workout-pill"
     >
       <View style={styles.dot} />
-      <Text style={styles.name} numberOfLines={1}>{name}</Text>
+      <Text style={styles.name} numberOfLines={1} maxFontSizeMultiplier={PILL_TEXT_MAX_SCALE}>{name}</Text>
       {resting ? (
-        <Text style={styles.time} testID="active-workout-pill-rest">{t('train.activePillRest', { time: rest.label })}</Text>
+        <Text style={styles.time} maxFontSizeMultiplier={PILL_TEXT_MAX_SCALE} testID="active-workout-pill-rest">{t('train.activePillRest', { time: rest.label })}</Text>
       ) : time ? (
-        <Text style={styles.time}>{time}</Text>
+        <Text style={styles.time} maxFontSizeMultiplier={PILL_TEXT_MAX_SCALE}>{time}</Text>
       ) : null}
       <View style={styles.fill} />
-      <Text style={styles.resume}>{t('train.activeResume')}</Text>
+      <Text style={styles.resume} numberOfLines={1} maxFontSizeMultiplier={PILL_TEXT_MAX_SCALE}>{t('train.activeResume')}</Text>
       <Ionicons importantForAccessibility="no-hide-descendants" accessibilityElementsHidden name="chevron-forward" size={16} style={styles.chevron} />
     </Touchable>
   );
@@ -114,13 +124,17 @@ const createStyles = ({ colors, shadow }: Theme) =>
       marginBottom: space.xs,
       paddingHorizontal: space.lg,
       borderRadius: radius.pill,
-      backgroundColor: colors.ink,
+      // The slab (S25 DK-3): `ink` in light; in dark a raised surface with an
+      // edge, where the cream `ink` slab outshone the hero above it.
+      backgroundColor: colors.slab,
+      borderWidth: 1,
+      borderColor: colors.slabLine,
       ...shadow.e2,
     },
     dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.ring },
-    name: { flexShrink: 1, fontSize: font.small, fontWeight: '700', color: colors.onInk },
-    time: { fontSize: font.small, color: colors.onInk, opacity: 0.85, fontVariant: ['tabular-nums'] },
+    name: { flexShrink: 1, fontSize: font.small, fontWeight: '700', color: colors.onSlab },
+    time: { fontSize: font.small, color: colors.onSlab, opacity: 0.85, fontVariant: ['tabular-nums'] },
     fill: { flex: 1 },
-    resume: { fontSize: font.small, fontWeight: '800', color: colors.onInk },
-    chevron: { color: colors.onInk },
+    resume: { fontSize: font.small, fontWeight: '800', color: colors.onSlab },
+    chevron: { color: colors.onSlab },
   });

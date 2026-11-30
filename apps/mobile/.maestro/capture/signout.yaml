@@ -12,6 +12,22 @@ appId: fit.ignia.app
     timeout: 60000
 - tapOn:
     id: 'settings-open'
+# Sign out is on Settings → Your data & account since S25 (SET-2): the row
+# is near the bottom of Settings, found the same end-anchored way.
+- repeat:
+    times: 10
+    commands:
+      - swipe:
+          start: 10%, 85%
+          end: 10%, 25%
+- scrollUntilVisible:
+    element:
+      id: 'settings-data-account'
+    direction: UP
+    timeout: 60000
+    centerElement: true
+- tapOn:
+    id: 'settings-data-account'
 - extendedWaitUntil:
     visible:
       id: 'settings-signout'

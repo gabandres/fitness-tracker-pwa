@@ -1,4 +1,5 @@
 import { Alert, Linking } from 'react-native';
+import * as WebBrowser from 'expo-web-browser';
 import type { TFn } from '@/i18n';
 
 /**
@@ -42,6 +43,25 @@ import type { TFn } from '@/i18n';
  * already been told, by the alert, in their own language; re-raising would put
  * the same non-actionable event back into Sentry, which is where this started.
  */
+/**
+ * Open one of Ignia's own pages (help, privacy, terms) INSIDE the app (S25
+ * SET-10): an `SFSafariViewController` / Custom Tab over the screen, with Done
+ * to come back, instead of handing the user to Safari and leaving them to find
+ * their way back. `expo-web-browser` is in every shipped binary (sign-in and
+ * the Oura connect use it), so this needs no build.
+ *
+ * Anything the in-app browser cannot do — no browser able to host it, a
+ * managed device that refuses — falls back to {@link openExternal}, which
+ * hands the URL to the system and, failing that, shows it in an alert.
+ */
+export async function openInApp(url: string, t?: TFn): Promise<void> {
+  try {
+    await WebBrowser.openBrowserAsync(url, { dismissButtonStyle: 'done', enableBarCollapsing: true });
+  } catch {
+    await openExternal(url, t);
+  }
+}
+
 export async function openExternal(url: string, t?: TFn): Promise<void> {
   try {
     await Linking.openURL(url);

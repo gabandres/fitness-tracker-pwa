@@ -27,6 +27,7 @@ import { useSetParamsWhenReady } from '@/lib/route-params';
 import { DailyMetrics, metricRows } from '@/components/DailyMetrics';
 import { SkeletonMetricsCard, SkeletonRows } from '@/components/DaySkeleton';
 import { HeaderAvatar } from '@/components/HeaderAvatar';
+import { HeaderIconButton } from '@/components/HeaderIconButton';
 import { NumbersGlossary } from '@/components/NumbersGlossary';
 import { EntrySheet } from '@/components/EntrySheet';
 import { FastSheet } from '@/components/FastSheet';
@@ -955,7 +956,10 @@ function TodayScreen({ onRetry }: { onRetry: () => void }) {
               { key: 'history', title: t('nav.history'), icon: 'calendar', onPress: () => router.push('/history') },
             ]}
           >
-            <TouchableOpacity
+            <HeaderIconButton
+              ios="calendar"
+              android="calendar-outline"
+              label={t('nav.history')}
               onPress={() => { haptics.tap(); router.push('/history'); }}
               onLongPress={
                 CONTEXT_MENUS
@@ -966,35 +970,25 @@ function TodayScreen({ onRetry }: { onRetry: () => void }) {
                     }
               }
               testID="open-history"
-              style={styles.iconBtn}
-              accessibilityRole="button"
-              accessibilityLabel={t('nav.history')}
               accessibilityActions={[{ name: 'yesterday', label: t('today.openYesterdayA11y') }]}
               onAccessibilityAction={(e) => {
                 if (e.nativeEvent.actionName === 'yesterday') router.push(yesterdayHref(todayKey));
               }}
               accessibilityShowsLargeContentViewer={!CONTEXT_MENUS}
-              accessibilityLargeContentTitle={t('nav.history')}
-            >
-              <Ionicons name="calendar-outline" size={22} color={colors.muted} />
-            </TouchableOpacity>
+            />
           </ContextMenu>
           {/* UX_AUDIT F6. The hero right below this reads `0 / 2,323 kcal` over
               `Maintenance 2,723` and the app defined neither word anywhere.
               Same icon, same place, same sheet as the Train tab's "?" — one
               affordance across three tabs rather than a third way to explain
               something. */}
-          <TouchableOpacity
+          <HeaderIconButton
+            ios="questionmark.circle"
+            android="help-circle-outline"
+            label={t('numbers.glossaryOpen')}
             onPress={() => { haptics.tap(); setGlossaryOpen(true); }}
             testID="today-glossary-open"
-            style={styles.iconBtn}
-            accessibilityRole="button"
-            accessibilityLabel={t('numbers.glossaryOpen')}
-            accessibilityShowsLargeContentViewer
-            accessibilityLargeContentTitle={t('numbers.glossaryOpen')}
-          >
-            <Ionicons name="help-circle-outline" size={22} color={colors.muted} />
-          </TouchableOpacity>
+          />
           <HeaderAvatar />
         </View>
         <Animated.View style={[styles.headerEdge, headerEdge]} />

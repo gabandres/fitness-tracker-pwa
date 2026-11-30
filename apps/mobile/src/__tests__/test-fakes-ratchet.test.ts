@@ -16,7 +16,7 @@ const path = require('path') as typeof import('path');
 /* eslint-enable @typescript-eslint/no-require-imports */
 
 const LEDGER_FAKES_MAX = 77;
-const FIRESTORE_FAKES_MAX = 24;
+const FIRESTORE_FAKES_MAX = 23;
 
 const src = path.resolve(__dirname, '..');
 const tests: string[] = [];

@@ -23,7 +23,7 @@ import { font, space, TARGET } from '@/theme';
 import { useWorkoutIntentRouter } from '@/hooks/useStartNextWorkoutIntent';
 import { useSessionIdleRouter } from '@/hooks/useSessionIdleRouter';
 import { sweepOrphans } from '@/lib/rest-timer-activity';
-import { GLASS_BAR_HEIGHT, GLASS_TAB_BAR, TAB_PILL_ALPHA, glassBarGap, withAlpha } from '@/lib/glass';
+import { GLASS_BAR_HEIGHT, GLASS_BAR_TINT_ALPHA, GLASS_TAB_BAR, TAB_PILL_ALPHA, glassBarGap, withAlpha } from '@/lib/glass';
 import { ACCESSIBILITY_FONT_SCALE, RelayoutBoundary, useRelayoutGeneration } from '@/lib/font-scale';
 import { useColumnGutter } from '@/lib/content-width';
 
@@ -169,14 +169,16 @@ function AppTabBar({
               <Ionicons
                 name={focused ? icons.filled : icons.outline}
                 size={iconsOnly ? TAB_ICON_SIZE_LARGE : TAB_ICON_SIZE}
-                color={focused ? colors.ink : colors.faint}
+                // `muted`, not `faint` (S25 DK-1): on the glass `faint` fell
+                // to 3.69:1 in dark; `muted` keeps AA on the tinted capsule.
+                color={focused ? colors.ink : colors.muted}
               />
               {inProgress ? <View style={styles.tabDot} testID="tab-train-active" /> : null}
             </View>
           </View>
           {iconsOnly ? null : (
             <Text
-              style={[styles.tabLabel, { color: focused ? colors.ink : colors.faint }]}
+              style={[styles.tabLabel, { color: focused ? colors.ink : colors.muted }]}
               maxFontSizeMultiplier={TAB_LABEL_MAX_SCALE}
               numberOfLines={1}
               adjustsFontSizeToFit
@@ -227,6 +229,9 @@ function AppTabBar({
             isInteractive
           />
         ) : null}
+        {/* The canvas-tone tint over the glass (S25 DK-1 / SHELL-8): what
+            scrolls under the capsule no longer shows through it, mirrored. */}
+        {floating ? <View style={styles.glassTint} pointerEvents="none" /> : null}
         {LEFT_TABS.map(tab)}
         <LogSpeedDial />
         {RIGHT_TABS.map(tab)}
@@ -446,6 +451,7 @@ function createStyles({ colors }: Theme) {
     // Behind the tabs, the capsule's own shape. Not `overflow: hidden` on the
     // bar: that would clip the raised + .
     glass: { ...StyleSheet.absoluteFill, borderRadius: 32 },
+    glassTint: { ...StyleSheet.absoluteFill, borderRadius: 32, backgroundColor: withAlpha(colors.paper, GLASS_BAR_TINT_ALPHA) },
     // Clears the raised Log button, which stands ~26dp proud of the bar.
     pillSlot: { paddingBottom: PILL_TAB_CLEARANCE },
     // `minHeight`: at accessibility sizes the labels go and the icons-only

@@ -338,7 +338,9 @@ export interface RefineTargetsSubmission {
   age: number;
   sex: Sex;
   activityLevel: ActivityLevel;
-  targetPaceLbsPerWeek: CutPace;
+  /** Omitted leaves the stored pace as is: since S25 (SET-3) the goal and
+   *  pace are set on Daily targets, and Refine ("About you") sends neither. */
+  targetPaceLbsPerWeek?: CutPace;
   /** Personal protein basis (g/kg, 1.6–2.2). Optional: omitted leaves the
    *  default 1.6 g/kg floor in effect. */
   proteinPerKg?: number;

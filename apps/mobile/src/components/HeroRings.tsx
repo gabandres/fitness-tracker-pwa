@@ -843,8 +843,9 @@ function createStyles({ colors, shadow, scheme }: Theme) {
       // The panel is the same near-black in both themes, which on the dark
       // canvas measured 1.02:1 — the hero had no edge at all, and the shadow
       // that defines it in light mode is invisible on near-black. A hairline
-      // of 6% white is the edge iOS draws on dark grouped cells (review V1).
-      ...(scheme === 'dark' ? { borderWidth: 1, borderColor: 'rgba(255, 255, 255, 0.06)' } : null),
+      // of 6% white (review V1) still read as no edge (S25 DK-4): `heroEdge`,
+      // 1.7:1 on the canvas — the panel's own colour in light.
+      ...(scheme === 'dark' ? { borderWidth: 1, borderColor: colors.heroEdge } : null),
     },
     ringWrap: { width: SIZE, height: SIZE },
     // A platform-target square (44pt iOS, 48dp Android) in the panel's

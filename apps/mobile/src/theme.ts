@@ -78,6 +78,20 @@ const light = {
    *  the Trends weight card draws in, at the brightness the shared dark
    *  canvas needs — dark `teal`, in both themes. */
   heroTrend: '#3fd6c0',
+  /** The hero panel's edge. Light: the panel's own colour (the dark panel on
+   *  the light canvas needs no line). Dark: see the dark value (S25 DK-4). */
+  heroEdge: '#161412',
+  /**
+   * A "slab": the high-emphasis floating chip — the workout pill over the tab
+   * bar, the Quick add chips (S25 DK-3). In light it is the `ink` slab it has
+   * always been. In dark `ink` is cream, and a cream slab was the brightest
+   * thing on the screen, louder than the hero it sits under; there it is a
+   * raised warm surface with a `slabLine` edge instead. Text on it is `onSlab`.
+   */
+  slab: '#1c1917',
+  onSlab: '#ffffff',
+  /** The slab's edge — the fill itself in light (no visible line). */
+  slabLine: '#1c1917',
 } as const;
 
 export type ColorTokens = { readonly [K in keyof typeof light]: string };
@@ -115,6 +129,12 @@ const dark: ColorTokens = {
   heroText: '#f3f1ec',
   heroMuted: '#a39c91',
   heroTrend: '#3fd6c0',
+  // The panel is the canvas's near-black, 1.02:1 against it: without a line
+  // the hero had no edge at all (S25 DK-4; was a 6% white hairline, ~1.1:1).
+  heroEdge: '#423c34', // 1.7:1 on paper — an edge, not a frame
+  slab: '#34302a', // raised warm surface: `onSlab` 11.6:1 on it
+  onSlab: '#f3f1ec',
+  slabLine: '#736c62', // = lineStrong, 3.6:1 on paper — the slab's boundary
 } as const;
 
 /**
