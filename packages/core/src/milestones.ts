@@ -198,6 +198,50 @@ export function newlyEarned(
   return candidates.filter((k) => !have.has(k));
 }
 
+/** What {@link freshToday} needs to tell a milestone that HAPPENED today from
+ *  one that was only RECORDED today. */
+export interface FreshTodayEvidence {
+  /** Current consecutive-day streak. */
+  streak: number;
+  /** A weigh-in exists on a day before today. */
+  weighedInBeforeToday: boolean;
+}
+
+/**
+ * Of the milestones recorded today, the ones that happened today — what Today's
+ * note may announce (S25 r2 TODAY-1).
+ *
+ * Recording is evaluated where the evidence is (`useMilestones`), so an account
+ * whose record starts empty — a restore, a new milestone kind, a seeded demo —
+ * records its whole past in one pass on its next open. The archive is right to
+ * keep those (it says "Recorded", never "Achieved on"); Today announcing
+ * "First weigh-in" to someone who has weighed in for three weeks is not.
+ *
+ * A key is stale when its own evidence predates today — `streak-N` with the
+ * streak already past N, `first-weigh-in` with an earlier weigh-in — and so is
+ * every key recorded in the SAME pass as a stale one (within
+ * {@link SAME_PASS_MS}): the probes behind `first-fast`/`first-workout` carry
+ * no date, and a key written beside a proven backfill is one. Never adds a key;
+ * an unknown case stays shown.
+ */
+export function freshToday(
+  todays: readonly { key: MilestoneKey; at: Date }[],
+  ev: FreshTodayEvidence,
+): MilestoneKey[] {
+  const staleOwn = (k: MilestoneKey): boolean => {
+    if (k.startsWith('streak-')) return ev.streak > Number(k.slice('streak-'.length));
+    if (k === 'first-weigh-in') return ev.weighedInBeforeToday;
+    return false;
+  };
+  const staleAt = todays.filter((m) => staleOwn(m.key)).map((m) => m.at.getTime());
+  return todays
+    .filter((m) => !staleOwn(m.key) && !staleAt.some((t) => Math.abs(t - m.at.getTime()) <= SAME_PASS_MS))
+    .map((m) => m.key);
+}
+
+/** Keys written within this of each other came from one evaluation pass. */
+export const SAME_PASS_MS = 60_000;
+
 /** Earned keys in archive order. Unearned keys are never returned. */
 export function sortMilestones(earned: Iterable<MilestoneKey | string>): MilestoneKey[] {
   const have = new Set<string>(earned);

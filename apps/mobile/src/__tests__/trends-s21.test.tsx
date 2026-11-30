@@ -141,9 +141,9 @@ describe('why the maintenance number is what it is', () => {
     expect(keepUnitsTogether('3 kgs, 2 grams')).toBe('3 kgs, 2 grams');
   });
 
-  it('says so when a thin record was blended toward the profile estimate', () => {
+  it('says so when a thin record was blended toward the formula estimate', () => {
     const b = maintenanceBreakdown({ ...MEASURED, trueTdee: 2100, confidence: 0.7 } as unknown as TdeeResult, 'us', t, 'en');
-    expect(plain(b?.blended)).toBe('While your record is still short, that is blended with your profile estimate: 2,100 kcal/day.');
+    expect(plain(b?.blended)).toBe('While your record is still short, part of this is still the formula estimate. Together: 2,100 kcal/day.');
   });
 
   it('is absent outside measured mode', () => {

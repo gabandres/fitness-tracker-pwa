@@ -44,25 +44,22 @@ const t: TFn = (key, params) =>
 const kcal = (n: number) => n.toLocaleString('en-US');
 
 describe('recalibrationLine', () => {
-  it('a drift: old → new for maintenance and target, nothing restating the hero', () => {
-    const line = recalibrationLine(digest(), { tdee: 2450, target: 1950 }, t, kcal)!;
-    expect(line).toBe('Maintenance: 2,450 → 2,380 kcal/day · Daily target: 1,950 → 1,880 kcal');
-    expect(line.match(/2,380/g)).toHaveLength(1);
+  // S25 r2 TODAY-1 / TB-4: one maintenance number on Today, never a second
+  // "profile estimate" figure that matches nothing else in the app.
+  it('a drift: the new maintenance, one number', () => {
+    const line = recalibrationLine(digest(), t, kcal)!;
+    expect(line).toBe('Maintenance updated: 2,380 kcal/day');
+    expect(line.match(/\d[\d,]*/g)).toEqual(['2,380']);
   });
 
-  it('a first showing names the profile estimate it replaces — and never says "recalibrated"', () => {
-    const line = recalibrationLine(digest({ deltaSinceAck: null }), null, t, kcal)!;
-    expect(line).toBe('Profile estimate 2,680 → measured 2,380 kcal/day');
-    expect(line).not.toMatch(/recalibrat/i);
-  });
-
-  it('no "from" to show: a number-free line', () => {
-    const line = recalibrationLine(digest({ deltaSinceAck: null, deltaVsFormula: null }), null, t, kcal)!;
-    expect(line).not.toMatch(/\d/);
+  it('a first showing: the same line — no estimate it replaced, never "recalibrated"', () => {
+    const line = recalibrationLine(digest({ deltaSinceAck: null }), t, kcal)!;
+    expect(line).toBe('Maintenance updated: 2,380 kcal/day');
+    expect(line).not.toMatch(/estimate|recalibrat/i);
   });
 
   it('says nothing when the digest has nothing fresh', () => {
-    expect(recalibrationLine(digest({ shouldSurface: false }), null, t, kcal)).toBeNull();
+    expect(recalibrationLine(digest({ shouldSurface: false }), t, kcal)).toBeNull();
   });
 });
 
@@ -94,7 +91,7 @@ describe('TodayNote', () => {
     );
     expect(view.getAllByTestId('today-note')).toHaveLength(1);
     expect(view.getByTestId('today-note-open')).toHaveTextContent(
-      'Recorded today: A week of logging · Maintenance: 2,450 → 2,380 kcal/day · Daily target: 1,950 → 1,880 kcal',
+      'Recorded today: A week of logging · Maintenance updated: 2,380 kcal/day',
     );
   });
 

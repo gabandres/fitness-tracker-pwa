@@ -158,10 +158,19 @@ export function shouldOfferTour(args: {
   seen: boolean | null;
   isToday: boolean;
   everLogged: boolean | null;
+  /** Distinct days with food. Optional so an older caller compiles. */
+  loggedDays?: number;
 }): boolean {
-  const { seen, isToday, everLogged } = args;
+  const { seen, isToday, everLogged, loggedDays = 0 } = args;
   // Still reading storage. Never guess: guessing false hides the offer from
   // the people it exists for, and guessing true flashes it at everyone else.
   if (seen !== false) return false;
+  // A user with a few days logged has found their way (S25 r2 TODAY-1): the
+  // card sat between the hero and the meals on a 21-day account. The tour
+  // stays replayable from Settings (`settings-tour`).
+  if (loggedDays >= TOUR_OFFER_MAX_DAYS) return false;
   return isToday && everLogged === true;
 }
+
+/** Days logged after which Today stops offering the tour. */
+export const TOUR_OFFER_MAX_DAYS = 3;

@@ -4,6 +4,7 @@ import type { DayCompleteMap } from './complete-day';
 import { finalCalorieTarget, mergeDailyWeights, toProfileFields } from './targets';
 import { weightSlopeLbPerWeek, type WeightPoint } from './weight-projection';
 import { MIDNIGHT, dayKeyAt, type DayBoundary } from './day-boundary';
+import { formulaMaintenance } from './maintenance-view';
 
 /**
  * Adaptive-TDEE recalibration digest (v1.1 retention loop).
@@ -202,13 +203,10 @@ export function recalibrationDigest(
 
   const trueTdee = tdee.trueTdee;
 
-  // Δ vs the Mifflin-St Jeor estimate (empty logs = formula mode), when the
-  // profile is complete enough to produce one.
-  let deltaVsFormula: number | null = null;
-  if (fields) {
-    const formula = calculateTdee([], fields, boundary, new Date(opts.now));
-    if (formula.source === 'formula') deltaVsFormula = trueTdee - formula.trueTdee;
-  }
+  // Δ vs the formula estimate (`formulaMaintenance`, the one source every
+  // screen's "formula estimate" reads), when the profile can produce one.
+  const formula = fields ? formulaMaintenance(profile, new Date(opts.now), boundary) : null;
+  const deltaVsFormula: number | null = formula != null ? trueTdee - formula : null;
 
   const ack = opts.ack ?? null;
   const deltaSinceAck = ack ? trueTdee - ack.value : null;
