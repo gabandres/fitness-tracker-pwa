@@ -2862,6 +2862,7 @@ export const ptBR: Record<I18nKey, string> = {
   'trends.hunger.displayOnly': 'Só informativo: sua meta nunca muda sozinha.',
   'cardio.rpeTooHighZone2': 'RPE alto demais para a Zona 2',
   'metrics.sleepActualHint': 'Horas realmente dormindo, não tempo na cama. Horário de dormir e de acordar são opcionais.',
+  'metrics.sleepOverWindow': 'É mais que as {h} h {m} min entre a hora de dormir e a de acordar.',
   'metrics.bedtime': 'Horário de dormir',
   'metrics.wakeTime': 'Horário de acordar',
   'metrics.clockInvalid': 'Não deu para ler o horário. Tente 23:30.',

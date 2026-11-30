@@ -361,6 +361,13 @@ describe('FastSheet — the fast running right now', () => {
     expect(screen.queryByTestId('fast-end-row')).toBeNull();
   });
 
+  // S25 r2 FAST-1: the open row printed the start a third way over its editor.
+  it('the open row leaves its value to the editor under it, and still speaks it', async () => {
+    const screen = await render(runningSheet(new Date(Date.now() - 3 * HOUR)).ui);
+    expect(screen.queryByTestId('fast-start-row-value')).toBeNull();
+    expect(screen.getByTestId('fast-start-row').props.accessibilityLabel).toMatch(/:\s\S/);
+  });
+
   it('SAVES a corrected start even when the running fast overlaps a stored one', async () => {
     // THE REPORTED DEAD END, reproduced from the screenshot: fasting since
     // 4:01 PM with a completed 9:17–10:46 PM fast sitting inside it. A running

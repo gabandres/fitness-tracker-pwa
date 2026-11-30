@@ -960,6 +960,11 @@ function SleepModal({
   const hoursOutOfRange = value.trim() !== '' && Number.isFinite(n) && (n < 0 || n > 24);
   const valid = value.trim() !== '' && Number.isFinite(n) && n >= 0 && n <= 24 && timesValid;
   const save = () => valid && onSave(n, { bedtime: bedTime ?? null, wakeTime: wakeTime ?? null });
+  // Asleep longer than in bed (S25 r2 SLEEP-1): 7.7 h against an 11:30 PM →
+  // 6:45 AM window saved without a word. Said, not blocked — one of the two
+  // numbers is wrong and only the user knows which.
+  const window = bedTime && wakeTime ? sleepWindowMinutes(bedTime, wakeTime) : null;
+  const overWindow = window != null && valid && n * 60 > window + 1;
 
   return (
     <BottomSheet native detents="fit" visible={visible} onClose={onClose}>
@@ -1028,6 +1033,14 @@ function SleepModal({
         </View>
       </View>
       {!timesValid ? <Text style={[styles.sheetNote, styles.sheetNoteBad]} testID="sleep-times-invalid">{t('metrics.clockInvalid')}</Text> : null}
+      {overWindow && window != null ? (
+        <Text style={styles.sheetNote} accessibilityLiveRegion="polite" testID="sleep-over-window">
+          {t('metrics.sleepOverWindow', {
+            h: formatNumber(Math.floor(window / 60), locale),
+            m: formatNumber(window % 60, locale),
+          })}
+        </Text>
+      ) : null}
       <TouchableOpacity
         style={[styles.save, !valid && styles.saveDisabled]}
         onPress={save}
@@ -1039,6 +1052,14 @@ function SleepModal({
       </TouchableOpacity>
     </BottomSheet>
   );
+}
+
+/** Minutes from bedtime to wake time, both "HH:MM", across midnight when the
+ *  wake time is earlier on the clock. Exported for test. */
+export function sleepWindowMinutes(bedtime: string, wakeTime: string): number {
+  const mins = (s: string) => Number(s.slice(0, 2)) * 60 + Number(s.slice(3, 5));
+  const d = mins(wakeTime) - mins(bedtime);
+  return d > 0 ? d : d + 24 * 60;
 }
 
 /** The evening hunger sheet: eleven chips, 0–10, the current one selected;

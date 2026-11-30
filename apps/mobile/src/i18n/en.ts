@@ -3076,6 +3076,7 @@ export const en = {
   'trends.hunger.displayOnly': 'Display only — your target never changes on its own.',
   'cardio.rpeTooHighZone2': 'RPE too high for Zone 2',
   'metrics.sleepActualHint': 'Hours actually asleep, not time in bed. Bedtime and wake time are optional.',
+  'metrics.sleepOverWindow': 'That is more than the {h} h {m} min from bedtime to wake time.',
   'metrics.bedtime': 'Bedtime',
   'metrics.wakeTime': 'Wake time',
   'metrics.clockInvalid': 'That time didn’t read. Try 11:30 PM or 23:30.',

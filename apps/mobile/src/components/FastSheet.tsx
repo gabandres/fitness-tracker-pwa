@@ -873,7 +873,10 @@ function FieldRow({
       testID={testID}
     >
       <Text style={[styles.rowLabel, selected && styles.rowLabelSelected]}>{label}</Text>
-      <Text style={styles.rowValue}>{value}</Text>
+      {/* The open row's value is the editor right under it — date and time
+          pills — so the row does not print it a second (and third) way
+          (S25 r2 FAST-1). Still spoken, in the label above. */}
+      {selected ? null : <Text style={styles.rowValue} testID={`${testID}-value`}>{value}</Text>}
     </PressScale>
   );
 }

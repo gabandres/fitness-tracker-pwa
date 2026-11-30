@@ -2879,6 +2879,7 @@ export const esPR: Record<I18nKey, string> = {
   'trends.hunger.displayOnly': 'Solo informativo: tu meta nunca cambia sola.',
   'cardio.rpeTooHighZone2': 'RPE demasiado alto para Zona 2',
   'metrics.sleepActualHint': 'Horas dormido de verdad, no tiempo en la cama. La hora de acostarte y de despertar son opcionales.',
+  'metrics.sleepOverWindow': 'Es más que las {h} h {m} min entre la hora de dormir y la de despertar.',
   'metrics.bedtime': 'Hora de acostarte',
   'metrics.wakeTime': 'Hora de despertar',
   'metrics.clockInvalid': 'No se entendió la hora. Prueba 11:30 p. m. o 23:30.',
