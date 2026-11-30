@@ -77,6 +77,11 @@ export default function SignIn() {
   const [appleBusy, setAppleBusy] = useState(false);
   const [resetBusy, setResetBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // An empty field is said AT that field (S25): an empty submit used to print
+  // "That email looks invalid." under the password on Android and nothing at
+  // all on iOS. Firebase's own errors keep the slot above the button.
+  const [fieldError, setFieldError] = useState<{ field: 'email' | 'password'; text: string } | null>(null);
+  const emailRef = useRef<TextInput>(null);
   // Where the error came from decides where it renders: a Google/Apple failure
   // under the provider buttons that raised it, a password one by the submit
   // button. One slot at the bottom left a provider error below the fold once
@@ -102,12 +107,34 @@ export default function SignIn() {
   const reqNum = /\d/.test(password);
   const strongPassword = reqLen && reqUpper && reqLower && reqNum;
 
+  /** The first empty field, said at the field and focused. True when one was. */
+  function emptyField(needPassword: boolean): boolean {
+    if (!email.trim()) {
+      setFieldError({ field: 'email', text: t('signIn.errEmailEmpty') });
+      emailRef.current?.focus();
+      return true;
+    }
+    if (needPassword && !password) {
+      setFieldError({ field: 'password', text: t('signIn.errPasswordEmpty') });
+      passwordRef.current?.focus();
+      return true;
+    }
+    return false;
+  }
+
   async function onSubmit() {
     if (busy) return;
     setErrorFrom('password');
     setError(null);
     setNotice(null);
     setNameError(false);
+    setFieldError(null);
+    if (mode === 'signup' && !firstName.trim()) {
+      setNameError(true);
+      setError(t('signIn.errName'));
+      return;
+    }
+    if (emptyField(true)) return;
     if (mode === 'signup') {
       if (!firstName.trim()) {
         setNameError(true);
@@ -145,10 +172,8 @@ export default function SignIn() {
     setErrorFrom('password');
     setError(null);
     setNotice(null);
-    if (!email.trim()) {
-      setError(t('signIn.errInvalidEmail'));
-      return;
-    }
+    setFieldError(null);
+    if (emptyField(false)) return;
     setResetBusy(true);
     await (async () => {
       await resetPassword(email, locale);
@@ -432,6 +457,7 @@ export default function SignIn() {
             <View style={styles.field}>
             <FieldLabel text={t('signIn.email')} styles={styles} />
             <TextInput
+              ref={emailRef}
               style={styles.input}
               placeholderTextColor={colors.faint}
               autoCapitalize="none"
@@ -440,7 +466,10 @@ export default function SignIn() {
               textContentType="username"
               autoComplete="email"
               value={email}
-              onChangeText={setEmail}
+              onChangeText={(v) => {
+                setEmail(v);
+                if (fieldError?.field === 'email' && v.trim()) setFieldError(null);
+              }}
               accessibilityLabel={t('signIn.email')}
               testID="email"
               // The keyboard's action key goes on to the password, as every
@@ -449,6 +478,7 @@ export default function SignIn() {
               submitBehavior="submit"
               onSubmitEditing={() => passwordRef.current?.focus()}
             />
+            {fieldError?.field === 'email' ? <FieldError text={fieldError.text} testID="email-error" styles={styles} /> : null}
             </View>
 
             <View style={styles.field}>
@@ -467,9 +497,16 @@ export default function SignIn() {
                 autoComplete={mode === 'signup' ? 'new-password' : 'current-password'}
                 passwordRules={mode === 'signup' ? PASSWORD_RULES : undefined}
                 value={password}
-                onChangeText={setPassword}
+                onChangeText={(v) => {
+                  setPassword(v);
+                  if (fieldError?.field === 'password' && v) setFieldError(null);
+                }}
                 accessibilityLabel={t('signIn.password')}
                 testID="password"
+                // Return submits the form (S25): the keyboard's action key
+                // says "Go" and runs the same Sign in as the button.
+                returnKeyType="go"
+                submitBehavior="blurAndSubmit"
                 onSubmitEditing={onSubmit}
               />
               <TouchableOpacity
@@ -487,6 +524,7 @@ export default function SignIn() {
                 />
               </TouchableOpacity>
             </View>
+            {fieldError?.field === 'password' ? <FieldError text={fieldError.text} testID="password-error" styles={styles} /> : null}
             </View>
 
             {mode === 'signup' ? (
@@ -517,6 +555,10 @@ export default function SignIn() {
               disabled={busy}
               testID="signin-submit"
               accessibilityRole="button"
+              // Named in words, always (S25 AND-2): while busy the child is a
+              // spinner, and TalkBack named the button "busy" after a failed
+              // submit. The state says busy; the name stays "Sign in".
+              accessibilityLabel={t(mode === 'signup' ? 'signIn.createAccount' : 'signIn.submit')}
               accessibilityState={{ disabled: busy, busy }}
             >
               {busy ? (
@@ -637,6 +679,15 @@ type Styles = ReturnType<typeof createStyles>;
 function FieldLabel({ text, styles }: { text: string; styles: Styles }) {
   return (
     <Text style={styles.label} accessibilityElementsHidden importantForAccessibility="no">
+      {text}
+    </Text>
+  );
+}
+
+/** A field's own error, under that field, announced when it appears. */
+function FieldError({ text, testID, styles }: { text: string; testID: string; styles: Styles }) {
+  return (
+    <Text style={styles.error} accessibilityRole="alert" accessibilityLiveRegion="polite" testID={testID}>
       {text}
     </Text>
   );

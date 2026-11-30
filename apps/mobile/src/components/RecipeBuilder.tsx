@@ -8,6 +8,7 @@ import { formatNumber } from '@/lib/date-format';
 import * as haptics from '@/lib/haptics';
 import { useA11yFocus } from '@/lib/use-a11y-focus';
 import { useDoneKeyProps } from '@/components/KeyboardBar';
+import { SubSheetHeader } from '@/components/SubSheetHeader';
 import { useTheme, useThemedStyles, type Theme } from '@/lib/theme-context';
 import { font, radius, space, TARGET } from '@/theme';
 
@@ -138,12 +139,7 @@ export function RecipeBuilder({ onApply, onCancel, onDirtyChange }: Props) {
 
   return (
     <View style={styles.wrap}>
-      <View style={styles.head}>
-        <Text ref={titleRef} style={styles.title} accessibilityRole="header">{t('recipe.title')}</Text>
-        <TouchableOpacity onPress={onCancel} style={styles.cancelBtn} hitSlop={{ left: 12, right: 12 }} accessibilityRole="button">
-          <Text style={styles.cancel}>{t('common.cancel')}</Text>
-        </TouchableOpacity>
-      </View>
+      <SubSheetHeader title={t('recipe.title')} titleRef={titleRef} onBack={onCancel} backTestID="recipe-back" />
 
       {/* A visible label (WCAG 3.3.2): the placeholder was the only one, and
           it went the moment anything was typed. */}
@@ -254,12 +250,17 @@ export function RecipeBuilder({ onApply, onCancel, onDirtyChange }: Props) {
           {anyInvalid ? invalidMessages.join('\n') : t('recipe.roundsToZero')}
         </Text>
       ) : null}
+      {/* Why "Use this" is off, when no error above says (S25 ADD-6). */}
+      {!canApply && !anyInvalid && totals.kcal <= 0 ? (
+        <Text style={styles.applyHint} testID="recipe-apply-hint">{t('recipe.applyHint')}</Text>
+      ) : null}
       <TouchableOpacity
         style={[styles.apply, !canApply && styles.applyDisabled]}
         onPress={apply}
         disabled={!canApply}
         accessibilityRole="button"
         accessibilityState={{ disabled: !canApply }}
+        accessibilityHint={!canApply && !anyInvalid && totals.kcal <= 0 ? t('recipe.applyHint') : undefined}
         testID="recipe-apply"
       >
         <Text style={styles.applyText}>{t('recipe.useThis')}</Text>
@@ -272,15 +273,11 @@ const createStyles = ({ colors }: Theme) => StyleSheet.create({
   /** A real 44/48 target around the text (it measured ~19 dp with only a
    *  hitSlop, which TalkBack and Switch Access do not see — UX_AUDIT S22);
    *  the negative margin keeps the header row its old height. */
-  cancelBtn: { minHeight: TARGET, minWidth: TARGET, justifyContent: 'center', alignItems: 'flex-end', marginVertical: -space.sm },
   // `flexShrink` here and on `scroll`: with the keyboard up the sheet is
   // shorter than the builder, and a fixed-height list pushed "Use this" half
   // under the keyboard at six ingredients (Android QA, UX_AUDIT S22). The list
   // is what gives up the height; the footer and the button stay whole.
   wrap: { minHeight: 320, gap: space.sm, flexShrink: 1 },
-  head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  title: { fontSize: font.h3, color: colors.ink, fontWeight: '800' },
-  cancel: { fontSize: font.small, color: colors.muted, fontWeight: '700' },
   scroll: { maxHeight: 280, flexShrink: 1 },
   colHead: { flexDirection: 'row', alignItems: 'center', gap: space.xs, marginBottom: space.xs },
   colLabel: { fontSize: font.tiny, color: colors.muted, fontWeight: '600', textTransform: 'uppercase' },
@@ -314,5 +311,6 @@ const createStyles = ({ colors }: Theme) => StyleSheet.create({
   perValue: { fontSize: font.body, color: colors.ink, fontWeight: '700' },
   apply: { backgroundColor: colors.ink, borderRadius: radius.md, paddingVertical: space.lg, alignItems: 'center', marginTop: space.sm },
   applyDisabled: { opacity: 0.4 },
+  applyHint: { fontSize: font.small, color: colors.muted, textAlign: 'center' },
   applyText: { color: colors.onInk, fontWeight: '700', fontSize: font.h3 },
 });

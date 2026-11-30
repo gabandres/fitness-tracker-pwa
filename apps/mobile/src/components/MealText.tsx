@@ -22,6 +22,7 @@ import { kcalOutOfRange, macroOutOfRange, parseDecimal } from '@/lib/entry-input
 import * as haptics from '@/lib/haptics';
 import { useA11yFocus } from '@/lib/use-a11y-focus';
 import { useDoneKeyProps } from '@/components/KeyboardBar';
+import { SubSheetHeader } from '@/components/SubSheetHeader';
 import { useTheme, useThemedStyles, type Theme } from '@/lib/theme-context';
 import { font, radius, space, TARGET } from '@/theme';
 
@@ -310,14 +311,9 @@ export function MealText({ forDate, onAddMany, onCancel, seedText, onDirtyChange
   // ── Input ──
   return (
     <View style={styles.wrap}>
-      {/* Title left, Cancel right — the same header the recipe sheets use, so
-          every EntrySheet mode dismisses from one place (UX_AUDIT S16-7). */}
-      <View style={styles.head}>
-        <Text ref={titleRef} style={styles.title} accessibilityRole="header">{t('entry.describeMeal')}</Text>
-        <TouchableOpacity onPress={onCancel} style={styles.cancelBtn} hitSlop={{ left: 12, right: 12 }} accessibilityRole="button">
-          <Text style={styles.back}>{t('common.cancel')}</Text>
-        </TouchableOpacity>
-      </View>
+      {/* ‹ then the title — the header every screen inside the add sheet
+          uses (S25 ADD-5; it was UX_AUDIT S16-7's "Cancel" on the right). */}
+      <SubSheetHeader title={t('entry.describeMeal')} titleRef={titleRef} onBack={onCancel} backTestID="meal-text-back" />
       <SheetTextInput
         style={styles.input}
         placeholder={t('mealText.placeholder')}

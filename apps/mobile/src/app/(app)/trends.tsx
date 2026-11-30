@@ -25,6 +25,7 @@ import {
   type WeeklyBudget,
   type WeeklyInsights,
   MIN_INSIGHT_DAYS,
+  maintenanceStatus,
   TARGET_STREAK_MIN_DAYS,
   TDEE_SERIES_MAX_DAYS,
   TDEE_SERIES_PRO_MAX_DAYS,
@@ -68,6 +69,7 @@ import { usePersistedTab } from '@/hooks/usePersistedTab';
 import { HABIT_TABS, TRENDS_HABIT_TAB_KEY, habitColor } from '@/lib/habit-identity';
 import { useActivitySuggestion } from '@/lib/activity-suggestion';
 import { useAuth } from '@/lib/auth';
+import { MAINTENANCE_STATUS_KEY } from '@/lib/maintenance-status';
 import { useSubscription, PRO_ENABLED } from '@/lib/subscription';
 import { type I18nKey, type Locale, type TFn, useLocale, useT } from '@/i18n';
 import { plural } from '@/i18n/grammar';
@@ -477,7 +479,7 @@ function TrendsScreen({ onRetry }: { onRetry: () => void }) {
               testID="tdee-open-body"
             >
               <View style={styles.badge}>
-                <Text style={styles.badgeText}>{t(mode.badgeKey)}</Text>
+                <Text style={styles.badgeText}>{t(MAINTENANCE_STATUS_KEY[maintenanceStatus(tdee)])}</Text>
               </View>
               {/* "Your maintenance" under a MEASURED badge — "estimate" there
                   contradicted the badge above it (S25 TB-1). */}

@@ -91,13 +91,16 @@ describe('the hero footer', () => {
     fat: 0,
   };
 
-  it('shows ONE caveat line and an ⓘ that opens the full explanation', async () => {
+  // S25 TODAY-1/2/4: the footer is the number and ONE status word — core's
+  // `maintenanceStatus`, the same word Trends' badge prints — and an ⓘ that
+  // always opens the range and every caveat in full.
+  it('a settling estimate says "Measured · still settling", never "formula"', async () => {
     const screen = await render(
       <HeroRings {...base} maintenance={mv({ reliable: false, provisional: true })} />,
     );
-    expect(screen.getByTestId('maintenance-rough')).toBeTruthy();
-    // The second caveat is not printed in the panel any more.
-    expect(screen.queryByTestId('maintenance-provisional')).toBeNull();
+    expect(screen.getByTestId('maintenance-status')).toHaveTextContent('Measured · still settling');
+    expect(screen.getByTestId('maintenance-line')).not.toHaveTextContent(/formula/i);
+    // The caveats are not printed in the panel.
     expect(screen.queryByText(en['today.maintenanceProvisional'])).toBeNull();
 
     await fireEvent.press(screen.getByTestId('maintenance-info'));
@@ -106,21 +109,37 @@ describe('the hero footer', () => {
     expect(screen.getByText('40 of 79 days logged — gaps make this less certain')).toBeTruthy();
   });
 
-  it('a reliable estimate has no caveat and no ⓘ', async () => {
+  it('a full-strength estimate says "Measured"', async () => {
     const screen = await render(<HeroRings {...base} maintenance={mv({})} />);
-    expect(screen.getByTestId('maintenance-line')).toBeTruthy();
-    expect(screen.queryByTestId('maintenance-info')).toBeNull();
-    expect(screen.queryByTestId('maintenance-range')).toBeNull();
+    expect(screen.getByTestId('maintenance-status')).toHaveTextContent(/^Measured$/);
   });
 
-  it('the maintenance display adds the range and the valid-day count', async () => {
+  it('a holding estimate says so', async () => {
+    const screen = await render(<HeroRings {...base} maintenance={mv({ holding: true })} />);
+    expect(screen.getByTestId('maintenance-status')).toHaveTextContent('Measured · holding steady');
+  });
+
+  it('no second "remaining" number: the gap to maintenance is gone (TODAY-4)', async () => {
+    const screen = await render(<HeroRings {...base} calConsumed={1464} maintenance={mv({ consumed: 1464, delta: -1267 })} />);
+    expect(screen.getByTestId('maintenance-line')).not.toHaveTextContent(/under|over|1,267/i);
+  });
+
+  it('the range and the valid-day count sit behind the ⓘ', async () => {
     const screen = await render(<HeroRings {...base} maintenance={mv({ range: { low: 2093, high: 2213 }, validDays: 42 })} />);
+    expect(screen.queryByText('2,093–2,213 kcal · 42 valid days')).toBeNull();
+    await fireEvent.press(screen.getByTestId('maintenance-info'));
     expect(screen.getByTestId('maintenance-range').props.children).toBe('2,093–2,213 kcal · 42 valid days');
   });
 
   it('with no interval it still says how many days stand behind the number', async () => {
     const screen = await render(<HeroRings {...base} maintenance={mv({ validDays: 42 })} />);
+    await fireEvent.press(screen.getByTestId('maintenance-info'));
     expect(screen.getByTestId('maintenance-range').props.children).toBe('42 valid days');
+  });
+
+  it('caps the secondary text at 1.5x (AX-12)', async () => {
+    const screen = await render(<HeroRings {...base} maintenance={mv({})} />);
+    expect(screen.getByTestId('maintenance-status').props.maxFontSizeMultiplier).toBe(1.5);
   });
 });
 

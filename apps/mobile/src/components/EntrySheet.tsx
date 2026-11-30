@@ -53,6 +53,7 @@ import {
   type SearchSnapshot,
 } from '@/components/FoodSearch';
 import { KeyboardBar, useDoneKeyProps, useKeyboardBarId, useKeyboardBarProps } from '@/components/KeyboardBar';
+import { SubSheetHeader } from '@/components/SubSheetHeader';
 import { showToast } from '@/components/Toast';
 import { MealText } from '@/components/MealText';
 import { RecipeBuilder } from '@/components/RecipeBuilder';
@@ -160,6 +161,8 @@ function isSameDay(a: Date, b: Date): boolean {
 /** Past this Dynamic Type scale the three macro fields stop fitting side by
  *  side on a 375pt phone, and they stack (A1). */
 const STACK_FONT_SCALE = 1.35;
+/** The name field's caret parked at the start while it is not focused. */
+const NAME_AT_START = { start: 0, end: 0 } as const;
 
 /** Grams-first save context carried from a search/scan pick (ADR-0013).
  *  Mirrors the web MacroEstimate.serving. */
@@ -323,6 +326,7 @@ export function EntrySheet({
   const styles = useThemedStyles(createStyles);
   const { colors, scheme } = useTheme();
   const { fontScale } = useWindowDimensions();
+  const stackedRows = fontScale > STACK_FONT_SCALE;
   // Typed numbers are read, and prefilled ones written, the way the user's
   // locale writes them (B5): an English `1,250` was 1.25, and a pt-BR form
   // showed `12.5` beside a `1,5×` chip.
@@ -365,6 +369,7 @@ export function EntrySheet({
   // One per section (B6): a single flag put Quick add AND Recent into remove
   // mode together, from a button that named neither.
   const [manageQuick, setManageQuick] = useState(false);
+  const [nameFocused, setNameFocused] = useState(false);
   const [manageRecent, setManageRecent] = useState(false);
   const [mode, setMode] = useState<'browse' | 'custom' | 'recipe' | 'recipeImport' | 'meal'>('browse');
   // The search as the user left it, handed back to FoodSearch when browse
@@ -1789,7 +1794,7 @@ export function EntrySheet({
                   onPreviewPress={row.onEditFirst}
                 >
                   <Tappable
-                    style={styles.presetChip}
+                    style={[styles.presetChip, (manageQuick || stackedRows) && styles.presetChipWrap]}
                     testID={`preset-${p.id}`}
                     accessibilityRole="button"
                     accessibilityLabel={
@@ -1807,13 +1812,23 @@ export function EntrySheet({
                     onLongPress={manageQuick ? undefined : cmd.onLongPress}
                     onPress={() => (manageQuick ? row.onRemove?.() : row.onLog())}
                   >
-                    <Text style={styles.presetName} numberOfLines={1} maxFontSizeMultiplier={2.2}>{p.name}</Text>
+                    {/* Whole while managing and at large text (S25 ADD-4, AX-4):
+                        "Chicken + rice (me…" beside its × left two presets that
+                        begin alike indistinguishable at the one moment the user
+                        picks which to remove. */}
+                    <Text
+                      style={[styles.presetName, (manageQuick || stackedRows) && styles.presetNameFree]}
+                      numberOfLines={manageQuick || stackedRows ? undefined : 1}
+                      maxFontSizeMultiplier={2.2}
+                    >
+                      {p.name}
+                    </Text>
                     {manageQuick ? (
                       <Ionicons name="close" size={font.tiny + 2} color={colors.onSlab} />
                     ) : (
                       // Protein beside kcal: this app tracks the two together, and a
                       // chip that showed one left the user guessing the other.
-                      <Text style={styles.presetKcal} numberOfLines={1} maxFontSizeMultiplier={2.2}>
+                      <Text style={styles.presetKcal} numberOfLines={stackedRows ? undefined : 1} maxFontSizeMultiplier={2.2}>
                         {formatNumber(p.calories, locale)} {t('today.kcal')}
                         {p.protein != null ? ` · ${t('entry.proteinAmount', { n: formatNumber(p.protein, locale) })}` : ''}
                       </Text>
@@ -1861,7 +1876,7 @@ export function EntrySheet({
             const withMore = !CONTEXT_MENUS && hasNativeMenuButton && !manageRecent;
             const body = (
             <Tappable
-              style={withMore ? styles.rowInner : [styles.row, inert && styles.rowInert]}
+              style={withMore ? [styles.rowInner, stackedRows && styles.rowStacked] : [styles.row, stackedRows && styles.rowStacked, inert && styles.rowInert]}
               testID={row.key}
               accessibilityRole="button"
               disabled={inert}
@@ -1884,17 +1899,17 @@ export function EntrySheet({
               onLongPress={manageRecent ? undefined : cmd.onLongPress}
               onPress={() => (manageRecent ? row.onRemove?.() : row.onLog())}
             >
-              {/* Two lines once the text is large: the numbers column keeps
-                  its width, and one line left "3 eggs + to…" (Android QA at
-                  200%, UX_AUDIT S22). */}
-              <Text style={styles.rowName} numberOfLines={fontScale > STACK_FONT_SCALE ? 2 : 1} maxFontSizeMultiplier={2.2}>
+              {/* Whole, over its numbers, once the text is large (S25 AX-4):
+                  two lines beside the numbers column still cut names off at
+                  AX sizes. One line at standard sizes, as before. */}
+              <Text style={[styles.rowName, stackedRows && styles.rowNameStacked]} numberOfLines={stackedRows ? undefined : 1} maxFontSizeMultiplier={2.2}>
                 {row.name}
               </Text>
               {row.tag ? <Text style={styles.rowTag} maxFontSizeMultiplier={2.2}>{row.tag}</Text> : null}
               {manageRecent && row.onRemove ? (
                 <Ionicons name="close" size={font.body} color={colors.danger} />
               ) : (
-                <View style={styles.rowNums}>
+                <View style={[styles.rowNums, stackedRows && styles.rowNumsStacked]}>
                   {/* The unit beside the number (V3): "101" alone was a count
                       of nothing in particular. */}
                   <Text style={styles.rowKcal} maxFontSizeMultiplier={2.2}>
@@ -2280,26 +2295,17 @@ export function EntrySheet({
               />
             ) : (
               <View style={styles.customWrap}>
+                {/* The add sheet's one sub-screen header (S25 ADD-5): ‹ back to
+                    the search the user came from, which is kept, then the
+                    title. No back while editing an entry — there is nowhere to
+                    go back to. */}
                 <View style={styles.customHead}>
-                  {!editing ? (
-                    // Icon-only, so its name is free to say where it goes —
-                    // back to the search the user came from, which is kept.
-                    <TouchableOpacity
-                      onPress={stepBackToBrowse}
-                      style={styles.backBtn}
-                      testID="custom-back"
-                      accessibilityRole="button"
-                      accessibilityLabel={t('common.back')}
-                    >
-                      <Ionicons name="chevron-back" size={22} color={colors.ink} />
-                    </TouchableOpacity>
-                  ) : (
-                    <View style={styles.backSpacer} />
-                  )}
-                  <Text ref={modeTitleRef} style={styles.title} accessibilityRole="header" maxFontSizeMultiplier={1.6} numberOfLines={2}>
-                    {formTitle}
-                  </Text>
-                  <View style={styles.backSpacer} />
+                  <SubSheetHeader
+                    title={formTitle}
+                    titleRef={modeTitleRef}
+                    onBack={editing ? undefined : stepBackToBrowse}
+                    backTestID="custom-back"
+                  />
                 </View>
                 {/* Read off a photo by a model: the numbers are a transcription
                     to check against the package, and the sentence is stronger
@@ -2352,8 +2358,18 @@ export function EntrySheet({
                       returnKeyType="next"
                       submitBehavior="submit"
                       onSubmitEditing={() => calRef.current?.focus()}
-                      onFocus={() => onNumFocus('name')}
-                      onBlur={() => onNumBlur('name')}
+                      onFocus={() => {
+                        setNameFocused(true);
+                        onNumFocus('name');
+                      }}
+                      onBlur={() => {
+                        setNameFocused(false);
+                        onNumBlur('name');
+                      }}
+                      // Android leaves a prefilled single-line field scrolled
+                      // to its END ("hicken, breast", S25 AND-12). Pinned to
+                      // the start until the user is in it, then theirs.
+                      selection={Platform.OS === 'android' && !nameFocused ? NAME_AT_START : undefined}
                       testID="entry-label"
                     />
                   </Field>
@@ -2405,7 +2421,7 @@ export function EntrySheet({
                       const next = MACRO_CHAIN[MACRO_CHAIN.indexOf(f) + 1];
                       const invalid = macrosTooHigh.some(([k]) => k === f);
                       return (
-                        <Field key={f} label={caption} style={stackMacros ? undefined : styles.third} labelled>
+                        <Field key={f} label={caption} style={stackMacros ? undefined : styles.third} labelled fit={!stackMacros}>
                           <TextInputBase
                             ref={ref}
                             placeholder="0"
@@ -2639,6 +2655,9 @@ export function EntrySheet({
                       disabled={libBusy != null || libSaved.preset === currentSig}
                       accessibilityRole="button"
                       accessibilityState={{ disabled: libBusy != null || libSaved.preset === currentSig, busy: libBusy === 'preset' }}
+                      // Named in words (S25 AND-8): the derived name carried
+                      // the icon font's glyph.
+                      accessibilityLabel={libSaved.preset === currentSig ? t('entry.presetSaved') : t('entry.savePreset')}
                       testID="save-preset"
                     >
                       {/* The saved state is a check at full strength (B8) — at
@@ -2663,6 +2682,7 @@ export function EntrySheet({
                       disabled={libBusy != null || libSaved.food === currentSig}
                       accessibilityRole="button"
                       accessibilityState={{ disabled: libBusy != null || libSaved.food === currentSig, busy: libBusy === 'food' }}
+                      accessibilityLabel={libSaved.food === currentSig ? t('entry.myFoodSaved') : t('entry.saveMyFood')}
                       testID="save-customfood"
                     >
                       <Ionicons
@@ -2725,9 +2745,10 @@ export function EntrySheet({
                     <Text style={styles.saveText} maxFontSizeMultiplier={2}>{editing ? t('common.save') : t('entry.add')}</Text>
                   </TouchableOpacity>
                 </View>
-                {/* Zero calories is the one rule nobody can guess (U7), so it
-                    is the one reason drawn as well as spoken. */}
-                {!canSave && calNum === 0 && !outOfRange ? (
+                {/* Every reason drawn as well as spoken (S25 ADD-6): a grey
+                    "Add" over an empty form said nothing to a sighted user.
+                    Out of range is marked at its field instead. */}
+                {!canSave && !outOfRange ? (
                   <Text style={styles.saveHint} testID="entry-save-hint" maxFontSizeMultiplier={2.2}>
                     {saveBlocker}
                   </Text>
@@ -2820,12 +2841,16 @@ function Field({
   children,
   style,
   labelled = false,
+  fit = false,
   onLayout,
 }: {
   label: string;
   children: React.ReactNode;
   style?: object;
   labelled?: boolean;
+  /** One line, shrunk to the column if it must be (S25 AND-20): in a third
+   *  of a 360dp phone, es-PR's "Carbohidratos (g)" broke "Carbohidrat / os". */
+  fit?: boolean;
   onLayout?: (e: LayoutChangeEvent) => void;
 }) {
   const styles = useThemedStyles(createStyles);
@@ -2835,6 +2860,7 @@ function Field({
         style={styles.fieldLabel}
         importantForAccessibility={labelled ? 'no' : 'auto'}
         accessibilityElementsHidden={labelled}
+        {...(fit ? { numberOfLines: 1, adjustsFontSizeToFit: true, minimumFontScale: 0.7 } : null)}
       >
         {label}
       </Text>
@@ -2915,7 +2941,8 @@ const createStyles = ({ scheme, colors, shadow }: Theme) => StyleSheet.create({
   groupHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   groupLabel: { fontSize: font.tiny, color: colors.muted, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.5 },
   manageText: { fontSize: font.tiny, color: colors.muted, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.5 },
-  manageOn: { color: colors.danger },
+  // Ink, not red (S25 TODAY-5): "Done" ends a mode, it destroys nothing.
+  manageOn: { color: colors.ink },
   // A 44-tall target around tiny caps text; the negative margin keeps the
   // section header the height it was (hitSlop alone left a ~38pt target).
   manageBtn: { minHeight: 48, justifyContent: 'center', marginVertical: -space.md },
@@ -2953,6 +2980,11 @@ const createStyles = ({ scheme, colors, shadow }: Theme) => StyleSheet.create({
   // leaves the kcal visible.
   presetName: { fontSize: font.small, fontWeight: '600', color: colors.onSlab, flexShrink: 0, maxWidth: '72%' },
   presetKcal: { fontSize: font.tiny, color: colors.onSlab, opacity: 0.7, flexShrink: 1 },
+  presetChipWrap: { flexWrap: 'wrap', borderRadius: radius.lg },
+  presetNameFree: { flexShrink: 1, maxWidth: '100%' },
+  rowStacked: { flexDirection: 'column', alignItems: 'flex-start', gap: 2 },
+  rowNameStacked: { flex: 0, marginRight: 0, alignSelf: 'stretch' },
+  rowNumsStacked: { alignItems: 'flex-start' },
   rowTag: { fontSize: font.tiny, color: colors.muted, marginRight: space.sm },
   rowName: { fontSize: font.body, color: colors.ink, fontWeight: '600', flex: 1, marginRight: space.md },
   rowKcal: { fontSize: font.body, color: colors.muted, fontWeight: '700' },
@@ -3052,11 +3084,7 @@ const createStyles = ({ scheme, colors, shadow }: Theme) => StyleSheet.create({
   camDeniedLink: { fontSize: font.tiny, color: colors.ink, fontWeight: '700', textDecorationLine: 'underline' },
   // custom
   customWrap: { flexShrink: 1 },
-  customHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: space.sm },
-  // 44 square: a 22pt chevron with 8 of slop was a 38pt target.
-  backBtn: { width: 48, height: 48, alignItems: 'flex-start', justifyContent: 'center' },
-  backSpacer: { width: 48 },
-  title: { flexShrink: 1, textAlign: 'center', fontSize: font.h2, fontWeight: '800', color: colors.ink },
+  customHead: { marginBottom: space.sm },
   formScroll: { flexShrink: 1 },
   form: { gap: space.md, paddingBottom: space.md },
   row3: { flexDirection: 'row', gap: space.sm },

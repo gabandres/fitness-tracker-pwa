@@ -135,8 +135,12 @@ function macroLine(log: DailyLog, t: TFn, locale: Locale, spoken = false): strin
   if (log.protein != null) parts.push(spoken ? spokenGrams(t, 'protein', n(log.protein)) : t('entry.proteinAmount', { n: n(log.protein) }));
   if (log.carbs != null) parts.push(spoken ? spokenGrams(t, 'carbs', n(log.carbs)) : t('entry.carbsAmount', { n: n(log.carbs) }));
   if (log.fat != null) parts.push(spoken ? spokenGrams(t, 'fat', n(log.fat)) : t('entry.fatAmount', { n: n(log.fat) }));
-  return parts.join(' · ');
+  // A no-break space inside each part (S25 TODAY-6): "· 1 / g fat" broke
+  // between the number and its unit. The line still wraps between parts.
+  return parts.map((p) => (spoken ? p : p.replace(/ /g, NBSP))).join(' · ');
 }
+
+const NBSP = '\u00A0';
 
 /**
  * One diary row.
@@ -249,42 +253,65 @@ const EntryRow = memo(function EntryRow({
     onAccessibilityAction: onAction,
   };
 
+  const hasMenu = !!(canSavePreset || onDelete || onPickSlot || onCopyToToday);
   const row = (
-    <PressScale
-      scaleTo={0.98}
-      style={[styles.entry, stacked && styles.entryStacked]}
-      onPress={() => onPress(log)}
-      // Long-press opens the row's menu — the platform convention (an iOS
-      // action sheet, a Material bottom menu) — rather than silently saving a
-      // preset, which was a gesture nobody could discover or predict.
-      onLongPress={
-        !contextMenu && (canSavePreset || onDelete || onPickSlot || onCopyToToday)
-          ? () => {
-              haptics.tap();
-              onMenu?.(log, remove);
-            }
-          : undefined
-      }
-      accessibilityRole="button"
-      {...a11y}
-      testID={`entry-${log.id}`}
-    >
-      <View style={[styles.entryMain, stacked && styles.entryMainStacked]}>
-        <Text style={styles.entryLabel}>{label}</Text>
-        <Text style={styles.entryMacros}>{sub || '—'}</Text>
-        {log.note ? (
-          <Text style={styles.entryNote} numberOfLines={2} testID={`entry-note-${log.id}`}>
-            {log.note}
-          </Text>
-        ) : null}
-      </View>
-      {/* The unit is visible now: a bare "300" at the end of a row is a number
-          a first-time user has to infer the meaning of. */}
-      <Text style={[styles.entryKcal, stacked && styles.entryKcalStacked]}>
-        {kcal}
-        <Text style={styles.entryUnit}> {t('today.kcal')}</Text>
-      </Text>
-    </PressScale>
+    <View style={styles.entry}>
+      <PressScale
+        scaleTo={0.98}
+        style={[styles.entryPress, stacked && styles.entryStacked]}
+        onPress={() => onPress(log)}
+        // Long-press opens the row's menu — the platform convention (an iOS
+        // action sheet, a Material bottom menu) — rather than silently saving a
+        // preset, which was a gesture nobody could discover or predict.
+        onLongPress={
+          !contextMenu && (canSavePreset || onDelete || onPickSlot || onCopyToToday)
+            ? () => {
+                haptics.tap();
+                onMenu?.(log, remove);
+              }
+            : undefined
+        }
+        accessibilityRole="button"
+        {...a11y}
+        testID={`entry-${log.id}`}
+      >
+        <View style={[styles.entryMain, stacked && styles.entryMainStacked]}>
+          <Text style={styles.entryLabel}>{label}</Text>
+          <Text style={styles.entryMacros}>{sub || '—'}</Text>
+          {log.note ? (
+            <Text style={styles.entryNote} numberOfLines={2} testID={`entry-note-${log.id}`}>
+              {log.note}
+            </Text>
+          ) : null}
+        </View>
+        {/* The unit is visible now: a bare "300" at the end of a row is a number
+            a first-time user has to infer the meaning of. */}
+        <Text style={[styles.entryKcal, stacked && styles.entryKcalStacked]}>
+          {kcal}
+          <Text style={styles.entryUnit}> {t('today.kcal')}</Text>
+        </Text>
+      </PressScale>
+      {/* The row's actions in plain sight (S25, S24-11): Move to meal, Copy
+          to today, Save to Quick add, Delete were behind a long-press and a
+          swipe that nothing on screen announced. A sibling of the row's own
+          button, not inside it, so which one a tap hits never depends on a
+          few pixels. Same actions as the long-press. */}
+      {hasMenu && onMenu ? (
+        <PressScale
+          scaleTo={0.9}
+          style={styles.moreBtn}
+          onPress={() => {
+            haptics.tap();
+            onMenu(log, remove);
+          }}
+          accessibilityRole="button"
+          accessibilityLabel={t('entry.moreA11y', { label })}
+          testID={`entry-more-${log.id}`}
+        >
+          <Ionicons name="ellipsis-horizontal" size={18} color={colors.muted} />
+        </PressScale>
+      ) : null}
+    </View>
   );
 
   // The two actions that present something wait out the menu's dismissal
@@ -680,7 +707,7 @@ export function MealEntries({
                   accessibilityLabel={capitalizeFirst(t('today.addToSlotA11y', { slot: t(SLOT_KEY[g.slot]) }), locale)}
                   testID={`slot-add-${g.slot}`}
                 >
-                  <Ionicons name="add" size={16} color={colors.accent} />
+                  <Ionicons name="add" size={16} color={colors.ink} />
                   <Text style={styles.slotAddText} maxFontSizeMultiplier={1.3}>
                     {t('today.addToSlot')}
                   </Text>
@@ -693,7 +720,12 @@ export function MealEntries({
               key={log.id}
               entering={enterUp(Math.min(starts[gi] + i, MAX_STAGGER))}
               exiting={FadeOut}
-              layout={springLayout}
+              // Not on Android (S25 AND-4): a layout transition interrupted
+              // while Today sat behind Train left a Snack row drawn ~40dp
+              // above its slot, over the "Snack" header, on a OnePlus 8T —
+              // the row's own frame was right, its animated offset stale.
+              // iOS keeps the spring.
+              layout={Platform.OS === 'android' ? undefined : springLayout}
             >
               <EntryRow
                 log={log}
@@ -730,6 +762,7 @@ export function MealEntries({
                     onMove?.(menu.log, slot);
                   }}
                   accessibilityRole="button"
+                  accessibilityLabel={capitalizeFirst(t(SLOT_KEY[slot]), locale)}
                   testID={`entry-move-${slot}`}
                 >
                   <Ionicons name="restaurant-outline" size={20} color={colors.ink} />
@@ -754,6 +787,7 @@ export function MealEntries({
                     item.run();
                   }}
                   accessibilityRole="button"
+                  accessibilityLabel={item.label}
                   testID={`entry-menu-${item.key}`}
                 >
                   <Ionicons name={item.icon} size={20} color={item.danger ? colors.danger : colors.ink} />
@@ -790,28 +824,36 @@ const createStyles = ({ colors, shadow }: Theme) => StyleSheet.create({
     minWidth: TARGET,
     paddingHorizontal: space.md,
     borderRadius: radius.pill,
-    backgroundColor: colors.accentSoft,
-    // Light mode's coral wash is ~1.02:1 against the canvas, so the pill was
-    // its text and nothing else; a control-strength rule gives it an edge
-    // without turning four pills coral.
+    // Neutral (S25 TODAY-5): red is for errors and destructive actions, and
+    // four coral pills read as four warnings. Ink on the card, with a
+    // control-strength rule for its edge.
+    backgroundColor: colors.card,
     borderWidth: 1,
     borderColor: colors.lineStrong,
   },
-  slotAddText: { fontSize: font.small, fontWeight: '700', color: colors.accent },
+  slotAddText: { fontSize: font.small, fontWeight: '700', color: colors.ink },
   entry: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
     backgroundColor: colors.card,
     borderRadius: radius.md,
     borderWidth: 1,
     borderColor: colors.line,
-    paddingHorizontal: space.lg,
-    paddingVertical: space.md,
     ...shadow.e1,
+  },
+  entryPress: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingLeft: space.lg,
+    paddingRight: space.xs,
+    paddingVertical: space.md,
   },
   // Large text: label block over the kcal, both full width (STACK_AT_FONT_SCALE).
   entryStacked: { flexDirection: 'column', alignItems: 'flex-start', gap: space.xs },
+  // A full platform target at the card's trailing edge.
+  moreBtn: { minWidth: TARGET, minHeight: TARGET, alignSelf: 'stretch', alignItems: 'center', justifyContent: 'center', marginRight: space.xs },
   entryMain: { flex: 1, gap: 2 },
   entryMainStacked: { flex: 0, alignSelf: 'stretch' },
   entryLabel: { fontSize: font.body, fontWeight: '600', color: colors.ink },

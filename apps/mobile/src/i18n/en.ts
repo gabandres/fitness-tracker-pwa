@@ -163,6 +163,8 @@ export const en = {
   'signIn.errUseGoogle': 'This email is registered with Google — tap "Continue with Google".',
   'signIn.errUseApple': 'This email is registered with Apple — use "Sign in with Apple".',
   'signIn.errInvalidEmail': 'That email looks invalid.',
+  'signIn.errEmailEmpty': 'Enter your email',
+  'signIn.errPasswordEmpty': 'Enter your password',
   'signIn.errTooMany': 'Too many attempts — try again later.',
   'signIn.errNetwork': 'Network error — check your connection.',
   'signIn.errExpoGo': 'This sign-in method needs the installed app build (not Expo Go).',
@@ -251,8 +253,6 @@ export const en = {
   // active energy is not an input to it at all (ADR-0024). The old wording
   // sat one card above "356 kcal active" for today, and a user reasonably
   // read the two as the same day's number.
-  'today.underMaintenance': '{n} under it so far today',
-  'today.overMaintenance': '{n} over it so far today',
   // NOT "the last {span} days": `spanDays` is the calendar span of the rows
   // in the window, measured back from the newest one — so after a lapse it
   // is a span that ended whenever you last logged, not one ending today.
@@ -270,8 +270,7 @@ export const en = {
   // the span shrinks as old gap days roll off the tail, which is what
   // `maintenance-view.ts` says beside `loggedDays` and what this string said
   // the opposite of until 2026-09-16.
-  'today.maintenanceProvisional':
-    'Part formula estimate for now — it shifts to your own data as the gaps roll off your record',
+  'today.maintenanceProvisional': 'Still settling — part of this number still leans on the starting estimate from your profile. It shifts to your own data as the gaps roll off your record.',
   'today.maintenanceOutlier': '1 weigh-in ignored — a real jump in weight can look like a bad reading',
   'today.measureProgress': '{n} of {needed} logged days toward your measured maintenance',
   'today.measureNext': 'Log {n} more and Ignia measures what you actually burn — no formula',
@@ -287,10 +286,14 @@ export const en = {
   // the full sentences above. Strongest first; see `maintenanceNotes`.
   'today.maintenanceShortHolding': 'Holding steady for now',
   'today.maintenanceShortRough': 'Still settling — {logged} of {span} days logged',
-  'today.maintenanceShortProvisional': 'Part formula for now',
+  'today.maintenanceShortProvisional': 'Still settling',
   'today.maintenanceShortOutliers': 'Some weigh-ins set aside',
   'today.maintenanceAboutA11y': 'About this number',
   'today.maintenanceAboutTitle': 'About your maintenance',
+  'today.maintenanceStatus.measured': 'Measured',
+  'today.maintenanceStatus.settling': 'Measured · still settling',
+  'today.maintenanceStatus.holding': 'Measured · holding steady',
+  'today.maintenanceStatus.estimate': 'Estimate',
   'today.emptyTitle': 'No entries yet.',
   'today.emptyHint': 'Tap + to log your first meal.',
   'today.emptyHintReturning': 'Tap + to log a meal.',
@@ -361,13 +364,6 @@ export const en = {
   'update.required.action': 'Update',
   'update.required.a11y': 'Update Ignia in {store}',
 
-  // ── adaptive-TDEE recalibration ──
-  'recalibration.cardTitle': 'Your target just recalibrated',
-  // First disclosure, not an event. See RecalibrationCard for why these exist.
-  'recalibration.firstTitle': 'Your measured maintenance is ready',
-  // No numbers on purpose: the hero above the card already shows them (S21).
-  'recalibration.basis': 'Measured from your last few weeks of weigh-ins and logged meals.',
-  'recalibration.cardCta': 'Got it',
   'targetNotice.title': 'Your target changed',
   'targetNotice.protein': 'Protein: {from} g → {to} g',
   'targetNotice.kcal': 'Calories: {from} → {to} kcal',
@@ -381,10 +377,6 @@ export const en = {
   'targetNotice.why.userSet': 'Why: you set your own target.',
   'targetNotice.ack': 'Got it',
   'targetNotice.setOwn': 'Set my own',
-  'recalibration.trend.metabolism-slowed': 'Your measured maintenance is running lower than expected — that is common, not a warning. Your target follows it so progress stays steady.',
-  'recalibration.trend.metabolism-faster':
-    "You're burning more than expected — the target moves up so you're not under-eating.",
-  'recalibration.trend.steady': 'Your maintenance is holding steady with what we projected.',
 
   // ── recipe URL import ──
   'recipeImport.title': 'Import from a recipe link',
@@ -569,7 +561,6 @@ export const en = {
   'log.openHint': 'Opens scan and manual entry',
   'history.prevMonthA11y': 'Previous month',
   'history.nextMonthA11y': 'Next month',
-  'history.legendLogged': 'logged',
   'history.legendWeighed': 'weigh-in',
   'common.back': 'Back',
   'today.savePresetTitle': 'Add to Quick add?',
@@ -726,7 +717,7 @@ export const en = {
   'mealText.errorSearch': "Couldn't reach food search. Try again.",
 
   // ── recipe ──
-  'recipe.title': 'Recipe calculator',
+  'recipe.title': 'Build a recipe',
   'recipe.namePlaceholder': 'Recipe name (optional)',
   'recipe.ingredient': 'Ingredient',
   'recipe.kcal': 'kcal',
@@ -739,6 +730,7 @@ export const en = {
   'recipe.perServing': 'Per serving',
   'recipe.roundsToZero': 'One serving rounds to 0 kcal. Use fewer servings.',
   'recipe.useThis': 'Use this',
+  'recipe.applyHint': 'Enter an ingredient’s calories to use this.',
 
   // ── barcode ──
   'barcode.permNeeded': 'Camera access is off. Enable it in Settings to scan barcodes.',
@@ -1092,6 +1084,7 @@ export const en = {
   'recalibration.maintFromTo': 'Maintenance: {from} → {to} kcal/day',
   'recalibration.targetFromTo': 'Daily target: {from} → {to} kcal',
   'recalibration.estimateFromTo': 'Profile estimate {from} → measured {to} kcal/day',
+  'recalibration.measuredNow': 'Maintenance now measured from your logs',
   'trends.underMaintenance': '{n} kcal/day under maintenance',
   'trends.overMaintenance': '{n} kcal/day over maintenance',
   'trends.atMaintenance': 'At maintenance',
@@ -1214,6 +1207,7 @@ export const en = {
   'coach.lostMidStream': 'The connection dropped mid-answer. Check your signal and ask again.',
   'milestones.rowA11y': '{name}, {recorded}',
   'a11y.opensBody': 'Opens the Body tab',
+  'a11y.opensTrends': 'Opens the Trends tab',
   'a11y.loadingTrends': 'Loading trends',
 
   // ── coach (AI consultation) ──
@@ -2313,7 +2307,7 @@ export const en = {
   'history.prevDay': 'Previous day',
   'history.nextDay': 'Next day',
   // Under the History day's calorie total: the target it is held against.
-  'history.ofTarget': 'of {n}',
+  'history.ofTarget': 'of {n} kcal',
   'history.noEntries': 'Nothing logged this day.',
   'verify.section': 'email check',
   'verify.title': 'Verify your email.',
@@ -2394,6 +2388,7 @@ export const en = {
   'water.amount': 'How much?',
   'water.unit': 'fl oz',
   'water.today': 'Today: {n} {unit}',
+  'water.amountPlaceholder': 'Amount in {unit}',
   'water.preview': '{from} → {to} {unit}',
   'water.setHint': 'This replaces the total, it does not add to it.',
   'water.switchToSet': 'Set total',
@@ -2597,9 +2592,13 @@ export const en = {
   // Ignia noticed, not when it happened. See useMilestones.ts.
   'milestones.title': 'Milestones',
   'milestones.settingsSub': 'What you have logged so far',
+  'milestones.streakValue': '{n}-day logging streak',
+  'milestones.streakBody': 'Days in a row with at least one entry logged — the number beside the flame on Today.',
   'milestones.recorded': 'Recorded {date}',
-  'milestones.today': 'Recorded today',
+  'milestones.todayLine': 'Recorded today: {title}',
+  'milestones.todayLineMore': 'Recorded today: {title} and {n} more',
   'milestones.empty': 'Nothing here yet. Milestones appear as you log.',
+  'milestones.backfillNote': 'Ignia began keeping this record on {date}, so milestones reached before then carry that date.',
   'milestones.streak-7': 'A week of logging',
   'milestones.streak-14': 'Two weeks of logging',
   'milestones.streak-30': 'Thirty days of logging',
@@ -2613,7 +2612,6 @@ export const en = {
   // The #110 confirmation. A QUESTION, never a celebration — it names no
   // number and congratulates nothing until the user answers. Weight-magnitude
   // praise is the half #110 dropped `first-5-lb` to avoid.
-  'milestones.more': '+{n} more',
   'milestones.goalAsk': 'Your weight trend has reached the goal you set. Add it to your milestones?',
   'milestones.goalAdd': 'Add it',
   'milestones.goalDecline': 'Not now',
@@ -2807,6 +2805,7 @@ export const en = {
   'entry.updated': 'Entry updated',
   'entry.updatedNamed': 'Updated {label}',
   'entry.moveTo': 'Move to…',
+  'entry.moreA11y': 'More for {label}',
   'entry.moveToTitle': 'Move to which meal?',
   'entry.movedTo': 'Moved to {slot}',
   'entry.copyToToday': 'Copy to today',
@@ -2847,6 +2846,9 @@ export const en = {
   'history.olderNotLoaded': "Older days aren't loaded here yet.",
   'history.logged': 'logged',
   'history.weighIn': 'weigh-in',
+  'history.markOver': 'over target',
+  'history.markUnder': 'under target',
+  'history.markOn': 'on target',
   'a11y.close': 'Close',
   'a11y.hero': '{kcal} of {kcalTarget} calories, {protein} of {proteinTarget} grams protein',
   'a11y.heroLeft': '{kcal} of {kcalTarget} calories, {n} left, {protein} of {proteinTarget} grams protein',
@@ -3066,9 +3068,7 @@ export const en = {
   'metrics.sleepActualHint': 'Hours actually asleep, not time in bed. Bedtime and wake time are optional.',
   'metrics.bedtime': 'Bedtime',
   'metrics.wakeTime': 'Wake time',
-  'metrics.bedtimePlaceholder': 'Bed 23:30',
-  'metrics.wakePlaceholder': 'Wake 06:45',
-  'metrics.clockInvalid': 'Write times as HH:MM, e.g. 23:30.',
+  'metrics.clockInvalid': 'That time didn’t read. Try 11:30 PM or 23:30.',
   'body.sleepFlag': 'Under 7 hours of sleep: a higher risk of losing muscle while in a deficit.',
   // ── Travel mode (2026-10-26) ──
   'travel.plan.title': 'This week',

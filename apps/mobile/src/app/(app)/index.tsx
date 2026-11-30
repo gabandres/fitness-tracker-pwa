@@ -33,7 +33,6 @@ import { EntrySheet } from '@/components/EntrySheet';
 import { FastSheet } from '@/components/FastSheet';
 import { HeroRings, HeroRingsSkeleton } from '@/components/HeroRings';
 import { MealEntries } from '@/components/MealEntries';
-import { MilestoneNote } from '@/components/MilestoneNote';
 import { TravelCard } from '@/components/TravelCard';
 import { TravelPlanCard } from '@/components/TravelPlanCard';
 import { PausedSessionCard } from '@/components/train/PausedSessionCard';
@@ -41,7 +40,7 @@ import { EyeballMealSheet } from '@/components/EyeballMealSheet';
 import { OfflineBanner } from '@/components/OfflineBanner';
 import { track } from '@/lib/analytics';
 import { useAuth } from '@/lib/auth';
-import { RecalibrationCard } from '@/components/RecalibrationCard';
+import { TodayNote } from '@/components/TodayNote';
 import { HealthReconnectCard } from '@/components/HealthReconnectCard';
 import { useHealthReconnect } from '@/hooks/useHealthReconnect';
 import { TargetChangeNotice } from '@/components/TargetChangeNotice';
@@ -118,6 +117,10 @@ const PREV_DAY_SLOP = {
   left: (TARGET - PREV_DAY_W) / 2,
   right: (TARGET - PREV_DAY_W) / 2,
 };
+
+/** The History button beside the date: 32 tall, slop to the platform target. */
+const HISTORY_H = 32;
+const HISTORY_SLOP = { top: (TARGET - HISTORY_H) / 2, bottom: (TARGET - HISTORY_H) / 2, left: 4, right: 4 };
 
 /** Scroll distance over which the header's hairline fades in — the iOS
  *  scroll-edge cue that content is passing under a fixed bar. */
@@ -306,14 +309,14 @@ function TodayScreen({ onRetry }: { onRetry: () => void }) {
     authoritative: targetsAuthoritative,
   });
   // The single Nudge slot this screen is allowed to fill. One digest feeds both
-  // the slot and the card (`RecalibrationCard`).
+  // the slot and the note line (`TodayNote`).
   const recalibration = useRecalibration();
   const healthReconnect = useHealthReconnect(user?.uid);
   const nudge = useTodayNudge(recalibration.digest.shouldSurface, healthReconnect.visible, reminderAskWanted);
   // Milestones are evaluated here because this is where the streak already
   // exists. Deliberately NOT part of `useTodayNudge`'s union — the note asks
   // for nothing, so it is a state readout and does not compete for that slot.
-  // See MilestoneNote.tsx for why that classification is honest.
+  // See TodayNote.tsx for why that classification is honest.
   const { todays: todaysMilestones } = useMilestones({
     uid: user?.uid,
     streak,
@@ -838,113 +841,125 @@ function TodayScreen({ onRetry }: { onRetry: () => void }) {
         toast.act();
       }}
     >
-      <View style={[styles.header, largeTitle.rowStyle]}>
-        {/* Shrinkable, and the ONLY shrinkable thing in this row — see
-            `headerTitleBlock`. The date is what makes the block wide (448px of
-            a 1,080px screen on a OnePlus 8T), so it is what has to give. */}
-        <View style={[styles.headerTitleBlock, largeTitle.titleStyle]}>
-          {/* The title deliberately carries NO `numberOfLines`. With it, Yoga
-              sized this block to the date and ellipsized the title inside it —
-              "Tod…" on the LG at 360dp, while the same 81dp block fit "Today"
-              on the OnePlus, because the two render the face at slightly
-              different widths. The screen's own name is the last thing that
-              should be abbreviated; the date already has the constraint. */}
-          {/* The cap is what keeps the block's `minWidth` floor honest — the
-              floor is fixed dp and the text scales, so without it the title
-              outgrows the floor and hard-clips. Both numbers live in
-              `theme.headerTitle` and are pinned together by
-              `header-title-fit.test.ts`. At accessibility sizes the block
-              takes the whole row instead and the cap rises to 2.1x
-              (`useLargeTitle`), so the floor no longer binds. */}
-          <Text
-            style={styles.title}
-            {...largeTitle.titleProps}
-            accessibilityRole="header"
-          >
-            {t('nav.today')}
-          </Text>
-          {/* "‹ Sun, Oct 5": the step to the day before, where every diary
-              puts it (Today re-score 3, Usability 1 — MyFitnessPal,
-              Cronometer and MacroFactor all have it on the date). Yesterday
-              was a long-press on the calendar icon, which Android gave no
-              sign of. It opens the History day, whose own arrows carry on
-              from there; there is no "next" on Today, which is the last day
-              there is. */}
-          <View style={styles.dateRow}>
-            <TouchableOpacity
-              onPress={() => {
-                haptics.selection();
-                router.push(yesterdayHref(todayKey));
-              }}
-              style={styles.prevDayBtn}
-              hitSlop={PREV_DAY_SLOP}
-              accessibilityRole="button"
-              accessibilityLabel={t('history.prevDay')}
-              testID="today-prev-day"
-            >
-              <Ionicons name="chevron-back" size={16} color={colors.muted} />
-            </TouchableOpacity>
-            {/* Ellipsizes rather than wraps, and stops growing at 1.35×: two
-                lines of date would push the hero down for no information the
-                title has not already given (review A1). */}
+      <View style={styles.header}>
+        <View style={[styles.headerRow, largeTitle.rowStyle]}>
+          {/* Shrinkable, and the ONLY shrinkable thing in this row — see
+              `headerTitleBlock`. The date used to sit in this block and made it
+              wide; it has its own row below since S25 (AND-3). */}
+          <View style={[styles.headerTitleBlock, largeTitle.titleStyle]}>
+            {/* The title deliberately carries NO `numberOfLines`. With it, Yoga
+                sized this block to the date and ellipsized the title inside it —
+                "Tod…" on the LG at 360dp, while the same 81dp block fit "Today"
+                on the OnePlus, because the two render the face at slightly
+                different widths. The screen's own name is the last thing that
+                should be abbreviated; the date already has the constraint. */}
+            {/* The cap is what keeps the block's `minWidth` floor honest — the
+                floor is fixed dp and the text scales, so without it the title
+                outgrows the floor and hard-clips. Both numbers live in
+                `theme.headerTitle` and are pinned together by
+                `header-title-fit.test.ts`. At accessibility sizes the block
+                takes the whole row instead and the cap rises to 2.1x
+                (`useLargeTitle`), so the floor no longer binds. */}
             <Text
-              style={styles.date}
-              numberOfLines={1}
-              ellipsizeMode="tail"
-              maxFontSizeMultiplier={HEADER_DATE_MAX_SCALE}
+              style={styles.title}
+              {...largeTitle.titleProps}
+              accessibilityRole="header"
             >
-              {todayLabel(todayKey, locale)}
+              {t('nav.today')}
             </Text>
           </View>
+          <View style={[styles.headerRight, largeTitle.trailingStyle]}>
+            {streak > 0 ? (
+              <Animated.View style={streakPulse}>
+                {/* A button now (review U4): the streak is a milestone in the
+                    making, and the milestones screen is where it is explained.
+                    It stays a compact chip — the header row has ~5dp to spare at
+                    360dp — so "day streak" is spoken, not printed. */}
+                <PressScale
+                  scaleTo={0.92}
+                  style={[styles.streakChip, streak >= 100 && styles.streakChipWide]}
+                  hitSlop={STREAK_SLOP}
+                  onPress={() => {
+                    haptics.tap();
+                    router.push({ pathname: '/milestones', params: { streak: String(streak) } } as Href);
+                  }}
+                  testID="streak-chip"
+                  accessibilityRole="button"
+                  accessibilityLabel={t('today.streakA11y', { n: streak })}
+                  accessibilityHint={t('today.streakHint')}
+                  accessibilityShowsLargeContentViewer
+                  accessibilityLargeContentTitle={t('today.streakA11y', { n: streak })}
+                >
+                  {/* The brand ember, not a platform emoji that renders differently
+                      on every OS (UX_AUDIT S18-17). Still, so a chip does not
+                      flicker in the corner of every Today; tinted in the streak/
+                      fasting hue because here it is a data mark, not the logo. */}
+                  <Flame size={18} flicker={false} tint={flameTint} />
+                  {/* Capped like the title: the header row has ~5dp to spare at
+                      360dp, and an uncapped digit at a large text size pushed the
+                      avatar off the edge. The chip's spoken label is unaffected. */}
+                  <Text style={styles.streakNum} maxFontSizeMultiplier={headerTitle.maxFontScale}>
+                    {streak}
+                  </Text>
+                </PressScale>
+              </Animated.View>
+            ) : null}
+            {/* The icon does not grow with Dynamic Type (the row has no room), so
+                it offers iOS's large-content viewer instead — press and hold at
+                an accessibility text size (review A2). History moved to the
+                date row as a labelled button (S25, S24-11). */}
+            {/* UX_AUDIT F6. The hero right below this reads `0 / 2,323 kcal` over
+                `Maintenance 2,723` and the app defined neither word anywhere.
+                Same icon, same place, same sheet as the Train tab's "?" — one
+                affordance across three tabs rather than a third way to explain
+                something. */}
+            <HeaderIconButton
+              ios="questionmark.circle"
+              android="help-circle-outline"
+              label={t('numbers.glossaryOpen')}
+              onPress={() => { haptics.tap(); setGlossaryOpen(true); }}
+              testID="today-glossary-open"
+            />
+            <HeaderAvatar />
+          </View>
         </View>
-        <View style={[styles.headerRight, largeTitle.trailingStyle]}>
-          {streak > 0 ? (
-            <Animated.View style={streakPulse}>
-              {/* A button now (review U4): the streak is a milestone in the
-                  making, and the milestones screen is where it is explained.
-                  It stays a compact chip — the header row has ~5dp to spare at
-                  360dp — so "day streak" is spoken, not printed. */}
-              <PressScale
-                scaleTo={0.92}
-                style={[styles.streakChip, streak >= 100 && styles.streakChipWide]}
-                hitSlop={STREAK_SLOP}
-                onPress={() => {
-                  haptics.tap();
-                  router.push('/milestones' as Href);
-                }}
-                testID="streak-chip"
-                accessibilityRole="button"
-                accessibilityLabel={t('today.streakA11y', { n: streak })}
-                accessibilityHint={t('today.streakHint')}
-                accessibilityShowsLargeContentViewer
-                accessibilityLargeContentTitle={t('today.streakA11y', { n: streak })}
-              >
-                {/* The brand ember, not a platform emoji that renders differently
-                    on every OS (UX_AUDIT S18-17). Still, so a chip does not
-                    flicker in the corner of every Today; tinted in the streak/
-                    fasting hue because here it is a data mark, not the logo. */}
-                <Flame size={18} flicker={false} tint={flameTint} />
-                {/* Capped like the title: the header row has ~5dp to spare at
-                    360dp, and an uncapped digit at a large text size pushed the
-                    avatar off the edge. The chip's spoken label is unaffected. */}
-                <Text style={styles.streakNum} maxFontSizeMultiplier={headerTitle.maxFontScale}>
-                  {streak}
-                </Text>
-              </PressScale>
-            </Animated.View>
-          ) : null}
-          {/* The icons do not grow with Dynamic Type (the row has no room), so
-              each offers iOS's large-content viewer instead — press and hold
-              at an accessibility text size (review A2). Two icons, not three,
-              since the re-score: Share moved onto the hero it shares, which
-              is what let these reach a full 44pt (`iconBtn`).
+        {/* "‹ Sun, Oct 5": the step to the day before, where every diary
+            puts it (Today re-score 3, Usability 1 — MyFitnessPal,
+            Cronometer and MacroFactor all have it on the date). Yesterday
+            was a long-press on the calendar icon, which Android gave no
+            sign of. It opens the History day, whose own arrows carry on
+            from there; there is no "next" on Today, which is the last day
+            there is. */}
+        <View style={styles.dateRow}>
+          <TouchableOpacity
+            onPress={() => {
+              haptics.selection();
+              router.push(yesterdayHref(todayKey));
+            }}
+            style={styles.prevDayBtn}
+            hitSlop={PREV_DAY_SLOP}
+            accessibilityRole="button"
+            accessibilityLabel={t('history.prevDay')}
+            testID="today-prev-day"
+          >
+            <Ionicons name="chevron-back" size={16} color={colors.muted} />
+          </TouchableOpacity>
+          {/* Its own full-width row under the title and icons (S25 AND-3):
+              inside the title's block it got whatever width the icons left, and
+              Android printed "Mon, Nov …". Here it never truncates; it still
+              stops growing at 1.35× (review A1). */}
+          <Text style={styles.date} maxFontSizeMultiplier={HEADER_DATE_MAX_SCALE} testID="today-date">
+            {todayLabel(todayKey, locale)}
+          </Text>
+          {/* History, as a WORD beside the date (S25, S24-11): it was a bare
+              calendar glyph in the header that nothing named on screen, and
+              the header row had no room for a caption. Beside the date it
+              reads as what it is — the way to other days.
 
-              The calendar holds the "Yesterday" shortcut every diary has
+              It holds the "Yesterday" shortcut every diary has
               (Today re-score, Usability): a long-press opens the system menu
               on iOS (Yesterday · History), goes straight to yesterday on
-              Android, and is a named action for a screen reader. It gives up
-              the large-content viewer on iOS — both are a long-press, and the
-              menu's own text already scales with Dynamic Type. */}
+              Android, and is a named action for a screen reader. */}
           <ContextMenu
             actions={[
               {
@@ -956,10 +971,7 @@ function TodayScreen({ onRetry }: { onRetry: () => void }) {
               { key: 'history', title: t('nav.history'), icon: 'calendar', onPress: () => router.push('/history') },
             ]}
           >
-            <HeaderIconButton
-              ios="calendar"
-              android="calendar-outline"
-              label={t('nav.history')}
+            <TouchableOpacity
               onPress={() => { haptics.tap(); router.push('/history'); }}
               onLongPress={
                 CONTEXT_MENUS
@@ -970,26 +982,21 @@ function TodayScreen({ onRetry }: { onRetry: () => void }) {
                     }
               }
               testID="open-history"
+              style={styles.historyBtn}
+              hitSlop={HISTORY_SLOP}
+              accessibilityRole="button"
+              accessibilityLabel={t('nav.history')}
               accessibilityActions={[{ name: 'yesterday', label: t('today.openYesterdayA11y') }]}
               onAccessibilityAction={(e) => {
                 if (e.nativeEvent.actionName === 'yesterday') router.push(yesterdayHref(todayKey));
               }}
-              accessibilityShowsLargeContentViewer={!CONTEXT_MENUS}
-            />
+            >
+              <Ionicons name="calendar-outline" size={18} color={colors.ink} />
+              <Text style={styles.historyText} maxFontSizeMultiplier={HEADER_DATE_MAX_SCALE}>
+                {t('nav.history')}
+              </Text>
+            </TouchableOpacity>
           </ContextMenu>
-          {/* UX_AUDIT F6. The hero right below this reads `0 / 2,323 kcal` over
-              `Maintenance 2,723` and the app defined neither word anywhere.
-              Same icon, same place, same sheet as the Train tab's "?" — one
-              affordance across three tabs rather than a third way to explain
-              something. */}
-          <HeaderIconButton
-            ios="questionmark.circle"
-            android="help-circle-outline"
-            label={t('numbers.glossaryOpen')}
-            onPress={() => { haptics.tap(); setGlossaryOpen(true); }}
-            testID="today-glossary-open"
-          />
-          <HeaderAvatar />
         </View>
         <Animated.View style={[styles.headerEdge, headerEdge]} />
       </View>
@@ -1149,18 +1156,19 @@ function TodayScreen({ onRetry }: { onRetry: () => void }) {
             onSetOwn={() => router.push('/daily-targets' as Href)}
           />
 
-          {/* Below the hero on purpose. It is not in the Nudge queue, so
-              placing it above would let a milestone visually outrank an update
-              banner without ever having been ranked against one — the exact
-              outcome `useTodayNudge`'s ordering exists to prevent. Here it
-              reads as what it is: your numbers, then what they added up to. */}
-          <MilestoneNote
-            keys={todaysMilestones}
+          {/* Milestones and a maintenance recalibration as ONE compact,
+              dismissible line (S25 TODAY-2) — it was two cards above the
+              diary. Below the hero: your numbers, then what they added up to.
+              The recalibration half still waits for its Nudge slot. */}
+          <TodayNote
+            milestones={todaysMilestones}
             dayKey={todayKey}
-            onOpen={() => router.push('/milestones' as Href)}
+            onOpenMilestones={() => router.push({ pathname: '/milestones', params: { streak: String(streak) } } as Href)}
+            recalibration={recalibration}
+            recalSuppressed={nudge !== 'recalibration'}
+            onOpenMaintenance={() => router.navigate('/trends' as Href)}
           />
 
-          <RecalibrationCard recalibration={recalibration} suppressed={nudge !== 'recalibration'} />
           {/* The reminders ask, after a first log — LOWEST in the Nudge queue. */}
           <ReminderAskCard
             ask={reminderAsk}
@@ -1181,33 +1189,6 @@ function TodayScreen({ onRetry }: { onRetry: () => void }) {
               )
             }
           />
-
-          {/* Every tracker switched off and nothing live: no empty frame. */}
-          {metricRows({ shown: shownTrackers, fastStartedAt, activity, hasHunger: true, hasDayLogged: true }).any ? (
-          <Animated.View entering={enterUp(1)}>
-            <DailyMetrics
-              water={water}
-              sleep={sleep}
-              activity={activity}
-              usualSteps={usual}
-              fastStartedAt={fastStartedAt}
-              onEditFast={() => setFastSheetOpen(true)}
-              fastedTodayHours={fastedTodayHours}
-              onAddWater={(v) => void setWater(v).catch((e) => metricFailed(e, 'today.water'))}
-              sleepTimes={sleepTimes}
-              onSetSleep={(v, times) => void setSleep(v, times).catch((e) => metricFailed(e, 'today.sleep'))}
-              hunger={hunger}
-              onSetHunger={(v) => void setHunger(v).catch((e) => metricFailed(e, 'today.hunger'))}
-              dayLogged={dayLogged}
-              onSetDayLogged={(v) => void setDayLogged(v).catch((e) => metricFailed(e, 'today.dayLogged'))}
-              // Caught like water and sleep (Today re-score, bug 5): a refused
-              // write was an unhandled rejection with no word to the user.
-              onStartFast={() => void startFast().catch((e) => metricFailed(e, 'today.startFast'))}
-              onBreakFast={onBreakFast}
-              shown={shownTrackers}
-            />
-          </Animated.View>
-          ) : null}
 
           <Animated.Text
             style={styles.sectionTitle}
@@ -1279,6 +1260,36 @@ function TodayScreen({ onRetry }: { onRetry: () => void }) {
               onMove={diary.moveToSlot}
             />
           </Animated.View>
+
+          {/* After the diary (S25 TODAY-2): the meals are what Today is for, and
+              the trackers used to push the first meal row to the third screen.
+              Every tracker switched off and nothing live: no empty frame. */}
+          {metricRows({ shown: shownTrackers, fastStartedAt, activity, hasHunger: true, hasDayLogged: true }).any ? (
+          <Animated.View entering={enterUp(1)}>
+            <DailyMetrics
+              water={water}
+              sleep={sleep}
+              activity={activity}
+              usualSteps={usual}
+              fastStartedAt={fastStartedAt}
+              onEditFast={() => setFastSheetOpen(true)}
+              fastedTodayHours={fastedTodayHours}
+              onAddWater={(v) => void setWater(v).catch((e) => metricFailed(e, 'today.water'))}
+              sleepTimes={sleepTimes}
+              onSetSleep={(v, times) => void setSleep(v, times).catch((e) => metricFailed(e, 'today.sleep'))}
+              hunger={hunger}
+              onSetHunger={(v) => void setHunger(v).catch((e) => metricFailed(e, 'today.hunger'))}
+              dayLogged={dayLogged}
+              onSetDayLogged={(v) => void setDayLogged(v).catch((e) => metricFailed(e, 'today.dayLogged'))}
+              // Caught like water and sleep (Today re-score, bug 5): a refused
+              // write was an unhandled rejection with no word to the user.
+              onStartFast={() => void startFast().catch((e) => metricFailed(e, 'today.startFast'))}
+              onBreakFast={onBreakFast}
+              shown={shownTrackers}
+            />
+          </Animated.View>
+          ) : null}
+
           {/* Clears the + button at the foot of the list. */}
           <View style={{ height: TAB_SCROLL_BAND }} />
         </Animated.ScrollView>
@@ -1320,22 +1331,24 @@ function createStyles({ colors }: Theme) {
     // with the History day (Today re-score 3, Visual 14).
     header: {
       ...contentColumn,
-      flexDirection: 'row',
-      alignItems: 'flex-start',
-      justifyContent: 'space-between',
       paddingHorizontal: space.xl,
       paddingTop: space.md,
       paddingBottom: space.sm,
     },
+    headerRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
     // Pinned to the header's foot; its opacity follows the scroll (`headerEdge`).
     // The tab bar's own top rule, so the diary scrolls between two matching
     // edges.
     headerEdge: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 1, backgroundColor: colors.line, pointerEvents: 'none' },
     title: { fontFamily: type.display, fontSize: font.h1, color: colors.ink },
-    // `flexShrink` so the date ellipsizes beside the chevron instead of
-    // pushing past the block's edge.
-    date: { flexShrink: 1, fontSize: font.body, color: colors.muted },
+    // `flex: 1`: the date takes the row up to the History button and wraps
+    // there in a long locale rather than truncating (S25 AND-3).
+    date: { flex: 1, fontSize: font.body, color: colors.muted },
     dateRow: { flexDirection: 'row', alignItems: 'center', gap: 2, marginTop: 2 },
+    // Pushed to the row's end; 32 tall with slop to the platform target, all of
+    // it inside the header (the row sits under the title, over the padding).
+    historyBtn: { marginLeft: 'auto', flexDirection: 'row', alignItems: 'center', gap: space.xs, minHeight: HISTORY_H, paddingHorizontal: space.sm },
+    historyText: { fontSize: font.small, fontWeight: '700', color: colors.ink },
     prevDayBtn: { alignSelf: 'stretch', minWidth: PREV_DAY_W, minHeight: PREV_DAY_H, alignItems: 'center', justifyContent: 'center' },
     // paddingBottom is load-bearing, not cosmetic: without it the LAST diary
     // row ends flush with the tab bar and is clipped by the screen edge — the

@@ -20,6 +20,7 @@ import { confirm } from '@/components/ConfirmSheet';
 import { SkeletonRows, SkeletonTotals } from '@/components/DaySkeleton';
 import { EntrySheet } from '@/components/EntrySheet';
 import { FastSheet, type FastSheetMode } from '@/components/FastSheet';
+import { AdaptiveRow } from '@/components/AdaptiveRow';
 import { MealEntries } from '@/components/MealEntries';
 import { RelogSheet } from '@/components/RelogSheet';
 import { useToast } from '@/components/Toast';
@@ -29,6 +30,7 @@ import { copyForToday, useDiaryActions } from '@/hooks/useDiaryActions';
 import { useHistory } from '@/hooks/useHistory';
 import { useUnitSystem } from '@/lib/use-unit-system';
 import { useAuth } from '@/lib/auth';
+import { useStacked } from '@/lib/font-scale';
 import { type Locale, useLocale, useT } from '@/i18n';
 import * as haptics from '@/lib/haptics';
 import { PressScale } from '@/lib/motion';
@@ -106,6 +108,7 @@ function DayDetailScreen({ onRetry }: { onRetry: () => void }) {
   const styles = useThemedStyles(createStyles);
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
+  const stacked = useStacked();
   // At the content column's edge on a wide window, not the screen's.
   const gutter = useColumnGutter();
   const toast = useToast();
@@ -307,7 +310,7 @@ function DayDetailScreen({ onRetry }: { onRetry: () => void }) {
               >
                 <Ionicons name="chevron-back" size={20} color={colors.muted} />
               </TouchableOpacity>
-              <Text style={styles.headerTitle} numberOfLines={1} accessibilityRole="header">
+              <Text style={styles.headerTitle} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} accessibilityRole="header">
                 {title}
               </Text>
               <TouchableOpacity
@@ -371,7 +374,7 @@ function DayDetailScreen({ onRetry }: { onRetry: () => void }) {
             </View>
           ) : (
           <>
-          <View style={styles.totals}>
+          <View style={[styles.totals, stacked && styles.totalsStacked]} testID="day-totals">
             <Total
               label={t('today.calories')}
               value={formatNumber(summary.totalCalories, locale)}
@@ -387,7 +390,7 @@ function DayDetailScreen({ onRetry }: { onRetry: () => void }) {
             </Text>
           ) : null}
 
-          <View style={styles.entriesHead}>
+          <AdaptiveRow style={styles.entriesHead} gap={space.md}>
             <Text style={styles.sectionTitle} accessibilityRole="header">{t('today.entries')}</Text>
             {/* Only on a past day with something to copy: on today itself it
                 would duplicate the day. */}
@@ -404,7 +407,7 @@ function DayDetailScreen({ onRetry }: { onRetry: () => void }) {
                 <Text style={styles.relogText}>{t('relog.open')}</Text>
               </Touchable>
             ) : null}
-          </View>
+          </AdaptiveRow>
           {/* Today's diary, for this date: four meal slots each with "+ Add",
               swipe to delete or save to Quick add (review U2/U3). */}
           <MealEntries
@@ -566,14 +569,15 @@ function DayDetailScreen({ onRetry }: { onRetry: () => void }) {
  *  under the label ("of 2,100"), read in the same stop. */
 function Total({ label, value, sub }: { label: string; value: string; sub?: string }) {
   const styles = useThemedStyles(createStyles);
+  const stacked = useStacked();
   return (
-    <View style={styles.total} accessible accessibilityLabel={[`${label}, ${value}`, sub].filter(Boolean).join(' ')}>
+    <View style={[styles.total, stacked && styles.totalStacked]} accessible accessibilityLabel={[`${label}, ${value}`, sub].filter(Boolean).join(' ')}>
       <Text style={styles.totalValue}>{value}</Text>
       <Text style={styles.totalLabel}>{label}</Text>
       {/* Under the label, so the four figures and the four labels still
           line up across the card and only Calories grows a line. */}
       {sub ? (
-        <Text style={styles.totalSub} numberOfLines={1} testID="day-calorie-target">
+        <Text style={styles.totalSub} numberOfLines={stacked ? undefined : 1} testID="day-calorie-target">
           {sub}
         </Text>
       ) : null}
@@ -607,18 +611,24 @@ const createStyles = ({ colors, shadow }: Theme) => StyleSheet.create({
     padding: space.lg,
   },
   total: { alignItems: 'center', flex: 1 },
+  // Large text (S25 AX-2): four columns split "1,464" one digit per line.
+  // Two by two, each half the card.
+  totalsStacked: { flexWrap: 'wrap', rowGap: space.md },
+  totalStacked: { flex: 0, flexBasis: '50%' },
   totalValue: { fontSize: font.body, fontWeight: '700', color: colors.ink },
   totalLabel: { fontSize: font.tiny, color: colors.muted, marginTop: 2 },
   totalSub: { fontSize: font.tiny, color: colors.faint, fontWeight: '600', marginTop: 2 },
   weight: { fontSize: font.body, color: colors.muted },
   sectionTitle: { fontSize: font.h3, fontWeight: '700', color: colors.ink },
-  entriesHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.md },
+  entriesHead: { justifyContent: 'space-between' },
   relogBtn: { minHeight: TARGET, justifyContent: 'center', paddingHorizontal: space.md, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.lineStrong },
   relogText: { fontSize: font.small, fontWeight: '700', color: colors.ink },
-  fastHead: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' },
+  // Left-aligned beside its heading (S25 DAY-1): at the right edge it sat
+  // under the floating + whenever the Fasting section rested at the bottom.
+  fastHead: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: space.md },
   fastAdd: { fontSize: font.small, color: colors.teal, fontWeight: '700' },
   // A real TARGET box around the short word, not slop around it.
-  fastAddBtn: { minWidth: TARGET, minHeight: TARGET, alignItems: 'flex-end', justifyContent: 'center' },
+  fastAddBtn: { minWidth: TARGET, minHeight: TARGET, alignItems: 'flex-start', justifyContent: 'center' },
   empty: { fontSize: font.body, color: colors.muted },
   list: { gap: space.sm },
   entry: {

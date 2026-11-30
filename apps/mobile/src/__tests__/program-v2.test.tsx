@@ -75,7 +75,10 @@ describe('sleep: hours, and an optional bedtime / wake time', () => {
   it('clearing a time it had clears it (null), hours alone leave the times blank', async () => {
     const save = jest.fn();
     const view = await openSleep(save, 7, { bedtime: '23:00', wakeTime: '06:30' });
-    expect(view.getByTestId('sleep-bedtime').props.value).toBe('23:00');
+    // Shown in the app's own clock (S25 LOG-2); saved back as 24 h.
+    expect(view.getByTestId('sleep-bedtime').props.value).toMatch(/^11:00\s?PM$/);
+    // And an untouched 12-hour time saves back as the 24-hour value it was.
+    expect(view.getByTestId('sleep-wake').props.value).toMatch(/^6:30\s?AM$/);
     await fireEvent.changeText(view.getByTestId('sleep-bedtime'), '');
     await fireEvent.press(view.getByTestId('sleep-save'));
     expect(save).toHaveBeenCalledWith(7, { bedtime: null, wakeTime: '06:30' });

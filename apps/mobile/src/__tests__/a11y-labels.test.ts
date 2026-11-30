@@ -119,3 +119,65 @@ describe('icon-only controls carry an accessibility label', () => {
     expect(findUnlabelled(nested, 'sample.tsx')).toHaveLength(0);
   });
 });
+
+/**
+ * An icon AND text, no explicit label: Android derives the control's name from
+ * every child, and an icon-font glyph is a child — TalkBack read the row menu
+ * as " Delete" and the save buttons with a private-use character in
+ * front (S25 AND-8, 13 controls on a OnePlus 8T). An explicit
+ * `accessibilityLabel` in words is the fix; this finds the ones without.
+ *
+ * Scoped to the add-sheet and diary files S25 fixed (`GLYPH_LABEL_FILES`); a
+ * file joins the list once its controls are clean, so the list only grows.
+ */
+const GLYPH_LABEL_FILES = [
+  'components/MealEntries.tsx',
+  'components/FoodSearch.tsx',
+  'components/QuickAddCard.tsx',
+  'components/TodayNote.tsx',
+  'components/SubSheetHeader.tsx',
+];
+
+export function findGlyphNamed(source: string, file: string): Offender[] {
+  const out: Offender[] = [];
+  for (const tag of openingTags(source, TOUCHABLES)) {
+    const { attrs } = tag;
+    if (
+      attrs.includes('accessibilityLabel') ||
+      attrs.includes('accessibilityElementsHidden') ||
+      attrs.includes('importantForAccessibility') ||
+      // A control the reader never reaches by itself (`accessible={false}`).
+      attrs.includes('accessible={false}')
+    ) {
+      continue;
+    }
+    const body = elementBody(source, tag);
+    const hasIcon = /<(Ionicons|Glyph)\b/.test(body);
+    const hasText = /<Text[\s>/]/.test(body);
+    if (hasIcon && hasText) out.push({ file, line: tag.line, snippet: attrs.slice(0, 80).replace(/\s+/g, ' ') });
+  }
+  return out;
+}
+
+describe('icon + text controls name themselves in words (S25 AND-8)', () => {
+  it('the S25 files carry an explicit label on every icon + text control', () => {
+    const offenders = GLYPH_LABEL_FILES.flatMap((f) => findGlyphNamed(readFileSync(join(SRC, f), 'utf8'), f));
+    const report = offenders.map((o) => `  ${o.file}:${o.line}  ${o.snippet}`).join('\n');
+    expect(offenders.length === 0 ? '' : `\n${report}\n`).toBe('');
+  });
+
+  it('the EntrySheet save buttons are labelled', () => {
+    const src = readFileSync(join(SRC, 'components/EntrySheet.tsx'), 'utf8');
+    for (const id of ['save-preset', 'save-customfood']) {
+      const tag = openingTags(src, TOUCHABLES).find((t) => t.attrs.includes(`testID="${id}"`));
+      expect(tag?.attrs).toMatch(/accessibilityLabel=/);
+    }
+  });
+
+  it('detects the shape it is supposed to detect', () => {
+    const bad = `<Pressable onPress={x}>\n  <Ionicons name="trash" />\n  <Text>Delete</Text>\n</Pressable>`;
+    expect(findGlyphNamed(bad, 'sample.tsx')).toHaveLength(1);
+    const good = `<Pressable onPress={x} accessibilityLabel={label}>\n  <Ionicons name="trash" />\n  <Text>Delete</Text>\n</Pressable>`;
+    expect(findGlyphNamed(good, 'sample.tsx')).toHaveLength(0);
+  });
+});

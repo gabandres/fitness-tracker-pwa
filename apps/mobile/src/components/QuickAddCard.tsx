@@ -128,6 +128,10 @@ export function QuickAddCard() {
         presets.map((preset) => {
           const slot = preset.id ? liveSlots.indexOf(preset.id) : -1;
           const on = slot >= 0;
+          const macros = t('settings.quickAddMacros', {
+            kcal: String(Math.round(preset.calories)),
+            protein: String(Math.round(preset.protein ?? 0)),
+          });
           return (
             <TouchableOpacity
               key={preset.id}
@@ -135,18 +139,16 @@ export function QuickAddCard() {
               onPress={() => preset.id && toggle(preset.id)}
               accessibilityRole="checkbox"
               accessibilityState={{ checked: on }}
+              // Named in words (S25 AND-8): the derived name ended in the
+              // empty-circle glyph from the icon font.
+              accessibilityLabel={`${preset.name}, ${macros}`}
               testID={`quick-add-${preset.id}`}
             >
               <View style={styles.rowText}>
-                <Text style={styles.name} numberOfLines={1}>
-                  {preset.name}
-                </Text>
-                <Text style={styles.macros}>
-                  {t('settings.quickAddMacros', {
-                    kcal: String(Math.round(preset.calories)),
-                    protein: String(Math.round(preset.protein ?? 0)),
-                  })}
-                </Text>
+                {/* Wraps rather than truncating (S25 ADD-4): two presets that
+                    begin alike were told apart only past the ellipsis. */}
+                <Text style={styles.name}>{preset.name}</Text>
+                <Text style={styles.macros}>{macros}</Text>
               </View>
               {/* The slot NUMBER, not a generic tick: slot 1 is the one the
                   Quick Settings tile fires, so which position a preset holds is

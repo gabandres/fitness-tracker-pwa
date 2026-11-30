@@ -3,8 +3,10 @@ import { useRouter } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { type DaySummary, formatBodyWeight, dayKeyAt, monthGrid, parseYmd } from '@macrolog/core';
+import { type DaySummary, balanceVerdict, dailyTargetsOn, formatBodyWeight, dayKeyAt, monthGrid, parseYmd } from '@macrolog/core';
 import { OfflineBanner } from '@/components/OfflineBanner';
+import { useAuth } from '@/lib/auth';
+import { useLargeTitle, useStacked } from '@/lib/font-scale';
 import { useHistory } from '@/hooks/useHistory';
 import { useUnitSystem } from '@/lib/use-unit-system';
 import { type Locale, useLocale, useT } from '@/i18n';
@@ -17,6 +19,21 @@ import { formatDate, formatNumber } from '@/lib/date-format';
 // once at module load — the app language can differ from the device's.
 const weekdayLetters = (locale: Locale) =>
   Array.from({ length: 7 }, (_, i) => formatDate(new Date(2023, 0, 1 + i), locale, { weekday: 'narrow' }));
+
+/** Calendar digits and weekday letters are chrome in a fixed 7-column grid:
+ *  they grow, but only this far, or "10" overruns its cell (S25 AX-1). */
+const CAL_MAX_SCALE = 1.3;
+
+/** How a logged day sat against its own target — a SHAPE, so it does not rest
+ *  on colour (S25, S24-11): ▲ over, ▼ under, ● on it (core's dead band), and a
+ *  plain dot for today, which is not over yet. */
+type DayMark = 'over' | 'under' | 'on' | 'logged';
+const MARK_ICON: Record<DayMark, 'caret-up' | 'caret-down' | 'ellipse'> = {
+  over: 'caret-up',
+  under: 'caret-down',
+  on: 'ellipse',
+  logged: 'ellipse',
+};
 
 function dayLabel(dateKey: string, locale: Locale): string {
   return formatDate(parseYmd(dateKey), locale, { weekday: 'short', month: 'short', day: 'numeric' });
@@ -39,7 +56,10 @@ function HistoryCalendarScreen({ onRetry }: { onRetry: () => void }) {
   const locale = useLocale();
   const styles = useThemedStyles(createStyles);
   const { colors } = useTheme();
-  const { loading, error, days, boundary, ensureMonthLoaded, olderMonths } = useHistory();
+  const { loading, error, days, logs, weights, dayComplete, boundary, ensureMonthLoaded, olderMonths } = useHistory();
+  const { profile } = useAuth();
+  const largeTitle = useLargeTitle();
+  const stacked = useStacked();
   const unitSystem = useUnitSystem();
   const router = useRouter();
   // A date within the viewed month; starts on the current month.
@@ -54,6 +74,27 @@ function HistoryCalendarScreen({ onRetry }: { onRetry: () => void }) {
   const cells = useMemo(() => monthGrid(view), [view]);
   const weekdays = useMemo(() => weekdayLetters(locale), [locale]);
   const todayKey = dayKeyAt(new Date(), boundary);
+  // Each logged day in the grid against the target in effect THAT day — the
+  // same replay the day screen's "of 2,100" uses (`dailyTargetsOn`), and
+  // core's dead band for "on target". Only logged cells of the month on
+  // screen, once per month or data change. No profile yet: no verdict, a
+  // plain mark (a seed target is not this user's).
+  const marks = useMemo(() => {
+    const m = new Map<string, DayMark>();
+    for (const cell of cells) {
+      const kcal = byDate.get(cell.key)?.totalCalories ?? 0;
+      if (kcal <= 0) continue;
+      if (!profile || cell.key >= todayKey) {
+        m.set(cell.key, 'logged');
+        continue;
+      }
+      const target = dailyTargetsOn(profile, logs, weights, cell.key, undefined, dayComplete).calorieTarget;
+      m.set(cell.key, target > 0 ? balanceVerdict(target - kcal).kind : 'logged');
+    }
+    return m;
+  }, [cells, byDate, profile, logs, weights, dayComplete, todayKey]);
+  const markWord = (mark: DayMark) =>
+    t(mark === 'over' ? 'history.markOver' : mark === 'under' ? 'history.markUnder' : mark === 'on' ? 'history.markOn' : 'history.logged');
   // Sentence case, not `textTransform: 'capitalize'`, which title-cased
   // pt-BR's "outubro de 2026" into "Outubro De 2026" (review #3).
   const monthLabel = capitalizeFirst(formatDate(view, locale, { month: 'long', year: 'numeric' }), locale);
@@ -86,7 +127,7 @@ function HistoryCalendarScreen({ onRetry }: { onRetry: () => void }) {
         >
           <Ionicons name="chevron-back" size={26} color={colors.ink} />
         </TouchableOpacity>
-        <Text style={styles.title} accessibilityRole="header">
+        <Text style={styles.title} accessibilityRole="header" {...largeTitle.titleProps}>
           {t('nav.history')}
         </Text>
       </View>
@@ -125,7 +166,11 @@ function HistoryCalendarScreen({ onRetry }: { onRetry: () => void }) {
             >
               <Ionicons name="chevron-back" size={22} color={colors.ink} />
             </Pressable>
-            <Text style={styles.monthLabel}>{monthLabel}</Text>
+            {/* Wraps between words at large text (S25 AX-1) rather than
+                pushing the arrows off; capped as a heading, not body. */}
+            <Text style={styles.monthLabel} maxFontSizeMultiplier={MONTH_MAX_SCALE} accessibilityRole="header">
+              {monthLabel}
+            </Text>
             <Pressable
               onPress={() => shiftMonth(1)}
               style={[styles.monthArrow, styles.monthArrowEnd]}
@@ -139,7 +184,7 @@ function HistoryCalendarScreen({ onRetry }: { onRetry: () => void }) {
 
           <View style={styles.weekHead}>
             {weekdays.map((w, i) => (
-              <Text key={i} style={styles.weekHeadCell}>
+              <Text key={i} style={styles.weekHeadCell} maxFontSizeMultiplier={CAL_MAX_SCALE}>
                 {w}
               </Text>
             ))}
@@ -148,7 +193,7 @@ function HistoryCalendarScreen({ onRetry }: { onRetry: () => void }) {
           <View style={styles.grid}>
             {cells.map((cell) => {
               const summary = byDate.get(cell.key);
-              const logged = (summary?.totalCalories ?? 0) > 0;
+              const mark = marks.get(cell.key) ?? null;
               const weighed = summary?.weightLb != null;
               const isToday = cell.key === todayKey;
               // The marks are the only cue on a sighted cell; a reader gets the
@@ -156,7 +201,7 @@ function HistoryCalendarScreen({ onRetry }: { onRetry: () => void }) {
               // "weigh-in", both or neither, in words.
               const a11y = [
                 dayLabel(cell.key, locale),
-                logged ? t('history.logged') : null,
+                mark ? markWord(mark) : null,
                 weighed ? t('history.weighIn') : null,
               ]
                 .filter(Boolean)
@@ -172,11 +217,21 @@ function HistoryCalendarScreen({ onRetry }: { onRetry: () => void }) {
                   testID={`day-${cell.key}`}
                 >
                   <View style={[styles.cellInner, isToday && styles.cellToday]}>
-                    <Text style={[styles.cellNum, !cell.inMonth && styles.cellOut, isToday && styles.cellNumToday]}>
+                    <Text
+                      style={[styles.cellNum, !cell.inMonth && styles.cellOut, isToday && styles.cellNumToday]}
+                      maxFontSizeMultiplier={CAL_MAX_SCALE}
+                    >
                       {parseInt(cell.key.slice(8), 10)}
                     </Text>
                     <View style={styles.dotRow}>
-                      {logged ? <View style={styles.dot} testID="mark-logged" /> : null}
+                      {mark ? (
+                        <Ionicons
+                          name={MARK_ICON[mark]}
+                          size={mark === 'over' || mark === 'under' ? 10 : 6}
+                          color={colors.ink}
+                          testID={`mark-${mark}`}
+                        />
+                      ) : null}
                       {weighed ? <View style={styles.dotWeight} testID="mark-weighed" /> : null}
                     </View>
                   </View>
@@ -203,8 +258,16 @@ function HistoryCalendarScreen({ onRetry }: { onRetry: () => void }) {
               ring, so shape tells them apart as well as colour (WCAG 1.4.1). */}
           <View style={styles.legendRow}>
             <View style={styles.legendItem}>
-              <View style={styles.dot} />
-              <Text style={styles.legendText}>{t('history.legendLogged')}</Text>
+              <Ionicons name="caret-up" size={10} color={colors.ink} />
+              <Text style={styles.legendText}>{t('history.markOver')}</Text>
+            </View>
+            <View style={styles.legendItem}>
+              <Ionicons name="caret-down" size={10} color={colors.ink} />
+              <Text style={styles.legendText}>{t('history.markUnder')}</Text>
+            </View>
+            <View style={styles.legendItem}>
+              <Ionicons name="ellipse" size={6} color={colors.ink} />
+              <Text style={styles.legendText}>{t('history.markOn')}</Text>
             </View>
             <View style={styles.legendItem}>
               <View style={styles.dotWeight} />
@@ -234,7 +297,7 @@ function HistoryCalendarScreen({ onRetry }: { onRetry: () => void }) {
                 {days.slice(0, 10).map((d) => (
                   <Pressable
                     key={d.dateKey}
-                    style={styles.recentRow}
+                    style={[styles.recentRow, stacked && styles.recentRowStacked]}
                     onPress={() => router.push(`/history/${d.dateKey}`)}
                     accessibilityRole="button"
                     // The value is in the name ("Tue, Nov 17, 1,850 calories
@@ -261,7 +324,9 @@ function HistoryCalendarScreen({ onRetry }: { onRetry: () => void }) {
                     <Text style={styles.recentKcal}>
                       {formatNumber(d.totalCalories, locale)} <Text style={styles.recentUnit}>{t('today.kcal')}</Text>
                     </Text>
-                    <Ionicons importantForAccessibility="no-hide-descendants" accessibilityElementsHidden name="chevron-forward" size={16} color={colors.faint} />
+                    {stacked ? null : (
+                      <Ionicons importantForAccessibility="no-hide-descendants" accessibilityElementsHidden name="chevron-forward" size={16} color={colors.faint} />
+                    )}
                   </Pressable>
                 ))}
               </View>
@@ -274,6 +339,9 @@ function HistoryCalendarScreen({ onRetry }: { onRetry: () => void }) {
 }
 
 const CELL = `${100 / 7}%`;
+/** The month heading's cap: a heading, so it may grow past body size, but a
+ *  long month ("noviembre de 2026") must still wrap between words. */
+const MONTH_MAX_SCALE = 2;
 
 const createStyles = ({ colors }: Theme) => StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.paper },
@@ -297,7 +365,7 @@ const createStyles = ({ colors }: Theme) => StyleSheet.create({
   monthArrow: { minWidth: TARGET, minHeight: TARGET, marginVertical: -(TARGET - 26) / 2, justifyContent: 'center' },
   monthArrowStart: { alignItems: 'flex-start' },
   monthArrowEnd: { alignItems: 'flex-end' },
-  monthLabel: { fontSize: font.h3, fontWeight: '800', color: colors.ink },
+  monthLabel: { flexShrink: 1, textAlign: 'center', fontSize: font.h3, fontWeight: '800', color: colors.ink },
   weekHead: { flexDirection: 'row' },
   weekHeadCell: { width: CELL, textAlign: 'center', fontSize: font.tiny, color: colors.faint, fontWeight: '700', textTransform: 'uppercase' },
   grid: { flexDirection: 'row', flexWrap: 'wrap' },
@@ -307,11 +375,10 @@ const createStyles = ({ colors }: Theme) => StyleSheet.create({
   cellNum: { fontSize: font.small, color: colors.ink, fontWeight: '600' },
   cellNumToday: { color: colors.accent, fontWeight: '800' },
   cellOut: { color: colors.faint }, // adjacent-month days: dimmer, still tappable
-  dotRow: { flexDirection: 'row', gap: 3, height: 7, alignItems: 'center' },
-  legendRow: { flexDirection: 'row', justifyContent: 'center', gap: space.lg, marginTop: space.sm },
+  dotRow: { flexDirection: 'row', gap: 3, height: 10, alignItems: 'center' },
+  legendRow: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', columnGap: space.lg, rowGap: space.xs, marginTop: space.sm },
   legendItem: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
-  legendText: { fontSize: font.tiny, color: colors.faint },
-  dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.accent },
+  legendText: { fontSize: font.tiny, color: colors.muted },
   // A hollow ring one size up, so a weigh-in differs from a logged day by
   // SHAPE as well as colour (WCAG 1.4.1).
   dotWeight: { width: 7, height: 7, borderRadius: 3.5, borderWidth: 1.5, borderColor: colors.teal, backgroundColor: 'transparent' },
@@ -340,7 +407,10 @@ const createStyles = ({ colors }: Theme) => StyleSheet.create({
     paddingVertical: space.md,
     gap: space.sm,
   },
-  recentLeft: { flex: 1, gap: 2 },
+  // Large text (S25 AX-1): date, details and kcal one under another, full
+  // width, instead of one letter per line beside the kcal.
+  recentRowStacked: { flexDirection: 'column', alignItems: 'flex-start' },
+  recentLeft: { flex: 1, gap: 2, alignSelf: 'stretch' },
   recentDate: { fontSize: font.body, fontWeight: '700', color: colors.ink },
   recentSub: { fontSize: font.small, color: colors.muted },
   recentKcal: { fontSize: font.body, fontWeight: '700', color: colors.ink },
