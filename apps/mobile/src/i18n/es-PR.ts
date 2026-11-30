@@ -692,6 +692,9 @@ export const esPR: Record<I18nKey, string> = {
   'barcode.offlineNext': 'Buscar por nombre funciona sin conexión, o intenta otra vez cuando te reconectes.',
   'barcode.searchByName': 'Buscar por nombre',
   'barcode.torch': 'Linterna',
+  'barcode.typeNumber': 'Escribir el número',
+  'barcode.numberLabel': 'Número del código de barras',
+  'barcode.lookUp': 'Buscar',
   'errors.foodNotFound': 'Ese producto todavía no está en la base de datos de Open Food Facts.',
   'errors.foodNoNutrition': 'Open Food Facts no tiene datos nutricionales de ese producto.',
 

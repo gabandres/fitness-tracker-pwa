@@ -749,6 +749,9 @@ export const en = {
   'barcode.offlineNext': 'Search by name works offline — or try again when you reconnect.',
   'barcode.searchByName': 'Search by name',
   'barcode.torch': 'Flashlight',
+  'barcode.typeNumber': 'Type the number',
+  'barcode.numberLabel': 'Barcode number',
+  'barcode.lookUp': 'Look up',
   'errors.foodNotFound': "That product isn't in the Open Food Facts database yet.",
   'errors.foodNoNutrition': 'Open Food Facts has no nutrition data for that product.',
 

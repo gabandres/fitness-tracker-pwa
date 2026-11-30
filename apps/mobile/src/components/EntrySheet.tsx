@@ -1872,16 +1872,15 @@ export function EntrySheet({
                     >
                       {p.name}
                     </Text>
-                    {manageQuick ? (
-                      <Ionicons name="close" size={font.tiny + 2} color={colors.onSlab} />
-                    ) : (
-                      // Protein beside kcal: this app tracks the two together, and a
-                      // chip that showed one left the user guessing the other.
-                      <Text style={styles.presetKcal} numberOfLines={stackedRows ? undefined : 1} maxFontSizeMultiplier={2.2}>
-                        {formatNumber(p.calories, locale)} {t('today.kcal')}
-                        {p.protein != null ? ` · ${t('entry.proteinAmount', { n: formatNumber(p.protein, locale) })}` : ''}
-                      </Text>
-                    )}
+                    {/* Protein beside kcal: this app tracks the two together, and a
+                        chip that showed one left the user guessing the other.
+                        Kept while managing (S25 r2 QA-1): two presets with one
+                        name were told apart only by their numbers. */}
+                    <Text style={styles.presetKcal} numberOfLines={stackedRows || manageQuick ? undefined : 1} maxFontSizeMultiplier={2.2}>
+                      {formatNumber(p.calories, locale)} {t('today.kcal')}
+                      {p.protein != null ? ` · ${t('entry.proteinAmount', { n: formatNumber(p.protein, locale) })}` : ''}
+                    </Text>
+                    {manageQuick ? <Ionicons name="close" size={font.tiny + 2} color={colors.onSlab} /> : null}
                   </Tappable>
                 </ContextMenu>
               );
@@ -2975,7 +2974,9 @@ const createStyles = ({ scheme, colors, shadow }: Theme) => StyleSheet.create({
   groupLabel: { fontSize: font.tiny, color: colors.muted, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.5 },
   manageText: { fontSize: font.tiny, color: colors.muted, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.5 },
   // Ink, not red (S25 TODAY-5): "Done" ends a mode, it destroys nothing.
-  manageOn: { color: colors.ink },
+  // And not a twin of MANAGE (S25 r2 QA-1): sentence case at body size in the
+  // action colour, so the mode's way out reads as a button, not a label.
+  manageOn: { color: colors.teal, fontSize: font.small, textTransform: 'none', letterSpacing: 0 },
   // A 44-tall target around tiny caps text; the negative margin keeps the
   // section header the height it was (hitSlop alone left a ~38pt target).
   manageBtn: { minHeight: 48, justifyContent: 'center', marginVertical: -space.md },

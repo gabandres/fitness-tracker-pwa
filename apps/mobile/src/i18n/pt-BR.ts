@@ -688,6 +688,9 @@ export const ptBR: Record<I18nKey, string> = {
   'barcode.offlineNext': 'A busca pelo nome funciona sem conexão — ou tente de novo quando reconectar.',
   'barcode.searchByName': 'Buscar pelo nome',
   'barcode.torch': 'Lanterna',
+  'barcode.typeNumber': 'Digitar o número',
+  'barcode.numberLabel': 'Número do código de barras',
+  'barcode.lookUp': 'Buscar',
   'errors.foodNotFound': 'Esse produto ainda não está no banco do Open Food Facts.',
   'errors.foodNoNutrition': 'O Open Food Facts não tem dados nutricionais desse produto.',
 

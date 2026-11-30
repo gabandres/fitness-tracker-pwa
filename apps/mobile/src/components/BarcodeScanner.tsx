@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Modal, Platform, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Modal, Platform, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ALL_ORIENTATIONS } from '@/lib/content-width';
 import { OffLookupError, type FoodSource } from '@macrolog/core';
@@ -104,6 +104,12 @@ export function BarcodeScanner({ visible, onClose, onPick, onDenied, onEnterFrom
   /** The torch (U8): a barcode under a restaurant table or in a dim pantry
    *  does not scan, and the phone's own flashlight is two swipes away. */
   const [torch, setTorch] = useState(false);
+  // The typed fallback (S25 r2 BAR-1): a crumpled, curved or glare-washed
+  // label the camera will not read still has its digits printed under it.
+  const [typing, setTyping] = useState(false);
+  const [typed, setTyped] = useState('');
+  const typedCode = typed.replace(/\D/g, '');
+  const typedOk = typedCode.length >= 8 && typedCode.length <= 14;
   /** Whether the current miss is the network's, not the database's — the
    *  label and name-search ways out are for a product that is not there. */
   const [offlineMiss, setOfflineMiss] = useState(false);
@@ -253,6 +259,15 @@ export function BarcodeScanner({ visible, onClose, onPick, onDenied, onEnterFrom
       });
   }
 
+  // After `onScanned`: the compiler skips a closure naming a binding declared
+  // further down.
+  function submitTyped() {
+    if (!typedOk) return;
+    haptics.tap();
+    setTyping(false);
+    void onScanned(typedCode);
+  }
+
   return (
     <Modal visible={visible} animationType="slide" supportedOrientations={ALL_ORIENTATIONS} onRequestClose={onClose}>
       {/* All four edges: a `<Modal>` is its own window, outside the root's
@@ -381,7 +396,37 @@ export function BarcodeScanner({ visible, onClose, onPick, onDenied, onEnterFrom
                   ) : null}
                 </View>
               ) : null}
+              {typing ? (
+                <View style={[styles.typeRow, styles.glass]}>
+                  <TextInput
+                    style={styles.typeInput}
+                    value={typed}
+                    onChangeText={setTyped}
+                    keyboardType="number-pad"
+                    autoFocus
+                    maxLength={18}
+                    placeholder="0 12345 67890 5"
+                    placeholderTextColor="rgba(255,255,255,0.6)"
+                    returnKeyType="search"
+                    onSubmitEditing={() => typedOk && submitTyped()}
+                    accessibilityLabel={t('barcode.numberLabel')}
+                    testID="barcode-number"
+                  />
+                  <TouchableOpacity
+                    style={[styles.label, !typedOk && styles.labelOff]}
+                    onPress={submitTyped}
+                    disabled={!typedOk}
+                    accessibilityRole="button"
+                    accessibilityState={{ disabled: !typedOk }}
+                    testID="barcode-number-go"
+                  >
+                    <Text style={styles.labelText}>{t('barcode.lookUp')}</Text>
+                  </TouchableOpacity>
+                </View>
+              ) : null}
               <View style={styles.bottomRow}>
+                {/* Named on screen, not only to a reader (S25 r2 BAR-1): a bare
+                    flashlight glyph beside Cancel read as decoration. */}
                 <TouchableOpacity
                   style={[styles.torch, torch && styles.torchOn]}
                   onPress={() => {
@@ -393,8 +438,22 @@ export function BarcodeScanner({ visible, onClose, onPick, onDenied, onEnterFrom
                   accessibilityState={{ checked: torch }}
                   testID="barcode-torch"
                 >
-                  <Ionicons name={torch ? 'flashlight' : 'flashlight-outline'} size={22} color={torch ? '#000' : colors.white} />
+                  <Ionicons name={torch ? 'flashlight' : 'flashlight-outline'} size={20} color={torch ? '#000' : colors.white} />
+                  <Text style={[styles.torchText, torch && styles.torchTextOn]}>{t('barcode.torch')}</Text>
                 </TouchableOpacity>
+                {!typing ? (
+                  <TouchableOpacity
+                    style={[styles.cancel, styles.glass]}
+                    onPress={() => {
+                      haptics.tap();
+                      setTyping(true);
+                    }}
+                    accessibilityRole="button"
+                    testID="barcode-type"
+                  >
+                    <Text style={styles.cancelText}>{t('barcode.typeNumber')}</Text>
+                  </TouchableOpacity>
+                ) : null}
                 <TouchableOpacity
                   style={[styles.cancel, styles.glass]}
                   onPress={onClose}
@@ -455,16 +514,23 @@ const createStyles = ({ colors }: Theme) => StyleSheet.create({
     backgroundColor: SCRIM,
   },
   labelText: { color: colors.white, fontWeight: '700', fontSize: font.body },
-  bottomRow: { flexDirection: 'row', alignItems: 'center', gap: space.md, marginTop: space.lg },
+  bottomRow: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', alignItems: 'center', gap: space.md, marginTop: space.lg },
   torch: {
-    width: TARGET + 4,
-    height: TARGET + 4,
+    minHeight: TARGET + 4,
     borderRadius: (TARGET + 4) / 2,
     backgroundColor: SCRIM,
+    flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
+    gap: space.xs,
+    paddingHorizontal: space.lg,
   },
   torchOn: { backgroundColor: colors.white },
+  torchText: { color: colors.white, fontWeight: '700', fontSize: font.body },
+  torchTextOn: { color: '#000' },
+  typeRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm, alignSelf: 'stretch' },
+  typeInput: { flex: 1, minHeight: TARGET, color: colors.white, fontSize: font.body, fontVariant: ['tabular-nums'] },
+  labelOff: { opacity: 0.5 },
   // `minHeight` states the floor instead of leaving it to padding + line
   // height, which is how this, the only way out of the modal, ended up under it.
   cancel: { minHeight: TARGET, justifyContent: 'center', paddingHorizontal: space.xl, paddingVertical: space.md },

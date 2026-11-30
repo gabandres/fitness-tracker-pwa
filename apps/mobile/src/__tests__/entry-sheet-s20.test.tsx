@@ -309,6 +309,12 @@ describe('B6 — Manage, per section', () => {
     await fireEvent.press(screen.getByTestId('manage-quick-add'));
     expect(screen.getByTestId('preset-p1').props.accessibilityLabel).toBe('Remove: Oats');
     expect(screen.getByTestId('recent-r1').props.accessibilityLabel).not.toMatch(/^Remove/);
+    // S25 r2 QA-1: the numbers stay while managing, and Done is not MANAGE's twin.
+    expect(screen.getByTestId('preset-p1')).toHaveTextContent(/kcal/);
+    const { StyleSheet } = require('react-native');
+    const textStyle = (text: string) => StyleSheet.flatten(screen.getByText(text).props.style);
+    expect(textStyle('Done').textTransform).not.toBe('uppercase');
+    expect(textStyle('Manage').textTransform).toBe('uppercase');
   });
 });
 

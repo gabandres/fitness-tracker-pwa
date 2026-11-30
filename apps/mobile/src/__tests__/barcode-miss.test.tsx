@@ -133,5 +133,18 @@ describe('BarcodeScanner — offline, name search, torch (S20)', () => {
     await fireEvent.press(torch);
     expect(mockTorch).toBe(true);
     expect(screen.getByTestId('barcode-torch').props.accessibilityState).toMatchObject({ checked: true });
+    // Named on screen too (S25 r2 BAR-1).
+    expect(screen.getByTestId('barcode-torch')).toHaveTextContent(/Flashlight/);
+  });
+
+  // S25 r2 BAR-1: a label the camera will not read had no way forward.
+  it('takes the printed digits instead, and looks them up', async () => {
+    const screen = await render(<BarcodeScanner {...base} />);
+    await fireEvent.press(screen.getByTestId('barcode-type'));
+    const go = screen.getByTestId('barcode-number-go');
+    expect(go.props.accessibilityState).toMatchObject({ disabled: true });
+    await fireEvent.changeText(screen.getByTestId('barcode-number'), '0 12345 67890 5');
+    await act(async () => fireEvent.press(screen.getByTestId('barcode-number-go')));
+    expect(mockLookup).toHaveBeenCalledWith('012345678905');
   });
 });
