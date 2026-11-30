@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Touchable } from '@/components/Touchable';
@@ -24,6 +25,8 @@ export function TrendsAnswerCard({
   onLogFood,
   onLogWeight,
   onAskCoach,
+  windowLabel,
+  children,
 }: {
   answer: TrendsAnswer;
   onLogFood: () => void;
@@ -31,18 +34,34 @@ export function TrendsAnswerCard({
   /** Open the Coach with a question about these sentences already typed
    *  (S25 TB-15). Absent = no Coach entry (the Coach is gated off). */
   onAskCoach?: (question: string) => void;
+  /** The kicker naming the week the numbers read ("Last 7 days · Nov 23–29").
+   *  Defaults to "Last 7 days". */
+  windowLabel?: string;
+  /** The week's numbers under the answer (S25 r2 structural): the 7-day
+   *  stats used to be a second card at the foot of the screen restating
+   *  this one. Shown only on the sentence face. */
+  children?: ReactNode;
 }) {
   const t = useT();
   const styles = useThemedStyles(createStyles);
   const { colors } = useTheme();
 
   if (answer.kind === 'sentence') {
-    if (!answer.weight && !answer.eating) return null;
+    if (!answer.weight && !answer.eating && !children) return null;
+    // ONE action (S25 r2): the weigh-in when the direction is still unknown
+    // — it is what completes the sentence — otherwise the Coach.
+    const coach = onAskCoach && !answer.needsWeighIns ? onAskCoach : undefined;
     return (
       <View style={styles.card} testID="trends-answer">
-        <Text style={styles.kicker} accessibilityRole="header">{t('trends.answer.title')}</Text>
-        {answer.weight ? <Text style={styles.sentence} testID="trends-answer-weight">{answer.weight}</Text> : null}
-        {answer.eating ? <Text style={styles.sentence} testID="trends-answer-eating">{answer.eating}</Text> : null}
+        <Text style={styles.kicker} accessibilityRole="header">{windowLabel ?? t('trends.answer.title')}</Text>
+        {/* One paragraph: the answer is read as one statement, not two. */}
+        {answer.weight || answer.eating ? (
+          <Text style={styles.sentence}>
+            {answer.weight ? <Text testID="trends-answer-weight">{answer.weight}</Text> : null}
+            {answer.weight && answer.eating ? ' ' : null}
+            {answer.eating ? <Text testID="trends-answer-eating">{answer.eating}</Text> : null}
+          </Text>
+        ) : null}
         {answer.needsWeighIns ? (
           <Touchable
             style={styles.link}
@@ -54,12 +73,12 @@ export function TrendsAnswerCard({
             <Text style={styles.linkText}>{t('trends.answer.weighToSee')}</Text>
           </Touchable>
         ) : null}
-        {onAskCoach ? (
+        {coach ? (
           <Touchable
             style={[styles.link, styles.coachLink]}
             onPress={() => {
               haptics.tap();
-              onAskCoach(t('coach.prefillTrends', { answer: [answer.weight, answer.eating].filter(Boolean).join(' ') }));
+              coach(t('coach.prefillTrends', { answer: [answer.weight, answer.eating].filter(Boolean).join(' ') }));
             }}
             accessibilityRole="button"
             accessibilityLabel={t('coach.askAbout')}
@@ -69,6 +88,7 @@ export function TrendsAnswerCard({
             <Text style={styles.linkText}>{t('coach.askAbout')}</Text>
           </Touchable>
         ) : null}
+        {children ? <View style={styles.stats}>{children}</View> : null}
       </View>
     );
   }
@@ -149,4 +169,6 @@ const createStyles = ({ colors }: Theme) =>
     stepLabel: { flex: 1, fontSize: font.body, color: colors.ink, fontWeight: '600' },
     stepDone: { color: colors.muted },
     stepCount: { fontSize: font.small, color: colors.muted, fontVariant: ['tabular-nums'] },
+    // The week's numbers, under a hairline so the answer stays the lead.
+    stats: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line, marginTop: space.xs, paddingTop: space.sm },
   });

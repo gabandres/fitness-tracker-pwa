@@ -11,7 +11,7 @@ import {
 import type { WaterTrends } from '@/hooks/useWaterTrends';
 import { useT, useLocale } from '@/i18n';
 import { formatDate, formatNumber } from '@/lib/date-format';
-import { useTheme, useThemedStyles, type Theme } from '@/lib/theme-context';
+import { useThemedStyles, type Theme } from '@/lib/theme-context';
 import { useDismissedStub } from '@/hooks/useDismissedStub';
 import { StubLabel } from '@/components/StubLabel';
 import { font, radius, space, TARGET, type } from '@/theme';
@@ -19,7 +19,6 @@ import { PressScale } from '@/lib/motion';
 import * as haptics from '@/lib/haptics';
 import { GapMarker, MedianLine, StripDates, useStripAudioGraph } from '@/components/charts/StripParts';
 import { AccessibleChart } from '@/components/charts/AccessibleChart';
-import { Glyph } from '@/components/charts/Glyph';
 import { useAdjustableDays } from '@/components/charts/useAdjustableDays';
 
 /** Axis numerals are glyphs in a fixed-height strip: they scale with the OS
@@ -78,7 +77,6 @@ export function WaterTrendsCard({
   hideHeader?: boolean;
 }) {
   const styles = useThemedStyles(createStyles);
-  const { colors } = useTheme();
   const t = useT();
   const locale = useLocale();
   const router = useRouter();
@@ -163,7 +161,8 @@ export function WaterTrendsCard({
                   : t('trends.waterEmpty')
               }
             />
-            <Glyph ios="chevron.right" android="chevron-forward" size={16} color={colors.faint} />
+            {/* The destination in words, not a chevron beside "Hide" (S25 r2 TB-12). */}
+            <Text style={styles.stubGo}>{t('trends.stubOpenToday')}</Text>
           </PressScale>
           {/* Dismiss sits OUTSIDE the navigating pressable rather than inside
               it — nesting one touchable in another makes which one fired depend
@@ -365,4 +364,5 @@ const createStyles = ({ colors }: Theme) =>
     // A full TARGET box: padding around a 16 pt glyph came to 40 dp.
     stubDismiss: { minWidth: TARGET, minHeight: TARGET, alignItems: 'center', justifyContent: 'center', paddingHorizontal: space.sm, borderLeftWidth: StyleSheet.hairlineWidth, borderLeftColor: colors.line },
     stubHide: { fontSize: font.small, color: colors.muted, fontWeight: '600' },
+    stubGo: { fontSize: font.small, color: colors.teal, fontWeight: '700' },
   });

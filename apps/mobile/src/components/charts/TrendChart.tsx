@@ -165,6 +165,9 @@ export interface TrendChartProps {
 
 /** Plot padding before the tick gutter is added on the left. */
 const PAD: Omit<Frame, 'width' | 'height'> = { padL: 6, padR: 6, padT: 10, padB: 10 };
+/** How far above its line a milestone diamond sits — clear of the line's own
+ *  end dot (radius 4 + 2 stroke). */
+const MARKER_LIFT = 10;
 /** Axis text scales with Dynamic Type, but only this far — it names a fixed-
  *  size plot. */
 const AXIS_MAX_SCALE = 1.3;
@@ -263,10 +266,21 @@ function TrendChartImpl({
     const cursorYs = (lineYs[cursorLine] ?? []).map((y) => (y == null ? -1 : y));
     const lastIdx = lastIndexWithValue(lines[cursorLine]?.values ?? []);
     const refY = reference ? yAt(reference.value, domain, frame) : null;
+    // Milestone diamonds ride just above the line on their day (S25 r2 TB-5):
+    // pinned to the chart floor they sat under the target label and read as
+    // data at the axis minimum. A day the line does not reach keeps the floor.
+    const floorY = height - PAD.padB - 3;
+    const markerPts = markers.map((m) => {
+      const x = xs[m.index] ?? 0;
+      const onLine = cursorYs[m.index] ?? -1;
+      const y = onLine < 0 ? floorY : onLine - MARKER_LIFT >= PAD.padT ? onLine - MARKER_LIFT : onLine + MARKER_LIFT;
+      return { index: m.index, x, y };
+    });
     let refBox = null;
     if (reference && refY != null) {
       const points = [
         ...dotPoints.flatMap((d) => d.pts),
+        ...markerPts,
         ...lineYs.flatMap((ys) => ys.map((y, i) => (y == null ? null : { x: xs[i], y })).filter((p): p is { x: number; y: number } => p != null)),
       ];
       const heavy = lastIdx >= 0 && cursorYs[lastIdx] >= 0 ? [{ x: xs[lastIdx], y: cursorYs[lastIdx] }] : [];
@@ -289,11 +303,12 @@ function TrendChartImpl({
       dotPaths: dotPoints.map(({ dots: d, pts, off }) => ({ dots: d, d: dotsPath(pts, d.radius ?? 2.5), off: dotsPath(off, (d.radius ?? 2.5) + 0.5) })),
       refY,
       refBox,
+      markerPts,
       xs,
       cursorYs,
       lastIdx,
     };
-  }, [domain, lines, dots, reference, width, height, frame, dateKeys, n, cursorLine, axisFont]);
+  }, [domain, lines, dots, reference, markers, width, height, frame, dateKeys, n, cursorLine, axisFont]);
 
   const xTicks = useMemo(() => {
     if (!xTickLabel || !geometry || n === 0) return [];
@@ -501,16 +516,18 @@ function TrendChartImpl({
                 strokeWidth={2}
               />
             ) : null}
-            {markers.map((m) => (
+            {geometry.markerPts.map((m) => (
               <Rect
                 key={`m-${m.index}`}
-                x={(geometry.xs[m.index] ?? 0) - 3}
-                y={height - PAD.padB - 3}
+                x={m.x - 3}
+                y={m.y - 3}
                 width={6}
                 height={6}
                 rotation={45}
-                originX={geometry.xs[m.index] ?? 0}
-                originY={height - PAD.padB}
+                originX={m.x}
+                originY={m.y}
+                stroke={colors.card}
+                strokeWidth={1}
                 // Neutral, and named in each card's legend (S25 TB-7): the
                 // accent diamond read as an alert beside the accent line.
                 fill={colors.muted}

@@ -1,3 +1,4 @@
+import { Text } from 'react-native';
 import { fireEvent, renderWithProviders as render } from '@/test-utils';
 
 jest.mock('@/lib/auth', () => ({ useAuth: () => ({ user: { uid: 'u1' }, profile: null }) }));
@@ -20,10 +21,11 @@ const base = { loggedThisWeek: 5, weighIns: 4, hasTarget: true, unitSystem: 'us'
 const plain = (s: string) => s.replace(/ /g, ' ');
 
 describe('trendsAnswer', () => {
-  it('says losing and under target in two plain sentences', () => {
+  it('says losing and under target in plain sentences, the pace with its window', () => {
     const a = trendsAnswer({ ...base, insights: { avgUnderTarget: 148, weightSlopeLbPerWeek: -0.52 } });
     if (a.kind !== 'sentence') throw new Error('expected a sentence');
-    expect(plain(a.weight!)).toBe("You're losing about 0.5 lb a week.");
+    // THE pace's words (S25 r2 TB-1), the window named.
+    expect(plain(a.weight!)).toBe('Losing 0.5 lb a week (last 4 weeks).');
     expect(plain(a.eating!)).toBe("You're eating about 150 kcal a day under your target.");
     expect(a.needsWeighIns).toBe(false);
   });
@@ -31,14 +33,14 @@ describe('trendsAnswer', () => {
   it('shows the rate in kilograms to a metric user', () => {
     const a = trendsAnswer({ ...base, unitSystem: 'metric', insights: { avgUnderTarget: -210, weightSlopeLbPerWeek: 1.1 } });
     if (a.kind !== 'sentence') throw new Error('expected a sentence');
-    expect(plain(a.weight!)).toBe("You're gaining about 0.5 kg a week.");
+    expect(plain(a.weight!)).toBe('Gaining 0.5 kg a week (last 4 weeks).');
     expect(plain(a.eating!)).toBe("You're eating about 210 kcal a day over your target.");
   });
 
   it('calls a flat trend steady and a gap inside the dead band on target', () => {
     const a = trendsAnswer({ ...base, insights: { avgUnderTarget: 12, weightSlopeLbPerWeek: 0.04 } });
     if (a.kind !== 'sentence') throw new Error('expected a sentence');
-    expect(a.weight).toBe('Your weight is holding steady.');
+    expect(a.weight).toBe('Holding steady (last 4 weeks).');
     expect(a.eating).toBe("You're eating right at your target.");
   });
 
@@ -157,6 +159,37 @@ describe('TrendsAnswerCard', () => {
     expect(link.props.accessibilityLabel).toBe('Ask the Coach about this');
     await fireEvent.press(link);
     expect(onAskCoach).toHaveBeenCalledWith(expect.stringContaining('"You\'re losing about 1.4 lb a week."'));
+  });
+
+  it('carries the week inside it, under its window, with ONE action (S25 r2 structural)', async () => {
+    const ui = await render(
+      <TrendsAnswerCard
+        answer={{ kind: 'sentence', weight: 'Losing 1.4 lb a week (last 4 weeks).', eating: "You're eating about 240 kcal a day under your target.", needsWeighIns: false }}
+        onLogFood={jest.fn()}
+        onLogWeight={jest.fn()}
+        onAskCoach={jest.fn()}
+        windowLabel="Last 7 days · Nov 23–Nov 29"
+      >
+        <Text testID="week-stats">stats</Text>
+      </TrendsAnswerCard>,
+    );
+    expect(ui.getByText('Last 7 days · Nov 23–Nov 29')).toBeTruthy();
+    expect(ui.getByTestId('week-stats')).toBeTruthy();
+    expect(ui.getByTestId('trends-answer-coach')).toBeTruthy();
+    expect(ui.queryByTestId('trends-answer-weigh')).toBeNull();
+  });
+
+  it('while the direction is unknown the one action is the weigh-in, not the Coach', async () => {
+    const ui = await render(
+      <TrendsAnswerCard
+        answer={{ kind: 'sentence', weight: null, eating: "You're eating right at your target.", needsWeighIns: true }}
+        onLogFood={jest.fn()}
+        onLogWeight={jest.fn()}
+        onAskCoach={jest.fn()}
+      />,
+    );
+    expect(ui.getByTestId('trends-answer-weigh')).toBeTruthy();
+    expect(ui.queryByTestId('trends-answer-coach')).toBeNull();
   });
 
   it('has no Coach entry when the Coach is not offered', async () => {

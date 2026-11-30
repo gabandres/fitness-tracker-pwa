@@ -41,7 +41,7 @@ import {
   type DaySummary,
   type TdeeSeriesPoint,
 } from '@macrolog/core';
-import { act, fireEvent, renderWithProviders as render } from '@/test-utils';
+import { act, fireEvent, renderWithProviders as render, within } from '@/test-utils';
 import Trends from '@/app/(app)/trends';
 import { openingTags } from './jsx-scan';
 
@@ -134,13 +134,22 @@ beforeEach(() => {
 });
 
 describe('the last-7-days tile', () => {
-  it('leads with the deficit against MEASURED maintenance, and calls a 1 kcal gap "on target"', async () => {
+  it('leads with the deficit against MEASURED maintenance; the vs-target verdict is the answer sentence\'s alone (S25 r2)', async () => {
     mockTrends.mockReturnValue(state());
     const view = await render(<Trends />);
     const tile = view.getByTestId('insights-intake');
     expect(tile).toHaveTextContent(/168 kcal\/day under maintenance/);
-    expect(tile).toHaveTextContent(/On target/);
-    expect(tile).not.toHaveTextContent(/deficit/i);
+    expect(tile).not.toHaveTextContent(/On target|deficit/i);
+    // One number per concept: the 1 kcal gap is said once, in the sentence.
+    expect(view.getByTestId('trends-answer-eating')).toHaveTextContent(/right at your target/);
+  });
+
+  it('lives inside the answer card, not in a second card at the foot (S25 r2 structural)', async () => {
+    mockTrends.mockReturnValue(state());
+    const view = await render(<Trends />);
+    expect(within(view.getByTestId('trends-answer')).getByTestId('insights-card')).toBeTruthy();
+    expect(view.queryByTestId('panel-tab-week')).toBeNull();
+    expect(view.queryByTestId('weight-trend-row')).toBeNull();
   });
 
   it('is one screen-reader stop per tile, not four fragments (re-score 3, A1)', async () => {
@@ -148,17 +157,17 @@ describe('the last-7-days tile', () => {
     const view = await render(<Trends />);
     const tile = view.getByTestId('insights-intake');
     expect(tile.props.accessible).toBe(true);
-    expect(tile.props.accessibilityLabel).toBe('Avg intake, 1,849 kcal, 168 kcal/day under maintenance, On target');
+    expect(tile.props.accessibilityLabel).toBe('Avg intake, 1,849 kcal, 168 kcal/day under maintenance');
   });
 
-  it('falls back to a labelled vs-target line without a measured maintenance', async () => {
+  it('without a measured maintenance the tile is the average alone; the sentence says the target gap', async () => {
     mockTrends.mockReturnValue(
       state({ insights: computeWeeklyInsights([day('a', 1700), day('b', 1700), day('c', 1700)], 1850, [], 120, null) }),
     );
     const view = await render(<Trends />);
     const tile = view.getByTestId('insights-intake');
-    expect(tile).toHaveTextContent(/150 kcal under target/);
-    expect(tile).not.toHaveTextContent(/maintenance/);
+    expect(tile).not.toHaveTextContent(/maintenance|under target/);
+    expect(view.getByTestId('trends-answer-eating')).toHaveTextContent(/150 kcal a day under your target/);
   });
 
   it('protein first: protein leads, and the calories are placed in the range with no verdict', async () => {
@@ -167,7 +176,8 @@ describe('the last-7-days tile', () => {
     );
     const view = await render(<Trends />);
     const intake = view.getByTestId('insights-intake');
-    expect(intake).toHaveTextContent(/Inside your 1,500–1,850 range/);
+    // The range placement is the answer sentence's; the tile adds no verdict.
+    expect(view.getByTestId('trends-answer-eating')).toHaveTextContent(/range/);
     expect(intake).not.toHaveTextContent(/under|over|maintenance|On target/i);
     expect(view.getByTestId('insights-protein')).toHaveTextContent(/Target 140 g/);
     // Protein is the first tile of the pair.
@@ -184,22 +194,17 @@ describe('the last-7-days tile', () => {
     expect(view.getByTestId('insights-card')).not.toHaveTextContent(/at or under your target|Off day/);
   });
 
-  it('names its window honestly: "Last 7 days", not "This week"', async () => {
+  it('names its window once, in the card kicker: "Last 7 days" and which seven', async () => {
     mockTrends.mockReturnValue(state());
     const view = await render(<Trends />);
-    expect(view.getByTestId('panel-tab-week')).toHaveTextContent('Last 7 days');
-  });
-
-  it('says which seven days, ending yesterday — today joins once it is over', async () => {
-    mockTrends.mockReturnValue(state());
-    const view = await render(<Trends />);
-    expect(view.getByTestId('insights-window')).toHaveTextContent('Sep 27 – Oct 3 · today joins once the day is over');
+    expect(view.getByText('Last 7 days · Sep 27–Oct 3')).toBeTruthy();
   });
 
   it('celebrates an on-target run of three or more, and says nothing about a shorter one', async () => {
     mockTrends.mockReturnValue(state({ streak: 4 }));
     const view = await render(<Trends />);
-    expect(view.getByTestId('insights-streak')).toHaveTextContent('4 days in a row at or under your target');
+    // Named apart from Today's logging streak, with its own icon (S25 r2 TB-2).
+    expect(view.getByTestId('insights-streak')).toHaveTextContent('On-target run: 4 days');
     mockTrends.mockReturnValue(state({ streak: 2 }));
     const again = await render(<Trends />);
     expect(again.queryByTestId('insights-streak')).toBeNull();
@@ -270,9 +275,12 @@ describe('the charts', () => {
     expect(view.getByTestId('expenditure-chart-plot').props.accessibilityLabel).toMatch(
       /Maintenance estimate over the last 30 days, from 1,990 to 2,019 kcal\. Dots are calories logged\. The dotted line is your daily target, 1,850 kcal\. Line chart, from [\d,]+ to [\d,]+ kcal\.$/,
     );
-    // 6M and 1Y are offered under the year cap.
-    expect(view.getByTestId('trend-range-6m')).toBeTruthy();
-    expect(view.getByTestId('trend-range-1y')).toBeTruthy();
+    // Only the chips shorter than the 90-day history are offered (S25 r2
+    // TB-9): 3M, 6M and 1Y would each repeat "All".
+    expect(view.getByTestId('trend-range-1m')).toBeTruthy();
+    expect(view.queryByTestId('trend-range-3m')).toBeNull();
+    expect(view.queryByTestId('trend-range-6m')).toBeNull();
+    expect(view.queryByTestId('trend-range-1y')).toBeNull();
   });
 
   it('draws protein over the same range, and names the window on the cards without chips', async () => {
@@ -318,7 +326,6 @@ describe('the budget face', () => {
   it('counts an unlogged day at the target and says so; per-day includes today', async () => {
     mockTrends.mockReturnValue(state());
     const view = await render(<Trends />);
-    await fireEvent.press(view.getByTestId('panel-tab-budget'));
     expect(view.getByTestId('budget-assumed')).toHaveTextContent('1 unlogged day counted at your target');
     // 12,950 − 4,500 logged − 1,850 assumed = 6,600 over Thu..Sun (4 days).
     expect(view.getByTestId('budget-per-day')).toHaveTextContent('1,650 kcal');
@@ -330,7 +337,6 @@ describe('the budget face', () => {
   it('a TAP on a day opens it in History (it was long-press only)', async () => {
     mockTrends.mockReturnValue(state());
     const view = await render(<Trends />);
-    await fireEvent.press(view.getByTestId('panel-tab-budget'));
     await fireEvent.press(view.getByTestId('budget-bar-2026-09-30'));
     expect(mockPush).toHaveBeenCalledWith('/history/2026-09-30');
   });

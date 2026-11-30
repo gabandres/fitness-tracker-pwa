@@ -235,7 +235,7 @@ describe('the maintenance chart says what is actually drawn (review S20, bug 7)'
     const series = [pt(keys[0], 2400, 'formula'), pt(keys[1], 2450, 'measured'), pt(keys[2], 2460, 'measured')];
     const view = await render(<ExpenditureCard {...base} series={series} target={0} />);
     const label = view.getByTestId('expenditure-chart-plot').props.accessibilityLabel as string;
-    expect(label).toMatch(/Dashed stretches are formula estimates/);
+    expect(label).toMatch(/Dashed stretches are estimates from your profile/);
     expect(label).not.toMatch(/daily target/);
   });
 
