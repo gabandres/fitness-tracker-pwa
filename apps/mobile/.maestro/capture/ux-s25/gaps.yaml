@@ -15,9 +15,10 @@ appId: fit.ignia.app
 - takeScreenshot: ${OUT}/g-scan-02
 - runFlow: reset.yaml
 - longPressOn: {id: 'log-button'}
-- tapOn: {id: 'log-manual', optional: true}
+- takeScreenshot: ${OUT}/g-dial-open
+- tapOn: {id: 'log-write', optional: true}
 - waitForAnimationToEnd: {timeout: 3000}
-- takeScreenshot: ${OUT}/g-dial-manual
+- takeScreenshot: ${OUT}/g-dial-write
 
 # ── food detail ──
 - runFlow: reset.yaml
