@@ -60,6 +60,10 @@ export interface ConfirmOptions {
   /** The way out, when "Cancel" would be ambiguous — "Keep editing" beside
    *  "Discard" says which of the two keeps the user's work. Default Cancel. */
   cancelText?: string;
+  /** Runs when the way out is taken — the Cancel button, and on the system
+   *  dialog a tap outside or Android back too. For a question whose way out
+   *  is itself an answer ("Keep going"); most confirms leave it unset. */
+  onCancel?: () => void;
   /** Paints the affirmative button danger — for deletes and disconnects. */
   destructive?: boolean;
   onConfirm: () => void;
@@ -120,6 +124,7 @@ export function presentNativeConfirm(
     haptics.tap();
     opts.onSecondary?.();
   };
+  const out = () => opts.onCancel?.();
   if (Platform.OS === 'ios') {
     const options = secondary ? [opts.confirmText, secondary, cancel] : [opts.confirmText, cancel];
     ActionSheetIOS.showActionSheetWithOptions(
@@ -134,6 +139,7 @@ export function presentNativeConfirm(
       (i) => {
         if (i === 0) go();
         else if (secondary && i === 1) second();
+        else out();
       },
     );
     return;
@@ -143,10 +149,10 @@ export function presentNativeConfirm(
     opts.body,
     [
       ...(secondary ? [{ text: secondary, onPress: second }] : []),
-      { text: cancel, style: 'cancel' as const },
+      { text: cancel, style: 'cancel' as const, onPress: out },
       { text: opts.confirmText, style: opts.destructive ? ('destructive' as const) : ('default' as const), onPress: go },
     ],
-    { cancelable: true },
+    { cancelable: true, onDismiss: out },
   );
 }
 
@@ -242,7 +248,15 @@ export function ConfirmHost() {
                 <Text style={styles.cancelText}>{opts.secondaryText}</Text>
               </TouchableOpacity>
             ) : null}
-            <TouchableOpacity style={[styles.cancel, stacked && styles.flat]} onPress={close} accessibilityRole="button" testID="confirm-cancel">
+            <TouchableOpacity
+              style={[styles.cancel, stacked && styles.flat]}
+              onPress={() => {
+                close();
+                opts.onCancel?.();
+              }}
+              accessibilityRole="button"
+              testID="confirm-cancel"
+            >
               <Text style={styles.cancelText}>{opts.cancelText ?? t('common.cancel')}</Text>
             </TouchableOpacity>
             {stacked ? null : goButton}

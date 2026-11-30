@@ -186,16 +186,22 @@ export function useSessionIdle(
     }
     if ((st.kind === 'prompt' || st.kind === 'ask') && askedFor.current !== st.promptAt.getTime()) {
       askedFor.current = st.promptAt.getTime();
+      // TWO choices (S25 round 2, Train-7): "Keep going" was the main action
+      // AND the system dialog added a Cancel that did nothing — two buttons
+      // for one answer. "End workout" is the action; "Keep going" takes the
+      // Cancel slot (bold, last, and what a tap outside or Android back
+      // means), and it runs: a lifter who dismisses the question is plainly
+      // still there, so the idle clock restarts.
       confirmNative({
         title: t('train.idle.notifTitle'),
         // With no set logged there is no "last set" to end at (S25 GAP-3).
         body: endAtLastSet(s)
           ? t('train.idle.askBody', { n: IDLE_PROMPT_MIN })
           : t('train.idle.askBodyNoSets', { n: IDLE_PROMPT_MIN }),
-        confirmText: t('train.idle.actionContinue'),
-        onConfirm: keepGoing,
-        secondaryText: t('train.idle.actionEnd'),
-        onSecondary: endAtLast,
+        confirmText: t('train.idle.actionEnd'),
+        onConfirm: endAtLast,
+        cancelText: t('train.idle.actionContinue'),
+        onCancel: keepGoing,
       });
     }
   }, [autoEnd, saveMarks, keepGoing, endAtLast, t, locale]);

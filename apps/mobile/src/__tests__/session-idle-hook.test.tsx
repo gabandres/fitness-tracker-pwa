@@ -70,6 +70,23 @@ it('asks "End session at last set?" on a session open over 2 h — End opens Fin
   expect(openFinish).toHaveBeenCalledWith({ askLength: true, presetMin: 131 });
 });
 
+it('"Still training?" is two choices: End workout, or Keep going in the Cancel slot — and Keep going runs (S25 r2 Train-7)', async () => {
+  const openFinish = jest.fn();
+  // Last set 23 min ago: past the 20-min prompt, short of the 30-min auto-end.
+  const s = session(41, [31, 23]);
+  await renderHook(() => useSessionIdle({ active: s, editingExisting: false, finishWorkout: jest.fn() }, openFinish, false));
+  await waitFor(() => expect(mockConfirm).toHaveBeenCalledTimes(1));
+  const ask = mockConfirm.mock.calls[0][0];
+  expect(ask.title).toBe('Still training?');
+  expect(ask.confirmText).toBe('End workout');
+  expect(ask.cancelText).toBe('Keep going');
+  // No third button: the old Keep going (main) + End (secondary) + Cancel.
+  expect(ask.secondaryText).toBeUndefined();
+  expect(typeof ask.onCancel).toBe('function');
+  ask.onConfirm();
+  expect(openFinish).toHaveBeenCalledWith({ askLength: true, presetMin: 23 });
+});
+
 it('does nothing to a session in progress, or while editing a finished one', async () => {
   const finishWorkout = jest.fn();
   await renderHook(() => useSessionIdle({ active: session(40, [3]), editingExisting: false, finishWorkout }, jest.fn(), false));
