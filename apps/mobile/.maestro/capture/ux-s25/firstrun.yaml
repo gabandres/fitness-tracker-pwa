@@ -46,20 +46,20 @@ appId: fit.ignia.app
 - tapOn: {id: 'onboarding-weight', optional: true}
 - inputText: '165'
 - takeScreenshot: ${OUT}/f-13-weight-typed
-- tapOn: {id: 'onboarding-dots', optional: true}
+- hideKeyboard
 - tapOn: {id: 'onboarding-next', optional: true}
 - waitForAnimationToEnd: {timeout: 2000}
 - takeScreenshot: ${OUT}/f-14-body
 - tapOn: {id: 'onboarding-sex-.*', index: 0, optional: true}
 - tapOn: {id: 'onboarding-feet', optional: true}
 - inputText: '5'
+- hideKeyboard
 - tapOn: {id: 'onboarding-inches', optional: true}
 - inputText: '5'
-- tapOn: {id: 'onboarding-height-cm', optional: true}
-- inputText: '165'
+- hideKeyboard
 - tapOn: {id: 'onboarding-age', optional: true}
 - inputText: '34'
-- tapOn: {id: 'onboarding-dots', optional: true}
+- hideKeyboard
 - takeScreenshot: ${OUT}/f-15-body-filled
 - swipe: {start: '50%,75%', end: '50%,35%'}
 - takeScreenshot: ${OUT}/f-15b-body-filled-scrolled
