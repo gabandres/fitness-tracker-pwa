@@ -1,5 +1,7 @@
 import { fireEvent, renderWithProviders as render } from '@/test-utils';
+import { attestIfAsked } from '@/test-support/onboarding';
 import type { Profile } from '@macrolog/core';
+import { parseEntryPrefill } from '@/lib/entry-prefill';
 
 /**
  * The first-log step — retention lever 1 (`STATUS.md` §3, 2026-09-02).
@@ -20,6 +22,7 @@ import type { Profile } from '@macrolog/core';
 let mockProfile: Partial<Profile> | null = null;
 const mockSave = jest.fn().mockResolvedValue(undefined);
 const mockReplace = jest.fn();
+const mockPush = jest.fn();
 const mockHoldTour = jest.fn();
 
 jest.mock('@/lib/auth', () => ({
@@ -56,7 +59,7 @@ jest.mock('@/lib/tracker-prefs', () => ({ initTrackerPrefsForNewAccount: jest.fn
 jest.mock('@/lib/tour', () => ({ holdTour: (...args: unknown[]) => mockHoldTour(...args) }));
 jest.mock('expo-router', () => ({
   ...jest.requireActual('expo-router'),
-  useRouter: () => ({ push: jest.fn(), replace: mockReplace, back: jest.fn() }),
+  useRouter: () => ({ push: mockPush, replace: mockReplace, back: jest.fn() }),
   useLocalSearchParams: () => ({}),
 }));
 
@@ -66,6 +69,7 @@ beforeEach(() => {
   mockProfile = { profileCompleted: false };
   mockSave.mockClear();
   mockReplace.mockClear();
+  mockPush.mockClear();
   mockHoldTour.mockClear();
 });
 
@@ -74,12 +78,12 @@ type Screen = Awaited<ReturnType<typeof render>>;
 /** goal → weight → body (skipped) → plan → save. */
 async function walkToFirstLog(screen: Screen) {
   const { getByTestId } = screen;
-  await fireEvent.press(getByTestId('onboarding-age-attest')); // 16+ attestation (S18-9), on the goal step
   await fireEvent.press(getByTestId('onboarding-goal-lose'));
   await fireEvent.press(getByTestId('onboarding-next'));
   await fireEvent.changeText(getByTestId('onboarding-weight'), '180');
   await fireEvent.press(getByTestId('onboarding-next'));
   await fireEvent.press(getByTestId('onboarding-skip-body'));
+  await attestIfAsked(screen);
   await fireEvent.press(getByTestId('onboarding-save'));
 }
 
@@ -123,9 +127,55 @@ describe('onboarding ends by offering the first log', () => {
     await fireEvent.changeText(getByTestId('onboarding-weight'), '180');
     await fireEvent.press(getByTestId('onboarding-next'));
     if (queryByTestId('onboarding-skip-body')) await fireEvent.press(getByTestId('onboarding-skip-body'));
+    await attestIfAsked(screen);
     await fireEvent.press(getByTestId('onboarding-save'));
     expect(mockReplace).toHaveBeenCalledWith('/settings');
     expect(queryByTestId('onboarding-first-log')).toBeNull();
     expect(mockHoldTour).not.toHaveBeenCalled();
+  });
+});
+
+describe('the three first-log options are real buttons (S25 FR-4)', () => {
+  it('each is a button named by its visible text', async () => {
+    const screen = await render(<Onboarding />);
+    await walkToFirstLog(screen);
+    for (const [how, label] of [
+      ['search', 'Search a food'],
+      ['scan', 'Snap a photo of the plate'],
+      ['write', 'Write it in'],
+    ] as const) {
+      const b = screen.getByTestId(`onboarding-first-log-${how}`);
+      expect(b.props.accessibilityRole).toBe('button');
+      expect(b.props.accessibilityLabel).toBe(label);
+    }
+  });
+
+  it('Search opens the add sheet on its search (keyboard up), tour held', async () => {
+    const screen = await render(<Onboarding />);
+    await walkToFirstLog(screen);
+    await fireEvent.press(screen.getByTestId('onboarding-first-log-search'));
+    const arg = mockReplace.mock.calls[0][0] as { pathname: string; params: Record<string, string> };
+    expect(arg.pathname).toBe('/(app)');
+    expect(arg.params.openAdd).toMatch(/^\d+$/);
+    expect(arg.params.prefill).toBeUndefined();
+    expect(mockHoldTour).toHaveBeenCalledTimes(1);
+  });
+
+  it('Write it in opens the add sheet on the blank form', async () => {
+    const screen = await render(<Onboarding />);
+    await walkToFirstLog(screen);
+    await fireEvent.press(screen.getByTestId('onboarding-first-log-write'));
+    const arg = mockReplace.mock.calls[0][0] as { pathname: string; params: Record<string, string> };
+    expect(arg.params.openAdd).toMatch(/^\d+$/);
+    expect(parseEntryPrefill(arg.params.prefill)).toEqual({ blank: true });
+  });
+
+  it('Photo lands on Today with the camera pushed over it', async () => {
+    const screen = await render(<Onboarding />);
+    await walkToFirstLog(screen);
+    await fireEvent.press(screen.getByTestId('onboarding-first-log-scan'));
+    expect(mockReplace).toHaveBeenCalledWith('/(app)');
+    expect(mockPush).toHaveBeenCalledWith('/scan');
+    expect(mockReplace.mock.invocationCallOrder[0]).toBeLessThan(mockPush.mock.invocationCallOrder[0]);
   });
 });

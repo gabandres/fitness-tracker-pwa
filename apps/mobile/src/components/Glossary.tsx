@@ -3,9 +3,10 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { BottomSheet, NATIVE_SHEETS } from './BottomSheet';
 import { SheetHeader } from './SheetHeader';
+import { Touchable } from './Touchable';
 import { useT, type I18nKey } from '@/i18n';
 import { useThemedStyles, type Theme } from '@/lib/theme-context';
-import { font, space } from '@/theme';
+import { font, space, TARGET } from '@/theme';
 
 /**
  * Plain-language definitions for one screen's vocabulary, in a bottom sheet

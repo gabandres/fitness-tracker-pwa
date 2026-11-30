@@ -5,6 +5,7 @@ import {
   hasFormulaInputs,
   onboardingPace,
   onboardingSeed,
+  planWeeklyPaceLbs,
 } from './onboarding-seed';
 import { computeKcal } from './macro-heuristic';
 import { ACTIVITY_MULTIPLIERS, basalMifflinStJeor, calculateTdee, paceOffsetKcal } from './tdee';
@@ -306,5 +307,23 @@ describe('onboardingSeed never hands back NaN', () => {
     expect(Number.isFinite(seed.kcal)).toBe(true);
     expect(seed.kcal).toBe(1500);
     expect(seed.floorBinding).toBe(true);
+  });
+});
+
+describe('planWeeklyPaceLbs (S25 FR-3)', () => {
+  it('reads the pace off target vs maintenance when maintenance is known', () => {
+    expect(planWeeklyPaceLbs({ goal: 'lose', kcal: 1700, maintenance: 2200, nominalPaceLbsPerWeek: 1 })).toBeCloseTo(-1, 5);
+    expect(planWeeklyPaceLbs({ goal: 'gain', kcal: 2450, maintenance: 2200, nominalPaceLbsPerWeek: 0.5 })).toBeCloseTo(0.5, 5);
+  });
+
+  it('a floor-held cut says the slower pace it will really give', () => {
+    // Maintenance 1,800, floor 1,500: asked for 1 lb/wk, gets 0.6.
+    expect(planWeeklyPaceLbs({ goal: 'lose', kcal: 1500, maintenance: 1800, nominalPaceLbsPerWeek: 1 })).toBeCloseTo(-0.6, 5);
+  });
+
+  it('falls back to the nominal pace, signed by the goal, without a maintenance', () => {
+    expect(planWeeklyPaceLbs({ goal: 'lose', kcal: 1980, maintenance: null, nominalPaceLbsPerWeek: 1 })).toBe(-1);
+    expect(planWeeklyPaceLbs({ goal: 'gain', kcal: 3000, maintenance: null, nominalPaceLbsPerWeek: 0.5 })).toBe(0.5);
+    expect(planWeeklyPaceLbs({ goal: 'maintain', kcal: 2520, maintenance: null, nominalPaceLbsPerWeek: 0 })).toBe(0);
   });
 });

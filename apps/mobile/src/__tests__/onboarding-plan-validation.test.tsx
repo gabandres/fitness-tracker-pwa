@@ -1,4 +1,5 @@
 import { fireEvent, renderWithProviders as render } from '@/test-utils';
+import { attestIfAsked } from '@/test-support/onboarding';
 import React from 'react';
 
 /**
@@ -63,12 +64,12 @@ type Screen = Awaited<ReturnType<typeof render>>;
 /** goal -> weight -> body, skipped -> plan. */
 async function walkToPlan(screen: Screen) {
   const { getByTestId } = screen;
-  await fireEvent.press(getByTestId('onboarding-age-attest')); // 16+ attestation (S18-9), on the goal step
   await fireEvent.press(getByTestId('onboarding-goal-lose'));
   await fireEvent.press(getByTestId('onboarding-next'));
   await fireEvent.changeText(getByTestId('onboarding-weight'), '180');
   await fireEvent.press(getByTestId('onboarding-next'));
   await fireEvent.press(getByTestId('onboarding-skip-body'));
+  await attestIfAsked(screen);
 }
 
 /** Open the protein editor and type into it. */

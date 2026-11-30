@@ -1,4 +1,5 @@
 import { fireEvent, renderWithProviders as render } from '@/test-utils';
+import { attestIfAsked } from '@/test-support/onboarding';
 import type { Profile } from '@macrolog/core';
 import { en } from '@/i18n/en';
 
@@ -47,6 +48,7 @@ jest.mock('expo-router', () => ({
 }));
 
 import Onboarding from '@/app/onboarding';
+import { MEASURED_MIN_DAYS } from '@macrolog/core';
 
 beforeEach(() => {
   mockProfile = { profileCompleted: false };
@@ -56,7 +58,6 @@ type Screen = Awaited<ReturnType<typeof render>>;
 
 async function toActivity(screen: Screen, goal: 'lose' | 'maintain' | 'gain') {
   const { getByTestId } = screen;
-  if (!mockProfile?.profileCompleted) await fireEvent.press(getByTestId('onboarding-age-attest'));
   await fireEvent.press(getByTestId(`onboarding-goal-${goal}`));
   await fireEvent.press(getByTestId('onboarding-next'));
   await fireEvent.changeText(getByTestId('onboarding-weight'), '180');
@@ -87,38 +88,52 @@ describe('activity step', () => {
   });
 });
 
-describe('plan step', () => {
+const text = (el: { props: Record<string, unknown> }) => String(([] as unknown[]).concat(el.props.children).join(''));
+
+describe('plan step: three lines (S25 FR-3)', () => {
   it.each([
-    ['lose', 'onboarding.planKcalLose'],
-    ['maintain', 'onboarding.planKcalMaintain'],
-    ['gain', 'onboarding.planKcalGain'],
-  ] as const)('says what the calorie number is for when the goal is %s', async (goal, key) => {
+    ['lose', /^Losing about \d\.\d lb a week$/],
+    ['maintain', /^Holding your weight steady$/],
+    ['gain', /^Gaining about \d\.\d lb a week$/],
+  ] as const)('says the weekly pace the targets give when the goal is %s', async (goal, re) => {
     const screen = await render(<Onboarding />);
     await toPlan(screen, goal);
-    const line = screen.getByTestId('onboarding-plan-kcal-line');
-    const text = String(([] as unknown[]).concat(line.props.children).join(''));
-    // Either the merged copy or (before the string merge) the key itself —
-    // what matters is that the line follows the goal the user picked.
-    const expected = (en as Record<string, string>)[key];
-    if (expected) expect(text).toContain(expected.split('{n}')[0].trim());
-    else expect(text).toBe(key);
+    expect(text(screen.getByTestId('onboarding-plan-pace'))).toMatch(re);
   });
 
-  it('says why protein is there', async () => {
+  it('says what happens next, with the measured-days threshold from core', async () => {
     const screen = await render(<Onboarding />);
     await toPlan(screen, 'lose');
+    expect(text(screen.getByTestId('onboarding-plan-next'))).toBe(
+      en['onboarding.planLearn'].replace('{n}', String(MEASURED_MIN_DAYS)),
+    );
+  });
+
+  it('folds the basis and why-protein under "How we got this"', async () => {
+    const screen = await render(<Onboarding />);
+    await toPlan(screen, 'lose');
+    expect(screen.queryByTestId('onboarding-plan-basis')).toBeNull();
+    expect(screen.queryByTestId('onboarding-plan-protein-why')).toBeNull();
+    const how = screen.getByTestId('onboarding-plan-how');
+    expect(how.props.accessibilityRole).toBe('button');
+    expect(how.props.accessibilityState).toEqual({ expanded: false });
+    await fireEvent.press(how);
+    expect(screen.getByTestId('onboarding-plan-how').props.accessibilityState).toEqual({ expanded: true });
+    expect(screen.getByTestId('onboarding-plan-basis')).toBeTruthy();
     expect(screen.getByTestId('onboarding-plan-protein-why')).toBeTruthy();
   });
 
-  it('drops the calorie line once the user types their own number', async () => {
+  it('a typed number is the user\'s own: the next line says so, and the pace follows it', async () => {
     const screen = await render(<Onboarding />);
     await toPlan(screen, 'lose');
+    const before = text(screen.getByTestId('onboarding-plan-pace'));
     await fireEvent.press(screen.getByTestId('onboarding-kcal'));
-    await fireEvent.changeText(screen.getByTestId('onboarding-kcal-input'), '2100');
-    expect(screen.queryByTestId('onboarding-plan-kcal-line')).toBeNull();
+    await fireEvent.changeText(screen.getByTestId('onboarding-kcal-input'), '1600');
+    expect(text(screen.getByTestId('onboarding-plan-next'))).toBe(en['onboarding.planBasisOwn']);
+    expect(text(screen.getByTestId('onboarding-plan-pace'))).not.toBe(before);
   });
 
-  it('a redo keeps its own basis line and shows no first-run calorie line', async () => {
+  it('a redo keeps its own basis line, under "How we got this"', async () => {
     mockProfile = { profileCompleted: true, goalDirection: 'maintain' };
     const screen = await render(<Onboarding />);
     await fireEvent.press(screen.getByTestId('onboarding-goal-maintain'));
@@ -126,7 +141,8 @@ describe('plan step', () => {
     await fireEvent.changeText(screen.getByTestId('onboarding-weight'), '180');
     await fireEvent.press(screen.getByTestId('onboarding-next'));
     await fireEvent.press(screen.getByTestId('onboarding-skip-body'));
+    await attestIfAsked(screen);
+    await fireEvent.press(screen.getByTestId('onboarding-plan-how'));
     expect(screen.getByTestId('onboarding-plan-basis')).toBeTruthy();
-    expect(screen.queryByTestId('onboarding-plan-kcal-line')).toBeNull();
   });
 });

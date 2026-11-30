@@ -264,6 +264,16 @@ describe('the slot a per-slot add row opened the sheet for', () => {
   });
 });
 
+describe('onboarding\'s "Write it in" (S25 FR-4)', () => {
+  it('a blank prefill opens the empty write-it-in form, not the search', async () => {
+    const screen = await render(
+      <EntrySheet visible editing={null} onSave={jest.fn()} onClose={jest.fn()} initialPrefill={{ blank: true }} />,
+    );
+    expect(screen.queryByTestId('food-search-input')).toBeNull();
+    expect(screen.getByTestId('entry-calories').props.value).toBe('');
+  });
+});
+
 describe('B6 — Manage, per section', () => {
   const preset: MealPreset = { id: 'p1', name: 'Oats', calories: 300, protein: 10 };
   const recentLog: DailyLog = { id: 'r1', calories: 120, mealLabel: 'Yogurt', date: new Date('2026-10-01') };

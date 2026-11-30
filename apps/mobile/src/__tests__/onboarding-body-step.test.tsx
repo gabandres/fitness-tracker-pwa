@@ -1,4 +1,5 @@
 import { fireEvent, renderWithProviders as render } from '@/test-utils';
+import { attestIfAsked } from '@/test-support/onboarding';
 import React from 'react';
 import type { Profile } from '@macrolog/core';
 
@@ -78,7 +79,6 @@ type Screen = Awaited<ReturnType<typeof render>>;
 /** goal -> weight, stopping on the body step. */
 async function walkToBody(screen: Screen, weightLb = '180') {
   const { getByTestId } = screen;
-  await fireEvent.press(getByTestId('onboarding-age-attest')); // 16+ attestation (S18-9), on the goal step
   await fireEvent.press(getByTestId('onboarding-goal-lose'));
   await fireEvent.press(getByTestId('onboarding-next'));
   await fireEvent.changeText(getByTestId('onboarding-weight'), weightLb);
@@ -156,6 +156,7 @@ describe('onboarding asks the four Mifflin-St Jeor questions', () => {
     await answerBody(screen);
     // 5'4", 45, female, 180 lb, light -> 1,989 kcal maintenance, against the
     // 1,980 the old heuristic called her "lose fat" target.
+    await fireEvent.press(screen.getByTestId('onboarding-plan-how')); // basis folds under it (S25 FR-3)
     expect(screen.getByTestId('onboarding-plan-basis').props.children).toContain('1,989');
     expect(screen.getByTestId('onboarding-plan-floor')).toBeTruthy();
   });
@@ -183,6 +184,7 @@ describe('the body step is skippable, and says what that costs', () => {
     const screen = await render(<Onboarding />);
     await walkToBody(screen);
     await fireEvent.press(screen.getByTestId('onboarding-skip-body'));
+    await attestIfAsked(screen);
     expect(screen.getByTestId('onboarding-preview')).toBeTruthy();
 
     await fireEvent.press(screen.getByTestId('onboarding-save'));
@@ -198,6 +200,8 @@ describe('the body step is skippable, and says what that costs', () => {
     const screen = await render(<Onboarding />);
     await walkToBody(screen);
     await fireEvent.press(screen.getByTestId('onboarding-skip-body'));
+    await attestIfAsked(screen);
+    await fireEvent.press(screen.getByTestId('onboarding-plan-how')); // basis folds under it (S25 FR-3)
     expect(screen.getByTestId('onboarding-plan-basis').props.children).toContain('rough estimate');
   });
 
@@ -205,6 +209,7 @@ describe('the body step is skippable, and says what that costs', () => {
     const screen = await render(<Onboarding />);
     await walkToBody(screen);
     await fireEvent.press(screen.getByTestId('onboarding-skip-body'));
+    await attestIfAsked(screen);
     await fireEvent.press(screen.getByTestId('onboarding-back'));
     expect(screen.getByTestId('onboarding-sex-female')).toBeTruthy();
   });
@@ -261,12 +266,12 @@ describe('onboarding weight entry in kilograms', () => {
   it('stores pounds for a weight typed in kilograms', async () => {
     const screen = await render(<Onboarding />);
     const { getByTestId } = screen;
-    await fireEvent.press(getByTestId('onboarding-age-attest')); // 16+ attestation (S18-9), on the goal step
     await fireEvent.press(getByTestId('onboarding-goal-lose'));
     await fireEvent.press(getByTestId('onboarding-next'));
     await fireEvent.changeText(getByTestId('onboarding-weight'), '82');
     await fireEvent.press(getByTestId('onboarding-next'));
     await fireEvent.press(getByTestId('onboarding-skip-body'));
+    await attestIfAsked(screen);
     await fireEvent.press(getByTestId('onboarding-save'));
 
     const payload = mockSave.mock.calls[0][1];
@@ -279,12 +284,12 @@ describe('onboarding weight entry in kilograms', () => {
   it('builds the calorie seed off the converted weight, not the typed number', async () => {
     const screen = await render(<Onboarding />);
     const { getByTestId } = screen;
-    await fireEvent.press(getByTestId('onboarding-age-attest')); // 16+ attestation (S18-9), on the goal step
     await fireEvent.press(getByTestId('onboarding-goal-maintain'));
     await fireEvent.press(getByTestId('onboarding-next'));
     await fireEvent.changeText(getByTestId('onboarding-weight'), '82');
     await fireEvent.press(getByTestId('onboarding-next'));
     await fireEvent.press(getByTestId('onboarding-skip-body'));
+    await attestIfAsked(screen);
     await fireEvent.press(getByTestId('onboarding-save'));
 
     // 180.8 lb x 14 = 2,531 -> rounded to 10. A seed built from 82 would be

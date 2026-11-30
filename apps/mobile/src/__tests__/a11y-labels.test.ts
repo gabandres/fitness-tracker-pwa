@@ -181,3 +181,23 @@ describe('icon + text controls name themselves in words (S25 AND-8)', () => {
     expect(findGlyphNamed(good, 'sample.tsx')).toHaveLength(0);
   });
 });
+
+/**
+ * First run, stricter (UX review S25 FR-9): a control that shows an icon
+ * BESIDE its text still needs an explicit label there. Left to its children,
+ * the goal card announced "<glyph>, Lose fat, Calorie deficit, <glyph>" — the
+ * icon font's private-use characters read out as text. A stranger's first
+ * screens get no slack.
+ */
+const FIRST_RUN = ['app/onboarding.tsx', 'app/tour.tsx', 'components/FirstMealCard.tsx', 'components/WelcomeIntro.tsx'];
+
+describe('first-run controls with an icon and text name themselves', () => {
+  it.each(FIRST_RUN)('%s', (rel) => {
+    const source = readFileSync(join(SRC, rel), 'utf8');
+    const offenders = openingTags(source, TOUCHABLES)
+      .filter((tag) => !tag.attrs.includes('accessibilityLabel'))
+      .filter((tag) => /<Ionicons\b/.test(tag.attrs) || /<Ionicons\b/.test(elementBody(source, tag)))
+      .map((tag) => `  ${rel}:${tag.line}`);
+    expect(offenders.join('\n')).toBe('');
+  });
+});

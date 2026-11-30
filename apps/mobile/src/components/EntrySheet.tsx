@@ -611,6 +611,11 @@ export function EntrySheet({
       }
       setBaseline(formSig(...draft, draftNote));
       setMode('custom');
+    } else if (!editing && initialPrefill?.blank) {
+      // Onboarding's "Write it in" (S25 FR-4): the blank form, Calories focused
+      // once the sheet settles — what the form's own "Write it in" button opens.
+      setBlankOpen(true);
+      setMode('custom');
     }
     // `presetSlot` is read off `initialPrefill`, so listing it adds no firing.
   }, [visible, editing, dateKey, initialPrefill, presetSlot, locale]);

@@ -58,6 +58,7 @@ jest.mock('expo-router', () => ({
 import Onboarding, {
   ageGateOpen,
   heightBandFor,
+  keyboardOffsetFor,
   parseHeightInput,
   weightInBand,
 } from '@/app/onboarding';
@@ -71,10 +72,9 @@ beforeEach(() => {
 
 type Screen = Awaited<ReturnType<typeof render>>;
 
-/** attest → goal (lose) → weight, stopping ON the weight step. */
+/** goal (lose) → weight, stopping ON the weight step. */
 async function walkToWeight(screen: Screen) {
   const { getByTestId } = screen;
-  await fireEvent.press(getByTestId('onboarding-age-attest'));
   await fireEvent.press(getByTestId('onboarding-goal-lose'));
   await fireEvent.press(getByTestId('onboarding-next'));
 }
@@ -92,6 +92,14 @@ describe('pure gates', () => {
     expect(ageGateOpen(false, false)).toBe(false);
     expect(ageGateOpen(false, true)).toBe(true);
     expect(ageGateOpen(true, false)).toBe(true);
+  });
+
+  it('ageGateOpen: a typed age of 16+ IS the attestation (S25 FR-8)', () => {
+    expect(ageGateOpen(false, false, 16)).toBe(true);
+    expect(ageGateOpen(false, false, 45)).toBe(true);
+    expect(ageGateOpen(false, false, 15)).toBe(false);
+    expect(ageGateOpen(false, false, 200)).toBe(false);
+    expect(ageGateOpen(false, false, null)).toBe(false);
   });
 
   it('parseHeightInput: metric cm → whole inches; US ft/in unchanged; 0 in is legal', () => {
@@ -121,32 +129,72 @@ describe('pure gates', () => {
 });
 
 describe('the 16+ attestation (S18-9)', () => {
-  it('is a checkbox on the goal step that gates Continue, even with a goal picked', async () => {
+  it('is not on the goal step: a goal alone continues (S25 FR-8)', async () => {
     const screen = await render(<Onboarding />);
     // The first step IS the goal step — no separate welcome greeting.
     expect(screen.getByTestId('onboarding-goal-lose')).toBeTruthy();
+    expect(screen.queryByTestId('onboarding-age-attest')).toBeNull();
+    // No goal yet: the CTA says why it is grey (S25 FR-1).
+    expect(screen.getByTestId('onboarding-cta-reason').props.children).toBe('Pick a goal to continue.');
+    await fireEvent.press(screen.getByTestId('onboarding-goal-lose'));
+    expect(screen.queryByTestId('onboarding-cta-reason')).toBeNull();
+    await fireEvent.press(screen.getByTestId('onboarding-next'));
+    expect(screen.getByTestId('onboarding-weight')).toBeTruthy();
+  });
+
+  it('a skipped body step asks for it on the plan step, and it gates Save', async () => {
+    const screen = await render(<Onboarding />);
+    await walkToBody(screen, '180', '165');
+    await fireEvent.press(screen.getByTestId('onboarding-skip-body'));
     const box = screen.getByTestId('onboarding-age-attest');
     expect(box.props.accessibilityRole).toBe('checkbox');
     expect(box.props.accessibilityState).toEqual({ checked: false });
-    expect(screen.getByTestId('onboarding-age-attest-hint')).toBeTruthy();
-
-    // A goal but no attestation: Continue does nothing, we stay on goal.
-    await fireEvent.press(screen.getByTestId('onboarding-goal-lose'));
-    await fireEvent.press(screen.getByTestId('onboarding-next'));
-    expect(screen.queryByTestId('onboarding-weight')).toBeNull();
-    expect(screen.getByTestId('onboarding-goal-lose')).toBeTruthy();
+    expect(screen.getByTestId('onboarding-cta-reason').props.children).toBe(
+      "Confirm you're 16 or older to save your plan.",
+    );
+    await fireEvent.press(screen.getByTestId('onboarding-save'));
+    expect(mockSave).not.toHaveBeenCalled();
 
     await fireEvent.press(screen.getByTestId('onboarding-age-attest'));
     expect(screen.getByTestId('onboarding-age-attest').props.accessibilityState).toEqual({ checked: true });
-    expect(screen.queryByTestId('onboarding-age-attest-hint')).toBeNull();
+    expect(screen.queryByTestId('onboarding-cta-reason')).toBeNull();
+    await fireEvent.press(screen.getByTestId('onboarding-save'));
+    expect(mockSave).toHaveBeenCalledTimes(1);
+  });
+
+  it('an age of 16+ on the body step attests: no checkbox, and the stamp is written', async () => {
+    const screen = await render(<Onboarding />);
+    await walkToBody(screen, '180', '165');
+    await fireEvent.press(screen.getByTestId('onboarding-sex-female'));
+    await fireEvent.changeText(screen.getByTestId('onboarding-feet'), '5');
+    await fireEvent.changeText(screen.getByTestId('onboarding-inches'), '6');
+    await fireEvent.changeText(screen.getByTestId('onboarding-age'), '16');
     await fireEvent.press(screen.getByTestId('onboarding-next'));
-    expect(screen.getByTestId('onboarding-weight')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('onboarding-activity-light'));
+    await fireEvent.press(screen.getByTestId('onboarding-next'));
+    expect(screen.queryByTestId('onboarding-age-attest')).toBeNull();
+    await fireEvent.press(screen.getByTestId('onboarding-save'));
+    expect(mockSave).toHaveBeenCalledTimes(1);
+    expect(mockUpdateDoc).toHaveBeenCalledTimes(1);
+  });
+
+  it('an age under 16 is refused on the body step, and says why', async () => {
+    const screen = await render(<Onboarding />);
+    await walkToBody(screen, '180', '165');
+    await fireEvent.press(screen.getByTestId('onboarding-sex-female'));
+    await fireEvent.changeText(screen.getByTestId('onboarding-feet'), '5');
+    await fireEvent.changeText(screen.getByTestId('onboarding-inches'), '6');
+    await fireEvent.changeText(screen.getByTestId('onboarding-age'), '14');
+    expect(screen.getByTestId('onboarding-age-error').props.children).toBe('You must be 16 or older to use Ignia.');
+    await fireEvent.press(screen.getByTestId('onboarding-next'));
+    expect(screen.getByTestId('onboarding-age')).toBeTruthy();
   });
 
   it('writes ageConfirmedAt AFTER the onboarding save, as a server timestamp', async () => {
     const screen = await render(<Onboarding />);
     await walkToBody(screen, '180', '165');
     await fireEvent.press(screen.getByTestId('onboarding-skip-body'));
+    await fireEvent.press(screen.getByTestId('onboarding-age-attest'));
     await fireEvent.press(screen.getByTestId('onboarding-save'));
 
     expect(mockSave).toHaveBeenCalledTimes(1);
@@ -172,13 +220,81 @@ describe('the 16+ attestation (S18-9)', () => {
     expect(mockUpdateDoc).not.toHaveBeenCalled();
   });
 
-  it('sign-out from the top-right slot asks first (S18-6)', async () => {
+  it('"Wrong account? Sign out" on the goal step asks first (S18-6, S25 FR-11)', async () => {
     const screen = await render(<Onboarding />);
-    await fireEvent.press(screen.getByTestId('onboarding-signout'));
+    const link = screen.getByTestId('onboarding-signout');
+    expect(link.props.accessibilityRole).toBe('button');
+    await fireEvent.press(link);
     // The sheet is up and nothing has happened yet.
     expect(mockSignOut).not.toHaveBeenCalled();
     await fireEvent.press(screen.getByTestId('confirm-go'));
     expect(mockSignOut).toHaveBeenCalledTimes(1);
+  });
+
+  it('the sign-out link is on the first step only', async () => {
+    const screen = await render(<Onboarding />);
+    await fireEvent.press(screen.getByTestId('onboarding-goal-lose'));
+    await fireEvent.press(screen.getByTestId('onboarding-next'));
+    expect(screen.queryByTestId('onboarding-signout')).toBeNull();
+  });
+});
+
+describe('no ghost values, and a grey CTA says why (S25 FR-1)', () => {
+  it('the weight field starts empty with the hint in words, and the CTA names what is missing', async () => {
+    const screen = await render(<Onboarding />);
+    await walkToWeight(screen);
+    const field = screen.getByTestId('onboarding-weight');
+    expect(field.props.placeholder).toBeUndefined();
+    expect(screen.getByTestId('onboarding-weight-hint').props.children).toBe('Type it in lb — a rough number is fine.');
+    expect(screen.getByTestId('onboarding-cta-reason').props.children).toBe('Enter your weight to continue.');
+    await fireEvent.changeText(field, '180');
+    expect(screen.queryByTestId('onboarding-cta-reason')).toBeNull();
+  });
+
+  it('body placeholders read as examples, and the CTA names the first missing answer', async () => {
+    const screen = await render(<Onboarding />);
+    await walkToBody(screen, '180', '165');
+    expect(screen.getByTestId('onboarding-feet').props.placeholder).toBe('e.g. 5');
+    expect(screen.getByTestId('onboarding-age').props.placeholder).toBe('e.g. 30');
+    expect(screen.getByTestId('onboarding-cta-reason').props.children).toBe(
+      'Choose male or female to continue, or skip for now.',
+    );
+    await fireEvent.press(screen.getByTestId('onboarding-sex-female'));
+    expect(screen.getByTestId('onboarding-cta-reason').props.children).toBe(
+      'Enter your height to continue, or skip for now.',
+    );
+  });
+});
+
+describe('the keyboard (S25 FR-2)', () => {
+  it('iOS: no negative offset, so the footer CTA clears the keyboard', () => {
+    // The view's frame already ends `insets.bottom` above the screen edge; a
+    // -inset offset subtracted it twice and sat Continue behind the number pad.
+    expect(keyboardOffsetFor('ios', 34)).toBe(0);
+    expect(keyboardOffsetFor('android', 24)).toBe(-24);
+  });
+
+  it('return moves through height, then age, and the last field submits', async () => {
+    const screen = await render(<Onboarding />);
+    await walkToBody(screen, '180', '165');
+    expect(screen.getByTestId('onboarding-feet').props.returnKeyType).toBe('next');
+    expect(screen.getByTestId('onboarding-inches').props.returnKeyType).toBe('next');
+    const age = screen.getByTestId('onboarding-age');
+    expect(age.props.returnKeyType).toBe('done');
+    await fireEvent.press(screen.getByTestId('onboarding-sex-female'));
+    await fireEvent.changeText(screen.getByTestId('onboarding-feet'), '5');
+    await fireEvent.changeText(screen.getByTestId('onboarding-inches'), '6');
+    await fireEvent.changeText(screen.getByTestId('onboarding-age'), '30');
+    await fireEvent(screen.getByTestId('onboarding-age'), 'submitEditing');
+    expect(screen.getByTestId('onboarding-activity-light')).toBeTruthy();
+  });
+
+  it('the weight field submits to the next step when the number is usable', async () => {
+    const screen = await render(<Onboarding />);
+    await walkToWeight(screen);
+    await fireEvent.changeText(screen.getByTestId('onboarding-weight'), '180');
+    await fireEvent(screen.getByTestId('onboarding-weight'), 'submitEditing');
+    expect(screen.getByTestId('onboarding-sex-female')).toBeTruthy();
   });
 });
 

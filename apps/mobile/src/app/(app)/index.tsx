@@ -47,7 +47,7 @@ import { TargetChangeNotice } from '@/components/TargetChangeNotice';
 import { ShareCard } from '@/components/ShareCard';
 import { UpdateBanner } from '@/components/UpdateBanner';
 import { VerifyEmailBanner } from '@/components/VerifyEmailBanner';
-import { FirstMealCard } from '@/components/FirstMealCard';
+import { FirstMealCard, HowIgniaWorksCard } from '@/components/FirstMealCard';
 import { ReminderAskCard, useReminderAsk } from '@/components/ReminderAskCard';
 import { everLoggedFood, showFirstMealCard, wantsReminderAsk } from '@/lib/today-gate';
 import { ALL_TRACKERS_ON, useTrackerPrefs } from '@/lib/tracker-prefs';
@@ -57,7 +57,7 @@ import { capitalizeFirst } from '@/i18n/grammar';
 import { remainingAfterAdd, willCelebrate } from '@/lib/celebration';
 import * as haptics from '@/lib/haptics';
 import { captureError } from '@/lib/sentry';
-import { releaseTour } from '@/lib/tour';
+import { markTourSeen, releaseTour, shouldOfferTour, useTourSeen } from '@/lib/tour';
 import { parseEntryPrefill } from '@/lib/entry-prefill';
 import { refreshImports } from '@/lib/today-refresh';
 import { warmFoodIndex } from '@/lib/foodSearch';
@@ -289,6 +289,9 @@ function TodayScreen({ onRetry }: { onRetry: () => void }) {
     hasPriorEntries: hasPriorLogs,
   });
   const firstMeal = showFirstMealCard({ isToday, todayEntries: todayLogs.length, everLogged });
+  // The tour is offered here once food is logged, never pushed (S25 FR-5).
+  const tourSeen = useTourSeen();
+  const offerTour = shouldOfferTour({ seen: tourSeen, isToday, everLogged });
   const reminderAsk = useReminderAsk(user?.uid);
   const reminderAskWanted = wantsReminderAsk({
     isToday,
@@ -1144,6 +1147,19 @@ function TodayScreen({ onRetry }: { onRetry: () => void }) {
           {firstMeal ? (
             <FirstMealCard
               onLog={() => router.navigate({ pathname: '/(app)', params: { openAdd: String(Date.now()) } } as Href)}
+            />
+          ) : null}
+          {/* Its successor once food is logged: the first log confirmed (first
+              day only) and the tour offered in one dismissible line. */}
+          {offerTour ? (
+            <HowIgniaWorksCard
+              firstDayLeft={
+                !hasPriorLogs && todayLogs.length > 0 && targets.calorieTarget > 0
+                  ? targets.calorieTarget - summary.totalCalories
+                  : null
+              }
+              onOpen={() => router.push('/tour' as Href)}
+              onDismiss={() => void markTourSeen()}
             />
           ) : null}
 

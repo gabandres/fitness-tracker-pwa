@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useRouter } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, BackHandler, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, BackHandler, Platform, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import Animated, { FadeInLeft, FadeInRight, ReduceMotion } from 'react-native-reanimated';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
@@ -11,6 +11,7 @@ import {
   type DailyLog,
   type GoalDirection,
   LOG_WINDOW_ROWS,
+  MEASURED_MIN_DAYS,
   type OnboardingV2Submission,
   HEIGHT_IN_MAX,
   HEIGHT_IN_MIN,
@@ -32,6 +33,7 @@ import {
   onboardingPace,
   onboardingSeed,
   paceOffsetKcal,
+  planWeeklyPaceLbs,
   parseMeasureToIn,
   parseWeightToLb,
   toDisplayMeasure,
@@ -46,6 +48,8 @@ import { db } from '@/lib/firebase';
 import { getAllDailyWeights, getLatestDailyWeight, getRecentLogs, saveOnboardingV2, setUnitSystem } from '@/lib/ledger';
 import { writeDailyMetric } from '@/lib/ledger-ops';
 import { useCalendarToday } from '@/hooks/useDayKey';
+import { encodeEntryPrefill } from '@/lib/entry-prefill';
+import { FEATURES } from '@/lib/features';
 import { holdTour } from '@/lib/tour';
 import { initTrackerPrefsForNewAccount } from '@/lib/tracker-prefs';
 import { track } from '@/lib/analytics';
@@ -88,18 +92,17 @@ const ACTIVITY: { value: ActivityLevel; labelKey: I18nKey; hintKey: I18nKey }[] 
   { value: 'very_active', labelKey: 'activity.very_active', hintKey: 'onboarding.activityVeryActiveHint' },
 ];
 
-/** The plan step's line beside the calorie number: what the number is FOR,
- *  in the words of the goal the user picked. */
-const PLAN_KCAL_LINE: Record<GoalDirection, I18nKey> = {
-  lose: 'onboarding.planKcalLose',
-  maintain: 'onboarding.planKcalMaintain',
-  gain: 'onboarding.planKcalGain',
-};
-
 const GOALS: { key: GoalDirection; labelKey: I18nKey; hintKey: I18nKey; icon: keyof typeof Ionicons.glyphMap }[] = [
   { key: 'lose', labelKey: 'goal.lose', hintKey: 'goal.loseHint', icon: 'trending-down-outline' },
   { key: 'maintain', labelKey: 'goal.maintain', hintKey: 'goal.maintainHint', icon: 'swap-horizontal-outline' },
   { key: 'gain', labelKey: 'goal.gain', hintKey: 'goal.gainHint', icon: 'trending-up-outline' },
+];
+
+/** The first-log step's three doors (S25 FR-4). */
+const FIRST_LOG_OPTIONS: { how: 'search' | 'scan' | 'write'; labelKey: I18nKey; icon: keyof typeof Ionicons.glyphMap }[] = [
+  { how: 'search', labelKey: 'onboarding.firstLogSearch', icon: 'search-outline' },
+  { how: 'scan', labelKey: 'onboarding.firstLogPhoto', icon: 'camera-outline' },
+  { how: 'write', labelKey: 'onboarding.firstLogType', icon: 'create-outline' },
 ];
 
 /** Refine-targets' parser, not `numOrUndef`: 0 is a legal number of INCHES,
@@ -123,12 +126,22 @@ function numOrUndef(s: string): number | undefined {
 // Expo Router only reads the default export of a route file; named exports
 // are how the gating below gets pinned without rendering the whole wizard.
 
-/** The 16+ attestation (UX_AUDIT S18-9) gates the goal step, the first step
- *  and the one a first run cannot skip — it lived on a separate welcome step
- *  until 2026-10-06. A redo from Settings is an existing user, so it is never
- *  re-asked and never shown. */
-export function ageGateOpen(isRedo: boolean, ageConfirmed: boolean): boolean {
-  return isRedo || ageConfirmed;
+/** The age the app is for (Apple 5.1.4 / GDPR-K; the 16+ attestation). */
+export const ATTEST_AGE = 16;
+
+/** The 16+ attestation (UX_AUDIT S18-9) gates the SAVE. Since S25 (FR-8) an
+ *  age of 16 or more typed on the body step IS the attestation — asking
+ *  "I'm 16 or older" and then "Age" was the same question twice — so the
+ *  checkbox only appears, on the plan step, when no such age was given (the
+ *  body step skipped). A redo from Settings is an existing user, so it is
+ *  never re-asked and never shown. */
+export function ageGateOpen(isRedo: boolean, ageConfirmed: boolean, age: number | null = null): boolean {
+  return isRedo || ageConfirmed || ageAttestedByAge(age);
+}
+
+/** A typed, plausible age of {@link ATTEST_AGE} or more. */
+export function ageAttestedByAge(age: number | null): boolean {
+  return isPlausibleAge(age) && age >= ATTEST_AGE;
 }
 
 /** Height typed in the user's OWN unit → whole inches, or null when it is
@@ -182,6 +195,12 @@ export function heightBandFor(
  *  `firestore.rules` and `weightBoundsFor` share (UX_AUDIT S18-11) — "1800"
  *  used to build a plan for an 1,800 lb person and die at the rules two
  *  steps later, with the error blaming the connection. */
+/** The footer's keyboard offset (S25 FR-2) — see the note at the
+ *  KeyboardAvoidingView below: none on iOS, the measured `-inset` on Android. */
+export function keyboardOffsetFor(os: string, insetBottom: number): number {
+  return os === 'ios' ? 0 : -insetBottom;
+}
+
 export function weightInBand(weightLbs: number | null | undefined): weightLbs is number {
   return weightLbs != null && weightLbs >= WEIGHT_MIN_LB && weightLbs <= WEIGHT_MAX_LB;
 }
@@ -312,6 +331,11 @@ export default function Onboarding() {
   // web wizard: mobile never wrote `ageConfirmedAt`. Required on the goal
   // step because it is the one a first run cannot skip; `ageGateOpen`.
   const [ageConfirmed, setAgeConfirmed] = useState(false);
+  // How we got this (FR-3): the basis, floor and protein lines, folded.
+  const [howOpen, setHowOpen] = useState(false);
+  // Return-key chain through the body step's fields (FR-2).
+  const inchesRef = useRef<TextInput>(null);
+  const ageRef = useRef<TextInput>(null);
 
   const metric = unitSystem === 'metric';
   const heightIn = parseHeightInput(unitSystem, { cm: heightCm, feet, inches });
@@ -319,7 +343,18 @@ export default function Onboarding() {
   const ageNum = intOrNull(age);
   const heightValid = isPlausibleHeightIn(heightIn);
   const ageValid = isPlausibleAge(ageNum);
-  const bodyComplete = sex != null && heightValid && ageValid;
+  // First run: the age is also the 16+ attestation (FR-8), so an age under 16
+  // cannot advance. A redo's stored age is never re-judged here.
+  const ageAllowed = isRedo || (ageNum != null && ageNum >= ATTEST_AGE);
+  const ageTyped = age.trim() !== '';
+  const ageIssue: 'under' | 'range' | null = !ageTyped
+    ? null
+    : !isRedo && ageNum != null && ageNum < ATTEST_AGE
+      ? 'under'
+      : !ageValid
+        ? 'range'
+        : null;
+  const bodyComplete = sex != null && heightValid && ageValid && ageAllowed;
 
   // Typed in the user's own unit, stored in pounds. Typing `68` on a metric
   // profile used to build a plan for a 68 lb person (UX_AUDIT F3).
@@ -484,6 +519,44 @@ export default function Onboarding() {
     preview.tdee.source !== 'seed' &&
     Math.round(preview.tdee.trueTdee - paceOffsetKcal(pace, goal ?? undefined)) < preview.calorieTarget;
 
+  // ── The plan in three lines (S25 FR-3) ──
+  // Targets (the panel), the weekly pace those targets give, and what happens
+  // next. Basis, floor and the protein reason fold under "How we got this".
+  const ownNumbers = edited || (isRedo && preview?.calorieSource === 'user' && !kcalEdited);
+  const measuredBasis = isRedo && preview?.calorieSource === 'auto' && preview.tdee.source === 'measured';
+  const planNext = ownNumbers
+    ? t('onboarding.planBasisOwn')
+    : measuredBasis && redoBasis != null
+      ? redoBasis
+      : t('onboarding.planLearn', { n: MEASURED_MIN_DAYS });
+  const planBasisLine =
+    measuredBasis || (isRedo && preview?.calorieSource === 'user' && !kcalEdited)
+      ? null
+      : isRedo && redoBasis != null
+        ? redoBasis
+        : seed?.basis === 'formula' && seed.maintenance != null
+          ? t('onboarding.planBasis', { n: formatNumber(seed.maintenance, locale) })
+          : t('onboarding.planBasisRough');
+  const planFloorShown = isRedo ? redoFloor && !kcalEdited : !!seed?.floorBinding && !edited;
+  const paceLbs = goal
+    ? planWeeklyPaceLbs({
+        goal,
+        kcal,
+        maintenance: preview ? preview.tdee.trueTdee : (seed?.maintenance ?? null),
+        nominalPaceLbsPerWeek: pace,
+      })
+    : 0;
+  // Said in the user's unit, to one decimal; anything that rounds to 0.0 is
+  // "steady" rather than "losing 0.0".
+  const paceShown = Math.round(Math.abs(metric ? paceLbs * 0.45359237 : paceLbs) * 10) / 10;
+  const paceLine =
+    paceShown === 0
+      ? t('onboarding.planPaceSteady')
+      : t(paceLbs < 0 ? 'onboarding.planPaceLose' : 'onboarding.planPaceGain', {
+          n: formatNumber(paceShown, locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 }),
+          unit: weightUnit,
+        });
+
   /** Steps navigation and the dots both walk straight past. */
   function isSkipped(s: StepId): boolean {
     if (s === 'body' || s === 'activity') return skippedBody;
@@ -499,15 +572,37 @@ export default function Onboarding() {
   }
 
   const canAdvance =
-    (step === 'goal' && goal != null && ageGateOpen(isRedo, ageConfirmed)) ||
+    (step === 'goal' && goal != null) ||
     (step === 'weight' && weightOk) ||
     (step === 'body' && bodyComplete) ||
     (step === 'activity' && activity != null) ||
     // A typed calorie number has to clear the floor before it can be saved —
     // otherwise `dailyTargets` clamps it on the way out and hands the user a
     // number they did not choose, which is the exact defect being fixed.
-    (step === 'plan' && (!kcalEdited || kcalCheck.ok) && (!proteinEdited || proteinCheck.ok)) ||
+    (step === 'plan' &&
+      ageGateOpen(isRedo, ageConfirmed, ageNum) &&
+      (!kcalEdited || kcalCheck.ok) &&
+      (!proteinEdited || proteinCheck.ok)) ||
     step === 'firstLog';
+
+  /** Why Continue is greyed (S25 FR-1), or null when it is not — or when an
+   *  error on screen already says why (a band, a bad height, a refused
+   *  target): one reason, said once. */
+  function blockedReason(): string | null {
+    if (canAdvance || busy) return null;
+    if (step === 'goal') return t('onboarding.needGoal');
+    if (step === 'weight') return weight.trim() === '' ? t('onboarding.needWeight') : null;
+    if (step === 'body') {
+      if (sex == null) return t('onboarding.needSex');
+      if (!heightTyped) return t('onboarding.needHeight');
+      if (!ageTyped) return t('onboarding.needAge');
+      return null;
+    }
+    if (step === 'activity') return t('onboarding.needActivity');
+    if (step === 'plan' && !ageGateOpen(isRedo, ageConfirmed, ageNum)) return t('onboarding.needAttest');
+    return null;
+  }
+  const ctaReason = blockedReason();
 
   function go(delta: 1 | -1) {
     haptics.tap();
@@ -627,7 +722,7 @@ export default function Onboarding() {
       }
       // First run only — an existing user was never asked, and the field is
       // the attestation's timestamp, not a "profile saved" stamp.
-      if (!isRedo && ageConfirmed) await stampAgeConfirmed(user.uid);
+      if (!isRedo && ageGateOpen(false, ageConfirmed, ageNum)) await stampAgeConfirmed(user.uid);
       // Only on a first run: a redo is a target change by an existing user,
       // and counting it would inflate the one funnel step this exists to answer.
       if (!isRedo) track('onboarding_complete');
@@ -665,13 +760,25 @@ export default function Onboarding() {
   }
 
   /** Land on Today with the add sheet already open (the `openAdd` nonce the
-   *  tab bar, the widget and the scan screen all use). The guided tour is
-   *  held until that sheet closes, so it offers itself after the first log
-   *  rather than on top of it. */
-  function onFirstLog(): void {
-    holdTour();
+   *  tab bar, the widget and the scan screen all use) — on its search, keyboard
+   *  up, or (`write`) on the blank write-it-in form. `scan` lands on Today
+   *  with the camera pushed over it, so closing the camera is Today. The hold
+   *  keeps What's New off the first-log sheet until it closes. */
+  function onFirstLog(how: 'search' | 'scan' | 'write' = 'search'): void {
     haptics.tap();
-    router.replace({ pathname: '/(app)', params: { openAdd: String(Date.now()) } });
+    if (how === 'scan') {
+      router.replace('/(app)');
+      router.push('/scan');
+      return;
+    }
+    holdTour();
+    router.replace({
+      pathname: '/(app)',
+      params:
+        how === 'write'
+          ? { openAdd: String(Date.now()), prefill: encodeEntryPrefill({ blank: true }) }
+          : { openAdd: String(Date.now()) },
+    });
   }
 
   const entering = (dir === 1 ? FadeInRight : FadeInLeft).duration(motion.dur.base).reduceMotion(ReduceMotion.System);
@@ -709,20 +816,18 @@ export default function Onboarding() {
 
   return (
     <SafeAreaView style={styles.screen} edges={['top', 'bottom']}>
-      {/* `keyboardVerticalOffset` cancels a double-count that is iOS-only and
-          was reported as "spacing is much larger" on the input screens.
-          `SafeAreaView` above already reserves `insets.bottom` for the home
-          indicator, and `behavior="padding"` then adds the keyboard height
-          MEASURED FROM THE SCREEN BOTTOM — a span that already contains those
-          same points. The two stack and the content lifts an inset too far.
-          This screen is the only one of the five carrying the 'bottom' edge,
-          which is why it is the worst of them. The same geometry holds on
-          Android: under <KeyboardProvider> the window does not resize for the
-          IME (it did nothing there until 2026-10-06, and the keyboard covered
-          the fields), so padding is the behavior on both platforms. */}
+      {/* iOS: no offset (S25 FR-2). keyboard-controller's view pads by
+          `frame.y + frame.height − (screen − keyboard − offset)`, and its frame
+          already ends `insets.bottom` above the screen edge (the SafeAreaView's
+          'bottom' edge) — so the inset is subtracted once by the geometry. The
+          old `-insets.bottom` subtracted it a second time and left the footer
+          that far UNDER the keyboard: the weight step's Continue sat behind the
+          number pad. Android keeps the offset it was measured with
+          (2026-10-06): under <KeyboardProvider> the window does not resize for
+          the IME, so padding is the behavior on both platforms. */}
       <KeyboardAvoidingView
         behavior="padding"
-        keyboardVerticalOffset={-insets.bottom}
+        keyboardVerticalOffset={keyboardOffsetFor(Platform.OS, insets.bottom)}
         style={styles.fill}
       >
         {/* Top bar: back + progress dots. */}
@@ -757,9 +862,10 @@ export default function Onboarding() {
               ))}
             </View>
           ) : null}
-          {/* Escape hatch. First run: sign out (e.g. wrong account). Redo from
-              Settings → Redo setup: the user already has data, so offer a plain
-              Cancel back to Settings instead of a destructive sign-out. */}
+          {/* Escape hatch. Redo from Settings → Redo setup: a plain Cancel back
+              to Settings. First run: nothing up here since S25 (FR-11) — a
+              sign-out glyph on every step read as "exit"; the way out is the
+              "Wrong account?" link on the goal step, the first one. */}
           {isRedo ? (
             <PressScale
               style={[styles.back, styles.backEnd]}
@@ -772,16 +878,7 @@ export default function Onboarding() {
               <Ionicons name="close" size={24} color={colors.faint} />
             </PressScale>
           ) : (
-            <PressScale
-              style={[styles.back, styles.backEnd]}
-              scaleTo={0.9}
-              onPress={onSignOut}
-              testID="onboarding-signout"
-              accessibilityRole="button"
-              accessibilityLabel={t('settings.signOut')}
-            >
-              <Ionicons name="log-out-outline" size={22} color={colors.faint} />
-            </PressScale>
+            <View style={styles.back} />
           )}
         </View>
 
@@ -812,55 +909,48 @@ export default function Onboarding() {
                       }}
                       accessibilityRole="radio"
                       accessibilityState={{ selected: on }}
+                      // Named explicitly (S25 FR-9): left to its children the
+                      // card announced its two icon glyphs as text.
+                      accessibilityLabel={`${t(g.labelKey)}, ${t(g.hintKey)}`}
                       testID={`onboarding-goal-${g.key}`}
                     >
                       {/* The selected icon sits on `heroTrack`, which is dark in
                           BOTH themes — so `heroText`, not `onInk` (near-black
                           in dark mode: 1.31:1, UX review S21 #2). */}
-                      <View style={[styles.goalIcon, on && styles.goalIconOn]}>
+                      <View
+                        style={[styles.goalIcon, on && styles.goalIconOn]}
+                        accessibilityElementsHidden
+                        importantForAccessibility="no-hide-descendants"
+                      >
                         <Ionicons name={g.icon} size={24} color={on ? colors.heroText : colors.ink} />
                       </View>
                       <View style={styles.goalText}>
                         <Text style={[styles.goalLabel, on && styles.goalLabelOn]}>{t(g.labelKey)}</Text>
                         <Text style={[styles.goalHint, on && styles.goalHintOn]}>{t(g.hintKey)}</Text>
                       </View>
-                      {on ? <Ionicons name="checkmark-circle" size={22} color={colors.onInk} /> : null}
+                      {on ? (
+                        <Ionicons
+                          name="checkmark-circle"
+                          size={22}
+                          color={colors.onInk}
+                          accessibilityElementsHidden
+                          importantForAccessibility="no"
+                        />
+                      ) : null}
                     </PressScale>
                   );
                 })}
               </View>
-              {/* Required, and said to be: the CTA below stays disabled until
-                  this is checked, and a greyed button with no stated reason is
-                  a locked door. Apple 5.1.4 / GDPR-K want the attestation
-                  itself; `ageConfirmedAt` is the record of it. First run only —
-                  it lived on a welcome step of its own until 2026-10-06. */}
+              {/* The way out of a first run (S25 FR-11): signed in with the
+                  wrong account. On the first step only — every later step can
+                  come back here — and it still asks first (`onSignOut`). */}
               {!isRedo ? (
-                <View style={styles.attestWrap}>
-                  <PressScale
-                    style={styles.attestRow}
-                    scaleTo={0.98}
-                    onPress={() => {
-                      haptics.tap();
-                      setAgeConfirmed((v) => !v);
-                    }}
-                    accessibilityRole="checkbox"
-                    accessibilityState={{ checked: ageConfirmed }}
-                    accessibilityLabel={t('onboarding.ageAttest')}
-                    testID="onboarding-age-attest"
-                  >
-                    <Ionicons
-                      name={ageConfirmed ? 'checkbox' : 'square-outline'}
-                      size={24}
-                      color={ageConfirmed ? colors.accent : colors.muted}
-                    />
-                    <Text style={styles.attestText}>{t('onboarding.ageAttest')}</Text>
-                  </PressScale>
-                  {!ageConfirmed ? (
-                    <Text style={styles.attestHint} testID="onboarding-age-attest-hint">
-                      {t('onboarding.ageAttestRequired')}
-                    </Text>
-                  ) : null}
-                </View>
+                <SkipLink
+                  label={t('onboarding.wrongAccount')}
+                  onPress={onSignOut}
+                  styles={styles}
+                  testID="onboarding-signout"
+                />
               ) : null}
             </View>
           ) : null}
@@ -881,7 +971,26 @@ export default function Onboarding() {
                   testID="onboarding-unit-weight"
                 />
               ) : null}
-              <BigInput value={weight} onChangeText={typeWeight} placeholder={String(toDisplayWeight(180, unitSystem))} unit={weightUnit} label={t('onboarding.weightQ')} styles={styles} colors={colors} testID="onboarding-weight" />
+              {/* No placeholder number (S25 FR-1): a faint "180" at 72 pt read
+                  as a value already entered. The hint is words, under the
+                  question. */}
+              {!(isRedo && latestLb != null) ? (
+                <Text style={styles.stepSub} testID="onboarding-weight-hint">
+                  {t('onboarding.weightHint', { unit: weightUnit })}
+                </Text>
+              ) : null}
+              <BigInput
+                value={weight}
+                onChangeText={typeWeight}
+                unit={weightUnit}
+                label={t('onboarding.weightQ')}
+                onSubmit={() => {
+                  if (weightOk) go(1);
+                }}
+                styles={styles}
+                colors={colors}
+                testID="onboarding-weight"
+              />
               {isRedo && latestLb != null ? (
                 <Text style={styles.stepSub} testID="onboarding-weight-prefilled">
                   {t(writesWeighIn ? 'onboarding.weightNewWeighIn' : 'onboarding.weightPrefilled')}
@@ -953,11 +1062,14 @@ export default function Onboarding() {
                     <View style={styles.unitInput}>
                       <TextInput
                         style={styles.input}
-                        placeholder="175"
+                        placeholder={t('onboarding.eg', { n: 175 })}
                         placeholderTextColor={colors.faint}
                         keyboardType="numeric"
                         value={heightCm}
                         onChangeText={setHeightCm}
+                        returnKeyType="next"
+                        submitBehavior="submit"
+                        onSubmitEditing={() => ageRef.current?.focus()}
                         maxLength={5}
                         accessibilityLabel={t('onboarding.heightCm')}
                         testID="onboarding-height-cm"
@@ -970,11 +1082,14 @@ export default function Onboarding() {
                     <View style={styles.unitInput}>
                       <TextInput
                         style={styles.input}
-                        placeholder="5"
+                        placeholder={t('onboarding.eg', { n: 5 })}
                         placeholderTextColor={colors.faint}
                         keyboardType="numeric"
                         value={feet}
                         onChangeText={setFeet}
+                        returnKeyType="next"
+                        submitBehavior="submit"
+                        onSubmitEditing={() => inchesRef.current?.focus()}
                         maxLength={1}
                         accessibilityLabel={t('refine.feet')}
                         testID="onboarding-feet"
@@ -983,12 +1098,16 @@ export default function Onboarding() {
                     </View>
                     <View style={styles.unitInput}>
                       <TextInput
+                        ref={inchesRef}
                         style={styles.input}
-                        placeholder="10"
+                        placeholder={t('onboarding.eg', { n: 10 })}
                         placeholderTextColor={colors.faint}
                         keyboardType="numeric"
                         value={inches}
                         onChangeText={setInches}
+                        returnKeyType="next"
+                        submitBehavior="submit"
+                        onSubmitEditing={() => ageRef.current?.focus()}
                         maxLength={2}
                         accessibilityLabel={t('refine.inches')}
                         testID="onboarding-inches"
@@ -1009,16 +1128,30 @@ export default function Onboarding() {
               <View style={styles.field}>
                 <Text style={styles.label}>{t('refine.age')}</Text>
                 <TextInput
+                  ref={ageRef}
                   style={[styles.input, styles.ageInput]}
-                  placeholder="30"
+                  placeholder={t('onboarding.eg', { n: 30 })}
                   placeholderTextColor={colors.faint}
                   keyboardType="numeric"
                   value={age}
                   onChangeText={setAge}
+                  returnKeyType="done"
+                  onSubmitEditing={() => {
+                    if (bodyComplete) go(1);
+                  }}
                   maxLength={3}
                   accessibilityLabel={t('refine.age')}
                   testID="onboarding-age"
                 />
+                {/* The age is the 16+ attestation on a first run (FR-8), so an
+                    age under it is refused here, and says so. */}
+                {ageIssue ? (
+                  <Text style={styles.fieldError} accessibilityRole="alert" accessibilityLiveRegion="polite" testID="onboarding-age-error">
+                    {ageIssue === 'under'
+                      ? t('onboarding.ageAttestRequired')
+                      : t('onboarding.ageRange', { min: isRedo ? 13 : ATTEST_AGE, max: 120 })}
+                  </Text>
+                ) : null}
               </View>
 
               <SkipLink label={t('onboarding.skipBody')} onPress={skipBody} styles={styles} />
@@ -1039,13 +1172,22 @@ export default function Onboarding() {
                       onPress={() => { haptics.tap(); setActivity(a.value); }}
                       accessibilityRole="radio"
                       accessibilityState={{ selected: on }}
+                      accessibilityLabel={`${t(a.labelKey)}, ${t(a.hintKey)}`}
                       testID={`onboarding-activity-${a.value}`}
                     >
                       <View style={styles.activityTextCol}>
                         <Text style={[styles.activityText, on && styles.activityTextOn]}>{t(a.labelKey)}</Text>
                         <Text style={[styles.activityHint, on && styles.activityHintOn]} testID={`onboarding-activity-hint-${a.value}`}>{t(a.hintKey)}</Text>
                       </View>
-                      {on ? <Ionicons name="checkmark" size={18} color={colors.onInk} /> : null}
+                      {on ? (
+                        <Ionicons
+                          name="checkmark"
+                          size={18}
+                          color={colors.onInk}
+                          accessibilityElementsHidden
+                          importantForAccessibility="no"
+                        />
+                      ) : null}
                     </PressScale>
                   );
                 })}
@@ -1092,41 +1234,91 @@ export default function Onboarding() {
                     testID="onboarding-protein"
                   />
                 </View>
+                {/* The affordance has to be SAID: a tappable number that looks
+                    like a readout is a feature nobody finds. */}
+                <Text style={styles.planEditHint}>{t('targets.editHint')}</Text>
               </View>
-              {/* The affordance has to be SAID. A tappable number that looks
-                  like a readout is a feature nobody finds — which is how this
-                  screen shipped for months with the plumbing already in it. */}
-              {/* Say what the number was built from. A user asked to trust a
-                  calorie target is owed the basis of it — and the skipped case
-                  has to say plainly that it is the rougher of the two, or the
-                  skip becomes a silent downgrade. */}
-              {/* What the calorie number is for, in the goal's own words — a
-                  first run on the suggested numbers only: a typed number is the
-                  user's own and is not adjusted, and a redo has its own basis
-                  line below. */}
-              {!isRedo && !edited && goal && kcal != null ? (
-                <Text style={styles.planSub} testID="onboarding-plan-kcal-line">
-                  {t(PLAN_KCAL_LINE[goal], { n: formatNumber(kcal, locale) })}
-                </Text>
+              {/* Three lines (S25 FR-3): the targets above, then what they do
+                  each week, then what happens next. Everything else — the
+                  basis, the floor, why protein — folds under "How we got
+                  this" instead of five paragraphs nobody read. */}
+              <Text style={styles.planLine} testID="onboarding-plan-pace">
+                {paceLine}
+              </Text>
+              <Text style={styles.planSub} testID="onboarding-plan-next">
+                {planNext}
+              </Text>
+              <PressScale
+                style={styles.howBtn}
+                scaleTo={0.97}
+                onPress={() => {
+                  haptics.tap();
+                  setHowOpen((v) => !v);
+                }}
+                accessibilityRole="button"
+                accessibilityState={{ expanded: howOpen }}
+                accessibilityLabel={t('onboarding.planHow')}
+                testID="onboarding-plan-how"
+              >
+                <Ionicons
+                  name="information-circle-outline"
+                  size={18}
+                  color={colors.muted}
+                  accessibilityElementsHidden
+                  importantForAccessibility="no"
+                />
+                <Text style={styles.howText}>{t('onboarding.planHow')}</Text>
+                <Ionicons
+                  name={howOpen ? 'chevron-up' : 'chevron-down'}
+                  size={16}
+                  color={colors.muted}
+                  accessibilityElementsHidden
+                  importantForAccessibility="no"
+                />
+              </PressScale>
+              {howOpen ? (
+                <View style={styles.howPanel} testID="onboarding-plan-how-panel">
+                  {planBasisLine != null ? (
+                    <Text style={styles.howLine} testID="onboarding-plan-basis">
+                      {planBasisLine}
+                    </Text>
+                  ) : null}
+                  {planFloorShown ? (
+                    <Text style={styles.howLine} testID="onboarding-plan-floor">
+                      {t('onboarding.planFloor', { n: formatNumber(kcal ?? 0, locale) })}
+                    </Text>
+                  ) : null}
+                  <Text style={styles.howLine} testID="onboarding-plan-protein-why">
+                    {t('onboarding.planProteinWhy')}
+                  </Text>
+                </View>
               ) : null}
-              <Text style={styles.planSub} testID="onboarding-plan-basis">
-                {isRedo && redoBasis != null
-                  ? redoBasis
-                  : seed?.basis === 'formula' && seed.maintenance != null
-                    ? t('onboarding.planBasis', { n: formatNumber(seed.maintenance, locale) })
-                    : t('onboarding.planBasisRough')}
-              </Text>
-              {(isRedo ? redoFloor && !kcalEdited : seed?.floorBinding && !edited) ? (
-                <Text style={styles.planSub} testID="onboarding-plan-floor">
-                  {t('onboarding.planFloor', { n: formatNumber((kcal ?? 0), locale) })}
-                </Text>
+              {/* The 16+ attestation, only when no age said it (S25 FR-8): the
+                  body step skipped. Apple 5.1.4 / GDPR-K want the attestation
+                  itself; `ageConfirmedAt` is the record of it. First run only. */}
+              {!isRedo && !ageAttestedByAge(ageNum) ? (
+                <PressScale
+                  style={styles.attestRow}
+                  scaleTo={0.98}
+                  onPress={() => {
+                    haptics.tap();
+                    setAgeConfirmed((v) => !v);
+                  }}
+                  accessibilityRole="checkbox"
+                  accessibilityState={{ checked: ageConfirmed }}
+                  accessibilityLabel={t('onboarding.ageAttest')}
+                  testID="onboarding-age-attest"
+                >
+                  <Ionicons
+                    name={ageConfirmed ? 'checkbox' : 'square-outline'}
+                    size={24}
+                    color={ageConfirmed ? colors.accent : colors.muted}
+                    accessibilityElementsHidden
+                    importantForAccessibility="no"
+                  />
+                  <Text style={styles.attestText}>{t('onboarding.ageAttest')}</Text>
+                </PressScale>
               ) : null}
-              <Text style={styles.planSub} testID="onboarding-plan-protein-why">
-                {t('onboarding.planProteinWhy')}
-              </Text>
-              <Text style={styles.planSub}>
-                {t('onboarding.planSub')} {t('targets.editHint')}
-              </Text>
               {/* Every rejection says WHY. Only `belowFloor` was rendered before,
                   so an above-ceiling or cleared number greyed the CTA with
                   nothing on screen to explain it. */}
@@ -1155,10 +1347,37 @@ export default function Onboarding() {
             <View style={styles.step} testID="onboarding-first-log">
               <Text style={styles.question} accessibilityRole="header">{t('onboarding.firstLogQ')}</Text>
               <Text style={styles.planSub}>{t('onboarding.firstLogBody')}</Text>
-              <View style={styles.planPanel}>
-                <Text style={styles.reminderRow}>{t('onboarding.firstLogSearch')}</Text>
-                <Text style={styles.reminderRow}>{t('onboarding.firstLogPhoto')}</Text>
-                <Text style={styles.reminderRow}>{t('onboarding.firstLogType')}</Text>
+              {/* Three doors, each one a real button (S25 FR-4) — they were
+                  three lines of text, and a stranger tapped them. */}
+              <View style={styles.activityCol}>
+                {FIRST_LOG_OPTIONS.filter((o) => o.how !== 'scan' || FEATURES.photoScan).map((o) => (
+                  <PressScale
+                    key={o.how}
+                    style={styles.firstLogRow}
+                    scaleTo={0.98}
+                    disabled={busy}
+                    onPress={() => onFirstLog(o.how)}
+                    accessibilityRole="button"
+                    accessibilityLabel={t(o.labelKey)}
+                    testID={`onboarding-first-log-${o.how}`}
+                  >
+                    <Ionicons
+                      name={o.icon}
+                      size={22}
+                      color={colors.ink}
+                      accessibilityElementsHidden
+                      importantForAccessibility="no"
+                    />
+                    <Text style={styles.firstLogText}>{t(o.labelKey)}</Text>
+                    <Ionicons
+                      name="chevron-forward"
+                      size={18}
+                      color={colors.muted}
+                      accessibilityElementsHidden
+                      importantForAccessibility="no"
+                    />
+                  </PressScale>
+                ))}
               </View>
               <Text style={styles.planSub}>{t('onboarding.firstLogNote')}</Text>
             </View>
@@ -1185,7 +1404,7 @@ export default function Onboarding() {
             accessibilityRole="button"
             accessibilityState={{ disabled: !canAdvance || busy, busy }}
             onPress={
-              step === 'firstLog' ? onFirstLog
+              step === 'firstLog' ? () => onFirstLog('search')
               : step === 'plan' ? onFinish
               : () => go(1)
             }
@@ -1209,6 +1428,13 @@ export default function Onboarding() {
               </Text>
             )}
           </PressScale>
+          {/* Why the CTA is grey, said (S25 FR-1). A disabled button with no
+              stated reason is a locked door. */}
+          {ctaReason ? (
+            <Text style={styles.ctaReason} accessibilityLiveRegion="polite" testID="onboarding-cta-reason">
+              {ctaReason}
+            </Text>
+          ) : null}
         </View>
       </KeyboardAvoidingView>
       {/* First run only. A redo is pushed ON TOP of the `(app)` layout, whose
@@ -1388,16 +1614,17 @@ function UnitToggle({
 function BigInput({
   value,
   onChangeText,
-  placeholder,
   unit,
   label,
+  onSubmit,
   styles,
   colors,
   testID,
 }: {
   value: string;
   onChangeText: (v: string) => void;
-  placeholder: string;
+  /** The return key: Continue, when the number is usable. */
+  onSubmit: () => void;
   /** `lb` or `kg` — was a hardcoded literal, which is the whole of F3's first
    *  sentence. */
   unit: string;
@@ -1414,9 +1641,12 @@ function BigInput({
         style={styles.bigInput}
         value={value}
         onChangeText={onChangeText}
-        placeholder={placeholder}
-        placeholderTextColor={colors.faint}
         keyboardType="numeric"
+        returnKeyType="go"
+        onSubmitEditing={onSubmit}
+        // The caret is the only mark in an empty field; it carries the accent.
+        cursorColor={colors.accent}
+        selectionColor={colors.accent}
         autoFocus
         selectTextOnFocus
         maxLength={5}
@@ -1450,8 +1680,7 @@ const createStyles = ({ colors, shadow }: Theme) =>
     stepScroll: { flexGrow: 1, justifyContent: 'center' },
     // maxWidth keeps the form readable rather than edge-to-edge on an iPad.
     stepWrap: { paddingHorizontal: space.xl, paddingVertical: space.lg, width: '100%', maxWidth: 480, alignSelf: 'center' },
-    // The 16+ attestation row under the goal cards.
-    attestWrap: { alignSelf: 'stretch', gap: space.xs },
+    // The 16+ attestation row, on the plan step when no age was given.
     attestRow: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -1465,7 +1694,6 @@ const createStyles = ({ colors, shadow }: Theme) =>
       backgroundColor: colors.card,
     },
     attestText: { flex: 1, fontSize: font.body, color: colors.ink, fontWeight: '600' },
-    attestHint: { fontSize: font.small, color: colors.muted, textAlign: 'center' },
     // A form step.
     step: { gap: space.xl },
     question: { fontFamily: type.display, fontSize: 30, color: colors.ink, lineHeight: 36 },
@@ -1591,22 +1819,51 @@ const createStyles = ({ colors, shadow }: Theme) =>
     planLabel: { fontSize: font.body, color: colors.heroMuted },
     planDivider: { width: 1, alignSelf: 'stretch', backgroundColor: colors.heroTrack, marginVertical: space.sm },
     planSub: { fontSize: font.body, color: colors.muted, textAlign: 'center', paddingHorizontal: space.md },
+    // The plan's pace line: the second of the three, as strong as body text gets.
+    planLine: { fontSize: font.h3, color: colors.ink, fontWeight: '700', textAlign: 'center' },
+    planEditHint: { fontSize: font.small, color: colors.heroMuted, textAlign: 'center', marginTop: space.md },
+    howBtn: {
+      alignSelf: 'center',
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: space.xs,
+      minHeight: TARGET,
+      paddingHorizontal: space.md,
+    },
+    howText: { fontSize: font.small, color: colors.muted, fontWeight: '600' },
+    howPanel: {
+      gap: space.sm,
+      backgroundColor: colors.card,
+      borderRadius: radius.lg,
+      borderWidth: 1,
+      borderColor: colors.line,
+      padding: space.lg,
+      marginTop: -space.md,
+    },
+    howLine: { fontSize: font.small, color: colors.muted, lineHeight: font.small * 1.45 },
+    // The first-log doors: full-width rows, the activity rows' shape.
+    firstLogRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: space.md,
+      minHeight: TARGET,
+      borderWidth: 1,
+      borderColor: colors.lineStrong,
+      borderRadius: radius.md,
+      paddingHorizontal: space.lg,
+      paddingVertical: space.md,
+      backgroundColor: colors.card,
+    },
+    firstLogText: { flex: 1, fontSize: font.body, color: colors.ink, fontWeight: '600' },
     error: { color: colors.danger, fontSize: font.small, textAlign: 'center', marginTop: space.md },
     // Under a labelled field, so left-aligned and without the centred slot's top margin.
     fieldError: { color: colors.danger, fontSize: font.small },
     // Same maxWidth as stepWrap so the CTA lines up with the step on an iPad.
     footer: { paddingHorizontal: space.xl, paddingTop: space.md, paddingBottom: space.md, width: '100%', maxWidth: 480, alignSelf: 'center' },
-    cta: { backgroundColor: colors.ink, borderRadius: radius.md, paddingVertical: space.lg, alignItems: 'center' },
+    cta: { backgroundColor: colors.ink, borderRadius: radius.md, paddingVertical: space.lg, paddingHorizontal: space.lg, alignItems: 'center' },
+    ctaReason: { fontSize: font.small, color: colors.muted, textAlign: 'center', marginTop: space.sm },
     ctaDisabled: { opacity: 0.4 },
     ctaText: { color: colors.onInk, fontSize: font.h3, fontWeight: '700' },
     ctaGhost: { minHeight: TARGET, justifyContent: 'center', paddingVertical: space.md, alignItems: 'center', marginBottom: space.xs },
     ctaGhostText: { color: colors.muted, fontSize: font.body, fontWeight: '600' },
-    // On the HERO PANEL, which is dark in BOTH themes — so `heroText`, the
-    // panel's own text token. History: `colors.ink` was ink-on-ink and
-    // invisible in light theme (LG VS988, 2026-09-02); the fix to `onInk`
-    // then made it invisible in DARK theme, where `onInk` is the near-black
-    // canvas — 1.02:1, both panels blank (UX review S21 #1). `heroText` does
-    // not invert, because the panel does not. Pinned by
-    // `firstrun-s21-hero-panel.test.tsx`.
-    reminderRow: { fontSize: font.body, color: colors.heroText, paddingVertical: space.xs, textAlign: 'center' },
   });
