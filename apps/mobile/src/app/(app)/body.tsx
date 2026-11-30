@@ -12,22 +12,20 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import {
   type Measurement,
   type UnitSystem,
+  type WeightPace,
   bodyWeightUnit,
-  type WeightTakeaway,
   extremeSince,
-  kgToLb,
   measureUnit,
   parseYmd,
-  takeawaySpan,
   toDisplayMeasure,
   toDisplayWeight,
   trendMilestoneCrossed,
   trendStepLb,
-  weightTakeaway,
 } from '@macrolog/core';
 import { BodyFatCard, fieldList } from '@/components/body/BodyFatCard';
 import { BodyGlossary } from '@/components/body/BodyGlossary';
 import { Glyph } from '@/components/charts/Glyph';
+import { paceText } from '@/components/charts/trend-copy';
 import { BodyIcon } from '@/components/body/BodyIcon';
 import { BodySkeleton } from '@/components/body/BodySkeleton';
 import { HealthFooter } from '@/components/body/HealthFooter';
@@ -35,7 +33,7 @@ import { HistoryRow } from '@/components/body/HistoryRow';
 import { type HistorySection, HistorySheet } from '@/components/body/HistorySheet';
 import { MEASURE_FIELDS, type MeasureKey, MeasurementSheet, measureLine } from '@/components/body/MeasurementSheet';
 import { MeasurementSiteSheet } from '@/components/body/MeasurementSiteSheet';
-import { MeasurementTrends } from '@/components/body/MeasurementTrends';
+import { MeasurementTrends, measurementSeries } from '@/components/body/MeasurementTrends';
 import { ROW_PREVIEW_WIDTH, RowPreview, rowPreviewHeight } from '@/components/body/RowPreview';
 import { WeightChart } from '@/components/body/WeightChart';
 import { WeightSheet } from '@/components/body/WeightSheet';
@@ -52,7 +50,6 @@ import { useAuth } from '@/lib/auth';
 import { FEATURES, isFeatureOn } from '@/lib/features';
 import { recordMilestone, switchToMaintenance } from '@/lib/ledger';
 import { type I18nKey, type Locale, type TFn, useLocale, useT } from '@/i18n';
-import { plural } from '@/i18n/grammar';
 import { checkInToday, dayBoundaryOf, homePlanOf, isMaintaining } from '@macrolog/core';
 import * as haptics from '@/lib/haptics';
 import { captureError } from '@/lib/sentry';
@@ -118,27 +115,69 @@ export function trendKey(series: readonly (number | null | undefined)[]): I18nKe
 }
 
 /**
- * The hero's one sentence (S25 TB-4): "Down 4.5 lb in 4 weeks — on pace for
- * 172 lb around Jan 3". It replaces the pace and "at this pace" chips: the
- * arithmetic is core's `weightTakeaway`, the words are here.
+ * The hero's one sentence: "Losing 1.4 lb a week (last 4 weeks). At this
+ * pace: 172 lb around Jan 3." Since S25 r2 (TB-1) it states THE pace — core's
+ * `weightPace`, the number Trends states too, in `paceText`'s words — where
+ * it used to state the trend line's change over 28 days ("Down 4.9 lb in 4
+ * weeks"), a fifth figure for the same question. The goal date comes from the
+ * same fit, and is named only when the pace heads toward the goal.
  */
-function takeawayText(tk: WeightTakeaway, unitSystem: UnitSystem, t: TFn, locale: Locale): string {
-  const unit = bodyWeightUnit(unitSystem);
-  const span = takeawaySpan(tk.days);
-  const spanText = plural(t, locale, span.unit === 'days' ? 'body.spanDays' : 'body.spanWeeks', span.n);
-  if (tk.direction === 'steady') return t('body.takeawaySteady', { span: spanText });
-  const delta = wt(tk.deltaLb, unitSystem, locale);
-  if (tk.goal) {
-    return t(tk.direction === 'down' ? 'body.takeawayDownGoal' : 'body.takeawayUpGoal', {
-      delta,
+function takeawayText(pace: WeightPace, goalLb: number | null, unitSystem: UnitSystem, t: TFn, locale: Locale): string {
+  const lead = `${paceText(pace.lbPerWeek, unitSystem, t, locale)}.`;
+  const goalKey = pace.projection.goalDateKey;
+  const toward =
+    goalLb != null &&
+    goalKey != null &&
+    ((pace.direction === 'down' && goalLb < pace.projection.currentFittedLb) ||
+      (pace.direction === 'up' && goalLb > pace.projection.currentFittedLb));
+  if (!toward) return lead;
+  return `${lead} ${t('pace.goal', {
+    // A goal reads as a round target ("172 lb"), not "172.0".
+    goal: formatNumber(toDisplayWeight(goalLb, unitSystem), locale, { maximumFractionDigits: 1 }),
+    unit: bodyWeightUnit(unitSystem),
+    date: formatDate(parseYmd(goalKey), locale, { month: 'short', day: 'numeric' }),
+  })}`;
+}
+
+/** "Nov 30" that never breaks between the month and the day (S25 r2 TB-8:
+ *  "No change since Nov ↵ 3"). */
+function shortDateKeep(d: Date, locale: Locale): string {
+  return formatDate(d, locale, { month: 'short', day: 'numeric' }).replace(/ /g, '\u00a0');
+}
+
+/**
+ * The collapsed Measurements line (S25 r2 structural): the last tape's day
+ * and the one change that matters — the first site, in the sheet's order
+ * (waist leads), with two readings to compare. "Last taped Nov 30 · Waist
+ * 33.3 in, −1.2 in since Nov 3". Null with nothing saved.
+ */
+export function measurementSummary(
+  measurements: readonly Measurement[],
+  unitSystem: UnitSystem,
+  t: TFn,
+  locale: Locale,
+): string | null {
+  if (measurements.length === 0) return null;
+  const newest = measurements.reduce((a, b) => (b.date.getTime() > a.date.getTime() ? b : a));
+  const date = shortDateKeep(newest.date, locale);
+  const unit = measureUnit(unitSystem);
+  for (const f of MEASURE_FIELDS) {
+    const series = measurementSeries(measurements, f.key);
+    if (series.length < 2) continue;
+    const first = toDisplayMeasure(series[0].weightLb, unitSystem);
+    const last = toDisplayMeasure(series[series.length - 1].weightLb, unitSystem);
+    const d = last - first;
+    const n = formatNumber(Math.abs(d), locale, ONE_DECIMAL);
+    return t('body.measureSummaryChange', {
+      date,
+      site: t(f.labelKey),
+      value: formatNumber(last, locale, ONE_DECIMAL),
       unit,
-      span: spanText,
-      // A goal reads as a round target ("172 lb"), not "172.0".
-      goal: formatNumber(toDisplayWeight(tk.goal.lb, unitSystem), locale, { maximumFractionDigits: 1 }),
-      date: formatDate(parseYmd(tk.goal.dateKey), locale, { month: 'short', day: 'numeric' }),
+      delta: Math.abs(d) < 0.05 ? '±0' : `${d < 0 ? '−' : '+'}${n}`,
+      since: shortDateKeep(parseYmd(series[0].dateKey), locale),
     });
   }
-  return t(tk.direction === 'down' ? 'body.takeawayDown' : 'body.takeawayUp', { delta, unit, span: spanText });
+  return t('body.measureSummary', { date });
 }
 
 /** "September 2026" — the history sheet's month headers. */
@@ -219,7 +258,6 @@ function BodyScreen({ onRetry }: { onRetry: () => void }) {
   const consistency = body.consistency ?? null;
   const todayKey = body.todayKey ?? weighIns[0]?.dateKey ?? '';
   const latestKey = body.currentWeightDateKey ?? weighIns[0]?.dateKey ?? null;
-  const weekAverage = body.weekAverage ?? null;
   // Only the flag is read now: Body's sleep chip went with S25 TB-4 (S24-11) —
   // sleep lives on Trends and Today, and its average beside the weight read as
   // one more weight fact.
@@ -237,11 +275,15 @@ function BodyScreen({ onRetry }: { onRetry: () => void }) {
   const showBodyFat = isFeatureOn(FEATURES.compositionMaintenance, { isAdmin });
   // Flag off → the card is what it was before ADR-0043: the Navy estimate
   // only, even when a measured value is stored on a row.
+  // The Navy estimate keeps its date and change when it is what
+  // `bodyFatToShow` found (S25 r2 TB-7).
   const bodyFatShown = showBodyFat
     ? bodyFatShownAny
-    : bodyFat != null
-      ? ({ source: 'navy', pct: bodyFat } as const)
-      : null;
+    : bodyFatShownAny?.source === 'navy'
+      ? bodyFatShownAny
+      : bodyFat != null
+        ? ({ source: 'navy', pct: bodyFat } as const)
+        : null;
   const milestones = useMilestoneRecord(user?.uid);
   const t = useT();
   const locale = useLocale();
@@ -252,16 +294,10 @@ function BodyScreen({ onRetry }: { onRetry: () => void }) {
   const unitSystem = useUnitSystem();
   const unit = bodyWeightUnit(unitSystem);
   const store = t(Platform.OS === 'ios' ? 'health.storeIos' : 'health.storeAndroid');
-  // The hero's lead sentence (S25 TB-4), read off the trend over the
-  // projection's own 28 days. Steady inside 0.5 lb / 0.2 kg — the Trends
-  // weight card's band.
+  // The hero's lead sentence: THE pace (S25 r2 TB-1), the one Trends states.
   const goalLb = body.goalWeight ?? null;
-  const goalDateKey = projection?.goalDateKey ?? null;
-  const takeaway = useMemo(
-    () => weightTakeaway(trendPoints, todayKey, { goalLb, goalDateKey, steadyLb: unitSystem === 'metric' ? kgToLb(0.2) : 0.5 }),
-    [trendPoints, todayKey, goalLb, goalDateKey, unitSystem],
-  );
-  const lead = takeaway ? takeawayText(takeaway, unitSystem, t, locale) : null;
+  const pace = body.pace ?? null;
+  const lead = pace ? takeawayText(pace, goalLb, unitSystem, t, locale) : null;
   // When the trend and the scale print the same number, the trend line says
   // so in words instead of repeating it (review 2026-10-06).
   const trendSame =
@@ -282,6 +318,9 @@ function BodyScreen({ onRetry }: { onRetry: () => void }) {
   // S24-11). With no measurement and no body-fat figure they are one row; it
   // opens for the session, and stays open for good once a measurement exists.
   const [measuresShown, setMeasuresShown] = useState(false);
+  // The saved tapes collapse to one summary line until tapped (S25 r2).
+  const [measuresOpen, setMeasuresOpen] = useState(false);
+  const measureSummary = useMemo(() => measurementSummary(measurements, unitSystem, t, locale), [measurements, unitSystem, t, locale]);
   /** The tape site whose chart is open (`MeasurementSiteSheet`); null = none. */
   const [site, setSite] = useState<MeasureKey | null>(null);
   const { fontScale } = useWindowDimensions();
@@ -692,6 +731,7 @@ function BodyScreen({ onRetry }: { onRetry: () => void }) {
             ? { logged: formatNumber(consistency.logged, locale), days: formatNumber(consistency.days, locale) }
             : null
         }
+        unitSystem={unitSystem}
       />
       {loading ? (
         <BodySkeleton />
@@ -780,21 +820,16 @@ function BodyScreen({ onRetry }: { onRetry: () => void }) {
 
               {/* The trend weight beside the scale weight (U3): the scale says
                   what the water did overnight, the trend says what the body
-                  did. Needs two readings before it says anything new. */}
-              {/* When the two print the same number, the second one says so in
-                  words instead of repeating it ("177.5" over "Trend 177.5 lb",
-                  review 2026-10-06). */}
-              {/* The week's plain average rides on the trend line (S25 TB-4):
-                  it was a chip of its own, one more number in a row of four. */}
+                  did. Needs two readings before it says anything new. When the
+                  two print the same number, it says so in words instead of
+                  repeating it (review 2026-10-06). The 7-day average that rode
+                  on this line went in S25 r2 (TB-3): 179.3 beside a 179.2 trend
+                  was a third weight a tenth apart, and nothing on the screen
+                  is computed from it. */}
               {trendWeight != null && weightPoints.length >= 2 ? (
                 <Text
                   style={styles.trendHeadline}
-                  accessibilityLabel={[
-                    trendSame ? t('body.trendSame') : t('body.trendWeightA11y', { n: wt(trendWeight, unitSystem, locale), unit }),
-                    weekAverage ? `${t('body.weekAvg')} ${wt(weekAverage.avgLb, unitSystem, locale)} ${unit}` : null,
-                  ]
-                    .filter(Boolean)
-                    .join(', ')}
+                  accessibilityLabel={trendSame ? t('body.trendSame') : t('body.trendWeightA11y', { n: wt(trendWeight, unitSystem, locale), unit })}
                   testID="trend-weight"
                 >
                   {trendSame ? (
@@ -804,19 +839,6 @@ function BodyScreen({ onRetry }: { onRetry: () => void }) {
                       {t('body.trend')} <Text style={styles.trendHeadlineValue}>{wt(trendWeight, unitSystem, locale)} {unit}</Text>
                     </>
                   )}
-                  {weekAverage ? (
-                    <>
-                      {'  ·  '}
-                      <Text testID="week-average">
-                        {t('body.weekAvg')} <Text style={styles.trendHeadlineValue}>{wt(weekAverage.avgLb, unitSystem, locale)}</Text>
-                      </Text>
-                    </>
-                  ) : null}
-                </Text>
-              ) : weekAverage ? (
-                // No trend yet (one reading): the week's average stands alone.
-                <Text style={styles.trendHeadline} testID="week-average">
-                  {t('body.weekAvg')} <Text style={styles.trendHeadlineValue}>{wt(weekAverage.avgLb, unitSystem, locale)} {unit}</Text>
                 </Text>
               ) : null}
 
@@ -936,10 +958,39 @@ function BodyScreen({ onRetry }: { onRetry: () => void }) {
             </Touchable>
           ) : (
           <>
-          <BodyFatCard shown={bodyFatShown} navyPct={bodyFat} gap={bodyFatGap} missing={bodyFatMissing ?? []} measuredEnabled={showBodyFat} />
+          <BodyFatCard shown={bodyFatShown} navyPct={bodyFat} gap={bodyFatGap} missing={bodyFatMissing ?? []} measuredEnabled={showBodyFat} todayKey={todayKey} />
 
+          {/* Measurements as ONE line until asked for (S25 r2 structural):
+              three tiles, a four-line paragraph, a disclosure and three
+              dated rows took two screens under the hero for a check done
+              every two weeks. The line names the last tape and the change
+              that matters; a tap opens the tiles, the rows and the how-to.
+              With nothing saved yet there is nothing to summarise, so it
+              opens straight onto the empty state. */}
           <AdaptiveRow style={styles.sectionHeader}>
-            <Text style={styles.sectionTitle} accessibilityRole="header">{t('body.measurements')}</Text>
+            {measurements.length > 0 ? (
+              <Touchable
+                style={styles.measureSummary}
+                onPress={() => {
+                  haptics.tap();
+                  setMeasuresOpen((v) => !v);
+                }}
+                accessibilityRole="button"
+                accessibilityState={{ expanded: measuresOpen }}
+                accessibilityLabel={measureSummary ? `${t('body.measurements')}, ${measureSummary}` : t('body.measurements')}
+                testID="measurements-toggle"
+              >
+                <View style={styles.optionalText}>
+                  <Text style={styles.sectionTitleInline} accessibilityRole="header">{t('body.measurements')}</Text>
+                  {measureSummary ? (
+                    <Text style={styles.sectionHint} testID="measurements-summary">{measureSummary}</Text>
+                  ) : null}
+                </View>
+                <BodyIcon sf={measuresOpen ? 'chevron.up' : 'chevron.down'} ion={measuresOpen ? 'chevron-up' : 'chevron-down'} size={16} color={colors.muted} />
+              </Touchable>
+            ) : (
+              <Text style={[styles.sectionTitleInline, styles.grow]} accessibilityRole="header">{t('body.measurements')}</Text>
+            )}
             {/* A real bordered button with a 44 pt target (V3 / A7), not a
                 teal word with an 8 pt slop. */}
             <Touchable
@@ -953,61 +1004,67 @@ function BodyScreen({ onRetry }: { onRetry: () => void }) {
               <Text style={styles.addBtnText}>{t('body.add')}</Text>
             </Touchable>
           </AdaptiveRow>
-          {/* Per-site trends once a site has two readings (re-score). */}
-          <MeasurementTrends
-            measurements={measurements}
-            unitSystem={unitSystem}
-            onOpen={(k) => {
-              haptics.tap();
-              setSite(k);
-            }}
-          />
-          {/* Says what a tape measurement is FOR before asking for one. */}
-          <Text style={styles.sectionHint}>{t('body.measureIntro')}</Text>
-          <TouchableOpacity
-            onPress={() => setHowOpen((v) => !v)}
-            style={styles.disclosure}
-            accessibilityRole="button"
-            accessibilityState={{ expanded: howOpen }}
-            testID="measure-how-toggle"
-          >
-            <Text style={styles.link}>{howOpen ? t('body.howToMeasureHide') : t('body.howToMeasure')}</Text>
-            <BodyIcon sf={howOpen ? 'chevron.up' : 'chevron.down'} ion={howOpen ? 'chevron-up' : 'chevron-down'} size={14} color={colors.teal} />
-          </TouchableOpacity>
-          {howOpen ? (
-            <View style={styles.howBox} testID="measure-how">
-              <Text style={styles.howLine}>{t('body.howWaist')}</Text>
-              <Text style={styles.howLine}>{t('body.howNeck')}</Text>
-              <Text style={styles.howLine}>{t('body.howHip')}</Text>
-              <Text style={styles.howLine}>{t('body.howChest')}</Text>
-              <Text style={styles.howLine}>{t('body.howBicep')}</Text>
-              <Text style={styles.howFoot}>{t('body.howConsistency')}</Text>
-            </View>
-          ) : null}
-          {measurements.length === 0 ? (
-            <Text style={styles.empty} testID="no-measurements">
-              {t('body.noMeasurements', {
-                unit: t(unitSystem === 'metric' ? 'body.unitCmLong' : 'body.unitInLong'),
-                // Bug 8: named from the formula's real inputs for THIS user —
-                // a woman's estimate also needs hip.
-                fields: fieldList(bodyFatMissing?.length ? bodyFatMissing : ['waist', 'neck'], t),
-              })}
-            </Text>
-          ) : (
-            <View style={styles.list}>
-              {measurements.slice(0, MEASURE_PREVIEW).map((m) => measurementRow(m, false))}
-              {measurements.length > MEASURE_PREVIEW ? (
-                <TouchableOpacity
-                  onPress={() => setAllMeasures(true)}
-                  style={styles.showMore}
-                  accessibilityRole="button"
-                  testID="measurements-show-all"
-                >
-                  <Text style={styles.link}>{t('body.showAllCount', { n: formatNumber(measurements.length, locale) })}</Text>
-                </TouchableOpacity>
+          {measuresOpen || measurements.length === 0 ? (
+            <>
+              {/* Per-site trends once a site has two readings (re-score). */}
+              <MeasurementTrends
+                measurements={measurements}
+                unitSystem={unitSystem}
+                onOpen={(k) => {
+                  haptics.tap();
+                  setSite(k);
+                }}
+              />
+              {measurements.length === 0 ? (
+                <Text style={styles.empty} testID="no-measurements">
+                  {t('body.noMeasurements', {
+                    unit: t(unitSystem === 'metric' ? 'body.unitCmLong' : 'body.unitInLong'),
+                    // Bug 8: named from the formula's real inputs for THIS user —
+                    // a woman's estimate also needs hip.
+                    fields: fieldList(bodyFatMissing?.length ? bodyFatMissing : ['waist', 'neck'], t),
+                  })}
+                </Text>
+              ) : (
+                <View style={styles.list}>
+                  {measurements.slice(0, MEASURE_PREVIEW).map((m) => measurementRow(m, false))}
+                  {measurements.length > MEASURE_PREVIEW ? (
+                    <TouchableOpacity
+                      onPress={() => setAllMeasures(true)}
+                      style={styles.showMore}
+                      accessibilityRole="button"
+                      testID="measurements-show-all"
+                    >
+                      <Text style={styles.link}>{t('body.showAllCount', { n: formatNumber(measurements.length, locale) })}</Text>
+                    </TouchableOpacity>
+                  ) : null}
+                </View>
+              )}
+              {/* What a tape is FOR and how to take one, behind one link
+                  (S25 r2 TB-20): the four-line paragraph sat open above the
+                  rows on every visit. */}
+              <TouchableOpacity
+                onPress={() => setHowOpen((v) => !v)}
+                style={styles.disclosure}
+                accessibilityRole="button"
+                accessibilityState={{ expanded: howOpen }}
+                testID="measure-how-toggle"
+              >
+                <Text style={styles.link}>{howOpen ? t('body.howToMeasureHide') : t('body.howToMeasure')}</Text>
+                <BodyIcon sf={howOpen ? 'chevron.up' : 'chevron.down'} ion={howOpen ? 'chevron-up' : 'chevron-down'} size={14} color={colors.teal} />
+              </TouchableOpacity>
+              {howOpen ? (
+                <View style={styles.howBox} testID="measure-how">
+                  <Text style={styles.howLine}>{t('body.measureIntro')}</Text>
+                  <Text style={styles.howLine}>{t('body.howWaist')}</Text>
+                  <Text style={styles.howLine}>{t('body.howNeck')}</Text>
+                  <Text style={styles.howLine}>{t('body.howHip')}</Text>
+                  <Text style={styles.howLine}>{t('body.howChest')}</Text>
+                  <Text style={styles.howLine}>{t('body.howBicep')}</Text>
+                  <Text style={styles.howFoot}>{t('body.howConsistency')}</Text>
+                </View>
               ) : null}
-            </View>
-          )}
+            </>
+          ) : null}
           </>
           )}
 
@@ -1149,7 +1206,8 @@ const createStyles = ({ colors, shadow }: Theme) => StyleSheet.create({
   heroCaption: { textAlign: 'center', color: colors.heroMuted, fontSize: font.small },
   // The lead sentence: the hero's heading, in the heading face at body size —
   // the number under it stays the largest thing on the panel.
-  takeaway: { textAlign: 'center', color: colors.heroText, fontFamily: type.heading, fontSize: font.body, lineHeight: font.body * 1.35 },
+  // Air under it (S25 r2 TB-3): the sentence sat on the numeral's cap height.
+  takeaway: { textAlign: 'center', color: colors.heroText, fontFamily: type.heading, fontSize: font.body, lineHeight: font.body * 1.35, marginBottom: space.sm },
   trendHeadline: { textAlign: 'center', color: colors.heroMuted, fontSize: font.body },
   trendHeadlineValue: { color: colors.heroText, fontFamily: type.heading },
   chartWrap: { alignSelf: 'stretch', marginTop: space.xs },
@@ -1175,6 +1233,10 @@ const createStyles = ({ colors, shadow }: Theme) => StyleSheet.create({
   goalTrack: { height: 8, borderRadius: radius.pill, backgroundColor: colors.heroTrack, overflow: 'hidden' },
   goalFill: { height: '100%', borderRadius: radius.pill, backgroundColor: colors.ring },
   sectionTitle: { fontFamily: type.heading, fontSize: font.h3, color: colors.ink, marginTop: space.md },
+  sectionTitleInline: { fontFamily: type.heading, fontSize: font.h3, color: colors.ink },
+  grow: { flex: 1, marginTop: space.md },
+  // The collapsed Measurements line: title, summary and chevron as one target.
+  measureSummary: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: TARGET, marginTop: space.md },
   // An `AdaptiveRow`: side by side, or the button under the title at large
   // text (S25 AX-9).
   sectionHeader: { justifyContent: 'space-between', marginTop: space.md },

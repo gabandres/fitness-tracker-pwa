@@ -570,6 +570,19 @@ function WeightChartImpl({
                 >
                   {t('body.chartGoal', { n: num(goalLb), unit })}
                 </Text>
+              ) : geometry.goalOff && goalLb != null ? (
+                // Too far to draw on this range: named at the edge it lies
+                // past, so no range silently drops the goal (S25 r2 TB-15).
+                <Text
+                  style={[styles.axis, styles.goalLabel, geometry.goalOff === 'below' ? { bottom: 0 } : { top: 0 }]}
+                  numberOfLines={1}
+                  maxFontSizeMultiplier={AXIS_MAX_SCALE}
+                  importantForAccessibility="no"
+                  accessibilityElementsHidden
+                  testID={testID ? `${testID}-goal-off` : undefined}
+                >
+                  {t(geometry.goalOff === 'below' ? 'body.chartGoalBelow' : 'body.chartGoalAbove', { n: num(goalLb), unit })}
+                </Text>
               ) : null}
             </>
           ) : null}

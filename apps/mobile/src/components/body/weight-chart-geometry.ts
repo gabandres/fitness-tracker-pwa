@@ -33,6 +33,9 @@ export interface WeightChartGeometry {
   /** y of the goal line, or null when there is no goal or it is far outside
    *  the readings (a goal 40 lb away would flatten the line to nothing). */
   goalY: number | null;
+  /** Which edge a goal too far away to draw lies past — the chart names it
+   *  there rather than leaving the goal off one range and on another. */
+  goalOff: 'below' | 'above' | null;
   /** The y domain actually drawn, in lb. */
   minLb: number;
   maxLb: number;
@@ -102,8 +105,11 @@ export function weightChartGeometry(
   let maxLb = Math.max(...values);
   const goal = opts.goalLb;
   if (goal != null && Number.isFinite(goal)) {
+    // Within one span of the readings it is drawn (S25 r2 TB-15: half a span
+    // dropped the goal on 6M, where no dash stretches the axis toward it);
+    // further out, `goalOff` says which edge it lies past.
     const span = Math.max(1, maxLb - minLb);
-    if (goal >= minLb - span / 2 && goal <= maxLb + span / 2) {
+    if (goal >= minLb - span && goal <= maxLb + span) {
       minLb = Math.min(minLb, goal);
       maxLb = Math.max(maxLb, goal);
     }
@@ -146,6 +152,7 @@ export function weightChartGeometry(
     trendPath: trend.length >= 2 ? path(trend) : '',
     forecastPath: forecast.length === 2 ? path(forecast) : '',
     goalY: goal != null && goal >= minLb && goal <= maxLb ? yAt(goal) : null,
+    goalOff: goal == null || !Number.isFinite(goal) ? null : goal < minLb ? 'below' : goal > maxLb ? 'above' : null,
     minLb,
     maxLb,
     midLb,

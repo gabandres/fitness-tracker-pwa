@@ -129,6 +129,8 @@ describe('Body screen — the body-fat card (ADR-0043)', () => {
 
   it('flag ON: the stored DXA shows in its row', async () => {
     const screen = await render(<BodyScreen />);
+    // The tapes open from their one-line summary (S25 r2).
+    await fireEvent.press(screen.getByTestId('measurements-toggle'));
     expect(screen.getByText(/21\.5% \(DXA\)/)).toBeTruthy();
   });
 });
@@ -164,6 +166,7 @@ describe('Body screen — the measured body-fat field (ADR-0043)', () => {
 
   it('emptying the % on a row that had one clears the pair', async () => {
     const screen = await render(<BodyScreen />);
+    await fireEvent.press(screen.getByTestId('measurements-toggle'));
     await fireEvent.press(screen.getByTestId('measurement-m3'));
     await waitFor(() => expect(screen.getByTestId('measure-bodyfat').props.value).toBe('21.5'));
     await fireEvent.changeText(screen.getByTestId('measure-bodyfat'), '');
@@ -179,7 +182,7 @@ describe('Body screen — the measured body-fat field (ADR-0043)', () => {
 describe('Body screen — measurements', () => {
   it('opens the sheet PREFILLED when a saved row is tapped', async () => {
     const screen = await render(<BodyScreen />);
-
+    await fireEvent.press(screen.getByTestId('measurements-toggle'));
     await fireEvent.press(screen.getByTestId('measurement-m1'));
 
     // The bug this pins: an edit form that opens blank reads as "start over",
@@ -194,7 +197,7 @@ describe('Body screen — measurements', () => {
 
   it('saving an opened row UPDATES it instead of creating a duplicate', async () => {
     const screen = await render(<BodyScreen />);
-
+    await fireEvent.press(screen.getByTestId('measurements-toggle'));
     await fireEvent.press(screen.getByTestId('measurement-m1'));
     await waitFor(() => expect(screen.getByTestId('measure-waist')).toBeTruthy());
     await fireEvent.changeText(screen.getByTestId('measure-waist'), '33.5');
@@ -221,6 +224,7 @@ describe('Body screen — measurements', () => {
 
   it('every site is editable, not just waist', async () => {
     const screen = await render(<BodyScreen />);
+    await fireEvent.press(screen.getByTestId('measurements-toggle'));
     await fireEvent.press(screen.getByTestId('measurement-m1'));
     await waitFor(() => expect(screen.getByTestId('measure-waist')).toBeTruthy());
 
@@ -232,6 +236,7 @@ describe('Body screen — measurements', () => {
   it('explains how to measure, on demand', async () => {
     const screen = await render(<BodyScreen />);
 
+    await fireEvent.press(screen.getByTestId('measurements-toggle'));
     expect(screen.queryByTestId('measure-how')).toBeNull();
     await fireEvent.press(screen.getByTestId('measure-how-toggle'));
     expect(screen.getByTestId('measure-how')).toBeTruthy();
@@ -242,6 +247,7 @@ describe('Body screen — measurements', () => {
     // Discoverability regression guard (Body review A1 / bug 6): the trash
     // used to be a button NESTED in the row, which VoiceOver never reaches.
     // The row itself now carries the delete action (and a swipe reveals it).
+    await fireEvent.press(screen.getByTestId('measurements-toggle'));
     const row = screen.getByTestId('measurement-m1');
     expect(row.props.accessibilityActions.map((a: { name: string }) => a.name)).toEqual(
       expect.arrayContaining(['edit', 'delete']),

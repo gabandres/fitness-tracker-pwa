@@ -16,7 +16,6 @@ import {
 import { BottomSheet, type SheetCloseVia } from '@/components/BottomSheet';
 import { confirm } from '@/components/ConfirmSheet';
 import { SheetHeader } from '@/components/SheetHeader';
-import { useDoneKeyProps } from '@/components/KeyboardBar';
 import { type Locale, useLocale, useT } from '@/i18n';
 import { announce } from '@/lib/a11y';
 import { useAuth } from '@/lib/auth';
@@ -113,7 +112,6 @@ export function WeightSheet({
   const locale = useLocale();
   const styles = useThemedStyles(createStyles);
   const { colors } = useTheme();
-  const doneKey = useDoneKeyProps();
   const inputRef = useDeferredFocus(visible);
   const [dateKey, setDateKey] = useState(initialDateKey);
   const [value, setValue] = useState('');
@@ -194,10 +192,10 @@ export function WeightSheet({
         : valid && existing == null && prev
           ? { text: t('body.weightPreview', { from: fmt(prev.weightLb), to: fmt(n), unit }), tone: 'plain' }
           : existing != null
-            ? {
-                text: isToday ? t('body.weightToday', { n: fmt(existing), unit }) : t('body.weightWas', { n: fmt(existing), unit }),
-                tone: 'plain',
-              }
+            ? // The field already shows this day's weight; the note says what
+              // it is compared with instead (S25 r2 TB-16: "Today: 178.5 lb"
+              // under a field reading 178.5).
+              { text: prev ? t('body.weightBefore', { n: fmt(prev.weightLb), unit, date: formatDate(parseYmd(prev.dateKey), locale, { month: 'short', day: 'numeric' }) }) : '', tone: 'plain' }
             : prev
               ? { text: t('body.weightLast', { n: fmt(prev.weightLb), unit }), tone: 'plain' }
               : { text: t('body.weightFirst'), tone: 'plain' };
@@ -315,7 +313,10 @@ export function WeightSheet({
           keyboardType="decimal-pad"
           value={value}
           selectTextOnFocus
-          {...doneKey}
+          // No keypad "Done" pill (S25 r2 TB-16): beside the header's Save it
+          // read as a second way to commit, and it only hid the keypad. Save
+          // sits above the keypad at every text size (S25 AX-11).
+          returnKeyType="done"
           onChangeText={setValue}
           accessibilityLabel={t('body.weightInputA11y', { unit: t(unit === 'kg' ? 'body.unitKgLong' : 'body.unitLbLong') })}
           testID="weight-input"

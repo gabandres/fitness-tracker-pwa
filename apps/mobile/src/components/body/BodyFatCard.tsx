@@ -1,10 +1,10 @@
 import { useState } from 'react';
 import { useRouter } from 'expo-router';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import type { BodyFatInput, BodyFatShown } from '@macrolog/core';
+import { type BodyFatInput, type BodyFatShown, addDays, calendarDateKey, parseYmd } from '@macrolog/core';
 import { BottomSheet } from '@/components/BottomSheet';
 import { SheetHeader } from '@/components/SheetHeader';
-import { type I18nKey, type TFn, useLocale, useT } from '@/i18n';
+import { type I18nKey, type Locale, type TFn, useLocale, useT } from '@/i18n';
 import { formatDate, formatNumber } from '@/lib/date-format';
 import * as haptics from '@/lib/haptics';
 import { useTheme, useThemedStyles, type Theme } from '@/lib/theme-context';
@@ -18,6 +18,36 @@ export function fieldList(missing: readonly BodyFatInput[], t: TFn): string {
   const names = missing.map((k) => t(`measure.${k}` as I18nKey).toLowerCase());
   if (names.length <= 1) return names[0] ?? '';
   return `${names.slice(0, -1).join(', ')} ${t('common.listAnd')} ${names[names.length - 1]}`;
+}
+
+/** Days between tapes the card suggests — the how-to's "every two weeks". */
+export const TAPE_EVERY_DAYS = 14;
+
+/**
+ * The Navy estimate's two plain lines (S25 r2 TB-7): when it is from and how
+ * it moved — "From your Nov 30 tape · −0.6% since Nov 3" — and when to tape
+ * again ("Next tape around Dec 14", or "Due for a new tape" once that day has
+ * come). Body fat moves slowly and a tape is noisy, so the next step is a
+ * date, not a nag.
+ */
+export function bodyFatFacts(
+  dateKey: string,
+  pct: number,
+  since: { dateKey: string; pct: number } | null,
+  todayKey: string | undefined,
+  t: TFn,
+  locale: Locale,
+): { change: string; next: string | null } {
+  const day = (key: string) => formatDate(parseYmd(key), locale, { month: 'short', day: 'numeric' }).replace(/ /g, '\u00a0');
+  let change = t('body.bfFrom', { date: day(dateKey) });
+  if (since) {
+    const d = Math.round((pct - since.pct) * 10) / 10;
+    const delta = d === 0 ? '±0' : `${d < 0 ? '−' : '+'}${formatNumber(Math.abs(d), locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 })}`;
+    change = t('body.bfFromSince', { date: day(dateKey), delta, since: day(since.dateKey) });
+  }
+  if (!todayKey) return { change, next: null };
+  const due = calendarDateKey(addDays(parseYmd(dateKey), TAPE_EVERY_DAYS));
+  return { change, next: due <= todayKey ? t('body.bfNextDue') : t('body.bfNext', { date: day(due) }) };
 }
 
 /**
@@ -43,7 +73,10 @@ export function BodyFatCard({
   gap,
   missing,
   measuredEnabled = false,
+  todayKey,
 }: {
+  /** The user's day — when the next tape is due is counted from it. */
+  todayKey?: string;
   shown: BodyFatShown | null;
   /** The tape estimate, kept in view beside a measured value. */
   navyPct: number | null;
@@ -59,6 +92,8 @@ export function BodyFatCard({
   const { colors } = useTheme();
   const router = useRouter();
   const [infoOpen, setInfoOpen] = useState(false);
+
+  const navyFacts = shown?.source === 'navy' && shown.dateKey ? bodyFatFacts(shown.dateKey, shown.pct, shown.since ?? null, todayKey, t, locale) : null;
 
   const source =
     shown?.source === 'measured'
@@ -98,6 +133,18 @@ export function BodyFatCard({
           </Text>
         </View>
       </View>
+      {/* When, what changed, and what next (S25 r2 TB-7): "15.1%" alone said
+          neither how old it was nor whether it was moving. */}
+      {navyFacts ? (
+        <Text style={styles.hint} testID="bodyfat-since">
+          {navyFacts.change}
+        </Text>
+      ) : null}
+      {navyFacts?.next ? (
+        <Text style={styles.hint} testID="bodyfat-next">
+          {navyFacts.next}
+        </Text>
+      ) : null}
       {/* A measured value keeps the tape estimate in view, so the two methods
           can be compared rather than one silently replacing the other. */}
       {shown?.source === 'measured' && navyPct != null ? (
