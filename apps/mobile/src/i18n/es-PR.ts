@@ -476,7 +476,7 @@ export const esPR: Record<I18nKey, string> = {
   'numbers.glossary.recomp': 'Señal de recomposición',
   'numbers.glossary.recompBody': 'Tu tendencia de peso de las últimas 4 semanas junto a la de tu cintura de las últimas 6. Cintura bajando con el peso estable sugiere grasa perdida y masa magra (incluida agua) ganada. Un cambio de un cuarto de pulgada (medio centímetro) más o menos está dentro del ruido de la cinta, y la tarjeta lo dice cuando es así.',
   'numbers.glossaryOpen': 'Qué significan estos números',
-  'entry.browseTitle': 'Añadir comida',
+  'entry.browseTitleSlot': 'Añadir comida: {slot}',
   'entry.editTitle': 'Editar registro',
   'entry.recent': 'Recientes',
   'entry.suggested': 'Sugeridos',

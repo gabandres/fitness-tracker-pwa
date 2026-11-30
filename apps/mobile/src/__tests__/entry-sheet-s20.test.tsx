@@ -251,6 +251,20 @@ describe('U3 — ⊕ on a search hit', () => {
   });
 });
 
+// S25 r2 ADD-5: nothing said which meal a one-tap add would land in.
+describe('the add sheet names its meal', () => {
+  it('the slot it was opened for, in the title', async () => {
+    const prefill = { mealType: 'lunch' } as unknown as Parameters<typeof EntrySheet>[0]['initialPrefill'];
+    const screen = await render(<EntrySheet visible editing={null} onSave={jest.fn()} onClose={jest.fn()} initialPrefill={prefill} />);
+    expect(screen.getByTestId('entry-browse-title')).toHaveTextContent('Add food: lunch');
+  });
+
+  it("else the clock's slot — the one the write will use", async () => {
+    const screen = await render(<EntrySheet visible editing={null} onSave={jest.fn()} onClose={jest.fn()} />);
+    expect(screen.getByTestId('entry-browse-title')).toHaveTextContent(/^Add food: (breakfast|lunch|dinner|snack)$/);
+  });
+});
+
 describe('the slot a per-slot add row opened the sheet for', () => {
   it('preselects it on the form and files a one-tap log into it', async () => {
     const onSave = jest.fn().mockResolvedValue(undefined);

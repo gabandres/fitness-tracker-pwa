@@ -474,7 +474,7 @@ export const ptBR: Record<I18nKey, string> = {
   'numbers.glossary.recomp': 'Sinal de recomposição',
   'numbers.glossary.recompBody': 'Sua tendência de peso nas últimas 4 semanas ao lado da tendência da cintura nas últimas 6. Cintura caindo com o peso estável sugere gordura perdida e massa magra (incluindo água) ganha. Uma mudança de cerca de meio centímetro está dentro do ruído da fita, e o cartão avisa quando é o caso.',
   'numbers.glossaryOpen': 'O que estes números significam',
-  'entry.browseTitle': 'Adicionar alimento',
+  'entry.browseTitleSlot': 'Adicionar alimento: {slot}',
   'entry.editTitle': 'Editar registro',
   'entry.recent': 'Recentes',
   'entry.suggested': 'Sugeridos',

@@ -38,6 +38,7 @@ import {
   scaleCustomFood,
   setTimeOfDay,
   shiftTimeOfDay,
+  slotForTime,
 } from '@macrolog/core';
 import { BarcodeScanner, type BarcodeEstimate } from '@/components/BarcodeScanner';
 import { BottomSheet, type SheetCloseVia } from '@/components/BottomSheet';
@@ -2214,8 +2215,11 @@ export function EntrySheet({
                 them to infer what they were looking at. */}
             {mode === 'browse' ? (
               <>
-              <Text ref={modeTitleRef} style={styles.browseTitle} accessibilityRole="header" maxFontSizeMultiplier={1.6}>
-                {t('entry.browseTitle')}
+              {/* Which meal a one-tap add files into, in the title (S25 r2
+                  ADD-5): the slot the sheet was opened for, else the one the
+                  clock gives — exactly what the write will use. No extra row. */}
+              <Text ref={modeTitleRef} style={styles.browseTitle} accessibilityRole="header" maxFontSizeMultiplier={1.6} testID="entry-browse-title">
+                {t('entry.browseTitleSlot', { slot: t(`meal.${mealType ?? slotForTime(entryDate)}` as I18nKey) })}
               </Text>
               <FoodSearch
                 unitSystem={unitSystem}

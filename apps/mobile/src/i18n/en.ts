@@ -521,7 +521,7 @@ export const en = {
   'numbers.glossaryOpen': 'What these numbers mean',
   // The browse sheet's own title. Every other mode announced itself and this
   // one — the one most people land on — opened with a bare search field.
-  'entry.browseTitle': 'Add food',
+  'entry.browseTitleSlot': 'Add food: {slot}',
   'entry.editTitle': 'Edit entry',
   'entry.recent': 'Recent',
   'entry.suggested': 'Suggested',
