@@ -36,6 +36,10 @@ describe('BrandLoader wordmark', () => {
     expect(SRC).toContain('>Ignia<');
   });
 
+  it('caps its text scale as chrome, at the 1.3 floor (S25 FR-10: AX5 read "Igni")', () => {
+    expect(SRC).toMatch(/maxFontSizeMultiplier=\{1\.3\}[^>]*>Ignia</);
+  });
+
   it('reserves horizontal room independent of measured text width', () => {
     const block = wordStyleBlock();
     const min = block.match(/minWidth:\s*(\d+)/);

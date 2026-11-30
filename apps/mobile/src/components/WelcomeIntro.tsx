@@ -250,13 +250,16 @@ const createStyles = ({ colors }: Theme) =>
       marginTop: space.md,
     },
     actions: { gap: space.sm },
+    // Side padding (S25 FR-10): at AX5 the label wraps, and without it the
+    // words ran into the button's rounded edges.
     cta: {
       backgroundColor: colors.ink,
       borderRadius: radius.md,
       paddingVertical: space.lg,
+      paddingHorizontal: space.xl,
       alignItems: 'center',
     },
-    ctaText: { color: colors.onInk, fontSize: font.h3, fontWeight: '700' },
+    ctaText: { color: colors.onInk, fontSize: font.h3, fontWeight: '700', textAlign: 'center' },
     // `minHeight: TARGET`, not padding alone: the text plus 8+8 was ~36 tall,
     // under the 44/48 touch minimum. Centred, so the text sits where it did.
     link: {

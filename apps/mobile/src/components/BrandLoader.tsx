@@ -98,7 +98,11 @@ export function BrandLoader() {
  */
 export function BrandWordmark({ style }: { style?: ComponentProps<typeof Animated.Text>['style'] }) {
   const { colors } = useTheme();
-  return <Animated.Text style={[styles.word, { color: colors.ink }, style]}>Ignia</Animated.Text>;
+  // Brand chrome, capped (S25 FR-10): at the largest text sizes the box's
+  // `minWidth` was outgrown and the welcome screen read "Igni". 1.3 is the
+  // floor the app allows for a chrome cap; the loader and the welcome twin
+  // share this one element, so the handoff geometry stays identical.
+  return <Animated.Text maxFontSizeMultiplier={1.3} style={[styles.word, { color: colors.ink }, style]}>Ignia</Animated.Text>;
 }
 
 const styles = StyleSheet.create({
