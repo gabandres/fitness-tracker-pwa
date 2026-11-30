@@ -155,7 +155,6 @@ export const ExerciseCard = memo(function ExerciseCard({
   onOpenMenu,
   menuActions,
   onOpenSetSheet,
-  onOpenLift,
   onSetDone,
   onRemoveSet,
   onSwitchUnit,
@@ -540,7 +539,8 @@ export const ExerciseCard = memo(function ExerciseCard({
               // under the rest bar.
               compact={loggedCount > 0}
               testID={`recommendation-${exerciseIndex}`}
-              onSettings={catalogEx ? () => onOpenLift(exerciseIndex) : undefined}
+              // Lift settings live in the card's ⋯ (S25 round 2, Train-2):
+              // a sliders icon beside the sentence was a second menu.
               // The accepted load lands on every untouched working set —
               // empty, or still at a seeded load — so a cluster's minis
               // inherit it too.

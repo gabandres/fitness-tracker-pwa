@@ -205,7 +205,7 @@ describe('Finish sheet — layout and ways out (train-ux F1, F14, F7)', () => {
 
   it('says a planned set left empty in a started lift will not be saved (F9)', async () => {
     const screen = await openFinish();
-    expect(screen.getByTestId('finish-not-saved')).toHaveTextContent('Left out: 1 planned set not done.');
+    expect(screen.getByTestId('finish-not-saved')).toHaveTextContent('Not done: 1 set of Bench.');
     expect(screen.queryByTestId('finish-unticked')).toBeNull();
   });
 });

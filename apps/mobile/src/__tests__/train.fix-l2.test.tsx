@@ -279,7 +279,10 @@ describe('S23-3 / F7 — the rest bar', () => {
 
   it('the list pads its end by the bar\'s height while it runs, so nothing is stuck under it', async () => {
     const ui = await render(<TrainScreen />);
-    expect(StyleSheet.flatten(ui.getByTestId('session-end-pad').props.style).height).toBe(40);
+    // With no rest running the foot still clears the tab bar and the raised
+    // + (S25 round 2, Train-3): "Add exercise" ended under the +.
+    const idle = StyleSheet.flatten(ui.getByTestId('session-end-pad').props.style).height;
+    expect(idle).toBeGreaterThanOrEqual(40 + 30);
     await tickFirst(ui);
     await fireEvent(ui.getByTestId('rest-bar'), 'layout', { nativeEvent: { layout: { x: 0, y: 0, width: 340, height: 67.4 } } });
     // The bar's height AND its offset from the list's foot (S25 Train-15):

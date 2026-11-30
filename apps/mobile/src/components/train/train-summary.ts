@@ -29,6 +29,7 @@ import {
   sessionCardioSec,
   sessionCounts,
   templateCounts,
+  topWorkingLoad,
   volumeCalls,
   weeklyClusterAudit,
   workingSetCells,
@@ -219,7 +220,10 @@ export function setLine(ex: SessionExercise, style: LogStyle, unitSystem: UnitSy
   const typed = topSet?.unit ?? ex.loadUnit;
   const rowUnits = rowUnitSystem(typed, unitSystem) ?? unitSystem;
   const line = workingSetCells(ex, style, rowUnits).join('   ');
-  if (!line || style !== 'weight-reps' || !typed || !topSet?.weight) return line;
+  if (!line || style !== 'weight-reps' || !topSet?.weight) return line;
+  // The unit, once, after the loads (S25 round 2, Train-9): "170×8" alone
+  // did not say lb or kg.
+  if (!typed) return `${line}   ${loadUnit(rowUnits)}`;
   return `${line}   ${loadUnit(rowUnits)} · ${dualLoadText(topSet.weight, typed)}`;
 }
 
@@ -516,6 +520,9 @@ export interface FinishCall {
    *  off 1 of 3 sets says so, and its template box starts unticked. */
   logged: number;
   planned: number;
+  /** The load this lift was worked at today (core `topWorkingLoad`), for
+   *  "Next time: 175 lb (same as today)" (S25 round 2, Train-1). */
+  today?: number | null;
 }
 
 /**
@@ -561,6 +568,7 @@ export function finishCalls(input: {
     const counts = {
       logged: working.filter((x) => isLoggedSet(x, ex.logStyle ?? DEFAULT_LOG_STYLE)).length,
       planned: working.length,
+      today: topWorkingLoad(ex),
     };
     // An L/R lift: one call per side, each its own track.
     const sides = sidesOf(row);

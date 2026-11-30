@@ -15,7 +15,7 @@ const SECTIONS: GlossarySection[] = [
   // S25 Train-13: the words a first session meets come FIRST, one sentence
   // each; the program and progression machinery is a collapsed section at the
   // end, opened by its heading.
-  { title: 'train.glossary.sectionBasics', terms: ['prev', 'last', 'rir', 'setTypes', 'rest', 'suggest', 'pr', 'volume', 'topSet'] },
+  { title: 'train.glossary.sectionBasics', terms: ['prev', 'rir', 'setTypes', 'rest', 'suggest', 'pr', 'volume', 'topSet'] },
   { title: 'train.glossary.sectionPlates', terms: ['perSide', 'short', 'warmupPct'] },
   // ADR-0025. `ringKcal` is the one entry here that answers a question the UI
   // otherwise raises and never resolves: the block shows a calorie number and

@@ -105,6 +105,33 @@ describe('RecommendationNote — the template\'s load (owner, 2026-10-09)', () =
   });
 });
 
+// S25 round 2, Train-2: on the live card the template's load is part of the
+// sentence, not a teal "Template: 170 lb" chip, and there is no sliders icon
+// (Lift settings is a row in the card's ⋯).
+describe('RecommendationNote — the live card (inline)', () => {
+  const up: Recommendation = {
+    action: 'add-load', load: 175, currentLoad: 170, last: [], assisted: false, approximate: false, warnings: [],
+    reason: hold25.reason,
+  };
+
+  it('folds the template\'s load into one sentence: "175 lb today, up from 170 lb."', async () => {
+    const ui = await render(
+      <RecommendationNote rec={up} inline currentLoad={175} templateLoad={170} onAccept={jest.fn()} testID="rec" />,
+    );
+    expect(ui.getByTestId('rec-plain')).toHaveTextContent(/^175 lb today, up from 170 lb\./);
+    expect(ui.queryByTestId('rec-template')).toBeNull();
+    expect(ui.queryByText(/^Template:/)).toBeNull();
+    expect(ui.queryByTestId('rec-settings')).toBeNull();
+  });
+
+  it('keeps the plain sentence when the template agrees', async () => {
+    const ui = await render(
+      <RecommendationNote rec={up} inline currentLoad={175} templateLoad={175} onAccept={jest.fn()} testID="rec" />,
+    );
+    expect(ui.getByTestId('rec-plain')).toHaveTextContent(/^Add weight today\./);
+  });
+});
+
 describe('RecommendationNote — target and reason', () => {
   it('shows the target and the one-line reason', async () => {
     const rec: Recommendation = {

@@ -2,7 +2,7 @@ import { Text, View } from 'react-native';
 import { Touchable } from './Touchable';
 import type { NextUp } from '@macrolog/core';
 import { useT } from '@/i18n';
-import { formatDate } from '@/lib/date-format';
+import { lastDoneText } from './last-done';
 import { useLocale } from '@/i18n';
 import * as haptics from '@/lib/haptics';
 import { useThemedStyles } from '@/lib/theme-context';
@@ -50,20 +50,8 @@ export function NextUpCard({
   const locale = useLocale();
   const styles = useThemedStyles(createStyles);
 
-  const when =
-    next.daysAgo == null
-      ? t('train.nextNever')
-      : next.daysAgo === 0
-        ? t('train.nextToday')
-        : next.daysAgo === 1
-          ? t('train.nextYesterday')
-          : // Past a week a weekday name stops being useful ("last Tue" three
-            // weeks on is a lie a date is not), so switch to a day count.
-            next.daysAgo <= 7 && next.lastPerformed
-            ? t('train.nextLast', {
-                day: formatDate(next.lastPerformed, locale, { weekday: 'long' }),
-              })
-            : t('train.nextDaysAgo', { n: next.daysAgo });
+  // The one "last done" formatter (S25 round 2, Train-11).
+  const when = lastDoneText(next.daysAgo, next.lastPerformed, t, locale);
 
   return (
     <View style={styles.nextCard} testID="next-up">

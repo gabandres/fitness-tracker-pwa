@@ -38,7 +38,8 @@ describe('history line for a kg row', () => {
     const row = ex('row', 'Seated Cable Row', [{ kind: 'activation', group: 1, weight: kgToLb(40), reps: 9 }], { loadUnit: 'kg' });
     expect(setLine(row, 'weight-reps', 'us')).toBe('40×9   kg · 40 kg (88.2 lb)');
     const home = ex('row', 'Row', [{ kind: 'activation', group: 1, weight: 135, reps: 9 }]);
-    expect(setLine(home, 'weight-reps', 'us')).toBe('135×9');
+    // The unit once, after the loads (S25 round 2, Train-9).
+    expect(setLine(home, 'weight-reps', 'us')).toBe('135×9   lb');
   });
   it('a set reads in the unit it was typed in: 12 kg is "12 kg (26.5 lb)", never "12.0 kg"', () => {
     const rdl = ex('rdl', 'DB RDL', [{ kind: 'working', weight: kgToLb(12), reps: 8, unit: 'kg' }]);

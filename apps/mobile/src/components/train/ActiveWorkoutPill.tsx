@@ -131,7 +131,9 @@ const createStyles = ({ colors, shadow }: Theme) =>
       borderColor: colors.slabLine,
       ...shadow.e2,
     },
-    dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.ring },
+    // The session header's "in progress" green (S25 round 2, Train-16): the
+    // same open workout wore an orange dot here and a green one there.
+    dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.good },
     name: { flexShrink: 1, fontSize: font.small, fontWeight: '700', color: colors.onSlab },
     time: { fontSize: font.small, color: colors.onSlab, opacity: 0.85, fontVariant: ['tabular-nums'] },
     fill: { flex: 1 },

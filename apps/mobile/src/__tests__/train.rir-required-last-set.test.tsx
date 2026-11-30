@@ -101,6 +101,7 @@ describe('(a) ticking the last working set with no RIR opens the quick picker', 
         visible
         set={{ kind: 'working', weight: 60, reps: 11, done: true }}
         label="3"
+        name="Lat Pulldown"
         rirOnly
         onClose={() => {}}
         onKind={() => {}}
@@ -108,7 +109,9 @@ describe('(a) ticking the last working set with no RIR opens the quick picker', 
         onRemove={() => {}}
       />,
     );
-    expect(ui.getByText('Set 3 — RIR')).toBeTruthy();
+    // Which lift, and one line for the question (S25 round 2, Train-8).
+    expect(ui.getByText('Lat Pulldown · Set 3')).toBeTruthy();
+    expect(ui.getByText('Reps left in the tank')).toBeTruthy();
     expect(ui.queryByTestId('set-sheet-kind-working')).toBeNull();
     expect(ui.queryByTestId('set-sheet-rir-none')).toBeNull();
     expect(ui.queryByTestId('set-sheet-remove')).toBeNull();

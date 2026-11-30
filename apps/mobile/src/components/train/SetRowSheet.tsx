@@ -47,6 +47,7 @@ export function SetRowSheet({
   visible,
   set,
   label,
+  name,
   onClose,
   onKind,
   onRir,
@@ -71,6 +72,9 @@ export function SetRowSheet({
   moreKinds?: readonly SetKind[];
   /** The row label — "2" for a straight set, "2a/2b/2c" for a cluster. */
   label: string;
+  /** The lift's name: "Bench Press · Set 1" (S25 round 2, Train-8) — "Set 1"
+   *  alone did not say which of nine lifts the sheet was about. */
+  name?: string;
   onClose: () => void;
   onKind: (kind: SetKind) => void;
   onRir: (rir: number | undefined) => void;
@@ -104,7 +108,10 @@ export function SetRowSheet({
   // item 31), native, sized to its rows.
   // Up to seven set kinds, the RIR chips and Remove scroll at most text sizes, so a height detent with room to expand suits them better than sizing to content.
   return (
-    <BottomSheet native detents={[0.75, 1]} visible={visible && set != null} onClose={onClose} contentStyle={styles.sheetBody} maxHeight="80%">
+    // Half height, then full (S25 round 2, Train-8): the RIR question, its
+    // chips, the type row and Remove fill about half the screen; the 75 %
+    // detent opened on a third of it blank. The type list scrolls or drags up.
+    <BottomSheet native detents={[0.5, 1]} visible={visible && set != null} onClose={onClose} contentStyle={styles.sheetBody} maxHeight="80%">
       {set ? (
       <>
       {/* `BottomSheet` CLAMPS height and does not scroll — every other sheet
@@ -117,7 +124,7 @@ export function SetRowSheet({
       {/* A visible way out (v3 QA item 6). Every choice here applies on
           tap, so it is Done. Outside the scroll, so it never leaves. */}
       <SheetHeader
-        title={rirOnly ? t('train.rirRequiredTitle', { n: label }) : t('train.setSheetTitle', { n: label })}
+        title={name ? t('train.setSheetTitleNamed', { name, n: label }) : t('train.setSheetTitle', { n: label })}
         trailing={{ label: t('common.done'), onPress: onClose, testID: 'set-sheet-done' }}
       />
       <ScrollView nestedScrollEnabled keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
@@ -127,11 +134,10 @@ export function SetRowSheet({
           the tap asked for was the last thing on the sheet. */}
       {showRir ? (
         <>
-          <Text style={styles.fieldLabel}>{t('train.rirPrompt')}</Text>
-          {/* The acronym expanded once, where it is being answered — the
-              glossary button in the header should not be the only place the
-              tab explains its own vocabulary. */}
-          <Text style={styles.sheetHint}>{t('train.rirExplain')}</Text>
+          {/* ONE line (S25 round 2, Train-8): a question plus a sentence
+              defining "reps in reserve" said the same thing twice. The chips
+              ("0 · to failure", "2 left") carry the scale. */}
+          <Text style={styles.fieldLabel}>{t(rirOnly ? 'train.rirTank' : 'train.rirTankOptional')}</Text>
           {rirOnly ? <Text style={styles.sheetHint}>{t('train.rirRequiredHint')}</Text> : null}
           <View style={[styles.kindChips, { marginTop: 8 }]} accessibilityRole="radiogroup">
             {rirOnly ? null : (

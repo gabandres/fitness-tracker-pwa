@@ -6,6 +6,7 @@ import Animated from 'react-native-reanimated';
 import {
   archivedByTag,
   dayBoundaryOf,
+  daysAgoIn,
   dayKeyAt,
   estimateTemplateDuration,
   formatBodyWeight,
@@ -37,6 +38,7 @@ import { SheetHeader } from '@/components/SheetHeader';
 import { confirm } from '@/components/ConfirmSheet';
 import { OfflineBanner } from '@/components/OfflineBanner';
 import { ExerciseLibrarySheet } from '@/components/train/ExerciseLibrarySheet';
+import { lastDoneText } from '@/components/train/last-done';
 import { ExerciseMenuSheet, type ExerciseMenuAction } from '@/components/train/ExerciseMenuSheet';
 import { MenuButton } from '@/components/MenuButton';
 import { LiftSettingsSheet } from '@/components/train/LiftSettingsSheet';
@@ -383,6 +385,23 @@ export function StartView({
               ) : null}
             </View>
           )}
+          {/* The week by muscle, inside the panel it drills into (S25 round 2,
+              Train-10): a lone "Sets per muscle" link floated between the
+              start links and Templates, and pushed the first template card
+              under the tab bar. */}
+          {audit.clusters > 0 || audit.straightSets > 0 || plansVolume ? (
+            <Touchable
+              style={styles.heroLink}
+              onPress={() => setVolumeOpen(true)}
+              accessibilityRole="button"
+              accessibilityLabel={t('train.volume.open')}
+              testID="weekly-volume-open"
+            >
+              <Ionicons name="stats-chart-outline" size={16} color={colors.heroText} />
+              <Text style={styles.heroLinkText}>{t('train.volume.open')}</Text>
+              <Ionicons name="chevron-forward" size={14} color={colors.heroMuted} />
+            </Touchable>
+          ) : null}
         </Animated.View>
       </Animated.View>
 
@@ -517,18 +536,6 @@ export function StartView({
       {/* This week by muscle — hard sets or myo-rep clusters (primary 1.0,
           secondary 0.5) beside the plan, and each session's totals; reachable
           on an empty week too when the plan has work, where it says so. */}
-      {audit.clusters > 0 || audit.straightSets > 0 || plansVolume ? (
-        <Touchable
-          style={styles.textAction}
-          onPress={() => setVolumeOpen(true)}
-          accessibilityRole="button"
-          accessibilityLabel={t('train.volume.open')}
-          testID="weekly-volume-open"
-        >
-          <Ionicons name="stats-chart-outline" size={16} color={colors.teal} />
-          <Text style={styles.sectionAction}>{t('train.volume.open')}</Text>
-        </Touchable>
-      ) : null}
       <WeeklyVolumeSheet
         visible={volumeOpen}
         onClose={() => setVolumeOpen(false)}
@@ -567,6 +574,7 @@ export function StartView({
               key={tpl.id}
               tpl={tpl}
               last={tpl.id ? lastByTemplate[tpl.id] : undefined}
+              daysAgo={tpl.id && lastByTemplate[tpl.id] ? daysAgoIn(lastByTemplate[tpl.id]!, now, dayBoundaryOf({ dayBoundary })) : null}
               open={nextOpen === tpl.id}
               isNextUp={nextUp != null && nextUp.template.id === tpl.id}
               train={train}
@@ -745,6 +753,7 @@ export function StartView({
 const TemplateCard = memo(function TemplateCard({
   tpl,
   last,
+  daysAgo,
   open,
   isNextUp = false,
   train,
@@ -753,6 +762,8 @@ const TemplateCard = memo(function TemplateCard({
 }: {
   tpl: WorkoutTemplate;
   last: Date | undefined;
+  /** Days since `last`, in the user's days — for the one "last done" form. */
+  daysAgo: number | null;
   open: boolean;
   /** Next up already offers this template's Start (S25 Train-9): the card
    *  drops its own, so the screen has one Start per template. */
@@ -786,8 +797,9 @@ const TemplateCard = memo(function TemplateCard({
     () => tpl.expectedMin ?? estimateTemplateDuration(tpl, (id) => train.catalog.find((e) => e.id === id)?.muscles).minutes,
     [tpl, train.catalog],
   );
+  // "last done yesterday", in the Next up card's words (S25 round 2, Train-11).
   const sub = `${templateSummary(tpl, t)} · ${minutes > 0 ? `${t('train.tplMinutes', { n: minutes })} · ` : ''}${
-    last ? t('train.tplLast', { day: formatDate(last, locale, { month: 'short', day: 'numeric' }) }) : t('train.nextNever')
+    lastDoneText(daysAgo, last, t, locale)
   }`;
   const start = () => {
     haptics.tap();
@@ -1298,8 +1310,10 @@ const SessionRow = memo(function SessionRow({
   const unitSystem = useUnitSystem();
   // The Android ⋯ fallback sheet, where the system pull-down is missing.
   const [menuOpen, setMenuOpen] = useState(false);
-  // Large text: "Lifted 10,680 lb" goes under the date instead of beside it,
-  // where it squeezed the name to a letter column (S25 AX5).
+  // Large text: the volume goes under the date instead of beside it, where
+  // it squeezed the name to a letter column (S25 AX5). It is the bare number
+  // (S25 round 2, Train-4/11): "Lifted 10,680 lb" was a second name for
+  // Volume, and its width broke "9 / sets" over two lines.
   const stacked = useStacked();
   const volume = sessionVolume(s);
   const date = formatDate(s.date, locale, { weekday: 'short', month: 'short', day: 'numeric' });
@@ -1308,7 +1322,8 @@ const SessionRow = memo(function SessionRow({
   // The workout's NAME leads, the date goes under it: "Fri, Aug 7 / 3
   // exercises" could not say which of four templates it was (train-ux H2).
   const title = s.templateName || date;
-  const sub = [s.templateName ? date : null, summary].filter(Boolean).join(' · ');
+  // A count never parts from its noun at a line break ("9 / sets").
+  const sub = [s.templateName ? date : null, summary].filter(Boolean).join(' · ').replace(/(\d) (?=[^\s\d\u00b7])/g, '$1\u00a0');
   // Off iOS there is no context menu, so the row carries a ⋯ with the same
   // three actions — the template cards already did — and a long-press opens
   // it, so "hold for more" is true on both platforms. It used to open Delete
@@ -1327,7 +1342,7 @@ const SessionRow = memo(function SessionRow({
       // iOS: the system context menu takes the long-press (below).
       onLongPress={CONTEXT_MENUS ? undefined : () => setMenuOpen(true)}
       accessibilityRole="button"
-      accessibilityLabel={[s.templateName, date, summary, vol ? t('train.histLifted', { load: vol }) : null].filter(Boolean).join(', ')}
+      accessibilityLabel={[s.templateName, date, summary, vol ? t('train.histVolumeA11y', { load: vol }) : null].filter(Boolean).join(', ')}
       accessibilityHint={t('train.sessionRowHint')}
       accessibilityActions={[
         { name: 'activate' },
@@ -1346,9 +1361,9 @@ const SessionRow = memo(function SessionRow({
       <View style={styles.histMain}>
         <Text style={styles.histDate}>{title}</Text>
         <Text style={styles.histSub}>{sub}</Text>
-        {vol && stacked ? <Text style={[styles.histVol, { marginLeft: 0 }]}>{t('train.histLifted', { load: vol })}</Text> : null}
+        {vol && stacked ? <Text style={[styles.histVol, { marginLeft: 0 }]}>{vol}</Text> : null}
       </View>
-      {vol && !stacked ? <Text style={styles.histVol}>{t('train.histLifted', { load: vol })}</Text> : null}
+      {vol && !stacked ? <Text style={styles.histVol}>{vol}</Text> : null}
     </Pressable>
   );
   // Wrapped in the context menu either way, as the template card is: off iOS
