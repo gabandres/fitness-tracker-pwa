@@ -304,7 +304,7 @@ export const en = {
   'today.emptyHint': 'Tap + to log your first meal.',
   'today.emptyHintReturning': 'Tap + to log a meal.',
   'today.entryA11y': '{label}, {n} calories',
-  'today.repeatYesterday': 'Repeat yesterday',
+  'today.repeatYesterday': 'Log yesterday again',
   'today.shareCard': 'Share progress',
   'today.shareStreak': 'day streak',
   'today.shareDays': 'days logged',

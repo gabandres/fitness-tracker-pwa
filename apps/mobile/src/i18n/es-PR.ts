@@ -268,7 +268,7 @@ export const esPR: Record<I18nKey, string> = {
   'today.emptyHint': 'Toca + para registrar tu primera comida.',
   'today.emptyHintReturning': 'Toca + para registrar una comida.',
   'today.entryA11y': '{label}, {n} calorías',
-  'today.repeatYesterday': 'Repetir ayer',
+  'today.repeatYesterday': 'Registrar ayer de nuevo',
   'today.shareCard': 'Compartir progreso',
   'today.shareStreak': 'días seguidos',
   'today.shareDays': 'días registrados',

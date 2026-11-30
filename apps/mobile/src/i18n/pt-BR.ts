@@ -267,7 +267,7 @@ export const ptBR: Record<I18nKey, string> = {
   'today.emptyHint': 'Toque em + para registrar sua primeira refeição.',
   'today.emptyHintReturning': 'Toque em + para registrar uma refeição.',
   'today.entryA11y': '{label}, {n} calorias',
-  'today.repeatYesterday': 'Repetir ontem',
+  'today.repeatYesterday': 'Registrar ontem de novo',
   'today.shareCard': 'Compartilhar progresso',
   'today.shareStreak': 'dias seguidos',
   'today.shareDays': 'dias registrados',
