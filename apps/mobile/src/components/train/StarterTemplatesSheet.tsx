@@ -11,6 +11,7 @@ import { type I18nKey, useLocale, useT } from '@/i18n';
 import { announce } from '@/lib/a11y';
 import * as haptics from '@/lib/haptics';
 import { captureError } from '@/lib/sentry';
+import { useStacked } from '@/lib/font-scale';
 import { useTheme, useThemedStyles } from '@/lib/theme-context';
 import type { WorkoutTemplate } from '@/lib/workout';
 import { createStyles } from './train-styles';
@@ -49,6 +50,8 @@ export function StarterTemplatesSheet({
   const styles = useThemedStyles(createStyles);
   const locale = useLocale();
   const { colors } = useTheme();
+  // Large text: a lift's set count goes under its name (S25 AX5).
+  const stacked = useStacked();
   const [busyKey, setBusyKey] = useState<string | null>(null);
   /** The starter whose every lift is on show (S25 Train-12): a row listed
    *  three names and "+3", and nothing showed the rest before Add. */
@@ -171,8 +174,17 @@ export function StarterTemplatesSheet({
             return (
               <View key={`${ex.key}-${i}`} style={styles.starterPreviewRow} accessible accessibilityLabel={`${exName}, ${sets}`} testID={`starter-preview-row-${i}`}>
                 <Ionicons name="barbell-outline" size={16} color={colors.muted} />
-                <Text style={[styles.histDate, { flex: 1 }]}>{exName}</Text>
-                <Text style={styles.histSub}>{sets}</Text>
+                {stacked ? (
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.histDate}>{exName}</Text>
+                    <Text style={styles.histSub}>{sets}</Text>
+                  </View>
+                ) : (
+                  <>
+                    <Text style={[styles.histDate, { flex: 1 }]}>{exName}</Text>
+                    <Text style={styles.histSub}>{sets}</Text>
+                  </>
+                )}
               </View>
             );
           })}

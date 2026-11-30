@@ -46,6 +46,7 @@ import { TemplateEditorModal } from '@/components/train/TemplateEditorModal';
 import type { TrainState } from '@/hooks/useTrain';
 import { type I18nKey, type Locale, type TFn, useLocale, useT } from '@/i18n';
 import { useAuth } from '@/lib/auth';
+import { useStacked } from '@/lib/font-scale';
 import { readCache } from '@/lib/offline-cache';
 import { formatDate } from '@/lib/date-format';
 import * as haptics from '@/lib/haptics';
@@ -1297,6 +1298,9 @@ const SessionRow = memo(function SessionRow({
   const unitSystem = useUnitSystem();
   // The Android ⋯ fallback sheet, where the system pull-down is missing.
   const [menuOpen, setMenuOpen] = useState(false);
+  // Large text: "Lifted 10,680 lb" goes under the date instead of beside it,
+  // where it squeezed the name to a letter column (S25 AX5).
+  const stacked = useStacked();
   const volume = sessionVolume(s);
   const date = formatDate(s.date, locale, { weekday: 'short', month: 'short', day: 'numeric' });
   const summary = sessionSummary(s, t);
@@ -1342,8 +1346,9 @@ const SessionRow = memo(function SessionRow({
       <View style={styles.histMain}>
         <Text style={styles.histDate}>{title}</Text>
         <Text style={styles.histSub}>{sub}</Text>
+        {vol && stacked ? <Text style={[styles.histVol, { marginLeft: 0 }]}>{t('train.histLifted', { load: vol })}</Text> : null}
       </View>
-      {vol ? <Text style={styles.histVol}>{t('train.histLifted', { load: vol })}</Text> : null}
+      {vol && !stacked ? <Text style={styles.histVol}>{t('train.histLifted', { load: vol })}</Text> : null}
     </Pressable>
   );
   // Wrapped in the context menu either way, as the template card is: off iOS
