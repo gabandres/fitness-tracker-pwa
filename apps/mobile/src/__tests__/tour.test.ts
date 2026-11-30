@@ -1,56 +1,75 @@
-import { shouldAutoOpenTour } from '@/lib/tour';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { loadTourSeen, markTourSeen, resetTourSeenForTest, shouldOfferTour } from '@/lib/tour';
 
 /**
- * The tour's auto-open decision.
+ * The tour is OFFERED, never pushed (UX review S25 FR-5).
  *
- * Both failure modes here are judgement calls rather than crashes, which is
- * exactly why they are pinned: opening the tour on top of someone mid-task is
- * obnoxious, and never opening it for existing users misses the person who
- * asked for it in the first place.
+ * Until S25 the tab layout opened the six-card tour by itself the moment the
+ * first-log sheet closed. Now Today carries a one-line "How Ignia works" card
+ * and Settings replays the tour; it stays skippable and replayable (a recorded
+ * keep), only the auto-open is gone.
  */
-describe('shouldAutoOpenTour', () => {
-  const base = { seen: false, profileCompleted: true, route: 'index' as string | undefined };
+describe('shouldOfferTour', () => {
+  const base = { seen: false as boolean | null, isToday: true, everLogged: true as boolean | null };
 
-  it('opens for a completed user who has not seen it, on the tab root', () => {
-    expect(shouldAutoOpenTour(base)).toBe(true);
+  it('offers it to someone who has logged food and not seen it', () => {
+    expect(shouldOfferTour(base)).toBe(true);
   });
 
-  it('does NOT open while the seen flag is still loading', () => {
-    // The whole point of the tri-state. Guessing false here would skip the
-    // tour for the users it exists for; guessing true would flash it at
-    // everyone who has already dismissed it.
-    expect(shouldAutoOpenTour({ ...base, seen: null })).toBe(false);
+  it('waits for the first log — before it, Today has the first-meal card', () => {
+    expect(shouldOfferTour({ ...base, everLogged: false })).toBe(false);
+    // Unknown while the logs load: no flash for a returning user.
+    expect(shouldOfferTour({ ...base, everLogged: null })).toBe(false);
   });
 
-  it('does not open once it has been seen or skipped', () => {
-    expect(shouldAutoOpenTour({ ...base, seen: true })).toBe(false);
+  it('does NOT offer while the seen flag is still loading', () => {
+    // Guessing false would flash the card at everyone who dismissed it.
+    expect(shouldOfferTour({ ...base, seen: null })).toBe(false);
   });
 
-  it('does not interrupt a half-onboarded user', () => {
-    // They are already inside a guided flow; two at once is neither.
-    expect(shouldAutoOpenTour({ ...base, profileCompleted: false })).toBe(false);
+  it('does not offer once it has been seen, skipped or dismissed', () => {
+    expect(shouldOfferTour({ ...base, seen: true })).toBe(false);
   });
 
-  it.each(['settings', 'scan', 'feedback', 'refine-targets', 'history', 'tour'])(
-    'does not hijack /%s',
-    (route) => {
-      expect(shouldAutoOpenTour({ ...base, route })).toBe(false);
-    },
-  );
-
-  it('does not open while onboarding\'s first-log sheet holds it', () => {
-    // Retention lever 1: the first-log CTA lands on Today with the add sheet
-    // open, which is precisely "someone mid-task". The hold is released when
-    // that sheet closes, and the tour then offers itself as before.
-    expect(shouldAutoOpenTour({ ...base, held: true })).toBe(false);
-    expect(shouldAutoOpenTour({ ...base, held: false })).toBe(true);
+  it('reaches an existing user who never saw it — the people who asked for it', () => {
+    // The rule reads the device flag, not the account's age.
+    expect(shouldOfferTour({ seen: false, isToday: true, everLogged: true })).toBe(true);
   });
 
-  it('treats an absent second segment as the tab root', () => {
-    // Inside the (app) layout the tab root has no second segment, so the
-    // caller passes `segments[1] ?? 'index'`. Guard the contract from here
-    // too — a change that starts passing undefined must not silently stop
-    // opening the tour for everyone.
-    expect(shouldAutoOpenTour({ ...base, route: 'index' })).toBe(true);
+  it('only on today', () => {
+    expect(shouldOfferTour({ ...base, isToday: false })).toBe(false);
+  });
+});
+
+describe('the tour never opens by itself', () => {
+  it('the tab layout no longer navigates to /tour', () => {
+    const src = readFileSync(join(__dirname, '..', 'app', '(app)', '_layout.tsx'), 'utf8');
+    expect(src).not.toMatch(/['"]\/tour['"]/);
+    expect(src).not.toMatch(/shouldAutoOpenTour|useTourOnce/);
+  });
+
+  it('it stays replayable from Settings', () => {
+    const src = readFileSync(join(__dirname, '..', 'app', 'settings.tsx'), 'utf8');
+    expect(src).toMatch(/router\.push\('\/tour'\)/);
+  });
+});
+
+describe('the seen flag', () => {
+  beforeEach(async () => {
+    resetTourSeenForTest();
+    await AsyncStorage.clear();
+  });
+
+  it('dismissing (markTourSeen) sticks, and a late read cannot undo it', async () => {
+    const read = loadTourSeen();
+    await markTourSeen();
+    expect(await read).toBe(true);
+    expect(await AsyncStorage.getItem('tour.seen')).toBe('1');
+  });
+
+  it('reads false on a fresh device', async () => {
+    expect(await loadTourSeen()).toBe(false);
   });
 });

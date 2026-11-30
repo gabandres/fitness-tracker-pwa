@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from 'react';
+import { useEffect, useSyncExternalStore } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 // The guided tour's "have they seen it" flag.
@@ -29,99 +29,139 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 
 const SEEN_KEY = 'tour.seen';
 
+// ## The tour no longer opens by itself (UX review S25 FR-5)
+//
+// Until S25 the tab layout pushed the tour onto Today the moment the first-log
+// sheet closed: six cards between a stranger and the number they had just
+// changed. It is now OFFERED, never pushed: Today carries a one-line "How
+// Ignia works" card (`HowIgniaWorksCard`) for anyone who has logged food and
+// not yet been through or dismissed the tour, and Settings → How Ignia works
+// replays it. Opening, finishing, skipping and dismissing the card all set
+// the same seen flag. The existing users who asked for a tour (the reason
+// the auto-open reached everyone, not only new accounts) meet the card too.
+
 // ## The hold (retention lever 1, 2026-09-02)
 //
-// Onboarding now ends by offering a first log, and its CTA lands on Today with
-// the add sheet already open. The tour's own first rule — never open on top of
-// someone mid-task — would be broken by its own auto-open there: profile just
-// completed, route is the tab root, seen is false, so it would push itself
-// over the sheet the person just asked for. `holdTour()` is set by that CTA
-// and `releaseTour()` by the sheet closing (logged or dismissed), so the tour
-// offers itself right after the first log instead of before it. In-memory on
-// purpose: a hold that outlived the process would silence the tour forever.
+// Onboarding ends by offering a first log, and its CTA lands on Today with the
+// add sheet already open. `holdTour()` is set by that CTA and `releaseTour()`
+// by the sheet closing (logged or dismissed). Nothing opens the tour on its
+// own any more, but What's New still waits on the hold (`whatsNew.ts`), so it
+// cannot open over the first-log sheet either. In-memory on purpose: a hold
+// that outlived the process would silence What's New forever.
 
 let held = false;
 const listeners = new Set<() => void>();
 
+function emit(): void {
+  for (const l of listeners) l();
+}
+
+function subscribe(cb: () => void): () => void {
+  listeners.add(cb);
+  return () => {
+    listeners.delete(cb);
+  };
+}
+
 export function holdTour(): void {
   held = true;
-  for (const l of listeners) l();
+  emit();
 }
 
 export function releaseTour(): void {
   if (!held) return;
   held = false;
-  for (const l of listeners) l();
+  emit();
 }
 
-/** For the layout's auto-open hook: re-renders on hold/release. */
+/** For the layout's What's New hook: re-renders on hold/release. */
 export function useTourHeld(): boolean {
   return useSyncExternalStore(
-    (cb) => {
-      listeners.add(cb);
-      return () => listeners.delete(cb);
-    },
+    subscribe,
     () => held,
     () => held,
   );
 }
 
+// The seen flag as the screens see it: `null` until storage answers, then the
+// stored value, flipped to true the moment anything marks it — so the Today
+// card leaves as the tour is finished or the card is dismissed, without a
+// re-read on focus.
+let seenCache: boolean | null = null;
+
 /** Has the user finished or skipped the tour on this device? `false` on any
- *  storage error — the tour is cheap to show and a lost flag must not become a
+ *  storage error — the tour is cheap to offer and a lost flag must not become a
  *  crash. */
 export async function loadTourSeen(): Promise<boolean> {
   try {
-    return (await AsyncStorage.getItem(SEEN_KEY)) === '1';
+    const seen = (await AsyncStorage.getItem(SEEN_KEY)) === '1';
+    // Never downgrade: a mark that landed while this read was in flight wins.
+    if (seenCache !== true) {
+      seenCache = seen;
+      emit();
+    }
+    return seenCache;
   } catch {
     return false;
   }
 }
 
-/** Record that the tour is done. Called on BOTH the last step and Skip —
- *  skipping is a decision, and re-offering it would punish it. */
+/** Record that the tour is done. Called on the last step, on Skip, and when
+ *  Today's "How Ignia works" card is dismissed — each is a decision, and
+ *  re-offering it would punish it. */
 export async function markTourSeen(): Promise<void> {
+  seenCache = true;
+  emit();
   try {
     await AsyncStorage.setItem(SEEN_KEY, '1');
   } catch {
-    // Storage unavailable. The tour reappears next launch, which is a nuisance
+    // Storage unavailable. The card reappears next launch, which is a nuisance
     // rather than a fault; there is nothing useful to do about it here.
   }
 }
 
+/** The seen flag for a component: `null` while it loads. Reads storage on
+ *  first use and re-renders when the tour is marked seen. */
+export function useTourSeen(): boolean | null {
+  const seen = useSyncExternalStore(subscribe, readSeen, readSeen);
+  useEffect(() => {
+    if (seenCache === null) void loadTourSeen();
+  }, []);
+  return seen;
+}
+
+function readSeen(): boolean | null {
+  return seenCache;
+}
+
+/** Test seam: forget the cached flag. */
+export function resetTourSeenForTest(): void {
+  seenCache = null;
+}
+
 /**
- * Should the tour open by itself right now?
+ * Should Today offer the tour — the one-line "How Ignia works" card?
  *
- * Pure, because the two ways this can go wrong are both judgement calls that
- * deserve a test rather than a device:
+ * Pure, because both ways it can go wrong are judgement calls:
  *
- *  - opening it for someone mid-task, or on top of another screen;
- *  - never reaching the EXISTING users, who are the ones who asked for it.
- *
- * The second is why this is not simply wired into the end of onboarding. The
- * user who reported the gap already has an account; a first-run-only tour
- * would reach every future user and not the one who asked.
+ *  - offering it before there is anything to explain. A new account's Today
+ *    already has one card (the first meal); the tour waits for the first log,
+ *    which is when the numbers on Today start to mean something.
+ *  - never reaching the EXISTING users, who are the ones who asked for it. The
+ *    rule reads the device flag, not the account's age, so it does.
  *
  * @param seen        the stored flag; `null` while it is still loading
- * @param profileCompleted onboarding is done — a half-onboarded user is
- *                    already in a guided flow and must not be interrupted
- * @param route       the current first-level route segment
- * @param held        onboarding's first-log sheet is up (see `holdTour`);
- *                    defaults to false so existing callers are unchanged
+ * @param isToday     Today is showing today (not a past day)
+ * @param everLogged  `everLoggedFood` — `null` while the logs load
  */
-export function shouldAutoOpenTour(args: {
+export function shouldOfferTour(args: {
   seen: boolean | null;
-  profileCompleted: boolean;
-  route: string | undefined;
-  held?: boolean;
+  isToday: boolean;
+  everLogged: boolean | null;
 }): boolean {
-  const { seen, profileCompleted, route, held = false } = args;
-  // Still reading storage. Never guess: guessing false skips the tour for the
-  // people it exists for, and guessing true flashes it at everyone else.
-  if (seen === null) return false;
-  if (seen) return false;
-  if (!profileCompleted) return false;
-  if (held) return false;
-  // Only from the tab root. Landing on Settings or the scan camera and being
-  // yanked into a tour is the intrusive version of this feature.
-  return route === 'index';
+  const { seen, isToday, everLogged } = args;
+  // Still reading storage. Never guess: guessing false hides the offer from
+  // the people it exists for, and guessing true flashes it at everyone else.
+  if (seen !== false) return false;
+  return isToday && everLogged === true;
 }

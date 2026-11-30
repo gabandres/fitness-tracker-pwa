@@ -32,8 +32,10 @@ import { font, motion, radius, space, TARGET, type } from '@/theme';
  * cautious person from trying anything, and the shape comes from GenderMag's
  * facets rather than from taste:
  *
- *  - `numbers` — FIRST since 2026-11-19: the tour opens after the first log,
- *    and what that person is looking at is Today's big "kcal left". The
+ *  - `numbers` — FIRST since 2026-11-19: the tour is offered on Today after
+ *    the first log (S25: offered, no longer pushed — `lib/tour.ts`), and what
+ *    that person is looking at is Today's big "kcal left". Its examples are
+ *    one consistent day — 760 of 2,000 eaten, 1,240 left (S25 FR-6). The
  *    most-viewed numbers in the app are `kcal left`, `kcal` and
  *    `maintenance`, and none is defined anywhere else (UX_AUDIT F6).
  *  - `map` — comprehensive information processing: the WHOLE app, so it can
@@ -68,8 +70,8 @@ interface Step {
   noteKeys?: I18nKey[];
 }
 
-// Order (2026-11-19): the tour opens right after the first add sheet closes,
-// so the person has just logged. The first thing they need is what the numbers
+// Order (2026-11-19): the tour is offered on Today once food is logged, so
+// the person has just logged. The first thing they need is what the numbers
 // on Today now say — above all the big "kcal left" — not "ways to log" a meal
 // they have just logged; that card moves near the end as a reference.
 const STEPS: Step[] = [
