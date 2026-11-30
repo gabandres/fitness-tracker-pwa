@@ -1,4 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { useEffect, useState } from 'react';
 import { ScrollView, Text, View } from 'react-native';
 import { Touchable } from './Touchable';
 import { RIR_MAX, RIR_MIN, clampRir } from '@macrolog/core';
@@ -8,7 +9,7 @@ import * as haptics from '@/lib/haptics';
 import { BottomSheet } from '@/components/BottomSheet';
 import { SheetHeader } from '@/components/SheetHeader';
 import { useTheme, useThemedStyles } from '@/lib/theme-context';
-import { SET_KINDS } from './train-shared';
+import { SET_KINDS, kindLabelKey } from './train-shared';
 import { createStyles } from './train-styles';
 
 /** The 0–5 RIR scale, spelled out one option per value. Derived from the
@@ -51,6 +52,7 @@ export function SetRowSheet({
   onRir,
   onRemove,
   kinds,
+  moreKinds,
   rirOnly = false,
 }: {
   visible: boolean;
@@ -64,6 +66,9 @@ export function SetRowSheet({
    *  and Drop, not the cluster vocabulary that pushed RIR and Remove below
    *  the detent (L9). The set's own kind is always shown. Absent: all. */
   kinds?: readonly SetKind[];
+  /** Kinds offered one row further in (S25 Train-4): the cluster vocabulary
+   *  on a lift that does not declare a cluster structure. */
+  moreKinds?: readonly SetKind[];
   /** The row label — "2" for a straight set, "2a/2b/2c" for a cluster. */
   label: string;
   onClose: () => void;
@@ -74,6 +79,15 @@ export function SetRowSheet({
   const t = useT();
   const styles = useThemedStyles(createStyles);
   const { colors } = useTheme();
+  // The type list is closed each time the sheet opens on a set.
+  const [typesOpen, setTypesOpen] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
+  useEffect(() => {
+    if (!visible) {
+      setTypesOpen(false);
+      setMoreOpen(false);
+    }
+  }, [visible]);
 
   // RIR is meaningful on real working effort, not warmups/back-offs.
   // `continuation` carries it too: a rest-pause continuation is taken to
@@ -108,62 +122,18 @@ export function SetRowSheet({
       />
       <ScrollView nestedScrollEnabled keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
 
-      {rirOnly ? null : (
-      <>
-      <Text style={styles.fieldLabel}>{t('train.setType')}</Text>
-      {/* Rows, not a chip wrap: "Activation" and "Mini" are cluster-training
-          vocabulary, and a bare chip label teaches nobody what they are. */}
-      <View accessibilityRole="radiogroup">
-      {SET_KINDS.filter((k) => !kinds || kinds.includes(k.value) || k.value === set.kind).map((k) => {
-        const on = set.kind === k.value;
-        return (
-          <Touchable
-            key={k.value}
-            style={[styles.kindRow, on && styles.kindRowOn]}
-            onPress={() => {
-              haptics.tap();
-              onKind(k.value);
-            }}
-            // A choice of one, with the current one said as selected — they
-            // were unlabelled buttons (Train review item 18).
-            accessibilityRole="radio"
-            accessibilityState={{ selected: on, checked: on }}
-            testID={`set-sheet-kind-${k.value}`}
-          >
-            {/* A check on the chosen kind, not colour and a faint fill alone
-                (L-N13, R16/R18). The radio state already says it aloud. */}
-            <View style={KIND_ROW_LINE}>
-              <View style={{ flex: 1 }}>
-                <Text style={[styles.kindRowName, on && styles.kindRowNameOn]}>{t(k.labelKey)}</Text>
-                <Text style={styles.kindRowDesc}>{t(k.descKey)}</Text>
-              </View>
-              {on ? (
-                <Ionicons
-                  name="checkmark"
-                  size={20}
-                  color={colors.ink}
-                  accessibilityElementsHidden
-                  importantForAccessibility="no"
-                  testID={`set-sheet-kind-${k.value}-check`}
-                />
-              ) : null}
-            </View>
-          </Touchable>
-        );
-      })}
-      </View>
-      </>
-      )}
-
+      {/* RIR FIRST (S25 Train-4). The RIR cell opens this sheet, and it
+          opened on six set types with the chips below the fold — the answer
+          the tap asked for was the last thing on the sheet. */}
       {showRir ? (
         <>
-          <Text style={[styles.fieldLabel, rirOnly ? null : styles.setSheetGap]}>{t('train.rirPrompt')}</Text>
+          <Text style={styles.fieldLabel}>{t('train.rirPrompt')}</Text>
           {/* The acronym expanded once, where it is being answered — the
               glossary button in the header should not be the only place the
               tab explains its own vocabulary. */}
           <Text style={styles.sheetHint}>{t('train.rirExplain')}</Text>
           {rirOnly ? <Text style={styles.sheetHint}>{t('train.rirRequiredHint')}</Text> : null}
-          <View style={styles.kindChips} accessibilityRole="radiogroup">
+          <View style={[styles.kindChips, { marginTop: 8 }]} accessibilityRole="radiogroup">
             {rirOnly ? null : (
             <Touchable
               style={[styles.kindChip, set.rir == null && styles.kindChipOn]}
@@ -205,6 +175,83 @@ export function SetRowSheet({
           </View>
         </>
       ) : null}
+
+      {rirOnly ? null : (
+      <>
+      {/* The set type behind ONE row (S25 Train-4): "Type: Working ›". Most
+          sets are working sets and stay that way; the list opens in place. */}
+      <Touchable
+        style={[styles.kindRow, showRir && styles.setSheetGap, KIND_ROW_LINE]}
+        onPress={() => setTypesOpen((o) => !o)}
+        accessibilityRole="button"
+        accessibilityLabel={t('train.setTypeRow', { kind: t(kindLabelKey(set.kind)) })}
+        accessibilityState={{ expanded: typesOpen }}
+        testID="set-sheet-type"
+      >
+        <Text style={[styles.kindRowName, { flex: 1 }]}>{t('train.setTypeRow', { kind: t(kindLabelKey(set.kind)) })}</Text>
+        <Ionicons name={typesOpen ? 'chevron-down' : 'chevron-forward'} size={18} color={colors.muted} />
+      </Touchable>
+      {typesOpen ? (
+      // Rows, not a chip wrap: "Activation" and "Mini" are cluster-training
+      // vocabulary, and a bare chip label teaches nobody what they are.
+      <View accessibilityRole="radiogroup">
+      {[
+        ...SET_KINDS.filter((k) => !kinds || kinds.includes(k.value) || k.value === set.kind),
+        ...(moreOpen ? SET_KINDS.filter((k) => moreKinds?.includes(k.value) && k.value !== set.kind && !kinds?.includes(k.value)) : []),
+      ].map((k) => {
+        const on = set.kind === k.value;
+        return (
+          <Touchable
+            key={k.value}
+            style={[styles.kindRow, on && styles.kindRowOn]}
+            onPress={() => {
+              haptics.tap();
+              onKind(k.value);
+            }}
+            // A choice of one, with the current one said as selected — they
+            // were unlabelled buttons (Train review item 18).
+            accessibilityRole="radio"
+            accessibilityState={{ selected: on, checked: on }}
+            testID={`set-sheet-kind-${k.value}`}
+          >
+            {/* A check on the chosen kind, not colour and a faint fill alone
+                (L-N13, R16/R18). The radio state already says it aloud. */}
+            <View style={KIND_ROW_LINE}>
+              <View style={{ flex: 1 }}>
+                <Text style={[styles.kindRowName, on && styles.kindRowNameOn]}>{t(k.labelKey)}</Text>
+                <Text style={styles.kindRowDesc}>{t(k.descKey)}</Text>
+              </View>
+              {on ? (
+                <Ionicons
+                  name="checkmark"
+                  size={20}
+                  color={colors.ink}
+                  accessibilityElementsHidden
+                  importantForAccessibility="no"
+                  testID={`set-sheet-kind-${k.value}-check`}
+                />
+              ) : null}
+            </View>
+          </Touchable>
+        );
+      })}
+      {/* Cluster vocabulary only where a lift is programmed for it (S25
+          Train-4). An undeclared lift keeps the path that turns it into a
+          rest-pause or myo-rep lift (ADR-0040/0041), one row further in. */}
+      {!moreOpen && moreKinds && moreKinds.some((k) => k !== set.kind && !kinds?.includes(k)) ? (
+        <Touchable
+          style={styles.kindRow}
+          onPress={() => setMoreOpen(true)}
+          accessibilityRole="button"
+          testID="set-sheet-kind-more"
+        >
+          <Text style={[styles.kindRowName, { color: colors.teal }]}>{t('train.setTypeCluster')}</Text>
+        </Touchable>
+      ) : null}
+      </View>
+      ) : null}
+      </>
+      )}
 
       {rirOnly ? null : (
       <Touchable

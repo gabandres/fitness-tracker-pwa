@@ -291,7 +291,9 @@ export const createStyles = ({ colors, scheme, shadow }: Theme) => StyleSheet.cr
   setInputDone: { borderColor: 'transparent', backgroundColor: 'transparent' },
   setNumDone: { color: colors.ink, fontWeight: '800' },
   // The cell is the 44pt target; the box inside it is what is drawn.
-  setDoneCell: { minWidth: TARGET, minHeight: TARGET, alignItems: 'center', justifyContent: 'center' },
+  // A fixed TARGET square that never shrinks (S25 AND-16: TalkBack measured
+  // the cell 44dp on a 360dp row, under Android's 48).
+  setDoneCell: { width: TARGET, minHeight: TARGET, flexShrink: 0, alignItems: 'center', justifyContent: 'center' },
   doneBox: {
     width: 30,
     height: 30,
@@ -1101,9 +1103,9 @@ export const createStyles = ({ colors, scheme, shadow }: Theme) => StyleSheet.cr
   setRirMissing: { fontSize: font.small, color: colors.warn, fontWeight: '600', paddingLeft: space.xs, paddingVertical: 2 },
 
   // ── Records (Train review item 35) ──
+  // A trophy glyph in the set-number cell (S25 Train-8), no red pill.
   prBadge: {
     alignSelf: 'center',
-    backgroundColor: colors.ring,
     borderRadius: radius.pill,
     paddingHorizontal: space.sm,
     paddingVertical: 1,

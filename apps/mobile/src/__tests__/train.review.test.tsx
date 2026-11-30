@@ -206,7 +206,7 @@ describe('Finish (bugs 2, 10)', () => {
     await fireEvent.press(ui.getByTestId('finish-workout'));
     const summary = await waitFor(() => ui.getByTestId('finish-summary'));
     expect(within(summary).getByText('500 lb')).toBeTruthy();
-    expect(ui.getByTestId('finish-pr-e1')).toBeTruthy();
+    expect(ui.getByTestId('finish-pr-hero')).toBeTruthy();
     expect(ui.getByText('New best: Bench 100 lb × 5')).toBeTruthy();
     // Body weight and sleep are optional, behind one row.
     expect(ui.queryByTestId('finish-bodyweight')).toBeNull();

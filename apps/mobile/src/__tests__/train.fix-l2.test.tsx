@@ -167,7 +167,8 @@ describe('S23-5 / F8 — the RIR column only where the lift uses RIR', () => {
     expect(patches()).toContainEqual({ rir: 2 });
     mockTrain.active = live([bench([{ kind: 'working', rir: 2, done: false }, { kind: 'working', done: false }])]);
     await ui.rerender(<TrainScreen />);
-    expect(ui.getByTestId('set-rir-0-0').props.accessibilityValue).toEqual({ text: '2' });
+    expect(ui.getByTestId('set-rir-0-0').props.accessibilityLabel).toBe('Set 1 RIR, 2');
+    expect(ui.getByTestId('set-rir-0-1').props.accessibilityLabel).toBe('Set 2 RIR, not set');
     expect(ui.getByTestId('set-rir-0-1')).toBeTruthy();
     expect(ui.getByTestId('set-head-rir-0', hidden)).toBeTruthy();
   });
@@ -204,6 +205,7 @@ describe('S23-5 / F8 — plain set-type words, the engine term in the descriptio
     mockTrain.active = live([bench([{ kind: 'activation', group: 1 }, { kind: 'mini', group: 1 }])]);
     const ui = await render(<TrainScreen />);
     await fireEvent.press(ui.getByTestId('set-kind-0-0'));
+    await fireEvent.press(ui.getByTestId('set-sheet-type'));
     await waitFor(() => expect(ui.getByTestId('set-sheet-kind-activation')).toBeTruthy());
     const row = within(ui.getByTestId('set-sheet-kind-activation'));
     expect(row.getByText('First set')).toBeTruthy();

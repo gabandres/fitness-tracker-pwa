@@ -1358,18 +1358,28 @@ export function ActiveSession({
    *  sheet is the only path that turns a lift added mid-workout into a
    *  rest-pause or myo-rep lift (ADR-0040/0041 — undeclared means "infer",
    *  and inference reads exactly the kinds picked here; Maestro flow 22). */
-  function setKindsFor(index: number): SetKind[] {
+  //
+  // S25 Train-4: an undeclared lift whose sets are all straight shows the
+  // cluster kinds one row further in (`more`), not in the list a plain
+  // Bench Press opened on. The path is kept, one tap deeper.
+  function setKindsFor(index: number): { kinds: SetKind[]; more: SetKind[] } {
     const ex = session.exercises[index];
-    if (!ex) return [];
+    if (!ex) return { kinds: [], more: [] };
     const declared = declaredStructureFor(index);
+    const clusterKinds: SetKind[] = ['activation', 'mini', 'continuation'];
+    const hasCluster = ex.sets.some((x) => clusterKinds.includes(x.kind ?? 'working'));
     const canAdd = declared === undefined ? { cluster: true, block: true } : addActionsFor(declared);
-    return [
-      'warmup',
-      'working',
-      ...(canAdd.cluster || canAdd.block ? (['activation', 'mini', 'continuation'] as const) : []),
-      'drop',
-      ...((ex.logStyle ?? DEFAULT_LOG_STYLE) === 'time' ? (['mobility'] as const) : []),
-    ];
+    const programmed = (canAdd.cluster || canAdd.block) && (declared !== undefined || hasCluster);
+    return {
+      kinds: [
+        'warmup',
+        'working',
+        ...(programmed ? clusterKinds : []),
+        'drop',
+        ...((ex.logStyle ?? DEFAULT_LOG_STYLE) === 'time' ? (['mobility'] as const) : []),
+      ],
+      more: declared === undefined && !programmed ? clusterKinds : [],
+    };
   }
 
   /** What one ⋯ row does — for the exercise as it stands when it fires. */
@@ -1939,7 +1949,8 @@ export function ActiveSession({
         visible={sheetSet != null}
         set={sheetSet}
         label={sheetLabel}
-        kinds={setSheet ? setKindsFor(setSheet.exerciseIndex) : undefined}
+        kinds={setSheet ? setKindsFor(setSheet.exerciseIndex).kinds : undefined}
+        moreKinds={setSheet ? setKindsFor(setSheet.exerciseIndex).more : undefined}
         rirOnly={setSheet?.rirOnly === true}
         onClose={() => setSetSheet(null)}
         onKind={(kind) => {

@@ -191,7 +191,7 @@ describe('L-N3 / L-N4 — a record sits inside its row and is said with the tick
     const ui = await render(<TrainScreen />);
     const cell = ui.getByTestId('set-kind-0-0');
     expect(within(cell).getByTestId('set-pr-0-0')).toBeTruthy();
-    expect(cell.props.accessibilityLabel).toBe('Set 1, type: Working, New personal record');
+    expect(cell.props.accessibilityLabel).toBe('Set 1, type: Working, New best');
   });
 
   it('a record tick announces it in the same breath as the rest', async () => {
@@ -200,7 +200,7 @@ describe('L-N3 / L-N4 — a record sits inside its row and is said with the tick
     const ui = await render(<TrainScreen />);
     await fireEvent.press(ui.getByTestId('set-done-0-0'));
     const spoken = mockAnnounce.mock.calls.map((c) => c[0] as string).find((s) => s.startsWith('Set 1 logged'));
-    expect(spoken).toMatch(/^Set 1 logged, 100 lb, 5 reps\. New personal record\. /);
+    expect(spoken).toMatch(/^Set 1 logged, 100 lb, 5 reps\. New best\. /);
   });
 });
 
@@ -302,6 +302,7 @@ describe('L-N13 — the set sheet checks the kind in force', () => {
   it('a check on the selected kind only', async () => {
     const ui = await render(<TrainScreen />);
     await fireEvent.press(ui.getByTestId('set-kind-0-0'));
+    await fireEvent.press(ui.getByTestId('set-sheet-type'));
     await waitFor(() => expect(ui.getByTestId('set-sheet-kind-working-check', { includeHiddenElements: true })).toBeTruthy());
     expect(ui.queryByTestId('set-sheet-kind-warmup-check', { includeHiddenElements: true })).toBeNull();
   });

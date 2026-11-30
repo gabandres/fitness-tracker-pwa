@@ -117,6 +117,12 @@ appId: fit.ignia.app
 # opens it keeps its coordinates.
 - tapOn:
     id: 'set-kind-0-1'
+# S25 Train-4: the type list is behind "Type: Working", and on an undeclared
+# straight lift the cluster kinds are one row further in.
+- tapOn:
+    id: 'set-sheet-type'
+- tapOn:
+    id: 'set-sheet-kind-more'
 - assertVisible:
     id: 'set-sheet-kind-continuation'
 - tapOn:
