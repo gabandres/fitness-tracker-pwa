@@ -1,4 +1,5 @@
 import { fireEvent, renderWithProviders as render } from '@/test-utils';
+import { attestIfAsked } from '@/test-support/onboarding';
 import React from 'react';
 import type { Profile } from '@macrolog/core';
 
@@ -78,7 +79,6 @@ type Screen = Awaited<ReturnType<typeof render>>;
 /** goal -> weight, stopping on the body step. */
 async function walkToBody(screen: Screen) {
   const { getByTestId } = screen;
-  await fireEvent.press(getByTestId('onboarding-age-attest')); // 16+ attestation (S18-9), on the goal step
   await fireEvent.press(getByTestId('onboarding-goal-lose'));
   await fireEvent.press(getByTestId('onboarding-next'));
   await fireEvent.changeText(getByTestId('onboarding-weight'), '180');
@@ -94,6 +94,7 @@ describe('onboarding funnel markers', () => {
     expect(firedEvents()).toEqual(['onboarding_start', 'onboarding_step_body']);
 
     await fireEvent.press(screen.getByTestId('onboarding-skip-body'));
+    await attestIfAsked(screen);
     expect(firedEvents()).toEqual([
       'onboarding_start',
       'onboarding_step_body',
@@ -115,6 +116,7 @@ describe('onboarding funnel markers', () => {
     const screen = await render(<Onboarding />);
     await walkToBody(screen);
     await fireEvent.press(screen.getByTestId('onboarding-skip-body'));
+    await attestIfAsked(screen);
     await fireEvent.press(screen.getByTestId('onboarding-save'));
     expect(
       firedEvents().filter((e) => e === 'onboarding_complete'),

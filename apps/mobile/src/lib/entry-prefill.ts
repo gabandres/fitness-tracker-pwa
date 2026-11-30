@@ -36,6 +36,10 @@ export interface EntryPrefill {
    *  than re-stamping it "now". Epoch ms, not a Date, so it survives the JSON
    *  of a route param like every other field here. */
   at?: number;
+  /** Open on the BLANK write-it-in form rather than the search — onboarding's
+   *  "Write it in" door (UX review S25 FR-4). Ignored when the prefill carries
+   *  numbers: a draft already opens on the form. */
+  blank?: true;
 }
 
 /** A prefill that fills the form (it has numbers), as opposed to a bare slot seed. */
@@ -64,8 +68,10 @@ export function parseEntryPrefill(raw: unknown): EntryPrefill | null {
   const o = obj as Record<string, unknown>;
   const calories = num(o['calories']);
   const mealType = MEAL_TYPES.find((m) => m === o['mealType']);
-  if (calories === undefined && mealType === undefined) return null;
+  const blank = o['blank'] === true;
+  if (calories === undefined && mealType === undefined && !blank) return null;
   const out: EntryPrefill = {};
+  if (blank) out.blank = true;
   if (calories !== undefined) out.calories = calories;
   if (mealType !== undefined) out.mealType = mealType;
   const protein = num(o['protein']);

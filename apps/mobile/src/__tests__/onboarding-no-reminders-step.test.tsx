@@ -1,4 +1,5 @@
 import { fireEvent, renderWithProviders as render, waitFor } from '@/test-utils';
+import { attestIfAsked } from '@/test-support/onboarding';
 import type { Profile } from '@macrolog/core';
 import { en } from '@/i18n/en';
 
@@ -78,12 +79,12 @@ type Screen = Awaited<ReturnType<typeof render>>;
 /** goal → weight → body (skipped) → plan → save. */
 async function walkToSavedPlan(screen: Screen, goal: 'lose' | 'maintain' = 'lose') {
   const { getByTestId } = screen;
-  if (!mockProfile?.profileCompleted) await fireEvent.press(getByTestId('onboarding-age-attest'));
   await fireEvent.press(getByTestId(`onboarding-goal-${goal}`));
   await fireEvent.press(getByTestId('onboarding-next'));
   await fireEvent.changeText(getByTestId('onboarding-weight'), '180');
   await fireEvent.press(getByTestId('onboarding-next'));
   await fireEvent.press(getByTestId('onboarding-skip-body'));
+  await attestIfAsked(screen);
   await fireEvent.press(getByTestId('onboarding-save'));
 }
 

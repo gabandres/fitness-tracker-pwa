@@ -22,6 +22,11 @@ describe('entry-prefill', () => {
     expect(parseEntryPrefill(JSON.stringify([1, 2]))).toBeNull();
   });
 
+  it('carries the blank write-it-in flag on its own (S25 FR-4), and only a literal true', () => {
+    expect(parseEntryPrefill(encodeEntryPrefill({ blank: true }))).toEqual({ blank: true });
+    expect(parseEntryPrefill(JSON.stringify({ blank: 'yes' }))).toBeNull();
+  });
+
   it('caps the label at 100 characters (the rules ceiling)', () => {
     const long = 'a'.repeat(140);
     expect(parseEntryPrefill(JSON.stringify({ calories: 1, mealLabel: long }))?.mealLabel).toHaveLength(100);

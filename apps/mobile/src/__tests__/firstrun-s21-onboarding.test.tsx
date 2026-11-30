@@ -1,6 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { StyleSheet } from 'react-native';
 import { fireEvent, renderWithProviders as render, waitFor } from '@/test-utils';
+import { attestIfAsked } from '@/test-support/onboarding';
 import type { Profile, UnitSystem } from '@macrolog/core';
 import { palettes } from '@/theme';
 import { unitSystemForLocale } from '@/lib/use-unit-system';
@@ -105,12 +106,12 @@ type Screen = Awaited<ReturnType<typeof render>>;
 
 async function walkToFirstLog(screen: Screen) {
   const { getByTestId } = screen;
-  await fireEvent.press(getByTestId('onboarding-age-attest'));
   await fireEvent.press(getByTestId('onboarding-goal-lose'));
   await fireEvent.press(getByTestId('onboarding-next'));
   await fireEvent.changeText(getByTestId('onboarding-weight'), '180');
   await fireEvent.press(getByTestId('onboarding-next'));
   await fireEvent.press(getByTestId('onboarding-skip-body'));
+  await attestIfAsked(screen);
   await fireEvent.press(getByTestId('onboarding-save'));
   await waitFor(() => expect(getByTestId('onboarding-first-log')).toBeTruthy());
 }
@@ -123,9 +124,9 @@ describe('#1 hero-panel rows are legible in DARK mode', () => {
     for (const p of [light, dark]) expect(contrast(p.heroText, p.heroPanel)).toBeGreaterThanOrEqual(4.5);
   });
 
-  // The reminders panel this also covered went with the reminders step
-  // (removed 2026-11-19); the first-log panel is the one left on heroPanel.
-  it('first-log rows render in heroText in the dark palette', async () => {
+  // The first-log rows left the hero panel in S25 (FR-4): they are buttons
+  // now, on `card`, so their text is `ink` — legible in the dark palette.
+  it('first-log doors are buttons, legible in the dark palette', async () => {
     const screen = await renderDark();
     await walkToFirstLog(screen);
     await waitFor(() =>
@@ -133,8 +134,8 @@ describe('#1 hero-panel rows are legible in DARK mode', () => {
     );
     for (const k of ['onboarding.firstLogSearch', 'onboarding.firstLogPhoto', 'onboarding.firstLogType'] as const) {
       const r = screen.getByText(en[k]);
-      expect(color(r)).toBe(dark.heroText);
-      expect(contrast(color(r)!, dark.heroPanel)).toBeGreaterThanOrEqual(4.5);
+      expect(color(r)).toBe(dark.ink);
+      expect(contrast(color(r)!, dark.card)).toBeGreaterThanOrEqual(4.5);
     }
   });
 });
@@ -182,7 +183,6 @@ describe('#3 the unit a new user is asked in', () => {
   it('a metric phone asks in kg, and the save writes metric + pounds', async () => {
     mockDeviceUnit = 'metric';
     const screen = await render(<Onboarding />);
-    await fireEvent.press(screen.getByTestId('onboarding-age-attest'));
     await fireEvent.press(screen.getByTestId('onboarding-goal-lose'));
     await fireEvent.press(screen.getByTestId('onboarding-next'));
     // The field's unit label AND the toggle's selected segment.
@@ -193,6 +193,7 @@ describe('#3 the unit a new user is asked in', () => {
     // The body step asks height in cm.
     expect(screen.getByTestId('onboarding-height-cm')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('onboarding-skip-body'));
+    await attestIfAsked(screen);
     await fireEvent.press(screen.getByTestId('onboarding-save'));
 
     await waitFor(() => expect(mockSave).toHaveBeenCalledTimes(1));
@@ -204,7 +205,6 @@ describe('#3 the unit a new user is asked in', () => {
 
   it('the toggle converts what is typed instead of reinterpreting it', async () => {
     const screen = await render(<Onboarding />); // a US phone
-    await fireEvent.press(screen.getByTestId('onboarding-age-attest'));
     await fireEvent.press(screen.getByTestId('onboarding-goal-lose'));
     await fireEvent.press(screen.getByTestId('onboarding-next'));
     await fireEvent.changeText(screen.getByTestId('onboarding-weight'), '180');
@@ -231,13 +231,23 @@ describe('#3 the unit a new user is asked in', () => {
 });
 
 describe('#4/#11 first step semantics', () => {
+  it('goal cards are named by their words, with no icon glyph in the name (S25 FR-9)', async () => {
+    const screen = await render(<Onboarding />);
+    expect(screen.getByTestId('onboarding-goal-lose').props.accessibilityLabel).toBe(
+      `${en['goal.lose']}, ${en['goal.loseHint']}`,
+    );
+    for (const g of ['lose', 'maintain', 'gain']) {
+      // Ionicons draws from the Private Use Area; none of it belongs in a name.
+      expect(screen.getByTestId(`onboarding-goal-${g}`).props.accessibilityLabel).not.toMatch(/[-]/);
+    }
+  });
+
   it('opens on the goal step with a header title, and the CTA is a button with state', async () => {
     const screen = await render(<Onboarding />);
     expect(screen.getByText(en['onboarding.goalQ']).props.accessibilityRole).toBe('header');
     const cta = screen.getByTestId('onboarding-next');
     expect(cta.props.accessibilityRole).toBe('button');
     expect(cta.props.accessibilityState).toMatchObject({ disabled: true });
-    await fireEvent.press(screen.getByTestId('onboarding-age-attest'));
     await fireEvent.press(screen.getByTestId('onboarding-goal-lose'));
     expect(screen.getByTestId('onboarding-next').props.accessibilityState).toMatchObject({ disabled: false });
   });

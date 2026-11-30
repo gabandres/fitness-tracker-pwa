@@ -1,4 +1,5 @@
 import { act, fireEvent, renderWithProviders as render, waitFor } from '@/test-utils';
+import { attestIfAsked } from '@/test-support/onboarding';
 import React from 'react';
 import { BackHandler } from 'react-native';
 import type { Profile } from '@macrolog/core';
@@ -70,12 +71,12 @@ type Screen = Awaited<ReturnType<typeof render>>;
 
 async function walkToPlan(screen: Screen) {
   const { getByTestId } = screen;
-  await fireEvent.press(getByTestId('onboarding-age-attest'));
   await fireEvent.press(getByTestId('onboarding-goal-lose'));
   await fireEvent.press(getByTestId('onboarding-next'));
   await fireEvent.changeText(getByTestId('onboarding-weight'), '180');
   await fireEvent.press(getByTestId('onboarding-next'));
   await fireEvent.press(getByTestId('onboarding-skip-body'));
+  await attestIfAsked(screen);
 }
 
 describe('first run stays a first run after the save (#3, #4)', () => {
@@ -88,7 +89,8 @@ describe('first run stays a first run after the save (#3, #4)', () => {
     await waitFor(() => expect(screen.getByText('Could not save. Check your connection and try again.')).toBeTruthy());
     // The profile now reads completed — the screen must not become a redo.
     expect(screen.queryByTestId('onboarding-cancel')).toBeNull();
-    expect(screen.getByTestId('onboarding-signout')).toBeTruthy();
+    // First-run-only UI is still up: the plan step's 16+ checkbox (S25 FR-8).
+    expect(screen.getByTestId('onboarding-age-attest')).toBeTruthy();
     expect(mockTrack.mock.calls.map((c) => c[0])).not.toContain('onboarding_complete');
 
     await fireEvent.press(screen.getByTestId('onboarding-save'));
@@ -124,7 +126,6 @@ it('the plan numbers announce their value, not just their label (#6)', async () 
 
 it('the lb/kg toggle names start with the visible text (label in name)', async () => {
   const screen = await render(<Onboarding />);
-  await fireEvent.press(screen.getByTestId('onboarding-age-attest'));
   await fireEvent.press(screen.getByTestId('onboarding-goal-lose'));
   await fireEvent.press(screen.getByTestId('onboarding-next'));
   expect(screen.getByTestId('onboarding-unit-weight-us').props.accessibilityLabel).toMatch(/^lb, /);
@@ -133,7 +134,6 @@ it('the lb/kg toggle names start with the visible text (label in name)', async (
 
 it('the progress dots are one labelled progress element', async () => {
   const screen = await render(<Onboarding />);
-  await fireEvent.press(screen.getByTestId('onboarding-age-attest'));
   await fireEvent.press(screen.getByTestId('onboarding-goal-lose'));
   await fireEvent.press(screen.getByTestId('onboarding-next'));
   const dots = screen.getByTestId('onboarding-dots');
@@ -165,7 +165,6 @@ describe('Android hardware back (8b)', () => {
 
   it('steps back instead of leaving the app', async () => {
     const screen = await render(<Onboarding />);
-    await fireEvent.press(screen.getByTestId('onboarding-age-attest'));
     await fireEvent.press(screen.getByTestId('onboarding-goal-lose'));
     await fireEvent.press(screen.getByTestId('onboarding-next'));
     expect(screen.getByTestId('onboarding-weight')).toBeTruthy();
