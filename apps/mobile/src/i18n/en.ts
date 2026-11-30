@@ -251,8 +251,6 @@ export const en = {
   // active energy is not an input to it at all (ADR-0024). The old wording
   // sat one card above "356 kcal active" for today, and a user reasonably
   // read the two as the same day's number.
-  'today.underMaintenance': '{n} under it so far today',
-  'today.overMaintenance': '{n} over it so far today',
   // NOT "the last {span} days": `spanDays` is the calendar span of the rows
   // in the window, measured back from the newest one — so after a lapse it
   // is a span that ended whenever you last logged, not one ending today.
@@ -270,8 +268,7 @@ export const en = {
   // the span shrinks as old gap days roll off the tail, which is what
   // `maintenance-view.ts` says beside `loggedDays` and what this string said
   // the opposite of until 2026-09-16.
-  'today.maintenanceProvisional':
-    'Part formula estimate for now — it shifts to your own data as the gaps roll off your record',
+  'today.maintenanceProvisional': 'Still settling — part of this number still leans on the starting estimate from your profile. It shifts to your own data as the gaps roll off your record.',
   'today.maintenanceOutlier': '1 weigh-in ignored — a real jump in weight can look like a bad reading',
   'today.measureProgress': '{n} of {needed} logged days toward your measured maintenance',
   'today.measureNext': 'Log {n} more and Ignia measures what you actually burn — no formula',
@@ -287,10 +284,14 @@ export const en = {
   // the full sentences above. Strongest first; see `maintenanceNotes`.
   'today.maintenanceShortHolding': 'Holding steady for now',
   'today.maintenanceShortRough': 'Still settling — {logged} of {span} days logged',
-  'today.maintenanceShortProvisional': 'Part formula for now',
+  'today.maintenanceShortProvisional': 'Still settling',
   'today.maintenanceShortOutliers': 'Some weigh-ins set aside',
   'today.maintenanceAboutA11y': 'About this number',
   'today.maintenanceAboutTitle': 'About your maintenance',
+  'today.maintenanceStatus.measured': 'Measured',
+  'today.maintenanceStatus.settling': 'Measured · still settling',
+  'today.maintenanceStatus.holding': 'Measured · holding steady',
+  'today.maintenanceStatus.estimate': 'Estimate',
   'today.emptyTitle': 'No entries yet.',
   'today.emptyHint': 'Tap + to log your first meal.',
   'today.emptyHintReturning': 'Tap + to log a meal.',
@@ -361,13 +362,6 @@ export const en = {
   'update.required.action': 'Update',
   'update.required.a11y': 'Update Ignia in {store}',
 
-  // ── adaptive-TDEE recalibration ──
-  'recalibration.cardTitle': 'Your target just recalibrated',
-  // First disclosure, not an event. See RecalibrationCard for why these exist.
-  'recalibration.firstTitle': 'Your measured maintenance is ready',
-  // No numbers on purpose: the hero above the card already shows them (S21).
-  'recalibration.basis': 'Measured from your last few weeks of weigh-ins and logged meals.',
-  'recalibration.cardCta': 'Got it',
   'targetNotice.title': 'Your target changed',
   'targetNotice.protein': 'Protein: {from} g → {to} g',
   'targetNotice.kcal': 'Calories: {from} → {to} kcal',
@@ -381,10 +375,6 @@ export const en = {
   'targetNotice.why.userSet': 'Why: you set your own target.',
   'targetNotice.ack': 'Got it',
   'targetNotice.setOwn': 'Set my own',
-  'recalibration.trend.metabolism-slowed': 'Your measured maintenance is running lower than expected — that is common, not a warning. Your target follows it so progress stays steady.',
-  'recalibration.trend.metabolism-faster':
-    "You're burning more than expected — the target moves up so you're not under-eating.",
-  'recalibration.trend.steady': 'Your maintenance is holding steady with what we projected.',
 
   // ── recipe URL import ──
   'recipeImport.title': 'Import from a recipe link',
@@ -1083,6 +1073,7 @@ export const en = {
   'recalibration.maintFromTo': 'Maintenance: {from} → {to} kcal/day',
   'recalibration.targetFromTo': 'Daily target: {from} → {to} kcal',
   'recalibration.estimateFromTo': 'Profile estimate {from} → measured {to} kcal/day',
+  'recalibration.measuredNow': 'Maintenance now measured from your logs',
   'trends.underMaintenance': '{n} kcal/day under maintenance',
   'trends.overMaintenance': '{n} kcal/day over maintenance',
   'trends.atMaintenance': 'At maintenance',
@@ -1200,6 +1191,7 @@ export const en = {
   'coach.lostMidStream': 'The connection dropped mid-answer. Check your signal and ask again.',
   'milestones.rowA11y': '{name}, {recorded}',
   'a11y.opensBody': 'Opens the Body tab',
+  'a11y.opensTrends': 'Opens the Trends tab',
   'a11y.loadingTrends': 'Loading trends',
 
   // ── coach (AI consultation) ──
@@ -2573,7 +2565,8 @@ export const en = {
   'milestones.title': 'Milestones',
   'milestones.settingsSub': 'What you have logged so far',
   'milestones.recorded': 'Recorded {date}',
-  'milestones.today': 'Recorded today',
+  'milestones.todayLine': 'Recorded today: {title}',
+  'milestones.todayLineMore': 'Recorded today: {title} and {n} more',
   'milestones.empty': 'Nothing here yet. Milestones appear as you log.',
   'milestones.streak-7': 'A week of logging',
   'milestones.streak-14': 'Two weeks of logging',
@@ -2588,7 +2581,6 @@ export const en = {
   // The #110 confirmation. A QUESTION, never a celebration — it names no
   // number and congratulates nothing until the user answers. Weight-magnitude
   // praise is the half #110 dropped `first-5-lb` to avoid.
-  'milestones.more': '+{n} more',
   'milestones.goalAsk': 'Your weight trend has reached the goal you set. Add it to your milestones?',
   'milestones.goalAdd': 'Add it',
   'milestones.goalDecline': 'Not now',

@@ -230,15 +230,12 @@ export const ptBR: Record<I18nKey, string> = {
   'today.fat': 'Gorduras',
   'today.entries': 'Refeições',
   'today.maintenance': 'Manutenção',
-  'today.underMaintenance': '{n} abaixo até agora hoje',
-  'today.overMaintenance': '{n} acima até agora hoje',
   'today.maintenanceRough': '{logged} de {span} dias registrados — as lacunas deixam isto menos preciso',
   'today.maintenanceRoughFood':
     '{logged} de {span} dias registrados, {food} com comida — as lacunas deixam isto menos preciso',
   'today.maintenanceHolding':
     'Estável — as pesagens recentes estão espalhadas demais para atualizar isso. Pese-se na maioria dos dias e o número volta a se mover.',
-  'today.maintenanceProvisional':
-    'Por enquanto é em parte a fórmula — vai se aproximando dos seus dados conforme as lacunas saem do seu histórico',
+  'today.maintenanceProvisional': 'Ainda se ajustando: parte deste número ainda se apoia na estimativa inicial do seu perfil. Ele passa para os seus próprios dados conforme as lacunas saem do seu registro.',
   'today.maintenanceOutlier': '1 pesagem ignorada — um salto real de peso pode parecer leitura errada',
   'today.measureProgress': '{n} de {needed} dias registrados rumo à sua manutenção medida',
   'today.measureNext': 'Registre mais {n} e o Ignia mede o que você realmente gasta — sem fórmula',
@@ -250,10 +247,14 @@ export const ptBR: Record<I18nKey, string> = {
     '{n} pesagens ignoradas — um salto real de peso pode parecer leitura errada',
   'today.maintenanceShortHolding': 'Estável por enquanto',
   'today.maintenanceShortRough': 'Ainda se ajustando — {logged} de {span} dias registrados',
-  'today.maintenanceShortProvisional': 'Em parte fórmula por enquanto',
+  'today.maintenanceShortProvisional': 'Ainda se ajustando',
   'today.maintenanceShortOutliers': 'Algumas pesagens foram deixadas de fora',
   'today.maintenanceAboutA11y': 'Sobre este número',
   'today.maintenanceAboutTitle': 'Sobre a sua manutenção',
+  'today.maintenanceStatus.measured': 'Medido',
+  'today.maintenanceStatus.settling': 'Medido · ainda se ajustando',
+  'today.maintenanceStatus.holding': 'Medido · mantendo-se estável',
+  'today.maintenanceStatus.estimate': 'Estimativa',
   'today.emptyTitle': 'Nada registrado ainda.',
   'today.emptyHint': 'Toque em + para registrar sua primeira refeição.',
   'today.emptyHintReturning': 'Toque em + para registrar uma refeição.',
@@ -323,11 +324,7 @@ export const ptBR: Record<I18nKey, string> = {
   'update.required.a11y': 'Atualizar o Ignia na {store}',
 
   // ── adaptive-TDEE recalibration ──
-  'recalibration.cardTitle': 'Sua meta acabou de ser recalibrada',
-  'recalibration.firstTitle': 'Sua manutenção medida está pronta',
   // No numbers on purpose: the hero above the card already shows them (S21).
-  'recalibration.basis': 'Medido a partir das suas últimas semanas de pesagens e refeições registradas.',
-  'recalibration.cardCta': 'Entendi',
   'targetNotice.title': 'Sua meta mudou',
   'targetNotice.protein': 'Proteína: {from} g → {to} g',
   'targetNotice.kcal': 'Calorias: {from} → {to} kcal',
@@ -341,10 +338,6 @@ export const ptBR: Record<I18nKey, string> = {
   'targetNotice.why.userSet': 'Por quê: você definiu a sua própria meta.',
   'targetNotice.ack': 'Entendi',
   'targetNotice.setOwn': 'Definir a minha',
-  'recalibration.trend.metabolism-slowed': 'Sua manutenção medida está mais baixa do que o esperado — é comum, não é um alerta. Sua meta acompanha para o progresso seguir constante.',
-  'recalibration.trend.metabolism-faster':
-    'Você está gastando mais do que o esperado — a meta sobe para você não comer de menos.',
-  'recalibration.trend.steady': 'Sua manutenção está estável, de acordo com o que projetamos.',
 
   // ── recipe URL import ──
   'recipeImport.title': 'Importar de um link de receita',
@@ -950,6 +943,7 @@ export const ptBR: Record<I18nKey, string> = {
   'recalibration.maintFromTo': 'Manutenção: {from} → {to} kcal/dia',
   'recalibration.targetFromTo': 'Meta diária: {from} → {to} kcal',
   'recalibration.estimateFromTo': 'Estimativa do perfil {from} → medido {to} kcal/dia',
+  'recalibration.measuredNow': 'Sua manutenção agora é medida pelos seus registros',
   'trends.underMaintenance': '{n} kcal/dia abaixo da manutenção',
   'trends.overMaintenance': '{n} kcal/dia acima da manutenção',
   'trends.atMaintenance': 'Na manutenção',
@@ -1067,6 +1061,7 @@ export const ptBR: Record<I18nKey, string> = {
   'coach.lostMidStream': 'A conexão caiu no meio da resposta. Confira o seu sinal e pergunte de novo.',
   'milestones.rowA11y': '{name}, {recorded}',
   'a11y.opensBody': 'Abre a aba Corpo',
+  'a11y.opensTrends': 'Abre a aba Tendências',
   'a11y.loadingTrends': 'Carregando tendências',
 
   // ── coach (AI consultation) ──
@@ -2366,7 +2361,8 @@ export const ptBR: Record<I18nKey, string> = {
   'milestones.title': 'Marcos',
   'milestones.settingsSub': 'O que você registrou até agora',
   'milestones.recorded': 'Registrado em {date}',
-  'milestones.today': 'Registrado hoje',
+  'milestones.todayLine': 'Registrado hoje: {title}',
+  'milestones.todayLineMore': 'Registrado hoje: {title} e mais {n}',
   'milestones.empty': 'Nada ainda. Os marcos aparecem conforme você registra.',
   'milestones.streak-7': 'Uma semana registrando',
   'milestones.streak-14': 'Duas semanas registrando',
@@ -2378,7 +2374,6 @@ export const ptBR: Record<I18nKey, string> = {
   'milestones.first-fast': 'Primeiro jejum registrado',
   'milestones.first-workout': 'Primeiro treino concluído',
   'milestones.goal-reached': 'Chegou ao seu peso meta',
-  'milestones.more': '+{n} mais',
   'milestones.goalAsk': 'Sua tendência de peso chegou à meta que você definiu. Adicionar aos seus marcos?',
   'milestones.goalAdd': 'Adicionar',
   'milestones.goalDecline': 'Agora não',

@@ -6,7 +6,7 @@
  * 44/48 segment) for the range, macro and panel strips; locked weekly tiles and
  * an empty budget drawn as explicit placeholders; nice axis ticks and an
  * outlier day that no longer flattens the maintenance line; the carbs line's
- * contrast; and the recalibration card's old → new.
+ * contrast. (The recalibration card's old → new is in `today-note.test.tsx`.)
  */
 // The steps card reads `dailyActivity` itself (2026-11-06); not this screen's subject.
 jest.mock('@/hooks/useActivityRange', () => ({ useActivityRange: () => null }));
@@ -40,7 +40,6 @@ import { type TdeeResult, type TdeeSeriesPoint, computeWeeklyInsights, type DayS
 import { fireEvent, renderWithProviders as render } from '@/test-utils';
 import { palettes, TARGET } from '@/theme';
 import Trends from '@/app/(app)/trends';
-import { RecalibrationCard } from '@/components/RecalibrationCard';
 import { fencesOf, niceTicks } from '@/components/charts/chart-geometry';
 import { keepUnitsTogether, maintenanceBreakdown } from '@/components/charts/trend-copy';
 import { fitsAllRange } from '@/components/charts/TrendsCharts';
@@ -252,37 +251,5 @@ describe('contrast — the carbs line', () => {
     // darkened to 3.03 on 2026-11-21 (S24-27b) and the line stays on `warn`.
     expect(ratio(palettes.light.colors.warn, palettes.light.colors.card)).toBeGreaterThanOrEqual(3);
     expect(ratio(palettes.dark.colors.habitFasting, palettes.dark.colors.card)).toBeGreaterThanOrEqual(3);
-  });
-});
-
-describe('the recalibration card', () => {
-  const digest = {
-    available: true,
-    trueTdee: 2380,
-    calorieTarget: 1880,
-    weightTrendLbPerWeek: -0.7,
-    loggingCompletenessPct: 80,
-    deltaSinceAck: -70,
-    deltaVsFormula: -300,
-    trend: 'metabolism-slowed',
-    shouldSurface: true,
-  };
-
-  it('a drift shows old → new for maintenance and target, under a heading', async () => {
-    mockRecal = { digest, acknowledge: jest.fn(), previous: { tdee: 2450, target: 1950 } };
-    const view = await render(<RecalibrationCard recalibration={mockRecal as never} />);
-    expect(view.getByText('Your target just recalibrated').props.accessibilityRole).toBe('header');
-    const lines = view.getAllByTestId('recalibration-from-to');
-    expect(lines[0]).toHaveTextContent('Maintenance: 2,450 → 2,380 kcal/day');
-    expect(lines[1]).toHaveTextContent('Daily target: 1,950 → 1,880 kcal');
-    // Calm, accurate wording — no "your metabolism has adapted".
-    expect(view.queryByText(/metabolism has adapted/)).toBeNull();
-    expect(flat(view.getByTestId('recalibration-ack').props.style).minHeight).toBe(TARGET);
-  });
-
-  it('a first showing names the profile estimate it replaces', async () => {
-    mockRecal = { digest: { ...digest, deltaSinceAck: null }, acknowledge: jest.fn(), previous: null };
-    const view = await render(<RecalibrationCard recalibration={mockRecal as never} />);
-    expect(view.getByTestId('recalibration-from-to')).toHaveTextContent('Profile estimate 2,680 → measured 2,380 kcal/day');
   });
 });

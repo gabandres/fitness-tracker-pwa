@@ -76,9 +76,10 @@ describe('HeroRings — protein first', () => {
     expect(ui.getByTestId('hero-rings-open', hidden).props.accessibilityLabel).toContain('1,420 of 1,850 calories');
   });
 
-  it('keeps the maintenance number and drops the "under maintenance" gap', async () => {
+  it('keeps the maintenance number; no mode prints the "under maintenance" gap since S25 (TODAY-4)', async () => {
     const usual = await render(<HeroRings {...base} maintenance={maintenance} />);
-    expect(usual.getByTestId('maintenance-line', hidden)).toHaveTextContent(/under/i);
+    expect(usual.getByTestId('maintenance-line', hidden)).toHaveTextContent(/2,358/);
+    expect(usual.getByTestId('maintenance-line', hidden)).not.toHaveTextContent(/under/i);
     usual.unmount();
   });
 

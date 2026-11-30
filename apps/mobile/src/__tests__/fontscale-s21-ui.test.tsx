@@ -1,12 +1,11 @@
 /**
  * Large text, S21 — the hierarchy and the compact surfaces at the largest
- * sizes, plus the recalibration card that repeated the hero.
+ * sizes. (The recalibration card it also pinned is now one line, `today-note.test.tsx`.)
  *
  * Pins: below the accessibility sizes the page title keeps its measured 1.1×
  * cap (`header-title-fit.test.ts`); from them it stacks, and its cap puts
  * `font.h1` at or above uncapped body text at AX5; the update banner stays two
- * capped single lines with a full-size dismiss; the recalibration card says
- * what CHANGED and never restates the hero's two numbers on their own.
+ * capped single lines with a full-size dismiss.
  */
 jest.mock('@/lib/auth', () => ({
   useAuth: () => ({ user: { uid: 'u1', email: 'a@b.co' } }),
@@ -19,18 +18,14 @@ jest.mock('@/lib/app-update', () => ({
   useStoreUpdate: () => mockStore,
 }));
 
-let mockRecal: Record<string, unknown> = {};
-jest.mock('@/hooks/useRecalibration', () => ({ useRecalibration: () => mockRecal }));
-
 import React from 'react';
 import { readFileSync } from 'fs';
 import { join } from 'path';
 import { StyleSheet } from 'react-native';
 import { renderWithProviders as render } from '@/test-utils';
 import { ACCESSIBILITY_FONT_SCALE, LARGE_TITLE_MAX_SCALE, largeTitleFor } from '@/lib/font-scale';
-import { font, headerTitle, TARGET } from '@/theme';
+import { font, headerTitle } from '@/theme';
 import { BANNER_MAX_SCALE, UpdateBanner } from '@/components/UpdateBanner';
-import { RecalibrationCard } from '@/components/RecalibrationCard';
 
 /** RN's multiplier at AX5 (`RCTFontSizeMultiplier`, react-native 0.86). */
 const AX5 = 3.571;
@@ -111,55 +106,5 @@ describe('UpdateBanner at the largest sizes', () => {
       expect(line.props.numberOfLines).toBe(i < 2 ? 2 : 1);
       expect(line.props.maxFontSizeMultiplier).toBe(BANNER_MAX_SCALE);
     });
-  });
-});
-
-describe('RecalibrationCard says what changed, not what the hero says', () => {
-  const digest = {
-    available: true,
-    trueTdee: 2380,
-    calorieTarget: 1880,
-    weightTrendLbPerWeek: -0.7,
-    loggingCompletenessPct: 80,
-    deltaSinceAck: -70,
-    deltaVsFormula: -300,
-    trend: 'metabolism-slowed',
-    shouldSurface: true,
-  };
-  /** Every text node's content, joined — what a reader sees. */
-  const allText = (view: Awaited<ReturnType<typeof render>>) =>
-    view.getAllByText(/./).map((n) => String([n.props.children].flat().join(''))).join(' | ');
-
-  it('a drift: old → new lines and the why — no sentence restating today’s numbers', async () => {
-    mockRecal = { digest, acknowledge: jest.fn(), previous: { tdee: 2450, target: 1950 } };
-    const view = await render(<RecalibrationCard recalibration={mockRecal as never} />);
-    const text = allText(view);
-    expect(text).toContain('Maintenance: 2,450 → 2,380 kcal/day');
-    expect(text).toContain('Daily target: 1,950 → 1,880 kcal');
-    // The old body: "…real burn at about 2,380 kcal/day. We’ve set your daily target to 1,880 kcal."
-    expect(text).not.toMatch(/real burn at about/);
-    expect(text).not.toMatch(/set your daily target to/);
-    // Each hero number appears once, inside its own change line.
-    expect(text.match(/2,380/g)).toHaveLength(1);
-    expect(text.match(/1,880/g)).toHaveLength(1);
-    expect(view.getByTestId('recalibration-why')).toHaveTextContent(/running lower than expected/);
-    expect(view.queryByTestId('recalibration-basis')).toBeNull();
-  });
-
-  it('no "from" to show: a number-free basis line, never the hero numbers', async () => {
-    mockRecal = { digest: { ...digest, deltaSinceAck: null, deltaVsFormula: null }, acknowledge: jest.fn(), previous: null };
-    const view = await render(<RecalibrationCard recalibration={mockRecal as never} />);
-    const text = allText(view);
-    expect(text).not.toMatch(/2,380|1,880/);
-    expect(view.getByTestId('recalibration-basis')).toHaveTextContent('Measured from your last few weeks of weigh-ins and logged meals.');
-  });
-
-  it('"Got it" is a labelled button at full target size', async () => {
-    mockRecal = { digest, acknowledge: jest.fn(), previous: { tdee: 2450, target: 1950 } };
-    const view = await render(<RecalibrationCard recalibration={mockRecal as never} />);
-    const ack = view.getByTestId('recalibration-ack');
-    expect(ack.props.accessibilityRole).toBe('button');
-    expect(ack.props.accessibilityLabel).toBe('Got it');
-    expect(flat(ack.props.style).minHeight).toBe(TARGET);
   });
 });

@@ -19,12 +19,13 @@ import Animated, {
   withSequence,
   withTiming,
 } from 'react-native-reanimated';
-import { parseYmd, type MaintenanceView, type MeasurementProgress, type ProteinFirstView } from '@macrolog/core';
+import { maintenanceStatus, parseYmd, type MaintenanceView, type MeasurementProgress, type ProteinFirstView } from '@macrolog/core';
 import { BottomSheet } from '@/components/BottomSheet';
 import { type TFn, useLocale, useT } from '@/i18n';
 import { plural } from '@/i18n/grammar';
 import { formatDate, formatNumber } from '@/lib/date-format';
 import * as haptics from '@/lib/haptics';
+import { MAINTENANCE_STATUS_KEY } from '@/lib/maintenance-status';
 import { CountUpText, PressScale } from '@/lib/motion';
 import { useTheme, useThemedStyles, type Theme } from '@/lib/theme-context';
 import { font, motion, radius, space, TARGET, type } from '@/theme';
@@ -56,6 +57,10 @@ const STACK_AT_FONT_SCALE = 1.35;
  *  floating between them (S21 simulator QA). The ring's sentence carries the
  *  same figures to the reader, and the large-content path is the a11y one. */
 export const LEGEND_MAX_FONT_SCALE = 1.5;
+/** The cap on the hero's secondary text — the maintenance line and its
+ *  status (S25 AX-12). Uncapped at AX5 it outgrew the ring's own number and
+ *  the panel lost its hierarchy; 1.5× still reads well past the default. */
+const HERO_SECONDARY_MAX_SCALE = 1.5;
 /** How far a legend entry may shrink to stay on its one line. */
 const LEGEND_MIN_FIT = 0.7;
 
@@ -406,6 +411,8 @@ export function HeroRings({
   const notes = maintenance
     ? maintenanceNotes(maintenance, t, (k) => formatDate(parseYmd(k), locale, { month: 'short', day: 'numeric' }))
     : null;
+  // The one caveat the status word cannot carry: a trip holding the number.
+  const travelNote = notes?.testID === 'maintenance-travel' ? notes : null;
   const [aboutOpen, setAboutOpen] = useState(false);
 
   const sentence = (pf
@@ -629,6 +636,7 @@ export function HeroRings({
               never logged at all. */}
           <Text
             style={styles.maintenanceLabel}
+            maxFontSizeMultiplier={HERO_SECONDARY_MAX_SCALE}
             testID={progress.notEnoughCompleteDays ? 'maintenance-incomplete' : undefined}
           >
             {progress.notEnoughCompleteDays
@@ -646,7 +654,7 @@ export function HeroRings({
           >
             <View style={[styles.progressFill, { width: `${Math.round(progress.fraction * 100)}%` }]} />
           </View>
-          <Text style={styles.maintenanceCaveat} testID="measure-progress-next">
+          <Text style={styles.maintenanceCaveat} testID="measure-progress-next" maxFontSizeMultiplier={HERO_SECONDARY_MAX_SCALE}>
             {progress.notEnoughCompleteDays && progress.daysToGo > 0
               ? t('today.maintenanceIncompleteHint')
               : progress.daysToGo > 0
@@ -657,93 +665,73 @@ export function HeroRings({
       ) : null}
 
       {/* Maintenance sits INSIDE the panel, under a hairline — it is a second
-          reading of the same day, not a separate concern. As its own pale card
-          below the hero it read as something bolted on. */}
+          reading of the same day, not a separate concern. Two short lines
+          (S25 TODAY-2/TODAY-4): the number, then its status and an ⓘ. The
+          "1,267 under it so far today" gap is gone — it was a second
+          "remaining" figure beside the ring's own "867 left", and two
+          different remainders on one panel read as a contradiction. The range
+          and every caveat sit behind the ⓘ. */}
       {maintenance && !hideStatusLine ? (
         <View style={styles.maintenanceFooter} testID="maintenance-line">
-          {(() => {
-            // Protein first says nothing about a deficit: the number, not the gap.
-            const delta =
-              pf || maintenance.delta == null
-                ? null
-                : maintenance.delta < 0
-                  ? t('today.underMaintenance', { n: formatNumber(Math.abs(maintenance.delta), locale) })
-                  : t('today.overMaintenance', { n: formatNumber(maintenance.delta, locale) });
-            return (
-              // The unit written after the number ("2,665 kcal"; it had none),
-              // and spoken as a word, since "kcal" is read letter by letter.
-              <Text
-                style={styles.maintenanceLabel}
-                accessibilityLabel={[
-                  `${t('today.maintenance')} ${t('entry.caloriesA11y', { n: formatNumber(maintenance.maintenance, locale) })}`,
-                  delta,
-                ]
-                  .filter(Boolean)
-                  .join(', ')}
-              >
-                {t('today.maintenance')}{' '}
-                <Text style={styles.maintenanceValue}>
-                  {formatNumber(maintenance.maintenance, locale)} {t('today.kcal')}
-                </Text>
-                {delta == null ? null : (
-                  <Text style={styles.maintenanceDelta}>
-                    {'   ·   '}
-                    {delta}
-                  </Text>
-                )}
-              </Text>
-            );
-          })()}
-          {/* The range and the days behind it (`maintenance-display.ts`). */}
-          {maintenance.validDays != null ? (
-            <Text style={styles.maintenanceCaveat} testID="maintenance-range" numberOfLines={1}>
-              {maintenance.range
-                ? t('today.maintenanceRange', {
-                    low: formatNumber(maintenance.range.low, locale),
-                    high: formatNumber(maintenance.range.high, locale),
-                    n: maintenance.validDays,
-                  })
-                : t('today.maintenanceValidDays', { n: maintenance.validDays })}
+          {/* The unit written after the number ("2,665 kcal"), and spoken as
+              a word, since "kcal" is read letter by letter. */}
+          <Text
+            style={styles.maintenanceLabel}
+            maxFontSizeMultiplier={HERO_SECONDARY_MAX_SCALE}
+            accessibilityLabel={`${t('today.maintenance')} ${t('entry.caloriesA11y', { n: formatNumber(maintenance.maintenance, locale) })}`}
+          >
+            {t('today.maintenance')}{' '}
+            <Text style={styles.maintenanceValue}>
+              {formatNumber(maintenance.maintenance, locale)}{'\u00A0'}{t('today.kcal')}
             </Text>
-          ) : null}
-          {/* ONE short line of context and an ⓘ for the rest (S21). The
-              footer used to stack up to three lines of small hedging copy
-              under the number — "40 of 79 days logged — gaps make this less
-              certain / Part formula estimate for now — it shifts…" — which
-              crowded the hero and read as an app that does not trust itself.
-              The strongest caveat names itself here; every one that applies,
-              in full, is a tap away. Which caveats apply and in what order is
-              `maintenanceNotes`, unchanged from the stacked version. */}
-          {notes ? (
-            <View style={styles.caveatRow}>
-              <Text style={[styles.maintenanceCaveat, styles.caveatText]} testID={notes.testID} numberOfLines={2}>
-                {notes.short}
-              </Text>
-              <TouchableOpacity
-                onPress={() => {
-                  haptics.tap();
-                  setAboutOpen(true);
-                }}
-                style={styles.infoBtn}
-                accessibilityRole="button"
-                accessibilityLabel={t('today.maintenanceAboutA11y')}
-                testID="maintenance-info"
-              >
-                <Ionicons name="information-circle-outline" size={18} color={colors.heroMuted} />
-              </TouchableOpacity>
-            </View>
-          ) : null}
+          </Text>
+          {/* The status is core's `maintenanceStatus` — the same word Trends'
+              badge prints for the same number (S25 TODAY-1). A trip that holds
+              the number says so instead: it is WHY the number is not moving. */}
+          <View style={styles.caveatRow}>
+            <Text
+              style={[styles.maintenanceCaveat, styles.caveatText]}
+              testID={travelNote ? travelNote.testID : 'maintenance-status'}
+              maxFontSizeMultiplier={HERO_SECONDARY_MAX_SCALE}
+            >
+              {travelNote ? travelNote.short : t(MAINTENANCE_STATUS_KEY[maintenanceStatus(maintenance)])}
+            </Text>
+            <TouchableOpacity
+              onPress={() => {
+                haptics.tap();
+                setAboutOpen(true);
+              }}
+              style={styles.infoBtn}
+              accessibilityRole="button"
+              accessibilityLabel={t('today.maintenanceAboutA11y')}
+              testID="maintenance-info"
+            >
+              <Ionicons name="information-circle-outline" size={18} color={colors.heroMuted} />
+            </TouchableOpacity>
+          </View>
         </View>
       ) : null}
 
-      {notes ? (
+      {maintenance ? (
         <BottomSheet native detents="fit" visible={aboutOpen} onClose={() => setAboutOpen(false)}>
           <Text style={styles.aboutTitle} accessibilityRole="header" testID="maintenance-about-title">
             {t('today.maintenanceAboutTitle')}
           </Text>
           <ScrollView nestedScrollEnabled style={styles.aboutScroll} contentContainerStyle={styles.aboutBody}>
             <Text style={styles.aboutText}>{t('numbers.glossary.maintenanceBody')}</Text>
-            {notes.full.map((line) => (
+            {/* The range and the days behind it (`maintenance-display.ts`). */}
+            {maintenance.validDays != null ? (
+              <Text style={[styles.aboutText, styles.aboutNoteText]} testID="maintenance-range">
+                {maintenance.range
+                  ? t('today.maintenanceRange', {
+                      low: formatNumber(maintenance.range.low, locale),
+                      high: formatNumber(maintenance.range.high, locale),
+                      n: maintenance.validDays,
+                    })
+                  : t('today.maintenanceValidDays', { n: maintenance.validDays })}
+              </Text>
+            ) : null}
+            {(notes?.full ?? []).map((line) => (
               <View key={line} style={styles.aboutNote}>
                 <Ionicons name="ellipse" size={6} color={colors.muted} style={styles.aboutBullet} />
                 <Text style={[styles.aboutText, styles.aboutNoteText]}>{line}</Text>
@@ -796,7 +784,6 @@ function createStyles({ colors, shadow, scheme }: Theme) {
     },
     maintenanceLabel: { fontSize: font.small, color: colors.heroMuted, textAlign: 'center' },
     maintenanceValue: { color: colors.heroText, fontWeight: '800' },
-    maintenanceDelta: { color: colors.heroText, fontWeight: '700' },
     maintenanceCaveat: { fontSize: font.tiny, color: colors.heroMuted, textAlign: 'center' },
     // The short caveat and its ⓘ, centred as one line. The button is a full
     // platform target whose extra height is taken back by negative margins,

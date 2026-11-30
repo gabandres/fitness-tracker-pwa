@@ -230,15 +230,12 @@ export const esPR: Record<I18nKey, string> = {
   'today.fat': 'Grasa',
   'today.entries': 'Comidas',
   'today.maintenance': 'Mantenimiento',
-  'today.underMaintenance': '{n} por debajo en lo que va del día',
-  'today.overMaintenance': '{n} por encima en lo que va del día',
   'today.maintenanceRough': '{logged} de {span} días anotados — los huecos lo hacen menos preciso',
   'today.maintenanceRoughFood':
     '{logged} de {span} días anotados, {food} con comida — los huecos lo hacen menos preciso',
   'today.maintenanceHolding':
     'Se mantiene igual — los pesajes recientes están muy regados para actualizarlo. Pésate casi todos los días y vuelve a moverse.',
-  'today.maintenanceProvisional':
-    'Por ahora es en parte la fórmula — se acerca a tus datos según los huecos van saliendo de tu récord',
+  'today.maintenanceProvisional': 'Aún ajustándose: parte de este número todavía se apoya en el estimado inicial de tu perfil. Pasa a tus propios datos a medida que los huecos salen de tu registro.',
   'today.maintenanceOutlier':
     '1 pesaje ignorado — un cambio real de peso puede parecer una lectura mala',
   'today.measureProgress': '{n} de {needed} días anotados para medir tu mantenimiento',
@@ -251,10 +248,14 @@ export const esPR: Record<I18nKey, string> = {
     '{n} pesajes ignorados — un cambio real de peso puede parecer lecturas malas',
   'today.maintenanceShortHolding': 'Se mantiene igual por ahora',
   'today.maintenanceShortRough': 'Todavía se está ajustando — {logged} de {span} días anotados',
-  'today.maintenanceShortProvisional': 'En parte fórmula por ahora',
+  'today.maintenanceShortProvisional': 'Aún ajustándose',
   'today.maintenanceShortOutliers': 'Algunos pesajes se dejaron fuera',
   'today.maintenanceAboutA11y': 'Sobre este número',
   'today.maintenanceAboutTitle': 'Sobre tu mantenimiento',
+  'today.maintenanceStatus.measured': 'Medido',
+  'today.maintenanceStatus.settling': 'Medido · aún ajustándose',
+  'today.maintenanceStatus.holding': 'Medido · se mantiene estable',
+  'today.maintenanceStatus.estimate': 'Estimado',
   'today.emptyTitle': 'Aún no hay registros.',
   'today.emptyHint': 'Toca + para registrar tu primera comida.',
   'today.emptyHintReturning': 'Toca + para registrar una comida.',
@@ -324,11 +325,7 @@ export const esPR: Record<I18nKey, string> = {
   'update.required.a11y': 'Actualizar Ignia en {store}',
 
   // ── adaptive-TDEE recalibration ──
-  'recalibration.cardTitle': 'Tu meta se recalibró',
-  'recalibration.firstTitle': 'Ya tenemos tu mantenimiento medido',
   // No numbers on purpose: the hero above the card already shows them (S21).
-  'recalibration.basis': 'Medido con tus últimas semanas de pesajes y comidas registradas.',
-  'recalibration.cardCta': 'Entendido',
   'targetNotice.title': 'Tu meta cambió',
   'targetNotice.protein': 'Proteína: {from} g → {to} g',
   'targetNotice.kcal': 'Calorías: {from} → {to} kcal',
@@ -342,10 +339,6 @@ export const esPR: Record<I18nKey, string> = {
   'targetNotice.why.userSet': 'Por qué: pusiste tu propia meta.',
   'targetNotice.ack': 'Entendido',
   'targetNotice.setOwn': 'Poner la mía',
-  'recalibration.trend.metabolism-slowed': 'Tu mantenimiento medido está más bajo de lo esperado — es común, no es una alarma. Tu meta lo sigue para que el progreso se mantenga.',
-  'recalibration.trend.metabolism-faster':
-    'Estás quemando más de lo esperado — la meta sube para que no comas de menos.',
-  'recalibration.trend.steady': 'Tu mantenimiento se mantiene estable con lo que proyectamos.',
 
   // ── recipe URL import ──
   'recipeImport.title': 'Importar desde un enlace de receta',
@@ -957,6 +950,7 @@ export const esPR: Record<I18nKey, string> = {
   'recalibration.maintFromTo': 'Mantenimiento: {from} → {to} kcal/día',
   'recalibration.targetFromTo': 'Meta diaria: {from} → {to} kcal',
   'recalibration.estimateFromTo': 'Estimado del perfil {from} → medido {to} kcal/día',
+  'recalibration.measuredNow': 'Tu mantenimiento ya se mide con tus registros',
   'trends.underMaintenance': '{n} kcal/día por debajo de mantenimiento',
   'trends.overMaintenance': '{n} kcal/día por encima de mantenimiento',
   'trends.atMaintenance': 'En mantenimiento',
@@ -1074,6 +1068,7 @@ export const esPR: Record<I18nKey, string> = {
   'coach.lostMidStream': 'Se cayó la conexión a mitad de la respuesta. Verifica tu señal y pregunta otra vez.',
   'milestones.rowA11y': '{name}, {recorded}',
   'a11y.opensBody': 'Abre la pestaña Cuerpo',
+  'a11y.opensTrends': 'Abre la pestaña Tendencias',
   'a11y.loadingTrends': 'Cargando tendencias',
 
   // ── coach (consulta con IA) ──
@@ -2383,7 +2378,8 @@ export const esPR: Record<I18nKey, string> = {
   'milestones.title': 'Hitos',
   'milestones.settingsSub': 'Lo que has registrado hasta ahora',
   'milestones.recorded': 'Registrado el {date}',
-  'milestones.today': 'Registrado hoy',
+  'milestones.todayLine': 'Registrado hoy: {title}',
+  'milestones.todayLineMore': 'Registrado hoy: {title} y {n} más',
   'milestones.empty': 'Nada todavía. Los hitos aparecen según vas registrando.',
   'milestones.streak-7': 'Una semana registrando',
   'milestones.streak-14': 'Dos semanas registrando',
@@ -2395,7 +2391,6 @@ export const esPR: Record<I18nKey, string> = {
   'milestones.first-fast': 'Primer ayuno registrado',
   'milestones.first-workout': 'Primer entrenamiento completado',
   'milestones.goal-reached': 'Llegaste a tu peso meta',
-  'milestones.more': '+{n} más',
   'milestones.goalAsk': 'Tu tendencia de peso llegó a la meta que pusiste. ¿La añades a tus hitos?',
   'milestones.goalAdd': 'Añadir',
   'milestones.goalDecline': 'Ahora no',

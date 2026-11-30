@@ -177,3 +177,35 @@ export function maintenanceView(
     ...(display ? { validDays: display.validDays } : {}),
   };
 }
+
+/**
+ * The ONE word every screen uses for how far to trust the maintenance number
+ * (S25 TODAY-1 / TB-1).
+ *
+ * Until S25 three surfaces answered this with three different rules: Today's
+ * hero said "Part formula for now" (`confidence < 1`), the card under it said
+ * "Your measured maintenance is ready", and Trends' badge said MEASURED
+ * (`source === 'measured'`) — about the same 2,731. Each was true by its own
+ * test and together they contradicted each other. This is the shared test.
+ *
+ * - `estimate` — not measured at all (`formula` or `seed`), or no figure.
+ * - `holding`  — measured, but the answer is too wide to move
+ *                ({@link MaintenanceView.holding}); strongest, so it wins.
+ * - `settling` — measured, but the record is patchy or part of the figure is
+ *                still the profile anchor (`!reliable` or `confidence < 1`).
+ * - `measured` — measured, at full strength.
+ *
+ * Takes either the TDEE result (Trends) or the view built from it (Today); the
+ * result goes through {@link maintenanceView} in both cases, so the two cannot
+ * drift apart.
+ */
+export type MaintenanceStatus = 'measured' | 'settling' | 'holding' | 'estimate';
+
+export function maintenanceStatus(input: TdeeResult | MaintenanceView | null | undefined): MaintenanceStatus {
+  if (!input) return 'estimate';
+  const view = 'source' in input ? maintenanceView(input, 0) : input;
+  if (!view) return 'estimate';
+  if (view.holding) return 'holding';
+  if (view.provisional || !view.reliable) return 'settling';
+  return 'measured';
+}
