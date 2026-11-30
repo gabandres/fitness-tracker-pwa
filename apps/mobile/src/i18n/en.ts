@@ -1266,8 +1266,6 @@ export const en = {
   'train.selectExerciseA11y': 'Select {name}',
   'train.moveUp': 'Move up',
   'train.moveDown': 'Move down',
-  'train.moveExUpA11y': 'Move {name} up',
-  'train.moveExDownA11y': 'Move {name} down',
   'train.noSaved': 'No saved exercises yet — type a name above.',
   'train.finishTitle': 'Finish workout',
   'train.finishHint': 'Optional. Saved to Body for today.',

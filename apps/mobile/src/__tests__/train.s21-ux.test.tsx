@@ -221,7 +221,11 @@ describe('a rest can be started by hand', () => {
     mockTrain.active = session();
     const ui = await render(<TrainScreen />);
     await fireEvent.press(ui.getByTestId('exercise-menu-0'));
-    await fireEvent.press(ui.getByTestId('ex-menu-rest-now'));
+    // One rest row (S25 Train-17): it opens the picker, whose first button starts the rest.
+    await fireEvent.press(ui.getByTestId('ex-menu-rest'));
+    await waitFor(() => expect(ui.getByText(/^Start rest now · \d+:\d\d$/)).toBeTruthy());
+    expect(ui.queryByTestId('ex-menu-rest-now')).toBeNull();
+    await fireEvent.press(ui.getByTestId('rest-start-now'));
     expect(mockRestStart).toHaveBeenCalledTimes(1);
     expect(mockRestStart.mock.calls[0][0]).toBeGreaterThan(0);
   });

@@ -41,8 +41,12 @@ export function RestPickerSheet({
   onSave,
   onClose,
   running,
+  startNow,
 }: {
   visible: boolean;
+  /** Opened from the exercise ⋯ (not the countdown): start this lift's rest
+   *  now, without a ticked set (S25 Train-17 — it was its own ⋯ row). */
+  startNow?: { time: string; onPress: () => void };
   name: string;
   /** Opened from the running countdown: say that a pick changes the NEXT
    *  rests and that ±30 s changes this one (L-N5 — the superset picker said
@@ -190,6 +194,20 @@ export function RestPickerSheet({
             title={t('train.superset.restPickerTitle', { group: superset.group })}
             trailing={{ label: t('common.done'), onPress: commitAndClose, testID: 'rest-picker-done' }}
           />
+          {startNow ? (
+            <Touchable
+              style={styles.restStartNow}
+              onPress={() => {
+                haptics.tap();
+                startNow.onPress();
+              }}
+              accessibilityRole="button"
+              testID="rest-start-now"
+            >
+              <Ionicons name="hourglass-outline" size={18} color={colors.onInk} />
+              <Text style={styles.restStartNowText}>{`${t('train.startRestNow')} · ${startNow.time}`}</Text>
+            </Touchable>
+          ) : null}
           <Text style={styles.sheetHint}>
             {superset.running ? `${t('train.superset.restPickerHint')} ${t('train.restRunningHint')}` : t('train.superset.restPickerHint')}
           </Text>
@@ -229,6 +247,20 @@ export function RestPickerSheet({
           title={t('train.restPickerTitle')}
           trailing={{ label: t('common.done'), onPress: commitPlain, testID: 'rest-picker-done' }}
         />
+        {startNow ? (
+          <Touchable
+            style={styles.restStartNow}
+            onPress={() => {
+              haptics.tap();
+              startNow.onPress();
+            }}
+            accessibilityRole="button"
+            testID="rest-start-now"
+          >
+            <Ionicons name="hourglass-outline" size={18} color={colors.onInk} />
+            <Text style={styles.restStartNowText}>{`${t('train.startRestNow')} · ${startNow.time}`}</Text>
+          </Touchable>
+        ) : null}
         <Text style={styles.sheetHint}>{`${name} · ${t('train.restPickerHint')}`}</Text>
         {running ? (
           <Text style={[styles.sheetHint, { color: colors.teal }]} testID="rest-picker-running-hint">

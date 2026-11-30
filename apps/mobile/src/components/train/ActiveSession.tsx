@@ -189,10 +189,9 @@ function exerciseMenuActions(shape: ExerciseMenuShape, run: (key: ExerciseMenuKe
     ...(shape.platesOpen != null
       ? [row('plates', 'barbell-outline', shape.platesOpen ? 'train.hidePanel' : 'train.platesWarmup')]
       : []),
-    // A rest on demand. The countdown otherwise starts only from a ticked
-    // set, so a lifter who logs after the set (or rests between two lifts, or
-    // between attempts on one) had no way to time it (UX_AUDIT S20).
-    row('rest-now', 'hourglass-outline', 'train.startRestNow', { desc: shape.restNow }),
+    // ONE rest row (S25 Train-17): "Start rest now" and "Rest timer" were two
+    // rows; the picker it opens carries "Start rest now · 1:30" at its top —
+    // the rest on demand a lifter who logs after the set needs (UX_AUDIT S20).
     row('rest', 'timer-outline', 'train.restTimer', { desc: shape.restDesc }),
     // A superset done unpaired for ONE workout — the load-test advice the
     // template editor gives, actionable without editing the template.
@@ -1596,9 +1595,16 @@ export function ActiveSession({
               beside it already says what state this is, and the title takes
               the header role in its place. */}
           {largeText ? null : (
-            <Text style={styles.sessionEyebrow} accessibilityRole="header" testID="session-eyebrow">
-              {train.editingExisting ? t('train.editingSession') : t('train.inProgress')}
-            </Text>
+            // Neutral, with a live dot (S25 Train-16 / S23-13): red on a
+            // status line read as an error on the one screen in use.
+            <View style={styles.sessionEyebrowRow}>
+              {train.editingExisting ? null : (
+                <View style={styles.liveDot} accessibilityElementsHidden importantForAccessibility="no" testID="session-live-dot" />
+              )}
+              <Text style={styles.sessionEyebrow} accessibilityRole="header" testID="session-eyebrow">
+                {train.editingExisting ? t('train.editingSession') : t('train.inProgress')}
+              </Text>
+            </View>
           )}
           <Text
             style={styles.sessionTitle}
@@ -1674,6 +1680,8 @@ export function ActiveSession({
         // NOT resize the window for the IME, so there the list is
         // KeyboardAwareScrollView (`SessionScroll`), which does the same job.
         automaticallyAdjustKeyboardInsets
+        // The scroll bar stops above the floating rest bar too (S25 Train-15).
+        scrollIndicatorInsets={rest.endsAt != null && restBarHeight > 0 ? { bottom: restBarHeight } : undefined}
       >
         <RevealAboveKeyboardContext.Provider value={keyboardReveal.reveal}>
           {/* Failures during the workout are said HERE, on the workout — they
@@ -2054,6 +2062,14 @@ export function ActiveSession({
         })() : undefined}
         name={restEx?.name ?? ''}
         running={restPickerRunning != null}
+        startNow={restPickerFor != null && restPickerRunning == null ? {
+          time: clock(manualRestSeconds(restPickerFor)),
+          onPress: () => {
+            const i = restPickerFor;
+            setRestPickerFor(null);
+            startManualRest(i);
+          },
+        } : undefined}
         current={restEx ? restOverride[restEx.exerciseId] ?? null : null}
         fallback={restPickerFor != null ? restFallback(restPickerFor) : restMini}
         saveTo={restTemplateRow && tpl ? tpl.name : null}
@@ -2201,7 +2217,9 @@ function RestBar({
   return (
     <View
       style={[styles.restBarFloat, lift > 0 && { marginBottom: lift }, gutter > 0 && { left: space.xl + gutter, right: space.xl + gutter }]}
-      onLayout={(e) => onHeight?.(Math.ceil(e.nativeEvent.layout.height))}
+      // The area the bar takes from the list's foot, offset included (S25
+      // Train-15): the bar's height alone left the last card under it.
+      onLayout={(e) => onHeight?.(Math.ceil(e.nativeEvent.layout.height + space.xl + space.md + lift))}
       testID="rest-bar"
     >
       <View style={styles.restTrackWrap} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>

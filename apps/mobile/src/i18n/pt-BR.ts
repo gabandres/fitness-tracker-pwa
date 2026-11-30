@@ -1133,8 +1133,6 @@ export const ptBR: Record<I18nKey, string> = {
   'train.selectExerciseA11y': 'Selecionar {name}',
   'train.moveUp': 'Mover para cima',
   'train.moveDown': 'Mover para baixo',
-  'train.moveExUpA11y': 'Mover {name} para cima',
-  'train.moveExDownA11y': 'Mover {name} para baixo',
   'train.noSaved': 'Nenhum exercício salvo ainda — digite um nome acima.',
   'train.finishTitle': 'Concluir treino',
   'train.finishHint': 'Opcional. Salvo em Corpo para hoje.',

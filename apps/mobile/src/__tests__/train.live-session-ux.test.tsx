@@ -1,4 +1,5 @@
 import React from 'react';
+import { StyleSheet } from 'react-native';
 import { fireEvent, renderWithProviders as render, waitFor } from '@/test-utils';
 import { finishSummary } from '@macrolog/core';
 import type { WorkoutSession, WorkoutTemplate } from '@/lib/workout';
@@ -135,6 +136,18 @@ describe('S25 Train-7 / AND-16 — an accepted default is one ink and is read as
     expect(c.props.placeholderTextColor).toBe(w.props.placeholderTextColor);
     expect(w.props.accessibilityLabel).toBe('Set 1 weight, 135 lb');
     expect(c.props.accessibilityLabel).toBe('Set 1 reps, 8');
+  });
+});
+
+describe('S25 Train-16 — the in-progress label is neutral, with a live dot', () => {
+  it('is not drawn in the accent red', async () => {
+    // Default text size: the eyebrow is dropped at large text (L-N8).
+    const spy = jest.spyOn(jest.requireActual('react-native'), 'useWindowDimensions').mockReturnValue({ width: 390, height: 844, scale: 3, fontScale: 1 });
+    const ui = await render(<TrainScreen />);
+    spy.mockRestore();
+    const color = StyleSheet.flatten(ui.getByTestId('session-eyebrow').props.style).color;
+    expect(color).not.toBe('#c62f27');
+    expect(ui.getByTestId('session-live-dot', { includeHiddenElements: true })).toBeTruthy();
   });
 });
 

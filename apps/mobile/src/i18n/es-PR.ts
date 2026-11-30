@@ -1140,8 +1140,6 @@ export const esPR: Record<I18nKey, string> = {
   'train.selectExerciseA11y': 'Seleccionar {name}',
   'train.moveUp': 'Subir',
   'train.moveDown': 'Bajar',
-  'train.moveExUpA11y': 'Subir {name}',
-  'train.moveExDownA11y': 'Bajar {name}',
   'train.noSaved': 'Aún no hay ejercicios guardados — escribe un nombre arriba.',
   'train.finishTitle': 'Terminar entrenamiento',
   'train.finishHint': 'Opcional. Se guarda en Cuerpo para hoy.',

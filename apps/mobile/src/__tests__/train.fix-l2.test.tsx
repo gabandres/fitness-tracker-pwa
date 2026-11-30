@@ -282,7 +282,9 @@ describe('S23-3 / F7 — the rest bar', () => {
     expect(StyleSheet.flatten(ui.getByTestId('session-end-pad').props.style).height).toBe(40);
     await tickFirst(ui);
     await fireEvent(ui.getByTestId('rest-bar'), 'layout', { nativeEvent: { layout: { x: 0, y: 0, width: 340, height: 67.4 } } });
-    expect(StyleSheet.flatten(ui.getByTestId('session-end-pad').props.style).height).toBe(40 + 68);
+    // The bar's height AND its offset from the list's foot (S25 Train-15):
+    // 67.4 + 24 + 12, plus the tab bar's overlap.
+    expect(StyleSheet.flatten(ui.getByTestId('session-end-pad').props.style).height).toBeGreaterThanOrEqual(40 + 104);
   });
 });
 
