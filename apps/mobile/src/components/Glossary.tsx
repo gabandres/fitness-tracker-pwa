@@ -1,3 +1,5 @@
+import { useEffect, useState } from 'react';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { BottomSheet, NATIVE_SHEETS } from './BottomSheet';
 import { Touchable } from './Touchable';
@@ -25,6 +27,9 @@ import { font, space, TARGET } from '@/theme';
 export interface GlossarySection {
   title: I18nKey;
   terms: string[];
+  /** Closed until its heading is tapped (S25 Train-13): the advanced words a
+   *  first-time reader does not need before the basics. */
+  collapsed?: boolean;
 }
 
 export function Glossary({
@@ -47,6 +52,10 @@ export function Glossary({
 }) {
   const t = useT();
   const styles = useThemedStyles(createStyles);
+  const [opened, setOpened] = useState<ReadonlySet<string>>(() => new Set());
+  useEffect(() => {
+    if (!visible) setOpened(new Set());
+  }, [visible]);
 
   // `backdropTestID` is the same affordance EntrySheet has carried since it was
   // written. Without it a flow can only dismiss this sheet by tapping a
@@ -88,14 +97,33 @@ export function Glossary({
       </View>
       <Text style={styles.intro}>{t(introKey)}</Text>
       <ScrollView nestedScrollEnabled style={NATIVE_SHEETS ? styles.scrollNative : styles.scroll} contentContainerStyle={styles.scrollBody}>
-        {sections.map((section) => (
+        {sections.map((section) => {
+          const closed = section.collapsed === true && !opened.has(section.title);
+          return (
           <View key={section.title} style={styles.section}>
             {/* A single-section glossary does not need a heading telling the
-                reader what the only group is. */}
-            {sections.length > 1 ? (
+                reader what the only group is. A collapsed one's heading is
+                the button that opens it. */}
+            {section.collapsed ? (
+              <Touchable
+                style={styles.sectionToggle}
+                onPress={() => setOpened((cur) => {
+                  const next = new Set(cur);
+                  if (next.has(section.title)) next.delete(section.title);
+                  else next.add(section.title);
+                  return next;
+                })}
+                accessibilityRole="button"
+                accessibilityState={{ expanded: !closed }}
+                testID={`glossary-section-${section.title}`}
+              >
+                <Text style={[styles.sectionLabel, { marginBottom: 0 }]}>{t(section.title)}</Text>
+                <Ionicons name={closed ? 'chevron-forward' : 'chevron-down'} size={14} color={styles.sectionLabel.color} accessibilityElementsHidden importantForAccessibility="no" />
+              </Touchable>
+            ) : sections.length > 1 ? (
               <Text style={styles.sectionLabel} accessibilityRole="header">{t(section.title)}</Text>
             ) : null}
-            {section.terms.map((term) => {
+            {(closed ? [] : section.terms).map((term) => {
               const name = t(`${prefix}.${term}` as I18nKey);
               const body = t(`${prefix}.${term}Body` as I18nKey);
               // One screen-reader stop per term, name then definition — it
@@ -108,7 +136,8 @@ export function Glossary({
               );
             })}
           </View>
-        ))}
+          );
+        })}
       </ScrollView>
     </BottomSheet>
   );
@@ -126,6 +155,7 @@ const createStyles = ({ colors }: Theme) => StyleSheet.create({
   scrollNative: { flex: 1, marginTop: space.md },
   scrollBody: { paddingBottom: space.md },
   section: { marginBottom: space.lg },
+  sectionToggle: { minHeight: TARGET, flexDirection: 'row', alignItems: 'center', gap: space.xs, marginBottom: space.xs },
   sectionLabel: {
     fontSize: font.tiny,
     textTransform: 'uppercase',

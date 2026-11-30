@@ -234,6 +234,12 @@ describe('glossary', () => {
   it('reads a term as one stop, defines myo-rep clusters, and has a Done (H12, H7)', async () => {
     const onClose = jest.fn();
     const ui = await render(<TrainGlossary visible onClose={onClose} />);
+    // S25 Train-13: basics first; the advanced words open from their heading.
+    expect(ui.getByLabelText(/^PREV\. /)).toBeTruthy();
+    expect(ui.queryByLabelText(/^Myo-rep cluster\. /)).toBeNull();
+    const advanced = ui.getByTestId('glossary-section-train.glossary.sectionAdvanced');
+    expect(advanced.props.accessibilityState).toEqual({ expanded: false });
+    await fireEvent.press(advanced);
     expect(ui.getByLabelText(/^Myo-rep cluster\. One hard set close to failure/)).toBeTruthy();
     expect(ui.getByLabelText(/^Rep range\. /)).toBeTruthy();
     expect(ui.getByTestId('train-glossary-title')).toHaveTextContent('Training terms');

@@ -11,17 +11,21 @@ const SECTIONS: GlossarySection[] = [
   // `myoRep` follows `cluster`: "Myo-rep clusters by muscle" counts only
   // these, and a straight-set lifter needs the word to know why it reads empty
   // (train-ux H12). `repRange` follows `progression`, which reads against it.
-  { title: 'train.glossary.sectionLogging', terms: ['prev', 'rir', 'setTypes', 'structure', 'cluster', 'myoRep', 'superset', 'rest', 'gymBusy'] },
-  {
-    title: 'train.glossary.sectionProgress',
-    terms: ['progression', 'repRange', 'suggest', 'calibration', 'deload', 'rotation', 'last', 'pr', 'e1rm', 'volume', 'topSet'],
-  },
+  //
+  // S25 Train-13: the words a first session meets come FIRST, one sentence
+  // each; the program and progression machinery is a collapsed section at the
+  // end, opened by its heading.
+  { title: 'train.glossary.sectionBasics', terms: ['prev', 'last', 'rir', 'setTypes', 'rest', 'suggest', 'pr', 'volume', 'topSet'] },
   { title: 'train.glossary.sectionPlates', terms: ['perSide', 'short', 'warmupPct'] },
-  // ADR-0025. Last, because it is the newest vocabulary and the smallest — but
-  // `ringKcal` is the one entry here that answers a question the UI otherwise
-  // raises and never resolves: the block shows a calorie number and the day's
-  // budget never moves. Leaving that unexplained reads as a bug.
+  // ADR-0025. `ringKcal` is the one entry here that answers a question the UI
+  // otherwise raises and never resolves: the block shows a calorie number and
+  // the day's budget never moves. Leaving that unexplained reads as a bug.
   { title: 'train.glossary.sectionCardio', terms: ['cardioBlock', 'modality', 'rpe', 'zone2', 'ringKcal'] },
+  {
+    title: 'train.glossary.sectionAdvanced',
+    terms: ['structure', 'cluster', 'myoRep', 'superset', 'gymBusy', 'progression', 'repRange', 'calibration', 'deload', 'rotation', 'e1rm'],
+    collapsed: true,
+  },
 ];
 
 /**
