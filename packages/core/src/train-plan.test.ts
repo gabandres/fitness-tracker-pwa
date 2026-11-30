@@ -11,6 +11,7 @@ import {
   templateLastPerformed,
 } from './train-plan';
 import type { WorkoutSession, WorkoutSet, WorkoutTemplate } from './workout';
+import type { DayBoundary } from './day-boundary';
 
 const day = (n: number) => new Date(2026, 8, n);
 const NOW = day(16).getTime();
@@ -97,6 +98,29 @@ describe('nextTemplateUp', () => {
   it('breaks a tie on the template list order, so a cold account is deterministic', () => {
     expect(nextTemplateUp([tpl('a'), tpl('b')], [], NOW)?.template.id).toBe('a');
     expect(nextTemplateUp([tpl('b'), tpl('a')], [], NOW)?.template.id).toBe('b');
+  });
+
+  // S25 Train-3: "done today" for last night's session. Elapsed / 24h floors
+  // 9 hours to 0; the card speaks in calendar days, so count those.
+  it('counts calendar days, not 24-hour blocks (S25 Train-3)', () => {
+    const lastNight = new Date(2026, 8, 15, 23, 0);
+    const thisMorning = new Date(2026, 8, 16, 8, 0).getTime();
+    expect(nextTemplateUp([tpl('a')], [session('a', lastNight)], thisMorning)?.daysAgo).toBe(1);
+    const earlier = new Date(2026, 8, 16, 6, 0);
+    expect(nextTemplateUp([tpl('a')], [session('a', earlier)], thisMorning)?.daysAgo).toBe(0);
+    // 47 hours across three calendar days is two days ago, not one.
+    const twoDays = new Date(2026, 8, 14, 9, 0);
+    expect(nextTemplateUp([tpl('a')], [session('a', twoDays)], thisMorning)?.daysAgo).toBe(2);
+  });
+
+  it('counts days in the user\'s day boundary (S25 Train-3)', () => {
+    // A 3am day start: a 01:00 session belongs to the day before.
+    const boundary = [{ from: '2026-01-01', hour: 3 }] as unknown as DayBoundary;
+    const lateSession = new Date(2026, 8, 16, 1, 0);
+    const now = new Date(2026, 8, 16, 10, 0).getTime();
+    const trip = { today: '2026-09-16', periods: [], boundary };
+    expect(nextTemplateUp([tpl('a')], [session('a', lateSession)], now, trip)?.daysAgo).toBe(1);
+    expect(nextTemplateUp([tpl('a')], [session('a', lateSession)], now)?.daysAgo).toBe(0);
   });
 
   it('is stable when the template list reorders, unlike next-after-last', () => {

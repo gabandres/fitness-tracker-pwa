@@ -291,7 +291,9 @@ export const createStyles = ({ colors, scheme, shadow }: Theme) => StyleSheet.cr
   setInputDone: { borderColor: 'transparent', backgroundColor: 'transparent' },
   setNumDone: { color: colors.ink, fontWeight: '800' },
   // The cell is the 44pt target; the box inside it is what is drawn.
-  setDoneCell: { minWidth: TARGET, minHeight: TARGET, alignItems: 'center', justifyContent: 'center' },
+  // A fixed TARGET square that never shrinks (S25 AND-16: TalkBack measured
+  // the cell 44dp on a 360dp row, under Android's 48).
+  setDoneCell: { width: TARGET, minHeight: TARGET, flexShrink: 0, alignItems: 'center', justifyContent: 'center' },
   doneBox: {
     width: 30,
     height: 30,
@@ -868,6 +870,8 @@ export const createStyles = ({ colors, scheme, shadow }: Theme) => StyleSheet.cr
   restFill: { position: 'absolute', left: 0, top: 0, bottom: 0, borderRadius: 2, backgroundColor: colors.ring },
   restTrackWrap: { height: 3, marginBottom: space.xs },
   // exercise library + detail
+  exLibRowLine: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  starterPreviewRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: TARGET, borderBottomWidth: 1, borderBottomColor: colors.line },
   exLibRow: {
     backgroundColor: colors.card,
     borderRadius: radius.md,
@@ -1052,7 +1056,20 @@ export const createStyles = ({ colors, scheme, shadow }: Theme) => StyleSheet.cr
   sessionHeaderMainFull: { flexBasis: '100%' },
   sessionTitle: { fontFamily: type.heading, fontSize: font.h3, color: colors.ink },
   sessionMeta: { fontSize: font.small, color: colors.muted, fontVariant: ['tabular-nums'] },
-  sessionEyebrow: { fontSize: font.tiny, color: colors.accent, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.5 },
+  sessionEyebrow: { fontSize: font.tiny, color: colors.muted, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.5 },
+  sessionEyebrowRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  liveDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.good },
+  restStartNow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: space.sm,
+    minHeight: TARGET,
+    borderRadius: radius.md,
+    backgroundColor: colors.ink,
+    paddingHorizontal: space.lg,
+  },
+  restStartNowText: { fontSize: font.body, fontWeight: '700', color: colors.onInk },
   headerIconBtn: { minWidth: TARGET, minHeight: TARGET, alignItems: 'center', justifyContent: 'center' },
   headerPrimary: {
     backgroundColor: colors.ink,
@@ -1101,9 +1118,9 @@ export const createStyles = ({ colors, scheme, shadow }: Theme) => StyleSheet.cr
   setRirMissing: { fontSize: font.small, color: colors.warn, fontWeight: '600', paddingLeft: space.xs, paddingVertical: 2 },
 
   // ── Records (Train review item 35) ──
+  // A trophy glyph in the set-number cell (S25 Train-8), no red pill.
   prBadge: {
     alignSelf: 'center',
-    backgroundColor: colors.ring,
     borderRadius: radius.pill,
     paddingHorizontal: space.sm,
     paddingVertical: 1,

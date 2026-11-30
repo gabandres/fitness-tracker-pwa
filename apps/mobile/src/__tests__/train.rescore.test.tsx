@@ -430,7 +430,7 @@ describe('the idle screen', () => {
     });
     const ui = await render(<TrainScreen />);
     await fireEvent.press(ui.getByTestId('finish-workout'));
-    await waitFor(() => expect(ui.getByTestId('finish-pr-hero')).toHaveTextContent(/New personal record!/));
+    await waitFor(() => expect(ui.getByTestId('finish-pr-hero')).toHaveTextContent(/New best: Bench 150 lb × 5/));
     await fireEvent.press(ui.getByTestId('finish-confirm'));
     await waitFor(() => expect(mockShowToast).toHaveBeenCalled());
     const [msg, opts] = lastToast();

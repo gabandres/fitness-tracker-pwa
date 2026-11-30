@@ -189,10 +189,9 @@ function exerciseMenuActions(shape: ExerciseMenuShape, run: (key: ExerciseMenuKe
     ...(shape.platesOpen != null
       ? [row('plates', 'barbell-outline', shape.platesOpen ? 'train.hidePanel' : 'train.platesWarmup')]
       : []),
-    // A rest on demand. The countdown otherwise starts only from a ticked
-    // set, so a lifter who logs after the set (or rests between two lifts, or
-    // between attempts on one) had no way to time it (UX_AUDIT S20).
-    row('rest-now', 'hourglass-outline', 'train.startRestNow', { desc: shape.restNow }),
+    // ONE rest row (S25 Train-17): "Start rest now" and "Rest timer" were two
+    // rows; the picker it opens carries "Start rest now · 1:30" at its top —
+    // the rest on demand a lifter who logs after the set needs (UX_AUDIT S20).
     row('rest', 'timer-outline', 'train.restTimer', { desc: shape.restDesc }),
     // A superset done unpaired for ONE workout — the load-test advice the
     // template editor gives, actionable without editing the template.
@@ -1358,18 +1357,28 @@ export function ActiveSession({
    *  sheet is the only path that turns a lift added mid-workout into a
    *  rest-pause or myo-rep lift (ADR-0040/0041 — undeclared means "infer",
    *  and inference reads exactly the kinds picked here; Maestro flow 22). */
-  function setKindsFor(index: number): SetKind[] {
+  //
+  // S25 Train-4: an undeclared lift whose sets are all straight shows the
+  // cluster kinds one row further in (`more`), not in the list a plain
+  // Bench Press opened on. The path is kept, one tap deeper.
+  function setKindsFor(index: number): { kinds: SetKind[]; more: SetKind[] } {
     const ex = session.exercises[index];
-    if (!ex) return [];
+    if (!ex) return { kinds: [], more: [] };
     const declared = declaredStructureFor(index);
+    const clusterKinds: SetKind[] = ['activation', 'mini', 'continuation'];
+    const hasCluster = ex.sets.some((x) => clusterKinds.includes(x.kind ?? 'working'));
     const canAdd = declared === undefined ? { cluster: true, block: true } : addActionsFor(declared);
-    return [
-      'warmup',
-      'working',
-      ...(canAdd.cluster || canAdd.block ? (['activation', 'mini', 'continuation'] as const) : []),
-      'drop',
-      ...((ex.logStyle ?? DEFAULT_LOG_STYLE) === 'time' ? (['mobility'] as const) : []),
-    ];
+    const programmed = (canAdd.cluster || canAdd.block) && (declared !== undefined || hasCluster);
+    return {
+      kinds: [
+        'warmup',
+        'working',
+        ...(programmed ? clusterKinds : []),
+        'drop',
+        ...((ex.logStyle ?? DEFAULT_LOG_STYLE) === 'time' ? (['mobility'] as const) : []),
+      ],
+      more: declared === undefined && !programmed ? clusterKinds : [],
+    };
   }
 
   /** What one ⋯ row does — for the exercise as it stands when it fires. */
@@ -1586,9 +1595,16 @@ export function ActiveSession({
               beside it already says what state this is, and the title takes
               the header role in its place. */}
           {largeText ? null : (
-            <Text style={styles.sessionEyebrow} accessibilityRole="header" testID="session-eyebrow">
-              {train.editingExisting ? t('train.editingSession') : t('train.inProgress')}
-            </Text>
+            // Neutral, with a live dot (S25 Train-16 / S23-13): red on a
+            // status line read as an error on the one screen in use.
+            <View style={styles.sessionEyebrowRow}>
+              {train.editingExisting ? null : (
+                <View style={styles.liveDot} accessibilityElementsHidden importantForAccessibility="no" testID="session-live-dot" />
+              )}
+              <Text style={styles.sessionEyebrow} accessibilityRole="header" testID="session-eyebrow">
+                {train.editingExisting ? t('train.editingSession') : t('train.inProgress')}
+              </Text>
+            </View>
           )}
           <Text
             style={styles.sessionTitle}
@@ -1664,6 +1680,8 @@ export function ActiveSession({
         // NOT resize the window for the IME, so there the list is
         // KeyboardAwareScrollView (`SessionScroll`), which does the same job.
         automaticallyAdjustKeyboardInsets
+        // The scroll bar stops above the floating rest bar too (S25 Train-15).
+        scrollIndicatorInsets={rest.endsAt != null && restBarHeight > 0 ? { bottom: restBarHeight } : undefined}
       >
         <RevealAboveKeyboardContext.Provider value={keyboardReveal.reveal}>
           {/* Failures during the workout are said HERE, on the workout — they
@@ -1939,7 +1957,8 @@ export function ActiveSession({
         visible={sheetSet != null}
         set={sheetSet}
         label={sheetLabel}
-        kinds={setSheet ? setKindsFor(setSheet.exerciseIndex) : undefined}
+        kinds={setSheet ? setKindsFor(setSheet.exerciseIndex).kinds : undefined}
+        moreKinds={setSheet ? setKindsFor(setSheet.exerciseIndex).more : undefined}
         rirOnly={setSheet?.rirOnly === true}
         onClose={() => setSetSheet(null)}
         onKind={(kind) => {
@@ -2043,6 +2062,14 @@ export function ActiveSession({
         })() : undefined}
         name={restEx?.name ?? ''}
         running={restPickerRunning != null}
+        startNow={restPickerFor != null && restPickerRunning == null ? {
+          time: clock(manualRestSeconds(restPickerFor)),
+          onPress: () => {
+            const i = restPickerFor;
+            setRestPickerFor(null);
+            startManualRest(i);
+          },
+        } : undefined}
         current={restEx ? restOverride[restEx.exerciseId] ?? null : null}
         fallback={restPickerFor != null ? restFallback(restPickerFor) : restMini}
         saveTo={restTemplateRow && tpl ? tpl.name : null}
@@ -2190,7 +2217,9 @@ function RestBar({
   return (
     <View
       style={[styles.restBarFloat, lift > 0 && { marginBottom: lift }, gutter > 0 && { left: space.xl + gutter, right: space.xl + gutter }]}
-      onLayout={(e) => onHeight?.(Math.ceil(e.nativeEvent.layout.height))}
+      // The area the bar takes from the list's foot, offset included (S25
+      // Train-15): the bar's height alone left the last card under it.
+      onLayout={(e) => onHeight?.(Math.ceil(e.nativeEvent.layout.height + space.xl + space.md + lift))}
       testID="rest-bar"
     >
       <View style={styles.restTrackWrap} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>

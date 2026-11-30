@@ -676,9 +676,19 @@ export interface FinishSummary {
    *  only the lifts THIS session logged (train-ux F4, 2026-10-11): a session
    *  with two lifts not started read "−67% volume vs last time" under its own
    *  record, which compared one lift with three. */
+  //
+  // S25 Train-1 (2026-11-30): and over only the SETS done both times. One
+  // set of three against last time's three read "−66%"; the comparison is
+  // now set 1 against set 1, and `compareVolume` is this session's side of
+  // it. Null when no set lines up.
   previousVolume: number | null;
-  /** The last session had lifts this one did not log, so `previousVolume`
-   *  leaves them out and the sheet says "on the same lifts". */
+  /** This session's volume over the same matched sets as `previousVolume`. */
+  compareVolume: number;
+  /** How many sets the comparison matched (same lift, same position, loaded
+   *  and logged both times). */
+  matchedSets: number;
+  /** The comparison left sets out — on either side — so the sheet says how
+   *  many sets it compared rather than implying the whole workout. */
   previousSameLiftsOnly: boolean;
   /** Names of the lifts with no logged set, in session order. Finishing drops
    *  them (`dropEmptyExercises`), so the sheet says so BEFORE the save rather
@@ -707,6 +717,52 @@ export interface FinishSummary {
  * against the same template only — "more volume than your leg day" is not a
  * comparison anyone asked for.
  */
+/** A set that carries tonnage: logged, loaded, not a mobility hold. */
+function volumeSet(s: WorkoutSet, style: LogStyle): boolean {
+  return s.kind !== 'mobility' && isLoggedSet(s, style) && s.weight != null && s.reps != null;
+}
+
+/**
+ * Last time against this time, set by set (S25 Train-1): the same lift (its
+ * first occurrence in each session) at the same position, counted only where
+ * both sets carry tonnage. `partial` when either side had a tonnage set the
+ * match could not pair — the sheet then says how many sets it compared.
+ */
+function matchedVolumes(
+  now: readonly SessionExercise[],
+  before: readonly SessionExercise[],
+): { current: number; previous: number; sets: number; partial: boolean } {
+  const firstOf = (list: readonly SessionExercise[]) => {
+    const out = new Map<string, SessionExercise>();
+    for (const e of list) if (!out.has(e.exerciseId)) out.set(e.exerciseId, e);
+    return out;
+  };
+  const a = firstOf(now);
+  const b = firstOf(before);
+  let current = 0;
+  let previous = 0;
+  let sets = 0;
+  let unmatched = 0;
+  for (const id of new Set([...a.keys(), ...b.keys()])) {
+    const x = a.get(id);
+    const y = b.get(id);
+    const xs = x?.sets ?? [];
+    const ys = y?.sets ?? [];
+    const xStyle = x?.logStyle ?? DEFAULT_LOG_STYLE;
+    const yStyle = y?.logStyle ?? DEFAULT_LOG_STYLE;
+    for (let i = 0; i < Math.max(xs.length, ys.length); i++) {
+      const p = xs[i] != null && volumeSet(xs[i], xStyle);
+      const q = ys[i] != null && volumeSet(ys[i], yStyle);
+      if (p && q) {
+        current += xs[i].weight! * xs[i].reps!;
+        previous += ys[i].weight! * ys[i].reps!;
+        sets += 1;
+      } else if (p || q) unmatched += 1;
+    }
+  }
+  return { current: Math.round(current), previous: Math.round(previous), sets, partial: unmatched > 0 };
+}
+
 export function finishSummary(
   session: Pick<WorkoutSession, 'id' | 'date' | 'exercises' | 'templateId' | 'segments'>,
   completed: readonly WorkoutSession[],
@@ -716,7 +772,6 @@ export function finishSummary(
   const best = bestE1RMByExercise(prior);
   const prs: SessionPr[] = [];
   const unstarted: string[] = [];
-  const loggedIds = new Set<string>();
   let skippedSets = 0;
   let untickedSets = 0;
   let topSet: SessionPr | null = null;
@@ -726,7 +781,6 @@ export function finishSummary(
     const logged = ex.sets.filter((s) => isLoggedSet(s, style));
     if (logged.length === 0) unstarted.push(ex.name);
     else {
-      loggedIds.add(ex.exerciseId);
       skippedSets += ex.sets.length - logged.length;
       untickedSets += logged.filter((s) => !s.done).length;
     }
@@ -753,7 +807,7 @@ export function finishSummary(
     ? prior.find((s) => s.templateId === session.templateId)
     : undefined;
   const started = session.date instanceof Date ? session.date.getTime() : now;
-  const lastSame = last ? last.exercises.filter((e) => loggedIds.has(e.exerciseId)) : [];
+  const match = last ? matchedVolumes(session.exercises, last.exercises) : null;
   return {
     // A resumed session counts its parts, never the gap (`session-pause.ts`).
     durationMin: session.segments?.length
@@ -762,8 +816,10 @@ export function finishSummary(
     volume: sessionVolume(session),
     sets: sessionCounts(session).sets,
     prs,
-    previousVolume: last ? sessionVolume({ exercises: lastSame }) : null,
-    previousSameLiftsOnly: last != null && lastSame.length < last.exercises.length,
+    previousVolume: match && match.sets > 0 ? match.previous : null,
+    compareVolume: match?.current ?? 0,
+    matchedSets: match?.sets ?? 0,
+    previousSameLiftsOnly: match != null && match.sets > 0 && match.partial,
     unstarted,
     topSet,
     skippedSets,

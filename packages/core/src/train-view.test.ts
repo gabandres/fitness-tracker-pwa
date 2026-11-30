@@ -477,6 +477,33 @@ describe('finishSummary', () => {
     expect(full.previousSameLiftsOnly).toBe(false);
   });
 
+  // S25 Train-1: one set of three read "−66% volume vs last time" — a
+  // partial lift against a full one. Only sets done both times compare.
+  it('compares matched sets only when a lift was partial (S25 Train-1)', () => {
+    const last = {
+      ...session(4, [ex('bench', [set({ weight: 170, reps: 8 }), set({ weight: 170, reps: 8 }), set({ weight: 170, reps: 8 })])]),
+      templateId: 'push',
+    };
+    const out = finishSummary(
+      live([ex('bench', [set({ weight: 175, reps: 8 }), set({}), set({})])], { templateId: 'push' }),
+      [last],
+      NOW,
+    );
+    expect(out.matchedSets).toBe(1);
+    expect(out.compareVolume).toBe(1400);
+    expect(out.previousVolume).toBe(1360);
+    expect(out.previousSameLiftsOnly).toBe(true);
+    // The tile still says everything lifted.
+    expect(out.volume).toBe(1400);
+  });
+
+  it('has nothing to compare when no set lines up (S25 Train-1)', () => {
+    const last = { ...session(4, [ex('bench', [set({ weight: 170, reps: 8 })])]), templateId: 'push' };
+    const out = finishSummary(live([ex('row', [set({ weight: 100, reps: 8 })])], { templateId: 'push' }), [last], NOW);
+    expect(out.previousVolume).toBeNull();
+    expect(out.matchedSets).toBe(0);
+  });
+
   it('counts planned sets skipped in a started lift and typed sets never ticked (train-ux F9)', () => {
     const out = finishSummary(
       live([

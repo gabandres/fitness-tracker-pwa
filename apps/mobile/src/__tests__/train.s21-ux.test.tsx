@@ -174,9 +174,9 @@ describe('a live set field says when it is empty', () => {
     const w0 = ui.getByTestId('set-weight-0-0');
     expect(w0.props.accessibilityLabel).toBe('Set 1 weight');
     expect(w0.props.accessibilityHint).toBe('Last time 90 lb');
-    // Empty with a prescription: "empty", and the target as the hint.
+    // Empty with a prescription: read as the number shown (S25 AND-16), the target as the hint.
     const c1 = ui.getByTestId('set-count-0-1');
-    expect(c1.props.accessibilityLabel).toBe('Set 2 reps, empty');
+    expect(c1.props.accessibilityLabel).toBe('Set 2 reps, 5');
     expect(c1.props.accessibilityHint).toBe('Target 5');
     // Empty with nothing to offer: "empty", no hint.
     const w2 = ui.getByTestId('set-weight-0-1');
@@ -221,7 +221,11 @@ describe('a rest can be started by hand', () => {
     mockTrain.active = session();
     const ui = await render(<TrainScreen />);
     await fireEvent.press(ui.getByTestId('exercise-menu-0'));
-    await fireEvent.press(ui.getByTestId('ex-menu-rest-now'));
+    // One rest row (S25 Train-17): it opens the picker, whose first button starts the rest.
+    await fireEvent.press(ui.getByTestId('ex-menu-rest'));
+    await waitFor(() => expect(ui.getByText(/^Start rest now · \d+:\d\d$/)).toBeTruthy());
+    expect(ui.queryByTestId('ex-menu-rest-now')).toBeNull();
+    await fireEvent.press(ui.getByTestId('rest-start-now'));
     expect(mockRestStart).toHaveBeenCalledTimes(1);
     expect(mockRestStart.mock.calls[0][0]).toBeGreaterThan(0);
   });

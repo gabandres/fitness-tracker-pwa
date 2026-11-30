@@ -206,7 +206,7 @@ describe('Finish (bugs 2, 10)', () => {
     await fireEvent.press(ui.getByTestId('finish-workout'));
     const summary = await waitFor(() => ui.getByTestId('finish-summary'));
     expect(within(summary).getByText('500 lb')).toBeTruthy();
-    expect(ui.getByTestId('finish-pr-e1')).toBeTruthy();
+    expect(ui.getByTestId('finish-pr-hero')).toBeTruthy();
     expect(ui.getByText('New best: Bench 100 lb × 5')).toBeTruthy();
     // Body weight and sleep are optional, behind one row.
     expect(ui.queryByTestId('finish-bodyweight')).toBeNull();
@@ -379,7 +379,10 @@ describe('the home screen (bugs 6, 7, 9; items 8, 10, 14, 32)', () => {
     expect(edit.props.accessibilityHint).toBe('Opens the template editor.');
     expect(within(edit).queryByTestId('next-session-t1')).toBeNull();
     expect(ui.getByTestId('next-session-t1')).toBeTruthy();
-    expect(ui.getByTestId('start-template-t1').props.accessibilityLabel).toBe('Start Push A');
+    // Next up already offers Push A's Start (S25 Train-9); its spoken name
+    // begins with the visible one (S25 AND-18).
+    expect(ui.queryByTestId('start-template-t1')).toBeNull();
+    expect(ui.getByTestId('next-up-start').props.accessibilityLabel).toBe('Start workout, Push A');
     // The row says what is in it.
     expect(ui.getByText('Bench · Row')).toBeTruthy();
   });

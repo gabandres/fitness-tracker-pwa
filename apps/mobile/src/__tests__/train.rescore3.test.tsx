@@ -314,8 +314,8 @@ describe('Finish names what will not be saved, and the best set', () => {
     });
     const ui = await render(<TrainScreen />);
     await fireEvent.press(ui.getByTestId('finish-workout'));
-    await waitFor(() => expect(ui.getByTestId('finish-unstarted')).toBeTruthy());
-    expect(ui.getByText('Not started: Row. It’s left out of this workout.')).toBeTruthy();
+    await waitFor(() => expect(ui.getByTestId('finish-not-saved')).toBeTruthy());
+    expect(ui.getByText('Left out: Row (not started).')).toBeTruthy();
     expect(ui.getByText('Top set: Bench 100 lb × 5')).toBeTruthy();
   });
 
@@ -331,8 +331,8 @@ describe('Finish names what will not be saved, and the best set', () => {
     });
     const ui = await render(<TrainScreen />);
     await fireEvent.press(ui.getByTestId('finish-workout'));
-    await waitFor(() => expect(ui.getByTestId('finish-unstarted')).toBeTruthy());
-    expect(ui.getByText('3 lifts not started. They’re left out of this workout.')).toBeTruthy();
+    await waitFor(() => expect(ui.getByTestId('finish-not-saved')).toBeTruthy());
+    expect(ui.getByText('Left out: 3 lifts not started.')).toBeTruthy();
   });
 });
 

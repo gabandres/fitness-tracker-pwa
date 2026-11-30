@@ -1,4 +1,5 @@
 import React from 'react';
+import { StyleSheet } from 'react-native';
 import { fireEvent, renderWithProviders as render, waitFor } from '@/test-utils';
 import { finishSummary } from '@macrolog/core';
 import type { WorkoutSession, WorkoutTemplate } from '@/lib/workout';
@@ -123,6 +124,31 @@ beforeEach(() => {
   mockRestRemaining = 0;
   mockTrain.active = live();
   mockTrain.recentSessions = [lastPush];
+});
+
+describe('S25 Train-7 / AND-16 — an accepted default is one ink and is read as its number', () => {
+  it('the load and reps a tick accepts share an ink, and a screen reader hears the numbers', async () => {
+    const ui = await render(<TrainScreen />);
+    const w = ui.getByTestId('set-weight-0-0');
+    const c = ui.getByTestId('set-count-0-0');
+    expect(w.props.placeholder).toBe('135');
+    expect(c.props.placeholder).toBe('8');
+    expect(c.props.placeholderTextColor).toBe(w.props.placeholderTextColor);
+    expect(w.props.accessibilityLabel).toBe('Set 1 weight, 135 lb');
+    expect(c.props.accessibilityLabel).toBe('Set 1 reps, 8');
+  });
+});
+
+describe('S25 Train-16 — the in-progress label is neutral, with a live dot', () => {
+  it('is not drawn in the accent red', async () => {
+    // Default text size: the eyebrow is dropped at large text (L-N8).
+    const spy = jest.spyOn(jest.requireActual('react-native'), 'useWindowDimensions').mockReturnValue({ width: 390, height: 844, scale: 3, fontScale: 1 });
+    const ui = await render(<TrainScreen />);
+    spy.mockRestore();
+    const color = StyleSheet.flatten(ui.getByTestId('session-eyebrow').props.style).color;
+    expect(color).not.toBe('#c62f27');
+    expect(ui.getByTestId('session-live-dot', { includeHiddenElements: true })).toBeTruthy();
+  });
 });
 
 describe('L2 — an untick takes back what the tick accepted', () => {
@@ -252,6 +278,7 @@ describe('L9 — the set sheet offers the kinds this lift can use', () => {
     mockTrain.catalog = [{ ...catalog[0], setStructure: 'straight' } as (typeof catalog)[0]];
     const ui = await render(<TrainScreen />);
     await fireEvent.press(ui.getByTestId('set-kind-0-0'));
+    await fireEvent.press(ui.getByTestId('set-sheet-type'));
     expect(ui.getByTestId('set-sheet-kind-warmup')).toBeTruthy();
     expect(ui.getByTestId('set-sheet-kind-working')).toBeTruthy();
     expect(ui.getByTestId('set-sheet-kind-drop')).toBeTruthy();
@@ -260,13 +287,23 @@ describe('L9 — the set sheet offers the kinds this lift can use', () => {
     }
   });
 
-  it('an UNDECLARED lift (added mid-workout) keeps the cluster vocabulary — rest-pause stays reachable (flow 22)', async () => {
+  // S25 Train-4: the RIR chips come first, the type is one "Type: Working ›"
+  // row, and an undeclared straight lift keeps the cluster kinds one row in.
+  it('an UNDECLARED lift (added mid-workout) keeps the cluster vocabulary one row in — rest-pause stays reachable (flow 22)', async () => {
     mockTrain.active = {
       ...live(), templateId: undefined, templateName: undefined,
       exercises: [{ exerciseId: 'bench', name: 'Bench', logStyle: 'weight-reps', cues: [], sets: [{ kind: 'working', done: false }, { kind: 'working', done: false }] }],
     } as unknown as WorkoutSession;
     const ui = await render(<TrainScreen />);
     await fireEvent.press(ui.getByTestId('set-kind-0-1'));
+    // The sheet opens on RIR; the type list is closed.
+    expect(ui.getByTestId('set-sheet-rir-2')).toBeTruthy();
+    expect(ui.queryByTestId('set-sheet-kind-working')).toBeNull();
+    expect(ui.getByTestId('set-sheet-type').props.accessibilityLabel).toBe('Type: Working');
+    await fireEvent.press(ui.getByTestId('set-sheet-type'));
+    for (const k of ['warmup', 'working', 'drop']) expect(ui.getByTestId(`set-sheet-kind-${k}`)).toBeTruthy();
+    for (const k of ['activation', 'mini', 'continuation']) expect(ui.queryByTestId(`set-sheet-kind-${k}`)).toBeNull();
+    await fireEvent.press(ui.getByTestId('set-sheet-kind-more'));
     for (const k of ['warmup', 'working', 'activation', 'mini', 'continuation', 'drop']) {
       expect(ui.getByTestId(`set-sheet-kind-${k}`)).toBeTruthy();
     }

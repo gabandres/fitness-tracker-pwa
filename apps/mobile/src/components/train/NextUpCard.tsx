@@ -97,7 +97,10 @@ export function NextUpCard({
           onStart();
         }}
         accessibilityRole="button"
-        accessibilityLabel={t('train.startNamed', { name: next.template.name })}
+        // The spoken name starts with the visible one (S25 AND-18, WCAG
+        // 2.5.3): "Start Upper A" did not contain "Start workout", so voice
+        // control could not find the button by what it says.
+        accessibilityLabel={`${t('train.start')}, ${next.template.name}`}
         testID="next-up-start"
       >
         <Text style={styles.startBtnText}>{t('train.start')}</Text>

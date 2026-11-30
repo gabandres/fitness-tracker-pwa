@@ -312,7 +312,9 @@ appId: fit.ignia.app
 # now rows-with-descriptions, so the description text is the assertion.
 - tapOn:
     id: 'set-kind-0-0'
-- assertVisible: 'Set type'
+# S25 Train-4: the sheet opens on RIR; the type list is behind one row.
+- tapOn:
+    id: 'set-sheet-type'
 # Regex, not the bare sentence. Each row of this picker is a title plus a
 # description, and iOS merges them into ONE label — measured 2026-08-18:
 # the Working row reads "Working, A real, hard set — the default.".

@@ -377,8 +377,16 @@ export const SetRow = memo(function SetRow({
     ? previousSet?.plate != null ? `#${previousSet.plate}` : null
     : previousSet?.weight != null ? loadText(previousSet.weight) : null;
   const countHintKey = fromLastTime ? 'train.lastTimeHintA11y' : 'train.targetHintA11y';
-  const fieldA11y = (base: string, text: string) =>
-    text.trim() === '' ? `${base}, ${t('train.fieldEmptyA11y')}` : base;
+  // S25 AND-16: an empty field that SHOWS a number (the one a tick accepts)
+  // is read as that number — TalkBack said "empty" over a visible 8. The
+  // hint still says where it comes from, and the tick's state says the set
+  // is not logged yet. Only a field with nothing to offer is "empty".
+  const fieldA11y = (base: string, text: string, offer?: string | null) =>
+    text.trim() !== '' ? base : offer != null ? `${base}, ${offer}` : `${base}, ${t('train.fieldEmptyA11y')}`;
+  /** Accepted defaults are the same ink as typed values (S25 Train-7): the
+   *  load was black and the reps beside it grey, for the same kind of offer.
+   *  Only the "nothing to offer" dash stays faint. */
+  const offerInk = (offer: unknown) => (offer != null ? colors.ink : colors.faint);
 
   const step = plateMode ? '1' : formatDecimal(weightStep(unitSystem), locale);
   const stepLabel = plateMode ? '#1' : `${step} ${loadUnit(unitSystem)}`;
@@ -445,8 +453,10 @@ export const SetRow = memo(function SetRow({
             tall and the number ~17, so the badge fits without growing it. Its
             words ride on the cell's label above. */}
         {isPr ? (
+          // A jade trophy, not a red "PR" pill (S25 Train-8): one term, "New
+          // best", which the cell's label says aloud.
           <View style={[styles.prBadge, PR_IN_CELL]} testID={`set-pr-${exerciseIndex}-${setIndex}`}>
-            <Text style={styles.prBadgeText} maxFontSizeMultiplier={1.2}>{t('train.prBadge')}</Text>
+            <Ionicons name="trophy" size={12} color={colors.good} accessibilityElementsHidden importantForAccessibility="no" />
           </View>
         ) : null}
       </TouchableOpacity>
@@ -486,7 +496,7 @@ export const SetRow = memo(function SetRow({
             }}
             style={[styles.setInput, styles.setInputCell, set.done && styles.setInputDone]}
             placeholder={weightHintValue ?? NOTHING_TO_OFFER}
-            placeholderTextColor={colors.faint}
+            placeholderTextColor={offerInk(weightHintValue)}
             // The decimal pad: `numeric` on iOS has no decimal key at all, so
             // 102.5 could not be typed. A comma from the pad parses too
             // (`parseLoadToLb`).
@@ -503,7 +513,11 @@ export const SetRow = memo(function SetRow({
             submitBehavior="submit"
             onSubmitEditing={() => chain.next(weightSlot)}
             {...weightBarProps}
-            accessibilityLabel={fieldA11y(t(plateMode ? 'train.livePlateA11y' : 'train.liveWeightA11y', { n: label }), weight)}
+            accessibilityLabel={fieldA11y(
+              t(plateMode ? 'train.livePlateA11y' : 'train.liveWeightA11y', { n: label }),
+              weight,
+              weightHintValue == null ? null : plateMode ? weightHintValue : `${weightHintValue} ${loadUnit(unitSystem)}`,
+            )}
             accessibilityHint={
               weightHintValue != null
                 ? t('train.lastTimeHintA11y', { value: plateMode ? weightHintValue : `${weightHintValue} ${loadUnit(unitSystem)}` })
@@ -526,7 +540,7 @@ export const SetRow = memo(function SetRow({
         }}
         style={[styles.setInput, styles.setInputCell, set.done && styles.setInputDone]}
         placeholder={acceptCount != null ? String(acceptCount) : NOTHING_TO_OFFER}
-        placeholderTextColor={colors.faint}
+        placeholderTextColor={offerInk(acceptCount)}
         // Whole numbers: reps and seconds are counts, and the decimal pad
         // stored 8.5 reps (Train re-score 3).
         keyboardType="number-pad"
@@ -548,6 +562,7 @@ export const SetRow = memo(function SetRow({
             ? t('train.liveDurationA11y', { n: label })
             : t('train.liveRepsA11y', { n: label }),
           count,
+          acceptCount != null ? String(acceptCount) : null,
         )}
         accessibilityHint={
           acceptCount != null ? t(countHintKey, { value: String(acceptCount) }) : undefined
@@ -578,8 +593,11 @@ export const SetRow = memo(function SetRow({
           // which merges a touchable's Text child into this single label:
           // a Maestro hierarchy dump of this cell showed the prompt and no
           // number anywhere in the tree, on a set whose RIR was plainly 2.
-          accessibilityLabel={`${t('train.rirPrompt')} ${set.rir == null ? t('train.rirClear') : set.rir}`}
-          accessibilityValue={{ text: set.rir == null ? t('train.rirClear') : String(set.rir) }}
+          // Said ONCE (S25 AND-16): the label carried the value and
+          // `accessibilityValue` repeated it — TalkBack read "…Not tracking,
+          // Not tracking". The label alone carries it now ("Set 1 RIR, not
+          // set" / "Set 1 RIR, 2"), which keeps it assertable on iOS.
+          accessibilityLabel={t('train.rirCellA11y', { n: label, value: set.rir == null ? t('train.rirNotSetA11y') : String(set.rir) })}
           testID={`set-rir-${exerciseIndex}-${setIndex}`}
         >
           <Text style={[styles.setRirValue, set.rir == null && styles.setRirEmpty]} maxFontSizeMultiplier={NUMERIC_FONT_CAP}>
@@ -684,8 +702,10 @@ export const SetRow = memo(function SetRow({
         }}
         testID={`set-done-${exerciseIndex}-${setIndex}`}
       >
+        {/* No ghost tick in an empty box (S25 Train-6): a faint check read
+            as "done" at a glance. The empty box is the open state. */}
         <View style={[styles.doneBox, set.done && styles.doneBoxOn]}>
-          <Ionicons name="checkmark" size={font.small + 2} style={[styles.doneCheck, set.done && styles.doneCheckOn]} />
+          {set.done ? <Ionicons name="checkmark" size={font.small + 2} style={[styles.doneCheck, styles.doneCheckOn]} /> : null}
         </View>
       </TouchableOpacity>
     </View>

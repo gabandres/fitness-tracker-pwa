@@ -400,6 +400,10 @@ export function TemplateEditorModal({
   const styles = useThemedStyles(createStyles);
   const unitSystem = useUnitSystem();
   const { colors } = useTheme();
+  /** A number shown in an empty field is what the template will use (a rest
+   *  default, the reps or load a set offers) — the same ink as a typed value
+   *  (S25 Train-14, as Train-7 in the session). Prompts and "—" stay faint. */
+  const phInk = (ph: string | undefined) => (ph != null && /^\d/.test(ph) ? colors.ink : colors.faint);
   // Every number field here is a lone pad with no Return key on iOS and a
   // bare one on Android: this gives both a Done, in the user's language
   // (UX_AUDIT S20 — the editor had no way off the pad but tapping away).
@@ -1648,7 +1652,7 @@ export function TemplateEditorModal({
                   keyboardType="number-pad"
                   // The rest the session uses while this is blank (E-N8).
                   placeholder={String(DEFAULT_REST_MINI_SEC)}
-                  placeholderTextColor={colors.faint}
+                  placeholderTextColor={phInk(String(DEFAULT_REST_MINI_SEC))}
                   value={restMini}
                   onChangeText={setRestMini}
                   {...doneKey}
@@ -1662,7 +1666,7 @@ export function TemplateEditorModal({
                   style={styles.input}
                   keyboardType="number-pad"
                   placeholder={String(DEFAULT_REST_CLUSTER_SEC)}
-                  placeholderTextColor={colors.faint}
+                  placeholderTextColor={phInk(String(DEFAULT_REST_CLUSTER_SEC))}
                   value={restCluster}
                   onChangeText={setRestCluster}
                   {...doneKey}
@@ -1952,23 +1956,39 @@ export function TemplateEditorModal({
                    new position is announced. Arrows, not chevrons: a chevron
                    on this card already means expand. Disabled at the ends;
                    not drawn when there is only one place to be. */
-                const moveBtn = (dir: -1 | 1) => {
-                  const can = moveBlockAware(exercises, i, dir).newIndex !== i;
-                  return (
-                    <TouchableOpacity
-                      key={dir}
-                      style={styles.supersetLinkBtn}
-                      onPress={() => moveEx(i, dir)}
-                      disabled={!can}
-                      accessibilityRole="button"
-                      accessibilityLabel={t(dir < 0 ? 'train.moveExUpA11y' : 'train.moveExDownA11y', { name: d.name })}
-                      accessibilityState={{ disabled: !can }}
-                      testID={`template-move-${dir < 0 ? 'up' : 'down'}-${i}`}
-                    >
-                      <Ionicons name={dir < 0 ? 'arrow-up' : 'arrow-down'} size={20} color={can ? colors.muted : colors.line} />
-                    </TouchableOpacity>
-                  );
-                };
+                //
+                // S25 Train-14 / S23-6: inside ONE ⋯ now. The ↑ ↓ column
+                // doubled a collapsed card's height and made five controls
+                // per card. The ⋯ is the system menu where the binary has it,
+                // the branded two-choice sheet otherwise.
+                const canUp = moveBlockAware(exercises, i, -1).newIndex !== i;
+                const canDown = moveBlockAware(exercises, i, 1).newIndex !== i;
+                const moveMenu = blocks.length < 2 ? null : (
+                  <MenuButton
+                    actions={[
+                      { key: 'up', title: t('train.moveUp'), sfSymbol: 'arrow.up', disabled: !canUp, onPress: () => moveEx(i, -1) },
+                      { key: 'down', title: t('train.moveDown'), sfSymbol: 'arrow.down', disabled: !canDown, onPress: () => moveEx(i, 1) },
+                    ]}
+                    title={d.name}
+                    style={styles.supersetLinkBtn}
+                    iconSize={20}
+                    accessibilityLabel={t('train.exMenuA11y', { name: d.name })}
+                    onFallbackPress={() => {
+                      const up = canUp ? { text: t('train.moveUp'), run: () => moveEx(i, -1) } : null;
+                      const down = canDown ? { text: t('train.moveDown'), run: () => moveEx(i, 1) } : null;
+                      const first = up ?? down;
+                      if (!first) return;
+                      const second = up && down ? down : null;
+                      confirm({
+                        title: d.name,
+                        confirmText: first.text,
+                        onConfirm: first.run,
+                        ...(second ? { secondaryText: second.text, onSecondary: second.run } : {}),
+                      });
+                    }}
+                    testID={`template-move-menu-${i}`}
+                  />
+                );
                 return (
                 <Animated.View
                   key={d.uid}
@@ -2122,13 +2142,13 @@ export function TemplateEditorModal({
                     {big ? null : linkCtl ?? <View style={{ width: TARGET }} />}
                     {/* One TARGET column, up over down: side by side they
                         took 88pt from the name at 360dp. */}
-                    {big || blocks.length < 2 ? null : <View>{moveBtn(-1)}{moveBtn(1)}</View>}
+                    {big ? null : moveMenu}
                   </View>
                   {/* Large text: the name has the card's width, and the
                       controls share a row under it. */}
-                  {big && (linkCtl || blocks.length > 1) ? (
+                  {big && (linkCtl || moveMenu) ? (
                     <View style={{ flexDirection: 'row', justifyContent: 'flex-end' }}>
-                      {blocks.length < 2 ? null : <>{moveBtn(-1)}{moveBtn(1)}</>}{linkCtl}
+                      {moveMenu}{linkCtl}
                     </View>
                   ) : null}
                   {/* The group's guardrails, under its LAST member and outside
@@ -2498,7 +2518,7 @@ export function TemplateEditorModal({
                               // Whole seconds: the number pad, not the decimal pad (T22).
                               keyboardType="number-pad"
                               placeholder={counts[si] || undefined}
-                              placeholderTextColor={colors.faint}
+                              placeholderTextColor={phInk(counts[si] || undefined)}
                               value={ps.durationText}
                               onChangeText={(v) => patchSet(i, si, { durationText: v })}
                               {...doneKey}
@@ -2520,7 +2540,7 @@ export function TemplateEditorModal({
                                   // The load wins over last session's row: it
                                   // is what the session will pre-fill.
                                   placeholder={d.targetLoad.trim() || ps.ghost?.weightText || undefined}
-                                  placeholderTextColor={colors.faint}
+                                  placeholderTextColor={phInk(d.targetLoad.trim() || ps.ghost?.weightText || undefined)}
                                   value={ps.weightText}
                                   onChangeText={(v) => patchSet(i, si, { weightText: v })}
                                   {...doneKey}
@@ -2535,7 +2555,7 @@ export function TemplateEditorModal({
                                 // time's same-kind row, else — on a working
                                 // row — the lift's target reps.
                                 placeholder={counts[si] || undefined}
-                                placeholderTextColor={colors.faint}
+                                placeholderTextColor={phInk(counts[si] || undefined)}
                                 value={ps.repsText}
                                 onChangeText={(v) => patchSet(i, si, { repsText: v })}
                                 {...doneKey}
@@ -2788,7 +2808,7 @@ export function TemplateEditorModal({
                         style={styles.tplLoadInput}
                         keyboardType="number-pad"
                         placeholder={restMini || String(DEFAULT_REST_MINI_SEC)}
-                        placeholderTextColor={colors.faint}
+                        placeholderTextColor={phInk(restMini || String(DEFAULT_REST_MINI_SEC))}
                         value={d.restMiniSec}
                         onChangeText={(v) => patchEx(i, { restMiniSec: v })}
                         {...doneKey}
@@ -2801,7 +2821,7 @@ export function TemplateEditorModal({
                         style={styles.tplLoadInput}
                         keyboardType="number-pad"
                         placeholder={restCluster || String(DEFAULT_REST_CLUSTER_SEC)}
-                        placeholderTextColor={colors.faint}
+                        placeholderTextColor={phInk(restCluster || String(DEFAULT_REST_CLUSTER_SEC))}
                         value={d.restClusterSec}
                         onChangeText={(v) => patchEx(i, { restClusterSec: v })}
                         {...doneKey}
@@ -2815,7 +2835,7 @@ export function TemplateEditorModal({
                         // Blank falls back to this lift's cluster rest, as the
                         // live timer does (`ActiveSession` restsFor).
                         placeholder={d.restClusterSec || restCluster || String(DEFAULT_REST_CLUSTER_SEC)}
-                        placeholderTextColor={colors.faint}
+                        placeholderTextColor={phInk(d.restClusterSec || restCluster || String(DEFAULT_REST_CLUSTER_SEC))}
                         value={d.restAfterSec}
                         onChangeText={(v) => patchEx(i, { restAfterSec: v })}
                         {...doneKey}
@@ -2859,7 +2879,7 @@ export function TemplateEditorModal({
                               style={styles.tplLoadInput}
                               keyboardType="number-pad"
                               placeholder="12"
-                              placeholderTextColor={colors.faint}
+                              placeholderTextColor={phInk("12")}
                               value={d.targetReps}
                               onChangeText={(v) => patchEx(i, { targetReps: v })}
                               {...doneKey}
@@ -2873,7 +2893,7 @@ export function TemplateEditorModal({
                               style={styles.tplLoadInput}
                               keyboardType="number-pad"
                               placeholder="2"
-                              placeholderTextColor={colors.faint}
+                              placeholderTextColor={phInk("2")}
                               value={d.holdSessions}
                               onChangeText={(v) => patchEx(i, { holdSessions: v })}
                               {...doneKey}
@@ -2889,7 +2909,7 @@ export function TemplateEditorModal({
                               style={styles.tplLoadInput}
                               keyboardType="numeric"
                               placeholder="5"
-                              placeholderTextColor={colors.faint}
+                              placeholderTextColor={phInk("5")}
                               value={d.incrementLb}
                               onChangeText={(v) => patchEx(i, { incrementLb: v })}
                               {...doneKey}

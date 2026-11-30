@@ -48,6 +48,7 @@ import type {
   WorkoutSet,
   WorkoutTemplate,
 } from '@/lib/workout';
+import { DEFAULT_LOG_STYLE, isLoggedSet } from '@/lib/workout';
 
 /**
  * The Train tab's plain functions — wording and lookups the split components
@@ -511,6 +512,10 @@ export interface FinishCall {
   name: string;
   rec: Recommendation;
   side?: Side;
+  /** Working sets logged / planned on this lift (S25 Train-2): a call read
+   *  off 1 of 3 sets says so, and its template box starts unticked. */
+  logged: number;
+  planned: number;
 }
 
 /**
@@ -552,18 +557,23 @@ export function finishCalls(input: {
         ...(restMiniSec != null ? { restMiniSec } : {}),
       },
     };
+    const working = ex.sets.filter(isWorkingSet);
+    const counts = {
+      logged: working.filter((x) => isLoggedSet(x, ex.logStyle ?? DEFAULT_LOG_STYLE)).length,
+      planned: working.length,
+    };
     // An L/R lift: one call per side, each its own track.
     const sides = sidesOf(row);
     if (sides.length > 1) {
       for (const side of sides) {
         const rec = computeRecommendation({ recentSessions: history, catalog }, ex.exerciseId, row, ex, extras, side);
-        if (rec.action !== 'none') out.push({ exerciseId: sideRecKey(ex.exerciseId, side), name: `${ex.name} · ${side}`, rec, side });
+        if (rec.action !== 'none') out.push({ exerciseId: sideRecKey(ex.exerciseId, side), name: `${ex.name} · ${side}`, rec, side, ...counts });
       }
       continue;
     }
     const rec = computeRecommendation({ recentSessions: history, catalog }, ex.exerciseId, row, ex, extras);
     if (rec.action === 'none') continue;
-    out.push({ exerciseId: ex.exerciseId, name: ex.name, rec });
+    out.push({ exerciseId: ex.exerciseId, name: ex.name, rec, ...counts });
   }
   return out;
 }

@@ -184,6 +184,16 @@ appId: fit.ignia.app
     commands:
       - tapOn:
           id: 'start-template-demo-template-upper'
+# S25 Train-9: the card has no Start of its own while Next up offers that
+# template, so Upper is then started from Next up.
+- runFlow:
+    when:
+      notVisible:
+        id: 'set-done-0-0'
+    commands:
+      - tapOn:
+          id: 'next-up-start'
+          optional: true
 - extendedWaitUntil:
     visible:
       id: 'set-done-0-0'

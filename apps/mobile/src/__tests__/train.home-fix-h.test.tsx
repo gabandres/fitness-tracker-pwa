@@ -231,10 +231,12 @@ describe('accessibility text sizes (N10, N11)', () => {
 
   it('fontScale 2: names in full, Start on its own row, and the title row scrolls away', async () => {
     atFontScale(2);
-    mockTrain.templates = [pushA];
+    // Push A is Next up, which carries its Start (S25 Train-9); Push B's card has its own.
+    mockTrain.templates = [pushA, { ...pushA, id: 't2', name: 'Push B' }];
     const ui = await render(<TrainScreen />);
     expect(ui.getByTestId('template-names-t1').props.numberOfLines).toBeUndefined();
-    expect(within(ui.getByTestId('template-actions-row-t1')).getByTestId('start-template-t1')).toBeTruthy();
+    expect(within(ui.getByTestId('template-actions-row-t2')).getByTestId('start-template-t2')).toBeTruthy();
+    expect(ui.queryByTestId('start-template-t1')).toBeNull();
     expect(within(ui.getByTestId('train-start-scroll')).getByTestId('train-glossary-open')).toBeTruthy();
     expect(ui.getAllByTestId('train-header')).toHaveLength(1);
   });
@@ -287,5 +289,20 @@ describe('read-only sheets (N6, N8)', () => {
     const add = ui.getByTestId('use-starter-push-day');
     expect(add.props.accessibilityLabel).toBe('Add Push Day');
     expect(add.props.accessibilityHint).toBeUndefined();
+  });
+
+  it('S25 Train-12: tapping a starter shows every lift, read-only, with Add and a way back', async () => {
+    const train = { ...mockTrain, cloneStarterTemplate: jest.fn().mockResolvedValue(undefined) };
+    const ui = await render(<StarterTemplatesSheet visible train={train as never} onClose={jest.fn()} />);
+    await fireEvent.press(ui.getByTestId('starter-info-push-day'));
+    expect(ui.getByTestId('starter-preview')).toBeTruthy();
+    // Every lift, not three names and "+3".
+    expect(ui.getAllByTestId(/^starter-preview-row-/).length).toBe(6);
+    expect(ui.getByTestId('starter-preview-row-0').props.accessibilityLabel).toMatch(/, 3 sets$/);
+    await fireEvent.press(ui.getByTestId('starter-preview-back'));
+    expect(ui.queryByTestId('starter-preview')).toBeNull();
+    await fireEvent.press(ui.getByTestId('starter-info-push-day'));
+    await fireEvent.press(ui.getByTestId('starter-preview-add-push-day'));
+    await waitFor(() => expect(train.cloneStarterTemplate).toHaveBeenCalledWith(expect.objectContaining({ key: 'push-day' })));
   });
 });

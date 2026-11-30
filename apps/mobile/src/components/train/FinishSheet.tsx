@@ -260,7 +260,10 @@ export function FinishSheet({
   const [lengthErr, setLengthErr] = useState('');
   const [saveErr, setSaveErr] = useState('');
   // Per-lift template-update boxes (default on).
-  const [off, setOff] = useState<ReadonlySet<string>>(() => new Set());
+  // Per-lift template-update boxes: on by default, OFF by default for a lift
+  // logged only in part (S25 Train-2: 170 → 175 came pre-ticked from 1 of 3
+  // sets). `flipped` holds the boxes the lifter changed from that default.
+  const [flipped, setFlipped] = useState<ReadonlySet<string>>(() => new Set());
   // The clock the summary is read at, taken when the sheet opens: a duration
   // that ticks while you decide whether to add your body weight is noise.
   const [openedAt, setOpenedAt] = useState(() => Date.now());
@@ -279,7 +282,7 @@ export function FinishSheet({
       setLengthErr('');
       setSaveErr('');
       setOpenedAt(Date.now());
-      setOff(new Set());
+      setFlipped(new Set());
     }
   }, [visible]);
 
@@ -288,7 +291,9 @@ export function FinishSheet({
   // only the findings for lifts the engine had nothing to say about.
   const called = useMemo(() => new Set(calls.map((c) => c.exerciseId)), [calls]);
   const invalidRest = invalid.filter((f) => !called.has(f.exerciseId));
-  const selected = proposed.filter((c) => !off.has(c.exerciseId));
+  const partial = useMemo(() => new Set(calls.filter((c) => c.logged < c.planned).map((c) => c.exerciseId)), [calls]);
+  const isOn = (id: string) => partial.has(id) === flipped.has(id);
+  const selected = proposed.filter((c) => isOn(c.exerciseId));
   // The boxes are offered whenever the template can move on a tap: there is
   // a template, and auto-apply is not already moving it.
   const canOffer = templateName != null && !autoApply;
@@ -299,8 +304,11 @@ export function FinishSheet({
   );
   /** A kg row's loads in kg (`loadUnit`), the rest in the account's unit. */
   const unitsOf = (exerciseId: string) => rowUnitSystem(session.exercises.find((e) => e.exerciseId === exerciseId)?.loadUnit, unitSystem) ?? unitSystem;
-  const vsLast = summary.previousVolume && summary.previousVolume > 0 && summary.volume > 0
-    ? Math.round(((summary.volume - summary.previousVolume) / summary.previousVolume) * 100)
+  // Matched sets only (S25 Train-1): this session's side of the comparison is
+  // `compareVolume`, never the whole `volume` — 1 set of 3 against last
+  // time's 3 read "−66%".
+  const vsLast = summary.previousVolume && summary.previousVolume > 0 && summary.compareVolume > 0
+    ? Math.round(((summary.compareVolume - summary.previousVolume) / summary.previousVolume) * 100)
     : null;
   // The real length a forgotten workout was given (F15) is typed too: a swipe
   // must not throw it away unasked (fix R).
@@ -331,7 +339,12 @@ export function FinishSheet({
   // haptic carries it), a success haptic, and the heading SPOKEN (F12: a
   // screen reader user heard none of it). Once per opening.
   const prCount = summary.prs.length;
-  const prHead = prCount === 1 ? t('train.prHeadOne') : t('train.prHeadMany', { n: prCount });
+  // One term, "New best" (S25 Train-8): a single record IS the heading — it
+  // was "New personal record!" over "New best: Bench 175 × 8", the same news
+  // twice in two vocabularies.
+  const prLine = (pr: (typeof summary.prs)[number]) =>
+    t('train.summaryNewBest', { name: pr.name, weight: formatLoad(pr.weight, unitsOf(pr.exerciseId)), reps: pr.reps });
+  const prHead = prCount === 1 ? prLine(summary.prs[0]) : t('train.prHeadMany', { n: prCount });
   const [trophyPulse, triggerTrophy] = usePulse(1.3);
   const celebrated = useRef(false);
   useEffect(() => {
@@ -524,17 +537,21 @@ export function FinishSheet({
     setBusy(false);
   }
 
-  const notes = [
-    // Up to two lifts are named; past that the list ran to five lines on a
-    // sheet that opens at 60 % on Android, so it is a count (owner, 2026-11-21).
+  // What the save drops, in ONE "Not saved" line (S25 Train-18): lifts not
+  // started and planned sets skipped each said "— left out" on a line of
+  // their own. Up to two lifts are named; past that the list ran to five
+  // lines on a sheet that opens at 60 % on Android, so it is a count (owner,
+  // 2026-11-21).
+  const dropped = [
     summary.unstarted.length > UNSTARTED_NAMED_MAX
-      ? { id: 'finish-unstarted', text: t('train.unstartedMany', { n: summary.unstarted.length }) }
+      ? t('train.notSavedUnstartedMany', { n: summary.unstarted.length })
       : summary.unstarted.length > 0
-        ? { id: 'finish-unstarted', text: plural(t, locale, 'train.unstarted', summary.unstarted.length, { names: summary.unstarted.join(', ') }) }
+        ? t('train.notSavedUnstarted', { names: summary.unstarted.join(', ') })
         : null,
-    summary.skippedSets > 0
-      ? { id: 'finish-skipped', text: plural(t, locale, 'train.skippedSets', summary.skippedSets) }
-      : null,
+    summary.skippedSets > 0 ? plural(t, locale, 'train.notSavedSkipped', summary.skippedSets) : null,
+  ].filter((s): s is string => s != null);
+  const notes = [
+    dropped.length > 0 ? { id: 'finish-not-saved', text: t('train.notSaved', { items: dropped.join('; ') }) } : null,
     summary.untickedSets > 0
       ? { id: 'finish-unticked', text: plural(t, locale, 'train.untickedSets', summary.untickedSets) }
       : null,
@@ -636,20 +653,21 @@ export function FinishSheet({
         contentContainerStyle={styles.finishScroll}
         testID="finish-scroll"
       >
+        <View style={[styles.summaryGrid, largeText && styles.summaryGridStacked]} testID="finish-summary">
+          {tile('time', durationText(shownMin, t), t('train.summaryTime'), true)}
+          {tile('volume', formatLoad(summary.volume, unitSystem, 0), t('train.summaryVolume'), true)}
+          {tile('sets', String(summary.sets), t(summary.sets === 1 ? 'train.summarySet' : 'train.summarySets'))}
+        </View>
+
+        {/* What was done leads (S25 Train-1); a record follows the tiles. */}
         {prCount > 0 ? (
           <Animated.View entering={enterUp(0)} style={styles.prHero} testID="finish-pr-hero">
             <Animated.View style={trophyPulse}>
-              <Ionicons name="trophy" size={34} color={colors.accent} />
+              <Ionicons name="trophy" size={28} color={colors.good} />
             </Animated.View>
             <Text style={styles.prHeroText} accessibilityRole="header">{prHead}</Text>
           </Animated.View>
         ) : null}
-
-        <View style={[styles.summaryGrid, largeText && styles.summaryGridStacked]} testID="finish-summary">
-          {tile('time', durationText(shownMin, t), t('train.summaryTime'), true)}
-          {tile('volume', formatLoad(summary.volume, unitSystem, 0), t('train.summaryVolume'), true)}
-          {tile('sets', String(summary.sets), t('train.summarySets'))}
-        </View>
 
         {/* Open for hours: more likely forgotten than finished. The interval
             would be saved as the session's length, and the superset report
@@ -706,14 +724,15 @@ export function FinishSheet({
           </View>
         ) : null}
 
-        {summary.prs.map((pr) => (
-          <View key={pr.exerciseId} style={styles.syncRow} testID={`finish-pr-${pr.exerciseId}`}>
-            <Ionicons name="trophy-outline" size={16} color={colors.accent} />
-            <Text style={styles.summaryBest}>
-              {t('train.summaryNewBest', { name: pr.name, weight: formatLoad(pr.weight, unitsOf(pr.exerciseId)), reps: pr.reps })}
-            </Text>
-          </View>
-        ))}
+        {/* One record is the heading above; two or more are listed under it. */}
+        {prCount > 1
+          ? summary.prs.map((pr) => (
+              <View key={pr.exerciseId} style={styles.syncRow} testID={`finish-pr-${pr.exerciseId}`}>
+                <Ionicons name="trophy-outline" size={16} color={colors.good} />
+                <Text style={[styles.summaryBest, { flexShrink: 1 }]}>{prLine(pr)}</Text>
+              </View>
+            ))
+          : null}
         {/* No record to lead with: name the best set instead — the one line
             of a finished workout worth reading twice (Train re-score 3). */}
         {prCount === 0 && summary.topSet ? (
@@ -732,9 +751,11 @@ export function FinishSheet({
             same lifts last time — and said so when last time had more. */}
         {vsLast != null && vsLast !== 0 ? (
           <Text style={styles.summaryLine} testID="finish-vs-last">
-            {t(summary.previousSameLiftsOnly ? 'train.summaryVsLastSame' : 'train.summaryVsLast', {
-              delta: `${vsLast > 0 ? '+' : '−'}${Math.abs(vsLast)}%`,
-            })}
+            {summary.previousSameLiftsOnly
+              ? plural(t, locale, 'train.summaryVsLastMatched', summary.matchedSets, {
+                  delta: `${vsLast > 0 ? '+' : '−'}${Math.abs(vsLast)}%`,
+                })
+              : t('train.summaryVsLast', { delta: `${vsLast > 0 ? '+' : '−'}${Math.abs(vsLast)}%` })}
           </Text>
         ) : null}
 
@@ -764,9 +785,9 @@ export function FinishSheet({
                 call={c}
                 change={changeFor.get(c.exerciseId)}
                 toggle={canOffer && changeFor.has(c.exerciseId)}
-                on={!off.has(c.exerciseId)}
+                on={isOn(c.exerciseId)}
                 onToggle={() =>
-                  setOff((cur) => {
+                  setFlipped((cur) => {
                     const next = new Set(cur);
                     if (next.has(c.exerciseId)) next.delete(c.exerciseId);
                     else next.add(c.exerciseId);
@@ -1037,6 +1058,12 @@ function FinishCallRow({
             {text.headline}
           </Text>
         </View>
+        {/* A call read off part of the lift says so first (S25 Train-2). */}
+        {call.logged < call.planned ? (
+          <Text style={styles.recPlain} testID={`finish-call-${call.exerciseId}-partial`}>
+            {t('train.rec.finish.partial', { done: call.logged, planned: call.planned })}
+          </Text>
+        ) : null}
         {text.target ? <Text style={styles.recTarget}>{text.target}</Text> : null}
         {text.expect ? <Text style={styles.recNote}>{text.expect}</Text> : null}
         <Text style={styles.recReason}>{text.reason}</Text>
