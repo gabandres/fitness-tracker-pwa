@@ -153,6 +153,8 @@ export const ptBR: Record<I18nKey, string> = {
   'signIn.errUseGoogle': 'Esse e-mail está cadastrado com o Google — toque em "Continuar com o Google".',
   'signIn.errUseApple': 'Esse e-mail está cadastrado com a Apple — use "Entrar com a Apple".',
   'signIn.errInvalidEmail': 'Esse e-mail parece inválido.',
+  'signIn.errEmailEmpty': 'Digite seu e-mail',
+  'signIn.errPasswordEmpty': 'Digite sua senha',
   'signIn.errTooMany': 'Tentativas demais — tente de novo mais tarde.',
   'signIn.errNetwork': 'Erro de rede — verifique a sua conexão.',
   'signIn.errExpoGo': 'Esse método de login precisa do app instalado (não do Expo Go).',

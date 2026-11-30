@@ -163,6 +163,8 @@ export const en = {
   'signIn.errUseGoogle': 'This email is registered with Google — tap "Continue with Google".',
   'signIn.errUseApple': 'This email is registered with Apple — use "Sign in with Apple".',
   'signIn.errInvalidEmail': 'That email looks invalid.',
+  'signIn.errEmailEmpty': 'Enter your email',
+  'signIn.errPasswordEmpty': 'Enter your password',
   'signIn.errTooMany': 'Too many attempts — try again later.',
   'signIn.errNetwork': 'Network error — check your connection.',
   'signIn.errExpoGo': 'This sign-in method needs the installed app build (not Expo Go).',

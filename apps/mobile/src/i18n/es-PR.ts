@@ -152,6 +152,8 @@ export const esPR: Record<I18nKey, string> = {
   'signIn.errUseGoogle': 'Este correo está registrado con Google — toca "Continuar con Google".',
   'signIn.errUseApple': 'Este correo está registrado con Apple — usa "Iniciar sesión con Apple".',
   'signIn.errInvalidEmail': 'Ese correo no parece válido.',
+  'signIn.errEmailEmpty': 'Escribe tu correo electrónico',
+  'signIn.errPasswordEmpty': 'Escribe tu contraseña',
   'signIn.errTooMany': 'Demasiados intentos — prueba más tarde.',
   'signIn.errNetwork': 'Error de red — revisa tu conexión.',
   'signIn.errExpoGo': 'Este método de inicio de sesión requiere la app instalada (no Expo Go).',
