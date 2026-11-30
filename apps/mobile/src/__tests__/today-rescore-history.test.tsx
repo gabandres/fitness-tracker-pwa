@@ -33,8 +33,8 @@ jest.mock('expo-router', () => ({
   // navigator this test does not mount; its back button and title row are
   // drawn in place.
   Stack: {
-    Screen: ({ options }: { options?: { headerLeft?: () => React.ReactNode; headerTitle?: () => React.ReactNode } }) => (
-      <>{options?.headerLeft?.()}{options?.headerTitle?.()}</>
+    Screen: ({ options }: { options?: { headerLeft?: () => React.ReactNode; headerTitle?: () => React.ReactNode; headerRight?: () => React.ReactNode } }) => (
+      <>{options?.headerLeft?.()}{options?.headerTitle?.()}{options?.headerRight?.()}</>
     ),
   },
 }));
@@ -156,7 +156,7 @@ describe('History day — re-score', () => {
 
   it('reads each total as one stop and the Fasting title as a heading', async () => {
     const screen = await render(<DayDetail />);
-    expect(screen.getByLabelText('Calories, 640')).toBeTruthy();
+    expect(screen.getByLabelText('640 kcal')).toBeTruthy();
     expect(screen.getByLabelText('Protein, 42 g')).toBeTruthy();
     const fasting = screen.getByText('Fasting');
     expect(fasting.props.accessibilityRole).toBe('header');
@@ -174,12 +174,12 @@ describe('History day — re-score', () => {
     expect(names).toEqual(expect.arrayContaining(['move', 'copyToday']));
   });
 
-  it('lifts the + by the home-indicator inset', async () => {
+  it('puts the + in the header, where it covers no diary row (S25 r2 DAY-1)', async () => {
     const screen = await render(<DayDetail />);
     const fab = screen.getByTestId('add-food-day');
     const flat = Object.assign({}, ...[fab.props.style].flat(Infinity).filter(Boolean));
-    // The test safe-area provider reports a bottom inset; the + sits above it.
-    expect(typeof flat.bottom).toBe('number');
-    expect(flat.bottom).toBeGreaterThanOrEqual(16);
+    // Not floating over the scroll any more.
+    expect(flat.position).not.toBe('absolute');
+    expect(fab.props.accessibilityLabel).toBeTruthy();
   });
 });

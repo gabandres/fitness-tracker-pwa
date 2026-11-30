@@ -3,7 +3,6 @@ import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { Platform, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useColumnGutter } from '@/lib/content-width';
 import {
   addDays,
   calendarDateKey,
@@ -109,8 +108,6 @@ function DayDetailScreen({ onRetry }: { onRetry: () => void }) {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   const stacked = useStacked();
-  // At the content column's edge on a wide window, not the screen's.
-  const gutter = useColumnGutter();
   const toast = useToast();
   const { profile } = useAuth();
   const { date } = useLocalSearchParams<{ date: string }>();
@@ -290,6 +287,26 @@ function DayDetailScreen({ onRetry }: { onRetry: () => void }) {
               <Ionicons name={Platform.OS === 'android' ? 'arrow-back' : 'chevron-back'} size={26} color={colors.ink} />
             </TouchableOpacity>
           ),
+          // The day's + sits in the header (S25 r2 DAY-1). Floating over the
+          // diary it covered whichever row's "+ Add" and ⋯ scrolled under it,
+          // at every scroll position, not only the last row. Same coral disc
+          // and glyph as Today's + (review V4), so "log food" still reads as
+          // one control; up here it covers nothing.
+          headerRight: () =>
+            !loading ? (
+              <PressScale
+                style={styles.headerAdd}
+                onPress={openAdd}
+                hitSlop={HEADER_ADD_SLOP}
+                testID="add-food-day"
+                accessibilityRole="button"
+                accessibilityLabel={t('log.manual')}
+                accessibilityShowsLargeContentViewer
+                accessibilityLargeContentTitle={t('log.manual')}
+              >
+                <Ionicons name="add" size={24} color={colors.heroPanel} />
+              </PressScale>
+            ) : null,
           headerBackButtonDisplayMode: 'minimal',
           // Hidden by `minimal`, but it is what VoiceOver reads: without it the
           // back button took the calendar route's NAME and announced "index"
@@ -347,7 +364,7 @@ function DayDetailScreen({ onRetry }: { onRetry: () => void }) {
           <SkeletonRows count={3} />
         </View>
       ) : (
-        <ScrollView contentContainerStyle={[styles.body, { paddingBottom: FAB_CLEARANCE + insets.bottom }]}>
+        <ScrollView contentContainerStyle={[styles.body, { paddingBottom: space.xl + insets.bottom }]}>
           {failed ? (
             <View style={styles.errorRow} accessibilityRole="alert" accessibilityLiveRegion="polite" testID="day-error">
               <Text style={styles.error}>{t('history.dayLoadErr')}</Text>
@@ -375,10 +392,15 @@ function DayDetailScreen({ onRetry }: { onRetry: () => void }) {
           ) : (
           <>
           <View style={[styles.totals, stacked && styles.totalsStacked]} testID="day-totals">
+            {/* ONE term under the number (S25 r2 DAY-2): "of 2,332 kcal", the
+                day's own target, where it read "Calories" over "of 2,332
+                kcal" — two names for one figure. Today's hero says it the
+                same way ("1,464 / 2,331 kcal"). */}
             <Total
-              label={t('today.calories')}
+              label={calorieTarget ? t('history.ofTarget', { n: formatNumber(calorieTarget, locale) }) : t('today.kcal')}
               value={formatNumber(summary.totalCalories, locale)}
-              sub={calorieTarget ? t('history.ofTarget', { n: formatNumber(calorieTarget, locale) }) : undefined}
+              valueFirst
+              labelTestID={calorieTarget ? 'day-calorie-target' : undefined}
             />
             <Total label={t('history.protein')} value={g(summary.totalProtein)} />
             <Total label={t('today.carbs')} value={g(summary.totalCarbs)} />
@@ -489,24 +511,6 @@ function DayDetailScreen({ onRetry }: { onRetry: () => void }) {
         </ScrollView>
       )}
 
-      {/* The same coral + as Today's (review V4) — it was an ink circle, so
-          the one action that means "log food" looked like two different
-          buttons depending on the date. Same size, glyph and colour pair. */}
-      {/* Lifted by the home-indicator inset: at a flat 24pt its lower half sat
-          in the gesture area on every Face ID iPhone (Today re-score, bug 4). */}
-      {!loading ? (
-        <PressScale
-          style={[styles.fab, { bottom: insets.bottom + space.lg, right: space.xl + gutter }]}
-          onPress={openAdd}
-          testID="add-food-day"
-          accessibilityRole="button"
-          accessibilityLabel={t('log.manual')}
-          accessibilityShowsLargeContentViewer
-          accessibilityLargeContentTitle={t('log.manual')}
-        >
-          <Ionicons name="add" size={32} color={colors.heroPanel} />
-        </PressScale>
-      ) : null}
 
       <RelogSheet
         visible={relogOpen}
@@ -564,32 +568,29 @@ function DayDetailScreen({ onRetry }: { onRetry: () => void }) {
   );
 }
 
-/** One total, read as ONE stop — "Calories, 1,200" — where the number and its
- *  label were two (Today re-score, Accessibility). `sub` is the target line
- *  under the label ("of 2,100"), read in the same stop. */
-function Total({ label, value, sub }: { label: string; value: string; sub?: string }) {
+/** One total, read as ONE stop — "Protein, 42 g" — where the number and its
+ *  label were two (Today re-score, Accessibility). `valueFirst` reads the
+ *  calories as a phrase instead: "640 of 2,100 kcal". */
+function Total({ label, value, valueFirst, labelTestID }: { label: string; value: string; valueFirst?: boolean; labelTestID?: string }) {
   const styles = useThemedStyles(createStyles);
   const stacked = useStacked();
   return (
-    <View style={[styles.total, stacked && styles.totalStacked]} accessible accessibilityLabel={[`${label}, ${value}`, sub].filter(Boolean).join(' ')}>
+    <View
+      style={[styles.total, stacked && styles.totalStacked]}
+      accessible
+      accessibilityLabel={valueFirst ? `${value} ${label}` : `${label}, ${value}`}
+    >
       <Text style={styles.totalValue}>{value}</Text>
-      <Text style={styles.totalLabel}>{label}</Text>
-      {/* Under the label, so the four figures and the four labels still
-          line up across the card and only Calories grows a line. */}
-      {sub ? (
-        <Text style={styles.totalSub} numberOfLines={stacked ? undefined : 1} testID="day-calorie-target">
-          {sub}
-        </Text>
-      ) : null}
+      <Text style={styles.totalLabel} testID={labelTestID}>{label}</Text>
     </View>
   );
 }
 
-/** The scroll's tail padding that clears the + button over the last row —
- *  the home-indicator inset is added on top at render. */
-const FAB_CLEARANCE = 96;
+/** The header + is 36pt; slop takes it to 48 on every side. */
+const HEADER_ADD = 36;
+const HEADER_ADD_SLOP = { top: 6, bottom: 6, left: 6, right: 6 };
 
-const createStyles = ({ colors, shadow }: Theme) => StyleSheet.create({
+const createStyles = ({ colors }: Theme) => StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.paper },
   // The native header's title slot: arrow · day · arrow.
   headerTitleRow: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
@@ -617,7 +618,6 @@ const createStyles = ({ colors, shadow }: Theme) => StyleSheet.create({
   totalStacked: { flex: 0, flexBasis: '50%' },
   totalValue: { fontSize: font.body, fontWeight: '700', color: colors.ink },
   totalLabel: { fontSize: font.tiny, color: colors.muted, marginTop: 2 },
-  totalSub: { fontSize: font.tiny, color: colors.faint, fontWeight: '600', marginTop: 2 },
   weight: { fontSize: font.body, color: colors.muted },
   sectionTitle: { fontSize: font.h3, fontWeight: '700', color: colors.ink },
   entriesHead: { justifyContent: 'space-between' },
@@ -646,15 +646,12 @@ const createStyles = ({ colors, shadow }: Theme) => StyleSheet.create({
   entryLabel: { fontSize: font.body, fontWeight: '600', color: colors.ink },
   entryMacros: { fontSize: font.small, color: colors.muted },
   entryKcal: { fontSize: font.body, fontWeight: '700', color: colors.ink, marginLeft: space.md },
-  fab: {
-    position: 'absolute',
-    right: space.xl,
-    width: 58,
-    height: 58,
+  headerAdd: {
+    width: HEADER_ADD,
+    height: HEADER_ADD,
     borderRadius: radius.pill,
     backgroundColor: colors.ring,
     alignItems: 'center',
     justifyContent: 'center',
-    ...shadow.e3,
   },
 });
