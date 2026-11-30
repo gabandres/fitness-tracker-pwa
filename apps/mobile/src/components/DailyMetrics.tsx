@@ -909,9 +909,12 @@ function WaterModal({
               onPress={() => valid && onSave(clampWaterFlOz(nextTotal))}
               disabled={!valid}
               accessibilityRole="button"
+              accessibilityState={{ disabled: !valid }}
               testID="water-save"
             >
-              <Text style={styles.saveText}>{t('common.save')}</Text>
+              {/* An empty Save says what it waits for (S25 r2 ADD-6) — the
+                  button carries the reason, so no extra line is needed. */}
+              <Text style={styles.saveText}>{t(!parsed ? 'water.enterAmount' : 'common.save')}</Text>
             </TouchableOpacity>
     </BottomSheet>
   );
@@ -1117,9 +1120,11 @@ function HungerModal({
         onPress={() => valid && onSave(picked)}
         disabled={!valid}
         accessibilityRole="button"
+        accessibilityState={{ disabled: !valid }}
         testID="hunger-save"
       >
-        <Text style={styles.saveText}>{t('common.save')}</Text>
+        {/* Says what it waits for (S25 r2 ADD-6). */}
+        <Text style={styles.saveText}>{t(valid ? 'common.save' : 'metrics.hungerPick')}</Text>
       </TouchableOpacity>
     </BottomSheet>
   );

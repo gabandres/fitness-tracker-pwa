@@ -63,6 +63,8 @@ describe('Today: evening hunger row', () => {
     const onSetHunger = jest.fn();
     const view = await today(null, onSetHunger);
     await fireEvent.press(view.getByTestId('hunger-value'));
+    // ...and says why, on the button itself (S25 r2 ADD-6).
+    expect(view.getByTestId('hunger-save')).toHaveTextContent('Pick a number');
     await act(async () => {
       await fireEvent.press(view.getByTestId('hunger-save'));
     });

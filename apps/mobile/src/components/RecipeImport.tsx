@@ -62,7 +62,13 @@ export function RecipeImport({ onApply, onCancel, onDirtyChange }: Props) {
 
   async function fetchRecipe() {
     const raw = url.trim();
-    if (!raw || loading) return;
+    if (loading) return;
+    // Import is live with the field empty and says why it did nothing (S25
+    // r2 ADD-6): greyed out, it gave no reason.
+    if (!raw) {
+      setError(t('recipeImport.errEmpty'));
+      return;
+    }
     const href = httpHref(raw);
     if (href == null) {
       setError(t('recipeImport.errInvalidUrl'));
@@ -134,13 +140,13 @@ export function RecipeImport({ onApply, onCancel, onDirtyChange }: Props) {
           testID="recipe-import-url"
         />
         <TouchableOpacity
-          style={[styles.fetchBtn, (loading || !url.trim()) && styles.btnDisabled]}
+          style={[styles.fetchBtn, loading && styles.btnDisabled]}
           onPress={fetchRecipe}
-          disabled={loading || !url.trim()}
+          disabled={loading}
           accessibilityRole="button"
           // The fetch can take up to 8 s; "busy" is what tells a screen
           // reader the tap landed (audit #19).
-          accessibilityState={{ disabled: loading || !url.trim(), busy: loading }}
+          accessibilityState={{ disabled: loading, busy: loading }}
           testID="recipe-import-fetch"
         >
           <Text style={styles.fetchText}>

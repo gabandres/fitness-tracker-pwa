@@ -331,12 +331,14 @@ export function MealText({ forDate, onAddMany, onCancel, seedText, onDirtyChange
         onPress={resolve}
         disabled={query.trim().length < 2 || phase === 'resolving'}
         accessibilityRole="button"
+        accessibilityState={{ disabled: query.trim().length < 2 || phase === 'resolving', busy: phase === 'resolving' }}
         testID="mealtext-parse"
       >
         {phase === 'resolving' ? (
           <ActivityIndicator color={colors.onInk} />
         ) : (
-          <Text style={styles.addText}>{t('mealText.parse')}</Text>
+          // Says what it waits for while there is nothing to read (S25 r2 ADD-6).
+          <Text style={styles.addText}>{t(query.trim().length < 2 ? 'mealText.needText' : 'mealText.parse')}</Text>
         )}
       </TouchableOpacity>
     </View>
