@@ -116,7 +116,15 @@ export function missingBodyFatInputs(
 /** What the Body tab's body-fat card shows. */
 export type BodyFatShown =
   | { source: 'measured'; pct: number; method: BodyFatMethod; date: Date }
-  | { source: 'navy'; pct: number };
+  | {
+      source: 'navy';
+      pct: number;
+      /** The day whose tapes gave `pct` (S25 r2 TB-7: the card named no date). */
+      dateKey?: string;
+      /** The OLDEST day with a Navy estimate, when it is an earlier day — what
+       *  the card's "since" change is measured from. */
+      since?: { dateKey: string; pct: number } | null;
+    };
 
 /**
  * The body fat to show: a MEASURED value (DXA, or another method — ADR-0043)
@@ -162,19 +170,19 @@ export function bodyFatToShow(
   }
 
   let navy: { key: string; pct: number } | null = null;
+  let oldest: { key: string; pct: number } | null = null;
   if (sex && heightIn != null && heightIn > 0) {
     for (const key of days) {
-      const rows = byDay.get(key)!;
-      const field = (k: BodyFatInput) => {
-        const vals = rows.map((r) => r[k]).filter((v): v is number => v != null);
-        return vals.length ? median(vals) : undefined;
-      };
-      const waist = field('waist');
-      const neck = field('neck');
-      if (waist == null || neck == null) continue;
-      const pct = navyBodyFat(sex, heightIn, waist, neck, field('hip'));
+      const pct = navyForDay(byDay.get(key)!, sex, heightIn);
       if (pct != null) {
         navy = { key, pct };
+        break;
+      }
+    }
+    for (const key of [...days].reverse()) {
+      const pct = navyForDay(byDay.get(key)!, sex, heightIn);
+      if (pct != null) {
+        oldest = { key, pct };
         break;
       }
     }
@@ -183,7 +191,31 @@ export function bodyFatToShow(
   if (measured && (!navy || measured.key >= navy.key)) {
     return { source: 'measured', pct: Math.round(measured.pct * 10) / 10, method: measured.method, date: measured.date };
   }
-  return navy ? { source: 'navy', pct: navy.pct } : null;
+  return navy
+    ? {
+        source: 'navy',
+        pct: navy.pct,
+        dateKey: navy.key,
+        since: oldest && oldest.key < navy.key ? { dateKey: oldest.key, pct: oldest.pct } : null,
+      }
+    : null;
+}
+
+/** One day's Navy estimate: each tape field is the day's median, so a hip
+ *  saved on its own row still completes a woman's set. */
+function navyForDay(
+  rows: readonly BodyFatMeasurement[],
+  sex: Sex,
+  heightIn: number,
+): number | null {
+  const field = (k: BodyFatInput) => {
+    const vals = rows.map((r) => r[k]).filter((v): v is number => v != null);
+    return vals.length ? median(vals) : undefined;
+  };
+  const waist = field('waist');
+  const neck = field('neck');
+  if (waist == null || neck == null) return null;
+  return navyBodyFat(sex, heightIn, waist, neck, field('hip'));
 }
 
 function median(values: readonly number[]): number {
