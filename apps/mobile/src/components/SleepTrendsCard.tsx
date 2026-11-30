@@ -1,5 +1,5 @@
-import { useCallback, useMemo } from 'react';
-import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useCallback, useMemo, useState } from 'react';
+import { type GestureResponderEvent, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import {
   SLEEP_MIN_NIGHTS,
@@ -8,6 +8,7 @@ import {
   parseYmd,
   sleepBarFraction,
   sleepHoursParts,
+  sleepSteadiness,
 } from '@macrolog/core';
 import type { SleepTrends } from '@/hooks/useSleepTrends';
 import { useT } from '@/i18n';
@@ -123,6 +124,14 @@ export function SleepTrendsCard({
       { name: 'openDay', label: t('trends.chart.openDayAction'), run: (i) => nights[i] && openDay(nights[i].dateKey) },
     ],
   });
+  // The strip's width, so a tap's x picks its night (AND-9).
+  const [stripWidth, setStripWidth] = useState(0);
+  const onStripPress = (e: GestureResponderEvent, count: number) => {
+    if (!(stripWidth > 0) || count === 0) return;
+    const i = Math.min(count - 1, Math.max(0, Math.floor((e.nativeEvent.locationX / stripWidth) * count)));
+    const night = nights[i];
+    if (night) openDay(night.dateKey);
+  };
   const dateKeys = useMemo(() => nights.map((n) => n.dateKey), [nights]);
   const values = useMemo(() => nights.map((n) => n.hours), [nights]);
   const descriptor = useStripAudioGraph({
@@ -192,7 +201,9 @@ export function SleepTrendsCard({
             dismissStub();
           }}
         >
-          <Glyph ios="xmark" android="close" size={16} color={colors.faint} />
+          {/* A word, not an ×, beside the row's › (S25 TB-14): the two
+              glyphs side by side read as one control with two ends. */}
+          <Text style={styles.stubHide}>{t('trends.stubHide')}</Text>
         </PressScale>
         </View>
         <View style={styles.hairline} />
@@ -201,9 +212,32 @@ export function SleepTrendsCard({
   }
 
   const { window, contrast } = sleep;
-  const parts = sleepHoursParts(window.meanHours);
+  // The headline is the MEDIAN — the number the line on the strip draws (S25
+  // TB-12). It printed the mean ("7h 5m") over a line labelled "your median,
+  // 7h 9m": two typical nights four minutes apart, and nothing said which
+  // was which.
+  const parts = median;
   const short = new Set(contrast?.shortKeys ?? []);
   const full = window.nightsWithReading === SLEEP_WINDOW_DAYS;
+  const hasGap = window.nights.some((n) => n.hours == null);
+  // The strip's one-sentence takeaway (S25 TB-5).
+  const steadiness = sleepSteadiness(window);
+  // Why there is no comparison yet, said honestly (S25 TB-3): a user with
+  // fourteen nights was told "At 12, Ignia will…". The twelve that count are
+  // nights beside a fully logged day; past them, the groups may simply have
+  // eaten the same, and that is the answer.
+  const gate = sleep.gate;
+  const noClaim =
+    gate?.kind === 'no-link'
+      ? t('trends.sleepNoLink', { n: formatNumber(gate.paired, locale) })
+      : gate?.kind === 'uneven'
+        ? t('trends.sleepUneven')
+        : window.nightsWithReading >= SLEEP_MIN_NIGHTS && gate?.kind === 'too-few'
+          ? t('trends.sleepNeedLogged', { n: formatNumber(gate.paired, locale), need: formatNumber(SLEEP_MIN_NIGHTS, locale) })
+          : t('trends.sleepProgress', {
+              n: formatNumber(window.nightsWithReading, locale),
+              need: formatNumber(SLEEP_MIN_NIGHTS, locale),
+            });
 
   return (
     <View testID="sleep-card">
@@ -224,20 +258,34 @@ export function SleepTrendsCard({
                 })}
           </Text>
         </View>
+        {steadiness ? (
+          <Text style={styles.takeaway} testID="sleep-takeaway">
+            {t(steadiness.steady ? 'trends.sleepSteady' : 'trends.sleepVaried', {
+              n: formatNumber(steadiness.within, locale),
+              total: formatNumber(steadiness.total, locale),
+            })}
+          </Text>
+        ) : null}
 
         <View style={styles.stripRow}>
         <AccessibleChart {...stepper.a11y} descriptor={descriptor} style={styles.strip} testID="sleep-strip">
+          {/* ONE touch target for the strip (S25 AND-9): fourteen 19-dp
+              Pressables were fourteen unnamed clickable nodes to TalkBack,
+              each under half the 48-dp minimum. The strip is the accessible
+              element (summary, a night per swipe, "open this day" action);
+              a tap opens the night under the finger. */}
+          <Pressable
+            style={styles.stripPress}
+            onLayout={(e) => setStripWidth(e.nativeEvent.layout.width)}
+            onPress={(e) => onStripPress(e, window.nights.length)}
+            accessible={false}
+            importantForAccessibility="no"
+            testID="sleep-strip-press"
+          >
           {window.nights.map((night) => {
             const fraction = sleepBarFraction(night.hours);
             return (
-              <Pressable
-                key={night.dateKey}
-                style={styles.col}
-                onPress={() => openDay(night.dateKey)}
-                // Inside the adjustable element, so never a separate stop.
-                accessible={false}
-                testID={`sleep-col-${night.dateKey}`}
-              >
+              <View key={night.dateKey} style={styles.col} pointerEvents="none" testID={`sleep-col-${night.dateKey}`}>
                 <View style={styles.track}>
                   {night.hours == null ? (
                     // The gap. A dashed mark at the baseline says "no reading"
@@ -262,9 +310,10 @@ export function SleepTrendsCard({
                     />
                   )}
                 </View>
-              </Pressable>
+              </View>
             );
           })}
+          </Pressable>
           {/* The reference line is the user's OWN median, never a population
               7- or 8-hour standard — Ignia has no authority to assert one. */}
           {window.medianHours > 0 ? (
@@ -302,7 +351,9 @@ export function SleepTrendsCard({
             })}
           </Text>
         </View>
-        <Text style={styles.legend}>{t('trends.sleepLegendGaps')}</Text>
+        {/* Only when a dash is drawn (S25 TB-12): it explained marks that
+            fourteen logged nights do not have. */}
+        {hasGap ? <Text style={styles.legend} testID="sleep-legend-gaps">{t('trends.sleepLegendGaps')}</Text> : null}
 
         <View style={styles.divider} />
 
@@ -335,10 +386,7 @@ export function SleepTrendsCard({
           // Names the exact threshold. A silent wait reads as "nothing
           // happened", and that is how a Health connection gets revoked.
           <Text style={styles.progress} testID="sleep-progress">
-            {t('trends.sleepProgress', {
-              n: formatNumber(window.nightsWithReading, locale),
-              need: formatNumber(SLEEP_MIN_NIGHTS, locale),
-            })}
+            {noClaim}
           </Text>
         )}
       </View>
@@ -383,7 +431,9 @@ const createStyles = ({ colors }: Theme) =>
     stripRow: { flexDirection: 'row', alignItems: 'stretch', marginTop: space.xs },
     // `overflow: visible` on purpose — the median line is positioned against
     // this box and must be allowed to sit on its own edge.
-    strip: { flex: 1, flexDirection: 'row', alignItems: 'flex-end', height: STRIP_H },
+    strip: { flex: 1, height: STRIP_H },
+    stripPress: { flex: 1, flexDirection: 'row', alignItems: 'flex-end', height: STRIP_H },
+    takeaway: { fontSize: font.body, color: colors.ink, lineHeight: 22 },
     col: { flex: 1, alignItems: 'center' },
     track: { width: '62%', height: STRIP_H, justifyContent: 'flex-end' },
     // The strip, its tracks and the axis column MUST share one height, or the
@@ -435,5 +485,6 @@ const createStyles = ({ colors }: Theme) =>
     // 16dp icon, because this is a one-way action sitting a few pixels
     // from a navigating one.
     // A full TARGET box: padding around a 16 pt glyph came to 40 dp.
-    stubDismiss: { minWidth: TARGET, minHeight: TARGET, alignItems: 'center', justifyContent: 'center' },
+    stubDismiss: { minWidth: TARGET, minHeight: TARGET, alignItems: 'center', justifyContent: 'center', paddingHorizontal: space.sm, borderLeftWidth: StyleSheet.hairlineWidth, borderLeftColor: colors.line },
+    stubHide: { fontSize: font.small, color: colors.muted, fontWeight: '600' },
   });

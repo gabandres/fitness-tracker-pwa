@@ -143,4 +143,30 @@ describe('TrendsAnswerCard', () => {
     await fireEvent.press(ui.getByTestId('trends-answer-weigh'));
     expect(onLogWeight).toHaveBeenCalledTimes(1);
   });
+  it('offers the Coach about this answer, with the question typed but not sent (S25 TB-15)', async () => {
+    const onAskCoach = jest.fn();
+    const ui = await render(
+      <TrendsAnswerCard
+        answer={{ kind: 'sentence', weight: "You're losing about 1.4 lb a week.", eating: null, needsWeighIns: false }}
+        onLogFood={jest.fn()}
+        onLogWeight={jest.fn()}
+        onAskCoach={onAskCoach}
+      />,
+    );
+    const link = ui.getByTestId('trends-answer-coach');
+    expect(link.props.accessibilityLabel).toBe('Ask the Coach about this');
+    await fireEvent.press(link);
+    expect(onAskCoach).toHaveBeenCalledWith(expect.stringContaining('"You\'re losing about 1.4 lb a week."'));
+  });
+
+  it('has no Coach entry when the Coach is not offered', async () => {
+    const ui = await render(
+      <TrendsAnswerCard
+        answer={{ kind: 'sentence', weight: "You're losing about 1.4 lb a week.", eating: null, needsWeighIns: false }}
+        onLogFood={jest.fn()}
+        onLogWeight={jest.fn()}
+      />,
+    );
+    expect(ui.queryByTestId('trends-answer-coach')).toBeNull();
+  });
 });

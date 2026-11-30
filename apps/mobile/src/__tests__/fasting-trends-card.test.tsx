@@ -118,7 +118,7 @@ describe('the stub row must act, and must not lie about why it is empty', () => 
   });
 
   it('does not tell someone mid-fast that they have no fasts', async () => {
-    const { queryByText } = await render(
+    const { queryByText, getByTestId } = await render(
       <FastingTrendsCard fasting={{ kind: 'empty', recorded: 0, fastRunning: true }} />,
     );
     expect(queryByText(/your fast is running/i)).toBeTruthy();
@@ -128,20 +128,26 @@ describe('the stub row must act, and must not lie about why it is empty', () => 
   it('names the threshold when some fasts exist, rather than waiting silently', async () => {
     // A silent wait reads as "nothing happened", which is how a user concludes
     // the feature is broken and stops using it.
-    const { queryByText } = await render(
+    const { queryByText, getByTestId } = await render(
       <FastingTrendsCard fasting={{ kind: 'empty', recorded: 2, fastRunning: false }} />,
     );
     expect(queryByText(/2 of 3 fasts/i)).toBeTruthy();
   });
 
-  it('says Ignia keeps fasts FROM NOW ON when there is nothing at all', async () => {
+  it('says what to do, and that the record starts here, when there is nothing at all', async () => {
     // The specific misreading this closes: a user who fasted for months before
     // #97 shipped has no history, and "no fasts yet" reads as data loss rather
     // than as a feature that just started.
-    const { queryByText } = await render(
+    const { queryByText, getByTestId } = await render(
       <FastingTrendsCard fasting={{ kind: 'empty', recorded: 0, fastRunning: false }} />,
     );
-    expect(queryByText(/from now on/i)).toBeTruthy();
+    // Says what to do and that it starts here (S25 TB-14).
+    expect(queryByText(/start one on Today and it shows up here/i)).toBeTruthy();
+    // A word beside the row's chevron, not a second glyph (S25 TB-14); the
+    // label still says what it hides.
+    const hide = getByTestId('fasting-stub-dismiss');
+    expect(hide.props.accessibilityLabel).toBe('Hide this row');
+    expect(hide).toHaveTextContent('Hide');
   });
 });
 

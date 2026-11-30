@@ -504,9 +504,8 @@ export const en = {
   'numbers.glossary.trend': 'Weight trend',
   'numbers.glossary.trendBody':
     'The direction your weight is moving per week, smoothed. A single heavy morning is mostly water and does not move it much — which is the point of a trend.',
-  'numbers.glossary.range': '± range',
-  'numbers.glossary.rangeBody':
-    'How sure the maintenance estimate is. "±84 kcal, 95% range" means your real burn is very likely within 84 kcal of the number. It narrows as you log more days and weigh in more often.',
+  'numbers.glossary.range': 'Likely range',
+  'numbers.glossary.rangeBody': 'How sure the maintenance estimate is. "Likely 2,600–2,850 kcal" means your real burn is very likely inside that range (95% sure). It narrows as you log more days and weigh in more often.',
   'numbers.glossary.formulaLine': 'Solid and dashed lines',
   'numbers.glossary.formulaLineBody':
     'On the maintenance chart a solid line is measured from your own intake and weight; a dashed line is the formula estimate, used until there is enough of your data to measure.',
@@ -834,6 +833,7 @@ export const en = {
 
   // ── trends ──
   'trends.maintenance': 'Maintenance estimate',
+  'trends.maintenanceMeasured': 'Your maintenance',
   'trends.measured': 'Measured',
   'trends.formula': 'Formula',
   'trends.estimate': 'Estimate',
@@ -890,6 +890,8 @@ export const en = {
   'trends.avgIntake': 'Avg intake',
   'trends.bestDay': 'Best day',
   'trends.offDay': 'Off day',
+  'trends.bestDayHint': 'closest to your target',
+  'trends.offDayHint': 'furthest from your target',
   'trends.weightTrend': 'Weight trend',
   'trends.daysLogged': '{n} of 7 days logged',
   'trends.empty': 'Log at least 3 days this week to see insights.',
@@ -927,10 +929,11 @@ export const en = {
   // three causes and telling a user mid-fast that they have none is false.
   'trends.fastingEmptyRunning': 'Fasting · your fast is running — it lands here when you end it',
   'trends.fastingEmptyProgress': 'Fasting · {n} of {need} fasts — Ignia charts them at {need}',
-  // Says "from now on" deliberately: someone who fasted for months before this
-  // shipped has no history, and without that phrasing an empty card reads as
-  // data loss rather than as a feature that just started.
-  'trends.fastingEmpty': 'Fasting · Ignia keeps your fasts from now on — start one on Today',
+  // Says what to do and what happens next (S25 TB-14): "Ignia keeps your fasts
+  // from now on" was read as a setting, not an action. "start one … and it
+  // shows up here" still tells someone with months of earlier fasts that
+  // history begins with the first one timed in Ignia.
+  'trends.fastingEmpty': 'Fasting · start one on Today and it shows up here',
   // ─── Water on Trends (#115 §3) ───
   // Same rules as fasting, and one extra that is specific to this metric: there
   // is NO daily water target anywhere in Ignia, so no string here may name an
@@ -1017,10 +1020,11 @@ export const en = {
   'fast.editHint': 'Edit this fast',
 
   'trends.stubDismiss': 'Hide this row',
+  'trends.stubHide': 'Hide',
   'trends.sleepTitle': 'Sleep',
   'trends.sleepHeadline': '{h}h {m}m',
-  'trends.sleepCaption': 'a night, last {n}',
-  'trends.sleepCaptionFew': 'a night, {n} nights',
+  'trends.sleepCaption': 'typical night, last {n}',
+  'trends.sleepCaptionFew': 'typical night, {n} nights',
   'trends.sleepLegend': 'your median · gaps are nights with no reading',
   'trends.sleepCoverage': '{n} of {total} nights',
   'trends.sleepSourceImported': 'imported',
@@ -1057,8 +1061,13 @@ export const en = {
   'trends.breakdownBlended': 'While your record is still short, that is blended with your profile estimate: {kcal} kcal/day.',
   'trends.unlocksAfter.one': 'Unlocks after {n} more logged day',
   'trends.unlocksAfter.other': 'Unlocks after {n} more logged days',
-  'trends.sleepLegendMedian': 'Line: your median, {h}h {m}m',
+  'trends.sleepLegendMedian': 'Line: your typical night (the median), {h}h {m}m',
   'trends.sleepLegendGaps': 'Dashes at the bottom are nights with no reading.',
+  'trends.sleepSteady': 'Steady: {n} of {total} nights within an hour of your typical night.',
+  'trends.sleepVaried': 'Varies: {n} of {total} nights within an hour of your typical night.',
+  'trends.sleepNoLink': 'Over {n} nights with your food logged, you ate about the same after shorter and longer nights. No pattern to show.',
+  'trends.sleepUneven': 'Your nights are too alike to split into shorter and longer ones yet.',
+  'trends.sleepNeedLogged': '{n} of your nights have a fully logged day beside them. At {need}, Ignia will line your shorter nights up against what you ate.',
   'body.chartLegend': 'Dots are weigh-ins, the line is your trend',
   'body.trendSame': 'Right on your trend',
   'body.glossaryOpen': 'What these numbers mean',
@@ -1091,10 +1100,10 @@ export const en = {
   'trends.onTarget': 'On target',
   'trends.completenessThin': '{pct}% logging completeness — keep logging daily and this sharpens as old gaps roll off',
   'trends.dailyTargetA11y': 'Daily target, {kcal} calories',
-  'trends.ci95': '±{n} kcal, 95% range',
+  'trends.likelyRange': 'Likely {low}–{high} kcal',
+  'trends.heroA11yRange': 'Maintenance, {mode}, {kcal} calories, likely between {low} and {high}',
   'trends.maintenanceSmoothed': "7-day average. Today's estimate: {raw}",
   'trends.heroA11y': 'Maintenance estimate, {mode}, {kcal} calories',
-  'trends.heroA11yCi': 'Maintenance estimate, {mode}, {kcal} calories, plus or minus {ci}',
   'trends.openBody': 'See in Body. Opens the Body tab',
   'trends.openBodyShort': 'See in Body',
   'trends.budgetUsedValue': '{used} of {total} kcal',
@@ -1126,6 +1135,7 @@ export const en = {
   'trends.legendIntake': 'Calories logged',
   'trends.legendTarget': 'Target',
   'trends.legendTrend': 'Trend',
+  'trends.legendMilestone': 'Milestone',
   'trends.legendScale': 'Weigh-ins',
   'trends.proteinChartTitle': 'Protein',
   'trends.legendProtein': 'Protein logged',
@@ -1150,6 +1160,7 @@ export const en = {
   'trends.chart.openDayAction': 'Open this day in History',
   'trends.chart.openDayHint': 'Tap a day to open it in History. Touch and hold, then drag, to read each day.',
   'trends.chart.lastDays': 'Last {n} days',
+  'trends.chart.rangeHeading': 'Time range for the charts below',
   'trends.chart.clipped': "Older days couldn't load — showing the last {n} days. Pull down to try again.",
   'trends.chart.weighed': '{date}: weighed {w} {u}, trend {trend} {u}',
   'trends.chart.noWeighIn': '{date}: no weigh-in, trend {trend} {u}',
@@ -1166,14 +1177,17 @@ export const en = {
   'trends.chart.proteinSummaryTarget': 'The dotted line is your {g} g target; you reached it on {hit} of {days} logged days.',
   'trends.chart.proteinEmpty': 'No food logged in the last {days} days.',
   'trends.chart.proteinTargetLabel': 'Target {g} g',
-  'trends.chart.expChange': '{from} → {to} kcal ({delta})',
   'trends.chart.ateSoFar': 'logged {kcal} kcal so far',
   'trends.chart.measuredMark': 'Measured',
   'trends.chart.measuredFrom': 'measured from your own data from here on',
-  'trends.chart.weightChange': '{delta} {u} over {days} days',
   'trends.chart.weightSteady': 'Steady over {days} days',
-  'trends.chart.macroAvgShort': 'Avg {g} g a day',
-  'trends.chart.macroHitShort': 'target on {hit} of {days} days',
+  'trends.chart.weightDownTake': 'Down {delta} {u} over the last {days} days.',
+  'trends.chart.weightUpTake': 'Up {delta} {u} over the last {days} days.',
+  'trends.chart.expSteadyTake': 'Your maintenance held steady at about {kcal} kcal over {days} days.',
+  'trends.chart.expDownTake': 'Your maintenance fell {n} kcal over {days} days, to {kcal}.',
+  'trends.chart.expUpTake': 'Your maintenance rose {n} kcal over {days} days, to {kcal}.',
+  'trends.chart.proteinHitTake': 'At your protein target on {hit} of {days} days, averaging {g} g.',
+  'trends.chart.macroTake': 'Averaging {g} g a day.',
   'trends.chart.carbsName': 'carbs',
   'trends.chart.fatName': 'fat',
   'trends.chart.macroPoint': '{date}: {g} g {name}',
@@ -1205,6 +1219,8 @@ export const en = {
   // ── coach (AI consultation) ──
   'coach.title': 'Coach',
   'coach.entry': 'Ask the Coach',
+  'coach.askAbout': 'Ask the Coach about this',
+  'coach.prefillTrends': 'About my trends: "{answer}" What should I focus on next?',
   'coach.intro': 'Ask about your progress — grounded in your last 14 days of data.',
   'coach.remaining': '{n}/{limit} left today',
   'coach.unlimited': 'Unlimited today',

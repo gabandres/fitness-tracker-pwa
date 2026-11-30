@@ -211,8 +211,11 @@ describe('the hero', () => {
     mockTrends.mockReturnValue(state());
     const view = await render(<Trends />);
     const top = view.getByTestId('tdee-open-body');
-    expect(top.props.accessibilityLabel).toBe('Maintenance estimate, Measured, 2,017 calories, plus or minus 180');
-    expect(view.getByTestId('tdee-ci')).toHaveTextContent('±180 kcal, 95% range');
+    // The 95% band as the two numbers it spans (S25 TB-10).
+    expect(top.props.accessibilityLabel).toBe('Maintenance, Measured, 2,017 calories, likely between 1,837 and 2,197');
+    expect(view.getByTestId('tdee-ci')).toHaveTextContent('Likely 1,837–2,197 kcal');
+    // Under a MEASURED badge the caption is not "estimate" (S25 TB-1).
+    expect(view.getByTestId('tdee-caption')).toHaveTextContent('Your maintenance');
     // Behind the hero's one disclosure since S24-5.
     await fireEvent.press(view.getByTestId('tdee-method-toggle'));
     expect(view.getByTestId('tdee-outliers')).toHaveTextContent(/2 weigh-ins ignored/);

@@ -1,6 +1,7 @@
 import { StyleSheet, Text, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Touchable } from '@/components/Touchable';
+import { Glyph } from '@/components/charts/Glyph';
 import type { TrendsAnswer } from '@/components/charts/trend-copy';
 import { useT } from '@/i18n';
 import * as haptics from '@/lib/haptics';
@@ -22,10 +23,14 @@ export function TrendsAnswerCard({
   answer,
   onLogFood,
   onLogWeight,
+  onAskCoach,
 }: {
   answer: TrendsAnswer;
   onLogFood: () => void;
   onLogWeight: () => void;
+  /** Open the Coach with a question about these sentences already typed
+   *  (S25 TB-15). Absent = no Coach entry (the Coach is gated off). */
+  onAskCoach?: (question: string) => void;
 }) {
   const t = useT();
   const styles = useThemedStyles(createStyles);
@@ -47,6 +52,21 @@ export function TrendsAnswerCard({
             testID="trends-answer-weigh"
           >
             <Text style={styles.linkText}>{t('trends.answer.weighToSee')}</Text>
+          </Touchable>
+        ) : null}
+        {onAskCoach ? (
+          <Touchable
+            style={[styles.link, styles.coachLink]}
+            onPress={() => {
+              haptics.tap();
+              onAskCoach(t('coach.prefillTrends', { answer: [answer.weight, answer.eating].filter(Boolean).join(' ') }));
+            }}
+            accessibilityRole="button"
+            accessibilityLabel={t('coach.askAbout')}
+            testID="trends-answer-coach"
+          >
+            <Glyph ios="sparkles" android="sparkles-outline" size={16} color={colors.teal} />
+            <Text style={styles.linkText}>{t('coach.askAbout')}</Text>
           </Touchable>
         ) : null}
       </View>
@@ -123,6 +143,7 @@ const createStyles = ({ colors }: Theme) =>
     sentence: { fontSize: font.body, color: colors.ink, fontWeight: '700', lineHeight: 24 },
     body: { fontSize: font.small, color: colors.muted, lineHeight: 20 },
     link: { alignSelf: 'flex-start', minHeight: TARGET, justifyContent: 'center' },
+    coachLink: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
     linkText: { fontSize: font.small, color: colors.teal, fontWeight: '700' },
     step: { flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: TARGET },
     stepLabel: { flex: 1, fontSize: font.body, color: colors.ink, fontWeight: '600' },
