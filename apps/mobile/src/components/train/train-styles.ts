@@ -871,6 +871,7 @@ export const createStyles = ({ colors, scheme, shadow }: Theme) => StyleSheet.cr
   restTrackWrap: { height: 3, marginBottom: space.xs },
   // exercise library + detail
   exLibRowLine: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  starterPreviewRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: TARGET, borderBottomWidth: 1, borderBottomColor: colors.line },
   exLibRow: {
     backgroundColor: colors.card,
     borderRadius: radius.md,

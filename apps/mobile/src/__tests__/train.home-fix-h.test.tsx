@@ -290,4 +290,19 @@ describe('read-only sheets (N6, N8)', () => {
     expect(add.props.accessibilityLabel).toBe('Add Push Day');
     expect(add.props.accessibilityHint).toBeUndefined();
   });
+
+  it('S25 Train-12: tapping a starter shows every lift, read-only, with Add and a way back', async () => {
+    const train = { ...mockTrain, cloneStarterTemplate: jest.fn().mockResolvedValue(undefined) };
+    const ui = await render(<StarterTemplatesSheet visible train={train as never} onClose={jest.fn()} />);
+    await fireEvent.press(ui.getByTestId('starter-info-push-day'));
+    expect(ui.getByTestId('starter-preview')).toBeTruthy();
+    // Every lift, not three names and "+3".
+    expect(ui.getAllByTestId(/^starter-preview-row-/).length).toBe(6);
+    expect(ui.getByTestId('starter-preview-row-0').props.accessibilityLabel).toMatch(/, 3 sets$/);
+    await fireEvent.press(ui.getByTestId('starter-preview-back'));
+    expect(ui.queryByTestId('starter-preview')).toBeNull();
+    await fireEvent.press(ui.getByTestId('starter-info-push-day'));
+    await fireEvent.press(ui.getByTestId('starter-preview-add-push-day'));
+    await waitFor(() => expect(train.cloneStarterTemplate).toHaveBeenCalledWith(expect.objectContaining({ key: 'push-day' })));
+  });
 });

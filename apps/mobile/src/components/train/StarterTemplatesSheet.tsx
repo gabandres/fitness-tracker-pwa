@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { ScrollView, Text, View } from 'react-native';
 import { Touchable } from './Touchable';
-import { STARTER_TEMPLATES, type SeedTemplate, seedTemplateName } from '@macrolog/core';
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { STARTER_TEMPLATES, type SeedTemplate, findSeedExercise, seedExerciseName, seedTemplateName } from '@macrolog/core';
 import { BottomSheet } from '@/components/BottomSheet';
 import { SheetHeader } from '@/components/SheetHeader';
 import { showToast } from '@/components/Toast';
@@ -10,10 +11,10 @@ import { type I18nKey, useLocale, useT } from '@/i18n';
 import { announce } from '@/lib/a11y';
 import * as haptics from '@/lib/haptics';
 import { captureError } from '@/lib/sentry';
-import { useThemedStyles } from '@/lib/theme-context';
+import { useTheme, useThemedStyles } from '@/lib/theme-context';
 import type { WorkoutTemplate } from '@/lib/workout';
 import { createStyles } from './train-styles';
-import { isClusterSeed, orderStarters, starterPreview, starterPreviewParts } from './template-draft';
+import { isClusterSeed, orderStarters, setCountText, starterPreview, starterPreviewParts } from './template-draft';
 
 /** The shipped starter splits — the cold-start helper. */
 /** What a starter IS, in one plain line under its name (UX_AUDIT S24-13):
@@ -47,7 +48,11 @@ export function StarterTemplatesSheet({
   const t = useT();
   const styles = useThemedStyles(createStyles);
   const locale = useLocale();
+  const { colors } = useTheme();
   const [busyKey, setBusyKey] = useState<string | null>(null);
+  /** The starter whose every lift is on show (S25 Train-12): a row listed
+   *  three names and "+3", and nothing showed the rest before Add. */
+  const [previewKey, setPreviewKey] = useState<string | null>(null);
   /** The latest list, for the toast's Edit: the clone lands through the
    *  templates listener after the sheet has closed. */
   const templatesRef = useRef(train.templates);
@@ -69,7 +74,10 @@ export function StarterTemplatesSheet({
   ));
 
   useEffect(() => {
-    if (visible) setBusyKey(null);
+    if (visible) {
+      setBusyKey(null);
+      setPreviewKey(null);
+    }
   }, [visible]);
 
   async function use(seed: SeedTemplate) {
@@ -144,6 +152,46 @@ export function StarterTemplatesSheet({
     announce(msg);
   }
 
+  const previewSeed = previewKey ? available.find((s) => s.key === previewKey) ?? null : null;
+  if (previewSeed) {
+    const name = seedTemplateName(previewSeed, locale);
+    const descKey = STARTER_DESC[previewSeed.key];
+    return (
+      <BottomSheet native visible={visible} onClose={onClose} contentStyle={styles.sheetBody} maxHeight="80%">
+        <SheetHeader
+          title={name}
+          leading={{ label: t('train.starterBack'), onPress: () => setPreviewKey(null), testID: 'starter-preview-back' }}
+        />
+        <ScrollView nestedScrollEnabled showsVerticalScrollIndicator={false} contentContainerStyle={styles.starterList} testID="starter-preview">
+          {descKey ? <Text style={styles.sheetHint}>{t(descKey)}</Text> : null}
+          {previewSeed.exercises.map((ex, i) => {
+            const lib = findSeedExercise(ex.key);
+            const exName = lib ? seedExerciseName(lib, locale) : ex.key;
+            const sets = setCountText(t, locale, ex.plannedSets);
+            return (
+              <View key={`${ex.key}-${i}`} style={styles.starterPreviewRow} accessible accessibilityLabel={`${exName}, ${sets}`} testID={`starter-preview-row-${i}`}>
+                <Ionicons name="barbell-outline" size={16} color={colors.muted} />
+                <Text style={[styles.histDate, { flex: 1 }]}>{exName}</Text>
+                <Text style={styles.histSub}>{sets}</Text>
+              </View>
+            );
+          })}
+          <Touchable
+            style={[styles.tplStart, { alignSelf: 'stretch', marginTop: 8 }]}
+            onPress={() => use(previewSeed)}
+            disabled={busyKey != null}
+            accessibilityRole="button"
+            accessibilityLabel={`${t('train.starterAdd')} ${name}`}
+            testID={`starter-preview-add-${previewSeed.key}`}
+          >
+            <Text style={styles.tplStartText}>{busyKey === previewSeed.key ? t('common.saving') : t('train.starterAdd')}</Text>
+          </Touchable>
+          <View style={{ height: 24 }} />
+        </ScrollView>
+      </BottomSheet>
+    );
+  }
+
   return (
     <BottomSheet native visible={visible} onClose={onClose} contentStyle={styles.sheetBody} maxHeight="80%">
       {/* A visible way out, outside the scroll (H7): the sheet opens full
@@ -204,10 +252,12 @@ export function StarterTemplatesSheet({
               {/* The row's content is its LABEL, one stop: it sat in the Add
                   button's hint, so with hints off a starter was only "Add
                   Push Day" — what H8 fixed on the template cards (H-N8). */}
-              <View
+              <Touchable
                 style={styles.tplMain}
-                accessible
+                onPress={() => setPreviewKey(seed.key)}
+                accessibilityRole="button"
                 accessibilityLabel={[name, advanced ? t('train.starterAdvanced') : null, desc, count, preview].filter(Boolean).join(', ')}
+                accessibilityHint={t('train.starterPreviewHint')}
                 testID={`starter-info-${seed.key}`}
               >
                 <Text style={styles.histDate}>{name}</Text>
@@ -224,7 +274,8 @@ export function StarterTemplatesSheet({
                     <Text style={styles.histSub} testID={`starter-more-${seed.key}`}>{`+${parts.more}`}</Text>
                   ) : null}
                 </View>
-              </View>
+                <Text style={[styles.histSub, { color: colors.teal, fontWeight: '600' }]}>{t('train.starterSeeAll')}</Text>
+              </Touchable>
               <Touchable
                 style={styles.tplStart}
                 onPress={() => use(seed)}
