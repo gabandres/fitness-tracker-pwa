@@ -114,6 +114,35 @@ describe.each(['light', 'dark'] as const)('%s palette contrast', (scheme) => {
     expect(contrastRatio(c.heroText, c.heroPanel)).toBeGreaterThanOrEqual(AA_TEXT);
     expect(contrastRatio(c.heroMuted, c.heroPanel)).toBeGreaterThanOrEqual(AA_TEXT);
   });
+
+  // S25 DK-3: the slab (workout pill, Quick add chips). Its text is AA on it,
+  // at the 70% the chips' kcal line is drawn at too; and the slab is told from
+  // the canvas by its fill or, in dark, by its edge (1.4.11).
+  it('onSlab is AA on the slab (also at 70%), and the slab has a visible boundary', () => {
+    expect(contrastRatio(c.onSlab, c.slab)).toBeGreaterThanOrEqual(AA_TEXT);
+    expect(contrastRatio(mix(c.onSlab, 0.7, c.slab), c.slab)).toBeGreaterThanOrEqual(AA_TEXT);
+    const edge = Math.max(contrastRatio(c.slab, c.paper), contrastRatio(c.slabLine, c.paper));
+    expect(edge).toBeGreaterThanOrEqual(3);
+  });
+});
+
+/** `fg` at `alpha` over `bg`, as an opaque hex. */
+function mix(fg: string, alpha: number, bg: string): string {
+  const ch = (h: string, i: number) => parseInt(h.slice(1 + i * 2, 3 + i * 2), 16);
+  const v = [0, 1, 2].map((i) => Math.round(ch(fg, i) * alpha + ch(bg, i) * (1 - alpha)));
+  return `#${v.map((n) => n.toString(16).padStart(2, '0')).join('')}`;
+}
+
+// S25 DK-3/DK-4: in dark the slab no longer outshines the hero, and the hero
+// panel has an edge against the canvas it matched at 1.02:1.
+describe('dark surfaces', () => {
+  const c = palettes.dark.colors;
+  it('the slab is darker than the hero text, not a cream block', () => {
+    expect(contrastRatio(c.slab, c.paper)).toBeLessThan(2);
+  });
+  it('the hero panel edge reads against the canvas', () => {
+    expect(contrastRatio(c.heroEdge, c.paper)).toBeGreaterThanOrEqual(1.5);
+  });
 });
 
 describe('contrastRatio', () => {
@@ -145,6 +174,17 @@ describe('glass tab bar selected capsule', () => {
     const c = palettes[scheme].colors;
     for (const backdrop of ['#000000', '#ffffff']) {
       expect(contrastRatio(c.ink, over(c.paper, TAB_PILL_ALPHA, backdrop))).toBeGreaterThanOrEqual(3);
+    }
+  });
+
+  // S25 DK-1 / SHELL-8: the inactive labels are `muted` on the capsule's
+  // tint; over a black or a white backdrop (or the cream pill) they keep AA.
+  it.each(['light', 'dark'] as const)('%s: an inactive tab label is AA on the tinted glass over any backdrop', (scheme) => {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const { GLASS_BAR_TINT_ALPHA } = require('@/lib/glass') as typeof import('@/lib/glass');
+    const c = palettes[scheme].colors;
+    for (const backdrop of ['#000000', '#ffffff', '#f3f1ec']) {
+      expect(contrastRatio(c.muted, over(c.paper, GLASS_BAR_TINT_ALPHA, backdrop))).toBeGreaterThanOrEqual(4.5);
     }
   });
 

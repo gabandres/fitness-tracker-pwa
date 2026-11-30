@@ -277,23 +277,33 @@ export default function ConnectedAppsScreen() {
           since S21-9 — this had a large title of its own, the one pushed
           screen whose header differed from the rest. Only the cold-open
           escape is this screen's own: it goes to Settings, not Today. */}
+      {/* Only when orphaned: an explicit `headerLeft: undefined` would wipe
+          the root layout's Android back button (S25 AND-15). */}
       <Stack.Screen
-        options={{
-          headerLeft: orphan
-            ? () => (
-                <TouchableOpacity
-                  onPress={() => router.replace('/settings')}
-                  hitSlop={10}
-                  style={styles.backBtn}
-                  accessibilityRole="button"
-                  accessibilityLabel={t('common.back')}
-                  testID="connected-apps-back"
-                >
-                  <Ionicons name="chevron-back" size={26} color={colors.ink} />
-                </TouchableOpacity>
-              )
-            : undefined,
-        }}
+        options={
+          orphan
+            ? {
+                headerLeft: () => (
+                  <TouchableOpacity
+                    onPress={() => router.replace('/settings')}
+                    hitSlop={10}
+                    style={styles.backBtn}
+                    accessibilityRole="button"
+                    accessibilityLabel={t('common.back')}
+                    testID="connected-apps-back"
+                  >
+                    <Ionicons
+                      name={Platform.OS === 'android' ? 'arrow-back' : 'chevron-back'}
+                      size={Platform.OS === 'android' ? 24 : 26}
+                      color={colors.ink}
+                      accessibilityElementsHidden
+                      importantForAccessibility="no-hide-descendants"
+                    />
+                  </TouchableOpacity>
+                ),
+              }
+            : {}
+        }
       />
 
       <ScrollView

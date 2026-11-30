@@ -5,7 +5,16 @@ import { Manrope_700Bold } from '@expo-google-fonts/manrope/700Bold';
 import { Manrope_800ExtraBold } from '@expo-google-fonts/manrope/800ExtraBold';
 import { useFonts } from '@expo-google-fonts/manrope/useFonts';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { Stack, useNavigationContainerRef, useRootNavigationState, useRouter, useSegments } from 'expo-router';
+import {
+  DarkTheme,
+  DefaultTheme,
+  Stack,
+  ThemeProvider as NavigationThemeProvider,
+  useNavigationContainerRef,
+  useRootNavigationState,
+  useRouter,
+  useSegments,
+} from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useMemo, useState } from 'react';
 import { AccessibilityInfo, LogBox, Platform, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
@@ -26,7 +35,7 @@ import { ThemeProvider, useTheme } from '@/lib/theme-context';
 import { HorizontalSafeArea } from '@/lib/content-width';
 import { ToastProvider } from '@/components/Toast';
 import { sheetOptions } from '@/lib/sheet-options';
-import { font, space, type } from '@/theme';
+import { font, space, TARGET, type } from '@/theme';
 
 // Silence Expo Go's expo-notifications warnings: we use LOCAL notifications
 // (which work in Expo Go); remote push is deferred to a dev build (ADR-0015),
@@ -120,6 +129,8 @@ function useGaveUpWaiting(waiting: boolean): boolean {
  */
 const HEADER_SCREENS: { name: string; titleKey: I18nKey; backTestID: string }[] = [
   { name: 'settings', titleKey: 'nav.settings', backTestID: 'settings-back' },
+  { name: 'settings-account', titleKey: 'settings.dataAccount', backTestID: 'settings-account-back' },
+  { name: 'settings-advanced', titleKey: 'settings.advanced', backTestID: 'settings-advanced-back' },
   { name: 'daily-targets', titleKey: 'targets.title', backTestID: 'targets-back' },
   { name: 'refine-targets', titleKey: 'refine.title', backTestID: 'refine-back' },
   { name: 'feedback', titleKey: 'feedback.title', backTestID: 'feedback-back' },
@@ -130,26 +141,65 @@ const HEADER_SCREENS: { name: string; titleKey: I18nKey; backTestID: string }[] 
 ];
 
 /**
- * The back button for a detail screen opened COLD (`ignia://coach`, a
- * notification) with nothing beneath it — the native header shows no back
- * button then, and the screen would be a dead end. Goes to Today.
+ * The detail header's back button, where the platform's own will not do.
+ *
+ * - **Opened cold** (`ignia://coach`, a notification) with nothing beneath it,
+ *   the native header shows no back button and the screen would be a dead
+ *   end: this goes to Today.
+ * - **Android, always** (S25 AND-15 / AND-17): the toolbar's own button is
+ *   named by the SYSTEM locale ("Navigate up" in an app set to Spanish), and
+ *   the cold-open fallback drew an iOS chevron beside Material arrows. One
+ *   button, the platform's glyph — Material's ← on Android, the chevron on
+ *   iOS — named in the app's language.
  */
-function OrphanBack({ testID }: { testID: string }) {
+function HeaderBack({ testID, canGoBack }: { testID: string; canGoBack: boolean }) {
   const t = useT();
   const { colors } = useTheme();
   const router = useRouter();
   return (
     <TouchableOpacity
-      onPress={() => router.replace('/(app)')}
+      onPress={() => (canGoBack ? router.back() : router.replace('/(app)'))}
       hitSlop={10}
-      style={styles.orphanBack}
+      style={styles.headerBack}
       accessibilityRole="button"
       accessibilityLabel={t('common.back')}
       testID={testID}
     >
-      <Ionicons name="chevron-back" size={26} color={colors.ink} />
+      <Ionicons
+        name={Platform.OS === 'android' ? 'arrow-back' : 'chevron-back'}
+        size={Platform.OS === 'android' ? 24 : 26}
+        color={colors.ink}
+        accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants"
+      />
     </TouchableOpacity>
   );
+}
+
+/**
+ * React Navigation's theme, matched to the app's (S25 DK-2). Without one the
+ * native stack took the LIGHT default and pinned every header's interface
+ * style to light — so in dark mode iOS 26 drew the back button's glass in its
+ * light variant, a grey disc under the cream chevron (2.90:1).
+ */
+function useNavigationTheme() {
+  const { scheme, colors } = useTheme();
+  return useMemo(() => {
+    const base = scheme === 'dark' ? DarkTheme : DefaultTheme;
+    return {
+      ...base,
+      dark: scheme === 'dark',
+      colors: {
+        ...base.colors,
+        primary: colors.ink,
+        background: colors.paper,
+        card: colors.paper,
+        text: colors.ink,
+        border: colors.line,
+        notification: colors.accent,
+      },
+    };
+  }, [scheme, colors]);
 }
 
 /** Redirects between the authed tab group and the sign-in screen as auth
@@ -291,12 +341,19 @@ function AuthGate({ fontsReady }: { fontsReady: boolean }) {
    *  a back button of our own only when the stack has nothing beneath it. */
   function headerOptions(name: string) {
     const screen = HEADER_SCREENS.find((s) => s.name === name)!;
-    return ({ navigation }: { navigation: { canGoBack: () => boolean } }) => ({
-      ...detailHeader,
-      title: t(screen.titleKey),
-      headerLeft: navigation.canGoBack() ? undefined : () => <OrphanBack testID={screen.backTestID} />,
-    });
+    return ({ navigation }: { navigation: { canGoBack: () => boolean } }) => {
+      const canGoBack = navigation.canGoBack();
+      return {
+        ...detailHeader,
+        title: t(screen.titleKey),
+        headerLeft:
+          canGoBack && Platform.OS !== 'android'
+            ? undefined
+            : () => <HeaderBack testID={screen.backTestID} canGoBack={canGoBack} />,
+      };
+    };
   }
+  const navTheme = useNavigationTheme();
 
   // Always mount the stack so the navigator exists when the redirect effect
   // fires; cover it with the splash while auth/profile/fonts settle.
@@ -326,6 +383,7 @@ function AuthGate({ fontsReady }: { fontsReady: boolean }) {
           swaps, and the tour/what's-new leave with one too). Only the detail
           routes get the native push, the swipe-back and the hardware back —
           that is the whole point of the stack (UX_AUDIT S18-14, S21-1). */}
+      <NavigationThemeProvider value={navTheme}>
       <ToastProvider>
       {/* `screenLayout` remounts each route's CONTENT when the font scale
           changes — below the navigator, so the stack and its params survive
@@ -349,6 +407,8 @@ function AuthGate({ fontsReady }: { fontsReady: boolean }) {
         {/* Written out one per line rather than mapped: `root-stack.test.ts`
             reads this file for a `<Stack.Screen name="…"` per detail route. */}
         <Stack.Screen name="settings" options={headerOptions('settings')} />
+        <Stack.Screen name="settings-account" options={headerOptions('settings-account')} />
+        <Stack.Screen name="settings-advanced" options={headerOptions('settings-advanced')} />
         <Stack.Screen name="daily-targets" options={headerOptions('daily-targets')} />
         <Stack.Screen name="refine-targets" options={headerOptions('refine-targets')} />
         <Stack.Screen name="feedback" options={headerOptions('feedback')} />
@@ -369,6 +429,7 @@ function AuthGate({ fontsReady }: { fontsReady: boolean }) {
         <Stack.Screen name="verify-email" options={{ animation: 'default', gestureEnabled: true }} />
       </Stack>
       </ToastProvider>
+      </NavigationThemeProvider>
       {showSplash ? <Splash /> : null}
     </>
   );
@@ -395,7 +456,7 @@ const styles = StyleSheet.create({
     marginTop: space.lg,
     fontSize: font.small,
   },
-  orphanBack: { minWidth: 44, minHeight: 44, justifyContent: 'center' },
+  headerBack: { minWidth: TARGET, minHeight: TARGET, justifyContent: 'center' },
 });
 
 function RootLayout() {

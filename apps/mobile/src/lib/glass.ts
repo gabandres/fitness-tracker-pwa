@@ -63,10 +63,17 @@ export function tabBarOverlap(insetBottom: number): number {
  */
 export const TAB_PILL_ALPHA = 0.9;
 
-/* No tint on the glass itself: a canvas-tone tint pulls a dark backdrop
- * toward MID-grey, which is exactly where `faint` loses — over the raw
- * near-black it is ~3.9:1 and over the light canvas 4.9:1, both past the 3:1
- * a glyph needs, while a 40% paper tint over black measured ~1.2:1. */
+/**
+ * How opaque the canvas-tone tint over the whole capsule is (S25 DK-1 /
+ * SHELL-8). The bare glass took its tone from whatever scrolled under it: the
+ * inactive labels measured 3.69:1 in dark and 2.5:1 over the cream workout
+ * pill, and text under the capsule showed through mirrored. A LIGHT tint was
+ * worse than none (40% paper over black pulled the bar to mid-grey, ~1.2:1),
+ * so this one is heavy: at 85% the `muted` labels keep ≥ 5:1 over black,
+ * white or cream in both themes (`theme-contrast.test.ts`), and the glass is
+ * left as the capsule's material edge rather than a window.
+ */
+export const GLASS_BAR_TINT_ALPHA = 0.85;
 
 /** `#rrggbb` at `alpha` as an `rgba()` string. */
 export function withAlpha(hex: string, alpha: number): string {
