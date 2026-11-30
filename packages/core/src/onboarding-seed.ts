@@ -1,6 +1,6 @@
 import { type GoalDirection, computeKcal } from './macro-heuristic';
 import { isPlausibleAge, isPlausibleHeightIn } from './profile-bounds';
-import { basalMifflinStJeor, bucketMultiplier, calorieFloor, paceOffsetKcal } from './tdee';
+import { KCAL_PER_POUND, basalMifflinStJeor, bucketMultiplier, calorieFloor, paceOffsetKcal } from './tdee';
 import { type ActivityLevel, type CutPace, type Sex, clampCutPace } from './types';
 
 /**
@@ -166,4 +166,30 @@ export function onboardingSeed(input: OnboardingSeedInput): OnboardingSeed {
     maintenance,
     floorBinding: raw < floor,
   };
+}
+
+/**
+ * The weekly change the plan step promises, in lb a week — negative is a loss,
+ * positive a gain, 0 for "maintain" (UX review S25 FR-3: the plan said what to
+ * eat and never what it would DO).
+ *
+ * Read off the numbers on screen, not the goal: with a maintenance estimate in
+ * hand it is `(target − maintenance) × 7 / 3,500`, so a floor-held cut or a
+ * typed-in target says the pace it will really give, not the one asked for.
+ * Without one (the weight-only heuristic implies no maintenance), it is the
+ * nominal pace the seed was built on, signed by the goal.
+ */
+export function planWeeklyPaceLbs(input: {
+  goal: GoalDirection;
+  kcal: number | null;
+  maintenance: number | null;
+  /** The unsigned pace the seed used ({@link onboardingPace}). */
+  nominalPaceLbsPerWeek: number;
+}): number {
+  const { goal, kcal, maintenance, nominalPaceLbsPerWeek } = input;
+  if (maintenance != null && kcal != null && Number.isFinite(maintenance) && Number.isFinite(kcal)) {
+    return ((kcal - maintenance) * 7) / KCAL_PER_POUND;
+  }
+  if (goal === 'maintain') return 0;
+  return goal === 'gain' ? nominalPaceLbsPerWeek : -nominalPaceLbsPerWeek;
 }
