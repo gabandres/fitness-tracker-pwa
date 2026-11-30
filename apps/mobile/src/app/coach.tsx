@@ -14,7 +14,7 @@ import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 import { buildCoachRequest } from '@macrolog/core';
 import { CoachMarkdown } from '@/components/CoachMarkdown';
 import { useAiLock, VerifyEmailLocked } from '@/components/VerifyEmailBanner';
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { isEmailNotVerified } from '@/lib/callable-errors';
 import { useCoach } from '@/hooks/useCoach';
 import { useAuth } from '@/lib/auth';
@@ -96,7 +96,14 @@ export default function Coach() {
   // in for a missing connection.
   const offline = useIsOffline();
 
-  const [question, setQuestion] = useState('');
+  // `?q=` — a question another screen typed for the user (Trends' answer
+  // card, S25 TB-15). Prefilled, never sent: every ask spends a consultation,
+  // so the user reads it and presses Ask themselves.
+  const { q: prefill } = useLocalSearchParams<{ q?: string }>();
+  const [question, setQuestion] = useState(() => (typeof prefill === 'string' ? prefill.slice(0, 2000) : ''));
+  useEffect(() => {
+    if (typeof prefill === 'string' && prefill) setQuestion(prefill.slice(0, 2000));
+  }, [prefill]);
   const [status, setStatus] = useState<Status>('idle');
   const [answer, setAnswer] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
@@ -322,7 +329,12 @@ export default function Coach() {
             ))}
           </View>
 
-          {/* Composer */}
+          {/* Composer — with a visible label (S25 TB-15): the placeholder
+              was the only name the field had, and it went the moment anyone
+              typed. */}
+          <Text style={styles.inputLabel} nativeID="coach-composer-label" testID="coach-input-label">
+            {t('coach.composerLabel')}
+          </Text>
           <TextInput
             style={styles.input}
             value={question}
@@ -400,13 +412,14 @@ const createStyles = ({ colors }: Theme) => StyleSheet.create({
     backgroundColor: colors.inputBg,
   },
   chipText: { fontSize: font.small, color: colors.ink },
+  inputLabel: { fontSize: font.small, color: colors.ink, fontWeight: '700', marginTop: space.lg },
   input: {
     borderWidth: 1,
     // A field's edge is a control boundary (WCAG 1.4.11, 3:1).
     borderColor: colors.lineStrong,
     borderRadius: radius.md,
     padding: space.md,
-    marginTop: space.lg,
+    marginTop: space.xs,
     fontSize: font.body,
     color: colors.ink,
     backgroundColor: colors.inputBg,

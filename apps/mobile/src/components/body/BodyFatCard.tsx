@@ -3,6 +3,7 @@ import { useRouter } from 'expo-router';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import type { BodyFatInput, BodyFatShown } from '@macrolog/core';
 import { BottomSheet } from '@/components/BottomSheet';
+import { SheetHeader } from '@/components/SheetHeader';
 import { type I18nKey, type TFn, useLocale, useT } from '@/i18n';
 import { formatDate, formatNumber } from '@/lib/date-format';
 import * as haptics from '@/lib/haptics';
@@ -41,12 +42,16 @@ export function BodyFatCard({
   navyPct,
   gap,
   missing,
+  measuredEnabled = false,
 }: {
   shown: BodyFatShown | null;
   /** The tape estimate, kept in view beside a measured value. */
   navyPct: number | null;
   gap: 'profile' | 'measurement' | null;
   missing: readonly BodyFatInput[];
+  /** The measured body-fat field exists for this user (ADR-0043 flag), so
+   *  the sheet may say how to enter a DXA result. */
+  measuredEnabled?: boolean;
 }) {
   const t = useT();
   const locale = useLocale();
@@ -113,19 +118,20 @@ export function BodyFatCard({
       ) : null}
 
       <BottomSheet visible={infoOpen} onClose={() => setInfoOpen(false)} native detents="fit">
+        {/* Its own copy (S25 TB-8). It was three borrowed lines — the
+            Body screen's tape paragraph again, word for word, and the
+            measurement field's hint ("Only a measured value…"), a fragment
+            out of context — with "DEXA" in one and "DXA" in the next, and a
+            Done slab at the foot. Done is in the header now, like every
+            read-only sheet. */}
         <View style={styles.sheet} testID="bodyfat-info-sheet">
-          <Text style={styles.sheetTitle} accessibilityRole="header">{t('body.bfInfoTitle')}</Text>
+          <SheetHeader
+            title={t('body.bfInfoTitle')}
+            trailing={{ label: t('common.done'), onPress: () => setInfoOpen(false), testID: 'bodyfat-info-done' }}
+          />
+          <Text style={styles.sheetLine}>{t('body.bfInfoHow')}</Text>
           <Text style={styles.sheetLine}>{t('body.navyAccuracy')}</Text>
-          <Text style={styles.sheetLine}>{t('body.measureIntro')}</Text>
-          <Text style={styles.sheetLine}>{t('measure.bodyFatHint')}</Text>
-          <TouchableOpacity
-            style={styles.sheetBtn}
-            onPress={() => setInfoOpen(false)}
-            accessibilityRole="button"
-            testID="bodyfat-info-done"
-          >
-            <Text style={styles.sheetBtnText}>{t('common.done')}</Text>
-          </TouchableOpacity>
+          {measuredEnabled ? <Text style={styles.sheetLine}>{t('body.bfInfoMeasured')}</Text> : null}
         </View>
       </BottomSheet>
     </View>
@@ -173,8 +179,5 @@ const createStyles = ({ colors, scheme }: Theme) =>
     },
     fixBtnText: { fontSize: font.small, color: colors.ink, fontWeight: '700' },
     sheet: { gap: space.md, paddingTop: space.xs },
-    sheetTitle: { fontSize: font.h3, fontWeight: '800', color: colors.ink },
-    sheetLine: { fontSize: font.small, color: colors.ink, lineHeight: font.small * 1.5 },
-    sheetBtn: { backgroundColor: colors.ink, borderRadius: radius.md, minHeight: 48, alignItems: 'center', justifyContent: 'center', marginTop: space.sm },
-    sheetBtnText: { color: colors.onInk, fontWeight: '700', fontSize: font.body },
+    sheetLine: { fontSize: font.body, color: colors.ink, lineHeight: font.body * 1.45 },
   });

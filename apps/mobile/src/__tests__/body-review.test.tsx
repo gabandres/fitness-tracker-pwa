@@ -217,7 +217,7 @@ describe('the hero says what it is showing (bug 5, U3, D1, A10)', () => {
     expect(s.getByTestId('hero-caption').props.children).toBe('Most recent · Sep 20');
   });
 
-  it('shows the trend weight beside the scale weight, and the weigh-in count', async () => {
+  it('shows the trend weight beside the scale weight; the weigh-in count is in the glossary (S25 TB-4)', async () => {
     mockState = body({
       trendWeight: 180.64,
       weightPoints: [
@@ -232,7 +232,10 @@ describe('the hero says what it is showing (bug 5, U3, D1, A10)', () => {
     });
     const s = await render(<BodyScreen />);
     expect(s.getByTestId('trend-weight').props.accessibilityLabel).toBe('Trend weight 180.6 lb');
-    expect(s.getByTestId('weigh-in-consistency').props.children).toBe('Weighed in 12 of the last 14 days');
+    // Out of the hero, into the "?" sheet, with the user's own count.
+    expect(s.queryByTestId('weigh-in-consistency')).toBeNull();
+    await fireEvent.press(s.getByTestId('body-glossary-open'));
+    expect(s.getByText(/You weighed in on 12 of the last 14 days/)).toBeTruthy();
   });
 
   it('the goal bar is a progress bar to assistive tech', async () => {
@@ -277,5 +280,50 @@ describe('copy', () => {
     expect(s.getByTestId('log-weight').props.accessibilityRole).toBe('button');
     await fireEvent.press(s.getByTestId('log-weight'));
     expect(s.getByTestId('weight-save').props.accessibilityRole).toBe('button');
+  });
+});
+
+describe('S25 Body (TB-4, TB-8, TB-9)', () => {
+  // 28 days of trend from 184.0 down 0.2 lb a day, ending today (Sep 28).
+  const trend = Array.from({ length: 28 }, (_, i) => ({
+    dateKey: `2026-09-${String(1 + i).padStart(2, '0')}`,
+    weightLb: 184 - i * 0.2,
+  }));
+
+  it('leads the hero with one sentence, and the weigh-in button is inside the hero', async () => {
+    mockState = body({
+      trendPoints: trend,
+      weightPoints: trend,
+      trendWeight: trend[27].weightLb,
+      goalWeight: 172,
+      projection: { slopeLbPerWeek: -1.4, goalDateKey: '2027-01-03' },
+    });
+    const s = await render(<BodyScreen />);
+    expect(s.getByTestId('body-takeaway')).toHaveTextContent('Down 5.4 lb in 4 weeks — on pace for 172 lb around Jan 3.');
+    expect(within(s.getByTestId('body-hero')).getByTestId('log-weight')).toBeTruthy();
+    // The pace / goal-date chips are gone: the sentence says both.
+    expect(s.queryByTestId('trend-card')).toBeNull();
+  });
+
+  it('the body-fat sheet says its own thing, once, with Done in the header', async () => {
+    mockState = body({ measurements: [{ id: 'a', date: new Date(2026, 8, 20, 12), waist: 33, neck: 15 }] });
+    const s = await render(<BodyScreen />);
+    await fireEvent.press(s.getByTestId('bodyfat-info'));
+    const sheet = within(s.getByTestId('bodyfat-info-sheet'));
+    expect(sheet.getByText(/U\.S\. Navy formula/)).toBeTruthy();
+    // Not the Body screen's tape paragraph again, and DXA spelled one way.
+    expect(sheet.queryByText(/A tape measure is how the app estimates/)).toBeNull();
+    expect(sheet.queryByText(/DEXA/)).toBeNull();
+    expect(sheet.getByTestId('bodyfat-info-done')).toBeTruthy();
+  });
+
+  it('Add measurement: Save in the header, "Optional" placeholders, the unit spelled out', async () => {
+    mockState = body({ measurements: [{ id: 'a', date: new Date(2026, 8, 20, 12), waist: 33, neck: 15 }] });
+    const s = await render(<BodyScreen />);
+    await fireEvent.press(s.getByTestId('add-measurement'));
+    expect(within(s.getByTestId('measure-title')).getByTestId('measure-save')).toBeTruthy();
+    expect(s.getByTestId('measure-hip').props.placeholder).toBe('Optional');
+    expect(s.getByTestId('measure-waist').props.placeholder).toBe('Last: 33');
+    expect(s.getByTestId('measure-hint')).toHaveTextContent(/^Measure in inches, to one decimal\./);
   });
 });

@@ -42,7 +42,7 @@ import { AccessibleChart } from '@/components/charts/AccessibleChart';
 import { audioGraphDescriptor } from '@/components/charts/audio-graph';
 import { labelWidth } from '@/components/charts/chart-geometry';
 import { SegmentedControl } from '@/components/charts/SegmentedControl';
-import { type ChartFrame, dotsPath, nearestIndex, weightChartGeometry } from './weight-chart-geometry';
+import { type ChartFrame, dotsPath, nearestIndex, weightChartGeometry, xAxisLabels } from './weight-chart-geometry';
 
 /**
  * The Body tab's long-range weight chart (Body review, U4 + V1).
@@ -105,6 +105,9 @@ const RANGE_AUTO = 'auto';
 /** Above this many readings the dots are thinned (see the header). */
 const DOT_THIN_FROM = 365;
 const FORECAST_DAYS = 28;
+/** Room added to an x label's ESTIMATED width (`labelWidth`) so a wider-than-
+ *  estimated glyph run never truncates; the label is not wider on screen. */
+const X_LABEL_SLACK = 6;
 const AnimatedTextInput = Animated.createAnimatedComponent(TextInput);
 
 /** The lightest feedback the OS has, once per reading crossed. Local rather
@@ -312,6 +315,20 @@ function WeightChartImpl({
 
   const num = (lb: number) => weightNum(lb, unitSystem, locale);
   const day = (key: string) => formatDate(parseYmd(key), locale, { month: 'short', day: 'numeric' });
+  const lastKey = shown.length > 0 ? shown[shown.length - 1].dateKey : null;
+  const xLabels =
+    geometry && lastKey && width > 0
+      ? xAxisLabels({
+          plotLeft: gutter,
+          plotRight: width - PAD.padR,
+          nowX: geometry.xs[geometry.xs.length - 1] ?? width - PAD.padR,
+          start: rangeDate(shown[0].dateKey, range, locale),
+          mid: geometry.midDateKey ? day(geometry.midDateKey) : null,
+          now: lastKey === todayKey ? t('body.today') : day(lastKey),
+          end: geometry.projected ? day(geometry.endDateKey) : null,
+          measure: (s) => labelWidth(s, axisFont),
+        })
+      : [];
 
   // One string per reading, built on the JS thread: the worklet below only
   // indexes into it (no Intl on the UI runtime — see `numberSeparators`).
@@ -513,10 +530,10 @@ function WeightChartImpl({
                   opacity={0.45}
                 />
                 {geometry.trendPath ? (
-                  <Path d={geometry.trendPath} stroke={colors.ring} strokeWidth={2.5} fill="none" strokeLinejoin="round" strokeLinecap="round" />
+                  <Path d={geometry.trendPath} stroke={colors.heroTrend} strokeWidth={2.5} fill="none" strokeLinejoin="round" strokeLinecap="round" />
                 ) : null}
                 {geometry.forecastPath ? (
-                  <Path d={geometry.forecastPath} stroke={colors.ring} strokeWidth={2} strokeDasharray="4 5" fill="none" opacity={0.7} />
+                  <Path d={geometry.forecastPath} stroke={colors.heroTrend} strokeWidth={2} strokeDasharray="4 5" fill="none" opacity={0.7} />
                 ) : null}
               </Svg>
             </Animated.View>
@@ -562,13 +579,27 @@ function WeightChartImpl({
         </AccessibleChart>
       </GestureDetector>
 
-      {n > 0 ? (
-        <View style={[styles.xRow, { paddingLeft: gutter }]} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
-          <Text style={styles.axis} numberOfLines={1} maxFontSizeMultiplier={AXIS_MAX_SCALE}>{dates[0]}</Text>
-          {geometry?.midDateKey ? (
-            <Text style={styles.axis} numberOfLines={1} maxFontSizeMultiplier={AXIS_MAX_SCALE}>{day(geometry.midDateKey)}</Text>
-          ) : null}
-          <Text style={styles.axis} numberOfLines={1} maxFontSizeMultiplier={AXIS_MAX_SCALE}>{day(shown[n - 1].dateKey)}</Text>
+      {/* In date order (S25 TB-2): start · Today under the newest dot · where
+          the dash ends. Positioned, not spaced-between — a middle label at
+          the middle of a domain that runs four weeks past today named a
+          future day and sat before "today" on the axis. */}
+      {n > 0 && geometry && width > 0 ? (
+        <View style={[styles.xRow, { height: Math.ceil(axisFont * 1.5) }]} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
+          {xLabels.map((l) => {
+            const align = l.key === 'start' ? 'left' : l.key === 'end' || (l.key === 'now' && !geometry.projected) ? 'right' : 'center';
+            const left = align === 'left' ? l.left : align === 'right' ? l.left - X_LABEL_SLACK : l.left - X_LABEL_SLACK / 2;
+            return (
+            <Text
+              key={l.key}
+              style={[styles.axis, styles.xLabel, { left, width: l.width + X_LABEL_SLACK, textAlign: align }, l.key === 'now' && styles.xNow]}
+              numberOfLines={1}
+              maxFontSizeMultiplier={AXIS_MAX_SCALE}
+              testID={testID ? `${testID}-x-${l.key}` : undefined}
+            >
+              {l.text}
+            </Text>
+            );
+          })}
         </View>
       ) : null}
 
@@ -609,7 +640,11 @@ const createStyles = ({ colors }: Theme) =>
     // Right-aligned in the gutter, clear of the plot; width set per render.
     axisY: { position: 'absolute', left: 0, textAlign: 'right' },
     goalLabel: { position: 'absolute', right: PAD.padR },
-    xRow: { flexDirection: 'row', justifyContent: 'space-between', paddingRight: PAD.padR },
+    xRow: { alignSelf: 'stretch' },
+    xLabel: { position: 'absolute', top: 0 },
+    // Today is the one label that names a point, not an edge: centred under
+    // its dot and in the label colour, so it reads as "you are here".
+    xNow: { color: colors.heroText, fontWeight: '600' },
     // A sentence, so `small` — 12 pt is the theme's eyebrow size.
     caption: { textAlign: 'center', color: colors.heroMuted, fontSize: font.small, marginTop: space.xs, paddingHorizontal: space.md },
     empty: { flex: 1, alignItems: 'center', justifyContent: 'center' },
@@ -629,7 +664,7 @@ const createStyles = ({ colors }: Theme) =>
       width: 10,
       height: 10,
       borderRadius: 5,
-      backgroundColor: colors.ring,
+      backgroundColor: colors.heroTrend,
       borderWidth: 2,
       borderColor: colors.heroPanel,
     },

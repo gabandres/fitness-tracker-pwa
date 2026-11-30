@@ -365,7 +365,11 @@ describe('habit strips are adjustable too', () => {
     for (let i = 0; i < 5; i++) sleepByDay[key(i)] = { hours: 6.5, source: 'import' };
     const state: SleepTrends = { kind: 'card', window: sleepWindow(sleepByDay, keys), contrast: null };
     const view = await render(<SleepTrendsCard sleep={state} />);
-    await fireEvent.press(view.getByTestId(`sleep-col-${key(2)}`));
+    // ONE press target for the strip (S25 AND-9): the tap's x picks the night.
+    const press = view.getByTestId('sleep-strip-press');
+    expect(press.props.accessible).toBe(false);
+    await fireEvent(press, 'layout', { nativeEvent: { layout: { width: 140, height: 64 } } });
+    await fireEvent.press(press, { nativeEvent: { locationX: 25 } });
     expect(mockPush).toHaveBeenCalledWith(`/history/${key(2)}`);
     const strip = view.getByTestId('sleep-strip');
     expect(strip.props.accessibilityActions).toEqual(expect.arrayContaining([{ name: 'openDay', label: 'Open this day in History' }]));

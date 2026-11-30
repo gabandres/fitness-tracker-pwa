@@ -12,6 +12,7 @@ import {
   toDisplayMeasure,
 } from '@macrolog/core';
 import { useLocale, useT } from '@/i18n';
+import { useStacked } from '@/lib/font-scale';
 import { formatDate, formatNumber } from '@/lib/date-format';
 import { useTheme, useThemedStyles, type Theme } from '@/lib/theme-context';
 import { font, radius, space, type } from '@/theme';
@@ -71,6 +72,9 @@ export function MeasurementTrends({
   const t = useT();
   const locale = useLocale();
   const styles = useThemedStyles(createStyles);
+  // One card to a row at large text (S25 AX-7): two half-width cards broke
+  // "Range 33.3–34.5 in" a word per line.
+  const stacked = useStacked();
   const sites = MEASURE_FIELDS.map((f) => ({ field: f, series: measurementSeries(measurements, f.key) })).filter(
     (s) => s.series.length >= 2,
   );
@@ -88,7 +92,9 @@ export function MeasurementTrends({
         const spoken =
           Math.abs(d) < 0.05 ? t('body.deltaSame') : t(d < 0 ? 'body.deltaDown' : 'body.deltaUp', { n, unit });
         const date = formatDate(parseYmd(first.dateKey), locale, { month: 'short', day: 'numeric' });
-        const value = formatNumber(shownLast, locale);
+        const one = { minimumFractionDigits: 1, maximumFractionDigits: 1 };
+        // One fixed decimal (S25 TB-13): "41" beside "41.2" read as two precisions.
+        const value = formatNumber(shownLast, locale, one);
         const label = t(field.labelKey);
         // The low and high the sparkline spans — a flat line said nothing
         // about whether it was flat at a 0.1 or a 2-inch scale (review
@@ -99,40 +105,53 @@ export function MeasurementTrends({
           if (p.weightLb < lo) lo = p.weightLb;
           if (p.weightLb > hi) hi = p.weightLb;
         }
-        const one = { minimumFractionDigits: 1, maximumFractionDigits: 1 };
         const low = formatNumber(toDisplayMeasure(lo, unitSystem), locale, one);
         const high = formatNumber(toDisplayMeasure(hi, unitSystem), locale, one);
         return (
           <TouchableOpacity
             key={field.key}
-            style={styles.card}
+            style={[styles.card, stacked && styles.cardStacked]}
             disabled={!onOpen}
             onPress={onOpen ? () => onOpen(field.key) : undefined}
             accessible
             accessibilityRole={onOpen ? 'button' : 'text'}
-            accessibilityLabel={`${t('body.measureTrendA11y', { field: label, value, unit, change: spoken, date })}, ${t('body.measureTrendRange', { low, high, unit })}`}
+            accessibilityLabel={
+              low === high
+                ? `${label}, ${value} ${unit}, ${t('body.measureNoChange', { date })}`
+                : `${t('body.measureTrendA11y', { field: label, value, unit, change: spoken, date })}, ${t('body.measureTrendRange', { low, high, unit })}`
+            }
             accessibilityHint={onOpen ? t('body.measureTrendHint') : undefined}
             testID={`measure-trend-${field.key}`}
           >
-            <Text style={styles.label} numberOfLines={1}>
+            <Text style={styles.label} numberOfLines={stacked ? undefined : 1}>
               {label}
             </Text>
             <Text style={styles.value} maxFontSizeMultiplier={1.4}>
               {value} <Text style={styles.unit}>{unit}</Text>
             </Text>
             <Spark series={series} />
-            <Text style={styles.since} numberOfLines={1} testID={`measure-trend-range-${field.key}`}>
-              {t('body.measureTrendRange', { low, high, unit })}
-            </Text>
-            <Text style={styles.since} numberOfLines={2}>
-              {t('body.measureTrendSince', { delta: `${short} ${unit}`, date })}
-            </Text>
+            {/* A site that never moved says so in words (S25 TB-13) — not
+                "Range 15.5–15.5 in" over "±0 in since Nov 3". */}
+            {low === high ? (
+              <Text style={styles.since} testID={`measure-trend-range-${field.key}`}>
+                {t('body.measureNoChange', { date })}
+              </Text>
+            ) : (
+              <>
+                <Text style={styles.since} numberOfLines={stacked ? undefined : 1} testID={`measure-trend-range-${field.key}`}>
+                  {t('body.measureTrendRange', { low, high, unit })}
+                </Text>
+                <Text style={styles.since} numberOfLines={stacked ? undefined : 2}>
+                  {t('body.measureTrendSince', { delta: `${short} ${unit}`, date })}
+                </Text>
+              </>
+            )}
           </TouchableOpacity>
         );
       })}
       {/* An odd count keeps every card half width: the lone last card used to
           stretch across the row under a two-column pair (review 2026-10-06). */}
-      {sites.length % 2 === 1 && sites.length > 1 ? <View style={[styles.card, styles.spacer]} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden /> : null}
+      {!stacked && sites.length % 2 === 1 && sites.length > 1 ? <View style={[styles.card, styles.spacer]} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden /> : null}
     </View>
   );
 }
@@ -182,6 +201,7 @@ const createStyles = ({ colors, scheme }: Theme) =>
       paddingVertical: space.sm,
       gap: 2,
     },
+    cardStacked: { flexBasis: '100%' },
     label: { fontSize: font.small, color: colors.muted, fontWeight: '600' },
     value: { fontFamily: type.heading, fontSize: font.h3, color: colors.ink },
     unit: { fontSize: font.small, color: colors.muted },

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { SheetTextInput } from '@/components/SheetTextInput';
 import {
   type UnitSystem,
@@ -257,7 +257,10 @@ export function WeightSheet({
   const title =
     existing != null
       ? isToday
-        ? t('body.updateWeight')
+        ? // "Today's weight", not the button's "Update today's weight" — the
+          // sheet's NAME, short enough not to wrap beside Cancel and Save
+          // (S25 TB-16).
+          t('body.weightSheetToday')
         : t('body.editWeighInTitle', { date: dayName })
       : isToday
         ? t('body.logWeight')
@@ -280,6 +283,16 @@ export function WeightSheet({
         <SheetHeader
           title={title}
           leading={{ label: t('common.cancel'), onPress: () => requestClose('back'), testID: 'weight-cancel' }}
+          // Save in the header, where the keypad can never cover it (S25
+          // AX-11): at the largest text sizes the bottom button sat under the
+          // decimal pad. An outlier still says "Save anyway" — the note above
+          // the field says why.
+          trailing={{
+            label: outlier ? t('body.saveAnyway') : t('common.save'),
+            onPress: () => void save(),
+            disabled: !canSave,
+            testID: 'weight-save',
+          }}
           testID="weight-title"
         />
       </View>
@@ -321,20 +334,6 @@ export function WeightSheet({
           {t('body.saveErr')}
         </Text>
       ) : null}
-      <TouchableOpacity
-        style={[styles.save, !valid && styles.saveDisabled]}
-        onPress={save}
-        disabled={!canSave}
-        accessibilityRole="button"
-        accessibilityState={{ disabled: !canSave, busy }}
-        testID="weight-save"
-      >
-        {busy ? (
-          <ActivityIndicator color={colors.onInk} />
-        ) : (
-          <Text style={styles.saveText}>{outlier ? t('body.saveAnyway') : t('common.save')}</Text>
-        )}
-      </TouchableOpacity>
       {existing != null && onDelete ? (
         <TouchableOpacity
           style={styles.delete}
@@ -374,18 +373,7 @@ const createStyles = ({ colors }: Theme) =>
     sheetNote: { fontSize: font.small, color: colors.muted, marginTop: space.xs, textAlign: 'center' },
     sheetNoteBad: { color: colors.danger },
     sheetNoteWarn: { color: colors.accent },
-    save: {
-      backgroundColor: colors.ink,
-      borderRadius: radius.md,
-      paddingVertical: space.lg,
-      alignItems: 'center',
-      marginTop: space.lg,
-      minHeight: 56,
-      justifyContent: 'center',
-    },
-    saveDisabled: { opacity: 0.4 },
-    saveText: { color: colors.onInk, fontWeight: '700', fontSize: font.h3 },
     // The fast editor's destructive text button, same weight and place.
-    delete: { alignItems: 'center', justifyContent: 'center', minHeight: TARGET, marginTop: space.xs },
+    delete: { alignItems: 'center', justifyContent: 'center', minHeight: TARGET, marginTop: space.lg },
     deleteText: { color: colors.danger, fontWeight: '700', fontSize: font.small },
   });

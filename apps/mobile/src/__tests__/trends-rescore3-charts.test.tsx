@@ -182,7 +182,9 @@ describe('the maintenance card', () => {
   it('shows the change over the range in sight, and marks where the estimate turned measured', async () => {
     const series = [pt(keys[0], 2300, 'formula'), pt(keys[1], 2310, 'formula'), pt(keys[2], 2380, 'measured'), pt(keys[3], 2420, 'measured'), pt(keys[4], 2450, 'measured')];
     const view = await render(<ExpenditureCard {...base} series={series} />);
-    expect(view.getByTestId('expenditure-readout', { includeHiddenElements: true })).toHaveTextContent('2,380 → 2,450 kcal (+70)');
+    expect(view.getByTestId('expenditure-readout', { includeHiddenElements: true })).toHaveTextContent('Your maintenance rose 70 kcal over 5 days, to 2,450.');
+    // The window in words — the chips moved above the charts (S25 TB-11).
+    expect(view.getByTestId('expenditure-window')).toHaveTextContent('Last 5 days');
     await fireEvent(view.getByTestId('expenditure-chart-plot'), 'layout', { nativeEvent: { layout: { width: 320, height: 132 } } });
     expect(view.getByTestId('expenditure-chart-annotation', { includeHiddenElements: true })).toHaveTextContent('Measured');
     // The flip day's sentence says so.
@@ -230,7 +232,7 @@ describe('the weight card', () => {
         locale="en"
       />,
     );
-    expect(view.getByTestId('weight-trend-readout', { includeHiddenElements: true })).toHaveTextContent('−2.7 lb over 10 days');
+    expect(view.getByTestId('weight-trend-readout', { includeHiddenElements: true })).toHaveTextContent('Down 2.7 lb over the last 10 days.');
     expect(view.getByTestId('weight-trend-window')).toHaveTextContent('Last 10 days');
     // No native menu in jest: the caption steps to the next range.
     const menu = view.getByTestId('weight-trend-window-menu');
@@ -258,7 +260,7 @@ describe('the macro card (U3)', () => {
         locale="en"
       />,
     );
-    expect(view.getByTestId('protein-trend-readout', { includeHiddenElements: true })).toHaveTextContent('Avg 120 g a day · target on 1 of 2 days');
+    expect(view.getByTestId('protein-trend-readout', { includeHiddenElements: true })).toHaveTextContent('At your protein target on 1 of 2 days, averaging 120 g.');
     await fireEvent.press(view.getByTestId('macro-tab-carbs'));
     const plot = view.getByTestId('protein-trend-chart-plot');
     // Then the chart type and axis span (standards sweep 2026-11-19).
@@ -272,8 +274,8 @@ describe('the macro card (U3)', () => {
 
   it('has the new copy in every locale', () => {
     const keysUsed = [
-      'trends.chart.expChange', 'trends.chart.ateSoFar', 'trends.chart.measuredMark', 'trends.chart.measuredFrom',
-      'trends.chart.weightChange', 'trends.chart.weightSteady', 'trends.chart.macroAvgShort', 'trends.chart.macroHitShort',
+      'trends.chart.expDownTake', 'trends.chart.expUpTake', 'trends.chart.expSteadyTake', 'trends.chart.ateSoFar', 'trends.chart.measuredMark', 'trends.chart.measuredFrom',
+      'trends.chart.weightDownTake', 'trends.chart.weightUpTake', 'trends.chart.weightSteady', 'trends.chart.proteinHitTake', 'trends.chart.macroTake',
       'trends.chart.carbsName', 'trends.chart.fatName', 'trends.chart.macroPoint', 'trends.chart.bubbleMacro',
       'trends.chart.macroSummary', 'trends.chart.macroEmpty', 'trends.legendDaily', 'trends.chart.rangeMenuTitle',
       'trends.chart.rangeMenuA11y', 'trends.chart.rangeMenuHint', 'trends.budgetUsedAssumedValue',

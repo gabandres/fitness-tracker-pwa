@@ -178,7 +178,9 @@ export function WaterTrendsCard({
               dismissStub();
             }}
           >
-            <Glyph ios="xmark" android="close" size={16} color={colors.faint} />
+            {/* A word, not an ×, beside the row's › (S25 TB-14): the two
+                glyphs side by side read as one control with two ends. */}
+            <Text style={styles.stubHide}>{t('trends.stubHide')}</Text>
           </PressScale>
         </View>
         <View style={styles.hairline} />
@@ -361,5 +363,6 @@ const createStyles = ({ colors }: Theme) =>
     // icon, because this is a one-way action sitting a few pixels from a
     // navigating one.
     // A full TARGET box: padding around a 16 pt glyph came to 40 dp.
-    stubDismiss: { minWidth: TARGET, minHeight: TARGET, alignItems: 'center', justifyContent: 'center' },
+    stubDismiss: { minWidth: TARGET, minHeight: TARGET, alignItems: 'center', justifyContent: 'center', paddingHorizontal: space.sm, borderLeftWidth: StyleSheet.hairlineWidth, borderLeftColor: colors.line },
+    stubHide: { fontSize: font.small, color: colors.muted, fontWeight: '600' },
   });

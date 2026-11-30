@@ -511,7 +511,9 @@ function TrendChartImpl({
                 rotation={45}
                 originX={geometry.xs[m.index] ?? 0}
                 originY={height - PAD.padB}
-                fill={colors.accent}
+                // Neutral, and named in each card's legend (S25 TB-7): the
+                // accent diamond read as an alert beside the accent line.
+                fill={colors.muted}
               />
             ))}
           </Svg>

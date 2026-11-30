@@ -272,7 +272,7 @@ describe('bug 9 — changing only the body-fat method still asks before discardi
 });
 
 describe('gaps', () => {
-  it('a 7-day average sits beside the pace', async () => {
+  it('a 7-day average rides on the trend line (S25 TB-4)', async () => {
     mockState = body({ weekAverage: { avgLb: 180.44, count: 3 } });
     const s = await render(<BodyScreen />);
     const chip = s.getByTestId('week-average');
@@ -289,7 +289,7 @@ describe('gaps', () => {
     mockState = body({ measurements: rows });
     const s = await render(<BodyScreen />);
     // S21: the card also names the range its sparkline spans.
-    expect(s.getByTestId('measure-trend-waist').props.accessibilityLabel).toBe('Waist 33 in, down 1.0 in since Aug 2, Range 33.0–34.0 in');
+    expect(s.getByTestId('measure-trend-waist').props.accessibilityLabel).toBe('Waist 33.0 in, down 1.0 in since Aug 2, Range 33.0–34.0 in');
     // One neck reading is not a trend.
     expect(s.queryByTestId('measure-trend-neck')).toBeNull();
   });
@@ -305,7 +305,8 @@ describe('gaps', () => {
     // Today is the ceiling, for the rotor too.
     await fireEvent(s.getByTestId('weight-day'), 'accessibilityAction', { nativeEvent: { actionName: 'increment' } });
     await fireEvent(s.getByTestId('weight-day'), 'accessibilityAction', { nativeEvent: { actionName: 'increment' } });
-    await waitFor(() => expect(titleOf(s)).toBe('Update today\'s weight'));
+    // The sheet's NAME, not the button's label (S25 TB-16).
+    await waitFor(() => expect(titleOf(s)).toBe('Today\'s weight'));
   });
 
   it('rows are named by what they are; the hint says what a tap does', async () => {

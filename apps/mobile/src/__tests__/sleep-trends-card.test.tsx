@@ -113,7 +113,8 @@ describe('state 2 — some nights, not enough', () => {
 
   it('captions the headline with the nights it actually has', async () => {
     const { getByText } = await render(<SleepTrendsCard sleep={cardState(5)} />);
-    expect(getByText('a night, 5 nights')).toBeTruthy();
+    // The median, named as the typical night (S25 TB-12).
+    expect(getByText('typical night, 5 nights')).toBeTruthy();
   });
 
   it('labels the strip axis like its two siblings — the ceiling on top, 0h at the baseline', async () => {
@@ -125,6 +126,38 @@ describe('state 2 — some nights, not enough', () => {
     const hidden = { includeHiddenElements: true };
     expect(getByTestId('sleep-axis-max', hidden).props.children).toBe(`${SLEEP_STRIP_CEILING_HOURS}h`);
     expect(getByText('0h', hidden)).toBeTruthy();
+  });
+});
+
+describe('past the night gate with no sentence (S25 TB-3)', () => {
+  const full = (gate: NonNullable<Extract<SleepTrends, { kind: 'card' }>['gate']>): SleepTrends => {
+    const st = cardState(SLEEP_WINDOW_DAYS) as Extract<SleepTrends, { kind: 'card' }>;
+    return { ...st, gate };
+  };
+
+  it('never promises a threshold the user has already passed', async () => {
+    const { getByTestId } = await render(<SleepTrendsCard sleep={full({ kind: 'no-link', paired: 14 })} />);
+    const text = String(getByTestId('sleep-progress').props.children);
+    expect(text).not.toMatch(/At 12/);
+    expect(text).toMatch(/Over 14 nights with your food logged, you ate about the same/);
+  });
+
+  it('counts the nights that pair with a logged day when those are short of the bar', async () => {
+    const { getByTestId } = await render(<SleepTrendsCard sleep={full({ kind: 'too-few', paired: 9 })} />);
+    expect(String(getByTestId('sleep-progress').props.children)).toMatch(/^9 of your nights have a fully logged day beside them\. At 12/);
+  });
+
+  it('says why when ties leave no two groups', async () => {
+    const { getByTestId } = await render(<SleepTrendsCard sleep={full({ kind: 'uneven', paired: 14 })} />);
+    expect(String(getByTestId('sleep-progress').props.children)).toMatch(/too alike/);
+  });
+
+  it('leads the strip with its takeaway, and explains dashes only when one is drawn', async () => {
+    const { getByTestId, queryByTestId } = await render(<SleepTrendsCard sleep={full({ kind: 'no-link', paired: 14 })} />);
+    expect(getByTestId('sleep-takeaway')).toHaveTextContent('Steady: 14 of 14 nights within an hour of your typical night.');
+    expect(queryByTestId('sleep-legend-gaps')).toBeNull();
+    const few = await render(<SleepTrendsCard sleep={cardState(5)} />);
+    expect(few.getByTestId('sleep-legend-gaps')).toBeTruthy();
   });
 });
 

@@ -20,8 +20,10 @@ jest.mock('@/lib/auth', () => ({
 }));
 const mockPush = jest.fn();
 const mockBack = jest.fn();
+let mockParams: Record<string, string> = {};
 jest.mock('expo-router', () => ({
   useRouter: () => ({ push: mockPush, back: mockBack, replace: jest.fn(), canGoBack: () => true }),
+  useLocalSearchParams: () => mockParams,
 }));
 jest.mock('@/hooks/useCoach', () => ({
   useCoach: () => ({ loading: false, logs: [], tdee: {}, profile: null, dailyWeights: {} }),
@@ -49,6 +51,7 @@ beforeEach(() => {
   mockStream.mockReset();
   mockPush.mockReset();
   mockBack.mockReset();
+  mockParams = {};
 });
 
 it('unverified: the locked state, with no composer and no quota read', async () => {
@@ -82,4 +85,14 @@ it('verified: a stale-token refusal says try again instead of locking', async ()
   await fireEvent.press(screen.getByTestId('coach-ask'));
   await waitFor(() => expect(screen.getByTestId('coach-reply')).toHaveTextContent(/verify\.nowConfirmed|confirmed now/));
   expect(screen.queryByTestId('coach-locked')).toBeNull();
+});
+
+it('the composer has a visible label, and a question passed in is typed but not sent (S25 TB-15)', async () => {
+  mockVerified = true;
+  mockParams = { q: 'About my trends: "You\'re losing about 1.4 lb a week." What should I focus on next?' };
+  const screen = await render(<Coach />);
+  expect(screen.getByTestId('coach-input-label')).toHaveTextContent('Your question for the coach');
+  expect(screen.getByTestId('coach-input').props.value).toBe(mockParams.q);
+  // Prefilled only: an ask spends a consultation, so nothing went out.
+  expect(mockStream).not.toHaveBeenCalled();
 });

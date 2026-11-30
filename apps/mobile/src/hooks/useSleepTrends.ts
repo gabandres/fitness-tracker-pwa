@@ -3,11 +3,13 @@ import {
   type DailyLog,
   type Profile,
   type SleepContrast,
+  type SleepContrastGate,
   type SleepEntry,
   type SleepWindow,
   SLEEP_CARD_MIN_NIGHTS,
   SLEEP_WINDOW_DAYS,
   dayBoundaryOf,
+  sleepContrastGate,
   sleepIntakeContrast,
   sleepWindow,
   summarizeDays,
@@ -57,7 +59,10 @@ export type SleepTrends =
   | { kind: 'pending' }
   /** Fewer than {@link SLEEP_CARD_MIN_NIGHTS} nights: one row, no card. */
   | { kind: 'empty'; connectedTo: 'oura' | 'health' | null }
-  | { kind: 'card'; window: SleepWindow; contrast: SleepContrast | null };
+  /** `gate` says why `contrast` is null (S25 TB-3) — the card never promises
+   *  a threshold the user has already passed. Optional so older fixtures that
+   *  build a card by hand still type. */
+  | { kind: 'card'; window: SleepWindow; contrast: SleepContrast | null; gate?: SleepContrastGate };
 
 /**
  * @param logs Oldest-first logs from `useCoreSnapshot` — the intake half of the
@@ -132,12 +137,13 @@ export function useSleepTrends(
 
   const window = useMemo(() => sleepWindow(sleepByDay, dateKeys), [sleepByDay, dateKeys]);
 
-  const contrast = useMemo(() => {
+  const pairing = useMemo(() => {
     if (window.nightsWithReading < SLEEP_CARD_MIN_NIGHTS) return null;
-    return sleepIntakeContrast(sleepByDay, summarizeDays(dateKeys, logs, weights, boundary));
+    const days = summarizeDays(dateKeys, logs, weights, boundary);
+    return { contrast: sleepIntakeContrast(sleepByDay, days), gate: sleepContrastGate(sleepByDay, days) };
   }, [sleepByDay, dateKeys, logs, weights, boundary, window.nightsWithReading]);
 
   if (!answered) return { kind: 'pending' };
-  if (window.nightsWithReading < SLEEP_CARD_MIN_NIGHTS) return { kind: 'empty', connectedTo };
-  return { kind: 'card', window, contrast };
+  if (window.nightsWithReading < SLEEP_CARD_MIN_NIGHTS || !pairing) return { kind: 'empty', connectedTo };
+  return { kind: 'card', window, contrast: pairing.contrast, gate: pairing.gate };
 }

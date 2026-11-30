@@ -13,10 +13,11 @@ import { useDismissedStub } from '@/hooks/useDismissedStub';
 import { usePersistedTab } from '@/hooks/usePersistedTab';
 import { MenuButton, type MenuButtonAction } from '@/components/MenuButton';
 import { PressScale } from '@/lib/motion';
+import { AdaptiveRow } from '@/components/AdaptiveRow';
 import * as haptics from '@/lib/haptics';
 import { useTheme, useThemedStyles, type Theme } from '@/lib/theme-context';
 import { font, radius, space, TARGET, type } from '@/theme';
-import { chartDate, chartNumber as formatNumber, signedNumber } from './chart-format';
+import { chartDate, chartNumber as formatNumber } from './chart-format';
 import { Glyph } from './Glyph';
 import { TrendChart, type TrendChartProps } from './TrendChart';
 import { SegmentedControl } from './SegmentedControl';
@@ -251,11 +252,13 @@ export function RangeChips({
   );
 }
 
-function LegendItem({ color, label, dashed, dotted, dot }: { color: string; label: string; dashed?: boolean; dotted?: boolean; dot?: boolean }) {
+function LegendItem({ color, label, dashed, dotted, dot, diamond }: { color: string; label: string; dashed?: boolean; dotted?: boolean; dot?: boolean; diamond?: boolean }) {
   const styles = useThemedStyles(createStyles);
   return (
     <View style={styles.legendItem}>
-      {dot ? (
+      {diamond ? (
+        <View style={[styles.legendDiamond, { backgroundColor: color }]} />
+      ) : dot ? (
         <View style={[styles.legendDot, { backgroundColor: color }]} />
       ) : (
         <View style={[styles.legendLine, { borderColor: color, borderStyle: dotted ? 'dotted' : dashed ? 'dashed' : 'solid' }]} />
@@ -267,6 +270,9 @@ function LegendItem({ color, label, dashed, dotted, dot }: { color: string; labe
 
 // ─── Expenditure ─────────────────────────────────────────────────────────────
 
+/** Under this change over the range, the maintenance line "held steady". */
+const EXP_STEADY_KCAL = 50;
+
 export interface ExpenditureCardProps {
   /** Aligned per-day arrays; the card shows the last `days` of each. */
   keys: readonly string[];
@@ -277,10 +283,11 @@ export interface ExpenditureCardProps {
   days: number;
   target: number;
   milestones: Record<string, Date>;
-  range: TrendRange;
-  onRange: (r: TrendRange) => void;
-  /** The chart cap in days (which range chips exist). */
-  cap: number;
+  /** The range chips moved to the page (S25 TB-6/TB-11): one control above
+   *  the three charts. Kept optional so callers that still pass them type. */
+  range?: TrendRange;
+  onRange?: (r: TrendRange) => void;
+  cap?: number;
   onOpenDay: (dateKey: string) => void;
   /** The user's day in progress (`useTrends().todayKey`); defaults to the
    *  last key. */
@@ -289,7 +296,7 @@ export interface ExpenditureCardProps {
   locale: Locale;
 }
 
-function ExpenditureCardImpl({ keys, intake, series, days, target, milestones, range, onRange, cap, onOpenDay, todayKey, t, locale }: ExpenditureCardProps) {
+function ExpenditureCardImpl({ keys, intake, series, days, target, milestones, onOpenDay, todayKey, t, locale }: ExpenditureCardProps) {
   const styles = useThemedStyles(createStyles);
   const { colors } = useTheme();
   // "Tap a day" — nothing said a day could be opened at all (review S20).
@@ -368,10 +375,20 @@ function ExpenditureCardImpl({ keys, intake, series, days, target, milestones, r
     // text (re-score 3, U1). Without two measured days there is no change to
     // state, so the visible line is the same head sentence VoiceOver hears:
     // a seed-only account saw an empty box and no words at all (C2).
+    // A sentence, not "2,751 → 2,731 kcal (−20)" (S25 TB-5, A64): what the
+    // line did, said the way a person would. Inside 50 kcal it held steady —
+    // under the day-to-day noise of the estimate itself.
+    const change = from != null && to != null ? to - from : null;
     const readout =
-      from != null && to != null
-        ? t('trends.chart.expChange', { from: formatNumber(from, locale), to: formatNumber(to, locale), delta: signedNumber(to - from, locale) })
-        : head;
+      change == null
+        ? head
+        : Math.abs(change) < EXP_STEADY_KCAL
+          ? t('trends.chart.expSteadyTake', { kcal: formatNumber(to as number, locale), days: k.length })
+          : t(change < 0 ? 'trends.chart.expDownTake' : 'trends.chart.expUpTake', {
+              n: formatNumber(Math.abs(change), locale),
+              kcal: formatNumber(to as number, locale),
+              days: k.length,
+            });
     // Nothing to draw: no estimate on any day and nothing eaten.
     const empty = kcal.every((v) => v == null) && dots.every((v) => v == null);
     const annotations = flip > 0 ? [{ index: flip, label: t('trends.chart.measuredMark') }] : [];
@@ -426,6 +443,9 @@ function ExpenditureCardImpl({ keys, intake, series, days, target, milestones, r
       <View style={styles.head}>
         <View style={styles.titleBlock}>
           <Text style={styles.title} accessibilityRole="header">{t('trends.expenditureTitle')}</Text>
+          {/* The window in words, as the other two cards say theirs — the
+              chips that named it moved above the charts (S25 TB-11). */}
+          <Text style={styles.caption} testID="expenditure-window">{windowCaption(view.k.length, t)}</Text>
           {/* Sighted-only: the chart's own label says the same thing. */}
           {series != null ? (
             <Text
@@ -438,7 +458,6 @@ function ExpenditureCardImpl({ keys, intake, series, days, target, milestones, r
             </Text>
           ) : null}
         </View>
-        <RangeChips range={range} onChange={onRange} cap={cap} t={t} />
       </View>
       {series == null ? (
         <View style={styles.placeholder} testID="expenditure-pending" />
@@ -467,6 +486,7 @@ function ExpenditureCardImpl({ keys, intake, series, days, target, milestones, r
           {view.hasFormula ? <LegendItem color={colors.accent} label={t('trends.legendFormula')} dashed /> : null}
           <LegendItem color={colors.lineStrong} label={t('trends.legendIntake')} dot />
           {target > 0 ? <LegendItem color={colors.muted} label={t('trends.legendTarget')} dotted /> : null}
+          {view.marks.length ? <LegendItem color={colors.muted} label={t('trends.legendMilestone')} diamond /> : null}
         </View>
       )}
       {/* Sighted-only: VoiceOver and TalkBack users have "Open this day in
@@ -559,11 +579,17 @@ function WeightTrendCardImpl({ keys, series, days, unitSystem, milestones, onOpe
         : t('trends.chart.weightEmpty', { days: k.length });
     // The change over the window, in sight (re-score 3, U1) — on the same
     // steady threshold the summary uses.
+    // A sentence (S25 TB-5): "Down 4.5 lb over the last 21 days.", not a
+    // signed figure the reader has to turn into one.
     const readout =
       first != null && last != null
         ? flat
           ? t('trends.chart.weightSteady', { days: k.length })
-          : t('trends.chart.weightChange', { delta: signedNumber(delta, locale, oneDecimal), u: unit, days: k.length })
+          : t(delta < 0 ? 'trends.chart.weightDownTake' : 'trends.chart.weightUpTake', {
+              delta: formatNumber(Math.abs(delta), locale, oneDecimal),
+              u: unit,
+              days: k.length,
+            })
         : null;
     return { k, scale, trend, labels, bubbles, summary, readout, marks, weighIns };
   }, [keys, series, days, unitSystem, milestones, t, locale, unit]);
@@ -591,7 +617,9 @@ function WeightTrendCardImpl({ keys, series, days, unitSystem, milestones, onOpe
       {/* The title and the link share one row, centred on each other — the
           link used to centre on the title AND the caption below it, and sat
           between the two lines (sim review 2026-10-06). */}
-      <View style={styles.titleRow}>
+      {/* Stacks at large text (S25 AX-9): side by side, the title broke a
+          syllable per line around the link. */}
+      <AdaptiveRow style={styles.titleRow}>
         <Text style={[styles.title, styles.titleGrow]} accessibilityRole="header">{t('trends.weightChartTitle')}</Text>
         <PressScale
           style={styles.link}
@@ -605,7 +633,7 @@ function WeightTrendCardImpl({ keys, series, days, unitSystem, milestones, onOpe
         >
           <Text style={styles.linkText} maxFontSizeMultiplier={1.3}>{t('trends.openBodyShort')}</Text>
         </PressScale>
-      </View>
+      </AdaptiveRow>
       <View style={styles.captionRow}>
         {range && onRange && cap ? (
           <RangeMenu range={range} onRange={onRange} cap={cap} days={view.k.length} t={t} testID="weight-trend-window" />
@@ -658,6 +686,7 @@ function WeightTrendCardImpl({ keys, series, days, unitSystem, milestones, onOpe
           <View style={styles.legend} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
             <LegendItem color={colors.teal} label={t('trends.legendTrend')} />
             <LegendItem color={colors.lineStrong} label={t('trends.legendScale')} dot />
+            {view.marks.length ? <LegendItem color={colors.muted} label={t('trends.legendMilestone')} diamond /> : null}
           </View>
         </>
       )}
@@ -811,13 +840,16 @@ function ProteinTrendCardImpl({ keys, protein, carbs, fat, days, target, milesto
       .join(' ');
     // The average and days at target, in sight (re-score 3, U1) — the summary
     // computed both and only VoiceOver heard them.
+    // One sentence (S25 TB-5): the days at target lead when there is a
+    // target, because that is the number the target is kept by.
     const readout = logged.length
-      ? [
-          t('trends.chart.macroAvgShort', { g: formatNumber(mean, locale) }),
-          goal > 0 ? t('trends.chart.macroHitShort', { hit: formatNumber(hit, locale), days: formatNumber(logged.length, locale) }) : null,
-        ]
-          .filter(Boolean)
-          .join(' · ')
+      ? goal > 0
+        ? t('trends.chart.proteinHitTake', {
+            hit: formatNumber(hit, locale),
+            days: formatNumber(logged.length, locale),
+            g: formatNumber(mean, locale),
+          })
+        : t('trends.chart.macroTake', { g: formatNumber(mean, locale) })
       : null;
     return { k, g, avg, labels, bubbles, summary, readout, marks, logged: logged.length, title };
   }, [keys, protein, carbs, fat, macro, isProtein, days, goal, milestones, todayKey, t, locale]);
@@ -923,6 +955,7 @@ function ProteinTrendCardImpl({ keys, protein, carbs, fat, days, target, milesto
         <LegendItem color={lineColor} label={t('trends.legendProteinAvg')} />
         <LegendItem color={colors.lineStrong} label={dailyLegend} dot />
         {goal > 0 ? <LegendItem color={colors.muted} label={t('trends.legendTarget')} dotted /> : null}
+        {view.marks.length ? <LegendItem color={colors.muted} label={t('trends.legendMilestone')} diamond /> : null}
       </View>
     </View>
   );
@@ -939,7 +972,7 @@ const createStyles = ({ colors }: Theme) =>
     // `small`, not `tiny`: the theme keeps 12 pt for uppercase eyebrows, and
     // these are sentences (sim review 2026-10-06).
     caption: { fontSize: font.small, color: colors.muted },
-    titleRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+    titleRow: { gap: space.sm },
     titleGrow: { flex: 1 },
     captionRow: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', columnGap: space.sm },
     // The change over the range — a figure, so it reads in ink, not muted.
@@ -964,6 +997,8 @@ const createStyles = ({ colors }: Theme) =>
     legendItem: { flexDirection: 'row', alignItems: 'center', gap: 6 },
     legendLine: { width: 16, height: 0, borderTopWidth: 2 },
     legendDot: { width: 6, height: 6, borderRadius: 3 },
+    // The milestone mark as the chart draws it: a 6-pt square turned 45°.
+    legendDiamond: { width: 6, height: 6, transform: [{ rotate: '45deg' }] },
     legendText: { fontSize: font.small, color: colors.muted },
     link: { minHeight: TARGET, justifyContent: 'center', paddingHorizontal: space.xs },
     linkText: { fontSize: font.small, color: colors.teal, fontWeight: '700' },

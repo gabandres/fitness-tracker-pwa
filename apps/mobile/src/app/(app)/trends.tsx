@@ -8,7 +8,6 @@ import {
   Text,
   TouchableOpacity,
   View,
-  useWindowDimensions,
 } from 'react-native';
 import Svg, { Line as SvgLine } from 'react-native-svg';
 import Animated, {
@@ -50,6 +49,7 @@ import { AccessibleChart } from '@/components/charts/AccessibleChart';
 import {
   ExpenditureCard,
   ProteinTrendCard,
+  RangeChips,
   TREND_RANGES,
   type TrendRange,
   WeightTrendCard,
@@ -81,8 +81,9 @@ import { StepsTrendCard } from '@/components/StepsTrendCard';
 import { useUnitSystem } from '@/lib/use-unit-system';
 import { useCountViewPerFocus } from '@/hooks/useCountViewPerFocus';
 import { TAB_SCROLL_BAND } from '@/lib/glass';
-import { useLargeTitle } from '@/lib/font-scale';
+import { useLargeTitle, useStacked } from '@/lib/font-scale';
 import { Touchable } from '@/components/Touchable';
+import { AdaptiveRow } from '@/components/AdaptiveRow';
 
 function dayLabel(dateKey: string | undefined, locale: Locale): string {
   // A missing day reads as a dash, never as "Invalid Date".
@@ -101,10 +102,6 @@ function shortDay(dateKey: string, locale: Locale): string {
 /** Scroll distance over which the header's bottom hairline fades in. */
 const HEADER_EDGE_FADE = 12;
 
-/** Past this OS font scale the two stat tiles stack instead of sharing a row:
- *  two 30pt display numerals side by side stop fitting a phone well before
- *  the largest accessibility sizes. */
-const STACK_TILES_AT_FONT_SCALE = 1.5;
 /** The maintenance numeral is 52 pt; at 1.4× it is 73 pt, which "2,450 kcal"
  *  still fits a phone's hero at. Uncapped, the unit alone reached ~70 pt at
  *  the largest accessibility size and pushed the row past the panel. */
@@ -144,9 +141,10 @@ function TrendsScreen({ onRetry }: { onRetry: () => void }) {
   const t = useT();
   const locale = useLocale();
   const styles = useThemedStyles(createStyles);
-  const { colors } = useTheme();
+  const { colors, scheme } = useTheme();
   // Header wraps at accessibility sizes (`lib/font-scale.ts`, S21).
   const largeTitle = useLargeTitle();
+  const stacked = useStacked();
   const router = useRouter();
   const reduceMotion = useReducedMotion();
   const { isPro } = useSubscription();
@@ -383,6 +381,12 @@ function TrendsScreen({ onRetry }: { onRetry: () => void }) {
   // states (`HeroRings`), so the two screens cannot describe one estimate two
   // ways. `holding` first: it subsumes the softer caveats.
   const ci95 = tdee.source === 'measured' && tdee.ci95Tdee != null ? tdee.ci95Tdee : null;
+  // The 95% band as the two numbers it spans (S25 TB-10): "Likely 2,607–2,855
+  // kcal", not "±124 kcal, 95% range" — a reader should not have to do the
+  // arithmetic, or know what a 95% range is, to use it.
+  const heroKcal = display?.displayed ?? tdee.trueTdee;
+  const likely =
+    ci95 != null ? { low: formatNumber(Math.round(heroKcal - ci95), locale), high: formatNumber(Math.round(heroKcal + ci95), locale) } : null;
   const holding = tdee.source === 'measured' && tdee.estimateState === 'holding';
   const outliers = tdee.source === 'measured' ? tdee.outliersDropped : 0;
   const smoothedNote = display != null && display.displayed !== display.raw;
@@ -392,7 +396,7 @@ function TrendsScreen({ onRetry }: { onRetry: () => void }) {
     ? t('today.maintenanceIncomplete', { n: incomplete.valid, needed: incomplete.needed })
     : tdee.trueTdee > 0
       ? ci95 != null
-        ? t('trends.heroA11yCi', { mode: t(mode.badgeKey), kcal: formatNumber(tdee.trueTdee, locale), ci: formatNumber(ci95, locale) })
+        ? t('trends.heroA11yRange', { mode: t(mode.badgeKey), kcal: formatNumber(tdee.trueTdee, locale), low: likely?.low ?? '', high: likely?.high ?? '' })
         : t('trends.heroA11y', { mode: t(mode.badgeKey), kcal: formatNumber(tdee.trueTdee, locale) })
       : t('trends.maintenance');
 
@@ -446,7 +450,16 @@ function TrendsScreen({ onRetry }: { onRetry: () => void }) {
           <OfflineBanner />
 
           {/* 0. The answer, then the method (UX_AUDIT S24-5). */}
-          <TrendsAnswerCard answer={answer} onLogFood={logFood} onLogWeight={logWeight} />
+          <TrendsAnswerCard
+            answer={answer}
+            onLogFood={logFood}
+            onLogWeight={logWeight}
+            // The Coach from the answer it would be asked about (S25 TB-15 /
+            // S24-11) — it was reachable only from the foot of this screen.
+            // The question is prefilled, never sent: an ask costs a
+            // consultation, so the user still presses Ask.
+            onAskCoach={isPro ? (q) => router.push({ pathname: '/coach', params: { q } } as Href) : undefined}
+          />
 
           {/* 1. Maintenance hero — the anchor, always populated with at least
               a formula estimate (never a dash once onboarding is done). */}
@@ -466,7 +479,9 @@ function TrendsScreen({ onRetry }: { onRetry: () => void }) {
               <View style={styles.badge}>
                 <Text style={styles.badgeText}>{t(mode.badgeKey)}</Text>
               </View>
-              <Text style={styles.heroCaption}>{t('trends.maintenance')}</Text>
+              {/* "Your maintenance" under a MEASURED badge — "estimate" there
+                  contradicted the badge above it (S25 TB-1). */}
+              <Text style={styles.heroCaption} testID="tdee-caption">{t(tdee.source === 'measured' ? 'trends.maintenanceMeasured' : 'trends.maintenance')}</Text>
               <View style={styles.hero}>
                 {/* Capped like every display numeral (`CountUpText` holds
                     its own at 1.4×, on one line), and the row wraps the
@@ -485,8 +500,8 @@ function TrendsScreen({ onRetry }: { onRetry: () => void }) {
                     ? t('today.maintenanceRange', { low: formatNumber(display.range.low, locale), high: formatNumber(display.range.high, locale), n: display.validDays })
                     : t('today.maintenanceValidDays', { n: display.validDays })}
                 </Text>
-              ) : ci95 != null ? (
-                <Text style={styles.heroCi} testID="tdee-ci">{t('trends.ci95', { n: formatNumber(ci95, locale) })}</Text>
+              ) : likely ? (
+                <Text style={styles.heroCi} testID="tdee-ci">{t('trends.likelyRange', likely)}</Text>
               ) : null}
             </PressScale>
             {/* Why the number is what it is — the arithmetic, from fields the
@@ -566,10 +581,14 @@ function TrendsScreen({ onRetry }: { onRetry: () => void }) {
               {/* Label and value are two Texts in a row, not one string with
                   two spaces glued between them; the row reads as one sentence
                   to a screen reader. */}
+              {/* Never wider than the screen (S25 AX-8): at the largest
+                  sizes label and value stack inside the chip instead of
+                  running one line off both edges. */}
               <View
-                style={styles.trendChip}
+                style={[styles.trendChip, stacked && styles.trendChipStacked]}
                 accessible
                 accessibilityLabel={targetCalories > 0 ? t('trends.dailyTargetA11y', { kcal: formatNumber(targetCalories, locale) }) : t('trends.dailyTarget')}
+                testID="tdee-target-chip"
               >
                 <Text style={styles.trendChipLabel}>{t('trends.dailyTarget')}</Text>
                 <Text style={styles.trendChipValue}>
@@ -583,6 +602,15 @@ function TrendsScreen({ onRetry }: { onRetry: () => void }) {
               intake and the target against it (review 2026-10-04: "Trends
               draws no line over time"). Directly under the number it
               explains. */}
+          {/* ONE time range for the three charts below (S25 TB-6/TB-11):
+              it sat inside the maintenance card while the weight and protein
+              cards each carried a pull-down of their own — two picker styles
+              for one setting, and a reader counted six windows on the page.
+              Each card still names its window in words. */}
+          <Animated.View entering={enterUp(1)} style={styles.rangeBlock} testID="trends-range-block">
+            <Text style={styles.rangeHeading} accessibilityRole="header">{t('trends.chart.rangeHeading')}</Text>
+            <RangeChips range={range} onChange={setRange} cap={cap} t={t} />
+          </Animated.View>
           <Animated.View entering={enterUp(1)}>
             <ExpenditureCard
               keys={chartKeys}
@@ -591,9 +619,6 @@ function TrendsScreen({ onRetry }: { onRetry: () => void }) {
               days={shownDays}
               target={targetCalories}
               milestones={milestones}
-              range={range}
-              onRange={setRange}
-              cap={cap}
               onOpenDay={openDay}
               todayKey={todayKey}
               t={t}
@@ -706,9 +731,6 @@ function TrendsScreen({ onRetry }: { onRetry: () => void }) {
               onOpenBody={openBody}
               onLogWeight={logWeight}
               onOpenDay={openDay}
-              range={range}
-              onRange={setRange}
-              cap={cap}
               t={t}
               locale={locale}
             />
@@ -729,9 +751,6 @@ function TrendsScreen({ onRetry }: { onRetry: () => void }) {
               onOpenDay={openDay}
               onLogFood={logFood}
               todayKey={todayKey}
-              range={range}
-              onRange={setRange}
-              cap={cap}
               t={t}
               locale={locale}
             />
@@ -890,7 +909,7 @@ function TrendsScreen({ onRetry }: { onRetry: () => void }) {
                 onPress={() => { haptics.tap(); router.push('/coach' as Href); }}
                 testID="coach-entry"
               >
-                <Glyph ios="sparkles" android="sparkles-outline" size={18} color={colors.onInk} />
+                <Glyph ios="sparkles" android="sparkles-outline" size={18} color={scheme === 'dark' ? colors.ink : colors.onInk} />
                 <Text style={styles.coachBtnText}>{t('coach.entry')}</Text>
               </PressScale>
             ) : (
@@ -1028,8 +1047,8 @@ function ThisWeek({
   locale: Locale;
 }) {
   const unitSystem = useUnitSystem();
-  const { fontScale } = useWindowDimensions();
-  const stacked = fontScale > STACK_TILES_AT_FONT_SCALE;
+  // The two stat tiles stack at the app's one threshold (S25 AX; was a local 1.5).
+  const stacked = useStacked();
   // Names the window: seven COMPLETE days, ending yesterday — today joins once
   // it is over (a half-logged day dragged every average down).
   const windowLine = window?.from ? (
@@ -1147,14 +1166,23 @@ function ThisWeek({
               target — verdicts protein-first mode does not give. */}
           {!proteinFirst ? (
             <>
-              <View style={styles.kv} testID="insights-best-day">
-                <Text style={styles.kvLabel}>{t('trends.bestDay')}</Text>
+              {/* Each says what it ranks by, in place (S25 TB-10): "Best
+                  day" / "Off day" with no definition read as a verdict on
+                  the day, not as distance from the target. */}
+              <AdaptiveRow style={styles.kv} testID="insights-best-day">
+                <View style={styles.kvLabelBlock}>
+                  <Text style={styles.kvLabel}>{t('trends.bestDay')}</Text>
+                  <Text style={styles.kvHint}>{t('trends.bestDayHint')}</Text>
+                </View>
                 <Text style={styles.kvValue}>{dayLabel(insights.bestDay.dateKey, locale)}</Text>
-              </View>
-              <View style={styles.kv}>
-                <Text style={styles.kvLabel}>{t('trends.offDay')}</Text>
+              </AdaptiveRow>
+              <AdaptiveRow style={styles.kv} testID="insights-off-day">
+                <View style={styles.kvLabelBlock}>
+                  <Text style={styles.kvLabel}>{t('trends.offDay')}</Text>
+                  <Text style={styles.kvHint}>{t('trends.offDayHint')}</Text>
+                </View>
                 <Text style={styles.kvValue}>{dayLabel(insights.worstDay.dateKey, locale)}</Text>
-              </View>
+              </AdaptiveRow>
             </>
           ) : null}
           {insights.weightSlopeLbPerWeek != null ? (
@@ -1501,7 +1529,7 @@ function Budget({
   );
 }
 
-const createStyles = ({ colors, shadow }: Theme) =>
+const createStyles = ({ colors, shadow, scheme }: Theme) =>
   StyleSheet.create({
     screen: { flex: 1, backgroundColor: colors.paper },
     // The top padding is the ROW's, not the title's: on the title it pushed the
@@ -1541,7 +1569,9 @@ const createStyles = ({ colors, shadow }: Theme) =>
     methodToggle: { flexDirection: 'row', alignItems: 'center', gap: space.xs, minHeight: TARGET, paddingHorizontal: space.md },
     methodToggleText: { color: colors.heroText, fontSize: font.small, fontWeight: '700', textDecorationLine: 'underline' },
     heroChips: { flexDirection: 'row', gap: space.sm, flexWrap: 'wrap', justifyContent: 'center', marginTop: space.sm },
-    trendChip: { flexDirection: 'row', alignItems: 'baseline', gap: space.sm, backgroundColor: colors.heroTrack, borderRadius: radius.pill, paddingHorizontal: space.md, paddingVertical: space.xs },
+    trendChip: { flexDirection: 'row', alignItems: 'baseline', gap: space.sm, maxWidth: '100%', flexShrink: 1, backgroundColor: colors.heroTrack, borderRadius: radius.pill, paddingHorizontal: space.md, paddingVertical: space.xs },
+    // Large text: label over value, a rounded box rather than a pill.
+    trendChipStacked: { flexDirection: 'column', alignItems: 'center', gap: 2, borderRadius: radius.md },
     trendChipLabel: { fontSize: font.small, color: colors.heroMuted },
     trendChipValue: { fontSize: font.small, color: colors.heroText, fontFamily: type.heading },
     badge: { backgroundColor: colors.heroTrack, borderRadius: radius.pill, paddingHorizontal: space.md, paddingVertical: 3 },
@@ -1569,6 +1599,8 @@ const createStyles = ({ colors, shadow }: Theme) =>
     kvLink: { minHeight: TARGET },
     kvLinkValue: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
     kvLabel: { fontSize: font.body, color: colors.muted, flexShrink: 1 },
+    kvLabelBlock: { flexShrink: 1, gap: 1 },
+    kvHint: { fontSize: font.small, color: colors.faint },
     kvValue: { fontSize: font.body, color: colors.ink, fontWeight: '700', flexShrink: 1, textAlign: 'right' },
     sub: { fontSize: font.small, color: colors.faint },
     // Pro row / cards
@@ -1594,8 +1626,26 @@ const createStyles = ({ colors, shadow }: Theme) =>
     // Uppercase by style, not by a literal "PRO" in the JSX: the word is `pro.badge`.
     proPillText: { color: colors.onInk, fontSize: font.tiny, fontWeight: '800', letterSpacing: 0.5, textTransform: 'uppercase' },
     // Coach button
-    coachBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space.sm, marginTop: space.lg, backgroundColor: colors.ink, borderRadius: radius.md, paddingVertical: space.md, minHeight: TARGET },
-    coachBtnText: { color: colors.onInk, fontSize: font.body, fontWeight: '700' },
+    // Light: the ink button. Dark: `ink` is cream there, and a cream slab at
+    // the foot of the page outshone the hero (S25 DK-3) — a card-toned fill
+    // with an ink border carries the same weight without the glare.
+    coachBtn: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: space.sm,
+      marginTop: space.lg,
+      backgroundColor: scheme === 'dark' ? colors.card : colors.ink,
+      borderWidth: scheme === 'dark' ? 1 : 0,
+      borderColor: colors.ink,
+      borderRadius: radius.md,
+      paddingVertical: space.md,
+      minHeight: TARGET,
+    },
+    coachBtnText: { color: scheme === 'dark' ? colors.ink : colors.onInk, fontSize: font.body, fontWeight: '700' },
+    // The page's one range control, above the charts it sets.
+    rangeBlock: { gap: space.xs, marginTop: space.md },
+    rangeHeading: { fontSize: font.small, color: colors.muted, fontWeight: '700' },
     // Budget bars. The strip grows with its day letters (no fixed outer
     // height) so a larger text size cannot clip them; the TRACK stays fixed,
     // because the bar heights are fractions of it.

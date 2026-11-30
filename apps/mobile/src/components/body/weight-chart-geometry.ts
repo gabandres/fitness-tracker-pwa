@@ -43,6 +43,11 @@ export interface WeightChartGeometry {
   /** The day at the horizontal middle of the plot, for the middle x label.
    *  null when the plot spans a single day (there is no middle to name). */
   midDateKey: string | null;
+  /** The last day the x domain reaches: the end of the dashed projection when
+   *  there is one, else the newest reading (S25 TB-2). */
+  endDateKey: string;
+  /** Whether the domain runs past the newest reading (a projection). */
+  projected: boolean;
   /** One gridline per round value, top first, when `axisUnitLb` asked for
    *  them — `value` in the DISPLAY unit, `y` in the frame. Empty otherwise. */
   ticks: { value: number; y: number }[];
@@ -146,6 +151,8 @@ export function weightChartGeometry(
     midLb,
     midY: yAt(midLb),
     midDateKey: spanDays >= 2 ? calendarDateKey(addDays(parseYmd(points[0].dateKey), Math.round(spanDays / 2))) : null,
+    endDateKey: lastKey,
+    projected: forecast.length === 2,
     ticks: tickValues.map((value) => ({ value, y: yAt(value * (u as number)) })).reverse(),
   };
 }
@@ -178,6 +185,70 @@ export function dotsPath(xs: readonly number[], ys: readonly number[], r: number
     parts.push(`M ${(x - r).toFixed(2)} ${y.toFixed(2)} a ${rr} ${rr} 0 1 0 ${d} 0 a ${rr} ${rr} 0 1 0 -${d} 0`);
   }
   return parts.join(' ');
+}
+
+export interface XAxisLabel {
+  key: 'start' | 'mid' | 'now' | 'end';
+  text: string;
+  /** Left edge, in the same frame as the plot (0 = the chart's left edge). */
+  left: number;
+  width: number;
+}
+
+/**
+ * The x-axis labels, IN DATE ORDER (S25 TB-2). With a projection the axis
+ * read "Nov 3 · Dec 1 · Nov 30": the middle label was the middle of a domain
+ * that runs four weeks past today, and the right-hand label was the newest
+ * reading pinned to the far edge, where the dash ends. Now:
+ *
+ * - projected: start at the left, the newest reading ("Today") centred under
+ *   its dot, the projection's end at the right;
+ * - not projected: start, middle, newest — the newest sits at the right edge,
+ *   which is where its dot is.
+ *
+ * Widths are estimates (`measure`), so labels are clamped to the plot and
+ * kept `gap` apart; when "now" cannot fit between the two ends the START label
+ * gives way — today and where the dash ends are the two the dash is about.
+ */
+export function xAxisLabels(opts: {
+  plotLeft: number;
+  plotRight: number;
+  /** x of the newest reading, in the frame. */
+  nowX: number;
+  start: string;
+  mid: string | null;
+  now: string;
+  /** The projection's last day, when the domain is projected. */
+  end: string | null;
+  measure: (text: string) => number;
+  gap?: number;
+}): XAxisLabel[] {
+  const gap = opts.gap ?? 6;
+  const { plotLeft, plotRight } = opts;
+  const startW = opts.measure(opts.start);
+  const start: XAxisLabel = { key: 'start', text: opts.start, left: plotLeft, width: startW };
+  if (opts.end == null) {
+    const nowW = opts.measure(opts.now);
+    const out: XAxisLabel[] = [start];
+    if (opts.mid != null) {
+      const midW = opts.measure(opts.mid);
+      const left = (plotLeft + plotRight) / 2 - midW / 2;
+      if (left >= plotLeft + startW + gap && left + midW <= plotRight - nowW - gap) out.push({ key: 'mid', text: opts.mid, left, width: midW });
+    }
+    out.push({ key: 'now', text: opts.now, left: plotRight - nowW, width: nowW });
+    return out;
+  }
+  const endW = opts.measure(opts.end);
+  const end: XAxisLabel = { key: 'end', text: opts.end, left: plotRight - endW, width: endW };
+  const nowW = opts.measure(opts.now);
+  const hi = end.left - gap - nowW;
+  const lo = plotLeft + startW + gap;
+  const centred = opts.nowX - nowW / 2;
+  if (lo <= hi) {
+    return [start, { key: 'now', text: opts.now, left: Math.min(hi, Math.max(lo, centred)), width: nowW }, end];
+  }
+  // No room for all three: drop the start, keep today under its dot.
+  return [{ key: 'now', text: opts.now, left: Math.min(hi, Math.max(plotLeft, centred)), width: nowW }, end];
 }
 
 /** Nearest reading to `x`, by binary search over ascending `xs`. A worklet:

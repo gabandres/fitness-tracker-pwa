@@ -1,4 +1,4 @@
-import { dotsPath, nearestIndex, weightChartGeometry } from '@/components/body/weight-chart-geometry';
+import { dotsPath, nearestIndex, weightChartGeometry, xAxisLabels } from '@/components/body/weight-chart-geometry';
 
 /**
  * The Body chart's geometry (Body review, U4 / V1) — the one part of a chart
@@ -94,5 +94,43 @@ describe('round axis ticks (S21 QA: "184.6 / 181.0 / 177.5")', () => {
     const g = weightChartGeometry(p, p, frame)!;
     expect(g.ticks).toEqual([]);
     expect(g.maxLb).toBe(184.6);
+  });
+});
+
+describe('x-axis labels in date order (S25 TB-2)', () => {
+  const measure = (s: string) => s.length * 6;
+  const pts = Array.from({ length: 28 }, (_, i) => ({ dateKey: `2026-11-${String(i + 3).padStart(2, '0')}`, weightLb: 184 - i * 0.2 }));
+
+  it('a projected domain ends at the projection, not at the newest reading', () => {
+    const g = weightChartGeometry(pts, pts, { width: 340, height: 140, padL: 40, padR: 8, padT: 12, padB: 12 }, { slopeLbPerWeek: -1.4, forecastDays: 28 })!;
+    expect(g.projected).toBe(true);
+    expect(g.endDateKey).toBe('2026-12-28');
+  });
+
+  it('reads start · Today under its dot · end, left to right', () => {
+    const labels = xAxisLabels({ plotLeft: 40, plotRight: 332, nowX: 186, start: 'Nov 3', mid: 'Dec 1', now: 'Today', end: 'Dec 28', measure });
+    expect(labels.map((l) => l.key)).toEqual(['start', 'now', 'end']);
+    const [start, now, end] = labels;
+    expect(start.left + start.width).toBeLessThan(now.left);
+    expect(now.left + now.width).toBeLessThan(end.left);
+    // Centred under the dot.
+    expect(now.left + now.width / 2).toBe(186);
+    expect(end.left + end.width).toBe(332);
+  });
+
+  it('clamps Today clear of the end label when the dot is near it', () => {
+    const [, now, end] = xAxisLabels({ plotLeft: 40, plotRight: 332, nowX: 320, start: 'Aug 1', mid: null, now: 'Today', end: 'Dec 28', measure });
+    expect(now.left + now.width).toBeLessThanOrEqual(end.left - 6);
+  });
+
+  it('drops the start label, never Today, when all three cannot fit', () => {
+    const labels = xAxisLabels({ plotLeft: 0, plotRight: 100, nowX: 30, start: 'September 30', mid: null, now: 'Today', end: 'Dec 28', measure });
+    expect(labels.map((l) => l.key)).toEqual(['now', 'end']);
+  });
+
+  it('without a projection: start, middle, newest at the right edge', () => {
+    const labels = xAxisLabels({ plotLeft: 40, plotRight: 332, nowX: 332, start: 'Nov 3', mid: 'Nov 16', now: 'Today', end: null, measure });
+    expect(labels.map((l) => l.key)).toEqual(['start', 'mid', 'now']);
+    expect(labels[2].left + labels[2].width).toBe(332);
   });
 });
