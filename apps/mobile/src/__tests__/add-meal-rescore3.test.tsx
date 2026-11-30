@@ -106,6 +106,11 @@ describe('parseEntryPrefill', () => {
     });
     expect(parseEntryPrefill(JSON.stringify({ calories: 300, note: '  ', at: 'soon' }))).toEqual({ calories: 300 });
   });
+
+  it("carries the + menu's barcode door on its own (S25 r2 DIAL-1)", () => {
+    expect(parseEntryPrefill(JSON.stringify({ barcode: true }))).toEqual({ barcode: true });
+    expect(parseEntryPrefill(JSON.stringify({ barcode: 'yes' }))).toBeNull();
+  });
 });
 
 describe('a refused Add (bug 2)', () => {

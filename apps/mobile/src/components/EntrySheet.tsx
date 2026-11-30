@@ -1,9 +1,10 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { router } from 'expo-router';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 import {
   type AccessibilityActionEvent,
+  Keyboard,
   type LayoutChangeEvent,
   Linking,
   Platform,
@@ -242,6 +243,9 @@ const KEEP_OPEN_KEY = 'ignia.entry.keepOpen.v1';
  *  dismissing the native sheet while the Modal it presents is still leaving
  *  asks UIKit to tear down both in one tick, and it can refuse one of them. */
 const SCANNER_EXIT_MS = 400;
+/** How long a sheet opened straight into the barcode scanner waits for its own
+ *  present to finish before raising the scanner over it (S25 r2 DIAL-1). */
+const SHEET_PRESENT_MS = 450;
 
 /** The longest the photo-scan door waits for this sheet to finish leaving
  *  before it presents the scan screen anyway (see `openPhotoScan`) — a stuck
@@ -441,6 +445,10 @@ export function EntrySheet({
   const [searchSeed, setSearchSeed] = useState<string | undefined>(undefined);
   const [voiceSeed, setVoiceSeed] = useState<string | undefined>(undefined);
   const [scannerOpen, setScannerOpen] = useState(false);
+  // The + menu's "Scan a barcode" (S25 r2 DIAL-1): raise the scanner once the
+  // sheet has finished presenting — a modal presented INTO a sheet's present
+  // transition can be dropped on iOS, the same race as SCANNER_EXIT_MS.
+  const [scanOnOpen, setScanOnOpen] = useState(false);
   // Bumped by the scanner's "Search by name" (U8) to put the keyboard back up.
   const [searchFocus, setSearchFocus] = useState(0);
   // Camera permanently denied: the scanner can't prompt again, so we say so
@@ -616,9 +624,20 @@ export function EntrySheet({
       // once the sheet settles — what the form's own "Write it in" button opens.
       setBlankOpen(true);
       setMode('custom');
+    } else if (!editing && initialPrefill?.barcode && Platform.OS !== 'web') {
+      setScanOnOpen(true);
     }
     // `presetSlot` is read off `initialPrefill`, so listing it adds no firing.
   }, [visible, editing, dateKey, initialPrefill, presetSlot, locale]);
+
+  useEffect(() => {
+    if (!visible || !scanOnOpen) return;
+    const id = setTimeout(() => {
+      setScanOnOpen(false);
+      setScannerOpen(true);
+    }, Platform.OS === 'ios' ? SHEET_PRESENT_MS : 0);
+    return () => clearTimeout(id);
+  }, [visible, scanOnOpen]);
 
   // The recipe / meal-text dirty flag belongs to the sub-mode that raised it.
   useEffect(() => {
@@ -1184,11 +1203,31 @@ export function EntrySheet({
       ];
     const { y, h } = formScroll.current;
     if (!box || h <= 0) return;
-    const top = box.y - space.sm;
+    // Calories brings Name with it whenever both fit (S25 r2 ADD-1): the two
+    // are what the form is for, and the blank form opens on Calories — the
+    // reviewer found both scrolled up under the header, keyboard up.
+    const name = fieldBoxes.current.name;
+    const withName = f === 'calories' && name && box.y + box.height - name.y + 2 * space.sm <= h;
+    const top = (withName ? name.y : box.y) - space.sm;
     const bottom = box.y + box.height + space.sm;
     if (top < y) formScrollRef.current?.scrollTo({ y: Math.max(0, top), animated });
     else if (bottom > y + h) formScrollRef.current?.scrollTo({ y: bottom - h, animated });
   }
+
+  // Once the keyboard has SETTLED, put the focused field back in view (S25 r2
+  // ADD-1). The layout pass above runs while the keyboard rises; iOS can still
+  // scroll the form after it, compensating for a keyboard the native sheet has
+  // already made room for, and nothing re-revealed the field — the focused kcal
+  // field sat above the visible area with the keyboard up.
+  const revealFocused = useEffectEvent(() => {
+    const f = kbFieldRef.current;
+    if (f) revealField(f, true);
+  });
+  useEffect(() => {
+    if (!visible || mode !== 'custom') return;
+    const sub = Keyboard.addListener('keyboardDidShow', () => revealFocused());
+    return () => sub.remove();
+  }, [visible, mode]);
 
   function onNumFocus(f: RevealField) {
     kbFieldRef.current = f;

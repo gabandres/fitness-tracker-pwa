@@ -40,6 +40,9 @@ export interface EntryPrefill {
    *  "Write it in" door (UX review S25 FR-4). Ignored when the prefill carries
    *  numbers: a draft already opens on the form. */
   blank?: true;
+  /** Open with the barcode scanner up — the + menu's "Scan a barcode" door
+   *  (S25 r2 DIAL-1). Ignored when the prefill carries numbers. */
+  barcode?: true;
 }
 
 /** A prefill that fills the form (it has numbers), as opposed to a bare slot seed. */
@@ -69,9 +72,11 @@ export function parseEntryPrefill(raw: unknown): EntryPrefill | null {
   const calories = num(o['calories']);
   const mealType = MEAL_TYPES.find((m) => m === o['mealType']);
   const blank = o['blank'] === true;
-  if (calories === undefined && mealType === undefined && !blank) return null;
+  const barcode = o['barcode'] === true;
+  if (calories === undefined && mealType === undefined && !blank && !barcode) return null;
   const out: EntryPrefill = {};
   if (blank) out.blank = true;
+  if (barcode) out.barcode = true;
   if (calories !== undefined) out.calories = calories;
   if (mealType !== undefined) out.mealType = mealType;
   const protein = num(o['protein']);
