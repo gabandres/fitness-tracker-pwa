@@ -38,14 +38,28 @@ import type {
   WorkoutTemplate,
 } from './workout';
 import { toDisplayLoad } from './load-units';
-import type { DayBoundary } from './day-boundary';
+import { MIDNIGHT, dayKeyAt, type DayBoundary } from './day-boundary';
+import { parseYmd } from './date';
 import { isTravelTemplate } from './reentry';
 import { activeTravel, type TravelPeriod } from './travel';
 import { travelWeek } from './travel-plan';
 import { isArchivedTemplate, isOneOffTemplate } from './rotation-templates';
 import type { UnitSystem } from './unit-system';
 
-const DAY_MS = 24 * 60 * 60 * 1000;
+/**
+ * Whole days between `at` and `now`, counted in the user's days (S25 Train-3).
+ *
+ * `floor(elapsed / 24h)` called a session at 23:00 "today" at 08:00 the next
+ * morning — nine hours is zero 24-hour blocks. The card says "today",
+ * "yesterday", "last Tuesday", which are calendar words, so this counts the
+ * day keys the two instants fall on under the user's day boundary. Rounded
+ * because a DST day is 23 or 25 hours between two local midnights.
+ */
+export function daysAgoIn(at: Date, now: number, boundary: DayBoundary = MIDNIGHT): number {
+  const from = parseYmd(dayKeyAt(at, boundary)).getTime();
+  const to = parseYmd(dayKeyAt(new Date(now), boundary)).getTime();
+  return Math.max(0, Math.round((to - from) / 86_400_000));
+}
 
 // ─── What did I last do, and when ───────────────────────────────
 
@@ -112,7 +126,7 @@ export function nextTemplateUp(
     const template = templates.find((tp) => tp.id != null && tp.id === planned?.templateId);
     if (template) {
       const at = template.id ? last[template.id] ?? null : null;
-      return { template, lastPerformed: at, daysAgo: at ? Math.floor((now - at.getTime()) / DAY_MS) : null };
+      return { template, lastPerformed: at, daysAgo: at ? daysAgoIn(at, now, trip?.boundary) : null };
     }
   }
   let best: NextUp | null = null;
@@ -123,7 +137,7 @@ export function nextTemplateUp(
     const candidate: NextUp = {
       template,
       lastPerformed: at,
-      daysAgo: at ? Math.floor((now - at.getTime()) / DAY_MS) : null,
+      daysAgo: at ? daysAgoIn(at, now, trip?.boundary) : null,
     };
     if (!best) {
       best = candidate;
