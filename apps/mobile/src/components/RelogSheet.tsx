@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
-import type { DailyLog } from '@macrolog/core';
+import { type DailyLog, groupByMealSlot } from '@macrolog/core';
 import { BottomSheet } from '@/components/BottomSheet';
 import { SheetHeader } from '@/components/SheetHeader';
 import { Touchable } from '@/components/Touchable';
@@ -25,6 +25,13 @@ import { font, radius, space, TARGET } from '@/theme';
 
 /** Stable identity for a row: its doc id, else its position. */
 const keyOf = (log: DailyLog, i: number) => log.id ?? `row-${i}`;
+
+/** The day's rows in the DIARY's order — by meal, then time — which is the
+ *  order the user just read them in on the day screen (S25 r2 RELOG-1: the
+ *  sheet listed them by clock time, so a late breakfast sat under lunch). */
+export function diaryOrder(logs: readonly DailyLog[]): DailyLog[] {
+  return groupByMealSlot([...logs]).flatMap((g) => g.entries);
+}
 
 /** The selected rows, in the day's order. Pure, so the selection logic is
  *  testable without a sheet. */
@@ -55,8 +62,9 @@ export function RelogSheet({
     if (visible) setSelected(new Set());
   }, [visible]);
 
-  const picked = selectedLogs(logs, selected);
-  const allOn = logs.length > 0 && picked.length === logs.length;
+  const rows = useMemo(() => diaryOrder(logs), [logs]);
+  const picked = selectedLogs(rows, selected);
+  const allOn = rows.length > 0 && picked.length === rows.length;
   const kcal = picked.reduce((sum, l) => sum + l.calories, 0);
 
   function toggle(key: string) {
@@ -71,7 +79,7 @@ export function RelogSheet({
 
   function toggleAll() {
     haptics.tap();
-    setSelected(allOn ? new Set() : new Set(logs.map(keyOf)));
+    setSelected(allOn ? new Set() : new Set(rows.map(keyOf)));
   }
 
   return (
@@ -82,7 +90,7 @@ export function RelogSheet({
         trailing={{ label: t(allOn ? 'relog.selectNone' : 'relog.selectAll'), onPress: toggleAll, testID: 'relog-select-all' }}
       />
       <ScrollView nestedScrollEnabled showsVerticalScrollIndicator={false} contentContainerStyle={styles.list}>
-        {logs.map((log, i) => {
+        {rows.map((log, i) => {
           const key = keyOf(log, i);
           const on = selected.has(key);
           const name = log.mealLabel || t('today.entry');

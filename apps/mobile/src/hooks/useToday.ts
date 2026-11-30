@@ -168,6 +168,12 @@ export interface TodayState extends LogWrites {
    *  holds — picks the returning-user empty-state copy. Window-bound like
    *  `hasPhotoScan` (ADR-0004), which is fine for a line of copy. */
   hasPriorLogs: boolean;
+  /** Distinct days with food in the window (bounded like `hasPriorLogs`) —
+   *  the tour offer stops once a user has logged a few (S25 r2 TODAY-1). */
+  loggedDays: number;
+  /** A weigh-in on a day before today, from either source. Evidence for
+   *  `freshToday`: a first weigh-in recorded today but made earlier. */
+  weighedInBeforeToday: boolean;
 }
 
 export function useToday(): TodayState {
@@ -553,6 +559,16 @@ export function useToday(): TodayState {
     () => logs.some((l) => l.calories > 0 && dayKeyAt(l.date, boundary) < todayKey),
     [logs, boundary, todayKey],
   );
+  const loggedDays = useMemo(
+    () => new Set(logs.filter((l) => l.calories > 0).map((l) => dayKeyAt(l.date, boundary))).size,
+    [logs, boundary],
+  );
+  const weighedInBeforeToday = useMemo(
+    () =>
+      Object.keys(weights).some((k) => k < todayKey) ||
+      logs.some((l) => l.weight != null && dayKeyAt(l.date, boundary) < todayKey),
+    [weights, logs, boundary, todayKey],
+  );
 
   // Every logging surface's writes, shared with History so the two cannot
   // drift again (`useLogWrites`). The meal-slot default sits below even that,
@@ -706,5 +722,7 @@ export function useToday(): TodayState {
      */
     hasPhotoScan: logs.some((l) => l.source === 'photo'),
     hasPriorLogs,
+    loggedDays,
+    weighedInBeforeToday,
   };
 }

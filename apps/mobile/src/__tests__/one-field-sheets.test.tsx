@@ -1,5 +1,5 @@
 import { fireEvent, renderWithProviders as render } from '@/test-utils';
-import { DailyMetrics } from '@/components/DailyMetrics';
+import { DailyMetrics, sleepWindowMinutes } from '@/components/DailyMetrics';
 
 /**
  * The three one-field sheets — water, sleep, weigh-in — are the same sheet
@@ -58,7 +58,7 @@ async function openSleep() {
       onBreakFast={noop}
     />,
   );
-  await fireEvent.press(view.getByTestId('sleep-open'));
+  await fireEvent.press(view.getByTestId('sleep-value'));
   return view;
 }
 
@@ -103,5 +103,25 @@ describe('the one-field sheets share their input rules', () => {
     const after = view.getByTestId('water-preview').props.children;
     expect(after).toContain('16');
     expect(after).toContain('21');
+  });
+});
+
+// S25 r2 SLEEP-1: 7.7 h asleep inside an 11:30 PM → 6:45 AM window saved
+// without a word.
+describe('sleep longer than the bedtime-to-wake window', () => {
+  it('measures the window across midnight', () => {
+    expect(sleepWindowMinutes('23:30', '06:45')).toBe(435);
+    expect(sleepWindowMinutes('01:00', '08:00')).toBe(420);
+  });
+
+  it('says so, and still lets the user save', async () => {
+    const view = await openSleep();
+    await fireEvent.changeText(view.getByTestId('sleep-input'), '7.7');
+    await fireEvent.changeText(view.getByTestId('sleep-bedtime'), '11:30 PM');
+    await fireEvent.changeText(view.getByTestId('sleep-wake'), '6:45 AM');
+    expect(view.getByTestId('sleep-over-window')).toHaveTextContent(/7 h 15 min/);
+    expect(view.getByTestId('sleep-save').props.accessibilityState?.disabled).not.toBe(true);
+    await fireEvent.changeText(view.getByTestId('sleep-input'), '7');
+    expect(view.queryByTestId('sleep-over-window')).toBeNull();
   });
 });

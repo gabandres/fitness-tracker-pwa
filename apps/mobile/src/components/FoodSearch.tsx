@@ -790,6 +790,7 @@ export function FoodSearch({
             hits.map((h, i) => {
               const s = defaultServing(h, unitSystem);
               const serving = s ? servingLine(s, locale, t) : null;
+              const trustKey = trustLabelKey(h);
               return (
                 <View key={`${h.source}-${h.id}`} style={styles.hitRow}>
                   <Pressable
@@ -801,7 +802,7 @@ export function FoodSearch({
                     disabled={staleHits}
                     accessibilityRole="button"
                     accessibilityState={{ disabled: staleHits }}
-                    accessibilityLabel={[h.description, h.brand, s ? servingA11y(s, locale, t) : null, t(trustLabelKey(h))]
+                    accessibilityLabel={[h.description, h.brand, s ? servingA11y(s, locale, t) : null, trustKey ? t(trustKey) : null]
                       .filter(Boolean)
                       .join(', ')}
                     testID={`search-hit-${h.source}-${h.id}`}
@@ -810,7 +811,10 @@ export function FoodSearch({
                     {/* The default portion's numbers, when the hit already carries
                         them (every bundled-index hit does). A row that would need
                         a detail fetch to say this simply doesn't. */}
-                    {serving ? <Text style={styles.hitServing} numberOfLines={stacked ? undefined : 1} maxFontSizeMultiplier={2.2}>{serving}</Text> : null}
+                    {/* Wraps rather than truncating (S25 r2 ADD-4): "36 g prot…"
+                        cut the one number a protein-first user reads. */}
+                    {serving ? <Text style={styles.hitServing} maxFontSizeMultiplier={2.2}>{serving}</Text> : null}
+                    {h.brand || trustKey ? (
                     <View style={styles.hitMeta}>
                       {h.brand ? <Text style={styles.hitBrand} maxFontSizeMultiplier={2.2}>{h.brand}</Text> : null}
                       {/* Where the number came from. Two databases feed this list —
@@ -820,8 +824,14 @@ export function FoodSearch({
                           authoritative. Cronometer sells "verified, not
                           crowdsourced" as its whole pitch; saying it plainly is
                           free, and it lets a user who cares choose. */}
-                      <Text style={[styles.hitTrust, trustStyle(h, styles)]} maxFontSizeMultiplier={2.2}>{t(trustLabelKey(h))}</Text>
+                      {/* Said only when it is a caution (S25 r2 ADD-4): "USDA" and
+                          "Lab tested" on every verified row were two unexplained
+                          words where silence says "fine". */}
+                      {trustKey ? (
+                        <Text style={[styles.hitTrust, trustStyle(h, styles)]} maxFontSizeMultiplier={2.2}>{t(trustKey)}</Text>
+                      ) : null}
                     </View>
+                    ) : null}
                   </Pressable>
                   {/* ⊕ — the default portion, logged now (U3). Only where the
                       hit carries its portions: a hit that needs a detail fetch
@@ -1163,26 +1173,19 @@ export function PortionPicker({
   );
 }
 
-/** Badge copy for a hit's provenance. `suspect` wins over the source: a flagged
- *  number deserves a caveat even when USDA supplied it. */
-function trustLabelKey(h: { dataType?: string; suspect?: boolean }): I18nKey {
+/** Badge copy for a hit's provenance, or null for a verified (lab or USDA
+ *  reference) row, which says nothing. `suspect` wins over the source: a
+ *  flagged number deserves a caveat even when USDA supplied it. */
+function trustLabelKey(h: { dataType?: string; suspect?: boolean }): I18nKey | null {
   if (h.suspect) return 'food.trustCheck';
-  switch (trustForDataType(h.dataType)) {
-    case 'lab':
-      return 'food.trustLab';
-    case 'reference':
-      return 'food.trustUsda';
-    default:
-      return 'food.trustCommunity';
-  }
+  return trustForDataType(h.dataType) === 'community' ? 'food.trustCommunity' : null;
 }
 
 function trustStyle(
   h: { dataType?: string; suspect?: boolean },
   styles: ReturnType<typeof createStyles>,
 ) {
-  if (h.suspect) return styles.hitTrustSuspect;
-  return trustForDataType(h.dataType) === 'community' ? styles.hitTrustCommunity : styles.hitTrustGood;
+  return h.suspect ? styles.hitTrustSuspect : styles.hitTrustCommunity;
 }
 
 /** Map a callable error to a user message. The functions attach an
@@ -1292,7 +1295,6 @@ const createStyles = ({ colors }: Theme) => StyleSheet.create({
   hitBrand: { fontSize: font.tiny, color: colors.muted, marginTop: 2 },
   hitMeta: { flexDirection: 'row', alignItems: 'center', gap: space.sm, flexWrap: 'wrap' },
   hitTrust: { fontSize: font.tiny, fontWeight: '600', marginTop: 2 },
-  hitTrustGood: { color: colors.muted },
   hitTrustCommunity: { color: colors.faint },
   // Not `danger`: a flagged number is worth a second look, not an alarm, and the
   // calm positioning (UX_AUDIT §S12) rules out red for anything the user did

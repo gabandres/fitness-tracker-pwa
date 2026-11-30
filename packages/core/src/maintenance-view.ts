@@ -24,9 +24,12 @@
  * decides *whether it is honest to show them together*, which is a rule worth
  * having in one place rather than in two view layers.
  */
-import type { TdeeResult } from './tdee';
+import { calculateTdee, type TdeeResult } from './tdee';
 import type { TravelHold } from './travel';
 import type { MaintenanceDisplay } from './maintenance-display';
+import type { Profile } from './types';
+import { toProfileFields } from './targets';
+import { MIDNIGHT, type DayBoundary } from './day-boundary';
 
 export interface MaintenanceView {
   /** Measured maintenance (kcal/day). */
@@ -200,6 +203,31 @@ export function maintenanceView(
  * drift apart.
  */
 export type MaintenanceStatus = 'measured' | 'settling' | 'holding' | 'estimate';
+
+/**
+ * The FORMULA ESTIMATE of maintenance (kcal/day) for this profile as of `now`,
+ * or null when the profile cannot produce one (S25 r2 TB-4).
+ *
+ * One term and one source for the number every screen calls the "formula
+ * estimate": Mifflin-St Jeor x activity on the profile, exactly what
+ * `calculateTdee` returns with no logs. Until S25 r2 Today said "Profile
+ * estimate 2,691" (this, on today's weight) while Trends' dashed line said
+ * "Formula estimate" ~2,760 (the same formula replayed on the weight of
+ * each past day, `tdeeSeries`) — two names for one formula, and two numbers
+ * a user could not reconcile. The dashed line's points are this function's
+ * answer on their own day; a screen that needs TODAY's formula figure reads
+ * it here rather than re-deriving it, and calls it "formula estimate".
+ */
+export function formulaMaintenance(
+  profile: Profile | null | undefined,
+  now: Date,
+  boundary: DayBoundary = MIDNIGHT,
+): number | null {
+  const fields = toProfileFields(profile ?? null);
+  if (!fields) return null;
+  const r = calculateTdee([], fields, boundary, now);
+  return r.source === 'formula' && r.trueTdee > 0 ? r.trueTdee : null;
+}
 
 export function maintenanceStatus(input: TdeeResult | MaintenanceView | null | undefined): MaintenanceStatus {
   if (!input) return 'estimate';

@@ -32,13 +32,15 @@ describe('Today: evening hunger row', () => {
     const view = await today(null);
     expect(view.getByText('Evening hunger')).toBeTruthy();
     expect(view.getByTestId('hunger-value').props.accessibilityLabel).toBe('Evening hunger, not logged');
-    expect(view.getByTestId('hunger-open')).toHaveTextContent('Log');
+    // One control (S25 r2 TODAY-2): the value itself says Log, no second button.
+    expect(view.getByTestId('hunger-value')).toHaveTextContent(/Log/);
+    expect(view.queryByTestId('hunger-open')).toBeNull();
   });
 
   it('saves the picked rating', async () => {
     const onSetHunger = jest.fn();
     const view = await today(null, onSetHunger);
-    await fireEvent.press(view.getByTestId('hunger-open'));
+    await fireEvent.press(view.getByTestId('hunger-value'));
     expect(view.getByText('0 = full · 10 = starving')).toBeTruthy();
     await fireEvent.press(view.getByTestId('hunger-chip-7'));
     await act(async () => {
@@ -51,7 +53,7 @@ describe('Today: evening hunger row', () => {
   it('names each chip on the scale, and the meaning at the two ends', async () => {
     // A bare "7" said nothing; the ends follow the legend (0 = full).
     const view = await today(null);
-    await fireEvent.press(view.getByTestId('hunger-open'));
+    await fireEvent.press(view.getByTestId('hunger-value'));
     expect(view.getByTestId('hunger-chip-0').props.accessibilityLabel).toBe('0 of 10, full');
     expect(view.getByTestId('hunger-chip-7').props.accessibilityLabel).toBe('7 of 10');
     expect(view.getByTestId('hunger-chip-10').props.accessibilityLabel).toBe('10 of 10, starving');
@@ -60,7 +62,9 @@ describe('Today: evening hunger row', () => {
   it('will not save with nothing picked', async () => {
     const onSetHunger = jest.fn();
     const view = await today(null, onSetHunger);
-    await fireEvent.press(view.getByTestId('hunger-open'));
+    await fireEvent.press(view.getByTestId('hunger-value'));
+    // ...and says why, on the button itself (S25 r2 ADD-6).
+    expect(view.getByTestId('hunger-save')).toHaveTextContent('Pick a number');
     await act(async () => {
       await fireEvent.press(view.getByTestId('hunger-save'));
     });
@@ -71,8 +75,8 @@ describe('Today: evening hunger row', () => {
     const onSetHunger = jest.fn();
     const view = await today(6, onSetHunger);
     expect(view.getByText('6 / 10')).toBeTruthy();
-    expect(view.getByTestId('hunger-open')).toHaveTextContent('Edit');
-    await fireEvent.press(view.getByTestId('hunger-open'));
+    expect(view.queryByTestId('hunger-open')).toBeNull();
+    await fireEvent.press(view.getByTestId('hunger-value'));
     expect(view.getByTestId('hunger-chip-6').props.accessibilityState).toMatchObject({ selected: true });
     await fireEvent.press(view.getByTestId('hunger-chip-3'));
     await act(async () => {
@@ -91,7 +95,7 @@ describe('Today: evening hunger row', () => {
       <DailyMetrics water={0} sleep={null} activity={undefined} fastStartedAt={null}
         onAddWater={noop} onSetSleep={noop} onStartFast={noop} onBreakFast={noop} />,
     );
-    expect(view.queryByTestId('hunger-open')).toBeNull();
+    expect(view.queryByTestId('hunger-value')).toBeNull();
   });
 });
 

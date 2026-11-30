@@ -460,7 +460,9 @@ export function DailyMetrics({ water, sleep, sleepTimes, hunger = null, onSetHun
             <Text style={styles.label}>{t('metrics.fasting')}</Text>
             <View style={styles.waterValueRow}>
               <Text style={styles.value}>{fastValue}</Text>
-              {onEditFast ? <Ionicons name="pencil" size={12} color={colors.faint} /> : null}
+              {/* The pencil marks a number to correct; "Not fasting" is not
+                  one (S25 r2 TODAY-2). The value still opens the sheet. */}
+              {onEditFast && fastStartedAt ? <Ionicons name="pencil" size={12} color={colors.faint} /> : null}
             </View>
           </PressScale>
         </View>
@@ -580,7 +582,9 @@ export function DailyMetrics({ water, sleep, sleepTimes, hunger = null, onSetHun
       {/* Sleep. The value opens the editor like Fasting's and Water's do —
           it was the one row whose number did nothing when tapped (review U5),
           and one label/value node for a reader: "Sleep, not logged" rather
-          than "Sleep" then a bare dash (review A4). */}
+          than "Sleep" then a bare dash (review A4). It is the row's ONE
+          control (S25 r2 TODAY-2): a "—" with a pencil beside a Log button
+          was two controls for one action. Unlogged, the value says "Log". */}
       {showSleep ? (
       <>
       {divider(2)}
@@ -593,28 +597,23 @@ export function DailyMetrics({ water, sleep, sleepTimes, hunger = null, onSetHun
             onPress={() => { haptics.tap(); setSleepOpen(true); }}
             accessibilityRole="button"
             accessibilityLabel={`${t('metrics.sleep')}, ${sleepValue ?? t('metrics.notLogged')}`}
-            accessibilityHint={t('metrics.hoursSlept')}
+            accessibilityHint={sleep != null ? t('metrics.sleepEditA11y') : t('metrics.sleepLogA11y')}
             testID="sleep-value"
           >
             <Text style={styles.label}>{t('metrics.sleep')}</Text>
             <View style={styles.waterValueRow}>
-              <Text style={styles.value}>{sleepValue ?? '—'}</Text>
-              <Ionicons name="pencil" size={12} color={colors.faint} />
+              {sleepValue != null ? (
+                <>
+                  <Text style={styles.value}>{sleepValue}</Text>
+                  <Ionicons name="pencil" size={12} color={colors.faint} />
+                </>
+              ) : (
+                <Text style={[styles.value, styles.valueLog]}>{t('metrics.log')}</Text>
+              )}
             </View>
           </PressScale>
         </View>
         <View style={styles.trailGroup}>
-          <PressScale
-            scaleTo={0.92}
-            style={styles.action}
-            hitSlop={PILL_SLOP}
-            accessibilityRole="button"
-            accessibilityLabel={sleep != null ? t('metrics.sleepEditA11y') : t('metrics.sleepLogA11y')}
-            onPress={() => { haptics.tap(); setSleepOpen(true); }}
-            testID="sleep-open"
-          >
-            <Text style={styles.actionText}>{sleep != null ? t('metrics.edit') : t('metrics.log')}</Text>
-          </PressScale>
           <HabitShortcut metric="sleep" />
         </View>
       </View>
@@ -642,23 +641,17 @@ export function DailyMetrics({ water, sleep, sleepTimes, hunger = null, onSetHun
                 testID="hunger-value"
               >
                 <Text style={styles.label}>{t('metrics.hunger')}</Text>
+                {/* One control, as Sleep (S25 r2 TODAY-2). */}
                 <View style={styles.waterValueRow}>
-                  <Text style={styles.value}>{hungerValue ?? '—'}</Text>
-                  <Ionicons name="pencil" size={12} color={colors.faint} />
+                  {hungerValue != null ? (
+                    <>
+                      <Text style={styles.value}>{hungerValue}</Text>
+                      <Ionicons name="pencil" size={12} color={colors.faint} />
+                    </>
+                  ) : (
+                    <Text style={[styles.value, styles.valueLog]}>{t('metrics.log')}</Text>
+                  )}
                 </View>
-              </PressScale>
-            </View>
-            <View style={styles.trailGroup}>
-              <PressScale
-                scaleTo={0.92}
-                style={styles.action}
-                hitSlop={PILL_SLOP}
-                accessibilityRole="button"
-                accessibilityLabel={hunger != null ? t('metrics.hungerEditA11y') : t('metrics.hungerLogA11y')}
-                onPress={() => { haptics.tap(); setHungerOpen(true); }}
-                testID="hunger-open"
-              >
-                <Text style={styles.actionText}>{hunger != null ? t('metrics.edit') : t('metrics.log')}</Text>
               </PressScale>
             </View>
           </View>
@@ -916,9 +909,12 @@ function WaterModal({
               onPress={() => valid && onSave(clampWaterFlOz(nextTotal))}
               disabled={!valid}
               accessibilityRole="button"
+              accessibilityState={{ disabled: !valid }}
               testID="water-save"
             >
-              <Text style={styles.saveText}>{t('common.save')}</Text>
+              {/* An empty Save says what it waits for (S25 r2 ADD-6) — the
+                  button carries the reason, so no extra line is needed. */}
+              <Text style={styles.saveText}>{t(!parsed ? 'water.enterAmount' : 'common.save')}</Text>
             </TouchableOpacity>
     </BottomSheet>
   );
@@ -967,6 +963,11 @@ function SleepModal({
   const hoursOutOfRange = value.trim() !== '' && Number.isFinite(n) && (n < 0 || n > 24);
   const valid = value.trim() !== '' && Number.isFinite(n) && n >= 0 && n <= 24 && timesValid;
   const save = () => valid && onSave(n, { bedtime: bedTime ?? null, wakeTime: wakeTime ?? null });
+  // Asleep longer than in bed (S25 r2 SLEEP-1): 7.7 h against an 11:30 PM →
+  // 6:45 AM window saved without a word. Said, not blocked — one of the two
+  // numbers is wrong and only the user knows which.
+  const window = bedTime && wakeTime ? sleepWindowMinutes(bedTime, wakeTime) : null;
+  const overWindow = window != null && valid && n * 60 > window + 1;
 
   return (
     <BottomSheet native detents="fit" visible={visible} onClose={onClose}>
@@ -1035,6 +1036,14 @@ function SleepModal({
         </View>
       </View>
       {!timesValid ? <Text style={[styles.sheetNote, styles.sheetNoteBad]} testID="sleep-times-invalid">{t('metrics.clockInvalid')}</Text> : null}
+      {overWindow && window != null ? (
+        <Text style={styles.sheetNote} accessibilityLiveRegion="polite" testID="sleep-over-window">
+          {t('metrics.sleepOverWindow', {
+            h: formatNumber(Math.floor(window / 60), locale),
+            m: formatNumber(window % 60, locale),
+          })}
+        </Text>
+      ) : null}
       <TouchableOpacity
         style={[styles.save, !valid && styles.saveDisabled]}
         onPress={save}
@@ -1046,6 +1055,14 @@ function SleepModal({
       </TouchableOpacity>
     </BottomSheet>
   );
+}
+
+/** Minutes from bedtime to wake time, both "HH:MM", across midnight when the
+ *  wake time is earlier on the clock. Exported for test. */
+export function sleepWindowMinutes(bedtime: string, wakeTime: string): number {
+  const mins = (s: string) => Number(s.slice(0, 2)) * 60 + Number(s.slice(3, 5));
+  const d = mins(wakeTime) - mins(bedtime);
+  return d > 0 ? d : d + 24 * 60;
 }
 
 /** The evening hunger sheet: eleven chips, 0–10, the current one selected;
@@ -1103,9 +1120,11 @@ function HungerModal({
         onPress={() => valid && onSave(picked)}
         disabled={!valid}
         accessibilityRole="button"
+        accessibilityState={{ disabled: !valid }}
         testID="hunger-save"
       >
-        <Text style={styles.saveText}>{t('common.save')}</Text>
+        {/* Says what it waits for (S25 r2 ADD-6). */}
+        <Text style={styles.saveText}>{t(valid ? 'common.save' : 'metrics.hungerPick')}</Text>
       </TouchableOpacity>
     </BottomSheet>
   );
@@ -1155,6 +1174,9 @@ const createStyles = ({ colors, shadow }: Theme) => StyleSheet.create({
   fastCheck: { fontSize: font.small, color: colors.muted, marginTop: -space.xs, marginBottom: space.xs },
   label: { fontSize: font.tiny, color: colors.muted, fontWeight: '600', textTransform: 'uppercase', letterSpacing: 0.5 },
   value: { fontSize: font.body, color: colors.ink, fontWeight: '700' },
+  // An unlogged Sleep/Hunger value: the word that opens the sheet, in the
+  // action colour, where a dash and a separate Log button were (TODAY-2).
+  valueLog: { color: colors.teal },
   divider: { height: 1, backgroundColor: colors.line },
   action: {
     paddingHorizontal: space.md,

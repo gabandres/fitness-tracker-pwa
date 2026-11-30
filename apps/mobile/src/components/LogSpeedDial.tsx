@@ -13,6 +13,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import { CONTEXT_MENUS, ContextMenu } from '@/components/ContextMenu';
 import { useT } from '@/i18n';
+import { encodeEntryPrefill, type EntryPrefill } from '@/lib/entry-prefill';
 import { FEATURES } from '@/lib/features';
 import * as haptics from '@/lib/haptics';
 import { rippleClip } from '@/lib/motion';
@@ -20,7 +21,9 @@ import { useTheme, useThemedStyles, type Theme } from '@/lib/theme-context';
 import { font, motion, radius, space } from '@/theme';
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
-const CAM_RISE = -150;
+// Bottom to top: Write it in, Scan a barcode, Scan meal (S25 r2 DIAL-1).
+const CAM_RISE = -222;
+const BAR_RISE = -150;
 const MAN_RISE = -78;
 /** How long the native menu's actions wait before presenting anything:
  *  `onSelected` fires while UIKit is still dismissing the menu, and a sheet
@@ -111,6 +114,7 @@ export function LogSpeedDial() {
   // One driver for the +/backdrop; per-satellite values give the stagger.
   const p = useSharedValue(0);
   const cam = useSharedValue(0);
+  const bar = useSharedValue(0);
   const man = useSharedValue(0);
 
   const backdropStyle = useAnimatedStyle(() => ({ opacity: p.value * 0.55 }));
@@ -119,11 +123,16 @@ export function LogSpeedDial() {
     opacity: cam.value,
     transform: [{ translateY: interpolate(cam.value, [0, 1], [0, CAM_RISE]) }, { scale: interpolate(cam.value, [0, 1], [0.4, 1]) }],
   }));
+  const barSatStyle = useAnimatedStyle(() => ({
+    opacity: bar.value,
+    transform: [{ translateY: interpolate(bar.value, [0, 1], [0, BAR_RISE]) }, { scale: interpolate(bar.value, [0, 1], [0.4, 1]) }],
+  }));
   const manSatStyle = useAnimatedStyle(() => ({
     opacity: man.value,
     transform: [{ translateY: interpolate(man.value, [0, 1], [0, MAN_RISE]) }, { scale: interpolate(man.value, [0, 1], [0.4, 1]) }],
   }));
   const camLabelStyle = useAnimatedStyle(() => ({ opacity: cam.value, transform: [{ translateX: interpolate(cam.value, [0, 1], [12, 0]) }] }));
+  const barLabelStyle = useAnimatedStyle(() => ({ opacity: bar.value, transform: [{ translateX: interpolate(bar.value, [0, 1], [12, 0]) }] }));
   const manLabelStyle = useAnimatedStyle(() => ({ opacity: man.value, transform: [{ translateX: interpolate(man.value, [0, 1], [12, 0]) }] }));
 
   function animate(next: boolean) {
@@ -133,14 +142,16 @@ export function LogSpeedDial() {
     if (reduce) {
       p.set(to);
       cam.set(to);
+      bar.set(to);
       man.set(to);
       return;
     }
     p.set(withTiming(to, { duration: motion.dur.fast }));
     const spring = motion.spring.gentle;
-    // Opening: camera leads, manual follows. Closing: reverse (retract top-down).
-    cam.set(withDelay(next ? 0 : 70, withSpring(to, spring)));
-    man.set(withDelay(next ? 70 : 0, withSpring(to, spring)));
+    // Opening: bottom-up, nearest the + first. Closing: reverse (top-down).
+    man.set(withDelay(next ? 0 : 140, withSpring(to, spring)));
+    bar.set(withDelay(70, withSpring(to, spring)));
+    cam.set(withDelay(next ? 140 : 0, withSpring(to, spring)));
   }
 
   function setDial(next: boolean) {
@@ -154,8 +165,13 @@ export function LogSpeedDial() {
     setDial(false);
   }
 
-  function openSheet() {
-    router.navigate({ pathname: '/(app)', params: { openAdd: String(Date.now()) } });
+  /** The add sheet on Today; with a seed, straight into one of its doors —
+   *  the barcode scanner or the blank Write-it-in form. */
+  function openSheet(seed?: EntryPrefill) {
+    router.navigate({
+      pathname: '/(app)',
+      params: seed ? { openAdd: String(Date.now()), prefill: encodeEntryPrefill(seed) } : { openAdd: String(Date.now()) },
+    });
   }
 
   /** Tap: the primary action — or, while the dial is open, its close button. */
@@ -175,11 +191,11 @@ export function LogSpeedDial() {
     setDial(true);
   }
 
-  function choose(action: 'scan' | 'manual') {
+  function choose(action: 'scan' | 'barcode' | 'write') {
     haptics.tap();
     setDial(false);
     if (action === 'scan') router.navigate('/scan');
-    else openSheet();
+    else openSheet(action === 'barcode' ? BARCODE_SEED : WRITE_SEED);
   }
 
   // `close` for the two effects below: they fire on their own triggers and
@@ -227,12 +243,22 @@ export function LogSpeedDial() {
                   setTimeout(() => router.navigate('/scan'), MENU_DISMISS_MS);
                 },
               },
+              // The tap already IS the search, so the menu holds the other
+              // doors (S25 r2 DIAL-1): it used to repeat "Search foods".
               {
-                key: 'manual',
-                title: t('log.manual'),
-                icon: 'magnifyingglass',
+                key: 'barcode',
+                title: t('entry.scanBarcode'),
+                icon: 'barcode.viewfinder',
                 onPress: () => {
-                  setTimeout(openSheet, MENU_DISMISS_MS);
+                  setTimeout(() => openSheet(BARCODE_SEED), MENU_DISMISS_MS);
+                },
+              },
+              {
+                key: 'write',
+                title: t('entry.writeItYourself'),
+                icon: 'square.and.pencil',
+                onPress: () => {
+                  setTimeout(() => openSheet(WRITE_SEED), MENU_DISMISS_MS);
                 },
               },
             ]}
@@ -324,20 +350,34 @@ export function LogSpeedDial() {
       </Animated.View>
 
       <Animated.View
+        style={[styles.satellite, barSatStyle, { pointerEvents: pe }]}
+        accessibilityElementsHidden={!open}
+        importantForAccessibility={open ? 'auto' : 'no-hide-descendants'}
+      >
+        <Pressable style={styles.satHit} onPress={() => choose('barcode')} accessibilityRole="button" accessibilityLabel={t('entry.scanBarcode')} testID="log-barcode">
+          <Animated.View style={[styles.labelPill, barLabelStyle]}>
+            <Text style={styles.labelText}>{t('entry.scanBarcode')}</Text>
+          </Animated.View>
+          <View style={styles.satBtn}>
+            <Ionicons name="barcode-outline" size={22} color={colors.ink} />
+          </View>
+        </Pressable>
+      </Animated.View>
+
+      {/* Write it in, not "Search foods" (S25 r2 DIAL-1): the tap on the +
+          is the search, so a satellite repeating it was a wasted door. A
+          pencil now, because the form it opens is written, not searched. */}
+      <Animated.View
         style={[styles.satellite, manSatStyle, { pointerEvents: pe }]}
         accessibilityElementsHidden={!open}
         importantForAccessibility={open ? 'auto' : 'no-hide-descendants'}
       >
-        {/* The pill is INSIDE the Pressable so tapping the words works too — it
-            was a dead target for as long as it was a sibling `View`. */}
-        <Pressable style={styles.satHit} onPress={() => choose('manual')} accessibilityRole="button" accessibilityLabel={t('log.manual')} testID="log-manual">
+        <Pressable style={styles.satHit} onPress={() => choose('write')} accessibilityRole="button" accessibilityLabel={t('entry.writeItYourself')} testID="log-write">
           <Animated.View style={[styles.labelPill, manLabelStyle]}>
-            <Text style={styles.labelText}>{t('log.manual')}</Text>
+            <Text style={styles.labelText}>{t('entry.writeItYourself')}</Text>
           </Animated.View>
           <View style={styles.satBtn}>
-            {/* A magnifier, not a pencil: the label says "Search foods" and the
-                sheet it opens IS the search (UX_AUDIT S18-17). */}
-            <Ionicons name="search-outline" size={22} color={colors.ink} />
+            <Ionicons name="create-outline" size={22} color={colors.ink} />
           </View>
         </Pressable>
       </Animated.View>
@@ -370,6 +410,9 @@ export function LogSpeedDial() {
     </View>
   );
 }
+
+const BARCODE_SEED: EntryPrefill = { barcode: true };
+const WRITE_SEED: EntryPrefill = { blank: true };
 
 function createStyles({ colors, shadow }: Theme) {
   return StyleSheet.create({

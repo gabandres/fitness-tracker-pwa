@@ -28,12 +28,17 @@ const CAL_MAX_SCALE = 1.3;
  *  on colour (S25, S24-11): ▲ over, ▼ under, ● on it (core's dead band), and a
  *  plain dot for today, which is not over yet. */
 type DayMark = 'over' | 'under' | 'on' | 'logged';
-const MARK_ICON: Record<DayMark, 'caret-up' | 'caret-down' | 'ellipse'> = {
+// `logged` (today, or no profile yet: no verdict) has its OWN glyph and its
+// own legend entry (S25 r2 HIST-1). It shared the filled dot with "on
+// target", so today read as on target before the day was over.
+const MARK_ICON: Record<DayMark, 'caret-up' | 'caret-down' | 'ellipse' | 'remove'> = {
   over: 'caret-up',
   under: 'caret-down',
   on: 'ellipse',
-  logged: 'ellipse',
+  logged: 'remove',
 };
+/** Calendar glyphs at 12pt (S25 r2 HIST-1): at 6–10 they were specks. */
+const MARK_SIZE = 12;
 
 function dayLabel(dateKey: string, locale: Locale): string {
   return formatDate(parseYmd(dateKey), locale, { weekday: 'short', month: 'short', day: 'numeric' });
@@ -227,7 +232,7 @@ function HistoryCalendarScreen({ onRetry }: { onRetry: () => void }) {
                       {mark ? (
                         <Ionicons
                           name={MARK_ICON[mark]}
-                          size={mark === 'over' || mark === 'under' ? 10 : 6}
+                          size={MARK_SIZE}
                           color={colors.ink}
                           testID={`mark-${mark}`}
                         />
@@ -258,17 +263,24 @@ function HistoryCalendarScreen({ onRetry }: { onRetry: () => void }) {
               ring, so shape tells them apart as well as colour (WCAG 1.4.1). */}
           <View style={styles.legendRow}>
             <View style={styles.legendItem}>
-              <Ionicons name="caret-up" size={10} color={colors.ink} />
+              <Ionicons name="caret-up" size={MARK_SIZE} color={colors.ink} />
               <Text style={styles.legendText}>{t('history.markOver')}</Text>
             </View>
             <View style={styles.legendItem}>
-              <Ionicons name="caret-down" size={10} color={colors.ink} />
+              <Ionicons name="caret-down" size={MARK_SIZE} color={colors.ink} />
               <Text style={styles.legendText}>{t('history.markUnder')}</Text>
             </View>
             <View style={styles.legendItem}>
-              <Ionicons name="ellipse" size={6} color={colors.ink} />
+              <Ionicons name="ellipse" size={MARK_SIZE} color={colors.ink} />
               <Text style={styles.legendText}>{t('history.markOn')}</Text>
             </View>
+            {/* Only when the month shows one — usually today, in progress. */}
+            {[...marks.values()].includes('logged') ? (
+              <View style={styles.legendItem} testID="legend-logged">
+                <Ionicons name={MARK_ICON.logged} size={MARK_SIZE} color={colors.ink} />
+                <Text style={styles.legendText}>{t('history.logged')}</Text>
+              </View>
+            ) : null}
             <View style={styles.legendItem}>
               <View style={styles.dotWeight} />
               <Text style={styles.legendText}>{t('history.legendWeighed')}</Text>
@@ -371,17 +383,19 @@ const createStyles = ({ colors }: Theme) => StyleSheet.create({
   grid: { flexDirection: 'row', flexWrap: 'wrap' },
   cell: { width: CELL, aspectRatio: 1, padding: 2 },
   cellInner: { flex: 1, alignItems: 'center', justifyContent: 'center', borderRadius: radius.md, gap: 3 },
-  cellToday: { backgroundColor: colors.card, borderWidth: 1, borderColor: colors.accent },
+  // Ink, not the accent (S25 r2 HIST-1): red is for errors and over-target,
+  // and today is neither.
+  cellToday: { backgroundColor: colors.card, borderWidth: 1, borderColor: colors.ink },
   cellNum: { fontSize: font.small, color: colors.ink, fontWeight: '600' },
-  cellNumToday: { color: colors.accent, fontWeight: '800' },
+  cellNumToday: { color: colors.ink, fontWeight: '800' },
   cellOut: { color: colors.faint }, // adjacent-month days: dimmer, still tappable
-  dotRow: { flexDirection: 'row', gap: 3, height: 10, alignItems: 'center' },
+  dotRow: { flexDirection: 'row', gap: 3, height: 14, alignItems: 'center' },
   legendRow: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', columnGap: space.lg, rowGap: space.xs, marginTop: space.sm },
   legendItem: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
   legendText: { fontSize: font.tiny, color: colors.muted },
   // A hollow ring one size up, so a weigh-in differs from a logged day by
   // SHAPE as well as colour (WCAG 1.4.1).
-  dotWeight: { width: 7, height: 7, borderRadius: 3.5, borderWidth: 1.5, borderColor: colors.teal, backgroundColor: 'transparent' },
+  dotWeight: { width: 10, height: 10, borderRadius: 5, borderWidth: 2, borderColor: colors.teal, backgroundColor: 'transparent' },
   empty: { alignItems: 'center', gap: space.xs, paddingVertical: space.xl },
   emptyText: { fontSize: font.body, color: colors.muted, fontWeight: '600' },
   emptyHint: { fontSize: font.small, color: colors.faint },

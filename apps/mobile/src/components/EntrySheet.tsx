@@ -1,9 +1,10 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { router } from 'expo-router';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 import {
   type AccessibilityActionEvent,
+  Keyboard,
   type LayoutChangeEvent,
   Linking,
   Platform,
@@ -37,6 +38,7 @@ import {
   scaleCustomFood,
   setTimeOfDay,
   shiftTimeOfDay,
+  slotForTime,
 } from '@macrolog/core';
 import { BarcodeScanner, type BarcodeEstimate } from '@/components/BarcodeScanner';
 import { BottomSheet, type SheetCloseVia } from '@/components/BottomSheet';
@@ -242,6 +244,9 @@ const KEEP_OPEN_KEY = 'ignia.entry.keepOpen.v1';
  *  dismissing the native sheet while the Modal it presents is still leaving
  *  asks UIKit to tear down both in one tick, and it can refuse one of them. */
 const SCANNER_EXIT_MS = 400;
+/** How long a sheet opened straight into the barcode scanner waits for its own
+ *  present to finish before raising the scanner over it (S25 r2 DIAL-1). */
+const SHEET_PRESENT_MS = 450;
 
 /** The longest the photo-scan door waits for this sheet to finish leaving
  *  before it presents the scan screen anyway (see `openPhotoScan`) — a stuck
@@ -441,6 +446,10 @@ export function EntrySheet({
   const [searchSeed, setSearchSeed] = useState<string | undefined>(undefined);
   const [voiceSeed, setVoiceSeed] = useState<string | undefined>(undefined);
   const [scannerOpen, setScannerOpen] = useState(false);
+  // The + menu's "Scan a barcode" (S25 r2 DIAL-1): raise the scanner once the
+  // sheet has finished presenting — a modal presented INTO a sheet's present
+  // transition can be dropped on iOS, the same race as SCANNER_EXIT_MS.
+  const [scanOnOpen, setScanOnOpen] = useState(false);
   // Bumped by the scanner's "Search by name" (U8) to put the keyboard back up.
   const [searchFocus, setSearchFocus] = useState(0);
   // Camera permanently denied: the scanner can't prompt again, so we say so
@@ -616,9 +625,20 @@ export function EntrySheet({
       // once the sheet settles — what the form's own "Write it in" button opens.
       setBlankOpen(true);
       setMode('custom');
+    } else if (!editing && initialPrefill?.barcode && Platform.OS !== 'web') {
+      setScanOnOpen(true);
     }
     // `presetSlot` is read off `initialPrefill`, so listing it adds no firing.
   }, [visible, editing, dateKey, initialPrefill, presetSlot, locale]);
+
+  useEffect(() => {
+    if (!visible || !scanOnOpen) return;
+    const id = setTimeout(() => {
+      setScanOnOpen(false);
+      setScannerOpen(true);
+    }, Platform.OS === 'ios' ? SHEET_PRESENT_MS : 0);
+    return () => clearTimeout(id);
+  }, [visible, scanOnOpen]);
 
   // The recipe / meal-text dirty flag belongs to the sub-mode that raised it.
   useEffect(() => {
@@ -1184,11 +1204,31 @@ export function EntrySheet({
       ];
     const { y, h } = formScroll.current;
     if (!box || h <= 0) return;
-    const top = box.y - space.sm;
+    // Calories brings Name with it whenever both fit (S25 r2 ADD-1): the two
+    // are what the form is for, and the blank form opens on Calories — the
+    // reviewer found both scrolled up under the header, keyboard up.
+    const name = fieldBoxes.current.name;
+    const withName = f === 'calories' && name && box.y + box.height - name.y + 2 * space.sm <= h;
+    const top = (withName ? name.y : box.y) - space.sm;
     const bottom = box.y + box.height + space.sm;
     if (top < y) formScrollRef.current?.scrollTo({ y: Math.max(0, top), animated });
     else if (bottom > y + h) formScrollRef.current?.scrollTo({ y: bottom - h, animated });
   }
+
+  // Once the keyboard has SETTLED, put the focused field back in view (S25 r2
+  // ADD-1). The layout pass above runs while the keyboard rises; iOS can still
+  // scroll the form after it, compensating for a keyboard the native sheet has
+  // already made room for, and nothing re-revealed the field — the focused kcal
+  // field sat above the visible area with the keyboard up.
+  const revealFocused = useEffectEvent(() => {
+    const f = kbFieldRef.current;
+    if (f) revealField(f, true);
+  });
+  useEffect(() => {
+    if (!visible || mode !== 'custom') return;
+    const sub = Keyboard.addListener('keyboardDidShow', () => revealFocused());
+    return () => sub.remove();
+  }, [visible, mode]);
 
   function onNumFocus(f: RevealField) {
     kbFieldRef.current = f;
@@ -1505,9 +1545,14 @@ export function EntrySheet({
       /** What `onRemove` does, as its menu item says it. */
       removeLabel?: string;
     };
+    // A recent that shares its name with a Quick add is not listed twice
+    // (S25 r2 ADD-2): "Whey shake + banana 280 kcal" in Quick add over the
+    // same name at 312 in Recent read as one food with two numbers. The
+    // Quick add — the one the user saved on purpose — is the one shown.
+    const quickNames = new Set(presets.map((p) => normalizeName(p.name)));
     // Built with `map`, not `push`: the compiler reads an object holding a
     // ref-reading closure, handed to `push`, as a ref read during render.
-    const recentRows = recentEntries.map(
+    const recentRows = recentEntries.filter((r) => !r.mealLabel || !quickNames.has(normalizeName(r.mealLabel))).map(
       (r): Row => ({
         key: `recent-${r.id}`,
         name: r.mealLabel ?? '',
@@ -1600,7 +1645,7 @@ export function EntrySheet({
     // MY_FOODS_RESERVED); any of the cap recents leave unused goes to them too.
     const recentsShown = recentRows.slice(0, BROWSE_ROW_CAP - Math.min(foodRows.length, MY_FOODS_RESERVED));
     return [...recentsShown, ...foodRows.slice(0, BROWSE_ROW_CAP - recentsShown.length)];
-  }, [recentEntries, customFoods, onHideRecent, onDeleteCustomFood, prefill, t, locale, quickLogRef]);
+  }, [recentEntries, presets, customFoods, onHideRecent, onDeleteCustomFood, prefill, t, locale, quickLogRef]);
 
   /**
    * The same foods, offered to SEARCH. Typing a saved food's name found
@@ -1828,16 +1873,15 @@ export function EntrySheet({
                     >
                       {p.name}
                     </Text>
-                    {manageQuick ? (
-                      <Ionicons name="close" size={font.tiny + 2} color={colors.onSlab} />
-                    ) : (
-                      // Protein beside kcal: this app tracks the two together, and a
-                      // chip that showed one left the user guessing the other.
-                      <Text style={styles.presetKcal} numberOfLines={stackedRows ? undefined : 1} maxFontSizeMultiplier={2.2}>
-                        {formatNumber(p.calories, locale)} {t('today.kcal')}
-                        {p.protein != null ? ` · ${t('entry.proteinAmount', { n: formatNumber(p.protein, locale) })}` : ''}
-                      </Text>
-                    )}
+                    {/* Protein beside kcal: this app tracks the two together, and a
+                        chip that showed one left the user guessing the other.
+                        Kept while managing (S25 r2 QA-1): two presets with one
+                        name were told apart only by their numbers. */}
+                    <Text style={styles.presetKcal} numberOfLines={stackedRows || manageQuick ? undefined : 1} maxFontSizeMultiplier={2.2}>
+                      {formatNumber(p.calories, locale)} {t('today.kcal')}
+                      {p.protein != null ? ` · ${t('entry.proteinAmount', { n: formatNumber(p.protein, locale) })}` : ''}
+                    </Text>
+                    {manageQuick ? <Ionicons name="close" size={font.tiny + 2} color={colors.onSlab} /> : null}
                   </Tappable>
                 </ContextMenu>
               );
@@ -2042,30 +2086,14 @@ export function EntrySheet({
     </View>
     {moreOpen ? (
       <View style={styles.moreList}>
-        {/* Photo scan's second door. Since the + went tap-to-search
-            (UX_AUDIT S18-18) the only other way in is a long-press on it,
-            which nothing on screen shows. See `photoScanDoor`. */}
-        {photoScanDoor ? (
-          <Tappable
-            style={styles.moreRow}
-            onPress={openPhotoScan}
-            accessibilityRole="button"
-            testID="open-scan"
-          >
-            {moreIcon('camera', 'camera-outline')}
-            <Text style={styles.moreRowText} maxFontSizeMultiplier={2.2}>{t('log.scan')}</Text>
-          </Tappable>
-        ) : null}
+        {/* Scan meal and Scan a barcode are NOT here (S25 r2 ADD-3): both are
+            the camera and barcode icons in the search field right above, and
+            listing them twice made five doors look like seven. The field's
+            icons are the visible door S18-18 asked for. */}
         <Tappable style={styles.moreRow} onPress={() => { haptics.tap(); setMoreOpen(false); setMode('meal'); }} accessibilityRole="button" testID="open-mealtext">
           {moreIcon('text.bubble', 'chatbubble-ellipses-outline')}
           <Text style={styles.moreRowText} maxFontSizeMultiplier={2.2}>{t('entry.describeMeal')}</Text>
         </Tappable>
-        {Platform.OS !== 'web' ? (
-          <Tappable style={styles.moreRow} onPress={openScanner} accessibilityRole="button" testID="open-barcode">
-            {moreIcon('barcode.viewfinder', 'barcode-outline')}
-            <Text style={styles.moreRowText} maxFontSizeMultiplier={2.2}>{t('entry.scanBarcode')}</Text>
-          </Tappable>
-        ) : null}
         {/* A packaged food the barcode database does not have: photograph its
             label and have it read. Behind the photo scan's switch and its
             daily scans (`lib/labelScan.ts`). */}
@@ -2187,8 +2215,11 @@ export function EntrySheet({
                 them to infer what they were looking at. */}
             {mode === 'browse' ? (
               <>
-              <Text ref={modeTitleRef} style={styles.browseTitle} accessibilityRole="header" maxFontSizeMultiplier={1.6}>
-                {t('entry.browseTitle')}
+              {/* Which meal a one-tap add files into, in the title (S25 r2
+                  ADD-5): the slot the sheet was opened for, else the one the
+                  clock gives — exactly what the write will use. No extra row. */}
+              <Text ref={modeTitleRef} style={styles.browseTitle} accessibilityRole="header" maxFontSizeMultiplier={1.6} testID="entry-browse-title">
+                {t('entry.browseTitleSlot', { slot: t(`meal.${mealType ?? slotForTime(entryDate)}` as I18nKey) })}
               </Text>
               <FoodSearch
                 unitSystem={unitSystem}
@@ -2947,7 +2978,9 @@ const createStyles = ({ scheme, colors, shadow }: Theme) => StyleSheet.create({
   groupLabel: { fontSize: font.tiny, color: colors.muted, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.5 },
   manageText: { fontSize: font.tiny, color: colors.muted, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.5 },
   // Ink, not red (S25 TODAY-5): "Done" ends a mode, it destroys nothing.
-  manageOn: { color: colors.ink },
+  // And not a twin of MANAGE (S25 r2 QA-1): sentence case at body size in the
+  // action colour, so the mode's way out reads as a button, not a label.
+  manageOn: { color: colors.teal, fontSize: font.small, textTransform: 'none', letterSpacing: 0 },
   // A 44-tall target around tiny caps text; the negative margin keeps the
   // section header the height it was (hitSlop alone left a ~38pt target).
   manageBtn: { minHeight: 48, justifyContent: 'center', marginVertical: -space.md },

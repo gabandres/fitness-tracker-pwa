@@ -237,6 +237,32 @@ describe('U3 — ⊕ on a search hit', () => {
     );
     expect(screen.queryByTestId('portion-0')).toBeNull();
   });
+
+  // S25 r2 ADD-4: "USDA" / "Lab tested" on every verified row were
+  // unexplained; only a caution is said, and the serving line wraps.
+  it('says nothing about a verified row\'s source, and names a community one', async () => {
+    mockSearchFoods.mockResolvedValue([{ ...bananaHit, dataType: 'sr_legacy_food' }, { ...bananaHit, source: 'off', id: 'c1', dataType: 'off' }]);
+    const screen = await render(<EntrySheet visible editing={null} onSave={jest.fn()} onClose={jest.fn()} />);
+    await fireEvent.changeText(screen.getByTestId('food-search-input'), 'banana');
+    const verified = await waitFor(() => screen.getByTestId('search-hit-usda-b1'));
+    expect(verified.props.accessibilityLabel).not.toMatch(/USDA|Lab|Community/);
+    expect(screen.queryByText('USDA')).toBeNull();
+    expect(screen.getByTestId('search-hit-off-c1').props.accessibilityLabel).toMatch(/Community$/);
+  });
+});
+
+// S25 r2 ADD-5: nothing said which meal a one-tap add would land in.
+describe('the add sheet names its meal', () => {
+  it('the slot it was opened for, in the title', async () => {
+    const prefill = { mealType: 'lunch' } as unknown as Parameters<typeof EntrySheet>[0]['initialPrefill'];
+    const screen = await render(<EntrySheet visible editing={null} onSave={jest.fn()} onClose={jest.fn()} initialPrefill={prefill} />);
+    expect(screen.getByTestId('entry-browse-title')).toHaveTextContent('Add food: lunch');
+  });
+
+  it("else the clock's slot — the one the write will use", async () => {
+    const screen = await render(<EntrySheet visible editing={null} onSave={jest.fn()} onClose={jest.fn()} />);
+    expect(screen.getByTestId('entry-browse-title')).toHaveTextContent(/^Add food: (breakfast|lunch|dinner|snack)$/);
+  });
 });
 
 describe('the slot a per-slot add row opened the sheet for', () => {
@@ -297,6 +323,12 @@ describe('B6 — Manage, per section', () => {
     await fireEvent.press(screen.getByTestId('manage-quick-add'));
     expect(screen.getByTestId('preset-p1').props.accessibilityLabel).toBe('Remove: Oats');
     expect(screen.getByTestId('recent-r1').props.accessibilityLabel).not.toMatch(/^Remove/);
+    // S25 r2 QA-1: the numbers stay while managing, and Done is not MANAGE's twin.
+    expect(screen.getByTestId('preset-p1')).toHaveTextContent(/kcal/);
+    const { StyleSheet } = require('react-native');
+    const textStyle = (text: string) => StyleSheet.flatten(screen.getByText(text).props.style);
+    expect(textStyle('Done').textTransform).not.toBe('uppercase');
+    expect(textStyle('Manage').textTransform).toBe('uppercase');
   });
 });
 

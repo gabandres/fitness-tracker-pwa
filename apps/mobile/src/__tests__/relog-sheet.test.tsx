@@ -12,7 +12,7 @@ jest.mock('@/components/BottomSheet', () => {
   };
 });
 
-import { RelogSheet, selectedLogs } from '@/components/RelogSheet';
+import { diaryOrder, RelogSheet, selectedLogs } from '@/components/RelogSheet';
 
 /**
  * UX_AUDIT S24-16 (2026-11-19): pick several of a past day's entries and add
@@ -23,6 +23,14 @@ const at = (h: number) => new Date(2026, 10, 17, h, 0, 0);
 const log = (id: string, mealLabel: string, calories: number, hour: number): DailyLog =>
   ({ id, mealLabel, calories, date: at(hour), mealType: 'lunch' }) as unknown as DailyLog;
 const LOGS = [log('a', 'Oats', 300, 8), log('b', 'Chicken bowl', 650, 13), log('c', 'Yogurt', 150, 16)];
+
+describe('diaryOrder (S25 r2 RELOG-1)', () => {
+  it('lists the rows the way the day screen does: by meal, then time', () => {
+    const late = { ...log('d', 'Late breakfast', 400, 14), mealType: 'breakfast' } as DailyLog;
+    const snack = { ...log('e', 'Bar', 200, 10), mealType: 'snack' } as DailyLog;
+    expect(diaryOrder([snack, ...LOGS, late]).map((l) => l.id)).toEqual(['d', 'a', 'b', 'c', 'e']);
+  });
+});
 
 describe('selectedLogs', () => {
   it('returns the picked rows in the day\'s order, whatever order they were picked in', () => {

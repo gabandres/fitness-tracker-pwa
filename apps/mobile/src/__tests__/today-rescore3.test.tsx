@@ -156,13 +156,13 @@ describe('History day — re-score 3', () => {
     mockProfile = { targetMode: 'custom', manualCaloriesTarget: 2100, profileCompleted: true };
     const view = await render(<DayDetail />);
     expect(view.getByTestId('day-calorie-target')).toHaveTextContent('of 2,100 kcal');
-    expect(view.getByLabelText('Calories, 640 of 2,100 kcal')).toBeTruthy();
+    expect(view.getByLabelText('640 of 2,100 kcal')).toBeTruthy();
   });
 
   it('shows no target before the profile is there — never the seed', async () => {
     const view = await render(<DayDetail />);
     expect(view.queryByTestId('day-calorie-target')).toBeNull();
-    expect(view.getByLabelText('Calories, 640')).toBeTruthy();
+    expect(view.getByLabelText('640 kcal')).toBeTruthy();
   });
 
   it('runs the live toast action on Magic Tap', async () => {

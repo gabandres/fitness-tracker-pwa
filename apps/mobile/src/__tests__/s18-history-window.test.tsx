@@ -167,6 +167,27 @@ describe('History calendar', () => {
     expect(dot.borderWidth ?? 0).toBe(0);
   });
 
+  // S25 r2 HIST-1: a logged day with no verdict (today, or no profile) used
+  // the "on target" dot with no legend entry, so today read as on target.
+  it('a logged day without a verdict has its own glyph, named in the legend, at 12pt', async () => {
+    const now = new Date();
+    const key = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-01`;
+    (mockHistory as { days: unknown[] }).days = [
+      { dateKey: key, totalCalories: 500, totalProtein: 0, totalCarbs: 0, totalFat: 0, mealCount: 1, weightLb: null, exercised: false },
+    ];
+    const screen = await render(<HistoryCalendar />);
+    const mark = within(screen.getByTestId(`day-${key}`)).getByTestId('mark-logged', { includeHiddenElements: true });
+    expect(StyleSheet.flatten(mark.props.style).fontSize).toBeGreaterThanOrEqual(12);
+    // Its own glyph — the glyph map cannot give "logged" the "on target" dot.
+    const src = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'app', 'history', 'index.tsx'), 'utf8') as string;
+    const on = /\bon: '([\w-]+)'/.exec(src)?.[1];
+    const logged = /\blogged: '([\w-]+)'/.exec(src)?.[1];
+    expect(on).toBeTruthy();
+    expect(logged).toBeTruthy();
+    expect(logged).not.toBe(on);
+    expect(screen.getByTestId('legend-logged')).toHaveTextContent(/logged/);
+  });
+
   it('a recent row shows its unit and says its calories in the name', async () => {
     const now = new Date();
     const key = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-01`;

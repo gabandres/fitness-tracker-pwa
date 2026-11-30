@@ -3,6 +3,7 @@ import { feedChannel, useLedgerFeed } from '@/hooks/useLedgerFeed';
 import { useStableState } from '@/hooks/useCachedState';
 import {
   dayKeyAt,
+  freshToday,
   newlyEarned,
   streakMilestonesReached,
   type DayBoundary,
@@ -90,6 +91,9 @@ export interface MilestoneEvidence {
    * as it did.
    */
   hasPhotoScan?: boolean;
+  /** A weigh-in exists on a day before today — tells a first weigh-in that
+   *  happened today from one only recorded today (`freshToday`). */
+  weighedInBeforeToday?: boolean;
   boundary: DayBoundary;
 }
 
@@ -162,7 +166,7 @@ function useMilestoneFeed(
 const NO_MILESTONES: Record<string, Date> = Object.freeze({}) as Record<string, Date>;
 
 export function useMilestones(ev: MilestoneEvidence): MilestonesState {
-  const { uid, streak, hasWeighIn, hasPhotoScan, boundary } = ev;
+  const { uid, streak, hasWeighIn, hasPhotoScan, weighedInBeforeToday = false, boundary } = ev;
 
   const { earned, ready } = useMilestoneFeed(uid, 'Today milestones');
   // One probe attempt per mount, per collection. A `useRef` rather than state:
@@ -232,12 +236,15 @@ export function useMilestones(ev: MilestoneEvidence): MilestonesState {
     };
   }, [uid, ready, streak, hasWeighIn, hasPhotoScan, earned]);
 
+  // Recorded today AND happened today (S25 r2 TODAY-1): a pass that records
+  // an account's past in one go is the archive's news, not Today's.
   const todays = useMemo(() => {
     const today = dayKeyAt(new Date(), boundary);
-    return (Object.keys(earned) as MilestoneKey[]).filter(
-      (k) => dayKeyAt(earned[k], boundary) === today,
-    );
-  }, [earned, boundary]);
+    const recorded = (Object.keys(earned) as MilestoneKey[])
+      .filter((k) => dayKeyAt(earned[k], boundary) === today)
+      .map((key) => ({ key, at: earned[key] }));
+    return freshToday(recorded, { streak, weighedInBeforeToday });
+  }, [earned, boundary, streak, weighedInBeforeToday]);
 
   return { earned, todays, ready };
 }

@@ -59,7 +59,7 @@ describe('MealEntries — Move to… and Copy to today', () => {
     const view = await render(<MealEntries logs={[lunch]} onPress={() => {}} onMove={() => {}} onCopyToToday={onCopy} />);
     const row = view.getByTestId('entry-l1');
     const labels = (row.props.accessibilityActions as { label: string }[]).map((a) => a.label);
-    expect(labels).toEqual(expect.arrayContaining(['Move to…', 'Copy to today']));
+    expect(labels).toEqual(expect.arrayContaining(['Move to…', 'Log again today']));
     await fireEvent(row, 'accessibilityAction', action('copyToday'));
     expect(onCopy).toHaveBeenCalledWith(lunch);
 

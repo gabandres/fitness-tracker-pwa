@@ -276,6 +276,8 @@ function TodayScreen({ onRetry }: { onRetry: () => void }) {
     targetsAuthoritative,
     profile: todayProfile,
     hasPriorLogs,
+    loggedDays,
+    weighedInBeforeToday,
   } = useToday();
   // Activation (2026-11-19). "Never logged" is keyed on the log window this
   // screen already holds — a food row today or on an earlier day — and is
@@ -291,7 +293,7 @@ function TodayScreen({ onRetry }: { onRetry: () => void }) {
   const firstMeal = showFirstMealCard({ isToday, todayEntries: todayLogs.length, everLogged });
   // The tour is offered here once food is logged, never pushed (S25 FR-5).
   const tourSeen = useTourSeen();
-  const offerTour = shouldOfferTour({ seen: tourSeen, isToday, everLogged });
+  const offerTour = shouldOfferTour({ seen: tourSeen, isToday, everLogged, loggedDays });
   const reminderAsk = useReminderAsk(user?.uid);
   const reminderAskWanted = wantsReminderAsk({
     isToday,
@@ -325,6 +327,7 @@ function TodayScreen({ onRetry }: { onRetry: () => void }) {
     streak,
     hasWeighIn,
     hasPhotoScan,
+    weighedInBeforeToday,
     boundary,
   });
 

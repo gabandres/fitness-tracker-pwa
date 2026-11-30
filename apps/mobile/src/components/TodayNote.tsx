@@ -9,7 +9,7 @@ import { formatNumber } from '@/lib/date-format';
 import * as haptics from '@/lib/haptics';
 import { enterUp, PressScale } from '@/lib/motion';
 import { useTheme, useThemedStyles, type Theme } from '@/lib/theme-context';
-import type { RecalibrationPrevious, useRecalibration } from '@/hooks/useRecalibration';
+import type { useRecalibration } from '@/hooks/useRecalibration';
 import { font, radius, space, TARGET } from '@/theme';
 
 const DISMISS_KEY = 'milestones.note.dismissedDay';
@@ -53,32 +53,22 @@ function useDismissedForDay(dayKey: string): [boolean, () => void] {
  * What the maintenance recalibration says in one line, or null when the digest
  * has nothing fresh. Exported for test.
  *
- * A first disclosure is not a recalibration (`deltaSinceAck == null`: nothing
- * acknowledged yet), so it never claims the target "recalibrated" — the owner's
- * phone showed exactly that for a target that read 1,944 before and after
- * (2026-09-04). A first showing names the profile estimate the measured number
- * replaces; a drift names old → new for maintenance and, when it moved, the
- * target. Every figure is one the digest or the stored ack already holds.
+ * ONE number: the new maintenance (S25 r2 TODAY-1 / TB-4). It used to name
+ * what it replaced — "Profile estimate 2,691 → measured 2,731", or old → new
+ * plus the target — which put a second maintenance figure on Today that
+ * matched nothing else on screen (Trends' dashed formula line read ~2,760 for
+ * the same account, from the weight back then). The figure it replaced lives
+ * on Trends' chart, where it has a date; the target has its own notice
+ * (`TargetChangeNotice`). Never says "recalibrated": a first disclosure is
+ * not one (2026-09-04).
  */
 export function recalibrationLine(
   digest: RecalibrationDigest,
-  previous: RecalibrationPrevious | null,
   t: TFn,
   kcal: (n: number) => string,
 ): string | null {
   if (!digest.shouldSurface) return null;
-  const first = digest.deltaSinceAck == null;
-  if (!first && previous) {
-    const parts = [t('recalibration.maintFromTo', { from: kcal(previous.tdee), to: kcal(digest.trueTdee) })];
-    if (previous.target != null && Math.round(previous.target) !== Math.round(digest.calorieTarget)) {
-      parts.push(t('recalibration.targetFromTo', { from: kcal(previous.target), to: kcal(digest.calorieTarget) }));
-    }
-    return parts.join(' · ');
-  }
-  if (first && digest.deltaVsFormula != null && Math.abs(digest.deltaVsFormula) >= 1) {
-    return t('recalibration.estimateFromTo', { from: kcal(digest.trueTdee - digest.deltaVsFormula), to: kcal(digest.trueTdee) });
-  }
-  return t('recalibration.measuredNow');
+  return t('recalibration.updated', { kcal: kcal(digest.trueTdee) });
 }
 
 /** The milestone half of the line: the first title, and how many more. */
@@ -130,7 +120,7 @@ export function TodayNote({
   const [milestonesDismissed, dismissMilestones] = useDismissedForDay(dayKey);
 
   const kcal = (n: number) => formatNumber(Math.round(n), locale);
-  const recal = recalSuppressed ? null : recalibrationLine(recalibration.digest, recalibration.previous, t, kcal);
+  const recal = recalSuppressed ? null : recalibrationLine(recalibration.digest, t, kcal);
   const earned = milestonesDismissed ? null : milestoneLine(milestones, t);
   if (!recal && !earned) return null;
 

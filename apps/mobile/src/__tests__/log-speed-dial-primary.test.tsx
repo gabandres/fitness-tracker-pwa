@@ -62,17 +62,26 @@ describe('LogSpeedDial — tap vs long-press', () => {
     expect(mockNavigate).not.toHaveBeenCalled();
   });
 
-  it('the dial still carries Scan and Search as satellites', async () => {
-    const { getByTestId } = await render(<LogSpeedDial />);
+  it('the dial holds the doors the tap does not: Scan meal, Scan a barcode, Write it in (S25 r2 DIAL-1)', async () => {
+    const { getByTestId, queryByTestId } = await render(<LogSpeedDial />);
     await fireEvent(getByTestId('log-button'), 'longPress');
+    // No second "Search foods": the tap already is the search.
+    expect(queryByTestId('log-manual')).toBeNull();
     await fireEvent.press(getByTestId('log-scan'));
     expect(mockNavigate).toHaveBeenCalledWith('/scan');
 
     await fireEvent(getByTestId('log-button'), 'longPress');
-    await fireEvent.press(getByTestId('log-manual'));
+    await fireEvent.press(getByTestId('log-barcode'));
     expect(mockNavigate).toHaveBeenLastCalledWith({
       pathname: '/(app)',
-      params: { openAdd: expect.any(String) },
+      params: { openAdd: expect.any(String), prefill: JSON.stringify({ barcode: true }) },
+    });
+
+    await fireEvent(getByTestId('log-button'), 'longPress');
+    await fireEvent.press(getByTestId('log-write'));
+    expect(mockNavigate).toHaveBeenLastCalledWith({
+      pathname: '/(app)',
+      params: { openAdd: expect.any(String), prefill: JSON.stringify({ blank: true }) },
     });
   });
 
@@ -91,10 +100,12 @@ describe('LogSpeedDial — tap vs long-press', () => {
     expect(mockNavigate).not.toHaveBeenCalled();
   });
 
-  it('the Search satellite shows a magnifier, not a pencil (S18-17)', () => {
+  it('each satellite glyph matches its words: a barcode, and a pencil for Write it in', () => {
     const src = readFileSync(join(__dirname, '..', 'components', 'LogSpeedDial.tsx'), 'utf8');
-    expect(src).toMatch(/name="search-outline"/);
-    expect(src).not.toMatch(/name="create-outline"/);
+    expect(src).toMatch(/name="barcode-outline"/);
+    expect(src).toMatch(/name="create-outline"/);
+    // The magnifier went with the Search satellite.
+    expect(src).not.toMatch(/name="search-outline"/);
   });
 
   it("Today's empty-state hint promises exactly what the tap does", () => {

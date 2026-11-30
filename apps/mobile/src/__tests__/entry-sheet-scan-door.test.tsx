@@ -27,23 +27,31 @@ import { EntrySheet } from '@/components/EntrySheet';
 
 beforeEach(() => mockNavigate.mockClear());
 
-it('More ways → Scan meal closes the sheet and opens the camera', async () => {
+it("the search field's camera closes the sheet and opens the scan screen", async () => {
   const onClose = jest.fn();
   const screen = await render(
     <EntrySheet visible editing={null} onSave={jest.fn()} onClose={onClose} unitSystem="us" />,
   );
-  await fireEvent.press(screen.getByTestId('open-more'));
-  expect(screen.getByText('Scan meal')).toBeTruthy();
-  await fireEvent.press(screen.getByTestId('open-scan'));
+  await fireEvent.press(screen.getByTestId('search-scan-meal'));
   expect(onClose).toHaveBeenCalled();
   expect(mockNavigate).toHaveBeenCalledWith('/scan');
 });
 
-it('is not offered when adding to a past day', async () => {
+it('is not offered when adding to a past day; the barcode is', async () => {
   const screen = await render(
     <EntrySheet visible editing={null} onSave={jest.fn()} onClose={jest.fn()} unitSystem="us" dateKey="2026-10-01" />,
   );
+  expect(screen.getByTestId('search-scan-barcode')).toBeTruthy();
+  expect(screen.queryByTestId('search-scan-meal')).toBeNull();
+});
+
+// S25 r2 ADD-3: the camera and barcode were in the field AND in More ways.
+it('More ways does not repeat the field\'s camera and barcode', async () => {
+  const screen = await render(
+    <EntrySheet visible editing={null} onSave={jest.fn()} onClose={jest.fn()} unitSystem="us" />,
+  );
   await fireEvent.press(screen.getByTestId('open-more'));
-  expect(screen.getByTestId('open-barcode')).toBeTruthy();
+  expect(screen.getByTestId('open-mealtext')).toBeTruthy();
   expect(screen.queryByTestId('open-scan')).toBeNull();
+  expect(screen.queryByTestId('open-barcode')).toBeNull();
 });

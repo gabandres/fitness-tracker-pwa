@@ -94,3 +94,43 @@ it('brings the name field back into view when it takes the keyboard (owner, 2026
   expect(scrollTo).toHaveBeenCalledWith({ y: 0, animated: true });
   delete ScrollView.prototype.scrollTo;
 });
+
+it('puts focused Calories, with Name above it, back in view once the keyboard has settled (S25 r2 ADD-1)', async () => {
+  // The reviewer's frame: Write it in, keyboard up, the focused kcal field
+  // and the name scrolled up under the header after the keyboard rose.
+  const { Keyboard, ScrollView } = require('react-native');
+  const listeners: Record<string, () => void> = {};
+  const spy = jest.spyOn(Keyboard, 'addListener').mockImplementation((...a: unknown[]) => {
+    listeners[a[0] as string] = a[1] as () => void;
+    return { remove: jest.fn() };
+  });
+  const screen = await setup();
+  await fireEvent.press(screen.getByTestId('open-manual'));
+
+  const name = screen.getByTestId('entry-label');
+  const kcal = screen.getByTestId('entry-calories');
+  let form = name.parent;
+  while (form && !form.props.onScroll) form = form.parent;
+  const scrollTo = jest.fn();
+  ScrollView.prototype.scrollTo = scrollTo;
+  const boxOf = (el: typeof name) => {
+    let f = el.parent;
+    while (f && !f.props.onLayout) f = f.parent;
+    return f;
+  };
+  const nameBox = boxOf(name);
+  const kcalBox = boxOf(kcal);
+  if (!form || !nameBox || !kcalBox) throw new Error('form layout not found');
+  await fireEvent(nameBox, 'layout', { nativeEvent: { layout: { x: 0, y: 0, width: 360, height: 80 } } });
+  await fireEvent(kcalBox, 'layout', { nativeEvent: { layout: { x: 0, y: 92, width: 360, height: 80 } } });
+  await fireEvent(form, 'layout', { nativeEvent: { layout: { x: 0, y: 0, width: 360, height: 240 } } });
+  await fireEvent(kcal, 'focus');
+  scrollTo.mockClear();
+
+  // iOS scrolls the form on after the keyboard lands; nothing else fires.
+  await fireEvent.scroll(form, { nativeEvent: { contentOffset: { x: 0, y: 180 } } });
+  listeners.keyboardDidShow?.();
+  expect(scrollTo).toHaveBeenCalledWith({ y: 0, animated: true });
+  delete ScrollView.prototype.scrollTo;
+  spy.mockRestore();
+});
