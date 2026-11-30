@@ -1,4 +1,4 @@
-import { useRouter } from 'expo-router';
+import { type Href, useRouter } from 'expo-router';
 import { useNavigation, usePreventRemove } from 'expo-router/react-navigation';
 import { useMemo, useRef, useState } from 'react';
 import {
@@ -21,6 +21,7 @@ import {
   weightBoundsFor,
   TARGET_PROTEIN_MAX,
   TARGET_PROTEIN_MIN,
+  type GoalDirection,
   type TargetIssue,
   type TargetMode,
   validateCalorieTarget,
@@ -36,6 +37,7 @@ import { useTheme, useThemedStyles, type Theme } from '@/lib/theme-context';
 import { contentColumn, font, radius, space, TARGET } from '@/theme';
 import { Touchable } from '@/components/Touchable';
 import { ConfirmHost, confirm } from '@/components/ConfirmSheet';
+import { GoalPaceFields, paceFor } from '@/components/GoalPaceFields';
 
 /**
  * Daily targets — Automatic, or the user's own numbers.
@@ -71,6 +73,9 @@ export interface TargetsForm {
   /** As typed, in the account's unit. Absent on an account with no goal
    *  weight field (the goal is "maintain"). */
   goalWeight?: string;
+  /** The goal and its pace (S25 SET-3: here, beside the numbers they move). */
+  goal?: GoalDirection;
+  pace?: number;
 }
 
 /**
@@ -82,6 +87,7 @@ export interface TargetsForm {
 export function targetsDirty(initial: TargetsForm, now: TargetsForm): boolean {
   if (now.mode !== initial.mode) return true;
   if ((now.goalWeight ?? '').trim() !== (initial.goalWeight ?? '').trim()) return true;
+  if (now.goal !== initial.goal || now.pace !== initial.pace) return true;
   if (now.mode !== 'custom') return false;
   return now.kcal.trim() !== initial.kcal.trim() || now.protein.trim() !== initial.protein.trim();
 }
@@ -147,7 +153,20 @@ export default function DailyTargetsScreen() {
   // for a goal that has one. Stored in pounds, typed in the account's unit.
   const unitSystem = profile?.unitSystem ?? 'us';
   const weightUnit = bodyWeightUnit(unitSystem);
-  const hasGoalWeight = profile?.goalDirection === 'lose' || profile?.goalDirection === 'gain';
+  // The goal and its pace (S25 SET-3). They were on Refine, under the fold,
+  // while the Settings row that said "Goal: Lose fat" opened THIS screen —
+  // which could not change it. No stored direction is a cut, as everywhere
+  // else (`isMaintaining`).
+  const [goal, setGoal] = useState<GoalDirection>(profile?.goalDirection ?? 'lose');
+  const [pace, setPace] = useState<number>(() => paceFor(goal, profile?.targetPaceLbsPerWeek));
+  /** A new goal brings its own pace: Maintain holds at 0, and Lose/Gain keep
+   *  the pace already on screen (or the stored one, or their default). */
+  function chooseGoal(next: GoalDirection) {
+    haptics.tap();
+    setGoal(next);
+    setPace((p) => paceFor(next, p > 0 ? p : profile?.targetPaceLbsPerWeek));
+  }
+  const hasGoalWeight = goal === 'lose' || goal === 'gain';
   const [goalWeight, setGoalWeight] = useState(() => {
     const g = profile?.targetWeightLbs ?? profile?.goalWeightLbs;
     return g != null ? String(toDisplayWeight(g, unitSystem)) : '';
@@ -158,10 +177,10 @@ export default function DailyTargetsScreen() {
   // Discard guard (A31): back, swipe-back and the header's back all ask before
   // dropping an edit. A successful save sets `saved` first, so its own
   // `router.back()` goes straight through.
-  const [initial] = useState<TargetsForm>(() => ({ mode, kcal, protein, goalWeight }));
+  const [initial] = useState<TargetsForm>(() => ({ mode, kcal, protein, goalWeight, goal, pace }));
   const saved = useRef(false);
   const navigation = useNavigation();
-  usePreventRemove(targetsDirty(initial, { mode, kcal, protein, goalWeight }), ({ data }) => {
+  usePreventRemove(targetsDirty(initial, { mode, kcal, protein, goalWeight, goal, pace }), ({ data }) => {
     if (saved.current) {
       navigation.dispatch(data.action);
       return;
@@ -214,6 +233,9 @@ export default function DailyTargetsScreen() {
   // Checked only once it is edited: a stored goal the trend has since passed
   // must not lock Save on a screen opened to change something else.
   const goalWeightEdited = hasGoalWeight && goalWeight.trim() !== (initial.goalWeight ?? '').trim();
+  // Written only when it moved: a save from this screen for the numbers must
+  // not rewrite (and re-round) a pace nobody touched.
+  const goalEdited = goal !== initial.goal || pace !== initial.pace;
   const goalWeightBlank = goalWeight.trim() === '';
   const goalWeightLb = parseWeightToLb(goalWeight, unitSystem);
   const weightBand = weightBoundsFor(unitSystem);
@@ -223,7 +245,7 @@ export default function DailyTargetsScreen() {
   // The newest weigh-in the targets were computed from; with none, the
   // direction cannot be checked and is not.
   const currentLb = computed?.currentWeight ?? null;
-  const goalWeightDir = goalWeightIssue(profile?.goalDirection ?? null, currentLb, goalWeightLb);
+  const goalWeightDir = goalWeightIssue(goal, currentLb, goalWeightLb);
   const goalWeightBad = goalWeightEdited && !goalWeightBlank && (!goalWeightInBand || goalWeightDir != null);
 
   const custom = mode === 'custom';
@@ -255,6 +277,8 @@ export default function DailyTargetsScreen() {
       ...(custom ? { calories: kcalNum, protein: protein.trim() === '' ? null : proteinNum } : {}),
       // Written only when edited; blank clears it.
       ...(goalWeightEdited ? { goalWeightLb: goalWeightBlank ? null : goalWeightLb } : {}),
+      // Maintain clears the goal weight in the same write (`saveTargetMode`).
+      ...(goalEdited ? { goalDirection: goal, paceLbsPerWeek: pace } : {}),
     })
       .then(() => {
         haptics.success();
@@ -291,6 +315,17 @@ export default function DailyTargetsScreen() {
           at the top of the screen, and the library measures where it is. */}
       <KeyboardAvoidingView behavior="padding" automaticOffset style={styles.fill}>
         <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
+          {/* The goal leads (S25 SET-3): it is what the numbers below follow. */}
+          <GoalPaceFields
+            goal={goal}
+            pace={pace}
+            onGoal={chooseGoal}
+            onPace={setPace}
+            unitSystem={unitSystem}
+            tdee={computed?.tdee ?? null}
+            profile={profile}
+          />
+
           <View style={styles.segment}>
             {MODES.map((m) => {
               const on = mode === m;
@@ -356,7 +391,8 @@ export default function DailyTargetsScreen() {
                 style={styles.textBtn}
                 onPress={() => {
                   haptics.tap();
-                  router.push('/settings');
+                  // The minimums live on Settings → Advanced since S25 SET-2.
+                  router.push('/settings-advanced' as Href);
                 }}
                 accessibilityRole="button"
                 testID="targets-open-floors"
@@ -455,6 +491,11 @@ export default function DailyTargetsScreen() {
               )}
             </View>
           ) : null}
+
+          {/* A73 (S25 SET-12): targets are where a health app says it is not
+              a doctor — said here, where the number is set, not only in
+              Settings' legal small print. */}
+          <Text style={styles.note} testID="targets-doctor-note">{t('targets.doctorNote')}</Text>
 
           {error ? (
             <Text style={styles.error} accessibilityRole="alert" accessibilityLiveRegion="polite" testID="targets-error">

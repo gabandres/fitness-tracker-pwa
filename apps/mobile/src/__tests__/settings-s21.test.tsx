@@ -19,6 +19,11 @@ const read = (rel: string) => readFileSync(join(SRC, rel), 'utf8');
 /** Every file this review brought up to "every control says what it is". */
 const FILES = [
   'app/settings.tsx',
+  // Settings' two sub-pages and their shared rows (S25 SET-2).
+  'app/settings-account.tsx',
+  'app/settings-advanced.tsx',
+  'components/settings/SettingsParts.tsx',
+  'components/GoalPaceFields.tsx',
   'app/daily-targets.tsx',
   'app/refine-targets.tsx',
   'app/feedback.tsx',
@@ -55,79 +60,104 @@ describe('S21-2 — every control announces what it is', () => {
   });
 
   it('every Settings section label is a header', () => {
-    const src = read('app/settings.tsx');
-    const sections = openingTags(src, ['Text']).filter((tag) => tag.attrs.includes('style={styles.section}'));
-    expect(sections.length).toBeGreaterThanOrEqual(8);
-    for (const tag of sections) expect(tag.attrs).toMatch(/accessibilityRole="header"/);
+    // One component draws every heading on the three pages (S25 SET-2).
+    const parts = read('components/settings/SettingsParts.tsx');
+    expect(parts).toMatch(/<Text style=\{styles\.section\} accessibilityRole="header">/);
+    for (const file of ['app/settings.tsx', 'app/settings-account.tsx', 'app/settings-advanced.tsx']) {
+      expect(read(file)).not.toMatch(/style=\{styles\.section\}/);
+    }
+    expect((read('app/settings.tsx').match(/<SettingsSection>/g) ?? []).length).toBeGreaterThanOrEqual(7);
   });
 
   it('steppers say what they change, not just "Lower" / "Raise"', () => {
-    const src = read('app/settings.tsx') + read('app/refine-targets.tsx');
+    const src = read('app/settings.tsx') + read('app/settings-advanced.tsx') + read('components/GoalPaceFields.tsx');
     expect(src).not.toMatch(/accessibilityLabel=\{t\('settings\.(lower|raise|earlier|later)'\)\}/);
-    expect(src).toMatch(/settings\.stepLower', \{ what: t\('settings\.calorieFloor'\)/);
+    expect(src).toMatch(/settings\.stepLower', \{ what: label \}/);
+    expect(src).toMatch(/label=\{t\('settings\.calorieFloor'\)\}/);
     expect(src).toMatch(/settings\.stepEarlier', \{ what: meal \}/);
   });
 });
 
-describe('S21-4 — Settings reads top to bottom in the order people look', () => {
+describe('S21-4 / S25 SET-2 — Settings reads top to bottom in the order people look', () => {
   const src = read('app/settings.tsx');
-  const at = (needle: string) => {
-    const i = src.indexOf(needle);
+  const account = read('app/settings-account.tsx');
+  const advanced = read('app/settings-advanced.tsx');
+  const at = (needle: string, text = src) => {
+    const i = text.indexOf(needle);
     if (i < 0) throw new Error(`missing ${needle}`);
     return i;
   };
 
-  it('targets, help, preferences, reminders, your data, about, account — in that order', () => {
+  it('targets, help, preferences, reminders, records, then the two sub-pages — in that order', () => {
     const order = [
       "t('settings.profileTargetsSection')",
       "t('settings.helpFeedbackSection')",
       "t('settings.preferencesSection')",
       "t('settings.reminders')",
-      "t('settings.yourDataSection')",
-      "t('settings.aboutLegalSection')",
-      '<SignInMethodsCard />',
-      "t('settings.account')",
-    ].map(at);
+      "t('settings.recordsSection')",
+      'testID="settings-data-account"',
+      'testID="settings-advanced"',
+      'testID="settings-build"',
+    ].map((n) => at(n));
     expect(order).toEqual([...order].sort((a, b) => a - b));
   });
 
-  it('Units, Theme and Language come before About & legal and the build line', () => {
-    expect(at('settings-unit-')).toBeLessThan(at('settings-privacy'));
-    expect(at('settings-lang-')).toBeLessThan(at('testID="settings-build"'));
+  it('owner-level controls left the main page for Advanced', () => {
+    for (const id of ['settings-training', 'settings-auto-apply', 'settings-dumbbell-half-steps', 'settings-volume-gate', 'calorie-floor-minus', 'protein-floor-plus', 'settings-day-start-', 'settings-redo-setup']) {
+      expect(src).not.toContain(id);
+      expect(advanced).toContain(id);
+    }
+    expect(advanced).toContain('<ProgramVersionCard');
   });
 
-  it('the three target doors share one group, each with its own subtitle', () => {
+  it('data and account controls left the main page for Your data & account', () => {
+    for (const id of ['settings-export', 'settings-import', 'settings-privacy', 'settings-terms', 'settings-signout', 'settings-delete-account']) {
+      expect(src).not.toContain(`"${id}"`);
+      expect(account).toContain(`"${id}"`);
+    }
+    expect(account).toContain('<SignInMethodsCard />');
+  });
+
+  it('the everyday items stay on the main page', () => {
+    for (const id of ['settings-daily-targets', 'settings-refine', 'settings-unit-', 'settings-theme-', 'settings-lang-', 'reminder-toggle', 'settings-connected-apps', 'settings-whats-new', 'settings-help', 'settings-tour', 'settings-feedback']) {
+      expect(src).toContain(id);
+    }
+  });
+
+  it('the target doors share one group, each with its own subtitle', () => {
     const group = src.slice(at("t('settings.profileTargetsSection')"), at("t('settings.helpFeedbackSection')"));
-    for (const id of ['settings-daily-targets', 'settings-refine', 'settings-redo-setup']) {
+    for (const id of ['settings-daily-targets', 'settings-refine', 'settings-protein-first']) {
       expect(group).toContain(`testID="${id}"`);
     }
     expect(group).toContain("t('settings.refineSub')");
-    expect(group).toContain("t('settings.redoSetupSub')");
   });
 
-  it('Sign out sits above Delete account, and Delete account is the last control', () => {
-    expect(at('settings-signout')).toBeLessThan(at('settings-delete-account'));
-    const testIDs = [...src.matchAll(/testID=\{?["'`]([^"'`]+)["'`]/g)].map((m) => m[1]);
+  it('on Your data & account: Sign out sits above Delete account, and Delete account is the last control', () => {
+    expect(at('settings-signout', account)).toBeLessThan(at('settings-delete-account', account));
+    const testIDs = [...account.matchAll(/testID=\{?["'`]([^"'`]+)["'`]/g)].map((m) => m[1]);
     expect(testIDs[testIDs.length - 1]).toBe('settings-delete-account');
   });
 
   it('no section heading repeats the title of the one row under it', () => {
     // MILESTONES over "Milestones", SEND FEEDBACK over "Send feedback",
     // CONNECTED APPS over "Connected apps", HELP and ABOUT & HELP both.
-    expect(src).not.toMatch(/styles\.section[^>]*>\{t\('(milestones\.title|feedback\.title|oura\.section|settings\.help|settings\.aboutSection)'\)/);
+    expect(src).not.toMatch(/<SettingsSection>\{t\('(milestones\.title|feedback\.title|oura\.section|settings\.help|settings\.aboutSection|settings\.connectedApps)'\)/);
   });
 
-  it('hosts its own confirms — the tab layout\'s host is underneath it now (S21-1)', () => {
-    // Sign out and Sign-in methods' Disconnect both `confirm()`. As a hidden
-    // tab, Settings shared the tab layout's host; as a root stack route over
-    // the tabs, a confirm sent there would open beneath this screen.
-    expect(src).toMatch(/<ConfirmHost \/>/);
-  });
+  it.each(['app/settings.tsx', 'app/settings-account.tsx', 'app/settings-advanced.tsx'])(
+    "%s hosts its own confirms — the tab layout's host is underneath it (S21-1)",
+    (file) => {
+      expect(read(file)).toMatch(/<ConfirmHost \/>/);
+    },
+  );
 
-  it('draws no header of its own — the native one is the title (S21-1/9)', () => {
-    expect(src).not.toMatch(/testID="settings-back"/);
-    expect(src).not.toMatch(/edges=\{\['top'/);
-  });
+  it.each(['app/settings.tsx', 'app/settings-account.tsx', 'app/settings-advanced.tsx'])(
+    '%s draws no header of its own — the native one is the title (S21-1/9)',
+    (file) => {
+      expect(read(file)).not.toMatch(/testID="settings-back"/);
+      expect(read(file)).not.toMatch(/edges=\{\['top'/);
+    },
+  );
 });
 
 describe('S21-5 — Connected apps names the health store', () => {
@@ -159,7 +189,10 @@ describe('S21-6 — the targets screens', () => {
     const src = read('app/refine-targets.tsx');
     expect(src).not.toMatch(/BackHandler/);
     expect(src).not.toMatch(/router\.replace\(returnTo\)/);
-    // The pace is shown in the user's unit and locale, not `toFixed` + "lb".
+  });
+
+  it('the pace (on Daily targets since S25) is shown in the user\'s unit and locale', () => {
+    const src = read('components/GoalPaceFields.tsx');
     expect(src).not.toMatch(/pace\.toFixed/);
     expect(src).toMatch(/bodyWeightUnit\(unitSystem\)/);
   });
@@ -225,7 +258,7 @@ describe('S21-2 — Sign-in methods', () => {
 });
 
 describe('S21 simulator QA — cosmetic', () => {
-  it('Safety floors: the two rows have distinct titles in every locale', () => {
+  it('Minimums: the two rows have distinct titles in every locale', () => {
     /* eslint-disable @typescript-eslint/no-require-imports */
     const dicts = [require('@/i18n/en').en, require('@/i18n/es-PR').esPR, require('@/i18n/pt-BR').ptBR] as Record<string, string>[];
     /* eslint-enable @typescript-eslint/no-require-imports */

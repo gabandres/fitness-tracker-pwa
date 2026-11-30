@@ -2,7 +2,7 @@ import React from 'react';
 import { act, fireEvent, renderWithProviders as render, waitFor } from '@/test-utils';
 
 /**
- * Settings → Training (progression engine, 2026-10-07): the diet phase, the
+ * Settings → Advanced → Training (progression engine, 2026-10-07): the diet phase, the
  * auto-apply switch and the volume gate, each written through
  * `setTrainingSettings`.
  *
@@ -58,7 +58,8 @@ jest.mock('@/components/TipSheet', () => ({ TipSheet: () => null }));
 jest.mock('@/components/OfflineBanner', () => ({ OfflineBanner: () => null }));
 jest.mock('expo-router', () => ({ useRouter: () => ({ push: jest.fn(), replace: jest.fn(), back: jest.fn() }) }));
 
-import Settings from '@/app/settings';
+// On Settings → Advanced since S25 (SET-2); every testID came with it.
+import Settings from '@/app/settings-advanced';
 
 beforeEach(() => {
   mockSetTrainingSettings.mockClear();

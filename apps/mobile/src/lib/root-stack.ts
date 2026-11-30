@@ -61,6 +61,9 @@ export const DETAIL_ROUTES: ReadonlySet<string> = new Set([
   'connected-apps',
   'medication',
   'settings',
+  // Settings' two sub-pages (S25 SET-2).
+  'settings-account',
+  'settings-advanced',
   'daily-targets',
   'refine-targets',
   'feedback',
@@ -76,6 +79,9 @@ export const HEADER_ROUTES: ReadonlySet<string> = new Set([
   'connected-apps',
   'medication',
   'settings',
+  // Settings' two sub-pages (S25 SET-2).
+  'settings-account',
+  'settings-advanced',
   'daily-targets',
   'refine-targets',
   'feedback',

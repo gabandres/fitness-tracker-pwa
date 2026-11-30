@@ -1,0 +1,489 @@
+import { useRouter } from 'expo-router';
+import { useState } from 'react';
+import { ScrollView, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import {
+  MAX_DAY_START_HOUR,
+  boundaryHourOn,
+  bodyWeightUnit,
+  dayBoundaryOf,
+  dayKeyAt,
+  parseWeightToLb,
+  toDisplayWeight,
+  type UnitSystem,
+} from '@macrolog/core';
+import { TRAINING_PHASES, effectiveTrainingPhase, type TrainingPhase } from '@macrolog/core/workout';
+import { useAuth } from '@/lib/auth';
+import { useDailyTargets } from '@/hooks/useDailyTargets';
+import { useHasTemplates } from '@/hooks/useHasTemplates';
+import { useProgram } from '@/hooks/useProgram';
+import { setCalorieFloor, setDayStartHour, setProteinFloor, setTrainingSettings } from '@/lib/ledger';
+import { useDoneKeyProps } from '@/components/KeyboardBar';
+import { ConfirmHost, confirm } from '@/components/ConfirmSheet';
+import { OfflineBanner } from '@/components/OfflineBanner';
+import { showToast } from '@/components/Toast';
+import { ChoiceRow, NavRow, SettingsSection, SwitchRow, createSettingsStyles } from '@/components/settings/SettingsParts';
+import { useIsOffline } from '@/lib/connectivity';
+import { formatNumber } from '@/lib/date-format';
+import { ACCESSIBILITY_FONT_SCALE, useStacked } from '@/lib/font-scale';
+import * as haptics from '@/lib/haptics';
+import { type I18nKey, useLocale, useT } from '@/i18n';
+import { useTheme, useThemedStyles } from '@/lib/theme-context';
+
+/**
+ * Settings → Advanced (S25 SET-2). Settings was ~9 screens of 11 groups, and
+ * the controls only someone running their own program reaches for — the
+ * training phase, auto-apply, dumbbell steps, the volume gate, the program
+ * version, the calorie and protein minimums — sat between Language and Export
+ * for everyone. They live here now, one row away, with the two rare,
+ * heavyweight changes: when the day starts and redoing setup.
+ *
+ * Every write, testID and guard is the one Settings had; only the page moved.
+ */
+
+/** The hours the day-start choice offers (ADR-0030); see `MAX_DAY_START_HOUR`. */
+const DAY_START_HOURS = [0, 3, MAX_DAY_START_HOUR] as const;
+
+/** The volume gate's band in POUNDS — the bound `firestore.rules` enforces on
+ *  `volumeGateLb`. Shown to a metric user in kilograms. */
+const VOLUME_GATE_MIN_LB = 50;
+const VOLUME_GATE_MAX_LB = 1000;
+
+const PHASE_LABEL: Record<TrainingPhase, I18nKey> = {
+  cut: 'train.phase.cut',
+  maintenance: 'train.phase.maintenance',
+  bulk: 'train.phase.bulk',
+};
+
+// Calorie-minimum stepper bounds (kcal), and the protein band. No protein
+// default on purpose — unset means "off".
+const CALORIE_FLOOR_MIN = 1200;
+const CALORIE_FLOOR_MAX = 3000;
+const DEFAULT_CALORIE_FLOOR = 1500;
+const PROTEIN_FLOOR_MIN = 80;
+const PROTEIN_FLOOR_MAX = 300;
+
+/**
+ * Program version (Program v2, `useProgram`): v1 / v2 for every template the
+ * program changes, together; whether the one automatic switch is still
+ * waiting; and the duration estimate per template, v1 vs v2, with the week's
+ * total. Nothing renders for an account without a program.
+ */
+function ProgramVersionCard({ stacked, offline }: { stacked: boolean; offline: boolean }) {
+  const t = useT();
+  const locale = useLocale();
+  const styles = useThemedStyles(createSettingsStyles);
+  const p = useProgram();
+  if (!p.version) return null;
+  const pick = (to: 'v1' | 'v2') => {
+    if (to === p.version) return;
+    confirm({
+      title: t(to === 'v2' ? 'settings.programToV2Title' : 'settings.programToV1Title'),
+      // Going to v1 replaces whatever the live templates are now — name it
+      // ("This will replace your v2.4 templates"), owner 2026-11-06.
+      body: to === 'v2'
+        ? t('settings.programToV2Body')
+        : p.liveVersion
+          ? t('settings.programToV1BodyVersion', { version: p.liveVersion })
+          : t('settings.programToV1Body'),
+      confirmText: t(to === 'v2' ? 'settings.programToV2' : 'settings.programToV1'),
+      onConfirm: () => {
+        void p.switchTo(to)
+          .then(() => showToast(t(to === 'v2' ? 'settings.programNowV2' : 'settings.programNowV1')))
+          .catch(() => showToast(t('settings.programErr')));
+      },
+    });
+  };
+  const week = p.rows.reduce((acc, r) => ({ v1: acc.v1 + r.v1, v2: acc.v2 + r.v2 }), { v1: 0, v2: 0 });
+  const status = p.armedTemplate
+    ? t('settings.programAuto', { template: p.armedTemplate })
+    : p.autoActivatedAt
+      ? t('settings.programAutoDone', { date: new Date(p.autoActivatedAt).toLocaleDateString(locale, { month: 'short', day: 'numeric' }) })
+      : null;
+  return (
+    <>
+      <SettingsSection>{t('settings.programSection')}</SettingsSection>
+      <View style={styles.card} testID="settings-program">
+        <Text style={styles.rowLabel}>{t('settings.programVersion')}</Text>
+        <Text style={styles.rowValue}>{t('settings.programSub')}</Text>
+        <ChoiceRow
+          label={t('settings.programVersion')}
+          options={[
+            { key: 'v1', label: t('settings.programV1'), testID: 'settings-program-v1' },
+            { key: 'v2', label: t('settings.programV2'), testID: 'settings-program-v2' },
+          ]}
+          value={(p.version === 'mixed' ? '' : p.version) as 'v1' | 'v2'}
+          onPick={pick}
+          disabled={offline || p.busy}
+          dimmed={offline}
+          stacked={stacked}
+        />
+        {p.version === 'mixed' ? <Text style={styles.rowValue} testID="settings-program-mixed">{t('settings.programMixed')}</Text> : null}
+        {status ? <Text style={styles.rowValue} testID="settings-program-status">{status}</Text> : null}
+        {p.rows.length ? (
+          // A column, not a row: beside the label the lines ran off the
+          // card's edge (device, 2026-10-11).
+          <View style={styles.programDurations} accessible testID="settings-program-durations">
+            <Text style={styles.rowLabel}>{t('settings.programDuration')}</Text>
+            {p.rows.map((r) => (
+              <Text key={r.templateId} style={styles.rowValue}>
+                {t('settings.programDurationRow', { name: r.name, v1: formatNumber(r.v1, locale), v2: formatNumber(r.v2, locale) })}
+              </Text>
+            ))}
+            <Text style={styles.rowValue}>{t('settings.programDurationWeek', { v1: formatNumber(week.v1, locale), v2: formatNumber(week.v2, locale) })}</Text>
+          </View>
+        ) : null}
+      </View>
+    </>
+  );
+}
+
+/** A − value + stepper under its label. Always under it (S25 SET-5 / AND-6):
+ *  beside the stepper the label had ~110 dp on a 360 dp phone and broke one
+ *  word per line — mid-word on Android. */
+function Stepper({
+  label,
+  value,
+  valueA11y,
+  valueTestID,
+  canLower,
+  canRaise,
+  onLower,
+  onRaise,
+  minusTestID,
+  plusTestID,
+}: {
+  label: string;
+  value: string;
+  valueA11y?: string;
+  valueTestID: string;
+  canLower: boolean;
+  canRaise: boolean;
+  onLower: () => void;
+  onRaise: () => void;
+  minusTestID: string;
+  plusTestID: string;
+}) {
+  const t = useT();
+  const styles = useThemedStyles(createSettingsStyles);
+  return (
+    <View style={styles.stepper}>
+      <TouchableOpacity
+        style={[styles.step, !canLower && { opacity: 0.4 }]}
+        disabled={!canLower}
+        onPress={onLower}
+        accessibilityRole="button"
+        accessibilityLabel={t('settings.stepLower', { what: label })}
+        accessibilityState={{ disabled: !canLower }}
+        testID={minusTestID}
+      >
+        <Text style={styles.stepText}>−</Text>
+      </TouchableOpacity>
+      <Text style={styles.hourValue} accessibilityLabel={valueA11y} testID={valueTestID}>
+        {value}
+      </Text>
+      <TouchableOpacity
+        style={[styles.step, !canRaise && { opacity: 0.4 }]}
+        disabled={!canRaise}
+        onPress={onRaise}
+        accessibilityRole="button"
+        accessibilityLabel={t('settings.stepRaise', { what: label })}
+        accessibilityState={{ disabled: !canRaise }}
+        testID={plusTestID}
+      >
+        <Text style={styles.stepText}>+</Text>
+      </TouchableOpacity>
+    </View>
+  );
+}
+
+export default function SettingsAdvanced() {
+  const t = useT();
+  const locale = useLocale();
+  const styles = useThemedStyles(createSettingsStyles);
+  const { colors } = useTheme();
+  const router = useRouter();
+  const { user, profile } = useAuth();
+  const offline = useIsOffline();
+  const doneKey = useDoneKeyProps();
+  const targetsView = useDailyTargets();
+  const targets = targetsView.loaded ? targetsView.targets : null;
+  const stacked = useStacked(ACCESSIBILITY_FONT_SCALE);
+  const [savingDayStart, setSavingDayStart] = useState(false);
+
+  /** The one failure path for this screen's profile writes (as Settings'):
+   *  said, with a warning buzz — the profile listener stays the truth. */
+  function saveFailed(where: string) {
+    return (e: unknown) => {
+      console.warn(`settings: ${where} failed`, e);
+      haptics.warning();
+      showToast(t('settings.saveFailed'));
+    };
+  }
+
+  // ── Minimums ── the clamps under the targets.
+  const calorieFloor = profile?.calorieFloor ?? DEFAULT_CALORIE_FLOOR;
+  async function bumpCalorieFloor(delta: number) {
+    if (!user) return;
+    const next = Math.max(CALORIE_FLOOR_MIN, Math.min(CALORIE_FLOOR_MAX, calorieFloor + delta));
+    if (next === calorieFloor) return;
+    haptics.tap();
+    await setCalorieFloor(user.uid, next).catch(saveFailed('calorie floor'));
+  }
+  // OPT-IN with no default: null is a real state. Enabling seeds from the
+  // user's own 1.6 g/kg minimum; stepping below the band minimum clears it.
+  const proteinFloor = profile?.proteinFloor ?? null;
+  async function bumpProteinFloor(delta: number) {
+    if (!user) return;
+    let next: number | null;
+    if (proteinFloor == null) {
+      if (delta < 0) return;
+      const seed = targets?.proteinMinTarget || PROTEIN_FLOOR_MIN;
+      next = Math.min(PROTEIN_FLOOR_MAX, Math.max(PROTEIN_FLOOR_MIN, seed));
+    } else {
+      const stepped = proteinFloor + delta;
+      next = stepped < PROTEIN_FLOOR_MIN ? null : Math.min(PROTEIN_FLOOR_MAX, stepped);
+    }
+    if (next === proteinFloor) return;
+    haptics.tap();
+    await setProteinFloor(user.uid, next).catch(saveFailed('protein floor'));
+  }
+
+  // ── Day start (ADR-0030) ── the whole history is written, not the hour.
+  const dayBoundary = dayBoundaryOf(profile);
+  const dayStartHour = boundaryHourOn(dayKeyAt(new Date(), dayBoundary), dayBoundary);
+  async function pickDayStart(next: number) {
+    if (!user || savingDayStart) return;
+    haptics.tap();
+    setSavingDayStart(true);
+    await setDayStartHour(user.uid, dayBoundary, next)
+      .catch(saveFailed('day start'))
+      .finally(() => setSavingDayStart(false));
+  }
+
+  // ── Training (progression engine, 2026-10-07) ── absent on old profiles,
+  // and absent reads as cut / auto-apply OFF / no gate.
+  const unit: UnitSystem = profile?.unitSystem ?? 'us';
+  const trainingPhase: TrainingPhase = effectiveTrainingPhase(profile);
+  // The whole Training group is for someone who trains here: absent until the
+  // account has a template (UX_AUDIT S24-10).
+  const hasTemplates = useHasTemplates();
+  const gateLb = profile?.volumeGateLb ?? null;
+  const gateShown = gateLb != null ? String(toDisplayWeight(gateLb, unit)) : '';
+  const [gateText, setGateText] = useState(gateShown);
+  const [gateErr, setGateErr] = useState(false);
+  // Re-seed from the profile when the stored value changes under the field.
+  const [gateSeed, setGateSeed] = useState(gateShown);
+  if (gateSeed !== gateShown) {
+    setGateSeed(gateShown);
+    setGateText(gateShown);
+    setGateErr(false);
+  }
+
+  async function pickPhase(next: TrainingPhase) {
+    if (!user || next === trainingPhase) return;
+    haptics.tap();
+    await setTrainingSettings(user.uid, { trainingPhase: next }).catch(saveFailed('training phase'));
+  }
+  async function toggleAutoApply(next: boolean) {
+    if (!user) return;
+    haptics.tap();
+    await setTrainingSettings(user.uid, { autoApplyProgression: next }).catch(saveFailed('auto-apply'));
+  }
+  async function toggleDumbbellHalfSteps(next: boolean) {
+    if (!user) return;
+    haptics.tap();
+    await setTrainingSettings(user.uid, { dumbbellHalfSteps: next }).catch(saveFailed('dumbbell steps'));
+  }
+  /** Commit the typed gate: empty clears it, out of band says so and keeps
+   *  the text for fixing, unchanged text writes nothing. */
+  async function commitGate() {
+    if (!user || gateText === gateShown) return;
+    const text = gateText.trim();
+    if (!text) {
+      setGateErr(false);
+      if (gateLb != null) {
+        await setTrainingSettings(user.uid, { volumeGateLb: null }).catch((e: unknown) => {
+          setGateText(gateShown);
+          saveFailed('volume gate')(e);
+        });
+      }
+      return;
+    }
+    const lb = parseWeightToLb(text, unit);
+    if (lb == null || lb < VOLUME_GATE_MIN_LB || lb > VOLUME_GATE_MAX_LB) {
+      haptics.warning();
+      setGateErr(true);
+      return;
+    }
+    setGateErr(false);
+    haptics.tap();
+    await setTrainingSettings(user.uid, { volumeGateLb: Math.round(lb * 10) / 10 }).catch((e: unknown) => {
+      setGateText(gateShown);
+      saveFailed('volume gate')(e);
+    });
+  }
+
+  return (
+    <SafeAreaView style={styles.screen} edges={['bottom']}>
+      <View style={styles.bannerSlot}>
+        <OfflineBanner />
+      </View>
+      <ScrollView contentContainerStyle={styles.body}>
+        {/* ── Training ── what the progression engine may do with the
+            templates. */}
+        {hasTemplates ? (
+          <>
+            <SettingsSection>{t('settings.trainingSection')}</SettingsSection>
+            <View style={styles.card} testID="settings-training">
+              <Text style={styles.rowLabel}>{t('settings.trainingPhase')}</Text>
+              <Text style={styles.rowValue}>{t('settings.trainingPhaseSub')}</Text>
+              <ChoiceRow
+                label={t('settings.trainingPhase')}
+                options={TRAINING_PHASES.map((p) => ({ key: p, label: t(PHASE_LABEL[p]), testID: `settings-phase-${p}` }))}
+                value={trainingPhase}
+                onPick={pickPhase}
+                disabled={offline}
+                dimmed={offline}
+                stacked={stacked}
+              />
+              <SwitchRow
+                divided
+                label={t('settings.autoApply')}
+                sub={t('settings.autoApplySub')}
+                value={profile?.autoApplyProgression === true}
+                onValueChange={toggleAutoApply}
+                disabled={offline}
+                testID="settings-auto-apply"
+              />
+              {/* Available dumbbell weights (Program v2.1). Absent is ON. */}
+              <SwitchRow
+                divided
+                label={t('settings.dumbbellHalfSteps')}
+                sub={t('settings.dumbbellHalfStepsSub')}
+                value={profile?.dumbbellHalfSteps !== false}
+                onValueChange={toggleDumbbellHalfSteps}
+                disabled={offline}
+                testID="settings-dumbbell-half-steps"
+              />
+              <View style={[styles.floorStacked, styles.digestRow]}>
+                <View>
+                  <Text style={styles.rowLabel}>{t('settings.volumeGate')}</Text>
+                  <Text style={styles.rowValue}>{t('settings.volumeGateSub')}</Text>
+                </View>
+                <View style={styles.stepper}>
+                  <TextInput
+                    style={[styles.gateInput, gateErr && styles.gateInputErr]}
+                    value={gateText}
+                    onChangeText={setGateText}
+                    onEndEditing={commitGate}
+                    onSubmitEditing={commitGate}
+                    keyboardType="decimal-pad"
+                    placeholder={t('settings.volumeGateOff')}
+                    placeholderTextColor={colors.faint}
+                    editable={!offline}
+                    maxLength={6}
+                    {...doneKey}
+                    accessibilityLabel={t('settings.volumeGateA11y', { unit: bodyWeightUnit(unit) })}
+                    testID="settings-volume-gate"
+                  />
+                  <Text style={styles.rowValue}>{bodyWeightUnit(unit)}</Text>
+                </View>
+              </View>
+              {gateErr ? (
+                <Text style={styles.gateErr} testID="settings-volume-gate-error">
+                  {t('settings.volumeGateInvalid', {
+                    min: Math.ceil(toDisplayWeight(VOLUME_GATE_MIN_LB, unit)),
+                    max: Math.floor(toDisplayWeight(VOLUME_GATE_MAX_LB, unit)),
+                    unit: bodyWeightUnit(unit),
+                  })}
+                </Text>
+              ) : null}
+            </View>
+          </>
+        ) : null}
+
+        {/* ── Program version ── shown only when the account has one. */}
+        <ProgramVersionCard stacked={stacked} offline={offline} />
+
+        {/* ── Minimums ── the clamps under the targets ("Safety floors" until
+            S25 SET-5: the rows already said "minimum"; now the heading does). */}
+        <SettingsSection>{t('settings.floorsSection')}</SettingsSection>
+        <View style={styles.card}>
+          <View style={styles.floorStacked}>
+            <View>
+              <Text style={styles.rowLabel}>{t('settings.calorieFloor')}</Text>
+              <Text style={styles.rowValue}>{t('settings.calorieFloorSub')}</Text>
+            </View>
+            <Stepper
+              label={t('settings.calorieFloor')}
+              value={`${formatNumber(calorieFloor, locale)} ${t('settings.kcalUnit')}`}
+              valueA11y={t('settings.calorieFloorA11y', { n: formatNumber(calorieFloor, locale) })}
+              valueTestID="calorie-floor"
+              canLower={!offline && calorieFloor > CALORIE_FLOOR_MIN}
+              canRaise={!offline && calorieFloor < CALORIE_FLOOR_MAX}
+              onLower={() => bumpCalorieFloor(-50)}
+              onRaise={() => bumpCalorieFloor(50)}
+              minusTestID="calorie-floor-minus"
+              plusTestID="calorie-floor-plus"
+            />
+          </View>
+          <View style={[styles.floorStacked, styles.digestRow]}>
+            <View>
+              <Text style={styles.rowLabel}>{t('settings.proteinFloor')}</Text>
+              <Text style={styles.rowValue}>{t('settings.proteinFloorSub')}</Text>
+            </View>
+            <Stepper
+              label={t('settings.proteinFloor')}
+              value={proteinFloor == null ? t('settings.proteinFloorOff') : `${formatNumber(proteinFloor, locale)} ${t('unit.g')}`}
+              valueA11y={proteinFloor == null ? undefined : t('settings.proteinFloorA11y', { n: formatNumber(proteinFloor, locale) })}
+              valueTestID="protein-floor"
+              canLower={!offline && proteinFloor != null}
+              canRaise={!offline && (proteinFloor ?? 0) < PROTEIN_FLOOR_MAX}
+              onLower={() => bumpProteinFloor(-5)}
+              onRaise={() => bumpProteinFloor(5)}
+              minusTestID="protein-floor-minus"
+              plusTestID="protein-floor-plus"
+            />
+          </View>
+        </View>
+
+        {/* ── Day start ── the rarest change, and the only one that rewrites
+            how past days are bucketed. */}
+        <SettingsSection>{t('settings.dayStart')}</SettingsSection>
+        <View style={styles.card}>
+          <Text style={styles.rowValue}>{t('settings.dayStartSub')}</Text>
+          <ChoiceRow
+            label={t('settings.dayStart')}
+            options={DAY_START_HOURS.map((h) => ({
+              key: String(h),
+              label: h === 0 ? t('settings.dayStartMidnight') : t('settings.dayStartHour', { n: h }),
+              testID: `settings-day-start-${h}`,
+            }))}
+            value={String(dayStartHour)}
+            onPick={(k) => pickDayStart(Number(k))}
+            disabled={offline || savingDayStart}
+            dimmed={offline}
+            stacked={stacked}
+          />
+          <Text style={styles.rowValue}>{t('settings.dayStartNote')}</Text>
+        </View>
+
+        {/* ── Start over ── this pushes the WHOLE onboarding wizard, not a goal
+            editor (that is Daily targets). Last: it is the heaviest. */}
+        <SettingsSection>{t('settings.startOverSection')}</SettingsSection>
+        <View style={styles.card}>
+          <NavRow
+            label={t('settings.redoSetup')}
+            sub={t('settings.redoSetupSub')}
+            onPress={() => router.push('/onboarding')}
+            testID="settings-redo-setup"
+          />
+        </View>
+      </ScrollView>
+      {/* A root-stack screen over the tabs: the program switch's confirm is
+          drawn by this host (as on Settings). */}
+      <ConfirmHost />
+    </SafeAreaView>
+  );
+}

@@ -1,0 +1,331 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
+import type { ReactNode } from 'react';
+import { Platform, StyleSheet, Switch, Text, TouchableOpacity, View } from 'react-native';
+import { NATIVE_SEGMENTED_CONTROL, SegmentedControl } from '@/components/charts/SegmentedControl';
+import { Touchable } from '@/components/Touchable';
+import { useTheme, useThemedStyles, type Theme } from '@/lib/theme-context';
+import { contentColumn, font, radius, space, TARGET } from '@/theme';
+
+/**
+ * The pieces the three Settings pages share (S25 SET-2): Settings itself,
+ * Settings → Your data & account, and Settings → Advanced. One stylesheet and
+ * one shape per kind of row, so the split did not grow three dialects.
+ */
+
+/** A section heading. */
+export function SettingsSection({ children }: { children: string }) {
+  const styles = useThemedStyles(createSettingsStyles);
+  return (
+    <Text style={styles.section} accessibilityRole="header">
+      {children}
+    </Text>
+  );
+}
+
+/**
+ * A row that opens another screen (or, `external`, a web page) — label,
+ * subtitle, chevron. `divided` draws the rule above the second and later rows
+ * of a card.
+ */
+export function NavRow({
+  label,
+  sub,
+  onPress,
+  testID,
+  divided = false,
+  external = false,
+  children,
+}: {
+  label: string;
+  sub?: string | null;
+  onPress: () => void;
+  testID: string;
+  divided?: boolean;
+  /** Leaves the app's own screens (a web page): a link, with the open glyph. */
+  external?: boolean;
+  /** Extra lines under the subtitle. */
+  children?: ReactNode;
+}) {
+  const styles = useThemedStyles(createSettingsStyles);
+  const { colors } = useTheme();
+  return (
+    <Touchable
+      style={[styles.navRow, divided && styles.navRowDivided]}
+      onPress={onPress}
+      accessibilityRole={external ? 'link' : 'button'}
+      accessibilityLabel={sub ? `${label}, ${sub}` : label}
+      testID={testID}
+    >
+      <View style={styles.rowText}>
+        <Text style={styles.rowLabel}>{label}</Text>
+        {sub ? <Text style={styles.rowValue}>{sub}</Text> : null}
+        {children}
+      </View>
+      <Ionicons
+        importantForAccessibility="no-hide-descendants"
+        accessibilityElementsHidden
+        name={external ? 'open-outline' : 'chevron-forward'}
+        size={external ? 16 : 18}
+        color={external ? colors.muted : colors.faint}
+      />
+    </Touchable>
+  );
+}
+
+/**
+ * A switch row (S25 AND-7). The switch alone was the target — 51×29 dp on
+ * Android, beside a label a tap did nothing on — and TalkBack met it as a
+ * bare "switch" after a separate text stop. Now the whole row is the control:
+ * one stop, the switch role and its on/off state on the row, at least a
+ * platform target tall, and a tap anywhere on it flips it. The visible Switch
+ * stays (and keeps its testID, which the tests drive) but is not a stop of
+ * its own, so nothing is announced twice.
+ */
+export function SwitchRow({
+  label,
+  sub,
+  value,
+  onValueChange,
+  disabled = false,
+  testID,
+  divided = false,
+}: {
+  label: string;
+  sub?: string | null;
+  value: boolean;
+  onValueChange: (next: boolean) => void;
+  disabled?: boolean;
+  testID: string;
+  divided?: boolean;
+}) {
+  const styles = useThemedStyles(createSettingsStyles);
+  const { colors } = useTheme();
+  return (
+    <Touchable
+      style={[styles.switchRow, divided && styles.switchRowDivided]}
+      onPress={() => onValueChange(!value)}
+      disabled={disabled}
+      accessibilityRole="switch"
+      accessibilityLabel={label}
+      accessibilityHint={sub ?? undefined}
+      accessibilityState={{ checked: value, disabled }}
+      testID={`${testID}-row`}
+    >
+      <View style={styles.rowText}>
+        <Text style={styles.rowLabel}>{label}</Text>
+        {sub ? <Text style={styles.rowValue}>{sub}</Text> : null}
+      </View>
+      {/* Not its own stop: the row is the control. `accessible={false}` for
+          VoiceOver (the row groups it anyway), `no` for TalkBack. */}
+      <Switch
+        value={value}
+        onValueChange={onValueChange}
+        disabled={disabled}
+        trackColor={{ true: colors.tealSolid, false: colors.lineStrong }}
+        accessibilityLabel={label}
+        accessible={false}
+        importantForAccessibility="no"
+        testID={testID}
+      />
+    </Touchable>
+  );
+}
+
+/**
+ * One preference choice — units, theme, language, day start. On a binary with
+ * the native segmented control it IS that control (`UISegmentedControl` /
+ * Material 3 segmented buttons, UX_AUDIT S21); elsewhere, and at
+ * accessibility text sizes where the native controls truncate, the row of
+ * buttons this screen always drew (stacked into full-width options then).
+ */
+export function ChoiceRow<K extends string>({
+  label,
+  options,
+  value,
+  onPick,
+  disabled = false,
+  dimmed = false,
+  stacked,
+}: {
+  label: string;
+  options: readonly { key: K; label: string; testID: string }[];
+  value: K;
+  onPick: (key: K) => void;
+  disabled?: boolean;
+  /** Greyed (offline) — `disabled` alone also covers a save in flight. */
+  dimmed?: boolean;
+  stacked: boolean;
+}) {
+  const styles = useThemedStyles(createSettingsStyles);
+  if (NATIVE_SEGMENTED_CONTROL && !stacked) {
+    return (
+      <SegmentedControl
+        segments={options}
+        value={value}
+        onChange={onPick}
+        role="radio"
+        stretch
+        disabled={disabled}
+        haptic={false}
+        accessibilityLabel={label}
+      />
+    );
+  }
+  return (
+    <View style={[styles.segment, stacked && styles.segmentStacked]} accessibilityRole="radiogroup" accessibilityLabel={label}>
+      {options.map((opt) => {
+        const on = value === opt.key;
+        return (
+          <TouchableOpacity
+            key={opt.key}
+            style={[styles.segmentBtn, stacked && styles.segmentBtnStacked, on && styles.segmentBtnOn, dimmed && styles.segmentBtnOff]}
+            onPress={() => onPick(opt.key)}
+            disabled={disabled}
+            accessibilityRole="radio"
+            accessibilityState={{ selected: on, disabled }}
+            testID={opt.testID}
+          >
+            <Text style={[styles.segmentText, on && styles.segmentTextOn]}>{opt.label}</Text>
+          </TouchableOpacity>
+        );
+      })}
+    </View>
+  );
+}
+
+/**
+ * Android: a row reaches the card's edges (and a little above and below its
+ * text), so its ripple is a band across the card rather than a square box
+ * flush against the label (UX_AUDIT S22). The card's padding is `space.lg`;
+ * the negative margins keep the text exactly where it was, and iOS — whose
+ * press feedback is an opacity dip on the contents — is untouched.
+ */
+const ROW_BLEED = Platform.select({
+  android: { marginHorizontal: -space.lg, paddingHorizontal: space.lg, marginVertical: -space.sm, paddingVertical: space.sm },
+});
+
+export const createSettingsStyles = ({ colors }: Theme) => StyleSheet.create({
+  screen: { flex: 1, backgroundColor: colors.paper },
+  body: { ...contentColumn, paddingHorizontal: space.xl, paddingBottom: space.xxl, gap: space.sm },
+  section: {
+    fontSize: font.small,
+    color: colors.muted,
+    fontWeight: '700',
+    textTransform: 'uppercase',
+    letterSpacing: 0.5,
+    marginTop: space.lg,
+    marginBottom: space.xs,
+  },
+  card: {
+    backgroundColor: colors.card,
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    borderColor: colors.line,
+    padding: space.lg,
+    gap: space.md,
+  },
+  rowBetween: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  /** Text column beside a trailing control: yields width to it, and keeps a
+   *  gap once it does. */
+  rowText: { flex: 1, marginRight: space.md },
+  floorStacked: { gap: space.md, alignItems: 'flex-start' },
+  /** A row that opens another screen — label, subtitle, chevron (S21-4). */
+  navRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: TARGET, ...ROW_BLEED },
+  /** The second and later rows of a group card: a rule above, never on the
+   *  first. */
+  navRowDivided: {
+    paddingTop: space.md,
+    borderTopWidth: 1,
+    borderTopColor: colors.line,
+    ...Platform.select({ android: { marginTop: 0 } }),
+  },
+  /** A switch row: the whole row is the control, a platform target tall. */
+  switchRow: { flexDirection: 'row', alignItems: 'center', minHeight: TARGET, ...ROW_BLEED },
+  switchRowDivided: {
+    paddingTop: space.sm,
+    borderTopWidth: 1,
+    borderTopColor: colors.line,
+    ...Platform.select({ android: { marginTop: 0 } }),
+  },
+  tipBtn: { marginTop: space.md, alignSelf: 'flex-start', minHeight: TARGET },
+  textBtn: { minHeight: TARGET, justifyContent: 'center' },
+  selfStart: { alignSelf: 'flex-start' },
+  rowLabel: { fontSize: font.body, color: colors.ink, fontWeight: '600' },
+  legalNote: { fontSize: font.tiny, color: colors.muted, marginTop: space.sm, lineHeight: font.tiny * 1.5 },
+  rowValue: { fontSize: font.body, color: colors.muted, marginTop: 2 },
+  rowSub: { fontSize: font.small, color: colors.faint, marginTop: 2 },
+  exportBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.xs,
+    backgroundColor: colors.ink,
+    borderRadius: radius.md,
+    paddingVertical: space.sm,
+    paddingHorizontal: space.md,
+    // 44pt: these were ~33 (S21-2).
+    minHeight: TARGET,
+  },
+  exportBtnDisabled: { opacity: 0.5 },
+  exportBtnText: { color: colors.onInk, fontWeight: '700', fontSize: font.small },
+  exportMsg: { fontSize: font.small, color: colors.muted, marginTop: space.sm },
+  proActiveRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  proActive: { fontSize: font.body, color: colors.good, fontWeight: '700' },
+  proFeatures: { gap: space.xs, marginTop: space.sm },
+  proFeatRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  proFeat: { fontSize: font.small, color: colors.ink },
+  proUnlockBtn: { marginTop: space.md, alignSelf: 'flex-start', opacity: 0.6 },
+  importDivider: { height: 1, backgroundColor: colors.line, marginVertical: space.md },
+  importPreview: { marginTop: space.sm, gap: space.xs, backgroundColor: colors.paper, borderRadius: radius.md, padding: space.md },
+  importActions: { flexDirection: 'row', alignItems: 'center', gap: space.lg, marginTop: space.sm },
+  importCancel: { fontSize: font.body, color: colors.muted, fontWeight: '700' },
+  programDurations: { marginTop: space.md, paddingTop: space.md, borderTopWidth: 1, borderTopColor: colors.line, gap: 2 },
+  digestRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingTop: space.sm, borderTopWidth: 1, borderTopColor: colors.line },
+  segment: { flexDirection: 'row', gap: space.sm },
+  segmentStacked: { flexDirection: 'column' },
+  // `flex: 1` shares a row's width; in a column it would share a height
+  // the container does not have.
+  segmentBtnStacked: { flex: 0 },
+  segmentBtn: {
+    flex: 1,
+    borderWidth: 1,
+    // A control's edge (WCAG 1.4.11, 3:1) — `line` is ~1.2:1.
+    borderColor: colors.lineStrong,
+    borderRadius: radius.md,
+    paddingVertical: space.md,
+    // Large text fills the button: "Metric (g, kg)" sat on its border at 200%
+    // (Android QA, UX_AUDIT S22).
+    paddingHorizontal: space.sm,
+    alignItems: 'center',
+    backgroundColor: colors.inputBg,
+  },
+  segmentBtnOn: { backgroundColor: colors.ink, borderColor: colors.ink },
+  segmentBtnOff: { opacity: 0.5 },
+  bannerSlot: { paddingHorizontal: space.xl },
+  segmentText: { fontSize: font.small, color: colors.muted, fontWeight: '600', textAlign: 'center' },
+  segmentTextOn: { color: colors.onInk },
+  // Stepper + switch share a row; the stepper is hidden when the meal is off,
+  // so the switch stays put and the row doesn't reflow as it collapses.
+  mealControls: { flexDirection: 'row', alignItems: 'center', gap: space.md },
+  stepper: { flexDirection: 'row', alignItems: 'center', gap: space.md },
+  // 44, matching refine-targets' pace stepper (S18-15) — these were 36.
+  step: {
+    width: TARGET, height: TARGET, borderRadius: TARGET / 2, borderWidth: 1, borderColor: colors.lineStrong,
+    alignItems: 'center', justifyContent: 'center', backgroundColor: colors.inputBg,
+  },
+  stepText: { fontSize: font.h3, color: colors.ink, fontWeight: '700' },
+  hourValue: { fontSize: font.body, color: colors.ink, fontWeight: '700', minWidth: 56, textAlign: 'center' },
+  // The volume gate: a short weight field, the stepper's footprint.
+  gateInput: {
+    minWidth: 88, minHeight: TARGET, paddingHorizontal: space.md, borderRadius: radius.md,
+    borderWidth: 1, borderColor: colors.lineStrong, backgroundColor: colors.inputBg,
+    fontSize: font.body, color: colors.ink, textAlign: 'center',
+  },
+  gateInputErr: { borderColor: colors.danger },
+  gateErr: { fontSize: font.small, color: colors.danger },
+  accountHead: { gap: 2, marginBottom: space.md },
+  accountEmail: { fontSize: font.small, color: colors.muted },
+  signOut: { flexDirection: 'row', alignItems: 'center', gap: space.sm, justifyContent: 'flex-start', minHeight: TARGET },
+  signOutText: { color: colors.danger, fontWeight: '700', fontSize: font.body },
+  deleteRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: TARGET },
+  deleteLabel: { fontSize: font.body, color: colors.danger, fontWeight: '600' },
+});

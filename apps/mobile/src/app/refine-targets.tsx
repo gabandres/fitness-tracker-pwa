@@ -16,40 +16,34 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 import {
   type ActivityLevel,
-  type GoalDirection,
   type Sex,
   activityMultiplier as activityMultiplierFor,
   basalMifflinStJeor,
-  bodyWeightUnit,
-  lbToKg,
   measureUnit,
   toDisplayMeasure,
   isPlausibleAge,
   isPlausibleHeightIn,
-  DEFAULT_LOSE_PACE_LBS_PER_WEEK,
-  GAIN_SURPLUS_LBS_PER_WEEK,
-  paceReality,
 } from '@macrolog/core';
 import { heightBandFor, inchesOutOfRange, parseHeightInput } from '@/app/onboarding';
 import { useUnitSystem } from '@/lib/use-unit-system';
 import { useActivitySuggestion } from '@/lib/activity-suggestion';
 import { useAuth } from '@/lib/auth';
-import { useDailyTargets } from '@/hooks/useDailyTargets';
 import { getLatestDailyWeight, saveRefinedTargets } from '@/lib/ledger';
-import { type I18nKey, useLocale, useT } from '@/i18n';
-import { formatNumber } from '@/lib/date-format';
+import { type I18nKey, useT } from '@/i18n';
 import * as haptics from '@/lib/haptics';
 import { useTheme, useThemedStyles, type Theme } from '@/lib/theme-context';
 import { contentColumn, font, radius, space, TARGET } from '@/theme';
 import { Touchable } from '@/components/Touchable';
 import { ConfirmHost, confirm } from '@/components/ConfirmSheet';
 
-const ACTIVITY: { value: ActivityLevel; labelKey: I18nKey }[] = [
-  { value: 'sedentary', labelKey: 'activity.sedentary' },
-  { value: 'light', labelKey: 'activity.light' },
-  { value: 'moderate', labelKey: 'activity.moderate' },
-  { value: 'active', labelKey: 'activity.active' },
-  { value: 'very_active', labelKey: 'activity.very_active' },
+/** Each level with what it means (S25 SET-11): "Moderately active" alone left
+ *  the user guessing. The same lines onboarding's activity step shows. */
+const ACTIVITY: { value: ActivityLevel; labelKey: I18nKey; hintKey: I18nKey }[] = [
+  { value: 'sedentary', labelKey: 'activity.sedentary', hintKey: 'onboarding.activitySedentaryHint' },
+  { value: 'light', labelKey: 'activity.light', hintKey: 'onboarding.activityLightHint' },
+  { value: 'moderate', labelKey: 'activity.moderate', hintKey: 'onboarding.activityModerateHint' },
+  { value: 'active', labelKey: 'activity.active', hintKey: 'onboarding.activityActiveHint' },
+  { value: 'very_active', labelKey: 'activity.very_active', hintKey: 'onboarding.activityVeryActiveHint' },
 ];
 
 function intOrNull(s: string): number | null {
@@ -69,15 +63,6 @@ function intOrNull(s: string): number | null {
 // platforms: under <KeyboardProvider> Android does not resize the window for
 // the IME, so adjustResize alone left fields and footers behind the keyboard
 // (emulator, 2026-10-06).
-/** The stepper's pace for a goal. Not `onboardingPace`: that rounds to the
- *  stored 0.1 precision, and this stepper moves in quarter-pounds — a stored
- *  0.75 must open as 0.75. The save rounds, once. */
-function paceFor(goal: GoalDirection, stored: number | null | undefined): number {
-  if (goal === 'maintain') return 0;
-  if (stored != null && stored > 0) return stored;
-  return goal === 'gain' ? GAIN_SURPLUS_LBS_PER_WEEK : DEFAULT_LOSE_PACE_LBS_PER_WEEK;
-}
-
 /** Every answer on the form, as the user can change it. */
 export interface RefineForm {
   sex: Sex | null;
@@ -86,8 +71,6 @@ export interface RefineForm {
   heightCm: string;
   age: string;
   activity: ActivityLevel | null;
-  goal: GoalDirection;
-  pace: number;
 }
 
 /** Would leaving now lose an answer (rule A31)? Compared field by field
@@ -103,7 +86,6 @@ export function refineDirty(initial: RefineForm, now: RefineForm): boolean {
 
 export default function RefineTargets() {
   const t = useT();
-  const locale = useLocale();
   const styles = useThemedStyles(createStyles);
   const { colors } = useTheme();
   const router = useRouter();
@@ -140,26 +122,14 @@ export default function RefineTargets() {
   const [activity, setActivity] = useState<ActivityLevel | null>(
     suggested ?? profile?.activityLevel ?? null,
   );
-  // The goal sits beside the pace (2026-10-15). The pace alone could not say
-  // which way: a cut pace dialled under "Maintain" was a silent deficit, and
-  // changing the goal meant redoing the whole setup. No stored direction is a
-  // cut, as everywhere else (`isMaintaining`).
-  const [goal, setGoal] = useState<GoalDirection>(profile?.goalDirection ?? 'lose');
-  const [pace, setPace] = useState<number>(() => paceFor(goal, profile?.targetPaceLbsPerWeek));
-
-  /** A new goal brings its own pace: Maintain holds at 0, and Lose/Gain keep
-   *  the pace already on screen (or the stored one, or their default). */
-  function chooseGoal(next: GoalDirection) {
-    haptics.tap();
-    setGoal(next);
-    setPace((p) => paceFor(next, p > 0 ? p : profile?.targetPaceLbsPerWeek));
-  }
+  // The goal and its pace moved to Daily targets (S25 SET-3; `GoalPaceFields`):
+  // this screen is "About you" now — the body the formula estimate starts from.
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   // Discard guard (A31): back, swipe-back and the header's back ask before
   // dropping an edit; a successful save sets `saved` and goes straight through.
-  const form: RefineForm = { sex, feet, inches, heightCm, age, activity, goal, pace };
+  const form: RefineForm = { sex, feet, inches, heightCm, age, activity };
   const [initialForm] = useState<RefineForm>(form);
   const saved = useRef(false);
   const navigation = useNavigation();
@@ -251,23 +221,6 @@ export default function RefineTargets() {
 
   const canSave = sex != null && heightValid && ageValid && selected != null && !busy;
 
-  // ── What the chosen pace actually delivers ───────────────────────────
-  // The stepper above is a promise the target math is free to break:
-  // `calculateTdee` clamps the target at `calorieFloor`, so a floor near
-  // maintenance can turn 0.9 lb/wk into 0.04 and nothing on this screen says
-  // so. Reports existing arithmetic — no target math changes here — and only
-  // when the floor changes a number the user can see. Live against the
-  // stepper, not the saved profile, so it answers "what would this do?".
-  // No reality check until the targets are actually loaded — `paceReality`
-  // already returns null for a seed TDEE, but that leaned on the seed being
-  // the only empty-input result. Say it here instead of relying on it.
-  const targetsView = useDailyTargets();
-  // A cut only: a surplus moves away from the floor and Maintain has no pace.
-  const reality = targetsView.loaded && goal === 'lose'
-    ? paceReality(targetsView.targets.tdee, pace, { ...profile, goalDirection: goal })
-    : null;
-  const paceLimit = reality?.floorBinding ? reality : null;
-
   async function onSave() {
     if (!canSave || !user || sex == null || heightIn == null || ageNum == null || selected == null) return;
     setError(null);
@@ -301,8 +254,6 @@ export default function RefineTargets() {
       sex,
       activityLevel: selected,
       activityMultiplier,
-      targetPaceLbsPerWeek: pace,
-      goalDirection: goal,
     })
       .then(() => {
         // Drop any remembered "no" so a future window is free to suggest that
@@ -317,13 +268,6 @@ export default function RefineTargets() {
         setBusy(false);
       });
   }
-
-  // The pace as the user reads it: their weight unit, their decimal separator
-  // ("0,23 kg/sem", "0.50 lb/wk"). It printed `toFixed(2)` under a hardcoded
-  // "lb" to every user until S21-6. The stepper still moves in quarter-pounds —
-  // that is what is stored — only the display converts.
-  const paceText = (lb: number) =>
-    `${formatNumber(metric ? lbToKg(lb) : lb, locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${bodyWeightUnit(unitSystem)}/${t('body.perWeek')}`;
 
   // The header is the shared native one (root `_layout.tsx`, S21-9).
   return (
@@ -412,7 +356,10 @@ export default function RefineTargets() {
                     accessibilityState={{ selected: on }}
                     testID={`refine-activity-${a.value}`}
                   >
-                    <Text style={[styles.activityText, on && styles.activityTextOn]}>{t(a.labelKey)}</Text>
+                    <View style={styles.activityTexts}>
+                      <Text style={[styles.activityText, on && styles.activityTextOn]}>{t(a.labelKey)}</Text>
+                      <Text style={[styles.activityHint, on && styles.activityTextOn]}>{t(a.hintKey)}</Text>
+                    </View>
                     {on ? <Ionicons name="checkmark" size={18} color={colors.onInk} /> : null}
                   </TouchableOpacity>
                 );
@@ -461,61 +408,6 @@ export default function RefineTargets() {
             {guidance.kind === 'steps-only' ? (
               <Text style={styles.hint} testID="refine-activity-steps-only">
                 {t(Platform.OS === 'android' ? 'activity.stepsOnlyAndroid' : 'activity.stepsOnlyIos')}
-              </Text>
-            ) : null}
-          </View>
-
-          <View style={styles.field}>
-            <Text style={styles.label} accessibilityRole="header">{t('refine.goal')}</Text>
-            <View style={styles.segment} accessibilityRole="radiogroup" accessibilityLabel={t('refine.goal')}>
-              {(['lose', 'maintain', 'gain'] as GoalDirection[]).map((g) => {
-                const on = goal === g;
-                return (
-                  <TouchableOpacity
-                    key={g}
-                    style={[styles.segBtn, on && styles.segBtnOn]}
-                    onPress={() => chooseGoal(g)}
-                    accessibilityRole="radio"
-                    accessibilityState={{ selected: on }}
-                    testID={`refine-goal-${g}`}
-                  >
-                    <Text style={[styles.segText, on && styles.segTextOn]}>{t(`goal.${g}` as I18nKey)}</Text>
-                  </TouchableOpacity>
-                );
-              })}
-            </View>
-          </View>
-
-          <View style={styles.field}>
-            <Text style={styles.label} accessibilityRole="header">{t('refine.pace')}</Text>
-            {goal === 'maintain' ? (
-              <Text style={styles.hint} testID="refine-pace-maintain">{t('refine.paceMaintainHint')}</Text>
-            ) : (
-            <View style={styles.paceRow}>
-              {/* 0.25 is the floor on a Lose or Gain goal: a zero pace there is
-                  Maintain under another name, and that is the button above. */}
-              <TouchableOpacity style={styles.step} onPress={() => setPace((p) => Math.max(0.25, Math.round((p - 0.25) * 100) / 100))} accessibilityRole="button" accessibilityLabel={t('settings.stepLower', { what: t('refine.pace') })} testID="refine-pace-minus">
-                <Text style={styles.stepText}>−</Text>
-              </TouchableOpacity>
-              <Text style={styles.paceValue} testID="refine-pace">
-                {`${goal === 'gain' ? '+' : '−'}${paceText(pace)}`}
-              </Text>
-              <TouchableOpacity style={styles.step} onPress={() => setPace((p) => Math.min(2, Math.round((p + 0.25) * 100) / 100))} accessibilityRole="button" accessibilityLabel={t('settings.stepRaise', { what: t('refine.pace') })} testID="refine-pace-plus">
-                <Text style={styles.stepText}>+</Text>
-              </TouchableOpacity>
-            </View>
-            )}
-            {paceLimit ? (
-              <Text style={styles.paceNote} testID="refine-pace-floor">
-                {paceLimit.effectivePace > 0
-                  ? t('refine.paceFloorCapped', {
-                      floor: formatNumber(paceLimit.floor, locale),
-                      pace: paceText(paceLimit.effectivePace),
-                    })
-                  : t('refine.paceFloorNoDeficit', {
-                      floor: formatNumber(paceLimit.floor, locale),
-                      maintenance: formatNumber(paceLimit.maintenance, locale),
-                    })}
               </Text>
             ) : null}
           </View>
@@ -597,13 +489,10 @@ const createStyles = ({ colors }: Theme) => StyleSheet.create({
   // one number clears both.
   healthBtn: { backgroundColor: colors.ink, borderRadius: radius.md, minHeight: 48, justifyContent: 'center', paddingHorizontal: space.lg, minWidth: 140, alignItems: 'center' },
   healthBtnText: { color: colors.onInk, fontSize: font.small, fontWeight: '700' },
+  activityTexts: { flex: 1, gap: 2, marginRight: space.sm },
   activityText: { fontSize: font.body, color: colors.ink, fontWeight: '600' },
+  activityHint: { fontSize: font.small, color: colors.muted },
   activityTextOn: { color: colors.onInk },
-  paceRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  step: { width: TARGET, height: TARGET, borderRadius: TARGET / 2, borderWidth: 1, borderColor: colors.lineStrong, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.inputBg },
-  stepText: { fontSize: font.h2, color: colors.ink, fontWeight: '700' },
-  paceValue: { fontSize: font.h3, color: colors.ink, fontWeight: '700' },
-  paceNote: { fontSize: font.small, color: colors.ink, marginTop: space.sm },
   error: { color: colors.danger, fontSize: font.small },
   footer: { ...contentColumn, paddingHorizontal: space.xl, paddingTop: space.md, paddingBottom: space.lg, borderTopWidth: 1, borderTopColor: colors.line },
   save: { backgroundColor: colors.ink, borderRadius: radius.md, paddingVertical: space.lg, alignItems: 'center' },

@@ -103,6 +103,9 @@ appId: fit.ignia.app
 - runFlow: reset.yaml
 - tapOn: {id: 'settings-open'}
 - waitForAnimationToEnd: {timeout: 3000}
+- scrollUntilVisible: {element: {id: 'settings-advanced'}, direction: DOWN, timeout: 30000, centerElement: true, optional: true}
+- tapOn: {id: 'settings-advanced', optional: true}
+- waitForAnimationToEnd: {timeout: 3000}
 - scrollUntilVisible: {element: {id: 'settings-redo-setup'}, direction: DOWN, timeout: 30000, centerElement: true, optional: true}
 - takeScreenshot: ${OUT}/p-redo-setup-row
 - tapOn: {id: 'settings-redo-setup', optional: true}
@@ -116,6 +119,9 @@ appId: fit.ignia.app
 - tapOn: {id: 'onboarding-cancel', optional: true}
 - runFlow: reset.yaml
 - tapOn: {id: 'settings-open'}
+- waitForAnimationToEnd: {timeout: 3000}
+- scrollUntilVisible: {element: {id: 'settings-data-account'}, direction: DOWN, timeout: 30000, centerElement: true, optional: true}
+- tapOn: {id: 'settings-data-account', optional: true}
 - waitForAnimationToEnd: {timeout: 3000}
 - scrollUntilVisible: {element: {id: 'settings-signout'}, direction: DOWN, timeout: 30000, centerElement: true, optional: true}
 - takeScreenshot: ${OUT}/p-signout-row
@@ -131,6 +137,9 @@ appId: fit.ignia.app
 - runFlow: reset.yaml
 - tapOn: {id: 'settings-open'}
 - waitForAnimationToEnd: {timeout: 3000}
+- scrollUntilVisible: {element: {id: 'settings-data-account'}, direction: DOWN, timeout: 30000, centerElement: true, optional: true}
+- tapOn: {id: 'settings-data-account', optional: true}
+- waitForAnimationToEnd: {timeout: 3000}
 - scrollUntilVisible: {element: {id: 'settings-delete-account'}, direction: DOWN, timeout: 30000, centerElement: true, optional: true}
 - takeScreenshot: ${OUT}/p-delete-account-row
 - tapOn: {id: 'settings-delete-account', optional: true}
@@ -145,9 +154,9 @@ appId: fit.ignia.app
 - runFlow: reset.yaml
 - tapOn: {id: 'settings-open'}
 - waitForAnimationToEnd: {timeout: 3000}
-- scrollUntilVisible: {element: {id: 'whats-new'}, direction: DOWN, timeout: 30000, centerElement: true, optional: true}
+- scrollUntilVisible: {element: {id: 'settings-whats-new'}, direction: DOWN, timeout: 30000, centerElement: true, optional: true}
 - takeScreenshot: ${OUT}/p-whats-new-row
-- tapOn: {id: 'whats-new', optional: true}
+- tapOn: {id: 'settings-whats-new', optional: true}
 - waitForAnimationToEnd: {timeout: 4000}
 - takeScreenshot: ${OUT}/p-whats-new
 - swipe: {start: '3%,80%', end: '3%,35%'}
@@ -156,3 +165,27 @@ appId: fit.ignia.app
 - takeScreenshot: ${OUT}/p-whats-new-03
 - tapOn: {id: 'confirm-cancel', optional: true}
 - tapOn: {id: 'onboarding-cancel', optional: true}
+- runFlow: reset.yaml
+- tapOn: {id: 'settings-open'}
+- waitForAnimationToEnd: {timeout: 3000}
+- scrollUntilVisible: {element: {id: 'settings-data-account'}, direction: DOWN, timeout: 30000, centerElement: true, optional: true}
+- takeScreenshot: ${OUT}/p-data-account-row
+- tapOn: {id: 'settings-data-account', optional: true}
+- waitForAnimationToEnd: {timeout: 4000}
+- takeScreenshot: ${OUT}/p-data-account
+- swipe: {start: '3%,80%', end: '3%,35%'}
+- takeScreenshot: ${OUT}/p-data-account-02
+- swipe: {start: '3%,80%', end: '3%,35%'}
+- takeScreenshot: ${OUT}/p-data-account-03
+- runFlow: reset.yaml
+- tapOn: {id: 'settings-open'}
+- waitForAnimationToEnd: {timeout: 3000}
+- scrollUntilVisible: {element: {id: 'settings-advanced'}, direction: DOWN, timeout: 30000, centerElement: true, optional: true}
+- takeScreenshot: ${OUT}/p-advanced-row
+- tapOn: {id: 'settings-advanced', optional: true}
+- waitForAnimationToEnd: {timeout: 4000}
+- takeScreenshot: ${OUT}/p-advanced
+- swipe: {start: '3%,80%', end: '3%,35%'}
+- takeScreenshot: ${OUT}/p-advanced-02
+- swipe: {start: '3%,80%', end: '3%,35%'}
+- takeScreenshot: ${OUT}/p-advanced-03

@@ -158,6 +158,17 @@ tags:
 # ── leave the sandbox signed out ──
 - tapOn:
     id: 'settings-open'
+# S25 (SET-2): Sign out moved to Settings -> Your data & account, a row near
+# the bottom of Settings. Reach it first; the notes below apply on that page.
+- scrollUntilVisible:
+    element:
+      id: 'settings-data-account'
+    direction: DOWN
+    timeout: 40000
+    speed: 10
+    centerElement: true
+- tapOn:
+    id: 'settings-data-account'
 # (2026-10-06: since S21-4 Sign out sits at the BOTTOM of Settings, just above
 # Delete account, with Sign-in methods above it — the measurements below are
 # from the old layout; the speed/centring lessons still hold.)
