@@ -63,10 +63,19 @@ async function openSleep() {
 }
 
 describe('the one-field sheets share their input rules', () => {
-  it('water selects its text on focus and finishes on the return key', async () => {
+  // iOS (jest's platform): no `returnKeyType` on the number pad, which is what
+  // made RN draw a lone floating "Done" bubble over the sheet (S25 LOG-3) —
+  // Save sits right above the keypad. Android keeps its Done return key.
+  it('water selects its text on focus, with no floating Done bubble on iOS', async () => {
     const input = (await openWater()).getByTestId('water-input');
     expect(input.props.selectTextOnFocus).toBe(true);
-    expect(input.props.returnKeyType).toBe('done');
+    expect(input.props.returnKeyType).toBeUndefined();
+    expect(input.props.inputAccessoryViewButtonLabel).toBeUndefined();
+  });
+
+  it("water's placeholder is words, not a digit that reads as typed (S25 LOG-1)", async () => {
+    const input = (await openWater()).getByTestId('water-input');
+    expect(input.props.placeholder).not.toMatch(/\d/);
   });
 
   it('sleep does too — its field is prefilled with last night', async () => {
@@ -76,7 +85,13 @@ describe('the one-field sheets share their input rules', () => {
     // without selectTextOnFocus, 7 becomes 78.
     expect(input.props.value).toBe('7');
     expect(input.props.selectTextOnFocus).toBe(true);
-    expect(input.props.returnKeyType).toBe('done');
+    expect(input.props.returnKeyType).toBeUndefined();
+  });
+
+  it("sleep times read in the app's 12-hour clock; placeholders are just a time (S25 LOG-2, AND-11)", async () => {
+    const view = await openSleep();
+    expect(view.getByTestId('sleep-bedtime').props.placeholder).toMatch(/^11:30\s?PM$/);
+    expect(view.getByTestId('sleep-wake').props.placeholder).toMatch(/^6:45\s?AM$/);
   });
 
   it('every one-field sheet says what it is about to change', async () => {

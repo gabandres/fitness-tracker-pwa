@@ -13,7 +13,7 @@ import { HUNGER_MAX, HUNGER_MIN, clampWaterFlOz, fastHoursParts, normalizeClockT
 import { BottomSheet } from '@/components/BottomSheet';
 import { useDoneKeyProps } from '@/components/KeyboardBar';
 import { type I18nKey, type Locale, type TFn, useLocale, useT } from '@/i18n';
-import { formatNumber } from '@/lib/date-format';
+import { formatNumber, formatTime } from '@/lib/date-format';
 import { type HabitMetric, TRENDS_HABIT_TAB_KEY, habitColor } from '@/lib/habit-identity';
 import type { DailyActivity } from '@/lib/ledger';
 import * as haptics from '@/lib/haptics';
@@ -22,6 +22,7 @@ import { setPersistedTab } from '@/hooks/usePersistedTab';
 import { announce } from '@/lib/a11y';
 import { useDeferredFocus } from '@/lib/use-deferred-focus';
 import { useUnitSystem } from '@/lib/use-unit-system';
+import { useStacked } from '@/lib/font-scale';
 import {
   WATER_PILLS,
   displayWater,
@@ -230,6 +231,33 @@ function HabitShortcut({ metric }: { metric: HabitMetric }) {
   );
 }
 
+/**
+ * The keypad props for a one-field sheet's number: Android's Done return key,
+ * and on iOS nothing (S25 LOG-3). On iOS any `returnKeyType` on a number pad
+ * makes RN draw its own toolbar, which iOS 26 renders as a lone floating
+ * "Done" bubble over the sheet; the sheet's Save sits right above the keypad
+ * already, and is the one action that field has.
+ */
+function usePadDoneProps() {
+  const done = useDoneKeyProps();
+  return Platform.OS === 'ios' ? {} : done;
+}
+
+/** Example bed and wake times for the placeholders ("HH:MM", 24 h). */
+const BED_EXAMPLE = '23:30';
+const WAKE_EXAMPLE = '06:45';
+
+/**
+ * A stored "HH:MM" in the app locale's own clock — "11:30 PM" in English,
+ * "11:30 p. m." in es-PR, "23:30" in pt-BR (S25 LOG-2: the sheet showed 24 h
+ * while every other time in the app is 12 h). `normalizeClockTime` reads any
+ * of these back. Exported for test.
+ */
+export function clockExample(hhmm: string, locale: Locale): string {
+  const [h, m] = hhmm.split(':').map(Number);
+  return formatTime(new Date(2000, 0, 1, h, m), locale, { hour: 'numeric', minute: '2-digit' });
+}
+
 /** Vertical slop that lifts a 26dp pill / 30dp action to the 44pt target
  *  (S18-15) — and on Android to Material's 48dp, which 9 fell 4dp short of
  *  (Today re-score 3, Accessibility 7). Vertical only: the pills' WIDTH is a
@@ -325,6 +353,7 @@ export function DailyMetrics({ water, sleep, sleepTimes, hunger = null, onSetHun
   const locale = useLocale();
   const styles = useThemedStyles(createStyles);
   const { colors } = useTheme();
+  const stacked = useStacked();
   // Water is STORED in fl oz and SHOWN in the profile's unit (S18-8): a pt-BR
   // user reads ml and taps +250, and the store never notices. All of the
   // conversion is `water-display.ts`; this component only ever hands
@@ -510,7 +539,7 @@ export function DailyMetrics({ water, sleep, sleepTimes, hunger = null, onSetHun
           </View>
           <HabitShortcut metric="water" />
         </View>
-        <View style={styles.waterBtns}>
+        <View style={[styles.waterBtns, stacked && styles.waterBtnsStacked]} testID="water-pills">
           {/* The pill text is a bare number; the label says what it is and in
               what unit, or a screen reader hears "plus eight". `hitSlop` lifts
               the 26dp pill to the 44pt target without widening the row
@@ -518,7 +547,7 @@ export function DailyMetrics({ water, sleep, sleepTimes, hunger = null, onSetHun
               the US numbers: four flows drive the row by them. */}
           <PressScale
             scaleTo={0.88}
-            style={[styles.pill, styles.trayPill, water <= 0 && styles.pillDisabled]}
+            style={[styles.pill, styles.trayPill, stacked && styles.trayPillStacked, water <= 0 && styles.pillDisabled]}
             hitSlop={PILL_SLOP}
             disabled={water <= 0}
             accessibilityRole="button"
@@ -533,7 +562,7 @@ export function DailyMetrics({ water, sleep, sleepTimes, hunger = null, onSetHun
             <PressScale
               key={n}
               scaleTo={0.88}
-              style={[styles.pill, styles.trayPill]}
+              style={[styles.pill, styles.trayPill, stacked && styles.trayPillStacked]}
               hitSlop={PILL_SLOP}
               accessibilityRole="button"
               accessibilityLabel={t('water.addA11y', { n, unit: waterUnit })}
@@ -795,9 +824,7 @@ function WaterModal({
   const styles = useThemedStyles(createStyles);
   const { colors } = useTheme();
   const inputRef = useDeferredFocus(visible);
-  // The number pad's own Done, in the user's language — it was RN's English
-  // default in es-PR and pt-BR (Impeccable audit, S20).
-  const doneKeyProps = useDoneKeyProps();
+  const padDoneProps = usePadDoneProps();
   const [mode, setMode] = useState<'add' | 'set'>('add');
   const [value, setValue] = useState('');
   const unit = t(unitSystem === 'metric' ? 'water.unitMl' : 'water.unit');
@@ -853,13 +880,15 @@ function WaterModal({
               <SheetTextInput
                 ref={inputRef}
                 style={styles.input}
-                placeholder="5"
+                // Not a digit (S25 LOG-1): a grey "5" read as an amount already
+                // typed, beside a Save that would not take it.
+                placeholder={t('water.amountPlaceholder', { unit })}
                 placeholderTextColor={colors.faint}
                 keyboardType="number-pad"
                 value={value}
                 onChangeText={setValue}
                 selectTextOnFocus
-                {...doneKeyProps}
+                {...padDoneProps}
                 onSubmitEditing={() => valid && onSave(clampWaterFlOz(nextTotal))}
                 accessibilityLabel={t(mode === 'add' ? 'water.addTitle' : 'water.setTitle')}
                 testID="water-input"
@@ -911,8 +940,10 @@ function SleepModal({
   const t = useT();
   const styles = useThemedStyles(createStyles);
   const { colors } = useTheme();
+  const locale = useLocale();
   const inputRef = useDeferredFocus(visible);
   const doneKeyProps = useDoneKeyProps();
+  const padDoneProps = usePadDoneProps();
   const [value, setValue] = useState('');
   // Program v2: optional bedtime / wake time, "HH:MM". Hours are what counts —
   // actual sleep, not time in bed — so these never compute the hours.
@@ -922,10 +953,10 @@ function SleepModal({
   useEffect(() => {
     if (visible) {
       setValue(initial != null ? String(initial) : '');
-      setBed(initialTimes?.bedtime ?? '');
-      setWake(initialTimes?.wakeTime ?? '');
+      setBed(initialTimes?.bedtime ? clockExample(initialTimes.bedtime, locale) : '');
+      setWake(initialTimes?.wakeTime ? clockExample(initialTimes.wakeTime, locale) : '');
     }
-  }, [visible, initial, initialTimes]);
+  }, [visible, initial, initialTimes, locale]);
 
   // Comma accepted as the decimal point (pt-BR keyboards) — see EntrySheet.
   const n = Number(value.trim().replace(',', '.'));
@@ -953,7 +984,7 @@ function SleepModal({
           // REPLACE it rather than append to it — 7 becoming 78 is not an
           // edit anybody meant. Same rule as the water and weight sheets.
           selectTextOnFocus
-          {...doneKeyProps}
+          {...padDoneProps}
           onChangeText={setValue}
           onSubmitEditing={save}
           accessibilityLabel={t('metrics.hoursSlept')}
@@ -978,7 +1009,7 @@ function SleepModal({
           <Text style={styles.fieldLabel}>{t('metrics.bedtime')}</Text>
           <SheetTextInput
             style={styles.input}
-            placeholder={t('metrics.bedtimePlaceholder')}
+            placeholder={clockExample(BED_EXAMPLE, locale)}
             placeholderTextColor={colors.faint}
             keyboardType="numbers-and-punctuation"
             value={bed}
@@ -992,7 +1023,7 @@ function SleepModal({
           <Text style={styles.fieldLabel}>{t('metrics.wakeTime')}</Text>
           <SheetTextInput
             style={styles.input}
-            placeholder={t('metrics.wakePlaceholder')}
+            placeholder={clockExample(WAKE_EXAMPLE, locale)}
             placeholderTextColor={colors.faint}
             keyboardType="numbers-and-punctuation"
             value={wake}
@@ -1092,7 +1123,9 @@ const createStyles = ({ colors, shadow }: Theme) => StyleSheet.create({
   },
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: space.sm },
   rowWrap: { flexWrap: 'wrap', rowGap: space.sm, columnGap: space.sm },
-  left: { gap: 2 },
+  // `flexShrink` so a long note ("Counts toward maintenance at 1,000 kcal or
+  // more") wraps inside the card instead of running past its edge (S25 TODAY-3).
+  left: { gap: 2, flexShrink: 1 },
   // The habit's identity mark + the row's label/value, as one leading cluster.
   leadGroup: { flexDirection: 'row', alignItems: 'center', gap: space.md, flexShrink: 1 },
   // The row's action(s) and its Trends shortcut, kept on one line together.
@@ -1142,6 +1175,10 @@ const createStyles = ({ colors, shadow }: Theme) => StyleSheet.create({
   // lines up under the label; each pill takes an equal share of the rest.
   waterBtns: { flexDirection: 'row', alignItems: 'center', gap: space.xs, marginLeft: 32 + space.md },
   trayPill: { flexGrow: 1, flexBasis: 0 },
+  // Large text (S25 AX-3): four pills in a row broke "+16" one digit per line.
+  // Two columns, and the row gives up its icon indent to the full card width.
+  waterBtnsStacked: { flexWrap: 'wrap', marginLeft: 0, rowGap: space.sm },
+  trayPillStacked: { flexBasis: '45%' },
   pillDisabled: { opacity: 0.4 },
   waterValueRow: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
   sheetNote: { fontSize: font.small, color: colors.muted, marginTop: space.xs, textAlign: 'center' },

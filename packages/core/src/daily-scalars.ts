@@ -136,9 +136,24 @@ export function readSleepClock(data: unknown, field: 'bedtime' | 'wakeTime'): st
   return typeof v === 'string' && CLOCK_TIME.test(v) ? v : undefined;
 }
 
-/** "7:05" / "0705" / "23:05" → "07:05" / "07:05" / "23:05"; anything else → undefined. */
+/**
+ * "7:05" / "0705" / "23:05" → "07:05" / "07:05" / "23:05", and a 12-hour time
+ * in any of the app's locales — "11:30 PM", "11:30pm", "11 pm", "11:30 p. m."
+ * (es-PR), "12:15 a.m." → "23:30" / "23:30" / "23:00" / "23:30" / "00:15" —
+ * because the sleep sheet shows times in the locale's own clock (S25 LOG-2)
+ * and must read back what it shows. Anything else → undefined.
+ */
 export function normalizeClockTime(input: string): string | undefined {
-  const m = input.trim().match(/^(\d{1,2})(?::?(\d{2}))$/);
+  const raw = input.trim().toLowerCase().replace(/ | /g, ' ');
+  const twelve = raw.match(/^(\d{1,2})(?::?(\d{2}))?\s*([ap])\.?\s*m?\.?$/);
+  if (twelve) {
+    const h = Number(twelve[1]);
+    if (h < 1 || h > 12) return undefined;
+    const h24 = (h % 12) + (twelve[3] === 'p' ? 12 : 0);
+    const t = `${String(h24).padStart(2, '0')}:${twelve[2] ?? '00'}`;
+    return CLOCK_TIME.test(t) ? t : undefined;
+  }
+  const m = raw.match(/^(\d{1,2})(?::?(\d{2}))$/);
   if (!m) return undefined;
   const t = `${m[1].padStart(2, '0')}:${m[2]}`;
   return CLOCK_TIME.test(t) ? t : undefined;

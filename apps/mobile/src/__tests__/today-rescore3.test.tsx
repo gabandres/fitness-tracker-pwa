@@ -155,8 +155,8 @@ describe('History day — re-score 3', () => {
   it('holds the calorie total against the target, read in the same stop', async () => {
     mockProfile = { targetMode: 'custom', manualCaloriesTarget: 2100, profileCompleted: true };
     const view = await render(<DayDetail />);
-    expect(view.getByTestId('day-calorie-target')).toHaveTextContent('of 2,100');
-    expect(view.getByLabelText('Calories, 640 of 2,100')).toBeTruthy();
+    expect(view.getByTestId('day-calorie-target')).toHaveTextContent('of 2,100 kcal');
+    expect(view.getByLabelText('Calories, 640 of 2,100 kcal')).toBeTruthy();
   });
 
   it('shows no target before the profile is there — never the seed', async () => {
