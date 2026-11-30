@@ -43,7 +43,17 @@ describe('the shared detail header', () => {
   );
 
   it('the header keeps the brand face without a weight (ADR-0014)', () => {
-    expect(root).toMatch(/headerTitleStyle: \{ color: colors\.ink, fontFamily: type\.heading \}/);
+    const shared = readFileSync(join(APP, '..', 'components', 'DetailHeader.tsx'), 'utf8');
+    expect(shared).toMatch(/headerTitleStyle: \{ color: colors\.ink, fontFamily: type\.heading \}/);
+    expect(root).toContain('useDetailHeaderOptions()');
+  });
+
+  // S25 R2 SHELL-1: one back button. The root stack and Connected apps'
+  // cold-open escape draw the shared `HeaderBack`; neither re-draws the glyph.
+  it.each(['_layout', 'connected-apps'])('%s draws the shared HeaderBack, not its own chevron', (name) => {
+    const src = read(name);
+    expect(src).toContain('<HeaderBack ');
+    expect(src).not.toMatch(/'chevron-back'|'arrow-back'/);
   });
 
   it('the hidden tab routes are gone from the tab layout', () => {
