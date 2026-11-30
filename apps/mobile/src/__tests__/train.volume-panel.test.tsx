@@ -97,8 +97,8 @@ it('the fixture is what it claims: outside a cut, chest earns +1 because everyth
 
 it('reads an unset phase as a cut, and says volume is held — even where a cluster was earned', async () => {
   const ui = await openPanel();
-  expect(ui.getByTestId('volume-phase')).toHaveTextContent('Phase: Cut');
-  expect(ui.getByTestId('volume-cut-hold')).toHaveTextContent('No clusters are added in a cut — recovery comes first.');
+  expect(ui.getByTestId('volume-phase')).toHaveTextContent('Phase: Lose fat');
+  expect(ui.getByTestId('volume-cut-hold')).toHaveTextContent('No clusters are added while losing fat — recovery comes first.');
   expect(ui.queryByTestId('volume-add-chest')).toBeNull();
   // The existing 2-6 audit is still there above it.
   expect(ui.getByTestId('cluster-audit-chest')).toBeTruthy();
@@ -109,7 +109,7 @@ it('reads an unset phase as a cut, and says volume is held — even where a clus
 it('suggests +1 cluster with its reason outside a cut', async () => {
   mockProfile = { trainingPhase: 'maintenance' };
   const ui = await openPanel();
-  expect(ui.getByTestId('volume-phase')).toHaveTextContent('Phase: Maintenance');
+  expect(ui.getByTestId('volume-phase')).toHaveTextContent('Phase: Maintain');
   expect(ui.getByTestId('volume-add-chest')).toHaveTextContent(
     'Chest: +1 cluster this week — every lift for it progressed over two weeks',
   );
