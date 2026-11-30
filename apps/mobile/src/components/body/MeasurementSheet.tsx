@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { SheetTextInput } from '@/components/SheetTextInput';
 import {
   BODY_FAT_PCT_BOUNDS,
@@ -277,12 +277,16 @@ export function MeasurementSheet({
         <SheetHeader
           title={initial ? t('body.editMeasurement') : t('body.addMeasurement')}
           leading={{ label: t('common.cancel'), onPress: () => requestClose('back'), testID: 'measure-cancel' }}
+          // Save in the header (S25 TB-9 / AND-13): at the bottom of a
+          // 60% sheet it sat under the decimal pad and its ‹ › Done bar, so
+          // the only way to it was to dismiss the keyboard first.
+          trailing={{ label: t('common.save'), onPress: () => void save(), disabled: !valid || busy, testID: 'measure-save' }}
           testID="measure-title"
         />
       </View>
       <DayStepper dateKey={dateKey} onChange={setDateKey} maxKey={todayKey} testIDPrefix="measure" />
       <Text style={styles.sheetHint} testID="measure-hint">
-        {rangeHint ?? t('body.measureHint', { unit: measureUnit(unitSystem) })}
+        {rangeHint ?? t('body.measureHint', { unit: unitName })}
       </Text>
       <MeasureFields
         vals={vals}
@@ -303,7 +307,7 @@ export function MeasurementSheet({
                 refs.current.bodyFat = r;
               }}
               style={[styles.measureInput, styles.bfInput]}
-              placeholder="—"
+              placeholder={t('body.measureOptionalPh')}
               placeholderTextColor={colors.faint}
               keyboardType="decimal-pad"
               value={bodyFat}
@@ -339,16 +343,6 @@ export function MeasurementSheet({
           {t('body.saveErr')}
         </Text>
       ) : null}
-      <TouchableOpacity
-        style={[styles.save, !valid && styles.saveDisabled]}
-        onPress={save}
-        disabled={!valid || busy}
-        accessibilityRole="button"
-        accessibilityState={{ disabled: !valid || busy, busy }}
-        testID="measure-save"
-      >
-        {busy ? <ActivityIndicator color={colors.onInk} /> : <Text style={styles.saveText}>{t('common.save')}</Text>}
-      </TouchableOpacity>
       {initial?.id && onDelete ? (
         <TouchableOpacity
           style={styles.delete}
@@ -455,7 +449,9 @@ function MeasureField({
         // box to its padding — the digits were typed and saved, but clipped
         // out of view (2026-08-05).
         style={styles.measureInput}
-        placeholder={last ? t('body.measureLast', { n: last }) : '0'}
+        // "Optional", not "0" (S25 TB-9): a grey 0 read as a value already
+        // entered, and every site but the body-fat ones is optional.
+        placeholder={last ? t('body.measureLast', { n: last }) : t('body.measureOptionalPh')}
         placeholderTextColor={placeholderColor}
         keyboardType="decimal-pad"
         value={value}
@@ -502,10 +498,7 @@ const createStyles = ({ colors }: Theme) =>
     bfChipText: { fontSize: font.small, color: colors.muted, fontWeight: '600' },
     bfChipTextOn: { color: colors.onInk },
     bfFieldHint: { fontSize: font.tiny, color: colors.muted },
-    save: { backgroundColor: colors.ink, borderRadius: radius.md, paddingVertical: space.lg, alignItems: 'center', marginTop: space.lg, minHeight: 56, justifyContent: 'center' },
-    saveDisabled: { opacity: 0.4 },
-    saveText: { color: colors.onInk, fontWeight: '700', fontSize: font.h3 },
-    delete: { alignItems: 'center', justifyContent: 'center', minHeight: TARGET, marginTop: space.xs },
+    delete: { alignItems: 'center', justifyContent: 'center', minHeight: TARGET, marginTop: space.lg },
     deleteText: { color: colors.danger, fontWeight: '700', fontSize: font.small },
   });
 
@@ -525,7 +518,8 @@ export function measureLine(
   const parts = MEASURE_FIELDS.flatMap((f) => {
     const v = m[f.key];
     if (v == null) return [];
-    return [`${t(f.labelKey)} ${formatNumber(toDisplayMeasure(v, unitSystem), locale)} ${measureUnit(unitSystem)}`];
+    // One fixed decimal (S25 TB-13): "Chest 41 in" beside "Chest 41.2 in".
+    return [`${t(f.labelKey)} ${formatNumber(toDisplayMeasure(v, unitSystem), locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 })} ${measureUnit(unitSystem)}`];
   });
   if (showBodyFat && m.bodyFatPct != null) {
     const method = m.bodyFatMethod === 'dxa' ? t('measure.methodDxa') : t('measure.methodOther');

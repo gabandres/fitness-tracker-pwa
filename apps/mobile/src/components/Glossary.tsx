@@ -34,6 +34,7 @@ export function Glossary({
   introKey,
   prefix,
   sections,
+  termParams,
   testID,
 }: {
   visible: boolean;
@@ -43,6 +44,8 @@ export function Glossary({
   /** i18n namespace the term keys hang off, e.g. `train.glossary`. */
   prefix: string;
   sections: GlossarySection[];
+  /** Values for a term's definition, by term (Body's "{n} of {days}"). */
+  termParams?: Record<string, Record<string, string | number>>;
   testID?: string;
 }) {
   const t = useT();
@@ -97,7 +100,7 @@ export function Glossary({
             ) : null}
             {section.terms.map((term) => {
               const name = t(`${prefix}.${term}` as I18nKey);
-              const body = t(`${prefix}.${term}Body` as I18nKey);
+              const body = t(`${prefix}.${term}Body` as I18nKey, termParams?.[term]);
               // One screen-reader stop per term, name then definition — it
               // was two swipes, the name alone first (train-ux H12).
               return (

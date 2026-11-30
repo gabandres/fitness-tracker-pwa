@@ -13,13 +13,17 @@ import {
   type Measurement,
   type UnitSystem,
   bodyWeightUnit,
+  type WeightTakeaway,
   extremeSince,
+  kgToLb,
   measureUnit,
   parseYmd,
+  takeawaySpan,
   toDisplayMeasure,
   toDisplayWeight,
   trendMilestoneCrossed,
   trendStepLb,
+  weightTakeaway,
 } from '@macrolog/core';
 import { BodyFatCard, fieldList } from '@/components/body/BodyFatCard';
 import { BodyGlossary } from '@/components/body/BodyGlossary';
@@ -47,6 +51,7 @@ import { useAuth } from '@/lib/auth';
 import { FEATURES, isFeatureOn } from '@/lib/features';
 import { recordMilestone, switchToMaintenance } from '@/lib/ledger';
 import { type I18nKey, type Locale, type TFn, useLocale, useT } from '@/i18n';
+import { plural } from '@/i18n/grammar';
 import { checkInToday, dayBoundaryOf, homePlanOf, isMaintaining } from '@macrolog/core';
 import * as haptics from '@/lib/haptics';
 import { captureError } from '@/lib/sentry';
@@ -62,6 +67,7 @@ import { formatDate, formatNumber, localeTag } from '@/lib/date-format';
 import { TAB_SCROLL_BAND } from '@/lib/glass';
 import { useLargeTitle } from '@/lib/font-scale';
 import { Touchable } from '@/components/Touchable';
+import { AdaptiveRow } from '@/components/AdaptiveRow';
 
 /**
  * Formatters cached per locale (Body review, Pf2). `toLocaleDateString` builds
@@ -69,6 +75,10 @@ import { Touchable } from '@/components/Touchable';
  * per render.
  */
 const DAY_FORMATS = new Map<Locale, Intl.DateTimeFormat>();
+
+/** Tape values at one fixed decimal, so a column reads 41.0 / 41.2, never 41 /
+ *  41.2 (S25 TB-13). */
+const ONE_DECIMAL = { minimumFractionDigits: 1, maximumFractionDigits: 1 } as const;
 
 /** Scroll distance over which the header's bottom hairline fades in (Trends'). */
 const HEADER_EDGE_FADE = 12;
@@ -97,21 +107,8 @@ function wt(lb: number, unitSystem: UnitSystem, locale: Locale): string {
   return formatNumber(toDisplayWeight(lb, unitSystem), locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 }
 
-/** "−0.8 lb/wk" / "+0.3 lb/sem" / "Holding steady" near zero. The rate unit is
- *  translated (`refine.paceUnit` — the same key Refine targets uses, so all
- *  three surfaces agree); it was hardcoded English until the Maestro suite's
- *  first es-PR pass rendered "lb/wk" beside Spanish copy. */
-function trendLabel(slopeLbPerWeek: number, unitSystem: UnitSystem, t: TFn, locale: Locale): string {
-  // The threshold stays in POUNDS: "holding steady" is a statement about the
-  // measurement, not about how it is displayed, and converting it would make
-  // the same weekly change read as steady in one unit and moving in the other.
-  if (Math.abs(slopeLbPerWeek) < 0.1) return t('body.holdingSteady');
-  const sign = slopeLbPerWeek < 0 ? '−' : '+';
-  return `${sign}${wt(Math.abs(slopeLbPerWeek), unitSystem, locale)} ${bodyWeightUnit(unitSystem)}/${t('body.perWeek')}`;
-}
-
 /** The spoken direction of a series, for a chart's text alternative. The
- *  0.1 lb deadband is the same one `trendLabel` uses for "holding steady". */
+ *  0.1 lb deadband is Body's "holding steady" band. */
 export function trendKey(series: readonly (number | null | undefined)[]): I18nKey {
   const nums = series.filter((v): v is number => typeof v === 'number');
   if (nums.length < 2) return 'a11y.trend.flat';
@@ -119,9 +116,28 @@ export function trendKey(series: readonly (number | null | undefined)[]): I18nKe
   return d < -0.1 ? 'a11y.trend.down' : d > 0.1 ? 'a11y.trend.up' : 'a11y.trend.flat';
 }
 
-/** "Goal ~Jul 6" from a projected date key. */
-function goalEtaLabel(dateKey: string, locale: Locale): string {
-  return `~${formatDate(parseYmd(dateKey), locale, { month: 'short', day: 'numeric' })}`;
+/**
+ * The hero's one sentence (S25 TB-4): "Down 4.5 lb in 4 weeks — on pace for
+ * 172 lb around Jan 3". It replaces the pace and "at this pace" chips: the
+ * arithmetic is core's `weightTakeaway`, the words are here.
+ */
+function takeawayText(tk: WeightTakeaway, unitSystem: UnitSystem, t: TFn, locale: Locale): string {
+  const unit = bodyWeightUnit(unitSystem);
+  const span = takeawaySpan(tk.days);
+  const spanText = plural(t, locale, span.unit === 'days' ? 'body.spanDays' : 'body.spanWeeks', span.n);
+  if (tk.direction === 'steady') return t('body.takeawaySteady', { span: spanText });
+  const delta = wt(tk.deltaLb, unitSystem, locale);
+  if (tk.goal) {
+    return t(tk.direction === 'down' ? 'body.takeawayDownGoal' : 'body.takeawayUpGoal', {
+      delta,
+      unit,
+      span: spanText,
+      // A goal reads as a round target ("172 lb"), not "172.0".
+      goal: formatNumber(toDisplayWeight(tk.goal.lb, unitSystem), locale, { maximumFractionDigits: 1 }),
+      date: formatDate(parseYmd(tk.goal.dateKey), locale, { month: 'short', day: 'numeric' }),
+    });
+  }
+  return t(tk.direction === 'down' ? 'body.takeawayDown' : 'body.takeawayUp', { delta, unit, span: spanText });
 }
 
 /** "September 2026" — the history sheet's month headers. */
@@ -203,6 +219,9 @@ function BodyScreen({ onRetry }: { onRetry: () => void }) {
   const todayKey = body.todayKey ?? weighIns[0]?.dateKey ?? '';
   const latestKey = body.currentWeightDateKey ?? weighIns[0]?.dateKey ?? null;
   const weekAverage = body.weekAverage ?? null;
+  // Only the flag is read now: Body's sleep chip went with S25 TB-4 (S24-11) —
+  // sleep lives on Trends and Today, and its average beside the weight read as
+  // one more weight fact.
   const sleepWeek = body.sleepWeek ?? { nights: 0, flag: false };
   // The chart is memoized; an inline `() => body.loadAllHistory?.()` was a new
   // prop every render and rebuilt its labels and audio graph each time a sheet
@@ -232,6 +251,20 @@ function BodyScreen({ onRetry }: { onRetry: () => void }) {
   const unitSystem = useUnitSystem();
   const unit = bodyWeightUnit(unitSystem);
   const store = t(Platform.OS === 'ios' ? 'health.storeIos' : 'health.storeAndroid');
+  // The hero's lead sentence (S25 TB-4), read off the trend over the
+  // projection's own 28 days. Steady inside 0.5 lb / 0.2 kg — the Trends
+  // weight card's band.
+  const goalLb = body.goalWeight ?? null;
+  const goalDateKey = projection?.goalDateKey ?? null;
+  const takeaway = useMemo(
+    () => weightTakeaway(trendPoints, todayKey, { goalLb, goalDateKey, steadyLb: unitSystem === 'metric' ? kgToLb(0.2) : 0.5 }),
+    [trendPoints, todayKey, goalLb, goalDateKey, unitSystem],
+  );
+  const lead = takeaway ? takeawayText(takeaway, unitSystem, t, locale) : null;
+  // When the trend and the scale print the same number, the trend line says
+  // so in words instead of repeating it (review 2026-10-06).
+  const trendSame =
+    trendWeight != null && currentWeight != null && wt(trendWeight, unitSystem, locale) === wt(currentWeight, unitSystem, locale);
 
   // The weigh-in sheet: which day it opens on. A tapped row's day, or today.
   const [weightOpen, setWeightOpen] = useState(false);
@@ -583,7 +616,8 @@ function BodyScreen({ onRetry }: { onRetry: () => void }) {
           {/* Neutral, not green-for-down: whether a drop is good depends on
               the goal, and a colour that praises the wrong direction is worse
               than none. */}
-          {delta ? <Text style={styles.rowDelta}>{delta.short}</Text> : null}
+          {/* With its unit (S25 TB-13): a bare "−0.6" beside "178.5 lb". */}
+          {delta ? <Text style={styles.rowDelta}>{delta.short} {unit}</Text> : null}
           <Text style={styles.rowWeight}>{weight}</Text>
         </View>
       </HistoryRow>
@@ -594,7 +628,7 @@ function BodyScreen({ onRetry }: { onRetry: () => void }) {
   function measurePreviewLines(m: Measurement): string[] {
     const lines = MEASURE_FIELDS.flatMap((f) => {
       const v = m[f.key];
-      return v == null ? [] : [`${t(f.labelKey)}  ${formatNumber(toDisplayMeasure(v, unitSystem), locale)} ${measureUnit(unitSystem)}`];
+      return v == null ? [] : [`${t(f.labelKey)}  ${formatNumber(toDisplayMeasure(v, unitSystem), locale, ONE_DECIMAL)} ${measureUnit(unitSystem)}`];
     });
     if (showBodyFat && m.bodyFatPct != null) lines.push(`${t('measure.bodyFat')}  ${formatNumber(m.bodyFatPct, locale)}%`);
     return lines.length ? lines : ['—'];
@@ -648,7 +682,17 @@ function BodyScreen({ onRetry }: { onRetry: () => void }) {
         <HeaderAvatar />
         <Animated.View style={[styles.headerEdge, headerEdge]} />
       </View>
-      <BodyGlossary visible={glossaryOpen} onClose={() => setGlossaryOpen(false)} />
+      <BodyGlossary
+        visible={glossaryOpen}
+        onClose={() => setGlossaryOpen(false)}
+        // "14 of the last 14 days" — out of the hero, into the definitions
+        // (S25 TB-4). D1 still holds: a count, never a streak.
+        consistency={
+          consistency && consistency.logged > 0
+            ? { logged: formatNumber(consistency.logged, locale), days: formatNumber(consistency.days, locale) }
+            : null
+        }
+      />
       {loading ? (
         <BodySkeleton />
       ) : (
@@ -680,6 +724,14 @@ function BodyScreen({ onRetry }: { onRetry: () => void }) {
 
           <Animated.View entering={enterUp(0)}>
             <Animated.View style={[styles.heroPanel, goalPulse]} testID="body-hero">
+              {/* The answer first (S25 TB-4): what the numbers below add up
+                  to, in one sentence. The pace and goal-date chips it replaces
+                  were the same facts as two more numbers. */}
+              {lead ? (
+                <Text style={styles.takeaway} testID="body-takeaway">
+                  {lead}
+                </Text>
+              ) : null}
               {/* The number is the thing people try to tap (2026-09-11), so it
                   opens the same sheet the button does; the counter says how
                   often that route is taken. */}
@@ -732,21 +784,54 @@ function BodyScreen({ onRetry }: { onRetry: () => void }) {
               {/* When the two print the same number, the second one says so in
                   words instead of repeating it ("177.5" over "Trend 177.5 lb",
                   review 2026-10-06). */}
+              {/* The week's plain average rides on the trend line (S25 TB-4):
+                  it was a chip of its own, one more number in a row of four. */}
               {trendWeight != null && weightPoints.length >= 2 ? (
-                currentWeight != null && wt(trendWeight, unitSystem, locale) === wt(currentWeight, unitSystem, locale) ? (
-                  <Text style={styles.trendHeadline} testID="trend-weight">
-                    {t('body.trendSame')}
-                  </Text>
-                ) : (
-                  <Text
-                    style={styles.trendHeadline}
-                    accessibilityLabel={t('body.trendWeightA11y', { n: wt(trendWeight, unitSystem, locale), unit })}
-                    testID="trend-weight"
-                  >
-                    {t('body.trend')} <Text style={styles.trendHeadlineValue}>{wt(trendWeight, unitSystem, locale)} {unit}</Text>
-                  </Text>
-                )
+                <Text
+                  style={styles.trendHeadline}
+                  accessibilityLabel={[
+                    trendSame ? t('body.trendSame') : t('body.trendWeightA11y', { n: wt(trendWeight, unitSystem, locale), unit }),
+                    weekAverage ? `${t('body.weekAvg')} ${wt(weekAverage.avgLb, unitSystem, locale)} ${unit}` : null,
+                  ]
+                    .filter(Boolean)
+                    .join(', ')}
+                  testID="trend-weight"
+                >
+                  {trendSame ? (
+                    t('body.trendSame')
+                  ) : (
+                    <>
+                      {t('body.trend')} <Text style={styles.trendHeadlineValue}>{wt(trendWeight, unitSystem, locale)} {unit}</Text>
+                    </>
+                  )}
+                  {weekAverage ? (
+                    <>
+                      {'  ·  '}
+                      <Text testID="week-average">
+                        {t('body.weekAvg')} <Text style={styles.trendHeadlineValue}>{wt(weekAverage.avgLb, unitSystem, locale)}</Text>
+                      </Text>
+                    </>
+                  ) : null}
+                </Text>
+              ) : weekAverage ? (
+                // No trend yet (one reading): the week's average stands alone.
+                <Text style={styles.trendHeadline} testID="week-average">
+                  {t('body.weekAvg')} <Text style={styles.trendHeadlineValue}>{wt(weekAverage.avgLb, unitSystem, locale)} {unit}</Text>
+                </Text>
               ) : null}
+
+              {/* In the first screen (S25 TB-4): it sat under a 700-pt hero,
+                  behind the tab bar. Inside the hero it takes the hero's own
+                  surface — a track-toned button with a hairline, never the
+                  inverse slab that outshone the hero in dark (DK-3). */}
+              <Touchable
+                style={styles.logBtn}
+                onPress={() => openWeighIn(null)}
+                accessibilityRole="button"
+                testID="log-weight"
+              >
+                <Text style={styles.logBtnText}>{todayWeight != null ? t('body.updateWeight') : t('body.logWeight')}</Text>
+              </Touchable>
 
               {weightPoints.length >= 2 ? (
                 <View style={styles.chartWrap} testID="weight-chart">
@@ -766,61 +851,27 @@ function BodyScreen({ onRetry }: { onRetry: () => void }) {
                 </View>
               ) : null}
 
-              {projection || weekAverage || sleepWeek.average != null ? (
-                <View style={styles.trendChips} testID="trend-card">
-                  {/* The week's plain average (re-score): the number people
-                      check a week against, which the lagging trend is not. */}
-                  {weekAverage ? (
-                    <Text style={styles.trendChip} testID="week-average">
-                      {t('body.weekAvg')}  <Text style={styles.trendChipValue}>{wt(weekAverage.avgLb, unitSystem, locale)} {unit}</Text>
-                    </Text>
-                  ) : null}
-                  {/* Program v2: the week's sleep, beside the week's weight —
-                      the nights logged, never a filled-in one. */}
-                  {sleepWeek.average != null ? (
-                    <Text
-                      style={styles.trendChip}
-                      accessibilityLabel={t('body.sleepAvgA11y', { n: formatNumber(sleepWeek.average, locale, { maximumFractionDigits: 1 }), nights: sleepWeek.nights })}
-                      testID="week-sleep-average"
-                    >
-                      {t('body.sleepAvg')}  <Text style={styles.trendChipValue}>{t('metrics.sleepValue', { n: formatNumber(sleepWeek.average, locale, { maximumFractionDigits: 1 }) })}</Text>
-                    </Text>
-                  ) : null}
-                  {projection ? (
-                    <Text style={styles.trendChip}>
-                      {t('body.pace')}  <Text style={styles.trendChipValue}>{trendLabel(projection.slopeLbPerWeek, unitSystem, t, locale)}</Text>
-                    </Text>
-                  ) : null}
-                  {projection?.goalDateKey ? (
-                    <Text style={styles.trendChip}>
-                      {t('body.goalPace')}  <Text style={styles.trendChipValue}>{goalEtaLabel(projection.goalDateKey, locale)}</Text>
-                    </Text>
-                  ) : null}
-                </View>
-              ) : null}
-
+              {/* Program v2's sleep warning stays — a sentence, shown only when
+                  it applies. The sleep CHIP went (S25 TB-4 / S24-11). */}
               {sleepWeek.flag ? (
                 <Text style={styles.consistency} testID="week-sleep-flag">{t('body.sleepFlag')}</Text>
               ) : null}
 
-              {/* D1: a count, never a streak — a streak punishes one missed
-                  morning, which is the person a trend line forgives. */}
-              {consistency && consistency.logged > 0 ? (
-                <Text style={styles.consistency} testID="weigh-in-consistency">
-                  {t('body.consistency', {
-                    n: formatNumber(consistency.logged, locale),
-                    days: formatNumber(consistency.days, locale),
-                  })}
-                </Text>
-              ) : null}
-
+              {/* One line and the bar (S25 TB-4): start and goal weights were
+                  two more numbers either side of the percentage, and the goal
+                  is already drawn on the chart and named in the sentence. The
+                  weigh-in count moved to the "?" sheet. */}
               {goalProgress ? (
                 <View style={styles.goalWrap} testID="goal-card">
-                  <View style={styles.goalHead}>
-                    <Text style={styles.goalStart}>{wt(goalProgress.startWeight, unitSystem, locale)} {unit}</Text>
-                    <Text style={styles.goalPct}>{t('body.goalPctOfWay', { pct: formatNumber(goalProgress.pct, locale) })}</Text>
-                    <Text style={styles.goalEnd}>{wt(goalProgress.goalWeight, unitSystem, locale)} {unit}</Text>
-                  </View>
+                  <Text style={styles.goalPct} testID="goal-line">
+                    {goalProgress.remaining > 0
+                      ? t('body.goalLine', {
+                          pct: formatNumber(goalProgress.pct, locale),
+                          n: wt(goalProgress.remaining, unitSystem, locale),
+                          unit,
+                        })
+                      : t('body.goalReached')}
+                  </Text>
                   {/* A real progress bar to assistive tech (A10), not two
                       unlabelled boxes. */}
                   <View
@@ -833,11 +884,6 @@ function BodyScreen({ onRetry }: { onRetry: () => void }) {
                   >
                     <View style={[styles.goalFill, { width: `${goalProgress.pct}%` }]} />
                   </View>
-                  <Text style={styles.goalRemaining}>
-                    {goalProgress.remaining > 0
-                      ? t('body.goalRemaining', { n: wt(goalProgress.remaining, unitSystem, locale), unit })
-                      : t('body.goalReached')}
-                  </Text>
                 </View>
               ) : null}
             </Animated.View>
@@ -860,17 +906,6 @@ function BodyScreen({ onRetry }: { onRetry: () => void }) {
               await switchToMaintenance(user.uid, profile, goalProgress.currentWeight);
             }}
           />
-
-          <Animated.View entering={enterUp(1)}>
-            <Touchable
-              style={styles.logBtn}
-              onPress={() => openWeighIn(null)}
-              accessibilityRole="button"
-              testID="log-weight"
-            >
-              <Text style={styles.logBtnText}>{todayWeight != null ? t('body.updateWeight') : t('body.logWeight')}</Text>
-            </Touchable>
-          </Animated.View>
 
           {checkIn ? (
             <HomeCheckInCard
@@ -901,9 +936,9 @@ function BodyScreen({ onRetry }: { onRetry: () => void }) {
             </Touchable>
           ) : (
           <>
-          <BodyFatCard shown={bodyFatShown} navyPct={bodyFat} gap={bodyFatGap} missing={bodyFatMissing ?? []} />
+          <BodyFatCard shown={bodyFatShown} navyPct={bodyFat} gap={bodyFatGap} missing={bodyFatMissing ?? []} measuredEnabled={showBodyFat} />
 
-          <View style={styles.sectionHeader}>
+          <AdaptiveRow style={styles.sectionHeader}>
             <Text style={styles.sectionTitle} accessibilityRole="header">{t('body.measurements')}</Text>
             {/* A real bordered button with a 44 pt target (V3 / A7), not a
                 teal word with an 8 pt slop. */}
@@ -917,7 +952,7 @@ function BodyScreen({ onRetry }: { onRetry: () => void }) {
               <BodyIcon sf="plus" ion="add" size={16} color={colors.ink} />
               <Text style={styles.addBtnText}>{t('body.add')}</Text>
             </Touchable>
-          </View>
+          </AdaptiveRow>
           {/* Per-site trends once a site has two readings (re-score). */}
           <MeasurementTrends
             measurements={measurements}
@@ -1094,7 +1129,8 @@ const createStyles = ({ colors, shadow }: Theme) => StyleSheet.create({
   retryBtn: { borderWidth: 1, borderColor: colors.ink, borderRadius: radius.pill, paddingHorizontal: space.md, minHeight: TARGET, justifyContent: 'center' },
   retryText: { fontSize: font.small, fontWeight: '700', color: colors.ink },
   // Hero panel — the Today skeleton (ADR-0014 §7): shared dark canvas so the
-  // coral trend line glows identically in both themes.
+  // trend line (`heroTrend`, the Trends teal — S25 TB-6) glows identically in
+  // both themes.
   heroPanel: {
     backgroundColor: colors.heroPanel,
     borderRadius: radius.xl,
@@ -1108,39 +1144,37 @@ const createStyles = ({ colors, shadow }: Theme) => StyleSheet.create({
   heroValue: { fontFamily: type.display, fontSize: 56, color: colors.heroText, lineHeight: 60 },
   heroUnit: { fontSize: font.h2, color: colors.heroMuted, marginBottom: space.sm },
   heroCaption: { textAlign: 'center', color: colors.heroMuted, fontSize: font.small },
+  // The lead sentence: the hero's heading, in the heading face at body size —
+  // the number under it stays the largest thing on the panel.
+  takeaway: { textAlign: 'center', color: colors.heroText, fontFamily: type.heading, fontSize: font.body, lineHeight: font.body * 1.35 },
   trendHeadline: { textAlign: 'center', color: colors.heroMuted, fontSize: font.body },
   trendHeadlineValue: { color: colors.heroText, fontFamily: type.heading },
   chartWrap: { alignSelf: 'stretch', marginTop: space.xs },
   consistency: { textAlign: 'center', color: colors.heroMuted, fontSize: font.small },
-  trendChips: { flexDirection: 'row', gap: space.sm, flexWrap: 'wrap', justifyContent: 'center' },
-  trendChip: {
-    fontSize: font.small,
-    color: colors.heroMuted,
-    backgroundColor: colors.heroTrack,
-    borderRadius: radius.pill,
-    paddingHorizontal: space.md,
-    paddingVertical: space.xs,
-    overflow: 'hidden',
-  },
-  trendChipValue: { color: colors.heroText, fontFamily: type.heading },
   goalWrap: { alignSelf: 'stretch', gap: space.sm, marginTop: space.xs },
+  // On the hero's own canvas (shared dark in both themes): track fill, a
+  // `heroMuted` hairline for the 3:1 control edge (WCAG 1.4.11), hero text.
   logBtn: {
-    backgroundColor: colors.ink,
+    alignSelf: 'stretch',
+    backgroundColor: colors.heroTrack,
+    borderWidth: 1,
+    borderColor: colors.heroMuted,
     borderRadius: radius.md,
-    paddingVertical: space.lg,
+    paddingVertical: space.md,
+    paddingHorizontal: space.md,
+    minHeight: TARGET,
     alignItems: 'center',
-    marginTop: space.md,
+    justifyContent: 'center',
+    marginTop: space.xs,
   },
-  logBtnText: { color: colors.onInk, fontWeight: '700', fontSize: font.h3 },
-  goalHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  goalStart: { fontSize: font.small, color: colors.heroMuted },
-  goalPct: { fontSize: font.body, color: colors.heroText, fontFamily: type.heading },
-  goalEnd: { fontSize: font.small, color: colors.heroMuted },
+  logBtnText: { color: colors.heroText, fontWeight: '700', fontSize: font.body, textAlign: 'center' },
+  goalPct: { fontSize: font.body, color: colors.heroText, fontFamily: type.heading, textAlign: 'center' },
   goalTrack: { height: 8, borderRadius: radius.pill, backgroundColor: colors.heroTrack, overflow: 'hidden' },
   goalFill: { height: '100%', borderRadius: radius.pill, backgroundColor: colors.ring },
-  goalRemaining: { fontSize: font.small, color: colors.heroMuted, textAlign: 'center' },
   sectionTitle: { fontFamily: type.heading, fontSize: font.h3, color: colors.ink, marginTop: space.md },
-  sectionHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: space.md },
+  // An `AdaptiveRow`: side by side, or the button under the title at large
+  // text (S25 AX-9).
+  sectionHeader: { justifyContent: 'space-between', marginTop: space.md },
   addBtn: {
     flexDirection: 'row',
     alignItems: 'center',

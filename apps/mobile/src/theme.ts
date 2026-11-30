@@ -74,6 +74,10 @@ const light = {
   heroTrack: '#2e2a25', // ring track on the hero panel
   heroText: '#f3f1ec', // primary text on the hero panel
   heroMuted: '#a39c91', // secondary text on the hero panel
+  /** A weight TREND line drawn on the hero panel (S25 TB-6): the same teal
+   *  the Trends weight card draws in, at the brightness the shared dark
+   *  canvas needs — dark `teal`, in both themes. */
+  heroTrend: '#3fd6c0',
 } as const;
 
 export type ColorTokens = { readonly [K in keyof typeof light]: string };
@@ -110,6 +114,7 @@ const dark: ColorTokens = {
   heroTrack: '#2e2a25',
   heroText: '#f3f1ec',
   heroMuted: '#a39c91',
+  heroTrend: '#3fd6c0',
 } as const;
 
 /**

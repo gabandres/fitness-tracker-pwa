@@ -2,6 +2,7 @@ import { type AccessibilityActionEvent, StyleSheet, Text, View } from 'react-nat
 import { addDays, calendarDateKey, parseYmd } from '@macrolog/core';
 import { useLocale, useT } from '@/i18n';
 import { formatDate } from '@/lib/date-format';
+import { useStacked } from '@/lib/font-scale';
 import * as haptics from '@/lib/haptics';
 import { PressScale } from '@/lib/motion';
 import { useTheme, useThemedStyles, type Theme } from '@/lib/theme-context';
@@ -49,6 +50,10 @@ export function DayStepper({
   const locale = useLocale();
   const styles = useThemedStyles(createStyles);
   const { colors } = useTheme();
+  // At large text the day takes its own line and the two steppers share the
+  // one under it (S25 AX-11): the native compact picker does not shrink, and
+  // squeezed between the chevrons at AX sizes it drew over both.
+  const stacked = useStacked();
   const canBack = minKey == null || dateKey > minKey;
   const canForward = dateKey < maxKey;
   const label = dateKey === maxKey ? t('body.today') : formatDate(parseYmd(dateKey), locale, { weekday: 'short', month: 'short', day: 'numeric' });
@@ -63,65 +68,84 @@ export function DayStepper({
     else if (e.nativeEvent.actionName === 'decrement' && canBack) step(-1);
   }
 
+  const prev = (
+    <PressScale
+      scaleTo={0.9}
+      style={[styles.btn, !canBack && styles.btnOff]}
+      onPress={() => canBack && step(-1)}
+      disabled={!canBack}
+      accessibilityRole="button"
+      accessibilityLabel={t('fast.dayEarlier')}
+      accessibilityState={{ disabled: !canBack }}
+      testID={`${testIDPrefix}-day-prev`}
+    >
+      <BodyIcon sf="chevron.left" ion="chevron-back" size={18} color={colors.ink} />
+    </PressScale>
+  );
+  // The day itself: the platform's date picker where the binary has one
+  // (S20) — a distant day is one pick, not thirty taps — with the ±1
+  // steppers either side for the common yesterday.
+  const day = hasNativeDateField ? (
+    <NativeDateField
+      mode="date"
+      value={parseYmd(dateKey)}
+      onChange={(d) => onChange(calendarDateKey(d))}
+      maximumDate={parseYmd(maxKey)}
+      minimumDate={minKey ? parseYmd(minKey) : null}
+      // The compact picker speaks its own value ("Oct 5, 2026"), which
+      // lost the "Today" the stepped label says (re-score 3, A11y); the
+      // label carries it. A past day needs nothing — the value IS it.
+      accessibilityLabel={dateKey === maxKey ? `${t('entry.date')}, ${label}` : t('entry.date')}
+      testID={`${testIDPrefix}-day`}
+      style={stacked ? styles.nativeStacked : styles.native}
+    />
+  ) : (
+    <Text
+      style={styles.text}
+      accessible
+      accessibilityRole="adjustable"
+      // "Date, Today, adjustable" — the day is the VALUE, so the label is
+      // only what it is a value of (it read "Day: Today" before it moved).
+      accessibilityLabel={t('entry.date')}
+      accessibilityValue={{ text: label }}
+      accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
+      onAccessibilityAction={onAccessibilityAction}
+      testID={`${testIDPrefix}-day`}
+    >
+      {label}
+    </Text>
+  );
+  const next = (
+    <PressScale
+      scaleTo={0.9}
+      style={[styles.btn, !canForward && styles.btnOff]}
+      onPress={() => canForward && step(1)}
+      disabled={!canForward}
+      accessibilityRole="button"
+      accessibilityLabel={t('fast.dayLater')}
+      accessibilityState={{ disabled: !canForward }}
+      testID={`${testIDPrefix}-day-next`}
+    >
+      <BodyIcon sf="chevron.right" ion="chevron-forward" size={18} color={colors.ink} />
+    </PressScale>
+  );
+
+  if (stacked) {
+    return (
+      <View style={styles.stack}>
+        <View style={styles.stackDay}>{day}</View>
+        <View style={styles.row}>
+          {prev}
+          {next}
+        </View>
+      </View>
+    );
+  }
   return (
     <View style={styles.row}>
-      <PressScale
-        scaleTo={0.9}
-        style={[styles.btn, !canBack && styles.btnOff]}
-        onPress={() => canBack && step(-1)}
-        disabled={!canBack}
-        accessibilityRole="button"
-        accessibilityLabel={t('fast.dayEarlier')}
-        accessibilityState={{ disabled: !canBack }}
-        testID={`${testIDPrefix}-day-prev`}
-      >
-        <BodyIcon sf="chevron.left" ion="chevron-back" size={18} color={colors.ink} />
-      </PressScale>
-      {/* The day itself: the platform's date picker where the binary has one
-          (S20) — a distant day is one pick, not thirty taps — with the ±1
-          steppers either side for the common yesterday. */}
-      {hasNativeDateField ? (
-        <NativeDateField
-          mode="date"
-          value={parseYmd(dateKey)}
-          onChange={(d) => onChange(calendarDateKey(d))}
-          maximumDate={parseYmd(maxKey)}
-          minimumDate={minKey ? parseYmd(minKey) : null}
-          // The compact picker speaks its own value ("Oct 5, 2026"), which
-          // lost the "Today" the stepped label says (re-score 3, A11y); the
-          // label carries it. A past day needs nothing — the value IS it.
-          accessibilityLabel={dateKey === maxKey ? `${t('entry.date')}, ${label}` : t('entry.date')}
-          testID={`${testIDPrefix}-day`}
-          style={styles.native}
-        />
-      ) : (
-        <Text
-          style={styles.text}
-          accessible
-          accessibilityRole="adjustable"
-          // "Date, Today, adjustable" — the day is the VALUE, so the label is
-          // only what it is a value of (it read "Day: Today" before it moved).
-          accessibilityLabel={t('entry.date')}
-          accessibilityValue={{ text: label }}
-          accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
-          onAccessibilityAction={onAccessibilityAction}
-          testID={`${testIDPrefix}-day`}
-        >
-          {label}
-        </Text>
-      )}
-      <PressScale
-        scaleTo={0.9}
-        style={[styles.btn, !canForward && styles.btnOff]}
-        onPress={() => canForward && step(1)}
-        disabled={!canForward}
-        accessibilityRole="button"
-        accessibilityLabel={t('fast.dayLater')}
-        accessibilityState={{ disabled: !canForward }}
-        testID={`${testIDPrefix}-day-next`}
-      >
-        <BodyIcon sf="chevron.right" ion="chevron-forward" size={18} color={colors.ink} />
-      </PressScale>
+      {prev}
+      {day}
+      {next}
     </View>
   );
 }
@@ -129,6 +153,8 @@ export function DayStepper({
 const createStyles = ({ colors }: Theme) =>
   StyleSheet.create({
     row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.sm },
+    stack: { gap: space.sm },
+    stackDay: { alignItems: 'center' },
     btn: {
       minWidth: TARGET,
       minHeight: TARGET,
@@ -140,5 +166,8 @@ const createStyles = ({ colors }: Theme) =>
     },
     btnOff: { opacity: 0.35 },
     native: { flex: 1, alignItems: 'center' },
+    // No `flex: 1` in a column: it resolves to a zero basis there and the
+    // picker collapses (the 2026-08-05 measurement-field bug).
+    nativeStacked: { alignSelf: 'stretch', alignItems: 'center' },
     text: { flexShrink: 1, textAlign: 'center', fontSize: font.body, color: colors.ink, fontWeight: '700' },
   });

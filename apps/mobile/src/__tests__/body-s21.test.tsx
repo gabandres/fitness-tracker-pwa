@@ -182,12 +182,15 @@ describe('the tape cards', () => {
     { id: 'a', date: new Date(2026, 7, 2, 12), waist: 34, neck: 15.5, chest: 41 },
   ];
 
-  it('an odd count keeps every card in its column, and each names its range', async () => {
+  it('at large text every card takes the row, with no spacer; each names its range', async () => {
     mockState = body({ measurements: rows });
     const s = await render(<BodyScreen />);
     const grid = s.getByTestId('measure-trends');
-    // Three cards + one invisible spacer, so the lone last card is half width.
-    expect(grid.props.children.flat().filter(Boolean)).toHaveLength(4);
+    // jest's window reports fontScale 2 — past `STACK_FONT_SCALE`, so the
+    // cards go one to a row (S25 AX-7) and the half-width spacer an odd
+    // count needs side by side is not drawn.
+    expect(grid.props.children.flat().filter(Boolean)).toHaveLength(3);
+    expect(StyleSheet.flatten(s.getByTestId('measure-trend-waist').props.style).flexBasis).toBe('100%');
     expect(s.getByTestId('measure-trend-range-waist')).toHaveTextContent('Range 33.0–34.0 in');
   });
 });
