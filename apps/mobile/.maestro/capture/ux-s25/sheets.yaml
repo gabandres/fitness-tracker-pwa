@@ -207,7 +207,12 @@ appId: fit.ignia.app
 - takeScreenshot: ${OUT}/s-body-hero-tap
 - runFlow: reset.yaml
 - tapOn: {id: 'tab-body', optional: true}
-- scrollUntilVisible: {element: {id: 'add-measurement'}, direction: DOWN, timeout: 20000, optional: true}
+- repeat:
+    times: 12
+    while:
+      notVisible: {id: 'add-measurement'}
+    commands:
+      - swipe: {start: '3%,72%', end: '3%,40%', duration: 500}
 - tapOn: {id: 'add-measurement', optional: true}
 - waitForAnimationToEnd: {timeout: 3000}
 - takeScreenshot: ${OUT}/s-measure
@@ -221,7 +226,12 @@ appId: fit.ignia.app
 - takeScreenshot: ${OUT}/s-tdee-method
 - runFlow: reset.yaml
 - tapOn: {id: 'tab-body', optional: true}
-- scrollUntilVisible: {element: {id: 'bodyfat-info'}, direction: DOWN, timeout: 20000, optional: true}
+- repeat:
+    times: 12
+    while:
+      notVisible: {id: 'bodyfat-info'}
+    commands:
+      - swipe: {start: '3%,72%', end: '3%,40%', duration: 500}
 - tapOn: {id: 'bodyfat-info', optional: true}
 - waitForAnimationToEnd: {timeout: 3000}
 - takeScreenshot: ${OUT}/s-bodyfat-info

@@ -27,7 +27,7 @@ appId: fit.ignia.app
 - waitForAnimationToEnd: {timeout: 8000}
 - pressKey: Enter
 - takeScreenshot: ${OUT}/g-search
-- tapOn: {text: '${HIT}', index: 0, optional: true}
+- tapOn: {id: 'search-hit-(?!add-).*', index: 0, optional: true}
 - waitForAnimationToEnd: {timeout: 4000}
 - takeScreenshot: ${OUT}/g-food-detail
 - swipe: {start: '3%,80%', end: '3%,40%'}
@@ -63,8 +63,8 @@ appId: fit.ignia.app
 # ── Train: exercise detail, editor exercise, cues, session menu ──
 - runFlow: reset.yaml
 - tapOn: {id: 'tab-train', optional: true}
-- scrollUntilVisible: {element: {text: 'Romanian Deadlift'}, direction: DOWN, timeout: 20000, optional: true}
-- tapOn: {text: 'Romanian Deadlift', index: 0, optional: true}
+- scrollUntilVisible: {element: {id: 'exercise-(?!menu|head|load|cues|chart|name|delete|edit|merge|muscle|superset|trend)[a-z0-9-]+'}, direction: DOWN, timeout: 20000, centerElement: true, optional: true}
+- tapOn: {id: 'exercise-(?!menu|head|load|cues|chart|name|delete|edit|merge|muscle|superset|trend)[a-z0-9-]+', index: 0, optional: true}
 - waitForAnimationToEnd: {timeout: 3000}
 - takeScreenshot: ${OUT}/g-exercise-detail
 - swipe: {start: '3%,80%', end: '3%,35%'}
@@ -73,7 +73,7 @@ appId: fit.ignia.app
 - takeScreenshot: ${OUT}/g-exercise-detail-03
 - runFlow: reset.yaml
 - tapOn: {id: 'tab-train', optional: true}
-- scrollUntilVisible: {element: {id: 'edit-template-demo-template-upper'}, direction: DOWN, timeout: 20000, optional: true}
+- scrollUntilVisible: {element: {id: 'template-demo-template-upper'}, direction: DOWN, timeout: 20000, centerElement: true, optional: true}
 - tapOn: {id: 'template-demo-template-upper', optional: true}
 - tapOn: {id: 'edit-template-demo-template-upper', optional: true}
 - waitForAnimationToEnd: {timeout: 3000}

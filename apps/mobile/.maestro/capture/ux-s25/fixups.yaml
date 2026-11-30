@@ -51,19 +51,24 @@ appId: fit.ignia.app
 - swipe: {start: '3%,72%', end: '3%,30%', duration: 600}
 - takeScreenshot: ${OUT}/x-body-10
 - runFlow: reset.yaml
-- scrollUntilVisible: {element: {text: 'Chicken burrito bowl'}, direction: DOWN, timeout: 15000, optional: true}
+- scrollUntilVisible: {element: {id: 'entry-more-.*'}, direction: DOWN, timeout: 15000, centerElement: true, optional: true}
 - tapOn: {text: 'Chicken burrito bowl', optional: true}
 - waitForAnimationToEnd: {timeout: 3000}
 - takeScreenshot: ${OUT}/x-entry-edit
 - swipe: {start: '50%,80%', end: '50%,40%'}
 - takeScreenshot: ${OUT}/x-entry-edit-02
 - runFlow: reset.yaml
-- scrollUntilVisible: {element: {text: 'Chicken burrito bowl'}, direction: DOWN, timeout: 15000, optional: true}
+- scrollUntilVisible: {element: {id: 'entry-more-.*'}, direction: DOWN, timeout: 15000, centerElement: true, optional: true}
 - longPressOn: {text: 'Chicken burrito bowl', optional: true}
 - waitForAnimationToEnd: {timeout: 3000}
 - takeScreenshot: ${OUT}/x-entry-menu
 - runFlow: reset.yaml
-- scrollUntilVisible: {element: {text: 'Chicken burrito bowl'}, direction: DOWN, timeout: 15000, optional: true}
+- scrollUntilVisible: {element: {id: 'entry-more-.*'}, direction: DOWN, timeout: 15000, centerElement: true, optional: true}
+- tapOn: {id: 'entry-more-.*', index: 0, optional: true}
+- waitForAnimationToEnd: {timeout: 3000}
+- takeScreenshot: ${OUT}/x-entry-more
+- runFlow: reset.yaml
+- scrollUntilVisible: {element: {id: 'entry-more-.*'}, direction: DOWN, timeout: 15000, centerElement: true, optional: true}
 - swipe: {from: {text: 'Chicken burrito bowl'}, direction: LEFT, optional: true}
 - waitForAnimationToEnd: {timeout: 2000}
 - takeScreenshot: ${OUT}/x-entry-swipe
