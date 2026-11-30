@@ -55,7 +55,7 @@ env:
     id: 'water-minus'
 # ── sleep ──
 - tapOn:
-    id: 'sleep-open'
+    id: 'sleep-value'
 - assertVisible: 'Hours slept'
 - tapOn:
     id: 'sleep-input'

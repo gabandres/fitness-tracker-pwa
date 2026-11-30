@@ -123,7 +123,7 @@ describe('the rows keep their edit and log controls', () => {
     const { view } = setup();
     const { getByTestId } = await view;
 
-    await fireEvent.press(getByTestId('sleep-open'));
+    await fireEvent.press(getByTestId('sleep-value'));
     await waitFor(() => expect(getByTestId('sleep-input')).toBeTruthy());
     expect(mockReplace).not.toHaveBeenCalled();
   });

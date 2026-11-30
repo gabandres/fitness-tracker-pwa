@@ -25,7 +25,7 @@ describe('sleep: hours, and an optional bedtime / wake time', () => {
       <DailyMetrics water={0} sleep={sleep} sleepTimes={sleepTimes} activity={undefined} fastStartedAt={null}
         onAddWater={noop} onSetSleep={onSetSleep} onStartFast={noop} onBreakFast={noop} />,
     );
-    await fireEvent.press(view.getByTestId('sleep-open'));
+    await fireEvent.press(view.getByTestId('sleep-value'));
     return view;
   }
 

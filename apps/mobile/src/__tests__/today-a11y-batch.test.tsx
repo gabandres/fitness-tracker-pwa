@@ -85,7 +85,8 @@ describe('DailyMetrics labels carry the value', () => {
   it('names the metric on the short action buttons', async () => {
     const view = await setup({ fastStartedAt: new Date() });
     expect(view.getByTestId('fast-toggle').props.accessibilityLabel).toBe('End fast');
-    expect(view.getByTestId('sleep-open').props.accessibilityLabel).toBe('Edit sleep');
+    // Sleep's one control is its value now (S25 r2 TODAY-2); the hint names the act.
+    expect(view.getByTestId('sleep-value').props.accessibilityHint).toBe('Edit sleep');
   });
 
   it('announces the new water total after a pill tap', async () => {

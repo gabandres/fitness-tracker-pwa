@@ -426,8 +426,6 @@ export const en = {
   'metrics.hungerValue': '{n} / 10',
   'metrics.hungerTitle': 'Evening hunger (0–10)',
   'metrics.hungerScale': '0 = full · 10 = starving',
-  'metrics.hungerLogA11y': 'Log evening hunger',
-  'metrics.hungerEditA11y': 'Edit evening hunger',
   // "Day fully logged?" (2026-10-24, `complete-day.ts`): tri-state on Today.
   'metrics.dayLogged': 'Day fully logged?',
   'metrics.dayLoggedYes': 'Yes',
@@ -454,7 +452,6 @@ export const en = {
   'health.stepsBackgroundPending': 'Background step updates arrive with the next app update. Until then, steps refresh when you open Ignia.',
   'metrics.activeKcal': '{n} kcal active (device estimate)',
   'metrics.log': 'Log',
-  'metrics.edit': 'Edit',
   'metrics.hoursSlept': 'Hours slept',
   'metrics.sleepValue': '{n} h',
   'metrics.hoursUnit': 'h',

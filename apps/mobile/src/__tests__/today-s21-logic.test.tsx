@@ -24,7 +24,7 @@ jest.mock('@/lib/foodSearch', () => ({
 }));
 
 import { en } from '@/i18n/en';
-import { HeroRings, maintenanceNotes, ringTrack } from '@/components/HeroRings';
+import { HeroRings, heroPanelFill, maintenanceNotes, ringTrack } from '@/components/HeroRings';
 import { DailyMetrics, FAST_CHECK_HOURS, fastNeedsCheck } from '@/components/DailyMetrics';
 import { fabPressedStyle } from '@/components/LogSpeedDial';
 import { PortionPicker } from '@/components/FoodSearch';
@@ -171,6 +171,21 @@ describe('ringTrack — the empty ring reads neutral, not muddy', () => {
     }
     // And the two rings are still told apart before either has any fill.
     expect(ringTrack(c.ring, c.heroPanel)).not.toBe(ringTrack(c.protein, c.heroPanel));
+  });
+
+  // S25 r2 (dark): the near-black hero read as the canvas with a border.
+  it('dark: the hero sits on a raised fill, off the canvas, with its text still AA and its tracks still an edge', () => {
+    const dark = palettes.dark;
+    const fill = heroPanelFill({ colors: dark.colors, scheme: 'dark' });
+    expect(fill).not.toBe(dark.colors.heroPanel);
+    expect(ratio(fill, dark.colors.paper)).toBeGreaterThan(1.3);
+    expect(ratio(dark.colors.heroText, fill)).toBeGreaterThanOrEqual(4.5);
+    expect(ratio(dark.colors.heroMuted, fill)).toBeGreaterThanOrEqual(4.5);
+    for (const hue of [dark.colors.ring, dark.colors.protein]) {
+      expect(ratio(ringTrack(hue, fill), fill)).toBeGreaterThan(1.3);
+    }
+    // Light keeps the near-black brand panel.
+    expect(heroPanelFill({ colors: palettes.light.colors, scheme: 'light' })).toBe(palettes.light.colors.heroPanel);
   });
 });
 

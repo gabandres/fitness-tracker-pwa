@@ -91,6 +91,17 @@ const TRACK_LIFT = 0.55;
 
 /** The empty track for a ring of `hue` on `panel`: an opaque `#rrggbb`.
  *  Exported for test. */
+/**
+ * The hero panel's fill. Near-black in light — the brand anchor on the
+ * off-white canvas. In dark that same near-black measured 1.02:1 on the
+ * canvas, and even with an edge the reviewer read the hero as "≈ canvas,
+ * border only" (S25 r2): there it is the raised warm surface, `slab`, which
+ * keeps `heroText`/`heroMuted` at AA and lifts the hero off the screen.
+ */
+export function heroPanelFill(theme: Pick<Theme, 'colors' | 'scheme'>): string {
+  return theme.scheme === 'dark' ? theme.colors.slab : theme.colors.heroPanel;
+}
+
 export function ringTrack(hue: string, panel: string): string {
   const [r, g, b] = mix(rgb(panel), mix(rgb(hue), [255, 255, 255], TRACK_LIFT), TRACK_ALPHA);
   return `#${[r, g, b].map((v) => v.toString(16).padStart(2, '0')).join('')}`;
@@ -344,7 +355,8 @@ export function HeroRings({
   const t = useT();
   const locale = useLocale();
   const styles = useThemedStyles(createStyles);
-  const { colors } = useTheme();
+  const { colors, scheme } = useTheme();
+  const panelFill = heroPanelFill({ colors, scheme });
   const reduce = useReducedMotion();
   const { fontScale } = useWindowDimensions();
   const stackLegend = fontScale >= STACK_AT_FONT_SCALE;
@@ -487,7 +499,7 @@ export function HeroRings({
           <Ring
             r={OUTER_R}
             stroke={OUTER_STROKE}
-            trackColor={ringTrack(colors.ring, colors.heroPanel)}
+            trackColor={ringTrack(colors.ring, panelFill)}
             color={colors.ring}
             progress={pf ? (pf.kcalMax ? calConsumed / pf.kcalMax : 0) : calTarget ? calConsumed / calTarget : 0}
             delay={100}
@@ -504,7 +516,7 @@ export function HeroRings({
           <Ring
             r={INNER_R}
             stroke={INNER_STROKE}
-            trackColor={ringTrack(colors.protein, colors.heroPanel)}
+            trackColor={ringTrack(colors.protein, panelFill)}
             color={colors.protein}
             progress={protGoal ? protConsumed / protGoal : 0}
             delay={280}
@@ -753,7 +765,8 @@ export function HeroRings({
 export function HeroRingsSkeleton() {
   const t = useT();
   const styles = useThemedStyles(createStyles);
-  const { colors } = useTheme();
+  const { colors, scheme } = useTheme();
+  const panelFill = heroPanelFill({ colors, scheme });
   // The same tinted tracks as the live hero, so the first real frame fills
   // these rings rather than recolouring them.
   return (
@@ -765,8 +778,8 @@ export function HeroRingsSkeleton() {
       accessibilityState={{ busy: true }}
     >
       <Svg width={SIZE} height={SIZE}>
-        <Circle cx={SIZE / 2} cy={SIZE / 2} r={OUTER_R} stroke={ringTrack(colors.ring, colors.heroPanel)} strokeWidth={OUTER_STROKE} fill="none" />
-        <Circle cx={SIZE / 2} cy={SIZE / 2} r={INNER_R} stroke={ringTrack(colors.protein, colors.heroPanel)} strokeWidth={INNER_STROKE} fill="none" />
+        <Circle cx={SIZE / 2} cy={SIZE / 2} r={OUTER_R} stroke={ringTrack(colors.ring, panelFill)} strokeWidth={OUTER_STROKE} fill="none" />
+        <Circle cx={SIZE / 2} cy={SIZE / 2} r={INNER_R} stroke={ringTrack(colors.protein, panelFill)} strokeWidth={INNER_STROKE} fill="none" />
       </Svg>
     </View>
   );
@@ -820,7 +833,7 @@ function createStyles({ colors, shadow, scheme }: Theme) {
     },
     progressFill: { height: '100%', borderRadius: 2, backgroundColor: colors.heroText },
     panel: {
-      backgroundColor: colors.heroPanel,
+      backgroundColor: heroPanelFill({ colors, scheme }),
       borderRadius: radius.xl,
       paddingVertical: space.xl,
       paddingHorizontal: space.lg,

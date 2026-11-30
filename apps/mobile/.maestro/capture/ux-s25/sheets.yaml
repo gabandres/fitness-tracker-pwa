@@ -139,13 +139,13 @@ appId: fit.ignia.app
 - waitForAnimationToEnd: {timeout: 3000}
 - takeScreenshot: ${OUT}/s-water
 - runFlow: reset.yaml
-- scrollUntilVisible: {element: {id: 'sleep-open'}, direction: DOWN, timeout: 15000, optional: true}
-- tapOn: {id: 'sleep-open', optional: true}
+- scrollUntilVisible: {element: {id: 'sleep-value'}, direction: DOWN, timeout: 15000, optional: true}
+- tapOn: {id: 'sleep-value', optional: true}
 - waitForAnimationToEnd: {timeout: 3000}
 - takeScreenshot: ${OUT}/s-sleep
 - runFlow: reset.yaml
-- scrollUntilVisible: {element: {id: 'hunger-open'}, direction: DOWN, timeout: 15000, optional: true}
-- tapOn: {id: 'hunger-open', optional: true}
+- scrollUntilVisible: {element: {id: 'hunger-value'}, direction: DOWN, timeout: 15000, optional: true}
+- tapOn: {id: 'hunger-value', optional: true}
 - waitForAnimationToEnd: {timeout: 3000}
 - takeScreenshot: ${OUT}/s-hunger
 - runFlow: reset.yaml

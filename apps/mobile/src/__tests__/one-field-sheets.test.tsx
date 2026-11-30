@@ -58,7 +58,7 @@ async function openSleep() {
       onBreakFast={noop}
     />,
   );
-  await fireEvent.press(view.getByTestId('sleep-open'));
+  await fireEvent.press(view.getByTestId('sleep-value'));
   return view;
 }
 
