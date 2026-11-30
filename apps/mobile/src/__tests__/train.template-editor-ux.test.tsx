@@ -408,16 +408,18 @@ describe('final round (train-ux E-N3/N5/N6/N8/N10/N12)', () => {
 });
 
 describe('round 2 (train-ux S23-1/F1, S23-5/F8, S23-6/F10, F11)', () => {
-  it('every card has visible move up / move down, named, disabled at the ends, and a move is said (S23-1, R24)', async () => {
+  // S25 Train-14 / S23-6: Move up / Move down live in one named ⋯ per card
+  // (the ↑ ↓ column doubled the card's height); an end card offers only the
+  // move it can make.
+  it('every card has one ⋯ with the moves it can make, and a move is said (S23-1, S23-6, R24)', async () => {
     const ui = await openEditor();
-    const up0 = ui.getByTestId('template-move-up-0');
-    const down0 = ui.getByTestId('template-move-down-0');
-    expect(up0.props.accessibilityLabel).toBe('Move Bench up');
-    expect(down0.props.accessibilityLabel).toBe('Move Bench down');
-    expect(up0).toBeDisabled();
-    expect(down0).not.toBeDisabled();
-    expect(ui.getByTestId('template-move-down-1')).toBeDisabled();
-    await fireEvent.press(down0);
+    expect(ui.queryByTestId('template-move-up-0')).toBeNull();
+    const menu0 = ui.getByTestId('template-move-menu-0');
+    expect(menu0.props.accessibilityLabel).toBe('More options for Bench');
+    await fireEvent.press(menu0);
+    await waitFor(() => expect(ui.getByTestId('confirm-go')).toHaveTextContent('Move down'));
+    expect(ui.queryByTestId('confirm-secondary')).toBeNull();
+    await fireEvent.press(ui.getByTestId('confirm-go'));
     await waitFor(() => expect(ui.getByTestId('template-ex-toggle-0').props.accessibilityLabel).toMatch(/^Row/));
     expect(mockAnnounce).toHaveBeenCalledWith('Bench moved to 2 of 2');
     // The drag handle and its accessibility actions stay.
