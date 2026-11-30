@@ -10,6 +10,7 @@ import {
   exerciseSeries,
   exerciseSeriesPoints,
   finishSummary,
+  topWorkingLoad,
   improvedExercises,
   lastPerformed,
   moveExercise,
@@ -410,6 +411,31 @@ describe('finishSummary', () => {
     );
     expect(out.previousVolume).toBeNull();
     expect(out.prs).toEqual([]);
+  });
+
+  it('says how each lift\'s load moved against the last time it was logged (S25 r2 Train-6)', () => {
+    const history = [
+      session(2, [ex('row', [set({ weight: 160, reps: 8 })], { name: 'Row' })]),
+      session(3, [ex('bench', [set({ weight: 170, reps: 8 }), set({ weight: 170, reps: 8 })], { name: 'Bench' }), ex('row', [set({ weight: 150, reps: 8 })])]),
+    ];
+    const out = finishSummary(
+      live([
+        ex('bench', [set({ kind: 'warmup', weight: 200, reps: 2 }), set({ weight: 175, reps: 8 }), set({ weight: 175 })], { name: 'Bench' }),
+        // Same load as the NEWEST session with the lift: no line.
+        ex('row', [set({ weight: 160, reps: 8 })], { name: 'Row' }),
+        ex('ohp', [set({ weight: 100, reps: 8 })], { name: 'OHP' }),
+      ]),
+      history,
+      NOW,
+    );
+    expect(out.loadChanges).toEqual([{ exerciseId: 'bench', name: 'Bench', delta: 5 }]);
+    expect(out.skipped).toEqual([{ name: 'Bench', n: 1 }]);
+  });
+
+  it('topWorkingLoad: the heaviest logged working set, null for an unloaded lift', () => {
+    expect(topWorkingLoad(ex('b', [set({ kind: 'warmup', weight: 300, reps: 1 }), set({ weight: 100, reps: 5 }), set({ weight: 110 })]))).toBe(100);
+    expect(topWorkingLoad(ex('p', [set({ durationSec: 45 })], { logStyle: 'time' }))).toBeNull();
+    expect(topWorkingLoad(ex('c', []))).toBeNull();
   });
 
   it('names the lifts with nothing logged — the ones finishing will drop', () => {
