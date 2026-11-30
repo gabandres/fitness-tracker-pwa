@@ -366,6 +366,25 @@ export const ExerciseCard = memo(function ExerciseCard({
   // engine's call frozen at start (`seedCallLoad`), and the call as the card
   // shows it now — a set still holding any of them is untouched.
   const seeds = [ex.targetLoad, ex.recommendation?.load, engineHasCall ? rec.load : undefined];
+  // "How to do it" (S24-12) rides on the call's footer row when the card
+  // shows a call, so the lines above set 1 are one sentence plus that row
+  // (S25 Train-5). Its name is spelled out (S25 AND-8): the icon glyphs sat
+  // inside the button's accessible name.
+  const cuesInNote = cues.length > 0 && !deload && !reentry && !sideRecs && engineHasCall;
+  const cuesToggle = cues.length > 0 ? (
+    <Touchable
+      style={styles.cuesToggle}
+      onPress={() => setCuesOpen((v) => !v)}
+      accessibilityRole="button"
+      accessibilityLabel={t(cuesOpen ? 'train.cuesHide' : 'train.cuesShow')}
+      accessibilityState={{ expanded: cuesOpen }}
+      testID={`cues-toggle-${exerciseIndex}`}
+    >
+      <Ionicons name="help-circle-outline" size={16} color={colors.muted} />
+      <Text style={styles.cuesToggleText}>{t(cuesOpen ? 'train.cuesHide' : 'train.cuesShow')}</Text>
+      <Ionicons name={cuesOpen ? 'chevron-up' : 'chevron-down'} size={14} color={colors.muted} />
+    </Touchable>
+  ) : null;
 
   /**
    * One load for the whole lift — an accepted recommendation, the template's
@@ -528,6 +547,8 @@ export const ExerciseCard = memo(function ExerciseCard({
               currentLoad={untouchedLoad(ex.sets, seeds)}
               templateLoad={ex.targetLoad}
               onAccept={applyLoad}
+              inline
+              footer={cuesToggle}
             />
           ) : bumpTo != null ? (
             <Touchable
@@ -553,17 +574,8 @@ export const ExerciseCard = memo(function ExerciseCard({
 
           {cues.length > 0 ? (
             <View testID={`cues-${exerciseIndex}`}>
-              <Touchable
-                style={styles.cuesToggle}
-                onPress={() => setCuesOpen((v) => !v)}
-                accessibilityRole="button"
-                accessibilityState={{ expanded: cuesOpen }}
-                testID={`cues-toggle-${exerciseIndex}`}
-              >
-                <Ionicons name="help-circle-outline" size={16} color={colors.muted} />
-                <Text style={styles.cuesToggleText}>{t(cuesOpen ? 'train.cuesHide' : 'train.cuesShow')}</Text>
-                <Ionicons name={cuesOpen ? 'chevron-up' : 'chevron-down'} size={14} color={colors.muted} />
-              </Touchable>
+              {/* On the call's footer row when there is a call (S25 Train-5). */}
+              {cuesInNote ? null : cuesToggle}
               {cuesOpen ? (
                 <View style={styles.cuesList} testID={`cues-list-${exerciseIndex}`}>
                   {cues.map((c, i) => (
@@ -612,7 +624,11 @@ export const ExerciseCard = memo(function ExerciseCard({
             </View>
           ) : null}
 
-          {style === 'weight-reps' ? (
+          {/* "175 lb (79.4 kg)" only where the other unit matters — a row in
+              the other unit, its switch, or plate numbers (S25 Train-5: it
+              was the fifth copy of the weight above set 1). */}
+          {style === 'weight-reps'
+            && ((onSwitchUnit && unitInline) || ex.stackPositions || rowUnit !== (accountUnits === 'metric' ? 'kg' : 'lb')) ? (
             <View style={styles.unitRow}>
               <Text style={styles.recReason} testID={`lb-equivalent-${exerciseIndex}`}>
                 {keyWeight != null && keyWeight > 0 ? dualLoadText(keyWeight, rowUnit, locale) : ''}

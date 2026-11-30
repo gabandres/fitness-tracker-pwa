@@ -1,4 +1,6 @@
+import type { ReactNode } from 'react';
 import { Text, TouchableOpacity, View } from 'react-native';
+import { AdaptiveRow } from '@/components/AdaptiveRow';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { type Recommendation, formatLoad } from '@macrolog/core';
 import { useT } from '@/i18n';
@@ -62,6 +64,8 @@ export function RecommendationNote({
   onAccept,
   onSettings,
   name,
+  inline = false,
+  footer,
   testID,
 }: {
   rec: Recommendation;
@@ -77,6 +81,11 @@ export function RecommendationNote({
   /** The lift's name, for the gear's label: "Lift settings" alone was the
    *  same on every row of a template list (train-ux X16). */
   name?: string;
+  /** The live card's one-sentence form (S25 Train-5). */
+  inline?: boolean;
+  /** Inline only: what shares the footer row with the template link (the
+   *  card's "How to do it"). */
+  footer?: ReactNode;
   testID?: string;
 }) {
   const t = useT();
@@ -87,7 +96,7 @@ export function RecommendationNote({
   if (!text) return null;
 
   const invalid = rec.action === 'repeat-invalid';
-  const plainKey = compact ? undefined : PLAIN[text.call];
+  const plainKey = compact && !inline ? undefined : PLAIN[text.call];
   const differs = (a: number | undefined, b: number | undefined) => a != null && b != null && Math.abs(a - b) >= 0.01;
   const canAccept = onAccept != null && differs(rec.load, currentLoad);
   // Only beside a call that names a different load: a template that agrees
@@ -96,61 +105,53 @@ export function RecommendationNote({
   const canUseTemplate = showTemplate && onAccept != null && differs(templateLoad, currentLoad);
   const templateLine = showTemplate ? t('train.rec.templateLoad', { load: formatLoad(templateLoad, unitSystem) }) : null;
 
-  return (
-    <View style={compact ? styles.recCompact : styles.recBlock} testID={testID}>
-      <View style={styles.recHeadRow}>
-        {invalid ? <Ionicons name="alert-circle-outline" size={15} color={colors.muted} /> : null}
-        {canAccept ? (
-          <TouchableOpacity
-            style={[styles.bumpChip, SHRINK]}
-            onPress={() => onAccept(rec.load as number)}
-            // 32 pt chip + 8 + 8 = 48: Android's floor, not only iOS's 44.
-            hitSlop={{ top: 8, bottom: 8 }}
-            accessibilityRole="button"
-            accessibilityHint={text.load ? t('train.rec.acceptHint', { load: text.load }) : undefined}
-            testID={testID ? `${testID}-accept` : undefined}
-          >
-            <Text style={styles.bumpText}>{text.headline}</Text>
-          </TouchableOpacity>
-        ) : (
-          <Text style={[styles.recHeadline, invalid && styles.recHeadlineInvalid, SHRINK]}>{text.headline}</Text>
-        )}
-        {onSettings ? (
-          <TouchableOpacity
-            style={styles.recGear}
-            onPress={onSettings}
-            accessibilityRole="button"
-            accessibilityLabel={name ? t('train.lift.openA11y', { name }) : t('train.rec.settings')}
-            testID={testID ? `${testID}-settings` : undefined}
-          >
-            <Ionicons name="options-outline" size={16} color={colors.faint} />
-          </TouchableOpacity>
-        ) : null}
-      </View>
-      {templateLine ? (
-        canUseTemplate ? (
-          <TouchableOpacity
-            onPress={() => onAccept?.(templateLoad as number)}
-            // A full target: the ~30 pt line under the headline was the
-            // smallest button in the session (train-ux L3).
-            style={{ minHeight: TARGET, justifyContent: 'center' }}
-            accessibilityRole="button"
-            accessibilityHint={t('train.rec.templateLoadHint')}
-            testID={testID ? `${testID}-template` : undefined}
-          >
-            <Text style={[styles.recNote, styles.recTemplateLink]}>{templateLine}</Text>
-          </TouchableOpacity>
-        ) : (
-          <Text style={styles.recNote} testID={testID ? `${testID}-template` : undefined}>{templateLine}</Text>
-        )
-      ) : null}
-      {plainKey ? (
-        <Text style={styles.recPlain} testID={testID ? `${testID}-plain` : undefined}>{t(plainKey)}</Text>
-      ) : null}
+  const gear = onSettings ? (
+    <TouchableOpacity
+      style={styles.recGear}
+      onPress={onSettings}
+      accessibilityRole="button"
+      accessibilityLabel={name ? t('train.lift.openA11y', { name }) : t('train.rec.settings')}
+      testID={testID ? `${testID}-settings` : undefined}
+    >
+      <Ionicons name="options-outline" size={16} color={colors.faint} />
+    </TouchableOpacity>
+  ) : null;
+  const acceptChip = canAccept ? (
+    <TouchableOpacity
+      style={[styles.bumpChip, SHRINK]}
+      onPress={() => onAccept(rec.load as number)}
+      // 32 pt chip + 8 + 8 = 48: Android's floor, not only iOS's 44.
+      hitSlop={{ top: 8, bottom: 8 }}
+      accessibilityRole="button"
+      accessibilityHint={text.load ? t('train.rec.acceptHint', { load: text.load }) : undefined}
+      testID={testID ? `${testID}-accept` : undefined}
+    >
+      <Text style={styles.bumpText}>{text.headline}</Text>
+    </TouchableOpacity>
+  ) : null;
+  const templateLink = templateLine ? (
+    canUseTemplate ? (
+      <TouchableOpacity
+        onPress={() => onAccept?.(templateLoad as number)}
+        // A full target: the ~30 pt line under the headline was the
+        // smallest button in the session (train-ux L3).
+        style={{ minHeight: TARGET, justifyContent: 'center' }}
+        accessibilityRole="button"
+        accessibilityHint={t('train.rec.templateLoadHint')}
+        testID={testID ? `${testID}-template` : undefined}
+      >
+        <Text style={[styles.recNote, styles.recTemplateLink]}>{templateLine}</Text>
+      </TouchableOpacity>
+    ) : (
+      <Text style={styles.recNote} testID={testID ? `${testID}-template` : undefined}>{templateLine}</Text>
+    )
+  ) : null;
+  const tail = (
+    <>
       {text.target ? (
         <Text style={styles.recTarget} testID={testID ? `${testID}-target` : undefined}>{text.target}</Text>
       ) : null}
-      {text.reason ? (
+      {!inline && text.reason ? (
         <Text style={styles.recReason} testID={testID ? `${testID}-reason` : undefined}>{text.reason}</Text>
       ) : null}
       {!compact && text.expect ? (
@@ -175,6 +176,53 @@ export function RecommendationNote({
           ))}
         </View>
       ) : null}
+    </>
+  );
+
+  // The live card (S25 Train-5): the instruction and its reason are ONE
+  // sentence beside the gear, and the weight is not repeated — the set rows
+  // under it already hold the call's load. "175 lb · INCREASE", "Template:
+  // 170 lb", "Add weight today.", the reason and "175 lb (79.4 kg)" were five
+  // lines and four copies of the weight above set 1. The headline comes back
+  // only as the chip that puts the call's load back on the sets, and the
+  // template's load is a link on the footer row beside "How to do it".
+  if (inline) {
+    const sentence = [plainKey ? t(plainKey) : text.headline, text.reason].filter(Boolean).join(' ');
+    return (
+      <View style={styles.recBlock} testID={testID}>
+        {acceptChip ? <View style={styles.recHeadRow}>{acceptChip}</View> : null}
+        <View style={styles.recHeadRow}>
+          {invalid ? <Ionicons name="alert-circle-outline" size={15} color={colors.muted} /> : null}
+          <Text style={[styles.recPlain, SHRINK, { flexGrow: 1 }]} testID={testID ? `${testID}-plain` : undefined}>
+            {sentence}
+          </Text>
+          {gear}
+        </View>
+        {tail}
+        {templateLink || footer ? (
+          <AdaptiveRow gap={16} testID={testID ? `${testID}-footer` : undefined}>
+            {footer}
+            {templateLink}
+          </AdaptiveRow>
+        ) : null}
+      </View>
+    );
+  }
+
+  return (
+    <View style={compact ? styles.recCompact : styles.recBlock} testID={testID}>
+      <View style={styles.recHeadRow}>
+        {invalid ? <Ionicons name="alert-circle-outline" size={15} color={colors.muted} /> : null}
+        {acceptChip ?? (
+          <Text style={[styles.recHeadline, invalid && styles.recHeadlineInvalid, SHRINK]}>{text.headline}</Text>
+        )}
+        {gear}
+      </View>
+      {templateLink}
+      {plainKey ? (
+        <Text style={styles.recPlain} testID={testID ? `${testID}-plain` : undefined}>{t(plainKey)}</Text>
+      ) : null}
+      {tail}
     </View>
   );
 }
