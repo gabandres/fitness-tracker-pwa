@@ -718,7 +718,7 @@ export const en = {
   'mealText.errorSearch': "Couldn't reach food search. Try again.",
 
   // ── recipe ──
-  'recipe.title': 'Recipe calculator',
+  'recipe.title': 'Build a recipe',
   'recipe.namePlaceholder': 'Recipe name (optional)',
   'recipe.ingredient': 'Ingredient',
   'recipe.kcal': 'kcal',
@@ -731,6 +731,7 @@ export const en = {
   'recipe.perServing': 'Per serving',
   'recipe.roundsToZero': 'One serving rounds to 0 kcal. Use fewer servings.',
   'recipe.useThis': 'Use this',
+  'recipe.applyHint': 'Enter an ingredient’s calories to use this.',
 
   // ── barcode ──
   'barcode.permNeeded': 'Camera access is off. Enable it in Settings to scan barcodes.',

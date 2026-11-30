@@ -33,6 +33,7 @@ import { announce } from '@/lib/a11y';
 import { isOffline } from '@/lib/connectivity';
 import { formatDecimal, parseDecimal, parseQuickAddQuery, type QuickAddQuery } from '@/lib/entry-input';
 import { useA11yFocus } from '@/lib/use-a11y-focus';
+import { useStacked } from '@/lib/font-scale';
 import { useDeferredFocus } from '@/lib/use-deferred-focus';
 import { type I18nKey, type Locale, useLocale, useT } from '@/i18n';
 import { spokenGrams } from '@/i18n/grammar';
@@ -226,6 +227,7 @@ export function FoodSearch({
   const locale = useLocale();
   const styles = useThemedStyles(createStyles);
   const { colors } = useTheme();
+  const stacked = useStacked();
   const [initial] = useState(initialProp);
   const [query, setQuery] = useState(initial?.query ?? '');
   const inputRef = useDeferredFocus(autoFocus && !initial?.query);
@@ -548,8 +550,8 @@ export function FoodSearch({
           ].filter(Boolean).join(', ')}
           testID={`search-lib-${item.key}`}
         >
-          <View style={styles.libRow}>
-            <Text style={[styles.hitDesc, styles.libName]} numberOfLines={1} maxFontSizeMultiplier={2.2}>{item.name}</Text>
+          <View style={[styles.libRow, stacked && styles.libRowStacked]}>
+            <Text style={[styles.hitDesc, !stacked && styles.libName]} numberOfLines={stacked ? undefined : 1} maxFontSizeMultiplier={2.2}>{item.name}</Text>
             <Text style={styles.libKcal} maxFontSizeMultiplier={2.2}>{formatNumber(item.kcal, locale)} {t('today.kcal')}</Text>
           </View>
           <View style={styles.hitMeta}>
@@ -570,27 +572,33 @@ export function FoodSearch({
   const missActions = (
     <View style={styles.center}>
       {libraryHits.length === 0 && !quick ? <Text style={styles.muted}>{t('food.noMatches')}</Text> : null}
-      {onCreateFromQuery ? (
+      {/* Not for a calorie count (S25 ADD-1): "350" answered with "Add “350”
+          yourself" and "Scan its barcode" under "Log 350 kcal" — two offers
+          for a food nobody named. */}
+      {onCreateFromQuery && !quick ? (
         <TouchableOpacity
           style={styles.createFromQuery}
           onPress={() => onCreateFromQuery(typed)}
           accessibilityRole="button"
+          // Words only (S25 AND-8): the derived name carried the icon glyph.
+          accessibilityLabel={t('food.addYourself', { query: typed })}
           testID="create-from-query"
         >
-          <Ionicons name="create-outline" size={18} color={colors.accent} />
+          <Ionicons name="create-outline" size={18} color={colors.teal} />
           <Text style={styles.createFromQueryText} numberOfLines={2}>
             {t('food.addYourself', { query: typed })}
           </Text>
         </TouchableOpacity>
       ) : null}
-      {onScanBarcode ? (
+      {onScanBarcode && !quick ? (
         <TouchableOpacity
           style={styles.createFromQuery}
           onPress={onScanBarcode}
           accessibilityRole="button"
+          accessibilityLabel={t('food.scanInstead')}
           testID="scan-from-miss"
         >
-          <Glyph sf="barcode.viewfinder" ion="barcode-outline" size={18} color={colors.accent} />
+          <Glyph sf="barcode.viewfinder" ion="barcode-outline" size={18} color={colors.teal} />
           <Text style={styles.createFromQueryText} numberOfLines={2}>
             {t('food.scanInstead')}
           </Text>
@@ -798,11 +806,11 @@ export function FoodSearch({
                       .join(', ')}
                     testID={`search-hit-${h.source}-${h.id}`}
                   >
-                    <Text style={styles.hitDesc} numberOfLines={2} maxFontSizeMultiplier={2.2}>{h.description}</Text>
+                    <Text style={styles.hitDesc} numberOfLines={stacked ? undefined : 2} maxFontSizeMultiplier={2.2}>{h.description}</Text>
                     {/* The default portion's numbers, when the hit already carries
                         them (every bundled-index hit does). A row that would need
                         a detail fetch to say this simply doesn't. */}
-                    {serving ? <Text style={styles.hitServing} numberOfLines={1} maxFontSizeMultiplier={2.2}>{serving}</Text> : null}
+                    {serving ? <Text style={styles.hitServing} numberOfLines={stacked ? undefined : 1} maxFontSizeMultiplier={2.2}>{serving}</Text> : null}
                     <View style={styles.hitMeta}>
                       {h.brand ? <Text style={styles.hitBrand} maxFontSizeMultiplier={2.2}>{h.brand}</Text> : null}
                       {/* Where the number came from. Two databases feed this list —
@@ -854,9 +862,21 @@ function defaultServing(h: FoodSearchHit, unitSystem: 'us' | 'metric'): ServingO
   return sortServings(h.servings, unitSystem)[0] ?? null;
 }
 
+/**
+ * A portion's name as a result row prints it: the database's own label, or,
+ * when that label is a sentence ("1 unit (yield from 1 lb ready-to-cook
+ * chicken) (136 g)", S25 ADD-2, cut off mid-word), just its weight. The portion
+ * picker still shows the full label. Exported for test.
+ */
+export function shortServingLabel(s: Pick<ServingOption, 'label' | 'grams'>, locale: Locale): string {
+  if (s.label.length <= SERVING_LABEL_MAX || !(s.grams > 0)) return s.label;
+  return `${formatNumber(Math.round(s.grams), locale)}\u00A0g`;
+}
+const SERVING_LABEL_MAX = 24;
+
 /** "1 cup (160 g) · 104 kcal · 1 g protein" — localized number, localized unit. */
 function servingLine(s: ServingOption, locale: Locale, t: ReturnType<typeof useT>): string {
-  return `${s.label} · ${formatNumber(s.kcal, locale)} ${t('today.kcal')} · ${t('entry.proteinAmount', { n: Math.round(s.protein) })}`;
+  return `${shortServingLabel(s, locale)} · ${formatNumber(s.kcal, locale)} ${t('today.kcal')} · ${t('entry.proteinAmount', { n: Math.round(s.protein) })}`;
 }
 
 /** The same, for a screen reader: "calories" spoken as a word (A5) — "kcal"
@@ -1017,7 +1037,7 @@ export function PortionPicker({
 
   return (
     <View style={styles.wrap}>
-      <TouchableOpacity onPress={onBack} style={styles.back} accessibilityRole="button" testID="portion-back">
+      <TouchableOpacity onPress={onBack} style={styles.back} accessibilityRole="button" accessibilityLabel={backLabel} testID="portion-back">
         <Ionicons name="chevron-back" size={18} color={colors.muted} />
         <Text style={styles.backText}>{backLabel}</Text>
       </TouchableOpacity>
@@ -1247,7 +1267,9 @@ const createStyles = ({ colors }: Theme) => StyleSheet.create({
   hitMain: { flex: 1, paddingVertical: space.md },
   // 48 square, the row's full height at least: a one-tap log is the last
   // control to make small.
-  hitAdd: { width: 48, minHeight: 48, alignSelf: 'stretch', alignItems: 'center', justifyContent: 'center', marginRight: -space.sm },
+  // No negative margin (S25 AND-19): pulled 8dp past the row, Android
+  // clipped the target to 44dp.
+  hitAdd: { width: 48, minHeight: 48, alignSelf: 'stretch', alignItems: 'center', justifyContent: 'center' },
   quickRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -1262,6 +1284,8 @@ const createStyles = ({ colors }: Theme) => StyleSheet.create({
   hitDesc: { fontSize: font.body, color: colors.ink, fontWeight: '600' },
   hitServing: { fontSize: font.small, color: colors.muted, marginTop: 2 },
   libRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  // Large text (S25 AX-4): the name over its kcal, both whole.
+  libRowStacked: { flexDirection: 'column', alignItems: 'flex-start', gap: 2 },
   libName: { flex: 1 },
   libKcal: { fontSize: font.body, color: colors.muted, fontWeight: '700' },
   libTag: { fontSize: font.tiny, color: colors.teal, fontWeight: '700', marginTop: 2 },

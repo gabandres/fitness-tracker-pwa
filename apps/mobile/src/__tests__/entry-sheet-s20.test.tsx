@@ -45,6 +45,7 @@ const mockConfirm = jest.fn();
 jest.mock('@/components/ConfirmSheet', () => ({ confirm: (...a: unknown[]) => mockConfirm(...a) }));
 
 import { EntrySheet } from '@/components/EntrySheet';
+import { shortServingLabel } from '@/components/FoodSearch';
 
 const bananaHit = {
   source: 'usda',
@@ -192,6 +193,31 @@ describe('U4 — a typed calorie count', () => {
     const screen = await render(<EntrySheet visible editing={null} onSave={jest.fn()} onClose={jest.fn()} />);
     await fireEvent.changeText(screen.getByTestId('food-search-input'), 'banana');
     expect(screen.queryByTestId('search-quick-add')).toBeNull();
+  });
+
+  // S25 ADD-1: "350" was answered with "Add “350” yourself" and "Scan its
+  // barcode" under "Log 350 kcal" — offers for a food nobody named.
+  it('a calorie count offers only the log, no create or scan', async () => {
+    const screen = await render(<EntrySheet visible editing={null} onSave={jest.fn()} onClose={jest.fn()} />);
+    await fireEvent.changeText(screen.getByTestId('food-search-input'), '350');
+    await waitFor(() => screen.getByTestId('search-quick-add'));
+    expect(screen.queryByTestId('create-from-query')).toBeNull();
+    expect(screen.queryByTestId('scan-from-miss')).toBeNull();
+  });
+});
+
+describe('S25 ADD-2 — a portion label that is a sentence', () => {
+  it('reads as its weight in a result row', () => {
+    expect(shortServingLabel({ label: '1 unit (yield from 1 lb ready-to-cook chicken)', grams: 136 }, 'en')).toBe('136 g');
+    expect(shortServingLabel({ label: '4 oz (113 g)', grams: 113 }, 'en')).toBe('4 oz (113 g)');
+    expect(shortServingLabel({ label: '1 unit (yield from 1 lb ready-to-cook chicken)', grams: 0 }, 'en')).toMatch(/^1 unit/);
+  });
+});
+
+describe('S25 ADD-6 — a grey Add says why', () => {
+  it('draws the reason under an empty form, not only for 0 kcal', async () => {
+    const { screen } = await openForm();
+    expect(screen.getByTestId('entry-save-hint')).toHaveTextContent('Enter calories to add.');
   });
 });
 

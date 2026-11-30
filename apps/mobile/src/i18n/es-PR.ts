@@ -662,7 +662,7 @@ export const esPR: Record<I18nKey, string> = {
   'mealText.errorSearch': 'No se pudo conectar con la búsqueda. Inténtalo de nuevo.',
 
   // ── recipe ──
-  'recipe.title': 'Calculadora de recetas',
+  'recipe.title': 'Crea una receta',
   'recipe.namePlaceholder': 'Nombre de la receta (opcional)',
   'recipe.ingredient': 'Ingrediente',
   'recipe.kcal': 'kcal',
@@ -675,6 +675,7 @@ export const esPR: Record<I18nKey, string> = {
   'recipe.perServing': 'Por porción',
   'recipe.roundsToZero': 'Una porción redondea a 0 kcal. Usa menos porciones.',
   'recipe.useThis': 'Usar esto',
+  'recipe.applyHint': 'Escribe las calorías de un ingrediente para usar esto.',
 
   // ── barcode ──
   'barcode.permNeeded': 'El acceso a la cámara está desactivado. Actívalo en Ajustes para escanear códigos.',

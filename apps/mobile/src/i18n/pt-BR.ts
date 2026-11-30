@@ -658,7 +658,7 @@ export const ptBR: Record<I18nKey, string> = {
   'mealText.errorSearch': 'Não foi possível acessar a busca de alimentos. Tente de novo.',
 
   // ── recipe ──
-  'recipe.title': 'Calculadora de receitas',
+  'recipe.title': 'Montar uma receita',
   'recipe.namePlaceholder': 'Nome da receita (opcional)',
   'recipe.ingredient': 'Ingrediente',
   'recipe.kcal': 'kcal',
@@ -671,6 +671,7 @@ export const ptBR: Record<I18nKey, string> = {
   'recipe.perServing': 'Por porção',
   'recipe.roundsToZero': 'Uma porção arredonda para 0 kcal. Use menos porções.',
   'recipe.useThis': 'Usar esta',
+  'recipe.applyHint': 'Digite as calorias de um ingrediente para usar esta receita.',
 
   // ── barcode ──
   'barcode.permNeeded': 'O acesso à câmera está desligado. Ative-o nos Ajustes para ler códigos de barras.',
