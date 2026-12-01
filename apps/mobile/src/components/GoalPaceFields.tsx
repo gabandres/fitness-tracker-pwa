@@ -14,8 +14,8 @@ import { type I18nKey, useLocale, useT } from '@/i18n';
 import { formatNumber } from '@/lib/date-format';
 import { useStacked } from '@/lib/font-scale';
 import { useThemedStyles, type Theme } from '@/lib/theme-context';
-import { OptionChip } from '@/components/settings/OptionChip';
-import { font, radius, space, TARGET } from '@/theme';
+import { ChoiceRow } from '@/components/settings/SettingsParts';
+import { font, space, TARGET } from '@/theme';
 
 const GOALS: GoalDirection[] = ['lose', 'maintain', 'gain'];
 
@@ -83,21 +83,14 @@ export function GoalPaceFields({
     <>
       <View style={styles.field}>
         <Text style={styles.label} accessibilityRole="header">{t('refine.goal')}</Text>
-        <View style={[styles.segment, stacked && styles.segmentStacked]} accessibilityRole="radiogroup" accessibilityLabel={t('refine.goal')}>
-          {GOALS.map((g) => {
-            const on = goal === g;
-            return (
-              <OptionChip
-                key={g}
-                label={t(`goal.${g}` as I18nKey)}
-                selected={on}
-                fill={!stacked}
-                onPress={() => onGoal(g)}
-                testID={`refine-goal-${g}`}
-              />
-            );
-          })}
-        </View>
+        {/* The Settings choice control (r6 SET-1), as Units and Theme. */}
+        <ChoiceRow
+          label={t('refine.goal')}
+          options={GOALS.map((g) => ({ key: g, label: t(`goal.${g}` as I18nKey), testID: `refine-goal-${g}` }))}
+          value={goal}
+          onPick={onGoal}
+          stacked={stacked}
+        />
       </View>
 
       <View style={styles.field}>
@@ -165,11 +158,6 @@ const createStyles = ({ colors }: Theme) =>
   StyleSheet.create({
     field: { gap: space.xs },
     label: { fontSize: font.small, color: colors.muted, fontWeight: '600' },
-    segment: { flexDirection: 'row', gap: space.sm },
-    // Large text (S25 AX-3/AX-10): side by side, a third of the width split
-    // "Lose fat" as "Los / e / fat" and clipped "Femal"; stacked, each option
-    // has the full width.
-    segmentStacked: { flexDirection: 'column' },
     hint: { fontSize: font.small, color: colors.muted, marginTop: space.xs },
     paceRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
     step: {

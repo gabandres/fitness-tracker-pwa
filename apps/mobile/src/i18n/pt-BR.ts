@@ -2237,6 +2237,7 @@ export const ptBR: Record<I18nKey, string> = {
 
   // ── daily targets (targetMode: custom vs automatic) ──
   'targets.title': 'Metas diárias',
+  'targets.modeLabel': 'Como suas metas são definidas',
   'targets.modeAuto': 'Automático',
   'targets.modeCustom': 'Personalizado',
   'targets.autoBody': 'O Ignia define as suas metas pela tendência do seu peso e pelo que você registra, e vai ajustando conforme o tempo passa.',

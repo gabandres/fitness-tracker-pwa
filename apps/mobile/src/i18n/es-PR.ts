@@ -2255,6 +2255,7 @@ export const esPR: Record<I18nKey, string> = {
 
   // ── daily targets (targetMode: custom vs automatic) ──
   'targets.title': 'Metas diarias',
+  'targets.modeLabel': 'Cómo se fijan tus metas',
   'targets.modeAuto': 'Automático',
   'targets.modeCustom': 'Personalizado',
   'targets.autoBody': 'Ignia calcula tus metas con tu tendencia de peso y lo que registras, y las va ajustando sola.',

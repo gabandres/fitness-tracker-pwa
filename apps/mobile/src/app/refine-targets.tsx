@@ -35,6 +35,7 @@ import { contentColumn, font, radius, space, TARGET } from '@/theme';
 import { Touchable } from '@/components/Touchable';
 import { ConfirmHost, confirm } from '@/components/ConfirmSheet';
 import { OptionChip } from '@/components/settings/OptionChip';
+import { ChoiceRow } from '@/components/settings/SettingsParts';
 
 /** Each level with what it means (S25 SET-11): "Moderately active" alone left
  *  the user guessing. The same lines onboarding's activity step shows. */
@@ -294,21 +295,19 @@ export default function RefineTargets() {
 
           <View style={styles.field}>
             <Text style={styles.label} accessibilityRole="header">{t('refine.sex')}</Text>
-            <View style={[styles.segment, stacked && styles.segmentStacked]}>
-              {(['male', 'female'] as Sex[]).map((s) => {
-                const on = sex === s;
-                return (
-                  <OptionChip
-                    key={s}
-                    label={s === 'male' ? t('refine.male') : t('refine.female')}
-                    selected={on}
-                    fill={!stacked}
-                    onPress={() => { haptics.tap(); setSex(s); }}
-                    testID={`refine-sex-${s}`}
-                  />
-                );
-              })}
-            </View>
+            {/* The Settings choice control (r6 SET-1), as Units and Theme.
+                Unanswered, nothing is selected. */}
+            <ChoiceRow
+              label={t('refine.sex')}
+              options={(['male', 'female'] as Sex[]).map((s) => ({
+                key: s,
+                label: s === 'male' ? t('refine.male') : t('refine.female'),
+                testID: `refine-sex-${s}`,
+              }))}
+              value={(sex ?? '') as Sex}
+              onPick={(s) => { haptics.tap(); setSex(s); }}
+              stacked={stacked}
+            />
             {/* Why it is asked (A-series: never ask for personal data unexplained). */}
             <Text style={styles.hint} testID="refine-sex-why">{t('refine.sexWhy')}</Text>
           </View>
@@ -448,11 +447,6 @@ const createStyles = ({ colors }: Theme) => StyleSheet.create({
   subtitle: { fontSize: font.body, color: colors.muted, marginTop: space.xs },
   field: { gap: space.xs },
   label: { fontSize: font.small, color: colors.muted, fontWeight: '600' },
-  segment: { flexDirection: 'row', gap: space.sm },
-  // Large text (S25 AX-3/AX-10): side by side, a third of the width split
-  // "Lose fat" as "Los / e / fat" and clipped "Femal"; stacked, each option
-  // has the full width.
-  segmentStacked: { flexDirection: 'column' },
   row: { flexDirection: 'row', gap: space.md },
   unitInput: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: space.sm },
   input: {

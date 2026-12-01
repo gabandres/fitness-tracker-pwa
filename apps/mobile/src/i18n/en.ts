@@ -2422,6 +2422,7 @@ export const en = {
 
   // ── daily targets (targetMode: custom vs automatic) ──
   'targets.title': 'Daily targets',
+  'targets.modeLabel': 'How your targets are set',
   'targets.modeAuto': 'Automatic',
   'targets.modeCustom': 'Custom',
   'targets.autoBody': 'Ignia sets your targets from your weight trend and what you log, and keeps adjusting them as you go.',
