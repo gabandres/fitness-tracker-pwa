@@ -104,7 +104,7 @@ describe('planUpcomingSets — what the Lock Screen offers next', () => {
       exerciseIndex: 0,
       setIndex: 2,
       name: 'Bench',
-      label: 'Bench · Set 3 of 4 · 80 kg × 8',
+      label: 'Bench · Set 3 of 4 · 80\u00a0kg × 8',
       restSec: 90,
       weight: 176.37,
       reps: 8,
@@ -113,14 +113,14 @@ describe('planUpcomingSets — what the Lock Screen offers next', () => {
     });
     // Then set 4 — the queue runs in performing order — and the rest after
     // the lift's last set is the after-exercise one.
-    expect(second).toMatchObject({ exerciseIndex: 0, setIndex: 3, label: 'Bench · Set 4 of 4 · 80 kg × 8', restSec: 150 });
+    expect(second).toMatchObject({ exerciseIndex: 0, setIndex: 3, label: 'Bench · Set 4 of 4 · 80\u00a0kg × 8', restSec: 150 });
   });
 
   it('crosses into the next exercise and stops at MAX_PLANNED_SETS', () => {
     const out = plan(session());
     expect(out).toHaveLength(MAX_PLANNED_SETS);
     expect(out.map((p) => `${p.exerciseIndex}:${p.setIndex}`)).toEqual(['0:2', '0:3', '1:0', '1:1']);
-    expect(out[2].label).toBe('Squat · Set 1 of 2 · 45.4 kg × 5');
+    expect(out[2].label).toBe('Squat · Set 1 of 2 · 45.4\u00a0kg × 5');
   });
 
   it('follows a lifter who skipped ahead, then wraps to what was left open', () => {
@@ -138,7 +138,7 @@ describe('planUpcomingSets — what the Lock Screen offers next', () => {
       exercises: [ex('row', 'Row', [working({ weight: 135, reps: 10, done: true }), working({ weight: 135, reps: 9, done: true })])],
     } as WorkoutSession;
     const out = plan(s, { recentSessions: [last], unitSystem: 'us' });
-    expect(out[0]).toMatchObject({ weight: 135, reps: 10, label: 'Row · Set 1 of 2 · 135 lb × 10' });
+    expect(out[0]).toMatchObject({ weight: 135, reps: 10, label: 'Row · Set 1 of 2 · 135\u00a0lb × 10' });
     expect(out[1]).toMatchObject({ weight: 135, reps: 9 });
   });
 
@@ -169,7 +169,7 @@ describe('planUpcomingSets — what the Lock Screen offers next', () => {
       { kind: 'activation', group: 1, weight: 20, targetReps: 12 },
       { kind: 'mini', group: 1, weight: 20, targetReps: 4 },
     ])];
-    expect(plan(s, { unitSystem: 'us' })[0].label).toBe('Lateral raise · Set 1a · 20 lb × 12');
+    expect(plan(s, { unitSystem: 'us' })[0].label).toBe('Lateral raise · Set 1a · 20\u00a0lb × 12');
   });
 
   it('is empty for a finished workout', () => {
@@ -186,7 +186,7 @@ describe('workout mode — one picture to native', () => {
     armWorkout('s1', upcoming(), 'en');
     expect(mockActivity.workout).toHaveBeenCalledTimes(1);
     expect(sent()).toMatchObject({ sessionId: 's1', locale: 'en', rest: null, copy: { doneSet: 'Done set', upNext: 'Up next' } });
-    expect(sent().upcoming[0].label).toBe('Bench · Set 3 of 4 · 80 kg × 8');
+    expect(sent().upcoming[0].label).toBe('Bench · Set 3 of 4 · 80\u00a0kg × 8');
     armWorkout('s1', upcoming(), 'en');
     expect(mockActivity.workout).toHaveBeenCalledTimes(1);
   });

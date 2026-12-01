@@ -452,7 +452,7 @@ describe('the exercise chart says what it is (bug 5)', () => {
       <ExerciseDetailSheet visible exercise={mockTrain.catalog[0] as never} train={train} onClose={() => {}} />,
     );
     const label = ui.getByTestId('exercise-chart').props.accessibilityLabel as string;
-    expect(label).toMatch(/^Estimated 1RM trend, last 3 sessions, \d+ lb to \d+ lb, trending up$/);
+    expect(label).toMatch(/^Estimated 1RM trend, last 3 sessions, \d+\slb to \d+\slb, trending up$/);
     expect(label).not.toMatch(/Weight|days/);
   });
 });

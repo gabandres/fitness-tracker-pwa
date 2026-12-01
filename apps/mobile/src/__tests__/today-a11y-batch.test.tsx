@@ -92,7 +92,7 @@ describe('DailyMetrics labels carry the value', () => {
   it('announces the new water total after a pill tap', async () => {
     const view = await setup();
     await fireEvent.press(view.getByTestId('water-plus-8'));
-    expect(announce).toHaveBeenCalledWith('24 fl oz of water today');
+    expect(announce).toHaveBeenCalledWith('24\u00a0fl oz of water today');
   });
 });
 

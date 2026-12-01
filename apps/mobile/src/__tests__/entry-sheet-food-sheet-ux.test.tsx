@@ -376,7 +376,7 @@ describe('edit in grams', () => {
     expect(screen.queryByTestId('entry-portion-of')).toBeNull();
     await fireEvent.press(screen.getByTestId('entry-portion-more'));
     expect(screen.getByTestId('entry-grams').props.value).toBe('177');
-    expect(screen.getByTestId('entry-portion-of').props.children).toBe('1.5 × 118 g');
+    expect(screen.getByTestId('entry-portion-of').props.children).toBe('1.5 × 118\u00a0g');
     await fireEvent.press(screen.getByTestId('entry-portion-more'));
     expect(screen.getByTestId('entry-grams').props.value).toBe('236');
     await fireEvent.press(screen.getByTestId('entry-portion-less'));

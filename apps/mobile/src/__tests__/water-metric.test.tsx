@@ -39,7 +39,7 @@ describe('Water row, metric profile', () => {
     expect(getByTestId('water-plus-8')).toHaveTextContent('+250');
     expect(getByTestId('water-plus-16')).toHaveTextContent('+500');
     expect(getByTestId('water-plus-24')).toHaveTextContent('+750');
-    expect(getByTestId('water-plus-8').props.accessibilityLabel).toBe('Add 250 ml of water');
+    expect(getByTestId('water-plus-8').props.accessibilityLabel).toBe('Add 250\u00a0ml of water');
   });
 
   it('hands the store fl oz when a ml pill is tapped', async () => {

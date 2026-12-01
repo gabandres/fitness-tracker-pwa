@@ -128,7 +128,7 @@ describe('the hero footer', () => {
     const screen = await render(<HeroRings {...base} maintenance={mv({ range: { low: 2093, high: 2213 }, validDays: 42 })} />);
     expect(screen.queryByText('2,093–2,213 kcal · 42 valid days')).toBeNull();
     await fireEvent.press(screen.getByTestId('maintenance-info'));
-    expect(screen.getByTestId('maintenance-range').props.children).toBe('2,093–2,213 kcal · 42 valid days');
+    expect(screen.getByTestId('maintenance-range').props.children).toBe('2,093–2,213\u00a0kcal · 42 valid days');
   });
 
   it('with no interval it still says how many days stand behind the number', async () => {

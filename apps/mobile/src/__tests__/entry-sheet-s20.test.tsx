@@ -116,7 +116,7 @@ describe('B1 — the rules’ bounds, on the form', () => {
     const { screen } = await openForm();
     await fireEvent.changeText(screen.getByTestId('entry-calories'), '400');
     await fireEvent.changeText(screen.getByTestId('entry-carbs'), '1000');
-    expect(screen.getByTestId('entry-macro-error').props.children).toMatch(/Carbs can be up to 999 g/);
+    expect(screen.getByTestId('entry-macro-error').props.children).toMatch(/Carbs can be up to 999\sg/);
     expect(saveState(screen)).toEqual(expect.objectContaining({ disabled: true }));
     await fireEvent.changeText(screen.getByTestId('entry-carbs'), '999');
     expect(screen.queryByTestId('entry-macro-error')).toBeNull();
@@ -253,7 +253,7 @@ describe('U3 — ⊕ on a search hit', () => {
     const screen = await render(<EntrySheet visible editing={null} onSave={onSave} onClose={jest.fn()} />);
     await fireEvent.changeText(screen.getByTestId('food-search-input'), 'banana');
     const add = await waitFor(() => screen.getByTestId('search-hit-add-usda-b1'));
-    expect(add.props.accessibilityLabel).toMatch(/^Log Banana, raw, 1 medium \(118 g\), 105 calories/);
+    expect(add.props.accessibilityLabel).toMatch(/^Log Banana, raw, 1 medium \(118\sg\), 105 calories/);
 
     await fireEvent.press(add);
 

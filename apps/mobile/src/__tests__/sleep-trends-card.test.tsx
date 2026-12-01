@@ -168,7 +168,7 @@ describe('state 1 — the sentence', () => {
     const { getByTestId } = await render(<SleepTrendsCard sleep={full} />);
 
     expect(getByTestId('sleep-claim').props.children).toBe(
-      'On your 5 shortest nights you logged 2,410 kcal — 260 more than on your 6 longest.',
+      'On your 5 shortest nights you logged 2,410\u00a0kcal — 260 more than on your 6 longest.',
     );
   });
 

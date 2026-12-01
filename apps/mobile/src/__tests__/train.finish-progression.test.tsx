@@ -129,17 +129,17 @@ describe('finish sheet — the engine calls, read with this session as the newes
   // a labelled switch — no "· HOLD", no "Template 100 → 105", no counter.
   it('says next time\'s weight against today\'s, once, with a labelled switch for the template', async () => {
     const ui = await open(makeTrain());
-    expect(ui.getByTestId('finish-call-press-headline').props.children).toBe('Next time: 105 lb (up from 100 lb)');
+    expect(ui.getByTestId('finish-call-press-headline').props.children).toBe('Next time: 105\u00a0lb (up from 100\u00a0lb)');
     // A change keeps its reason; the engine's vocabulary does not show.
-    expect(ui.getByText('Every cluster at the top of the range (12; lowest 12). Next step 105 lb, +5%.')).toBeTruthy();
+    expect(ui.getByText('Every cluster at the top of the range (12; lowest 12). Next step 105\u00a0lb, +5%.')).toBeTruthy();
     expect(ui.queryByText(/INCREASE|HOLD/)).toBeNull();
     expect(ui.queryByText(/^Expected:/)).toBeNull();
     const toggle = ui.getByTestId('finish-toggle-press');
     expect(toggle.props.accessibilityRole).toBe('switch');
-    expect(toggle.props.accessibilityLabel).toBe('Update Push A to 105 lb');
-    expect(ui.getByTestId('finish-change-press').props.children).toBe('Update Push A to 105 lb');
+    expect(toggle.props.accessibilityLabel).toBe('Update Push A to 105\u00a0lb');
+    expect(ui.getByTestId('finish-change-press').props.children).toBe('Update Push A to 105\u00a0lb');
     // A hold says it is the same weight, and needs no reason.
-    expect(ui.getByTestId('finish-call-row-headline').props.children).toBe('Next time: 80 lb (same as today)');
+    expect(ui.getByTestId('finish-call-row-headline').props.children).toBe('Next time: 80\u00a0lb (same as today)');
     expect(ui.queryByTestId('finish-call-row-reason')).toBeNull();
     // A hold at the template's own load moves nothing: no switch for it.
     expect(ui.queryByTestId('finish-toggle-row')).toBeNull();
@@ -181,7 +181,7 @@ describe('auto-apply OFF (the default): the template moves only on the tap', () 
     expect(ui.queryByTestId('finish-apply')).toBeNull();
     await fireEvent.press(ui.getByTestId('finish-confirm'));
     await waitFor(() => expect(asked?.title).toBe('Update Push A?'));
-    expect(asked?.message).toBe('Press: 100 lb → 105 lb');
+    expect(asked?.message).toBe('Press: 100\u00a0lb → 105\u00a0lb');
     expect(asked?.options).toEqual(['Update Push A', 'Keep original', 'Cancel']);
     expect(asked?.cancelButtonIndex).toBe(2);
     // Nothing is recorded while the question is open.
@@ -216,7 +216,7 @@ describe('auto-apply OFF (the default): the template moves only on the tap', () 
         from: 100,
         to: 105,
         by: 'engine',
-        reason: 'Every cluster at the top of the range (12; lowest 12). Next step 105 lb, +5%.',
+        reason: 'Every cluster at the top of the range (12; lowest 12). Next step 105\u00a0lb, +5%.',
       }),
     ]);
     // The row that did not move is written back as it was.
@@ -330,7 +330,7 @@ describe('S23-10: lifts added or removed mid-session', () => {
     const ui = await open(train);
     await fireEvent.press(ui.getByTestId('finish-confirm'));
     await waitFor(() => expect(asked?.title).toBe('Update Push A?'));
-    expect(asked?.message).toBe('Press: 100 lb → 105 lb\nAdd Cable Fly\nRemove Row');
+    expect(asked?.message).toBe('Press: 100\u00a0lb → 105\u00a0lb\nAdd Cable Fly\nRemove Row');
     expect(asked?.options).toEqual(['Update Push A', 'Keep original', 'Cancel']);
     expect(train.finishWorkout).not.toHaveBeenCalled();
   });
@@ -391,7 +391,7 @@ describe('S23-10: lifts added or removed mid-session', () => {
     const train = { ...trainWith(moved, false), programVersion: 'v2' as const };
     const ui = await open(train);
     await fireEvent.press(ui.getByTestId('finish-confirm'));
-    await waitFor(() => expect(asked?.message).toBe('Press: 100 lb → 105 lb'));
+    await waitFor(() => expect(asked?.message).toBe('Press: 100\u00a0lb → 105\u00a0lb'));
   });
 
   it('a labelled session ("v2.4") reads the switch off programVersion (2026-11-26)', async () => {
@@ -399,7 +399,7 @@ describe('S23-10: lifts added or removed mid-session', () => {
     const train = { ...trainWith(moved, false), programVersion: 'v2' as const };
     const ui = await open(train);
     await fireEvent.press(ui.getByTestId('finish-confirm'));
-    await waitFor(() => expect(asked?.message).toBe('Press: 100 lb → 105 lb'));
+    await waitFor(() => expect(asked?.message).toBe('Press: 100\u00a0lb → 105\u00a0lb'));
   });
 
   it('a labelled session ("v2.4") with no switch still proposes structure', async () => {
@@ -407,7 +407,7 @@ describe('S23-10: lifts added or removed mid-session', () => {
     const train = { ...trainWith(same, false), programVersion: 'v2' as const };
     const ui = await open(train);
     await fireEvent.press(ui.getByTestId('finish-confirm'));
-    await waitFor(() => expect(asked?.message).toBe('Press: 100 lb → 105 lb\nAdd Cable Fly\nRemove Row'));
+    await waitFor(() => expect(asked?.message).toBe('Press: 100\u00a0lb → 105\u00a0lb\nAdd Cable Fly\nRemove Row'));
   });
 
   it('the same version as at the start still proposes structure', async () => {
@@ -415,7 +415,7 @@ describe('S23-10: lifts added or removed mid-session', () => {
     const train = { ...trainWith(same, false), programVersion: 'v2' as const };
     const ui = await open(train);
     await fireEvent.press(ui.getByTestId('finish-confirm'));
-    await waitFor(() => expect(asked?.message).toBe('Press: 100 lb → 105 lb\nAdd Cable Fly\nRemove Row'));
+    await waitFor(() => expect(asked?.message).toBe('Press: 100\u00a0lb → 105\u00a0lb\nAdd Cable Fly\nRemove Row'));
   });
 
   it('with every load box off, structure alone still asks', async () => {

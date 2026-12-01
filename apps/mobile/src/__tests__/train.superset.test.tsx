@@ -265,7 +265,7 @@ describe('the alternating flow', () => {
       expect(ui.getByTestId('rest-label').props.accessibilityLabel).toBe('Switch, 35 seconds, Next: A2 · Leg Curls (cluster 1)');
       // A duration, spoken as one — not "0:35", which VoiceOver reads as a time of day.
       // Led by what the tick logged, in the same announcement (L6).
-      expect(mockAnnounce.mock.calls.at(-1)?.[0]).toMatch(/^Set 1c logged, 90 lb, 10 reps\. Switch, 35 seconds of rest\. Next: A2 · Leg Curls \(cluster 1\)$/);
+      expect(mockAnnounce.mock.calls.at(-1)?.[0]).toMatch(/^Set 1c logged, 90\slb, 10 reps\. Switch, 35 seconds of rest\. Next: A2 · Leg Curls \(cluster 1\)$/);
       expect(ui.getByTestId('up-next-1')).toBeTruthy();
       await act(async () => {
         jest.advanceTimersByTime(450);
@@ -595,7 +595,7 @@ describe('the template editor', () => {
     // The group's facts together, right after the tag: who, then the rests.
     expect(ui.getByTestId('template-ex-toggle-0').props.accessibilityLabel)
       // Two myo-rep clusters, not "6 sets" of rows (E-N2).
-      .toBe('Superset A1, alternates with Leg Curls. Switch 35 s · round 40 s. Leg Extensions. 2 clusters · 90 lb');
+      .toBe('Superset A1, alternates with Leg Curls. Switch 35\u00a0s · round 40\u00a0s. Leg Extensions. 2 clusters · 90 lb');
     expect(ui.getByTestId('template-pair-agonist-antagonist-1')).toHaveTextContent('Opposing muscles — best supported (more total reps)', { exact: false });
     expect(ui.getByTestId('template-ex-toggle-0').props.accessibilityLabel).toContain('Superset A1, alternates with Leg Curls');
   });

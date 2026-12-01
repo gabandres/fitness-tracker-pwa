@@ -66,7 +66,7 @@ describe('headingMaxScale (AX-3)', () => {
 });
 
 describe('SwitchRow at AX5 (AX-4)', () => {
-  const flat = (n: { props: { style: unknown } }) => StyleSheet.flatten(n.props.style as never) as { flexDirection?: string };
+  const flat = (n: { props: Record<string, unknown> }) => StyleSheet.flatten(n.props.style as never) as { flexDirection?: string };
 
   it('stacks the switch under the label past STACK_FONT_SCALE, and keeps its testIDs', async () => {
     await setFontScale(STACK_FONT_SCALE);

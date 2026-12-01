@@ -148,7 +148,7 @@ describe('a workout left open (F15)', () => {
     await fireEvent.changeText(ui.getByTestId('finish-length'), '170');
     await fireEvent.press(ui.getByTestId('finish-confirm'));
     expect(onFinish).not.toHaveBeenCalled();
-    expect(mockConfirm).toHaveBeenCalledWith(expect.objectContaining({ title: 'Save 2 h 50 min?', native: true }));
+    expect(mockConfirm).toHaveBeenCalledWith(expect.objectContaining({ title: 'Save 2\u00a0h 50\u00a0min?', native: true }));
     // …and "Keep 2 h 58 min" is the confirm for the timer's own number.
     await fireEvent.press(ui.getByTestId('finish-keep-long'));
     await fireEvent.press(ui.getByTestId('finish-confirm'));
@@ -203,7 +203,7 @@ describe('a record is spoken, not only shown (F12)', () => {
     await render(
       <FinishSheet visible session={live([ex('bench', [set(110, 5)])])} recentSessions={[prior]} invalid={[]} onFinish={jest.fn()} onClose={jest.fn()} />,
     );
-    await waitFor(() => expect(mockAnnounce).toHaveBeenCalledWith('New best: Bench 110 lb × 5'));
+    await waitFor(() => expect(mockAnnounce).toHaveBeenCalledWith('New best: Bench 110\u00a0lb × 5'));
     expect(mockAnnounce).toHaveBeenCalledTimes(1);
   });
 });
@@ -236,8 +236,8 @@ describe('a HOLD that moves the template says why (F16)', () => {
     };
     const ui = await render(<TrainFinishSheet train={train} visible onClose={() => {}} />);
     await waitFor(() => expect(ui.getByTestId('finish-call-row-headline')).toBeTruthy());
-    expect(ui.getByTestId('finish-call-row-headline').props.children).toBe('Next time: 80 lb (same as today)');
-    expect(ui.getByTestId('finish-change-row').props.children).toBe('Update Pull A to 80 lb');
+    expect(ui.getByTestId('finish-call-row-headline').props.children).toBe('Next time: 80\u00a0lb (same as today)');
+    expect(ui.getByTestId('finish-change-row').props.children).toBe('Update Pull A to 80\u00a0lb');
     expect(ui.queryByText(/HOLD|the weight you lifted/)).toBeNull();
   });
 });

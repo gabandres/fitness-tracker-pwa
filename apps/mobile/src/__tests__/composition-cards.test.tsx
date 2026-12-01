@@ -75,7 +75,7 @@ describe('CompositionLine', () => {
   it('above Low it shows the split — "lean mass (includes water)", never "muscle"', async () => {
     const screen = await render(<CompositionLine result={ok({ confidence: 'medium' })} unitSystem="us" />);
     const detail = screen.getByTestId('comp-detail').props.children as string;
-    expect(detail).toBe('Fat −1.9 lb · lean mass (includes water) +0.8 lb');
+    expect(detail).toBe('Fat −1.9\u00a0lb · lean mass (includes water) +0.8\u00a0lb');
     expect(allText(screen).toLowerCase()).not.toContain('muscle');
   });
 
@@ -132,7 +132,7 @@ describe('RecompCard', () => {
     // direction — not "waist down, weight stable".
     expect(screen.getByTestId('recomp-class').props.children).toBe('Possible recomposition');
     expect(screen.getByTestId('recomp-slopes').props.children).toBe(
-      'Weight −0.13 lb/wk · Waist −0.24 ± 0.34 in per 4 wk · 3 tapes in the last 42 days',
+      'Weight −0.13\u00a0lb/wk · Waist −0.24 ± 0.34\u00a0in per 4 wk · 3 tapes in the last 42 days',
     );
     expect(screen.getByTestId('recomp-noise')).toBeTruthy();
   });
@@ -161,7 +161,7 @@ describe('RecompCard', () => {
   it('metric users get kg and cm', async () => {
     const screen = await render(<RecompCard signal={signal} unitSystem="metric" lastTapeAt={null} />);
     expect(screen.getByTestId('recomp-slopes').props.children).toBe(
-      'Weight −0.06 kg/wk · Waist −0.60 ± 0.87 cm per 4 wk · 3 tapes in the last 42 days',
+      'Weight −0.06\u00a0kg/wk · Waist −0.60 ± 0.87\u00a0cm per 4 wk · 3 tapes in the last 42 days',
     );
   });
 

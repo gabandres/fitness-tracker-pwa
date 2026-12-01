@@ -92,9 +92,9 @@ const text = (el: { props: Record<string, unknown> }) => String(([] as unknown[]
 
 describe('plan step: three lines (S25 FR-3)', () => {
   it.each([
-    ['lose', /^Losing about \d\.\d lb a week$/],
+    ['lose', /^Losing about \d\.\d\slb a week$/],
     ['maintain', /^Holding your weight steady$/],
-    ['gain', /^Gaining about \d\.\d lb a week$/],
+    ['gain', /^Gaining about \d\.\d\slb a week$/],
   ] as const)('says the weekly pace the targets give when the goal is %s', async (goal, re) => {
     const screen = await render(<Onboarding />);
     await toPlan(screen, goal);

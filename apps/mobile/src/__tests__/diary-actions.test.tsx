@@ -166,7 +166,7 @@ describe('useDiaryActions', () => {
     await act(async () => {
       await ref.current!.onSave({ calories: 300, mealLabel: 'Oatmeal' });
     });
-    expect(mockShow.mock.calls[0][0]).toBe('Logged Oatmeal · 300 kcal · 1,050 left');
+    expect(mockShow.mock.calls[0][0]).toBe('Logged Oatmeal · 300\u00a0kcal · 1,050 left');
     expect(haptics.success).toHaveBeenCalledTimes(1);
   });
 
@@ -236,7 +236,7 @@ describe('useDiaryActions', () => {
     expect(mockAddPresetNow).not.toHaveBeenCalled();
     expect(mockSetPresetNow).toHaveBeenCalledWith('u1', 'p', expect.objectContaining({ name: 'Oatmeal', calories: 300, protein: 10 }));
     const [msg, opts] = mockShow.mock.calls[0];
-    expect(msg).toBe('“Oatmeal” in Quick add is now 300 kcal (was 280).');
+    expect(msg).toBe('“Oatmeal” in Quick add is now 300\u00a0kcal (was 280).');
     opts.action.onPress();
     expect(mockSetPresetNow).toHaveBeenLastCalledWith('u1', 'p', expect.objectContaining({ calories: 280, protein: 8, carbs: 40 }));
   });

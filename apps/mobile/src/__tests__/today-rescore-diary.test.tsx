@@ -114,7 +114,7 @@ describe('Copy to today', () => {
     });
     expect(writes.addEntry).toHaveBeenCalledWith(expect.objectContaining({ calories: 450, mealLabel: 'Chicken bowl' }));
     const [msg, opts] = mockShow.mock.calls[0];
-    expect(msg).toBe('Logged Chicken bowl · 450 kcal');
+    expect(msg).toBe('Logged Chicken bowl · 450\u00a0kcal');
     expect(opts.action.label).toBe('Undo');
     // No "Edit": the copy is on Today, not on the day this screen shows.
     expect(opts.secondaryAction).toBeUndefined();

@@ -173,7 +173,7 @@ describe('a live set field says when it is empty', () => {
     // Logged: no "empty"; last time's load is offered as a hint.
     const w0 = ui.getByTestId('set-weight-0-0');
     expect(w0.props.accessibilityLabel).toBe('Set 1 weight');
-    expect(w0.props.accessibilityHint).toBe('Last time 90 lb');
+    expect(w0.props.accessibilityHint).toBe('Last time 90\u00a0lb');
     // Empty with a prescription: read as the number shown (S25 AND-16), the target as the hint.
     const c1 = ui.getByTestId('set-count-0-1');
     expect(c1.props.accessibilityLabel).toBe('Set 2 reps, 5');

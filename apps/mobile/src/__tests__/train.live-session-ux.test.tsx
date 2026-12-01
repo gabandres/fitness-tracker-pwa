@@ -230,7 +230,7 @@ describe('L6 — five stops per set, and the tick says what it logged', () => {
   it('one announcement: the logged values, then the rest', async () => {
     const ui = await render(<TrainScreen />);
     await fireEvent.press(ui.getByTestId('set-done-0-0'));
-    expect(mockAnnounce).toHaveBeenLastCalledWith('Set 1 logged, 135 lb, 8 reps. Rest, 1 minute');
+    expect(mockAnnounce).toHaveBeenLastCalledWith('Set 1 logged, 135\u00a0lb, 8 reps. Rest, 1 minute');
   });
 });
 

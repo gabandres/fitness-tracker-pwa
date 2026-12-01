@@ -129,8 +129,8 @@ it('the notice states old → new and why, and Got it acknowledges that day', as
   };
   await render(<TargetChangeNotice record={record} unitSystem="us" onAck={onAck} onSetOwn={jest.fn()} />);
   expect(screen.getByText(en['targetNotice.title'])).toBeTruthy();
-  expect(screen.getByTestId('target-change-from-to').props.children).toBe('Protein: 135 g → 130 g');
-  expect(screen.getByTestId('target-change-why').props.children).toMatch(/1\.9 g\/kg.*153\.8.*153\.6/);
+  expect(screen.getByTestId('target-change-from-to').props.children).toBe('Protein: 135\u00a0g → 130\u00a0g');
+  expect(screen.getByTestId('target-change-why').props.children).toMatch(/1\.9\sg\/kg.*153\.8.*153\.6/);
   await act(async () => {
     fireEvent.press(screen.getByTestId('target-change-ack'));
   });

@@ -304,7 +304,7 @@ describe('weight bounds (S18-11)', () => {
     await walkToWeight(screen);
     await fireEvent.changeText(screen.getByTestId('onboarding-weight'), '1800');
     expect(screen.getByTestId('onboarding-weight-error').props.children).toBe(
-      'Enter a weight between 50 and 500 lb',
+      'Enter a weight between 50 and 500\u00a0lb',
     );
     await fireEvent.press(screen.getByTestId('onboarding-next'));
     expect(screen.queryByTestId('onboarding-skip-body')).toBeNull();
@@ -321,7 +321,7 @@ describe('weight bounds (S18-11)', () => {
     await walkToWeight(screen);
     await fireEvent.changeText(screen.getByTestId('onboarding-weight'), '800');
     expect(screen.getByTestId('onboarding-weight-error').props.children).toBe(
-      'Enter a weight between 23 and 226 kg',
+      'Enter a weight between 23 and 226\u00a0kg',
     );
   });
 });
@@ -356,7 +356,7 @@ describe('metric height (S18-8)', () => {
     await fireEvent.changeText(screen.getByTestId('onboarding-height-cm'), '17');
     await fireEvent.changeText(screen.getByTestId('onboarding-age'), '30');
     const err = screen.getByTestId('onboarding-height-error');
-    expect(err.props.children).toBe('Enter a height between 102 cm and 243 cm');
+    expect(err.props.children).toBe('Enter a height between 102\u00a0cm and 243\u00a0cm');
     expect(err.props.accessibilityRole).toBe('alert');
     await fireEvent.press(screen.getByTestId('onboarding-next'));
     expect(screen.queryByTestId('onboarding-activity-light')).toBeNull();
@@ -388,7 +388,7 @@ describe('US height band (S18-8, the other half)', () => {
     await fireEvent.changeText(screen.getByTestId('onboarding-feet'), '2');
     await fireEvent.changeText(screen.getByTestId('onboarding-inches'), '0');
     expect(screen.getByTestId('onboarding-height-error').props.children).toBe(
-      'Enter a height between 3 ft 4 in and 8 ft 0 in',
+      'Enter a height between 3 ft 4\u00a0in and 8 ft 0\u00a0in',
     );
   });
 });

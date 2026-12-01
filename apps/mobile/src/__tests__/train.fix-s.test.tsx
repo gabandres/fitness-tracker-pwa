@@ -200,7 +200,7 @@ describe('L-N3 / L-N4 — a record sits inside its row and is said with the tick
     const ui = await render(<TrainScreen />);
     await fireEvent.press(ui.getByTestId('set-done-0-0'));
     const spoken = mockAnnounce.mock.calls.map((c) => c[0] as string).find((s) => s.startsWith('Set 1 logged'));
-    expect(spoken).toMatch(/^Set 1 logged, 100 lb, 5 reps\. New best\. /);
+    expect(spoken).toMatch(/^Set 1 logged, 100\slb, 5 reps\. New best\. /);
   });
 });
 
@@ -382,7 +382,7 @@ describe('one-off templates (2026-11-16): stack positions and Gym busy on', () =
     mockTrain.templates = [capped(60)];
     mockAnnounce.mockClear();
     const ui = await render(<TrainScreen />);
-    const capCalls = () => mockAnnounce.mock.calls.filter(([m]) => typeof m === 'string' && m.startsWith('Past 20 min'));
+    const capCalls = () => mockAnnounce.mock.calls.filter(([m]) => typeof m === 'string' && m.startsWith('Past 20\u00a0min'));
     expect(ui.queryByTestId('session-time-cap')).toBeNull();
     expect(capCalls()).toHaveLength(0);
     // The cap moves under the session: crossed now.

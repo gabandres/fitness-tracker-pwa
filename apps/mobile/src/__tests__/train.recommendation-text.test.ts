@@ -51,7 +51,7 @@ const ENGINE_KEYS = (Object.keys(en) as I18nKey[]).filter((k) =>
 describe('recommendation text — the rep-range rules on real engine output', () => {
   it('under the top of the range: HOLD, target one more rep, the numbers in the reason', () => {
     const out = text(rec([ex(cluster(1, 100, 10))], PRESS));
-    expect(out.headline).toBe('100 lb · HOLD');
+    expect(out.headline).toBe('100\u00a0lb · HOLD');
     expect(out.call).toBe('hold');
     expect(out.target).toBe('Target: ≥ 11 reps');
     expect(out.reason).toBe('10 reps — under the top of the range (12). Same load, one more rep.');
@@ -67,9 +67,9 @@ describe('recommendation text — the rep-range rules on real engine output', ()
 
   it('every cluster at the top: INCREASE, the next step, and what to EXPECT there', () => {
     const out = text(rec([ex(cluster(1, 100, 12))], PRESS));
-    expect(out.headline).toBe('105 lb · INCREASE');
+    expect(out.headline).toBe('105\u00a0lb · INCREASE');
     expect(out.call).toBe('increase');
-    expect(out.reason).toBe('Every cluster at the top of the range (12; lowest 12). Next step 105 lb, +5%.');
+    expect(out.reason).toBe('Every cluster at the top of the range (12; lowest 12). Next step 105\u00a0lb, +5%.');
     expect(out.target).toBe('Target: ≥ 10 reps');
     expect(out.expect).toBe('Expected: about 10 reps at the new load — an estimate, not a guarantee.');
     expect(out.expect).not.toMatch(/guaranteed/i);
@@ -78,35 +78,35 @@ describe('recommendation text — the rep-range rules on real engine output', ()
   it('a rir1 lift: the expectation is to failure, and the target is where to stop', () => {
     // Program v2.1: judged AT its target — 11 @ RIR 1 is 11, under the top of
     // the range, so it holds; 12 @ RIR 1 earns the step.
-    expect(text(rec([ex(cluster(1, 100, 11, 1))], { ...PRESS, effortStandard: 'rir1' })).headline).toBe('100 lb · HOLD');
+    expect(text(rec([ex(cluster(1, 100, 11, 1))], { ...PRESS, effortStandard: 'rir1' })).headline).toBe('100\u00a0lb · HOLD');
     const out = text(rec([ex(cluster(1, 100, 12, 1))], { ...PRESS, effortStandard: 'rir1' }));
-    expect(out.headline).toBe('105 lb · INCREASE');
+    expect(out.headline).toBe('105\u00a0lb · INCREASE');
     expect(out.expect).toBe('Expected: about 10 to failure (9 at RIR 1) — an estimate, not a guarantee.');
     expect(out.target).toBe('Target: ≥ 9 reps @ RIR 1');
   });
 
   it('a step too big for the reps: build first, with the reps that would earn it', () => {
     const out = text(rec([ex(cluster(1, 100, 12))], { ...PRESS, availableLoads: [100, 120] }));
-    expect(out.headline).toBe('100 lb · HOLD');
-    expect(out.reason).toBe('12 reps, but 120 lb (+20%) predicts only 5 — under 6. Build reps first. 14 reps here earns 120 lb.');
+    expect(out.headline).toBe('100\u00a0lb · HOLD');
+    expect(out.reason).toBe('12 reps, but 120\u00a0lb (+20%) predicts only 5 — under 6. Build reps first. 14 reps here earns 120\u00a0lb.');
     expect(out.target).toBe('Target: ≥ 13 reps');
   });
 
   it('past the last entered step: the next is assumed at the list\'s spacing, and the note says so (2026-10-13)', () => {
     // The 10/13 Leg Curls: 90 × 15 with 90 the last pin entered.
     const out = text(rec([ex(cluster(1, 90, 15, 0, 5, 5))], { name: 'Leg Curls', availableLoads: [70, 80, 90] }));
-    expect(out.headline).toBe('100 lb · INCREASE');
-    expect(out.notes).toContain('Past the last step entered — assuming +10 lb.');
+    expect(out.headline).toBe('100\u00a0lb · INCREASE');
+    expect(out.notes).toContain('Past the last step entered — assuming +10\u00a0lb.');
     // A one-entry list has no spacing: the 5 lb default.
     expect(text(rec([ex(cluster(1, 100, 12))], { ...PRESS, availableLoads: [100] })).notes)
-      .toContain('Past the last step entered — assuming +5 lb.');
+      .toContain('Past the last step entered — assuming +5\u00a0lb.');
   });
 
   it('a blank RIR is read as 0 and says so, and the lift still moves (2026-10-13 DB RDL)', () => {
     const blank: Row[] = [[1, 'activation', 13, undefined, 35], [1, 'mini', 4, 0, 35], [1, 'mini', 4, 0, 35]];
     const out = text(rec([ex(blank)], { name: 'DB Romanian deadlift' }));
     // 2.5-lb dumbbell steps are the default (Program v2.1): the smallest jump.
-    expect(out.headline).toBe('37.5 lb · INCREASE');
+    expect(out.headline).toBe('37.5\u00a0lb · INCREASE');
     expect(out.warnings).toEqual(['RIR missing, assumed 0.']);
   });
 
@@ -114,22 +114,22 @@ describe('recommendation text — the rep-range rules on real engine output', ()
     // 90 × 8, minis at 80: a call at 90 (it used to be a skipped "invalid").
     const pulldown: Row[] = [[1, 'activation', 8, 0, 90], [1, 'mini', 4, 0, 80], [1, 'mini', 3, 0, 80]];
     const out = text(rec([ex(pulldown)], { name: 'Wide-grip lat pulldown' }));
-    expect(out.headline).toBe('90 lb · HOLD');
+    expect(out.headline).toBe('90\u00a0lb · HOLD');
     expect(out.warnings).toEqual(['Load changed mid-cluster — read from the activation set.']);
   });
 
   it('at the rep cap with the step still too big, the ≥ 15 flag takes the step (Program v2.2; was tempo, microplates, a cluster)', () => {
     const r = rec([ex(cluster(1, 100, 17))], { ...PRESS, availableLoads: [100, 150], microplates: true }, { volumeAllowsCluster: true });
     const out = text(r);
-    expect(out.headline).toBe('150 lb · INCREASE');
-    expect(out.reason).toBe('17 reps at the target effort — at 15+ the load goes up. Next step 150 lb, +50% (expect about 1).');
+    expect(out.headline).toBe('150\u00a0lb · INCREASE');
+    expect(out.reason).toBe('17 reps at the target effort — at 15+ the load goes up. Next step 150\u00a0lb, +50% (expect about 1).');
   });
 
   it('under the range after an increase: DROP BACK to the previous load and build', () => {
     const out = text(rec([ex(cluster(1, 105, 5)), ex(cluster(1, 100, 12))], PRESS));
-    expect(out.headline).toBe('100 lb · DROP BACK');
+    expect(out.headline).toBe('100\u00a0lb · DROP BACK');
     expect(out.call).toBe('drop');
-    expect(out.reason).toBe('5 reps after the increase — under 6. Drop back to 100 lb and build.');
+    expect(out.reason).toBe('5 reps after the increase — under 6. Drop back to 100\u00a0lb and build.');
   });
 
   it('bodyweight: build to the top, then add 5-10 lb, else a harder variation', () => {
@@ -140,7 +140,7 @@ describe('recommendation text — the rep-range rules on real engine output', ()
     expect(build.target).toBe('Target: ≥ 11 reps');
 
     const add = text(rec([ex(cluster(1, undefined, 15))], { ...BW, loadable: true }));
-    expect(add.headline).toBe('5 lb · INCREASE');
+    expect(add.headline).toBe('5\u00a0lb · INCREASE');
     expect(add.reason).toBe('15 reps at bodyweight — the top of the range (15). Add 5–10 lb.');
 
     const vary = text(rec([ex(cluster(1, undefined, 15))], BW));
@@ -151,7 +151,7 @@ describe('recommendation text — the rep-range rules on real engine output', ()
   it("an invalid read: REPEAT — couldn't judge last time, and the mini reason", () => {
     const out = text(rec([ex(cluster(1, 70, 12, 2, 10, 9))], PRESS));
     // Gym words, not engine words (train-ux L15/F5/J2/X17).
-    expect(out.headline).toBe("70 lb · REPEAT — couldn't judge last time");
+    expect(out.headline).toBe("70\u00a0lb · REPEAT — couldn't judge last time");
     expect(out.call).toBe('repeat-invalid');
     expect(out.reason).toBe('First mini was 10 reps; above 5 means the activation was not close enough to failure.');
     expect(out.target).toBeNull();
@@ -165,7 +165,7 @@ describe('recommendation text — the rep-range rules on real engine output', ()
 
   it('an assisted lift says REDUCE ASSISTANCE, and a metric lifter reads kilograms', () => {
     const r = rec([ex(cluster(1, 30, 12))], { ...PRESS, assisted: true });
-    expect(text(r).headline).toBe('25 lb · REDUCE ASSISTANCE');
+    expect(text(r).headline).toBe('25\u00a0lb · REDUCE ASSISTANCE');
     expect(recommendationText(r, 'metric', t)!.headline).toMatch(/kg · REDUCE ASSISTANCE$/);
   });
 
@@ -178,7 +178,7 @@ describe('recommendation text — the rep-range rules on real engine output', ()
 
   it('a stack with no entered steps says the step is a guess', () => {
     const out = text(rec([ex(cluster(1, 100, 12))], { name: 'Chest Press Machine', category: 'compound' }));
-    expect(out.notes).toContain('Stack steps not entered — assuming +5 lb.');
+    expect(out.notes).toContain('Stack steps not entered — assuming +5\u00a0lb.');
   });
 
   it('a rir1 lift taken to failure carries the soft warning, with both numbers (Program v2.2)', () => {
@@ -190,10 +190,10 @@ describe('recommendation text — the rep-range rules on real engine output', ()
     const s = () => ex(cluster(1, 100, 10));
     const three = rec([s(), s(), s()], PRESS, { stallContext: { sleepHours: 6.46, restMiniSec: 8 } });
     const out = text(three);
-    expect(out.headline).toBe('100 lb · STALLED');
+    expect(out.headline).toBe('100\u00a0lb · STALLED');
     expect(out.call).toBe('stalled');
     expect(out.stall).toEqual([
-      'Stalled — 3 sessions at 100 lb with no new best.',
+      'Stalled — 3 sessions at 100\u00a0lb with no new best.',
       'Sleep under 7 h: flagged (6.5 h)',
       'Intake under target: no data',
       'Mini-set rest over 10 s: ok (8 s)',
@@ -213,7 +213,7 @@ describe('recommendation text — the rep-range rules on real engine output', ()
       { progression: { targetReps: 8, holdSessions: 1 }, availableLoads: [10, 20] },
     );
     expect(r).toMatchObject({ action: 'add-load', load: 20, currentLoad: 10 });
-    expect(text(r).headline).toBe('20 lb · INCREASE');
+    expect(text(r).headline).toBe('20\u00a0lb · INCREASE');
   });
 
   it('a jump-too-big reason already stored still renders (legacy, no longer produced)', () => {
@@ -222,8 +222,8 @@ describe('recommendation text — the rep-range rules on real engine output', ()
       reason: { kind: 'jump-too-big', nextLoad: 20, jumpPct: 1, repsGoal: 8 },
     };
     const out = text(legacy);
-    expect(out.headline).toBe('10 lb · HOLD');
-    expect(out.reason).toBe('Next available load is 20 lb (+100%). Build to 8 reps at 10 lb first.');
+    expect(out.headline).toBe('10\u00a0lb · HOLD');
+    expect(out.reason).toBe('Next available load is 20\u00a0lb (+100%). Build to 8 reps at 10\u00a0lb first.');
   });
 
   it('a straight-set lift with no rep target says so rather than going quiet', () => {
@@ -247,8 +247,8 @@ describe('Program v2.2 — rir2, the ≥ 15 flag and the RIR-compliance warning'
 
   it('15 @ RIR 1 on a big step: the flag\'s sentence names the reps and the step', () => {
     const out = text(rec([ex(cluster(1, 110, 15, 1))], ROW));
-    expect(out.headline).toBe('140 lb · INCREASE');
-    expect(out.reason).toBe('15 reps at the target effort — at 15+ the load goes up. Next step 140 lb, +27% (expect about 5).');
+    expect(out.headline).toBe('140\u00a0lb · INCREASE');
+    expect(out.reason).toBe('15 reps at the target effort — at 15+ the load goes up. Next step 140\u00a0lb, +27% (expect about 5).');
   });
 });
 
