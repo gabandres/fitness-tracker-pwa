@@ -1923,6 +1923,7 @@ export const ptBR: Record<I18nKey, string> = {
   'train.starterSeeAll': 'Ver todos',
   'train.starterPreviewHint': 'Mostra todos os exercícios deste modelo.',
   'train.starterBack': 'Voltar',
+  'train.starterSetsReps': 'séries × reps',
   'train.starterAllCloned': 'Você já adicionou todos os modelos iniciais. Edite ou exclua-os em Modelos.',
   'train.use': 'Usar',
   'logStyle.weightReps': 'Peso × repetições',
@@ -2823,7 +2824,7 @@ export const ptBR: Record<I18nKey, string> = {
   'measure.bodyFatA11y': 'Gordura corporal medida, porcentagem',
   'measure.methodGroup': 'Como foi medida',
   // S18 train/motion (2026-09-28)
-  'train.restNotify.title': 'Quer um aviso quando o descanso acabar?',
+  'train.restNotify.title': 'Aviso no fim do descanso?',
   'train.restNotify.body': 'Uma notificação quando o descanso acabar, mesmo com a tela bloqueada. Nada além disso.',
   'train.restNotify.allow': 'Continuar',
   'train.restNotify.notNow': 'Agora não',

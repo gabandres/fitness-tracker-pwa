@@ -2094,6 +2094,7 @@ export const en = {
   'train.starterSeeAll': 'See all',
   'train.starterPreviewHint': 'Shows every lift in this template.',
   'train.starterBack': 'Back',
+  'train.starterSetsReps': 'sets × reps',
   'train.starterAllCloned': 'You’ve added every starter. Edit or delete them from your templates.',
   'train.use': 'Use',
   'logStyle.weightReps': 'Weight × reps',
@@ -3037,7 +3038,7 @@ export const en = {
   'measure.bodyFatA11y': 'Measured body fat, percent',
   'measure.methodGroup': 'How it was measured',
   // S18 train/motion (2026-09-28)
-  'train.restNotify.title': 'Get a buzz when rest is over?',
+  'train.restNotify.title': 'Buzz when rest ends?',
   'train.restNotify.body': 'One notification when your rest ends, even with the screen locked. Nothing else.',
   'train.restNotify.allow': 'Continue',
   'train.restNotify.notNow': 'Not now',

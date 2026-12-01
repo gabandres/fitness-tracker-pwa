@@ -401,7 +401,7 @@ describe('the home screen (bugs 6, 7, 9; items 8, 10, 14, 32)', () => {
     mockTrain.templates = [pushA, pushB];
     const ui = await render(<TrainScreen />);
     await fireEvent.press(ui.getByTestId('edit-template-t2'));
-    expect(ui.getByTestId('template-preview-row-0').props.accessibilityLabel).toBe('Bench, 3 × 8 · 170 lb');
+    expect(ui.getByTestId('template-preview-row-0').props.accessibilityLabel).toBe('Bench, 3 × 8 · 170 lb');
     // Rows that do not share one prescription say their count instead.
     expect(ui.getByTestId('template-preview-row-1').props.accessibilityLabel).toBe('Row, 2 sets');
     expect(ui.getByTestId('template-preview-start')).toHaveTextContent('Start Push B');

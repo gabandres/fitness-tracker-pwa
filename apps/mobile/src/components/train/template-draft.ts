@@ -9,6 +9,7 @@ import {
   scaffoldKindsFor,
   type SupersetFields,
   seedExerciseName,
+  type SeedExercise,
   toDisplayLoad,
   type SeedTemplate,
   type UnitSystem,
@@ -238,7 +239,7 @@ export function prescriptionText(
  * its rows are not n equal sets (E-N2).
  */
 export function cardSummary(
-  card: { logStyle: LogStyle; targetLoad: string; sets: readonly (DraftRowLike & { group?: number })[] },
+  card: { logStyle: LogStyle; targetLoad: string; sets: readonly (DraftRowLike & { group?: number; repsMax?: number })[] },
   counts: readonly string[],
   t: TFn,
   locale: Locale,
@@ -259,12 +260,66 @@ export function cardSummary(
 
   if (card.logStyle === 'time') return shared ? `${n} × ${shared}s` : phrase;
 
-  const head = shared ? `${n} × ${shared}` : phrase;
+  // A range the template stores ("8–12", `repsMax`) is said as a range: the
+  // preview said "3 × 8–12" and this card "3 × 8" for the same lift (TR-2).
+  const maxes = card.sets.map((x) => x.repsMax);
+  const top = maxes[0];
+  const ranged = shared != null && top != null && maxes.every((m) => m === top) && top > Number(shared)
+    ? `${shared}–${top}`
+    : shared;
+  const head = ranged ? `${n} × ${ranged}` : phrase;
   if (card.logStyle === 'bodyweight') return head;
 
   // Per-set weight wins; the exercise-level default is the fallback it always was.
   const load = one(card.sets.map((x) => x.weightText)) ?? card.targetLoad.trim();
   return load ? `${head} · ${load} ${unit}` : head;
+}
+
+/**
+ * A starter's lift, named for someone who has not met the gym's shorthand
+ * (S25 r5 TR-8): "Seated DB Shoulder Press" → "Seated Dumbbell Shoulder
+ * Press". English only — the Spanish and Portuguese seed names already say
+ * "Mancuernas" / "Halteres".
+ */
+export function starterExerciseName(lib: SeedExercise, locale: string): string {
+  const name = seedExerciseName(lib, locale);
+  return locale === 'en' ? name.replace(/\bDB\b/g, 'Dumbbell') : name;
+}
+
+/**
+ * A STORED template lift's one line, the way the editor's collapsed card
+ * reads it — "3 × 8 · 165 lb" (S25 r5 TR-2). The preview printed the stored
+ * prescription ("3 sets · 165 lb") and the editor what the session will
+ * offer ("3 × 8"), so one lift had two summaries a tap apart. Same rows,
+ * same `offeredCount`, same `cardSummary`: `previous` is the lift's last
+ * session, as the editor reads it.
+ */
+export function templateExerciseSummary(
+  ex: {
+    logStyle?: LogStyle;
+    targetLoad?: number;
+    progression?: { targetReps?: number };
+    plannedSets: readonly { kind: SetKind; group?: number; reps?: number; repsMax?: number; durationSec?: number; weight?: number }[];
+  },
+  previous: readonly WorkoutSet[],
+  t: TFn,
+  locale: Locale,
+  unitSystem: UnitSystem,
+  unit: string,
+): string {
+  const logStyle = ex.logStyle ?? 'weight-reps';
+  const rows = ex.plannedSets.map((ps) => ({
+    kind: ps.kind,
+    ...(ps.group != null ? { group: ps.group } : {}),
+    ...(ps.repsMax != null ? { repsMax: ps.repsMax } : {}),
+    weightText: ps.weight != null ? String(toDisplayLoad(ps.weight, unitSystem)) : '',
+    repsText: ps.reps != null ? String(ps.reps) : '',
+    durationText: ps.durationSec != null ? String(ps.durationSec) : '',
+  }));
+  const targetReps = ex.progression ? ex.progression.targetReps ?? 12 : undefined;
+  const counts = rows.map((r, i) => offeredCount(r, previous[i], logStyle, targetReps));
+  const targetLoad = ex.targetLoad != null && ex.targetLoad > 0 ? String(toDisplayLoad(ex.targetLoad, unitSystem)) : '';
+  return cardSummary({ logStyle, targetLoad, sets: rows }, counts, t, locale, unit);
 }
 
 /**

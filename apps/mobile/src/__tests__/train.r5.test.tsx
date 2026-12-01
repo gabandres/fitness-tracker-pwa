@@ -1,4 +1,7 @@
+import React from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { fireEvent, renderWithProviders } from '@/test-utils';
+import { RestNotifyPrompt } from '@/components/train/RestNotifyPrompt';
 import {
   __resetActiveWorkoutSignal,
   clearActiveWorkoutSignal,
@@ -8,6 +11,60 @@ import {
   useActiveWorkout,
 } from '@/lib/active-workout-signal';
 import { renderHook } from '@testing-library/react-native';
+import { findSeedExercise } from '@macrolog/core';
+import { cardSummary, starterExerciseName, templateExerciseSummary } from '@/components/train/template-draft';
+import type { I18nKey, TFn } from '@/i18n';
+import { en } from '@/i18n/en';
+import type { WorkoutSet } from '@/lib/workout';
+
+describe('TR-13 — the rest-notification ask is one line', () => {
+  it('asks in one short line; the detail is Continue\'s hint; Continue is outlined, not filled', async () => {
+    const onAllow = jest.fn();
+    const ui = await renderWithProviders(<RestNotifyPrompt onAllow={onAllow} onNotNow={() => {}} />);
+    expect(ui.getByText('Buzz when rest ends?')).toBeTruthy();
+    // The two-line body left the bar; Continue says it instead.
+    expect(ui.queryByText(/Nothing else/)).toBeNull();
+    const go = ui.getByTestId('rest-notify-allow');
+    expect(go.props.accessibilityHint).toBe(en['train.restNotify.body']);
+    const flat = (s: unknown) => Object.assign({}, ...[s].flat(3).filter(Boolean));
+    expect(flat(go.props.style).backgroundColor).toBeUndefined();
+    await fireEvent.press(go);
+    expect(onAllow).toHaveBeenCalled();
+  });
+});
+
+jest.mock('@/lib/auth', () => ({ useAuth: () => ({ user: { uid: 'u1' }, profile: null }) }));
+jest.mock('@/lib/haptics', () => ({ tap: jest.fn(), success: jest.fn(), warning: jest.fn() }));
+
+const tEn: TFn = (key: I18nKey, params) =>
+  ((en as Record<string, string>)[key] ?? key).replace(/\{(\w+)\}/g, (_, k) => String(params?.[k] ?? ''));
+
+describe('TR-2 — one summary for a template lift, preview and editor alike', () => {
+  const working = { kind: 'working' as const };
+  it('reads last session\'s reps the way the editor card does: "3 × 8 · 165 lb", not "3 sets · 165 lb"', () => {
+    const last: WorkoutSet[] = [1, 2, 3].map(() => ({ kind: 'working', weight: 165, reps: 8, done: true }));
+    const ex = { logStyle: 'weight-reps' as const, targetLoad: 165, plannedSets: [working, working, working] };
+    expect(templateExerciseSummary(ex, last, tEn, 'en', 'us', 'lb')).toBe('3 × 8 · 165 lb');
+    // With no history and no progression it says only what it knows.
+    expect(templateExerciseSummary(ex, [], tEn, 'en', 'us', 'lb')).toBe('3 sets · 165 lb');
+  });
+
+  it('a stored rep range is said as a range on both', () => {
+    const ranged = { kind: 'working' as const, reps: 8, repsMax: 12 };
+    const ex = { logStyle: 'weight-reps' as const, plannedSets: [ranged, ranged, ranged] };
+    expect(templateExerciseSummary(ex, [], tEn, 'en', 'us', 'lb')).toBe('3 × 8–12');
+    const rows = [1, 2, 3].map(() => ({ kind: 'working' as const, weightText: '', repsText: '8', durationText: '', repsMax: 12 }));
+    expect(cardSummary({ logStyle: 'weight-reps', targetLoad: '', sets: rows }, ['8', '8', '8'], tEn, 'en', 'lb')).toBe('3 × 8–12');
+  });
+});
+
+describe('TR-8 — a starter\'s lifts are spelled out', () => {
+  it('"DB" reads "Dumbbell" in English and the localized names are left alone', () => {
+    const lat = findSeedExercise('db-lateral-raise')!;
+    expect(starterExerciseName(lat, 'en')).toBe('Dumbbell Lateral Raise');
+    expect(starterExerciseName(lat, 'es-PR')).toBe('Elevación Lateral con Mancuernas');
+  });
+});
 
 /**
  * S25 round 5, Train. The AsyncStorage here is the package's jest mock (the

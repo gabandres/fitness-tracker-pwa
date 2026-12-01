@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ScrollView, Text, View } from 'react-native';
 import { Touchable } from './Touchable';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { STARTER_TEMPLATES, type SeedTemplate, findSeedExercise, seedExerciseName, seedTemplateName } from '@macrolog/core';
+import { STARTER_TEMPLATES, type SeedTemplate, estimateTemplateDuration, findSeedExercise, seedTemplateName } from '@macrolog/core';
 import { BottomSheet } from '@/components/BottomSheet';
 import { SheetHeader } from '@/components/SheetHeader';
 import { showToast } from '@/components/Toast';
@@ -16,7 +16,8 @@ import { useSheetHiddenBelow } from '@/lib/sheet-detent';
 import { useTheme, useThemedStyles } from '@/lib/theme-context';
 import type { WorkoutTemplate } from '@/lib/workout';
 import { createStyles } from './train-styles';
-import { isClusterSeed, orderStarters, prescriptionText, starterPreview } from './template-draft';
+import { isClusterSeed, orderStarters, prescriptionText, starterExerciseName, starterPreview } from './template-draft';
+import { countsLine } from './train-summary';
 
 /** The shipped starter splits — the cold-start helper. */
 /** What a starter IS, in one plain line under its name (UX_AUDIT S24-13):
@@ -167,6 +168,20 @@ export function StarterTemplatesSheet({
   if (previewSeed) {
     const name = seedTemplateName(previewSeed, locale);
     const descKey = STARTER_DESC[previewSeed.key];
+    // What the workout comes to (S25 r5 TR-8), under the list: the sheet
+    // keeps its detent and the list ended half way down it.
+    const setTotal = previewSeed.exercises.reduce((n, ex) => n + ex.plannedSets.length, 0);
+    const minutes = estimateTemplateDuration({
+      exercises: previewSeed.exercises.map((ex) => ({
+        exerciseId: ex.key,
+        name: findSeedExercise(ex.key)?.name ?? ex.key,
+        plannedSets: ex.plannedSets,
+      })),
+    } as unknown as Parameters<typeof estimateTemplateDuration>[0], (id) => findSeedExercise(id)?.muscles).minutes;
+    const totals = [
+      countsLine({ exercises: previewSeed.exercises.length, sets: setTotal }, t),
+      minutes > 0 ? t('train.tplMinutes', { n: minutes }) : null,
+    ].filter(Boolean).join(' · ');
     return (
       <BottomSheet native visible={visible} onClose={onClose} contentStyle={styles.sheetBody} maxHeight="80%">
         <SheetHeader
@@ -175,9 +190,18 @@ export function StarterTemplatesSheet({
         />
         <ScrollView nestedScrollEnabled style={styles.finishScrollFill} showsVerticalScrollIndicator={false} contentContainerStyle={styles.starterList} testID="starter-preview">
           {descKey ? <Text style={styles.sheetHint}>{t(descKey)}</Text> : null}
+          {/* The numbers' key (S25 r5 TR-8): "3 × 8" with nothing saying
+              which number is which. */}
+          <View
+            style={[styles.starterKeyRow, stacked && { justifyContent: 'flex-start' }]}
+            importantForAccessibility="no-hide-descendants"
+            accessibilityElementsHidden
+          >
+            <Text style={styles.starterKeyText} testID="starter-preview-key">{t('train.starterSetsReps')}</Text>
+          </View>
           {previewSeed.exercises.map((ex, i) => {
             const lib = findSeedExercise(ex.key);
-            const exName = lib ? seedExerciseName(lib, locale) : ex.key;
+            const exName = lib ? starterExerciseName(lib, locale) : ex.key;
             // "3 × 12", not "3 sets" (S25 r4 TR-11): what the session will
             // offer, the template editor's own numbers once it is added.
             const sets = prescriptionText(t, locale, { ...ex, logStyle: lib?.logStyle });
@@ -198,6 +222,10 @@ export function StarterTemplatesSheet({
               </View>
             );
           })}
+          <View style={styles.starterTotals} accessible testID="starter-preview-totals">
+            <Ionicons name="time-outline" size={16} color={colors.muted} />
+            <Text style={[styles.histSub, { flex: 1 }]}>{totals}</Text>
+          </View>
         </ScrollView>
         {/* Pinned under the list, full width and centred, and named (S25 r3
             TR-5): a left-aligned "Add" ended the list with half the sheet
@@ -292,8 +320,9 @@ export function StarterTemplatesSheet({
                 <Text style={styles.histDate}>{name}</Text>
                 {advanced ? (
                   // A sibling's line (S25 r3 TR-14): the teal capitals read
-                  // as a badge none of the other starters had.
-                  <Text style={[styles.histSub, { fontWeight: '600' }]} testID={`starter-advanced-${seed.key}`}>{t('train.starterAdvanced')}</Text>
+                  // as a badge none of the other starters had — and in the
+                  // siblings' own weight (r5 TR-7), not a bolder one.
+                  <Text style={styles.histSub} testID={`starter-advanced-${seed.key}`}>{t('train.starterAdvanced')}</Text>
                 ) : null}
                 {desc ? <Text style={styles.histSub} testID={`starter-desc-${seed.key}`}>{desc}</Text> : null}
                 {/* ONE line, "6 exercises · See all" (S25 r4 TR-10): three
@@ -305,15 +334,18 @@ export function StarterTemplatesSheet({
                   <Text style={{ color: colors.teal, fontWeight: '600' }}>{t('train.starterSeeAll')}</Text>
                 </Text>
               </Touchable>
+              {/* Outlined (S25 r5 TR-7): seven equal black "Add"s gave the
+                  sheet no first choice. "Add all 3", the plan, is the one
+                  filled button. */}
               <Touchable
-                style={styles.tplStart}
+                style={[styles.tplStart, styles.starterAddOutline]}
                 onPress={() => use(seed)}
                 disabled={busyKey != null}
                 accessibilityRole="button"
                 accessibilityLabel={`${t('train.starterAdd')} ${name}`}
                 testID={`use-starter-${seed.key}`}
               >
-                <Text style={styles.tplStartText}>{busyKey === seed.key ? t('common.saving') : t('train.starterAdd')}</Text>
+                <Text style={[styles.tplStartText, styles.starterAddOutlineText]}>{busyKey === seed.key ? t('common.saving') : t('train.starterAdd')}</Text>
               </Touchable>
             </View>
           );

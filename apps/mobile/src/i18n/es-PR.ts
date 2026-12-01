@@ -1937,6 +1937,7 @@ export const esPR: Record<I18nKey, string> = {
   'train.starterSeeAll': 'Ver todos',
   'train.starterPreviewHint': 'Muestra todos los ejercicios de esta plantilla.',
   'train.starterBack': 'Atrás',
+  'train.starterSetsReps': 'series × reps',
   'train.starterAllCloned': 'Ya añadiste todas las plantillas base. Edítalas o bórralas desde tus plantillas.',
   'train.use': 'Usar',
   'logStyle.weightReps': 'Peso × reps',
@@ -2840,7 +2841,7 @@ export const esPR: Record<I18nKey, string> = {
   'measure.bodyFatA11y': 'Grasa corporal medida, por ciento',
   'measure.methodGroup': 'Cómo se midió',
   // S18 train/motion (2026-09-28)
-  'train.restNotify.title': '¿Quieres un aviso cuando termine el descanso?',
+  'train.restNotify.title': '¿Aviso al terminar el descanso?',
   'train.restNotify.body': 'Una notificación cuando termine el descanso, aunque la pantalla esté bloqueada. Nada más.',
   'train.restNotify.allow': 'Continuar',
   'train.restNotify.notNow': 'Ahora no',
