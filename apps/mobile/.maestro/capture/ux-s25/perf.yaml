@@ -1,0 +1,38 @@
+# S25 performance evidence for the Performance dimension (rubric §4: Today/Trends/Body paint
+# from cache in < 1 s; add-food results update as you type; writes are optimistic).
+# Each step's duration is in the run's commands-*.json; perf-report.py reads them.
+appId: fit.ignia.app
+---
+# cold start → Today painted (hero visible), three times
+- stopApp
+- launchApp: {clearState: false}
+- extendedWaitUntil: {visible: {id: 'hero-kcal'}, timeout: 30000}
+- tapOn: {id: 'tour-skip', optional: true}
+- stopApp
+- launchApp: {clearState: false}
+- extendedWaitUntil: {visible: {id: 'hero-kcal'}, timeout: 30000}
+- stopApp
+- launchApp: {clearState: false}
+- extendedWaitUntil: {visible: {id: 'hero-kcal'}, timeout: 30000}
+# tab switches, first visit then return visit
+- tapOn: {id: 'tab-trends'}
+- extendedWaitUntil: {visible: {id: 'trends-scroll'}, timeout: 30000}
+- tapOn: {id: 'tab-body'}
+- extendedWaitUntil: {visible: {id: 'body-hero'}, timeout: 30000}
+- tapOn: {id: 'tab-train'}
+- extendedWaitUntil: {visible: {id: 'train-hero|next-up'}, timeout: 30000}
+- tapOn: {id: 'tab-index'}
+- extendedWaitUntil: {visible: {id: 'settings-open'}, timeout: 30000}
+- tapOn: {id: 'tab-trends'}
+- extendedWaitUntil: {visible: {id: 'trends-scroll'}, timeout: 30000}
+- tapOn: {id: 'tab-body'}
+- extendedWaitUntil: {visible: {id: 'body-hero'}, timeout: 30000}
+- tapOn: {id: 'tab-index'}
+- extendedWaitUntil: {visible: {id: 'settings-open'}, timeout: 30000}
+# add food: sheet open, then results as you type (on-device index)
+- tapOn: {id: 'log-button'}
+- extendedWaitUntil: {visible: {id: 'food-search-input'}, timeout: 30000}
+- inputText: 'egg'
+- extendedWaitUntil: {visible: {id: 'search-hit-(?!add-).*'}, timeout: 30000}
+- inputText: 's'
+- extendedWaitUntil: {visible: {id: 'search-hit-(?!add-).*'}, timeout: 30000}
