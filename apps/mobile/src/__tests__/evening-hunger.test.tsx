@@ -32,8 +32,10 @@ describe('Today: evening hunger row', () => {
     const view = await today(null);
     expect(view.getByText('Evening hunger')).toBeTruthy();
     expect(view.getByTestId('hunger-value').props.accessibilityLabel).toBe('Evening hunger, not logged');
-    // One control (S25 r2 TODAY-2): the value itself says Log, no second button.
-    expect(view.getByTestId('hunger-value')).toHaveTextContent(/Log/);
+    // S25 r4 TODAY-3: the value says "Not logged" (not the verb "Log"), and
+    // the action is a Log button whose name carries its visible text.
+    expect(view.getByTestId('hunger-value')).toHaveTextContent(/Not logged/);
+    expect(view.getByTestId('hunger-log').props.accessibilityLabel).toBe('Log, Evening hunger');
     expect(view.queryByTestId('hunger-open')).toBeNull();
   });
 
@@ -41,7 +43,9 @@ describe('Today: evening hunger row', () => {
     const onSetHunger = jest.fn();
     const view = await today(null, onSetHunger);
     await fireEvent.press(view.getByTestId('hunger-value'));
-    expect(view.getByText('0 = full · 10 = starving')).toBeTruthy();
+    // S25 r4 HUN-1: the ends in readable words, and why it is worth rating.
+    expect(view.getByTestId('hunger-ends', { includeHiddenElements: true })).toHaveTextContent('0 · Full10 · Starving');
+    expect(view.getByTestId('hunger-why')).toHaveTextContent(/ate too little/);
     await fireEvent.press(view.getByTestId('hunger-chip-7'));
     await act(async () => {
       await fireEvent.press(view.getByTestId('hunger-save'));

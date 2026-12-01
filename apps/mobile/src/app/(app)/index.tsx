@@ -12,7 +12,7 @@ import Animated, {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { captureAndShare } from '@/lib/shareCapture';
 import type { DateKey, MealSlot } from '@macrolog/core';
-import { activeTravel, addDays, calendarDateKey, checkInToday, dayBoundaryOf, estimatedMealToday, fastLengthHours, homePlanOf, maintenanceView, parseYmd, proteinFirstForDay, travelPeriodsOf, usualSteps, USUAL_STEPS_WINDOW_DAYS } from '@macrolog/core';
+import { activeTravel, addDays, calendarDateKey, checkInToday, dayBoundaryOf, estimatedMealToday, fastLengthHours, homePlanOf, pastFastPrefill, maintenanceView, parseYmd, proteinFirstForDay, travelPeriodsOf, usualSteps, USUAL_STEPS_WINDOW_DAYS } from '@macrolog/core';
 import { HomePlanTodayCard } from '@/components/HomePlanCards';
 import { MedicationTodayCard } from '@/components/MedicationTodayCard';
 import { useActivityRange } from '@/hooks/useActivityRange';
@@ -167,6 +167,12 @@ const SLOT_LABEL: Record<MealSlot, I18nKey> = {
  * rollover (`useDayKey`), and under a day boundary at 01:00 it is still
  * yesterday — which is the day the ring below is describing.
  */
+/** The present, out of the component so the React Compiler does not read a
+ *  clock call during render as impure (the FastSheet pattern). */
+function nowInstant(): Date {
+  return new Date();
+}
+
 function todayLabel(dayKey: DateKey, locale: Locale): string {
   return formatDate(parseYmd(dayKey), locale, { weekday: 'short', month: 'short', day: 'numeric' });
 }
@@ -284,6 +290,7 @@ function TodayScreen({ onRetry }: { onRetry: () => void }) {
     hasPriorLogs,
     loggedDays,
     weighedInBeforeToday,
+    mealTimes,
   } = useToday();
   // Activation (2026-11-19). "Never logged" is keyed on the log window this
   // screen already holds — a food row today or on an earlier day — and is
@@ -448,6 +455,16 @@ function TodayScreen({ onRetry }: { onRetry: () => void }) {
   const runningFast = useMemo(
     () => (fastStartedAt ? { startedAt: fastStartedAt, endedAt: fastStartedAt } : null),
     [fastStartedAt],
+  );
+  // "Log a past fast" opens on the gap between the user's own meals — last
+  // night's last meal to this morning's first — never 16 h back from now
+  // straight through the day's diary (S25 LOG-1). Taken when the sheet opens.
+  const fastPrefill = useMemo(
+    () =>
+      fastSheetOpen && !fastStartedAt && !editableFast
+        ? pastFastPrefill(mealTimes, nowInstant(), nearbyFasts)
+        : null,
+    [fastSheetOpen, fastStartedAt, editableFast, mealTimes, nearbyFasts],
   );
   // Built once per change of its two inputs rather than inline in the hero's
   // props on every render (review, Performance).
@@ -1030,6 +1047,9 @@ function TodayScreen({ onRetry }: { onRetry: () => void }) {
         mode={fastStartedAt ? 'running' : editableFast ? 'edit' : 'add'}
         editing={fastStartedAt ? runningFast : editableFast}
         fasts={nearbyFasts}
+        prefill={fastPrefill}
+        // "Not fasting ›" can mean either: start one, or log one that is over.
+        onStartNow={() => void startFast().catch((e) => metricFailed(e, 'today.startFast'))}
         onSave={onSaveFast}
         onDelete={!fastStartedAt && editableFast?.id ? onDeleteFast : undefined}
         onClose={() => setFastSheetOpen(false)}
@@ -1195,28 +1215,6 @@ function TodayScreen({ onRetry }: { onRetry: () => void }) {
             onOpenMaintenance={() => router.navigate('/trends' as Href)}
           />
 
-          {/* The reminders ask, after a first log — LOWEST in the Nudge queue. */}
-          <ReminderAskCard
-            ask={reminderAsk}
-            // One onboarding card at a time: the tour offer first (S25 FR-5).
-            suppressed={nudge !== 'reminderAsk' || offerTour}
-            onEnabled={() =>
-              // Re-plan now: `useReminderSync` only re-plans when its inputs
-              // move, and the master switch is not one of them. The same call
-              // Settings makes after its switch, with what this screen knows;
-              // the next snapshot re-plans with the full live state.
-              void syncReminders(
-                {
-                  loggedToday: todayLogs.length > 0,
-                  streak,
-                  daysSinceWeighIn: null,
-                  daysSinceLastLog: todayLogs.length > 0 ? 0 : null,
-                },
-                t,
-              )
-            }
-          />
-
           <Animated.Text
             style={styles.sectionTitle}
             entering={enterUp(2)}
@@ -1290,6 +1288,30 @@ function TodayScreen({ onRetry }: { onRetry: () => void }) {
               onMove={diary.moveToSlot}
             />
           </Animated.View>
+
+          {/* The reminders ask, after a first log — LOWEST in the Nudge queue,
+              and BELOW the diary (S25 r4 TODAY-1): between the hero and Meals it
+              pushed the day's own rows down for an offer. */}
+          <ReminderAskCard
+            ask={reminderAsk}
+            // One onboarding card at a time: the tour offer first (S25 FR-5).
+            suppressed={nudge !== 'reminderAsk' || offerTour}
+            onEnabled={() =>
+              // Re-plan now: `useReminderSync` only re-plans when its inputs
+              // move, and the master switch is not one of them. The same call
+              // Settings makes after its switch, with what this screen knows;
+              // the next snapshot re-plans with the full live state.
+              void syncReminders(
+                {
+                  loggedToday: todayLogs.length > 0,
+                  streak,
+                  daysSinceWeighIn: null,
+                  daysSinceLastLog: todayLogs.length > 0 ? 0 : null,
+                },
+                t,
+              )
+            }
+          />
 
           {/* After the diary (S25 TODAY-2): the meals are what Today is for, and
               the trackers used to push the first meal row to the third screen.

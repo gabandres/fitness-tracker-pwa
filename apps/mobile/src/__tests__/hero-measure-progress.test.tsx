@@ -87,7 +87,7 @@ describe('HeroRings measured-burn progress', () => {
     );
     expect(getByTestId('maintenance-incomplete')).toHaveTextContent('Maintenance: not enough complete days (9 of 14)');
     expect(getByTestId('measure-progress-next')).toHaveTextContent(
-      'Days under 1,000 kcal count only when marked fully logged.',
+      'Days under 1,000 kcal count only when you mark them complete.',
     );
     expect(queryByText(/logged days toward your measured maintenance/)).toBeNull();
     expect(queryByTestId('maintenance-line')).toBeNull();

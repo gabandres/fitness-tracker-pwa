@@ -164,8 +164,16 @@ export function RecipeBuilder({ onApply, onCancel, onDirtyChange }: Props) {
           <Text style={[styles.colLabel, styles.colNum]}>{t('recipe.kcal')}</Text>
           {/* Spelled out (S18-17): "P" is jargon on a first read and a letter
               to a screen reader. Shrinks to fit the narrow column. */}
-          <Text style={[styles.colLabel, styles.colNum]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
-            {t('recipe.proteinShort')}
+          {/* With its unit (S25 r4 REC-1): KCAL said what its column held and
+              PROTEIN did not. The "g" stays lower case under the caps. */}
+          <Text
+            style={[styles.colLabel, styles.colNum]}
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            minimumFontScale={0.6}
+            testID="recipe-col-protein"
+          >
+            {t('recipe.proteinShort')} <Text style={styles.colUnit}>(g)</Text>
           </Text>
           <View style={styles.colDel} />
         </View>
@@ -287,6 +295,7 @@ const createStyles = ({ colors }: Theme) => StyleSheet.create({
   scroll: { maxHeight: 280, flexShrink: 1 },
   colHead: { flexDirection: 'row', alignItems: 'center', gap: space.xs, marginBottom: space.xs },
   colLabel: { fontSize: font.tiny, color: colors.muted, fontWeight: '600', textTransform: 'uppercase' },
+  colUnit: { textTransform: 'none' },
   colName: { flex: 1 },
   colNum: { width: 56, textAlign: 'center' },
   colDel: { width: TARGET, alignItems: 'center' },

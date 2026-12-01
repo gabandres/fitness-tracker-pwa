@@ -112,9 +112,13 @@ describe('AX-10 / DK-3 — the workout pill is chrome, on the slab', () => {
     expect(src).not.toMatch(/colors\.onInk/);
   });
 
-  it('the Quick add chips are on the slab too', () => {
+  // S25 r4 ADD-6 superseded DK-3 for these: four black slab pills outweighed
+  // the search field, so they are a tinted wash with a control edge now —
+  // themed tokens either way, never a static colour.
+  it('the Quick add chips are tinted, not the slab', () => {
     const src = read('components/EntrySheet.tsx');
-    expect(src).toMatch(/presetChip: \{[^}]*backgroundColor: colors\.slab/);
+    expect(src).toMatch(/presetChip: \{[^}]*backgroundColor: colors\.tealSoft/);
+    expect(src).toMatch(/presetChip: \{[^}]*borderColor: colors\.lineStrong/);
   });
 });
 

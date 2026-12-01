@@ -81,9 +81,10 @@ export default function MilestonesScreen() {
   // (S25 LOG-4, "all dated today"). The date cannot be rewritten — the record
   // is write-once — so the screen says why they match instead.
   // The first-run backfill: several milestones stamped the day Ignia began
-  // keeping the record. Each of those rows says so itself — "Earned on or
-  // before Nov 30, 2026" (S25 r3 MS-1) — where every row read "Recorded Nov
-  // 30" over a footnote explaining why.
+  // keeping the record. Those rows say "Earned" and no date (S25 r4 MS-2):
+  // "Earned on or before Nov 30, 2026" on every row read like a bug, and the
+  // date was never the day it happened. A milestone earned since keeps its
+  // real date.
   const firstDay = rows.length > 1 ? Math.min(...rows.map((k) => earned[k].getTime())) : null;
   const firstLabel = firstDay != null ? formatDate(new Date(firstDay), locale, MILESTONE_DATE) : null;
   const backfilled =
@@ -115,7 +116,7 @@ export default function MilestonesScreen() {
             const date = formatDate(earned[key], locale, MILESTONE_DATE);
             const recorded =
               backfilled && date === firstLabel
-                ? t('milestones.earnedBy', { date })
+                ? t('milestones.earnedUndated')
                 : t('milestones.recorded', { date });
             return (
             // One element per row for a screen reader — "A week of logging,

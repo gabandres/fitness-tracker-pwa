@@ -25,8 +25,8 @@ function today(dayLogged: boolean | null, onSetDayLogged = jest.fn()) {
 describe('Today: "Day fully logged?"', () => {
   it('starts unset: neither chip checked, and says what unset means', async () => {
     const view = await today(null);
-    expect(view.getByText('Day fully logged?')).toBeTruthy();
-    expect(view.getByTestId('day-logged-state')).toHaveTextContent('Counts toward maintenance at 1,000 kcal or more');
+    expect(view.getByText('Did you log everything today?')).toBeTruthy();
+    expect(view.getByTestId('day-logged-state')).toHaveTextContent('Complete days make your maintenance more accurate.');
     expect(view.getByTestId('day-logged-yes').props.accessibilityState).toMatchObject({ checked: false });
     expect(view.getByTestId('day-logged-no').props.accessibilityState).toMatchObject({ checked: false });
   });

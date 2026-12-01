@@ -16,7 +16,7 @@ import {
 } from 'react-native';
 import { SheetTextInput } from '@/components/SheetTextInput';
 import type { FoodSource } from '@macrolog/core';
-import { queryNamesRestaurantChain, trustForDataType, withUnit } from '@macrolog/core';
+import { foodDisplayName, queryNamesRestaurantChain, trustForDataType, withUnit } from '@macrolog/core';
 import {
   type FoodSearchHit,
   type ServingOption,
@@ -436,7 +436,10 @@ export function FoodSearch({
    * same three taps a scanned product takes. Two or more portions keep the
    * picker: "1 cup" vs "1 medium" is a choice of unit, not of number.
    */
-  function showPortions(d: PortionDetail) {
+  function showPortions(raw: PortionDetail) {
+    // The name as a person writes it, from here on — the picker's title and
+    // the meal's label (S25 r4 ADD-4). Display only: ranking read the raw one.
+    const d = { ...raw, description: foodDisplayName(raw.description) };
     if (d.servings.length === 1) {
       onPick(estimateFor(d.servings[0], 1, d.description, d.brand, { source: 'text' }));
       return;
@@ -790,6 +793,9 @@ export function FoodSearch({
             hits.map((h, i) => {
               const s = defaultServing(h, unitSystem);
               const lines = s ? hitLines(s, locale, t) : null;
+              // "Chicken breast, raw", not USDA's "Chicken, breast, raw"
+              // (S25 r4 ADD-4) — drawn, spoken and logged; never ranked.
+              const name = foodDisplayName(h.description);
               const trustKey = trustLabelKey(h);
               return (
                 <View key={`${h.source}-${h.id}`} style={styles.hitRow}>
@@ -802,12 +808,12 @@ export function FoodSearch({
                     disabled={staleHits}
                     accessibilityRole="button"
                     accessibilityState={{ disabled: staleHits }}
-                    accessibilityLabel={[h.description, h.brand, s ? servingA11y(s, locale, t) : null, trustKey ? t(trustKey) : null]
+                    accessibilityLabel={[name, h.brand, s ? servingA11y(s, locale, t) : null, trustKey ? t(trustKey) : null]
                       .filter(Boolean)
                       .join(', ')}
                     testID={`search-hit-${h.source}-${h.id}`}
                   >
-                    <Text style={styles.hitDesc} numberOfLines={stacked ? undefined : 2} maxFontSizeMultiplier={2.2}>{h.description}</Text>
+                    <Text style={styles.hitDesc} numberOfLines={stacked ? undefined : 2} maxFontSizeMultiplier={2.2}>{name}</Text>
                     {/* The default portion's numbers, when the hit already carries
                         them (every bundled-index hit does). A row that would need
                         a detail fetch to say this simply doesn't. */}
@@ -852,11 +858,11 @@ export function FoodSearch({
                   {onQuickLog && s ? (
                     <Pressable
                       style={({ pressed }) => [styles.hitAdd, staleHits && styles.hitStale, pressed && styles.pressed]}
-                      onPress={() => onQuickLog(estimateFor(s, 1, h.description, h.brand, { source: 'text' }))}
+                      onPress={() => onQuickLog(estimateFor(s, 1, name, h.brand, { source: 'text' }))}
                       disabled={staleHits}
                       accessibilityRole="button"
                       accessibilityState={{ disabled: staleHits }}
-                      accessibilityLabel={t('food.quickLogA11y', { name: h.description, serving: servingA11y(s, locale, t) })}
+                      accessibilityLabel={t('food.quickLogA11y', { name, serving: servingA11y(s, locale, t) })}
                       testID={`search-hit-add-${h.source}-${h.id}`}
                     >
                       <Glyph sf="plus.circle" ion="add-circle-outline" size={26} color={colors.teal} />
@@ -919,12 +925,11 @@ export function hitLines(
     kcal: formatNumber(Math.round(s.kcal * k), locale),
     protein: formatNumber(Math.round(s.protein * k), locale),
   });
-  const is100 = Math.abs(s.grams - 100) < 0.5;
+  // Every row says what ⊕ adds (S25 r4 ADD-4), a 100 g portion included:
+  // the first hit alone lacked the line, and read as a row ⊕ did not log.
   return {
     base,
-    portion: is100
-      ? null
-      : t('food.logsPortion', { portion: shortServingLabel(s, locale), kcal: formatNumber(s.kcal, locale) }),
+    portion: t('food.logsPortion', { portion: shortServingLabel(s, locale), kcal: formatNumber(s.kcal, locale) }),
   };
 }
 

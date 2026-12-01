@@ -31,6 +31,7 @@ import {
   TRAINED_DAYS_SESSIONS,
   measurementProgress,
   type MeasurementProgress,
+  isWorkoutMarkerRow,
 } from '@macrolog/core';
 import { useSubscription } from '@/lib/subscription';
 
@@ -168,6 +169,11 @@ export interface TodayState extends LogWrites {
    *  holds — picks the returning-user empty-state copy. Window-bound like
    *  `hasPhotoScan` (ADR-0004), which is fine for a line of copy. */
   hasPriorLogs: boolean;
+  /** When each FOOD row in the window was eaten, oldest first — what the
+   *  fast sheet reads its "Log a past fast" window from (core
+   *  `pastFastPrefill`, S25 LOG-1). Window-bound (ADR-0004): a two-day look
+   *  back is all it needs. */
+  mealTimes: Date[];
   /** Distinct days with food in the window (bounded like `hasPriorLogs`) —
    *  the tour offer stops once a user has logged a few (S25 r2 TODAY-1). */
   loggedDays: number;
@@ -555,6 +561,10 @@ export function useToday(): TodayState {
     };
   }, [logs, boundary, todayKey]);
 
+  const mealTimes = useMemo(
+    () => logs.filter((l) => !isWorkoutMarkerRow(l)).map((l) => l.date),
+    [logs],
+  );
   const hasPriorLogs = useMemo(
     () => logs.some((l) => l.calories > 0 && dayKeyAt(l.date, boundary) < todayKey),
     [logs, boundary, todayKey],
@@ -722,6 +732,7 @@ export function useToday(): TodayState {
      */
     hasPhotoScan: logs.some((l) => l.source === 'photo'),
     hasPriorLogs,
+    mealTimes,
     loggedDays,
     weighedInBeforeToday,
   };

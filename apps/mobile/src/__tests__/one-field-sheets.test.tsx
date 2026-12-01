@@ -1,5 +1,5 @@
 import { fireEvent, renderWithProviders as render } from '@/test-utils';
-import { DailyMetrics, sleepWindowMinutes } from '@/components/DailyMetrics';
+import { DailyMetrics, sleepHM, sleepWindowMinutes } from '@/components/DailyMetrics';
 
 /**
  * The three one-field sheets — water, sleep, weigh-in — are the same sheet
@@ -123,5 +123,36 @@ describe('sleep longer than the bedtime-to-wake window', () => {
     expect(view.getByTestId('sleep-save').props.accessibilityState?.disabled).not.toBe(true);
     await fireEvent.changeText(view.getByTestId('sleep-input'), '7');
     expect(view.queryByTestId('sleep-over-window')).toBeNull();
+  });
+});
+
+// S25 r4 SLEEP-2: the sheet said 7.7 h where the row says 7h 42m.
+describe("sleep in hours and minutes, the row's own format", () => {
+  it('splits a stored night the way the row prints it', () => {
+    expect(sleepHM(7.7)).toEqual({ h: 7, m: 42 });
+    expect(sleepHM(8)).toEqual({ h: 8, m: 0 });
+    expect(sleepHM(6.999)).toEqual({ h: 7, m: 0 });
+  });
+
+  it('opens on 7 h 42 min and saves the edit back in hours', async () => {
+    const onSetSleep = jest.fn();
+    const view = await render(
+      <DailyMetrics water={0} sleep={7.7} activity={undefined} fastStartedAt={null} onAddWater={noop} onSetSleep={onSetSleep} onStartFast={noop} onBreakFast={noop} />,
+    );
+    await fireEvent.press(view.getByTestId('sleep-value'));
+    expect(view.getByTestId('sleep-input').props.value).toBe('7');
+    expect(view.getByTestId('sleep-minutes').props.value).toBe('42');
+    await fireEvent.changeText(view.getByTestId('sleep-minutes'), '10');
+    await fireEvent.press(view.getByTestId('sleep-save'));
+    expect(onSetSleep).toHaveBeenCalledWith(7.17, expect.anything());
+  });
+
+  it('a decimal typed into hours is the whole answer, and minutes past 59 are refused', async () => {
+    const view = await openSleep();
+    await fireEvent.changeText(view.getByTestId('sleep-minutes'), '75');
+    expect(view.getByTestId('sleep-minutes-invalid')).toHaveTextContent('Minutes go from 0 to 59.');
+    await fireEvent.changeText(view.getByTestId('sleep-input'), '6.5');
+    expect(view.getByTestId('sleep-minutes').props.value).toBe('');
+    expect(view.queryByTestId('sleep-minutes-invalid')).toBeNull();
   });
 });

@@ -1,5 +1,5 @@
 import React from 'react';
-import { act, fireEvent, renderWithProviders as render, waitFor } from '@/test-utils';
+import { act, fireEvent, renderWithProviders as render, waitFor, within } from '@/test-utils';
 import { LOG_LABEL_MAX, type CustomFood, type DailyLog, type MealPreset } from '@macrolog/core';
 
 /**
@@ -75,6 +75,23 @@ async function openForm(onSave = jest.fn().mockResolvedValue(undefined)) {
 
 const saveState = (screen: Awaited<ReturnType<typeof openForm>>['screen']) =>
   screen.getByTestId('entry-save').props.accessibilityState;
+
+describe('S25 r4 FD-2 — the check-and-add form', () => {
+  it('wraps a long name instead of truncating it, and never types a line break', async () => {
+    const { screen } = await openForm();
+    const name = screen.getByTestId('entry-label');
+    expect(name.props.multiline).toBe(true);
+    await fireEvent.changeText(name, 'Chicken breast,\nboneless');
+    expect(screen.getByTestId('entry-label').props.value).toBe('Chicken breast, boneless');
+  });
+
+  it('groups the "also" actions in one card', async () => {
+    const { screen } = await openForm();
+    await fireEvent.changeText(screen.getByTestId('entry-calories'), '300');
+    const group = screen.getByTestId('entry-links');
+    expect(within(group).getByTestId('entry-add-note')).toBeTruthy();
+  });
+});
 
 describe('B1 — the rules’ bounds, on the form', () => {
   it('caps the name field at the rules’ 100 characters', async () => {
@@ -227,10 +244,10 @@ describe('S25 r3 ADD-4 — every result row on one base', () => {
     });
   });
 
-  it('says one line when the portion IS 100 g, and keeps a weightless portion as it was', () => {
+  it('says what ⊕ adds on a 100 g row too (S25 r4 ADD-4), and keeps a weightless portion as it was', () => {
     expect(hitLines({ label: '100 g', grams: 100, kcal: 112, protein: 23, kind: 'per100g' }, 'en', t)).toEqual({
       base: '112 kcal · 23 g protein per 100 g',
-      portion: null,
+      portion: 'Adds 100 g · 112 kcal',
     });
     expect(hitLines({ label: '1 bar', grams: 0, kcal: 230, protein: 21, kind: 'portion' }, 'en', t)).toEqual({
       base: '1 bar · 230 kcal · 21 g protein',
@@ -350,12 +367,35 @@ describe('B6 — Manage, per section', () => {
     await fireEvent.press(screen.getByTestId('manage-quick-add'));
     expect(screen.getByTestId('preset-p1').props.accessibilityLabel).toBe('Remove: Oats');
     expect(screen.getByTestId('recent-r1').props.accessibilityLabel).not.toMatch(/^Remove/);
-    // S25 r2 QA-1: the numbers stay while managing, and Done is not MANAGE's twin.
+    // S25 r2 QA-1: the numbers stay while managing.
     expect(screen.getByTestId('preset-p1')).toHaveTextContent(/kcal/);
+    // S25 r4 QA-2: ONE action style — Done is Edit's caps, inked, not teal
+    // sentence case beside grey caps.
     const { StyleSheet } = require('react-native');
     const textStyle = (text: string) => StyleSheet.flatten(screen.getByText(text).props.style);
-    expect(textStyle('Done').textTransform).not.toBe('uppercase');
-    expect(textStyle('Edit').textTransform).toBe('uppercase');
+    expect(textStyle('Done').textTransform).toBe('uppercase');
+    expect(textStyle('Done').fontSize).toBe(textStyle('Edit').fontSize);
+    expect(textStyle('Done').color).not.toBe(textStyle('Edit').color);
+  });
+
+  it('keeps a managed chip on one line, the name truncating before the × (S25 r4 QA-2)', async () => {
+    const long: MealPreset = { id: 'p2', name: 'Chicken + rice (meal prep, double portion)', calories: 610, protein: 55 };
+    // Default text size: jest's window reports fontScale 2, past the sheet's
+    // large-text stacking, where wrapping whole is the intended layout.
+    const RN = require('react-native');
+    const at = (fontScale: number) => {
+      const window = { width: 390, height: 844, scale: 3, fontScale };
+      return act(async () => RN.Dimensions.set({ window, screen: window }));
+    };
+    await at(1);
+    const screen = await render(
+      <EntrySheet visible editing={null} onSave={jest.fn()} onClose={jest.fn()} presets={[long]} onDeletePreset={jest.fn()} />,
+    );
+    await fireEvent.press(screen.getByTestId('manage-quick-add'));
+    const { StyleSheet } = require('react-native');
+    expect(StyleSheet.flatten(screen.getByTestId('preset-p2').props.style).flexWrap).not.toBe('wrap');
+    expect(screen.getByText(long.name).props.numberOfLines).toBe(1);
+    await at(2);
   });
 
   it('removes a preset at once and offers Undo, which puts it back at its own id (S25 r3 QA-1)', async () => {
@@ -381,6 +421,27 @@ describe('B6 — Manage, per section', () => {
     expect(opts.action.label).toBe('Undo');
     opts.action.onPress();
     expect(onSavePreset).toHaveBeenCalledWith(expect.objectContaining({ name: 'Oats', protein: 10 }), 'p1');
+  });
+});
+
+describe('ADD-2 — a Quick add last logged at another amount (S25 r4)', () => {
+  const preset: MealPreset = { id: 'p1', name: 'Whey shake + banana', calories: 280, protein: 28 };
+
+  it('calls the preset number "usual" when the diary has it at a different amount', async () => {
+    const latest: DailyLog = { id: 'r1', calories: 312, protein: 31, mealLabel: 'whey shake + banana', date: new Date('2026-11-30T16:10:00') };
+    const screen = await render(
+      <EntrySheet visible editing={null} onSave={jest.fn()} onClose={jest.fn()} presets={[preset]} recentEntries={[latest]} />,
+    );
+    expect(screen.getByTestId('preset-p1')).toHaveTextContent(/usual 280\skcal/);
+    expect(screen.getByTestId('preset-p1').props.accessibilityLabel).toContain('usual 280 calories');
+  });
+
+  it('says nothing extra when the last log matches the preset', async () => {
+    const same: DailyLog = { id: 'r1', calories: 280, protein: 28, mealLabel: 'Whey shake + banana', date: new Date('2026-11-30T16:10:00') };
+    const screen = await render(
+      <EntrySheet visible editing={null} onSave={jest.fn()} onClose={jest.fn()} presets={[preset]} recentEntries={[same]} />,
+    );
+    expect(screen.getByTestId('preset-p1')).not.toHaveTextContent(/usual/);
   });
 });
 

@@ -30,7 +30,7 @@ import { copyForToday, useDiaryActions } from '@/hooks/useDiaryActions';
 import { useHistory } from '@/hooks/useHistory';
 import { useUnitSystem } from '@/lib/use-unit-system';
 import { useAuth } from '@/lib/auth';
-import { ONE_COLUMN_FONT_SCALE, useStacked } from '@/lib/font-scale';
+import { useStacked } from '@/lib/font-scale';
 import { type Locale, useLocale, useT } from '@/i18n';
 import * as haptics from '@/lib/haptics';
 import { PressScale } from '@/lib/motion';
@@ -109,7 +109,6 @@ function DayDetailScreen({ onRetry }: { onRetry: () => void }) {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   const stacked = useStacked();
-  const oneColumn = useStacked(ONE_COLUMN_FONT_SCALE);
   const toast = useToast();
   const { profile } = useAuth();
   const { date } = useLocalSearchParams<{ date: string }>();
@@ -384,25 +383,45 @@ function DayDetailScreen({ onRetry }: { onRetry: () => void }) {
             </View>
           ) : (
           <>
-          <View style={[styles.totals, stacked && styles.totalsStacked, oneColumn && styles.totalsOne]} testID="day-totals">
-            {/* ONE term under the number (S25 r2 DAY-2): "of 2,332 kcal", the
-                day's own target, where it read "Calories" over "of 2,332
-                kcal" — two names for one figure. Today's hero says it the
-                same way ("1,464 / 2,331 kcal"). */}
-            <Total
-              label={calorieTarget ? t('history.ofTarget', { n: formatNumber(calorieTarget, locale) }) : t('today.kcal')}
-              value={formatNumber(summary.totalCalories, locale)}
-              valueFirst
-              labelTestID={calorieTarget ? 'day-calorie-target' : undefined}
-            />
-            <Total
-              label={proteinTarget ? t('history.ofProtein', { n: formatNumber(proteinTarget, locale) }) : t('history.protein')}
-              value={g(summary.totalProtein)}
-              valueFirst={!!proteinTarget}
-              labelTestID={proteinTarget ? 'day-protein-target' : undefined}
-            />
-            <Total label={t('today.carbs')} value={g(summary.totalCarbs)} />
-            <Total label={t('today.fat')} value={g(summary.totalFat)} />
+          {/* Two goals, two columns (S25 r4 DAY-1): four equal totals ran
+              "of 2,332 kcal" into "of 145 g protein", and 155 of 145 g said
+              nothing about being over. Calories and protein each get their
+              number, their target and Today's left/over line; carbs and fat
+              are one secondary line, as on Today's hero. */}
+          <View style={styles.totals} testID="day-totals">
+            <View style={[styles.goals, stacked && styles.goalsStacked]}>
+              <Goal
+                name={t('today.calories')}
+                value={formatNumber(summary.totalCalories, locale)}
+                of={calorieTarget ? t('history.ofTarget', { n: formatNumber(calorieTarget, locale) }) : t('today.kcal')}
+                ofTestID={calorieTarget ? 'day-calorie-target' : undefined}
+                status={
+                  calorieTarget
+                    ? summary.totalCalories > calorieTarget
+                      ? { text: t('history.kcalOver', { n: formatNumber(summary.totalCalories - calorieTarget, locale) }), tone: 'over' }
+                      : { text: t('history.kcalLeft', { n: formatNumber(calorieTarget - summary.totalCalories, locale) }), tone: 'left' }
+                    : null
+                }
+                testID="day-kcal"
+              />
+              <Goal
+                name={t('history.protein')}
+                value={g(summary.totalProtein)}
+                of={proteinTarget ? t('history.ofGrams', { n: formatNumber(proteinTarget, locale) }) : null}
+                ofTestID={proteinTarget ? 'day-protein-target' : undefined}
+                status={
+                  proteinTarget
+                    ? summary.totalProtein >= proteinTarget
+                      ? { text: t('history.proteinMet'), tone: 'met' }
+                      : { text: t('history.proteinLeft', { n: formatNumber(proteinTarget - summary.totalProtein, locale) }), tone: 'left' }
+                    : null
+                }
+                testID="day-protein"
+              />
+            </View>
+            <Text style={styles.secondary} testID="day-carbs-fat">
+              {`${t('today.carbs')} ${g(summary.totalCarbs)}  ·  ${t('today.fat')} ${g(summary.totalFat)}`}
+            </Text>
           </View>
           {summary.weightLb != null ? (
             <Text style={styles.weight}>
@@ -569,48 +588,59 @@ function DayDetailScreen({ onRetry }: { onRetry: () => void }) {
 /** One total, read as ONE stop — "Protein, 42 g" — where the number and its
  *  label were two (Today re-score, Accessibility). `valueFirst` reads the
  *  calories as a phrase instead: "640 of 2,100 kcal". */
-function Total({ label, value, valueFirst, labelTestID }: { label: string; value: string; valueFirst?: boolean; labelTestID?: string }) {
+type GoalTone = 'left' | 'over' | 'met';
+
+/** One goal column of the day card: the name, the total, its target, and
+ *  where the day ended against it (S25 r4 DAY-1). One stop for a reader:
+ *  "Calories, 1,464 of 2,331 kcal, 867 kcal left". */
+function Goal({
+  name,
+  value,
+  of,
+  ofTestID,
+  status,
+  testID,
+}: {
+  name: string;
+  value: string;
+  of: string | null;
+  ofTestID?: string;
+  status: { text: string; tone: GoalTone } | null;
+  testID: string;
+}) {
   const styles = useThemedStyles(createStyles);
-  const stacked = useStacked();
-  const oneColumn = useStacked(ONE_COLUMN_FONT_SCALE);
-  const a11y = valueFirst ? `${value} ${label}` : `${label}, ${value}`;
-  if (oneColumn) {
-    // AX3 and up (S25 AX-2): one full-width line per total, read the way it
-    // is said — "2,137 of 2,332 kcal", "Carbs 120 g" — so the line wraps
-    // between words, never inside "2,137".
-    return (
-      <View style={styles.totalOne} accessible accessibilityLabel={a11y}>
-        <Text style={styles.totalOneText}>
-          {valueFirst ? (
-            <>
-              <Text style={styles.totalValue}>{value}</Text>{' '}
-              <Text testID={labelTestID}>{label}</Text>
-            </>
-          ) : (
-            <>
-              <Text testID={labelTestID}>{label}</Text>{' '}
-              <Text style={styles.totalValue}>{value}</Text>
-            </>
-          )}
-        </Text>
-      </View>
-    );
-  }
+  const { colors } = useTheme();
+  const toneColor = status?.tone === 'over' ? colors.warn : status?.tone === 'met' ? colors.teal : colors.muted;
   return (
-    <View style={[styles.total, stacked && styles.totalStacked]} accessible accessibilityLabel={a11y}>
-      <Text style={styles.totalValue}>{value}</Text>
-      {/* Four to a row, a long locale word ("Carbohidratos") split as
-          "Carbohidrato / s" (S25 ES); the label shrinks to its quarter
-          instead. Two to a row and one to a row it wraps freely. */}
-      <Text
-        style={styles.totalLabel}
-        numberOfLines={stacked ? undefined : 1}
-        adjustsFontSizeToFit={!stacked}
-        minimumFontScale={0.7}
-        testID={labelTestID}
-      >
-        {label}
-      </Text>
+    <View
+      style={styles.goal}
+      accessible
+      accessibilityLabel={[name, of ? `${value} ${of}` : value, status?.text].filter(Boolean).join(', ')}
+      testID={testID}
+    >
+      <Text style={styles.goalName}>{name}</Text>
+      <Text style={styles.goalValue}>{value}</Text>
+      {of ? (
+        <Text style={styles.goalOf} testID={ofTestID}>
+          {of}
+        </Text>
+      ) : null}
+      {status ? (
+        <View style={styles.goalStatus}>
+          {status.tone === 'left' ? null : (
+            <Ionicons
+              importantForAccessibility="no-hide-descendants"
+              accessibilityElementsHidden
+              name={status.tone === 'over' ? 'arrow-up' : 'checkmark'}
+              size={13}
+              color={toneColor}
+            />
+          )}
+          <Text style={[styles.goalStatusText, { color: toneColor }]} testID={`${testID}-status`}>
+            {status.text}
+          </Text>
+        </View>
+      ) : null}
     </View>
   );
 }
@@ -632,25 +662,29 @@ const createStyles = ({ colors }: Theme) => StyleSheet.create({
   dayArrowOff: { opacity: 0.35 },
   body: { ...contentColumn, padding: space.xl, gap: space.lg },
   totals: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
     backgroundColor: colors.card,
     borderRadius: radius.lg,
     borderWidth: 1,
     borderColor: colors.line,
     padding: space.lg,
+    gap: space.md,
   },
-  total: { alignItems: 'center', flex: 1 },
-  // Large text (S25 AX-2): four columns split "1,464" one digit per line.
-  // Two by two, each half the card.
-  totalsStacked: { flexWrap: 'wrap', rowGap: space.md },
-  totalStacked: { flex: 0, flexBasis: '50%' },
-  // ≥ 2.5×: one column, a gap between the lines (S25 AX-2).
-  totalsOne: { flexDirection: 'column', gap: space.sm },
-  totalOne: { width: '100%' },
-  totalOneText: { fontSize: font.body, color: colors.ink },
-  totalValue: { fontSize: font.body, fontWeight: '700', color: colors.ink },
-  totalLabel: { fontSize: font.tiny, color: colors.muted, marginTop: 2 },
+  goals: { flexDirection: 'row', gap: space.lg },
+  // Large text (S25 AX-2): the two goals stack, each the card's width.
+  goalsStacked: { flexDirection: 'column', gap: space.md },
+  goal: { flex: 1, gap: 2 },
+  goalName: { fontSize: font.tiny, color: colors.muted, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.5 },
+  goalValue: { fontSize: font.h2, fontWeight: '800', color: colors.ink },
+  goalOf: { fontSize: font.small, color: colors.muted },
+  goalStatus: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 2 },
+  goalStatusText: { fontSize: font.small, fontWeight: '700', flexShrink: 1 },
+  secondary: {
+    fontSize: font.small,
+    color: colors.muted,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: colors.line,
+    paddingTop: space.sm,
+  },
   weight: { fontSize: font.body, color: colors.muted },
   sectionTitle: { fontSize: font.h3, fontWeight: '700', color: colors.ink },
   entriesHead: { justifyContent: 'space-between' },

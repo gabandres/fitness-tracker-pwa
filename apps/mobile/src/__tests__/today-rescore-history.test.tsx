@@ -156,7 +156,7 @@ describe('History day — re-score', () => {
 
   it('reads each total as one stop and the Fasting title as a heading', async () => {
     const screen = await render(<DayDetail />);
-    expect(screen.getByLabelText('640 kcal')).toBeTruthy();
+    expect(screen.getByLabelText('Calories, 640 kcal')).toBeTruthy();
     expect(screen.getByLabelText('Protein, 42 g')).toBeTruthy();
     const fasting = screen.getByText('Fasting');
     expect(fasting.props.accessibilityRole).toBe('header');

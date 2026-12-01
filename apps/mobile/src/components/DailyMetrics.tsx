@@ -231,6 +231,12 @@ function HabitShortcut({ metric }: { metric: HabitMetric }) {
       <View style={styles.trendFace} testID={`metric-trends-${metric}-face`}>
         <Ionicons name="stats-chart-outline" size={18} color={colors.muted} />
       </View>
+      {/* Captioned (S25 r4 TODAY-3): three bare chart glyphs down the card
+          read as decoration. The caption is in the spoken name ("Sleep
+          trend"), so voice control can say what it sees. */}
+      <Text style={styles.trendCaption} maxFontSizeMultiplier={1.3} numberOfLines={1}>
+        {t('metrics.trendCaption')}
+      </Text>
     </PressScale>
   );
 }
@@ -568,6 +574,7 @@ export function DailyMetrics({ water, sleep, sleepTimes, hunger = null, onSetHun
             testID="water-minus"
           >
             <Text style={styles.pillText}>−{step}</Text>
+            <Text style={styles.pillUnit}>{waterUnit}</Text>
           </PressScale>
           {WATER_PILLS[unitSystem].map((n, i) => (
             <PressScale
@@ -581,6 +588,10 @@ export function DailyMetrics({ water, sleep, sleepTimes, hunger = null, onSetHun
               testID={`water-plus-${WATER_PILLS.us[i]}`}
             >
               <Text style={styles.pillText}>+{n}</Text>
+              {/* The unit on every pill (S25 r4 TODAY-3): "+8" alone did not
+                  say ounces or millilitres. Under the number, so four pills
+                  still fit a 360 dp row. */}
+              <Text style={styles.pillUnit}>{waterUnit}</Text>
             </PressScale>
           ))}
         </View>
@@ -617,12 +628,28 @@ export function DailyMetrics({ water, sleep, sleepTimes, hunger = null, onSetHun
                   <Ionicons name="pencil" size={12} color={colors.faint} />
                 </>
               ) : (
-                <Text style={[styles.value, styles.valueLog]}>{t('metrics.log')}</Text>
+                <Text style={[styles.value, styles.valueMuted]}>{t('metrics.notLoggedValue')}</Text>
               )}
             </View>
           </PressScale>
         </View>
         <View style={styles.trailGroup}>
+          {sleepValue == null ? (
+            // Unlogged: the value says so, and the one action is a Log button
+            // (S25 r4 TODAY-3) — "Log" as the VALUE read as a verb in a noun's
+            // slot.
+            <PressScale
+              scaleTo={0.92}
+              style={styles.action}
+              hitSlop={PILL_SLOP}
+              onPress={() => { haptics.tap(); setSleepOpen(true); }}
+              accessibilityRole="button"
+              accessibilityLabel={`${t('metrics.log')}, ${t('metrics.sleep')}`}
+              testID="sleep-log"
+            >
+              <Text style={styles.actionText}>{t('metrics.log')}</Text>
+            </PressScale>
+          ) : null}
           <HabitShortcut metric="sleep" />
         </View>
       </View>
@@ -658,10 +685,28 @@ export function DailyMetrics({ water, sleep, sleepTimes, hunger = null, onSetHun
                       <Ionicons name="pencil" size={12} color={colors.faint} />
                     </>
                   ) : (
-                    <Text style={[styles.value, styles.valueLog]}>{t('metrics.log')}</Text>
+                    <Text style={[styles.value, styles.valueMuted]}>{t('metrics.notLoggedValue')}</Text>
                   )}
                 </View>
               </PressScale>
+            </View>
+            <View style={styles.trailGroup}>
+            {hungerValue == null ? (
+              // Unlogged: the value says so, and the one action is a Log button
+              // (S25 r4 TODAY-3) — "Log" as the VALUE read as a verb in a noun's
+              // slot.
+              <PressScale
+                scaleTo={0.92}
+                style={styles.action}
+                hitSlop={PILL_SLOP}
+                onPress={() => { haptics.tap(); setHungerOpen(true); }}
+                accessibilityRole="button"
+                accessibilityLabel={`${t('metrics.log')}, ${t('metrics.hunger')}`}
+                testID="hunger-log"
+              >
+                <Text style={styles.actionText}>{t('metrics.log')}</Text>
+              </PressScale>
+            ) : null}
             </View>
           </View>
         </>
@@ -950,6 +995,11 @@ function SleepModal({
   const doneKeyProps = useDoneKeyProps();
   const padDoneProps = usePadDoneProps();
   const [value, setValue] = useState('');
+  // Hours AND minutes (S25 r4 SLEEP-2): the sheet said "7.7 h" over a row
+  // that says "7h 42m" — one night, two formats. The minutes field is the
+  // row's format; a decimal typed into hours still works, and clears it.
+  const [minutes, setMinutes] = useState('');
+  const stackedHM = useStacked();
   // Program v2: optional bedtime / wake time, "HH:MM". Hours are what counts —
   // actual sleep, not time in bed — so these never compute the hours.
   const [bed, setBed] = useState('');
@@ -957,20 +1007,27 @@ function SleepModal({
 
   useEffect(() => {
     if (visible) {
-      setValue(initial != null ? String(initial) : '');
+      const parts = initial != null ? sleepHM(initial) : null;
+      setValue(parts ? String(parts.h) : '');
+      setMinutes(parts && parts.m > 0 ? String(parts.m) : '');
       setBed(initialTimes?.bedtime ? clockExample(initialTimes.bedtime, locale) : '');
       setWake(initialTimes?.wakeTime ? clockExample(initialTimes.wakeTime, locale) : '');
     }
   }, [visible, initial, initialTimes, locale]);
 
   // Comma accepted as the decimal point (pt-BR keyboards) — see EntrySheet.
-  const n = Number(value.trim().replace(',', '.'));
+  const hoursN = Number(value.trim().replace(',', '.'));
+  const minN = minutes.trim() === '' ? 0 : Number(minutes.trim());
+  const minutesValid = Number.isInteger(minN) && minN >= 0 && minN <= 59;
+  // Two decimals when minutes are in it: 7 h 10 min is 7.17, which reads back
+  // as 7h 10m. A typed decimal is kept exactly as typed.
+  const n = minN > 0 ? Math.round((hoursN + minN / 60) * 100) / 100 : hoursN;
   const bedTime = bed.trim() === '' ? null : normalizeClockTime(bed);
   const wakeTime = wake.trim() === '' ? null : normalizeClockTime(wake);
   const timesValid = bedTime !== undefined && wakeTime !== undefined;
   // Said, not only enforced: past 24 Save just went grey with no reason.
   const hoursOutOfRange = value.trim() !== '' && Number.isFinite(n) && (n < 0 || n > 24);
-  const valid = value.trim() !== '' && Number.isFinite(n) && n >= 0 && n <= 24 && timesValid;
+  const valid = value.trim() !== '' && Number.isFinite(n) && n >= 0 && n <= 24 && minutesValid && timesValid;
   const save = () => valid && onSave(n, { bedtime: bedTime ?? null, wakeTime: wakeTime ?? null });
   // Asleep longer than in bed (S25 r2 SLEEP-1): 7.7 h against an 11:30 PM →
   // 6:45 AM window saved without a word. Said, not blocked — one of the two
@@ -981,27 +1038,57 @@ function SleepModal({
   return (
     <BottomSheet native detents="fit" visible={visible} onClose={onClose}>
       <Text style={styles.sheetTitle} accessibilityRole="header">{t('metrics.hoursSlept')}</Text>
-      <View style={styles.inputRow}>
-        <SheetTextInput
-          ref={inputRef}
-          style={styles.input}
-          placeholder="8"
-          placeholderTextColor={colors.faint}
-          // Hours take a decimal (7.5): the numeric pad has no point on iOS.
-          keyboardType="decimal-pad"
-          value={value}
-          // Prefilled with last night's value, so the first keystroke must
-          // REPLACE it rather than append to it — 7 becoming 78 is not an
-          // edit anybody meant. Same rule as the water and weight sheets.
-          selectTextOnFocus
-          {...padDoneProps}
-          onChangeText={setValue}
-          onSubmitEditing={save}
-          accessibilityLabel={t('metrics.hoursSlept')}
-          testID="sleep-input"
-        />
-        <Text style={styles.inputUnit}>{t('metrics.hoursUnit')}</Text>
+      {/* Hours and minutes side by side; stacked at large text, where four
+          items in one row would squeeze both fields to a digit. */}
+      <View style={[styles.inputRow, stackedHM && styles.hmStacked]}>
+        <View style={styles.hmPair}>
+          <SheetTextInput
+            ref={inputRef}
+            style={styles.input}
+            placeholder="8"
+            placeholderTextColor={colors.faint}
+            // Hours take a decimal (7.5): the numeric pad has no point on iOS.
+            keyboardType="decimal-pad"
+            value={value}
+            // Prefilled with last night's value, so the first keystroke must
+            // REPLACE it rather than append to it — 7 becoming 78 is not an
+            // edit anybody meant. Same rule as the water and weight sheets.
+            selectTextOnFocus
+            {...padDoneProps}
+            onChangeText={(v) => {
+              setValue(v);
+              // "7.7" is a whole answer; the minutes beside it would add to it.
+              if (/[.,]/.test(v)) setMinutes('');
+            }}
+            onSubmitEditing={save}
+            accessibilityLabel={t('metrics.hoursSlept')}
+            testID="sleep-input"
+          />
+          <Text style={styles.inputUnit}>{t('metrics.hoursUnit')}</Text>
+        </View>
+        <View style={styles.hmPair}>
+          <SheetTextInput
+            style={styles.input}
+            placeholder="0"
+            placeholderTextColor={colors.faint}
+            keyboardType="number-pad"
+            maxLength={2}
+            value={minutes}
+            selectTextOnFocus
+            {...padDoneProps}
+            onChangeText={(v) => setMinutes(v.replace(/[^0-9]/g, ''))}
+            onSubmitEditing={save}
+            accessibilityLabel={t('metrics.minutesSlept')}
+            testID="sleep-minutes"
+          />
+          <Text style={styles.inputUnit}>{t('metrics.minutesUnit')}</Text>
+        </View>
       </View>
+      {!minutesValid ? (
+        <Text style={[styles.sheetNote, styles.sheetNoteBad]} accessibilityLiveRegion="polite" testID="sleep-minutes-invalid">
+          {t('metrics.sleepMinutesRange')}
+        </Text>
+      ) : null}
       {hoursOutOfRange ? (
         <Text
           style={[styles.sheetNote, styles.sheetNoteBad]}
@@ -1069,6 +1156,13 @@ function SleepModal({
   );
 }
 
+/** Hours slept as whole hours and minutes — the row's "7h 42m", so the sheet
+ *  opens on the same reading (SLEEP-2). Exported for test. */
+export function sleepHM(hours: number): { h: number; m: number } {
+  const total = Math.round(Math.max(0, hours) * 60);
+  return { h: Math.floor(total / 60), m: total % 60 };
+}
+
 /** Minutes from bedtime to wake time, both "HH:MM", across midnight when the
  *  wake time is earlier on the clock. Exported for test. */
 export function sleepWindowMinutes(bedtime: string, wakeTime: string): number {
@@ -1102,6 +1196,9 @@ function HungerModal({
   return (
     <BottomSheet native detents="fit" visible={visible} onClose={onClose}>
       <Text style={styles.sheetTitle} accessibilityRole="header">{t('metrics.hungerTitle')}</Text>
+      {/* Why rate it at all (S25 r4 HUN-1) — the sheet asked for a number and
+          never said what it was for. */}
+      <Text style={styles.hungerWhy} testID="hunger-why">{t('metrics.hungerWhy')}</Text>
       <View style={styles.hungerGrid} accessibilityRole="radiogroup">
         {levels.map((n) => {
           const on = picked === n;
@@ -1126,7 +1223,13 @@ function HungerModal({
           );
         })}
       </View>
-      <Text style={styles.sheetNote}>{t('metrics.hungerScale')}</Text>
+      {/* The two ends in readable words, under their ends of the scale
+          (HUN-1): "0 = full · 10 = starving" was a tiny caption. Each chip
+          speaks its own meaning already; these are for the eye. */}
+      <View style={styles.hungerEnds} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden testID="hunger-ends">
+        <Text style={styles.hungerEnd}>{t('metrics.hungerFull')}</Text>
+        <Text style={[styles.hungerEnd, styles.hungerEndRight]}>{t('metrics.hungerStarving')}</Text>
+      </View>
       <TouchableOpacity
         style={[styles.save, !valid && styles.saveDisabled]}
         onPress={() => valid && onSave(picked)}
@@ -1175,14 +1278,15 @@ const createStyles = ({ colors, shadow }: Theme) => StyleSheet.create({
   // The Trends shortcut, trailing: a full platform target, a muted chart
   // glyph — secondary to the row's action beside it.
   trendBtn: {
-    width: TARGET,
-    height: TARGET,
-    marginVertical: -(TARGET - 36) / 2,
+    minWidth: TARGET,
+    minHeight: TARGET,
     marginRight: -space.xs,
-    borderRadius: radius.pill,
+    borderRadius: radius.md,
     alignItems: 'center',
     justifyContent: 'center',
+    gap: 2,
   },
+  trendCaption: { fontSize: font.tiny, color: colors.muted, fontWeight: '600' },
   trendFace: {
     width: 36,
     height: 36,
@@ -1197,6 +1301,7 @@ const createStyles = ({ colors, shadow }: Theme) => StyleSheet.create({
   // An unlogged Sleep/Hunger value: the word that opens the sheet, in the
   // action colour, where a dash and a separate Log button were (TODAY-2).
   valueLog: { color: colors.teal },
+  valueMuted: { color: colors.muted, fontWeight: '600' },
   divider: { height: 1, backgroundColor: colors.line },
   action: {
     minHeight: 36,
@@ -1218,7 +1323,8 @@ const createStyles = ({ colors, shadow }: Theme) => StyleSheet.create({
   // Indented by the habit icon (32) + the lead group's gap, so the tray
   // lines up under the label; each pill takes an equal share of the rest.
   waterBtns: { flexDirection: 'row', alignItems: 'center', gap: space.xs, marginLeft: 32 + space.md },
-  trayPill: { flexGrow: 1, flexBasis: 0 },
+  trayPill: { flexGrow: 1, flexBasis: 0, paddingVertical: space.xs },
+  pillUnit: { fontSize: font.tiny, color: colors.teal, fontWeight: '600' },
   // Large text (S25 AX-3): four pills in a row broke "+16" one digit per line.
   // Two columns, and the row gives up its icon indent to the full card width.
   waterBtnsStacked: { flexWrap: 'wrap', marginLeft: 0, rowGap: space.sm },
@@ -1256,6 +1362,8 @@ const createStyles = ({ colors, shadow }: Theme) => StyleSheet.create({
   // The keyboard-grows padding moves with it.
   sheetTitle: { fontSize: font.h2, fontWeight: '800', color: colors.ink, marginBottom: space.md },
   inputRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  hmPair: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  hmStacked: { flexDirection: 'column', alignItems: 'stretch' },
   input: {
     flex: 1,
     backgroundColor: colors.inputBg,
@@ -1271,6 +1379,10 @@ const createStyles = ({ colors, shadow }: Theme) => StyleSheet.create({
   },
   inputUnit: { fontSize: font.h3, color: colors.muted },
   hungerGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, justifyContent: 'center' },
+  hungerWhy: { fontSize: font.body, color: colors.muted, marginTop: -space.sm, marginBottom: space.md },
+  hungerEnds: { flexDirection: 'row', justifyContent: 'space-between', gap: space.md, marginTop: space.sm },
+  hungerEnd: { fontSize: font.body, fontWeight: '600', color: colors.ink, flexShrink: 1 },
+  hungerEndRight: { textAlign: 'right' },
   hungerChip: {
     minWidth: TARGET,
     minHeight: TARGET,

@@ -26,6 +26,7 @@ import { plural } from '@/i18n/grammar';
 import { formatDate, formatNumber } from '@/lib/date-format';
 import * as haptics from '@/lib/haptics';
 import { MAINTENANCE_STATUS_KEY } from '@/lib/maintenance-status';
+import { subscribeLogTick } from '@/lib/log-tick';
 import { CountUpText, PressScale, usePulse } from '@/lib/motion';
 import { useTheme, useThemedStyles, type Theme } from '@/lib/theme-context';
 import { font, motion, radius, space, TARGET, type } from '@/theme';
@@ -52,6 +53,9 @@ const CENTER_MAX_W = 148;
 /** Text scale from which the legend stacks — the two entries no longer fit
  *  side by side in the panel at 360dp. */
 const STACK_AT_FONT_SCALE = 1.35;
+/** The log tick waits for the add sheet to finish closing, or it would play
+ *  behind it (S25 r4 #18). Exported for test. */
+export const LOG_TICK_DELAY_MS = 380;
 /** How far the legend and macro chips grow with Dynamic Type. Uncapped, at
  *  AX5 "0 / 145 g" and "protein" split over two lines with the dot left
  *  floating between them (S21 simulator QA). The ring's sentence carries the
@@ -428,6 +432,32 @@ export function HeroRings({
     }
     prevCal.current = calConsumed;
   }, [calConsumed, calTarget, reduce, calFlare, pf, popCalCheck]);
+  // The confirmation moment (S25 r4 #18): every successful add ticks the
+  // calorie ring once — a short glow and a small bounce of the centre number
+  // — after the closing sheet has cleared it. Adds only (the receipt emits;
+  // edits and deletes never do). Under Reduce Motion nothing moves: the
+  // receipt toast and the save's haptic are the moment.
+  const [centerStyle, pulseCenter] = usePulse(1.06);
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    const off = subscribeLogTick(() => {
+      if (reduce) return;
+      if (timer) clearTimeout(timer);
+      timer = setTimeout(() => {
+        pulseCenter();
+        calFlare.set(
+          withSequence(
+            withTiming(0.7, { duration: motion.dur.fast, easing: Easing.out(Easing.cubic) }),
+            withTiming(0, { duration: motion.dur.slow, easing: Easing.out(Easing.cubic) }),
+          ),
+        );
+      }, LOG_TICK_DELAY_MS);
+    });
+    return () => {
+      off();
+      if (timer) clearTimeout(timer);
+    };
+  }, [reduce, pulseCenter, calFlare]);
   const calMet = !pf && calTarget > 0 && Math.abs(calConsumed / calTarget - 1) <= CALORIE_BAND;
   const calFlareProps = useAnimatedProps(() => ({ opacity: calFlare.value * 0.25 }));
 
@@ -541,7 +571,7 @@ export function HeroRings({
             caption shrinks to fit as the last resort rather than wrapping
             into the track. */}
         <View style={[styles.center, { pointerEvents: 'none' }]}>
-          <View style={styles.centerInner}>
+          <Animated.View style={[styles.centerInner, centerStyle]} testID="hero-center">
             <CountUpText
               value={pf ? (protMet ? Math.round(protConsumed) : protRemaining) : Math.abs(calRemaining)}
               style={styles.centerValue}
@@ -557,7 +587,7 @@ export function HeroRings({
             >
               {pf ? t(protMet ? 'today.pf.met' : 'today.pf.left') : `${t('today.kcal')} ${over ? t('today.over') : t('today.left')}`}
             </Text>
-          </View>
+          </Animated.View>
         </View>
       </PressScale>
 
