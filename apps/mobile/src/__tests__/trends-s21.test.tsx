@@ -128,7 +128,7 @@ const BALANCE = { windowDays: 28, intakeDays: 25, avgIntake: 1850, lbPerWeek: -0
 describe('why the maintenance number is what it is', () => {
   it('says the arithmetic over the headline\'s window and pace, in the user\'s unit (S25 r5 TR-1)', () => {
     const b = maintenanceBreakdown(MEASURED as unknown as TdeeResult, BALANCE, 2017, 'us', t, 'en');
-    expect(plain(b?.line)).toBe('Over the last 28 days you ate about 1,850 kcal a day while losing 0.3 lb a week — so you burn about 2,020 kcal a day.');
+    expect(plain(b?.line)).toBe('Over the 25 days you logged in the last 28, you ate about 1,850 kcal a day while losing 0.3 lb a week — so you burn about 2,020 kcal a day.');
     // 2,020 and the hero's 2,017 are the same number to within 10.
     expect(b?.blended).toBeNull();
     const kg = maintenanceBreakdown(MEASURED as unknown as TdeeResult, BALANCE, 2017, 'metric', t, 'en');
@@ -169,7 +169,9 @@ describe('why the maintenance number is what it is', () => {
     const view = await render(<Trends />);
     // Behind the hero's one disclosure since S24-5.
     await fireEvent.press(view.getByTestId('tdee-method-toggle'));
-    expect(view.getByTestId('tdee-breakdown')).toHaveTextContent(/Over the last 28 days you ate about 1,850\skcal a day/);
+    expect(view.getByTestId('tdee-breakdown')).toHaveTextContent(/Over the 25 days you logged in the last 28, you ate about 1,850\skcal a day/);
+    // S25 r6 TR-2: no percentage from another window beside it.
+    expect(view.queryByText(/logging completeness/)).toBeNull();
   });
 });
 

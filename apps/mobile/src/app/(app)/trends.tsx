@@ -599,6 +599,14 @@ function TrendsScreen({ onRetry }: { onRetry: () => void }) {
             )}
             {holding ? (
               <Text style={styles.heroSub} testID="tdee-holding">{t('today.maintenanceHolding')}</Text>
+            ) : methodOpen && tdee.source === 'measured' && breakdown ? (
+              // The breakdown already names the logged days in ITS window
+              // ("the 20 days you logged in the last 28"); the estimator's
+              // percentage is over a different, longer span, and printed
+              // "100%" under it (S25 r6 TR-2). Only the advice stays.
+              !tdee.reliable ? (
+                <Text style={styles.heroSub} testID="tdee-completeness">{t('trends.completenessThinHint')}</Text>
+              ) : null
             ) : methodOpen && tdee.source === 'measured' && tdee.loggingCompletenessPct != null ? (
               <Text style={styles.heroSub} testID="tdee-completeness">
                 {tdee.reliable
