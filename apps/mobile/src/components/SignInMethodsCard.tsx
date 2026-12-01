@@ -42,6 +42,9 @@ export function SignInMethodsCard() {
 
   const hasPassword = linkedProviders.includes('password');
   const isLast = linkedProviders.length <= 1;
+  // The only method left (S25 r5 SET-3): a tag where Disconnect would be,
+  // not a greyed button and a caption explaining it.
+  const onlyTag = { label: t('signInMethods.onlyTag'), a11y: t('signInMethods.onlyTagA11y') };
 
   function reportLinkError(e: unknown) {
     const code = e instanceof LinkError ? e.code : 'failed';
@@ -139,8 +142,14 @@ export function SignInMethodsCard() {
         connected={connected}
         onPress={() => (connected ? confirmDisconnect(provider, label) : void connect(provider))}
         busy={busy === provider}
-        disabled={connected && isLast}
-        actionTestID={connected ? `signin-methods-disconnect-${provider}` : `signin-methods-connect-${provider}`}
+        locked={connected && isLast ? onlyTag : null}
+        actionTestID={
+          connected && isLast
+            ? `signin-methods-only-${provider}`
+            : connected
+              ? `signin-methods-disconnect-${provider}`
+              : `signin-methods-connect-${provider}`
+        }
       />
     );
   }
@@ -170,9 +179,15 @@ export function SignInMethodsCard() {
             hasPassword ? confirmDisconnect('password', t('signInMethods.password')) : setPasswordOpen((v) => !v)
           }
           busy={busy === 'password'}
-          disabled={hasPassword && isLast}
+          locked={hasPassword && isLast ? onlyTag : null}
           expanded={hasPassword ? undefined : passwordOpen}
-          actionTestID={hasPassword ? 'signin-methods-disconnect-password' : 'signin-methods-add-password'}
+          actionTestID={
+            hasPassword && isLast
+              ? 'signin-methods-only-password'
+              : hasPassword
+                ? 'signin-methods-disconnect-password'
+                : 'signin-methods-add-password'
+          }
         />
 
         {passwordOpen && !hasPassword ? (
@@ -207,7 +222,6 @@ export function SignInMethodsCard() {
           </View>
         ) : null}
 
-        {isLast ? <Text style={styles.lastNote}>{t('signInMethods.lastNote')}</Text> : null}
       </View>
     </>
   );
@@ -259,5 +273,4 @@ const createStyles = ({ colors }: Theme) =>
     },
     submitDisabled: { opacity: 0.4 },
     submitText: { color: colors.onInk, fontWeight: '700', fontSize: font.body },
-    lastNote: { fontSize: font.tiny, color: colors.faint },
   });

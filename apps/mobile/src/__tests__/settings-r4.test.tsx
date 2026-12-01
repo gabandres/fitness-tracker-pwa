@@ -81,7 +81,8 @@ describe('SET-1 / SET-2 / SET-4 / SET-5 / SET-6 / SET-8 / SHELL-1', () => {
   it('SET-2: Advanced speaks plainly, and explains Phase in place', () => {
     expect(en).toContain("'settings.autoApply': 'Raise weights for me after each workout',");
     expect(en).toContain("'settings.dumbbellHalfSteps': 'My gym has 2.5-lb dumbbell steps',");
-    expect(en).toContain("'settings.volumeGate': 'Add sets once my 7-day average reaches…',");
+    // r5 SET-1: it names body weight, and one set.
+    expect(en).toContain(`'settings.volumeGate': "Add a set once my weight's 7-day average reaches…",`);
     const adv = read('app/settings-advanced.tsx');
     // The per-phase explanation sits beside "what a phase is", not behind the link.
     expect(adv).toMatch(/\{t\('settings\.trainingPhaseWhat'\)\} \{t\('settings\.trainingPhaseSub'\)\}/);

@@ -33,6 +33,12 @@ import { font, radius, space, TARGET } from '@/theme';
  * of it (consent can take a trip through the provider's site), so a status
  * that merely finishes loading as connected never celebrates. Under Reduce
  * Motion the tick simply appears (`popIn`).
+ *
+ * **`locked`** (S25 r5 SET-3): a connected row that cannot be disconnected
+ * (the account's only sign-in method) shows a quiet tag in the button's
+ * place, rather than a greyed Disconnect with a caption under the card
+ * explaining why it was grey. Not a control, so no button role; its spoken
+ * name carries the reason.
  */
 export const JUST_CONNECTED_WINDOW_MS = 10 * 60_000;
 export const JUST_CONNECTED_MS = 2600;
@@ -49,6 +55,7 @@ export function ConnectRow({
   disabled = false,
   expanded,
   secondary = false,
+  locked,
   testID,
   actionTestID,
   children,
@@ -71,6 +78,8 @@ export function ConnectRow({
   expanded?: boolean;
   /** Connect outlined rather than filled (a secondary place for it). */
   secondary?: boolean;
+  /** In the button's place: a tag naming why there is nothing to press. */
+  locked?: { label: string; a11y: string } | null;
   testID?: string;
   actionTestID: string;
   /** Lines under the description (evidence, notices). */
@@ -130,6 +139,17 @@ export function ConnectRow({
         {description ? <Text style={styles.description}>{description}</Text> : null}
         {children}
       </View>
+      {locked ? (
+        <View
+          style={[styles.tag, { alignSelf: stacked || large ? 'flex-start' : 'center' }]}
+          accessible
+          accessibilityLabel={locked.a11y}
+          testID={actionTestID}
+        >
+          <Ionicons name="lock-closed" size={13} color={colors.muted} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" />
+          <Text style={styles.tagText}>{locked.label}</Text>
+        </View>
+      ) : (
       <Touchable
         style={[styles.btn, { alignSelf: stacked || large ? 'flex-start' : 'center' }, connected ? styles.btnQuiet : filled ? styles.btnPrimary : styles.btnSecondary, off && styles.btnOff]}
         onPress={press}
@@ -145,6 +165,7 @@ export function ConnectRow({
           <Text style={filled ? styles.btnTextPrimary : styles.btnTextQuiet}>{busy ? busyLabel : verb}</Text>
         )}
       </Touchable>
+      )}
     </AdaptiveRow>
   );
 }
@@ -176,4 +197,15 @@ const createStyles = ({ colors }: Theme) =>
     btnOff: { opacity: 0.5 },
     btnTextPrimary: { color: colors.onInk, fontWeight: '700', fontSize: font.body },
     btnTextQuiet: { color: colors.ink, fontWeight: '700', fontSize: font.body },
+    // The locked tag: a pill on the field fill, quieter than any button.
+    tag: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: space.xs,
+      paddingHorizontal: space.md,
+      paddingVertical: space.xs,
+      borderRadius: radius.pill,
+      backgroundColor: colors.inputBg,
+    },
+    tagText: { fontSize: font.small, color: colors.muted, fontWeight: '600' },
   });

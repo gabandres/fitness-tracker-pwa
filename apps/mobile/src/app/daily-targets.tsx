@@ -4,7 +4,6 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
-  ScrollView,
   StyleSheet,
   Text,
   TextInput,
@@ -29,6 +28,7 @@ import {
   validateCalorieTarget,
   validateProteinTarget,
 } from '@macrolog/core';
+import { DetailScrollView } from '@/components/DetailHeader';
 import { useDailyTargets } from '@/hooks/useDailyTargets';
 import { type I18nKey, type Locale, useLocale, useT } from '@/i18n';
 import { formatNumber } from '@/lib/date-format';
@@ -340,7 +340,7 @@ export default function DailyTargetsScreen() {
       {/* `automaticOffset`: under a native header the view no longer starts
           at the top of the screen, and the library measures where it is. */}
       <KeyboardAvoidingView behavior="padding" automaticOffset style={styles.fill}>
-        <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
+        <DetailScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
           {/* The goal leads (S25 SET-3): it is what the numbers below follow. */}
           <GoalPaceFields
             goal={goal}
@@ -531,7 +531,7 @@ export default function DailyTargetsScreen() {
               {error}
             </Text>
           ) : null}
-        </ScrollView>
+        </DetailScrollView>
 
         <View style={styles.footer}>
           <Touchable

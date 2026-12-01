@@ -61,10 +61,28 @@ describe('SignInMethodsCard', () => {
     mockLinked = ['password'];
     const screen = await render(<SignInMethodsCard />);
 
-    // Password is the sole provider, so its disconnect control must be inert.
-    await fireEvent.press(screen.getByTestId('signin-methods-disconnect-password'));
+    // Password is the sole provider: no disconnect control at all (S25 r5
+    // SET-3), a "Your only sign-in" tag in its place that is not a button.
+    expect(screen.queryByTestId('signin-methods-disconnect-password')).toBeNull();
+    const tag = screen.getByTestId('signin-methods-only-password');
+    // After the lock glyph (an icon-font character, hidden from the label).
+    expect(tag).toHaveTextContent(/Your only sign-in$/);
+    expect(tag.props.accessibilityRole).toBeUndefined();
+    expect(tag.props.accessibilityLabel).toMatch(/^Your only sign-in\. Connect another method/);
+    // Nothing to press: no touchable anywhere on the row. (A fireEvent.press
+    // here would walk up to ConnectRow's own `onPress` PROP, which no real
+    // touch can reach once the button is not drawn.)
+    expect(screen.queryByRole('button', { name: /Disconnect/ })).toBeNull();
+    // The caption that explained a greyed button is gone with the button.
+    expect(screen.queryByText(/only way in/)).toBeNull();
+  });
 
-    expect(mockUnlinkProvider).not.toHaveBeenCalled();
+  it('a second method turns the tag back into Disconnect on both rows', async () => {
+    mockLinked = ['password', 'google.com'];
+    const screen = await render(<SignInMethodsCard />);
+    expect(screen.queryByTestId('signin-methods-only-password')).toBeNull();
+    expect(screen.getByTestId('signin-methods-disconnect-password')).toBeTruthy();
+    expect(screen.getByTestId('signin-methods-disconnect-google.com')).toBeTruthy();
   });
 
   it('allows disconnecting once a second method exists', async () => {

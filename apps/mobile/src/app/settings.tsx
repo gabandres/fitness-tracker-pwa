@@ -1,7 +1,8 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { type Href, useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { Linking, Platform, ScrollView, Switch, Text, TouchableOpacity, View } from 'react-native';
+import { Linking, Platform, Switch, Text, TouchableOpacity, View } from 'react-native';
+import { DetailScrollView } from '@/components/DetailHeader';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import * as Application from 'expo-application';
 import * as Updates from 'expo-updates';
@@ -314,7 +315,7 @@ export default function Settings() {
         <OfflineBanner />
       </View>
 
-      <ScrollView contentContainerStyle={styles.body}>
+      <DetailScrollView contentContainerStyle={styles.body}>
         {/* ── Profile & targets ── the NUMBERS and the goal they follow
             (Daily targets — goal and pace there since S25 SET-3), the body
             the automatic number starts from (About you), and how Today shows
@@ -757,7 +758,7 @@ export default function Settings() {
             <WatchDiagnosticsCard />
           </>
         ) : null}
-      </ScrollView>
+      </DetailScrollView>
       {/* A root-stack screen over the tabs since S21-1: the tab layout's
           confirm host is underneath it, so this screen's confirms are drawn by
           this one. */}

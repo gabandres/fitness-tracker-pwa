@@ -7,12 +7,22 @@
  */
 let mockParams: Record<string, string> = {};
 let mockEarned: Record<string, Date> = {};
+let mockDates: Record<string, unknown> = {};
+let mockAsked: string[] = [];
 
 jest.mock('expo-router', () => ({
   ...jest.requireActual('expo-router'),
   useLocalSearchParams: () => mockParams,
 }));
-jest.mock('@/lib/auth', () => ({ useAuth: () => ({ user: { uid: 'u1' }, profile: null }) }));
+jest.mock('@/lib/auth', () => ({
+  useAuth: () => ({ user: { uid: 'u1', metadata: { creationTime: 'Sun, 20 Sep 2026 14:00:00 GMT' } }, profile: null }),
+}));
+jest.mock('@/hooks/useMilestoneEvidenceDates', () => ({
+  useMilestoneEvidenceDates: (_uid: string, wanted: string[]) => {
+    mockAsked = [...wanted];
+    return mockDates;
+  },
+}));
 jest.mock('@/hooks/useMilestones', () => ({
   useMilestoneRecord: () => ({ earned: mockEarned, ready: true }),
 }));
@@ -22,6 +32,11 @@ import { renderWithProviders as render } from '@/test-utils';
 import MilestonesScreen from '@/app/milestones';
 
 const backfill = new Date(2026, 10, 30, 8, 48);
+
+beforeEach(() => {
+  mockDates = {};
+  mockAsked = [];
+});
 
 it('explains the streak the chip showed', async () => {
   mockParams = { streak: '21' };
@@ -58,4 +73,32 @@ it('every row is "Recorded" when each milestone has its own date', async () => {
   const view = await render(<MilestonesScreen />);
   expect(view.getByTestId('milestone-first-weigh-in')).toHaveTextContent(/Recorded Oct 2, 2026/);
   expect(view.queryByText(/on or before/)).toBeNull();
+});
+
+// S25 r5: where the data holds the day it happened, a backfilled row shows it.
+it('a backfilled row with a real date in the data shows that date; streaks stay "Earned"', async () => {
+  mockParams = {};
+  mockEarned = { 'first-weigh-in': backfill, 'first-workout': backfill, 'streak-7': backfill };
+  mockDates = { firstWeighInKey: '2026-10-02', firstWorkoutAt: new Date(2026, 9, 5, 18) };
+  const view = await render(<MilestonesScreen />);
+  expect(mockAsked).toEqual(['first-weigh-in', 'first-workout']);
+  expect(view.getByTestId('milestone-first-weigh-in')).toHaveTextContent(/Earned Oct 2, 2026$/);
+  expect(view.getByTestId('milestone-first-workout')).toHaveTextContent(/Earned Oct 5, 2026$/);
+  expect(view.getByTestId('milestone-first-workout').props.accessibilityLabel).toBe('First workout finished, Earned Oct 5, 2026');
+  expect(view.getByTestId('milestone-streak-7')).toHaveTextContent(/Earned$/);
+});
+
+it('a data date from before the account existed is not shown', async () => {
+  mockParams = {};
+  mockEarned = { 'first-weigh-in': backfill, 'streak-7': backfill };
+  mockDates = { firstWeighInKey: '2019-03-03' };
+  const view = await render(<MilestonesScreen />);
+  expect(view.getByTestId('milestone-first-weigh-in')).toHaveTextContent(/Earned$/);
+});
+
+it('rows with their own recorded dates ask the data for nothing', async () => {
+  mockParams = {};
+  mockEarned = { 'first-weigh-in': new Date(2026, 9, 2), 'streak-7': new Date(2026, 9, 9) };
+  await render(<MilestonesScreen />);
+  expect(mockAsked).toEqual([]);
 });

@@ -3,7 +3,6 @@ import { useNavigation, usePreventRemove } from 'expo-router/react-navigation';
 import { useState } from 'react';
 import {
   ActivityIndicator,
-  ScrollView,
   StyleSheet,
   Text,
   TextInput,
@@ -12,6 +11,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
+import { DetailScrollView } from '@/components/DetailHeader';
 import { FEEDBACK_MAX_LENGTH, type FeedbackCategory, sendFeedback } from '@/lib/feedback';
 import { type I18nKey, useT } from '@/i18n';
 import { useAuth } from '@/lib/auth';
@@ -150,7 +150,7 @@ export default function FeedbackScreen() {
       {/* `automaticOffset`: under a native header the view no longer starts
           at the top of the screen, and the library measures where it is. */}
       <KeyboardAvoidingView behavior="padding" automaticOffset style={styles.fill}>
-        <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
+        <DetailScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
           <Text style={styles.intro}>{t('feedback.intro')}</Text>
 
           <View style={styles.chips}>
@@ -203,7 +203,7 @@ export default function FeedbackScreen() {
               {error}
             </Text>
           ) : null}
-        </ScrollView>
+        </DetailScrollView>
 
         <View style={styles.footer}>
           {/* Why Send is greyed, said beside it (S25 R2 SET-13): a disabled

@@ -1,6 +1,7 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { ScrollView, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { DetailScrollView } from '@/components/DetailHeader';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import {
   MAX_DAY_START_HOUR,
@@ -343,7 +344,7 @@ export default function SettingsAdvanced() {
       <View style={styles.bannerSlot}>
         <OfflineBanner />
       </View>
-      <ScrollView contentContainerStyle={styles.body}>
+      <DetailScrollView contentContainerStyle={styles.body}>
         {/* ── Training ── what the progression engine may do with the
             templates. */}
         {hasTemplates ? (
@@ -423,9 +424,15 @@ export default function SettingsAdvanced() {
                   <Text style={styles.rowLabel}>{t('settings.volumeGate')}</Text>
                   <Text style={styles.rowValue}>{t('settings.volumeGateSub')}</Text>
                 </View>
-                <View style={styles.stepper}>
+                {/* The unit inside the field's box (S25 r5 SET-1): beside it,
+                    "lb" read as a second, separate value. The field grows to
+                    fill the box, so a tap anywhere but the unit lands in it. */}
+                <View
+                  style={[styles.gateField, gateErr && styles.gateInputErr, offline && styles.segmentBtnOff]}
+                  testID="settings-volume-gate-field"
+                >
                   <TextInput
-                    style={[styles.gateInput, gateErr && styles.gateInputErr]}
+                    style={styles.gateInput}
                     value={gateText}
                     onChangeText={setGateText}
                     onEndEditing={commitGate}
@@ -439,7 +446,14 @@ export default function SettingsAdvanced() {
                     accessibilityLabel={t('settings.volumeGateA11y', { unit: bodyWeightUnit(unit) })}
                     testID="settings-volume-gate"
                   />
-                  <Text style={styles.rowValue}>{bodyWeightUnit(unit)}</Text>
+                  <Text
+                    style={styles.gateUnit}
+                    accessibilityElementsHidden
+                    importantForAccessibility="no"
+                    testID="settings-volume-gate-unit"
+                  >
+                    {bodyWeightUnit(unit)}
+                  </Text>
                 </View>
               </View>
               {gateErr ? (
@@ -532,7 +546,7 @@ export default function SettingsAdvanced() {
             testID="settings-redo-setup"
           />
         </View>
-      </ScrollView>
+      </DetailScrollView>
       {/* A root-stack screen over the tabs: the program switch's confirm is
           drawn by this host (as on Settings). */}
       <ConfirmHost />

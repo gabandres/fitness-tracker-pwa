@@ -4,7 +4,6 @@ import { Stack, useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import {
   Platform,
-  ScrollView,
   StyleSheet,
   Text,
   TouchableOpacity,
@@ -14,7 +13,7 @@ import Animated, { FadeInUp, FadeOut, ReduceMotion } from 'react-native-reanimat
 import { BottomSheet } from '@/components/BottomSheet';
 import { ConfirmHost, confirm } from '@/components/ConfirmSheet';
 import { ConnectRow } from '@/components/ConnectRow';
-import { HeaderBack } from '@/components/DetailHeader';
+import { DetailScrollView, HeaderBack } from '@/components/DetailHeader';
 import { useAuth } from '@/lib/auth';
 import { useLocale, useT } from '@/i18n';
 import { announce } from '@/lib/a11y';
@@ -341,7 +340,7 @@ export default function ConnectedAppsScreen() {
         }
       />
 
-      <ScrollView
+      <DetailScrollView
         contentContainerStyle={styles.body}
         keyboardShouldPersistTaps="handled"
         contentInsetAdjustmentBehavior="automatic"
@@ -604,9 +603,9 @@ export default function ConnectedAppsScreen() {
             lines={[t('oura.scopeNote'), t('oura.energyNote'), t('oura.revokeNote')]}
           />
         </View>
-
-        <Text style={styles.footnote}>{t('connected.footnote')}</Text>
-      </ScrollView>
+        {/* No footer (S25 r5 SET-5): it repeated the intro, and its "approve
+            it on the provider's own site" was wrong for Apple Health. */}
+      </DetailScrollView>
 
       {/* Same idiom as the rest-timer priming on Train (`RestNotifyPrompt`)
           and `ConfirmSheet`: the app explains in its own voice, then the OS
@@ -736,7 +735,6 @@ const makeStyles = ({ colors }: Theme) =>
 
     // `muted`, not `faint`: faint is 2.40:1 on light paper (S18-2) and these
     // are sentences, not decoration.
-    footnote: { fontSize: font.tiny, color: colors.muted, lineHeight: font.tiny * 1.5 },
 
     primeWrap: { gap: space.sm, paddingTop: space.xs },
     primeTitle: { fontSize: font.h3, fontWeight: '800', color: colors.ink },
