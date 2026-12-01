@@ -201,6 +201,14 @@ describe('workingSetCells', () => {
   it('formats seconds for time', () => {
     expect(workingSetCells(ex('plank', [set({ durationSec: 45 })]), 'time')).toEqual(['45s']);
   });
+
+  // S25 r6 TR-4: history shows back the RIR it asked for, only when asked to.
+  it('appends "@RIR" to a set that logged one, with a no-break space', () => {
+    const rows = ex('bench', [set({ weight: 170, reps: 8, rir: 2 }), set({ weight: 170, reps: 8, rir: 0 }), set({ weight: 170, reps: 7 })]);
+    expect(workingSetCells(rows, 'weight-reps', undefined, { rir: true })).toEqual(['170×8 @2', '170×8 @0', '170×7']);
+    expect(workingSetCells(rows, 'weight-reps')).toEqual(['170×8', '170×8', '170×7']);
+    expect(workingSetCells(ex('pushup', [set({ reps: 12, rir: 1 })]), 'bodyweight', undefined, { rir: true })).toEqual(['12 @1']);
+  });
 });
 
 describe('otherSetCells', () => {

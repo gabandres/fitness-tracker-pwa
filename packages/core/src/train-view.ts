@@ -315,19 +315,24 @@ export function workingSetCells(
    *  only decides what the cell says. Omitted keeps pounds, which is every
    *  existing caller and every account that never chose (UX_AUDIT F3). */
   unitSystem?: UnitSystem,
+  /** `rir`: a set that logged an RIR says so after its reps — "170×8 @2"
+   *  (S25 r6 TR-4: the app asked for a number it never showed back). A
+   *  no-break space keeps the pair on one line. */
+  opts: { rir?: boolean } = {},
 ): string[] {
   const cells: string[] = [];
+  const rirOf = (s: WorkoutSet) => (opts.rir && s.rir != null ? `\u00A0@${s.rir}` : '');
   for (const s of ex.sets) {
     if (!isWorkingSet(s)) continue;
     if (style === 'time') {
       if (s.durationSec != null) cells.push(`${s.durationSec}s`);
     } else if (style === 'bodyweight') {
-      if (s.reps != null) cells.push(`${s.reps}`);
+      if (s.reps != null) cells.push(`${s.reps}${rirOf(s)}`);
     } else if (s.weight != null && s.reps != null) {
-      cells.push(`${toDisplayLoad(s.weight, unitSystem)}×${s.reps}`);
+      cells.push(`${toDisplayLoad(s.weight, unitSystem)}×${s.reps}${rirOf(s)}`);
     } else if (s.plate != null && s.reps != null) {
       // A stack position, not a mass (`WorkoutSet.plate`): "#7×10".
-      cells.push(`#${s.plate}×${s.reps}`);
+      cells.push(`#${s.plate}×${s.reps}${rirOf(s)}`);
     }
   }
   return cells;
