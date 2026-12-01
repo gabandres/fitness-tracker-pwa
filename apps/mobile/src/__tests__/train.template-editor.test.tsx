@@ -199,14 +199,15 @@ it('opens exercise cards collapsed, showing a summary instead of the form', asyn
   expect(getByTestId('template-add-set-0')).toBeTruthy();
   expect(getByTestId('template-set-weight-0-0')).toBeTruthy();
 
-  // Still one level down, even with the card open.
+  // Still out of the open card: the card's ⋯ opens them (S25 r3 TR-1).
   expect(queryByTestId('template-cues-0')).toBeNull();
+  await fireEvent.press(getByTestId('template-move-menu-0'));
   await fireEvent.press(getByTestId('template-more-0'));
   expect(getByTestId('template-cues-0')).toBeTruthy();
   expect(getByTestId('template-progression-0')).toBeTruthy();
 });
 
-it('round-trips per-set targets typed into the table', async () => {
+it('round-trips the targets typed into the table — a cluster row\'s weight is the lift\'s load (S25 r3 TR-1)', async () => {
   const { getByTestId } = await render(<TrainScreen />);
   await fireEvent.press(getByTestId('edit-template-t1'));
   await fireEvent.press(getByTestId('template-ex-toggle-0'));
@@ -217,7 +218,11 @@ it('round-trips per-set targets typed into the table', async () => {
 
   await waitFor(() => expect(mockSaveTemplate).toHaveBeenCalledTimes(1));
   const sets = mockSaveTemplate.mock.calls[0][0].exercises[0].plannedSets;
-  expect(sets[0]).toMatchObject({ kind: 'activation', group: 1, weight: 135, reps: 8 });
+  expect(sets[0]).toMatchObject({ kind: 'activation', group: 1, reps: 8 });
+  // A cluster is one weight: the activation row's LB cell is the lift's load
+  // (`targetLoad`, what progression moves), never a per-set weight (fix R).
+  expect(mockSaveTemplate.mock.calls[0][0].exercises[0].targetLoad).toBe(135);
+  expect(sets[0].weight).toBeUndefined();
   // The rows left alone prescribe nothing rather than inheriting row 1.
   expect(sets[1].weight).toBeUndefined();
   expect(sets[1].reps).toBeUndefined();
@@ -233,6 +238,8 @@ it('round-trips per-set targets typed into the table', async () => {
 /** Exercise 0 is a myo-reps cluster; declare it straight sets (its rows are
  *  untouched, so they rescaffold to three working sets). */
 async function straightCard0(getByTestId: (id: string) => Parameters<typeof fireEvent.press>[0]) {
+  // The structure is a row in the card's ⋯ (S25 r3 TR-1).
+  await fireEvent.press(getByTestId('template-move-menu-0'));
   await fireEvent.press(getByTestId('template-structure-compact-0'));
   await fireEvent.press(getByTestId('template-structure-0-straight'));
 }
@@ -335,8 +342,8 @@ describe('load log, cluster labels and lift settings', () => {
     const { getByTestId } = await render(<TrainScreen />);
     await fireEvent.press(getByTestId('edit-template-t1'));
     await fireEvent.press(getByTestId('template-ex-toggle-1'));
-    await fireEvent.press(getByTestId('template-more-1'));
-    await fireEvent.changeText(getByTestId('template-load-1'), '45');
+    // The load is the shared LB cell of the cluster's rows (S25 r3 TR-1).
+    await fireEvent.changeText(getByTestId('template-set-weight-1-0'), '45');
     await fireEvent.press(getByTestId('save-template'));
 
     await waitFor(() => expect(mockSaveTemplate).toHaveBeenCalledTimes(1));
@@ -389,7 +396,8 @@ describe('load log, cluster labels and lift settings', () => {
   it("opens the catalog lift's settings from its card and saves to the catalog", async () => {
     const { getByTestId, queryByTestId } = await render(<TrainScreen />);
     await fireEvent.press(getByTestId('edit-template-t1'));
-    await fireEvent.press(getByTestId('template-ex-toggle-0'));
+    // From the card's ⋯, without opening the card (S25 r3 TR-1).
+    await fireEvent.press(getByTestId('template-move-menu-0'));
     await fireEvent.press(getByTestId('template-lift-settings-0'));
     await fireEvent.press(getByTestId('lift-category-isolation'));
     // The page's one Save is its header's (E-N4).

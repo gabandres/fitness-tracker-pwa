@@ -104,7 +104,8 @@ const backPress = () => (editorSheet().onRequestClose as (via: string) => boolea
 async function openLiftPage() {
   const ui = await render(<TrainScreen />);
   await fireEvent.press(ui.getByTestId('edit-template-t1'));
-  await fireEvent.press(ui.getByTestId('template-ex-toggle-0'));
+  // Lift settings is a row in the card's ⋯ (S25 r3 TR-1).
+  await fireEvent.press(ui.getByTestId('template-move-menu-0'));
   await fireEvent.press(ui.getByTestId('template-lift-settings-0'));
   await waitFor(() => expect(ui.getByTestId('lift-back')).toBeTruthy());
   return ui;
@@ -130,14 +131,15 @@ describe('Lift settings is a page of the template editor (X6/T26/J7)', () => {
     await fireEvent.press(ui.getByTestId('edit-template-t1'));
     await fireEvent.changeText(ui.getByTestId('template-name'), 'Push Day B');
     await fireEvent.press(ui.getByTestId('template-ex-toggle-0'));
+    await fireEvent.press(ui.getByTestId('template-move-menu-0'));
     await fireEvent.press(ui.getByTestId('template-lift-settings-0'));
     // The Back row reads the draft's name, not the saved one.
     expect(ui.getByTestId('lift-back').props.accessibilityLabel).toBe('Back to Push Day B');
     await fireEvent.press(ui.getByTestId('lift-back'));
     expect(mockConfirm).not.toHaveBeenCalled();
     expect(ui.getByTestId('template-name').props.value).toBe('Push Day B');
-    // The card the lifter opened it from is still open.
-    expect(ui.getByTestId('template-lift-settings-0')).toBeTruthy();
+    // The card the lifter opened it from is still open (its sets showing).
+    expect(ui.getByTestId('template-add-set-0')).toBeTruthy();
     expect(editorSheet().backSteps).toBe(false);
   });
 

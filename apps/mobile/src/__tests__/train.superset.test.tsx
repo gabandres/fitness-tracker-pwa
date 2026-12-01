@@ -700,7 +700,11 @@ describe('the template editor', () => {
     mockTrain.templates = [straightLeg];
     const ui = await render(<TrainScreen />);
     await fireEvent.press(ui.getByTestId('edit-template-leg'));
-    expect(ui.getByTestId('template-link-0').props.accessibilityLabel).toBe('Superset Leg Extensions with Leg Curls');
+    // A worded row in the card's ⋯ (S25 r3 TR-2), not a bare link glyph that
+    // only What's new explained.
+    expect(ui.queryByTestId('template-link-0')).toBeNull();
+    await fireEvent.press(ui.getByTestId('template-move-menu-0'));
+    expect(ui.getByTestId('template-link-0').props.accessibilityLabel).toBe('Pair with Leg Curls (superset)');
     await fireEvent.press(ui.getByTestId('template-link-0'));
     // Said once, by the toast (with its Undo) — not also announced.
     expect(mockShowToast.mock.calls.at(-1)?.[0]).toBe('Leg Extensions + Leg Curls are now superset A.');
@@ -758,11 +762,9 @@ describe('the template editor', () => {
     try {
       const ui = await render(<TrainScreen />);
       await fireEvent.press(ui.getByTestId('edit-template-leg'));
-      await fireEvent.press(ui.getByTestId('template-unlink-1'));
-      const opts = mockConfirm.mock.calls[0][0];
-      expect(opts.confirmText).toBe('Edit rests');
-      expect(opts.body).toBe('Leg Extensions + Leg Curls · switch 35 s · round 40 s');
-      await act(async () => opts.onConfirm());
+      // From A2's ⋯ (S25 r3 TR-2): "Edit rests" is a row there.
+      await fireEvent.press(ui.getByTestId('template-move-menu-1'));
+      await fireEvent.press(ui.getByTestId('template-edit-rests-1'));
       expect(ui.getByTestId('template-transition-rest-0')).toBeTruthy();
       expect(mockFocus).not.toHaveBeenCalled();
       await act(async () => {

@@ -459,6 +459,8 @@ export const createStyles = ({ colors, scheme, shadow }: Theme) => StyleSheet.cr
     paddingVertical: space.md,
   },
   tplMain: { flex: 1, gap: 2 },
+  /** The template card's text beside its chevron (S25 r3 TR-15). */
+  tplMainRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   /** A template row as a card: the edit button and Start on top, the "Next
    *  session" toggle and its list under them — siblings, not nested. */
   tplCard: {
@@ -1064,6 +1066,11 @@ export const createStyles = ({ colors, scheme, shadow }: Theme) => StyleSheet.cr
     borderTopColor: colors.line,
   },
   tplOptionsText: { fontSize: font.small, color: colors.muted, fontWeight: '700' },
+  // A template card's ⋯ where the binary has no system menu: worded rows in
+  // the card, 44pt each (S25 r3 TR-1/TR-2).
+  tplMenuList: { borderTopWidth: 1, borderTopColor: colors.line, marginTop: space.xs, paddingTop: space.xs },
+  tplMenuRow: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: space.sm, minHeight: TARGET },
+  tplMenuText: { flexShrink: 1, fontSize: font.body, color: colors.ink },
 
   // ── Live session header (Train review item 5) ──
   // Outside the ScrollView, so the workout's name, clock, volume and Finish
