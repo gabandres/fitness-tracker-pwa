@@ -6,14 +6,14 @@ appId: fit.ignia.app
 # cold start → Today painted (hero visible), three times
 - stopApp
 - launchApp: {clearState: false}
-- extendedWaitUntil: {visible: {id: 'hero-kcal'}, timeout: 30000}
+- extendedWaitUntil: {visible: {id: 'entry-more-.*'}, timeout: 30000}
 - tapOn: {id: 'tour-skip', optional: true}
 - stopApp
 - launchApp: {clearState: false}
-- extendedWaitUntil: {visible: {id: 'hero-kcal'}, timeout: 30000}
+- extendedWaitUntil: {visible: {id: 'entry-more-.*'}, timeout: 30000}
 - stopApp
 - launchApp: {clearState: false}
-- extendedWaitUntil: {visible: {id: 'hero-kcal'}, timeout: 30000}
+- extendedWaitUntil: {visible: {id: 'entry-more-.*'}, timeout: 30000}
 # tab switches, first visit then return visit
 - tapOn: {id: 'tab-trends'}
 - extendedWaitUntil: {visible: {id: 'trends-scroll'}, timeout: 30000}
