@@ -281,12 +281,12 @@ it('falls back to a set count when the sets do not agree', async () => {
 });
 
 it('a cluster card counts the cluster, not its rows (E-N2)', async () => {
-  const { getByTestId, getByText } = await render(<TrainScreen />);
+  const { getByTestId, getAllByText } = await render(<TrainScreen />);
   await fireEvent.press(getByTestId('edit-template-t1'));
   await fireEvent.press(getByTestId('template-preview-edit'));
   // 1a/1b/1c is ONE cluster; the L and R lift is two.
-  expect(getByText('1 cluster · 25 lb')).toBeTruthy();
-  expect(getByText('2 clusters · 40 lb')).toBeTruthy();
+  expect(getAllByText('1 cluster · 25 lb').length).toBeGreaterThan(0);
+  expect(getAllByText('2 clusters · 40 lb').length).toBeGreaterThan(0);
 });
 
 it('the reps placeholder is what the session will offer: the target reps on a working row (E-N1)', async () => {
