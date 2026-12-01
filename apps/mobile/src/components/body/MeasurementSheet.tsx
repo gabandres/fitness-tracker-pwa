@@ -296,6 +296,7 @@ export function MeasurementSheet({
       </View>
       <ScrollView
         ref={scrollRef}
+        nestedScrollEnabled
         style={styles.scroll}
         contentContainerStyle={styles.scrollContent}
         keyboardShouldPersistTaps="handled"
