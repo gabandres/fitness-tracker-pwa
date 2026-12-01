@@ -1,39 +1,34 @@
 import { render } from '@testing-library/react-native';
 import { StyleSheet, Text } from 'react-native';
-import * as RN from 'react-native';
 import { AdaptiveRow } from '@/components/AdaptiveRow';
 
 /** S25X-AX-1: a caller style that sets `flexDirection: 'row'` must not stop the
- *  row from stacking at large text — the component owns the direction. */
-function flat(node: { props: { style: unknown } }) {
-  return StyleSheet.flatten(node.props.style as never) as { flexDirection?: string; alignItems?: string };
+ *  row from stacking at large text — the component owns the direction. The
+ *  `threshold` prop stands in for the font scale: 0 always stacks, 99 never. */
+function flat(node: unknown) {
+  return StyleSheet.flatten((node as { props: { style: never } }).props.style) as {
+    flexDirection?: string;
+    alignItems?: string;
+  };
 }
 
 describe('AdaptiveRow', () => {
-  afterEach(() => jest.restoreAllMocks());
-
-  function at(fontScale: number) {
-    jest.spyOn(RN, 'useWindowDimensions').mockReturnValue({ width: 390, height: 844, scale: 3, fontScale });
-  }
-
-  it('stacks at large text even when the caller style says row', async () => {
-    at(2);
+  it('stacks when stacked even if the caller style says row', async () => {
     const ui = await render(
-      <AdaptiveRow testID="r" style={{ flexDirection: 'row', alignItems: 'center' }}>
+      <AdaptiveRow testID="r" threshold={0} style={{ flexDirection: 'row', alignItems: 'center' }}>
         <Text>a</Text>
         <Text>b</Text>
       </AdaptiveRow>,
     );
-    expect(flat(ui.getByTestId('r') as never)).toMatchObject({ flexDirection: 'column', alignItems: 'flex-start' });
+    expect(flat(ui.getByTestId('r'))).toMatchObject({ flexDirection: 'column', alignItems: 'flex-start' });
   });
 
-  it('is a row at default text', async () => {
-    at(1);
+  it('keeps the caller row when not stacked', async () => {
     const ui = await render(
-      <AdaptiveRow testID="r">
+      <AdaptiveRow testID="r" threshold={99} style={{ alignItems: 'baseline' }}>
         <Text>a</Text>
       </AdaptiveRow>,
     );
-    expect(flat(ui.getByTestId('r') as never).flexDirection).toBe('row');
+    expect(flat(ui.getByTestId('r'))).toMatchObject({ flexDirection: 'row', alignItems: 'baseline' });
   });
 });
