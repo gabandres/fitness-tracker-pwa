@@ -1,12 +1,12 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { useRouter } from 'expo-router';
+import { Stack, useRouter } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, Platform, Pressable, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { HeaderBack, useDetailHeaderOptions } from '@/components/DetailHeader';
 import { type DaySummary, balanceVerdict, dailyTargetsOn, formatBodyWeight, dayKeyAt, monthGrid, parseYmd } from '@macrolog/core';
 import { OfflineBanner } from '@/components/OfflineBanner';
 import { useAuth } from '@/lib/auth';
-import { useLargeTitle, useStacked } from '@/lib/font-scale';
+import { useStacked } from '@/lib/font-scale';
 import { useHistory } from '@/hooks/useHistory';
 import { useUnitSystem } from '@/lib/use-unit-system';
 import { type Locale, useLocale, useT } from '@/i18n';
@@ -37,8 +37,9 @@ const MARK_ICON: Record<DayMark, 'caret-up' | 'caret-down' | 'ellipse' | 'remove
   on: 'ellipse',
   logged: 'remove',
 };
-/** Calendar glyphs at 12pt (S25 r2 HIST-1): at 6–10 they were specks. */
-const MARK_SIZE = 12;
+/** The calendar glyphs' box. An Ionicons caret fills only ~60% of its box, so
+ *  a 12 box drew 7–9pt marks (S25 r3 HIST-1); 18 draws them at ≥12pt. */
+const MARK_SIZE = 18;
 
 function dayLabel(dateKey: string, locale: Locale): string {
   return formatDate(parseYmd(dateKey), locale, { weekday: 'short', month: 'short', day: 'numeric' });
@@ -63,7 +64,7 @@ function HistoryCalendarScreen({ onRetry }: { onRetry: () => void }) {
   const { colors } = useTheme();
   const { loading, error, days, logs, weights, dayComplete, boundary, ensureMonthLoaded, olderMonths } = useHistory();
   const { profile } = useAuth();
-  const largeTitle = useLargeTitle();
+  const detailHeader = useDetailHeaderOptions();
   const stacked = useStacked();
   const unitSystem = useUnitSystem();
   const router = useRouter();
@@ -116,26 +117,25 @@ function HistoryCalendarScreen({ onRetry }: { onRetry: () => void }) {
   }
 
   return (
-    <SafeAreaView style={styles.screen} edges={['top']}>
-      {/* A pushed screen now (root stack, review P1), so it leads with back —
-          the edge-swipe and hardware back do the same. The avatar it carried
-          as a tab is gone: Settings is one back away, on Today. A cold deep
-          link has nothing beneath it and goes to Today instead. */}
-      <View style={styles.headerRow}>
-        <TouchableOpacity
-          onPress={() => (router.canGoBack() ? router.back() : router.replace('/(app)'))}
-          hitSlop={12}
-          style={styles.backBtn}
-          accessibilityRole="button"
-          accessibilityLabel={t('common.back')}
-          testID="history-back"
-        >
-          <Ionicons name={Platform.OS === 'android' ? 'arrow-back' : 'chevron-back'} size={26} color={colors.ink} />
-        </TouchableOpacity>
-        <Text style={styles.title} accessibilityRole="header" {...largeTitle.titleProps}>
-          {t('nav.history')}
-        </Text>
-      </View>
+    <View style={styles.screen}>
+      {/* The one pushed-screen header (S25 r3 SHELL-1, `DetailHeader`): the
+          system bar with its title, the iOS 26 glass — not the bare chevron
+          beside a large title this screen drew for itself. The back is drawn:
+          the calendar is the FIRST screen of History's own stack, so the system
+          one has nothing beneath it to show for. A cold deep link has nothing
+          beneath at all and goes to Today instead. */}
+      <Stack.Screen
+        options={{
+          ...detailHeader,
+          title: t('nav.history'),
+          headerLeft: () => (
+            <HeaderBack
+              testID="history-back"
+              onPress={() => (router.canGoBack() ? router.back() : router.replace('/(app)'))}
+            />
+          ),
+        }}
+      />
       {loading ? (
         <View style={styles.fill}>
           <ActivityIndicator color={colors.accent} />
@@ -346,7 +346,7 @@ function HistoryCalendarScreen({ onRetry }: { onRetry: () => void }) {
           )}
         </ScrollView>
       )}
-    </SafeAreaView>
+    </View>
   );
 }
 
@@ -357,11 +357,6 @@ const MONTH_MAX_SCALE = 2;
 
 const createStyles = ({ colors }: Theme) => StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.paper },
-  title: { flexShrink: 1, fontSize: font.h1, fontWeight: '800', color: colors.ink },
-  headerRow: { ...contentColumn, flexDirection: 'row', alignItems: 'center', gap: space.xs, paddingHorizontal: space.lg, paddingTop: space.md },
-  // A full target in its own right — the chevron's 26dp plus `hitSlop` was 44
-  // tall at best, under Android's 48.
-  backBtn: { minHeight: TARGET, minWidth: TARGET, justifyContent: 'center' },
   fill: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: space.xs },
   body: { ...contentColumn, padding: space.xl, gap: space.md },
   error: { color: colors.danger, fontSize: font.small, flex: 1 },
@@ -389,13 +384,13 @@ const createStyles = ({ colors }: Theme) => StyleSheet.create({
   cellNum: { fontSize: font.small, color: colors.ink, fontWeight: '600' },
   cellNumToday: { color: colors.ink, fontWeight: '800' },
   cellOut: { color: colors.faint }, // adjacent-month days: dimmer, still tappable
-  dotRow: { flexDirection: 'row', gap: 3, height: 14, alignItems: 'center' },
+  dotRow: { flexDirection: 'row', gap: 2, height: 18, alignItems: 'center' },
   legendRow: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', columnGap: space.lg, rowGap: space.xs, marginTop: space.sm },
   legendItem: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
   legendText: { fontSize: font.tiny, color: colors.muted },
   // A hollow ring one size up, so a weigh-in differs from a logged day by
   // SHAPE as well as colour (WCAG 1.4.1).
-  dotWeight: { width: 10, height: 10, borderRadius: 5, borderWidth: 2, borderColor: colors.teal, backgroundColor: 'transparent' },
+  dotWeight: { width: 12, height: 12, borderRadius: 6, borderWidth: 2, borderColor: colors.teal, backgroundColor: 'transparent' },
   empty: { alignItems: 'center', gap: space.xs, paddingVertical: space.xl },
   emptyText: { fontSize: font.body, color: colors.muted, fontWeight: '600' },
   emptyHint: { fontSize: font.small, color: colors.faint },

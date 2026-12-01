@@ -2144,6 +2144,7 @@ export const ptBR: Record<I18nKey, string> = {
   'history.prevDay': 'Dia anterior',
   'history.nextDay': 'Próximo dia',
   'history.ofTarget': 'de {n} kcal',
+  'history.ofProtein': 'de {n} g de proteína',
   'history.noEntries': 'Nada registrado neste dia.',
   'verify.section': 'confirmação de e-mail',
   'verify.title': 'Confirme o seu e-mail.',

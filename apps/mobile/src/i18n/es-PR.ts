@@ -2162,6 +2162,7 @@ export const esPR: Record<I18nKey, string> = {
   'history.prevDay': 'Día anterior',
   'history.nextDay': 'Día siguiente',
   'history.ofTarget': 'de {n} kcal',
+  'history.ofProtein': 'de {n} g de proteína',
   'history.noEntries': 'Nada registrado este día.',
   'verify.section': 'verificación',
   'verify.title': 'Verifica tu correo.',
