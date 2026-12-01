@@ -78,6 +78,11 @@ export function weightChartGeometry(
     goalLb?: number | null;
     slopeLbPerWeek?: number | null;
     forecastDays?: number;
+    /** Where the dash ENDS instead of `forecastDays` along the slope: the
+     *  goal at the date the hero names ("172 lb around Jan 4"), so the dash
+     *  meets the goal line where the sentence says it will (S25 r6 BD-1).
+     *  It ended 28 days out at ~174, short of both. Needs a slope too. */
+    forecastTo?: DatedWeight | null;
     /** Pounds in one DISPLAY unit (1 for lb, 2.20462 for kg). Given, the y
      *  domain snaps to round values in that unit — 0.5 / 1 / 2 / 5 steps, the
      *  Trends charts' `niceTicks` — and `ticks` lists them. The Body chart's
@@ -89,8 +94,11 @@ export function weightChartGeometry(
   if (points.length === 0 || frame.width <= 0) return null;
   const forecastDays = opts.slopeLbPerWeek != null ? (opts.forecastDays ?? 0) : 0;
   const lastTrend = trend[trend.length - 1];
+  const forecastTo = opts.slopeLbPerWeek != null ? opts.forecastTo : null;
   const forecast: DatedWeight[] =
-    forecastDays > 0 && lastTrend
+    forecastTo && lastTrend && forecastTo.dateKey > lastTrend.dateKey
+      ? [lastTrend, forecastTo]
+      : forecastDays > 0 && lastTrend
       ? [
           lastTrend,
           {

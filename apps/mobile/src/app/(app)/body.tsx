@@ -127,15 +127,23 @@ export function trendKey(series: readonly (number | null | undefined)[]): I18nKe
  * weeks"), a fifth figure for the same question. The goal date comes from the
  * same fit, and is named only when the pace heads toward the goal.
  */
-function takeawayText(pace: WeightPace, goalLb: number | null, unitSystem: UnitSystem, t: TFn, locale: Locale): string {
-  const lead = `${paceText(pace.lbPerWeek, unitSystem, t, locale)}.`;
-  const goalKey = pace.projection.goalDateKey;
+/** The day the pace reaches the goal, only when it heads toward it: the
+ *  hero's sentence names it, and the chart's dash ends there (S25 r6 BD-1). */
+export function goalEtaKey(pace: WeightPace | null | undefined, goalLb: number | null): string | null {
+  const goalKey = pace?.projection.goalDateKey ?? null;
   const toward =
+    pace != null &&
     goalLb != null &&
     goalKey != null &&
     ((pace.direction === 'down' && goalLb < pace.projection.currentFittedLb) ||
       (pace.direction === 'up' && goalLb > pace.projection.currentFittedLb));
-  if (!toward) return lead;
+  return toward ? goalKey : null;
+}
+
+function takeawayText(pace: WeightPace, goalLb: number | null, unitSystem: UnitSystem, t: TFn, locale: Locale): string {
+  const lead = `${paceText(pace.lbPerWeek, unitSystem, t, locale)}.`;
+  const goalKey = goalEtaKey(pace, goalLb);
+  if (goalLb == null || goalKey == null) return lead;
   return `${lead} ${t('pace.goal', {
     // A goal reads as a round target ("172 lb"), not "172.0".
     goal: formatNumber(toDisplayWeight(goalLb, unitSystem), locale, { maximumFractionDigits: 1 }),
@@ -935,6 +943,7 @@ function BodyScreen({ onRetry }: { onRetry: () => void }) {
                     todayKey={todayKey}
                     goalLb={body.goalWeight ?? null}
                     slopeLbPerWeek={projection?.slopeLbPerWeek ?? null}
+                    goalDateKey={goalEtaKey(body.pace ?? null, body.goalWeight ?? null)}
                     unitSystem={unitSystem}
                     hasOlderHistory={body.hasOlderHistory ?? false}
                     onNeedAll={loadAllHistory}
@@ -1010,30 +1019,12 @@ function BodyScreen({ onRetry }: { onRetry: () => void }) {
               that matters; a tap opens the tiles, the rows and the how-to.
               With nothing saved yet there is nothing to summarise, so it
               opens straight onto the empty state. */}
+          {/* One target per job (S25 r6 BD-3): the header line carries the
+              heading and Add; the summary under it is the whole expand
+              row, its chevron at the end. The chevron sat beside Add —
+              two controls side by side for one header. */}
           <AdaptiveRow style={styles.sectionHeader}>
-            {measurements.length > 0 ? (
-              <Touchable
-                style={styles.measureSummary}
-                onPress={() => {
-                  haptics.tap();
-                  setMeasuresOpen((v) => !v);
-                }}
-                accessibilityRole="button"
-                accessibilityState={{ expanded: measuresOpen }}
-                accessibilityLabel={measureSummary ? `${t('body.measurements')}, ${measureSummary}` : t('body.measurements')}
-                testID="measurements-toggle"
-              >
-                <View style={styles.optionalText}>
-                  <Heading level="h3" inset={MEASURE_HEAD_INSET} style={styles.sectionTitleInline}>{t('body.measurements')}</Heading>
-                  {measureSummary ? (
-                    <Text style={styles.sectionHint} testID="measurements-summary">{measureSummary}</Text>
-                  ) : null}
-                </View>
-                <BodyIcon sf={measuresOpen ? 'chevron.up' : 'chevron.down'} ion={measuresOpen ? 'chevron-up' : 'chevron-down'} size={16} color={colors.muted} />
-              </Touchable>
-            ) : (
-              <Heading level="h3" inset={MEASURE_HEAD_INSET} style={[styles.sectionTitleInline, styles.grow]}>{t('body.measurements')}</Heading>
-            )}
+            <Heading level="h3" inset={MEASURE_HEAD_INSET} style={[styles.sectionTitleInline, styles.grow]}>{t('body.measurements')}</Heading>
             {/* A real bordered button with a 44 pt target (V3 / A7), not a
                 teal word with an 8 pt slop. */}
             <Touchable
@@ -1047,6 +1038,24 @@ function BodyScreen({ onRetry }: { onRetry: () => void }) {
               <Text style={styles.addBtnText}>{t('body.add')}</Text>
             </Touchable>
           </AdaptiveRow>
+          {measurements.length > 0 ? (
+            <Touchable
+              style={styles.measureSummary}
+              onPress={() => {
+                haptics.tap();
+                setMeasuresOpen((v) => !v);
+              }}
+              accessibilityRole="button"
+              accessibilityState={{ expanded: measuresOpen }}
+              accessibilityLabel={measureSummary ? `${t('body.measurements')}, ${measureSummary}` : t('body.measurements')}
+              testID="measurements-toggle"
+            >
+              <Text style={[styles.sectionHint, styles.measureSummaryText]} testID="measurements-summary">
+                {measureSummary ?? t('body.measurements')}
+              </Text>
+              <BodyIcon sf={measuresOpen ? 'chevron.up' : 'chevron.down'} ion={measuresOpen ? 'chevron-up' : 'chevron-down'} size={16} color={colors.muted} />
+            </Touchable>
+          ) : null}
           {measuresOpen || measurements.length === 0 ? (
             <>
               {/* Per-site trends once a site has two readings (re-score). */}
@@ -1286,7 +1295,8 @@ const createStyles = ({ colors, shadow }: Theme) => StyleSheet.create({
   sectionTitleInline: { fontFamily: type.heading, fontSize: font.h3, color: colors.ink },
   grow: { flex: 1, marginTop: space.md },
   // The collapsed Measurements line: title, summary and chevron as one target.
-  measureSummary: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: TARGET, marginTop: space.md },
+  measureSummary: { flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: TARGET },
+  measureSummaryText: { flex: 1 },
   // An `AdaptiveRow`: side by side, or the button under the title at large
   // text (S25 AX-9).
   sectionHeader: { justifyContent: 'space-between', marginTop: space.md },
