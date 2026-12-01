@@ -135,15 +135,16 @@ beforeEach(() => {
 });
 
 describe('the last-7-days tile', () => {
-  it('keeps the gap to MEASURED maintenance behind "More about this week"; the vs-target verdict is the sentence\'s alone (S25 r2, r3 TR-2)', async () => {
+  it('keeps the averages and the gap to MEASURED maintenance behind "More about the last 7 days"; the vs-target verdict is the sentence\'s alone (S25 r2, r3 TR-2, r6 TR-3, TR-6)', async () => {
     mockTrends.mockReturnValue(state());
     const view = await render(<Trends />);
-    const tile = view.getByTestId('insights-intake');
-    expect(tile).not.toHaveTextContent(/maintenance|On target|deficit/i);
+    expect(view.queryByTestId('insights-intake')).toBeNull();
     expect(view.queryByTestId('insights-maintenance')).toBeNull();
     const more = view.getByTestId('insights-more');
+    expect(more).toHaveTextContent('More about the last 7 days');
     expect(more.props.accessibilityState).toEqual({ expanded: false });
     await fireEvent.press(more);
+    expect(view.getByTestId('insights-intake')).not.toHaveTextContent(/maintenance|On target|deficit/i);
     expect(view.getByTestId('insights-maintenance')).toHaveTextContent(/168 kcal\/day under maintenance/);
     expect(view.getByTestId('insights-more').props.accessibilityState).toEqual({ expanded: true });
     // One number per concept: the 1 kcal gap is said once, in the sentence.
@@ -161,6 +162,7 @@ describe('the last-7-days tile', () => {
   it('is one screen-reader stop per tile, not four fragments (re-score 3, A1)', async () => {
     mockTrends.mockReturnValue(state());
     const view = await render(<Trends />);
+    await fireEvent.press(view.getByTestId('insights-more'));
     const tile = view.getByTestId('insights-intake');
     expect(tile.props.accessible).toBe(true);
     expect(tile.props.accessibilityLabel).toBe('Avg intake, 1,849 kcal');
@@ -171,6 +173,7 @@ describe('the last-7-days tile', () => {
       state({ insights: computeWeeklyInsights([day('a', 1700), day('b', 1700), day('c', 1700)], 1850, [], 120, null) }),
     );
     const view = await render(<Trends />);
+    await fireEvent.press(view.getByTestId('insights-more'));
     const tile = view.getByTestId('insights-intake');
     expect(tile).not.toHaveTextContent(/maintenance|under target/);
     expect(view.getByTestId('trends-answer-eating')).toHaveTextContent(/150 kcal a day under your target/);
@@ -181,6 +184,7 @@ describe('the last-7-days tile', () => {
       state({ proteinFirst: { source: 'setting', proteinTarget: 140, proteinFloor: null, kcalMin: 1500, kcalMax: 1850 } }),
     );
     const view = await render(<Trends />);
+    await fireEvent.press(view.getByTestId('insights-more'));
     const intake = view.getByTestId('insights-intake');
     // The range placement is the answer sentence's; the tile adds no verdict.
     expect(view.getByTestId('trends-answer-eating')).toHaveTextContent(/range/);

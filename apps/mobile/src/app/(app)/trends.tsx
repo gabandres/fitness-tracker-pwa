@@ -1075,8 +1075,10 @@ function ThisWeek({
   const stacked = useStacked();
   // One level of disclosure (S25 r3 TR-2): the card printed about eleven
   // numbers — the sentence, two averages, the gap to maintenance, the logged
-  // days, the on-target run and the best and off day. The sentence and the
-  // two averages are the answer; the rest is behind "More about this week".
+  // days, the on-target run and the best and off day. The sentence is the
+  // answer; since S25 r6 TR-6 the two averages are behind "More about the
+  // last 7 days" too (about ten numbers sat above the fold, and the headline
+  // already says the gap to target).
   const [moreOpen, setMoreOpen] = useState(false);
 
   // The deficit is against the MEASURED maintenance (the hero's number) when
@@ -1118,12 +1120,6 @@ function ThisWeek({
   );
   return (
     <View style={styles.weekFace} testID="insights-card">
-      <View style={[styles.tileRow, stacked && styles.tileRowStacked]}>
-        {proteinFirst ? proteinTile : intakeTile}
-        <View style={stacked ? styles.divider : styles.tileDivider} />
-        {proteinFirst ? intakeTile : proteinTile}
-      </View>
-
       <TouchableOpacity
         onPress={() => { haptics.tap(); setMoreOpen((v) => !v); }}
         style={styles.weekMore}
@@ -1136,6 +1132,11 @@ function ThisWeek({
       </TouchableOpacity>
       {moreOpen ? (
         <View style={styles.weekFace} testID="insights-more-body">
+          <View style={[styles.tileRow, stacked && styles.tileRowStacked]}>
+            {proteinFirst ? proteinTile : intakeTile}
+            <View style={stacked ? styles.divider : styles.tileDivider} />
+            {proteinFirst ? intakeTile : proteinTile}
+          </View>
           {maintText ? <Text style={styles.weekLine} testID="insights-maintenance">{maintText}</Text> : null}
           <Text style={styles.sub}>{t('trends.daysLogged', { n: insights.loggedDays })}</Text>
           {/* Only when there is something to celebrate — a run that ended
@@ -1635,7 +1636,8 @@ const createStyles = ({ colors, shadow, scheme }: Theme) =>
     trendChipLabel: { fontSize: font.small, color: colors.heroMuted },
     trendChipValue: { fontSize: font.small, color: colors.heroText, fontFamily: type.heading },
     badge: { backgroundColor: colors.heroTrack, borderRadius: radius.pill, paddingHorizontal: space.md, paddingVertical: 3 },
-    badgeText: { color: colors.heroText, fontSize: font.tiny, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.5 },
+    // Sentence case, as Today writes the same status (S25 r6 TR-7).
+    badgeText: { color: colors.heroText, fontSize: font.small, fontWeight: '600' },
     section: { fontSize: font.small, color: colors.muted, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.5, marginTop: space.lg, marginBottom: space.xs },
     card: { backgroundColor: colors.card, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.line, padding: space.lg, gap: space.sm },
     // Stat tiles
