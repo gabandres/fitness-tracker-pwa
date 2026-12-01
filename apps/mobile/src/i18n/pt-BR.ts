@@ -1973,7 +1973,6 @@ export const ptBR: Record<I18nKey, string> = {
   'settings.watchTransfers': 'Despertares restantes hoje',
   'settings.watchLastPush': 'Último envio ao relógio',
   'settings.watchBuild': 'build do app {n}',
-  'settings.quickAddSection': 'Registro rápido',
   'settings.quickAdd': 'Registrar sem abrir o Ignia',
   'settings.quickAddSub': 'Escolha até 3 refeições do Registro rápido para registrar direto da tela inicial ou das Configurações Rápidas.',
   'settings.quickAddNoPresets': 'Adicione uma refeição ao Registro rápido primeiro — toque em Registrar e depois em “Adicionar ao Registro rápido”.',

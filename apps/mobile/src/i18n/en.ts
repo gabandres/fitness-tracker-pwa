@@ -2150,7 +2150,6 @@ export const en = {
   'settings.watchTransfers': 'Wake-ups left today',
   'settings.watchLastPush': 'Last watch push',
   'settings.watchBuild': 'app build {n}',
-  'settings.quickAddSection': 'Quick add',
   'settings.quickAdd': 'Log without opening Ignia',
   'settings.quickAddSub': 'Pick up to 3 Quick add meals to log straight from your home screen or Quick Settings.',
   'settings.quickAddNoPresets': 'Add a meal to Quick add first — tap Log, then “Add to Quick add”.',

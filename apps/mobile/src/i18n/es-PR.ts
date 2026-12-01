@@ -1995,7 +1995,6 @@ export const esPR: Record<I18nKey, string> = {
   'settings.watchTransfers': 'Despertares restantes hoy',
   'settings.watchLastPush': 'Último envío al reloj',
   'settings.watchBuild': 'build {n}',
-  'settings.quickAddSection': 'Registro rápido',
   'settings.quickAdd': 'Registra sin abrir Ignia',
   'settings.quickAddSub': 'Escoge hasta 3 comidas de Registro rápido para registrarlas desde tu pantalla de inicio o Ajustes rápidos.',
   'settings.quickAddNoPresets': 'Primero añade una comida a Registro rápido — toca Registrar y luego “Añadir a Registro rápido”.',
