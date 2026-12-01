@@ -4,7 +4,7 @@ Entries below that cite "the row in `apps/mobile/AGENTS.md`" mean the OTA/build
 ledger, which moved verbatim to `apps/mobile/docs/fingerprint-ledger.md` on
 2026-09-14 (AGENTS.md keeps only the current-fingerprint table).
 
-## 2026-12-01 — S25: the whole app re-scored on rendered screens and rebuilt to ~86.5 (OTA; iOS build 75, Android vc 53)
+## 2026-12-01 — S25: the whole app re-scored on rendered screens and rebuilt to ~86.5 (`34d28dcb`; OTAs on iOS build 75, Android vc 53)
 
 A rendered UX review of every surface (iOS 27.2 Release simulator via Maestro, en / dark / es-PR / AX5, plus the
 OnePlus 8T), scored by fresh, unanchored reviewers against `docs/research/app-ux-standards.md` (A1–A92) plus an
@@ -29,7 +29,7 @@ Not yet ≥90 on every screen — the open list is `UX_AUDIT.md` §S25. Highligh
   Carbohidratos, Salud, imperative mood); pt-BR fixed where the same collision existed.
 - **Store:** the "Still training?" notification lost its no-op "Keep going" action (A87); Delete account keeps two
   steps on the app's confirm sheet with "Export my data first".
-Tests: mobile 373 suites / 3,971, core 2,920. No native change; fingerprints unchanged.
+Tests: mobile 373 suites / 3,971, core 2,920. No native change; fingerprints unchanged. OTA groups iOS `ec8b1a13…`, Android `c87ba176…` (gated `ota-release.sh`; the first run refused on a jest transform-cache EPERM, not a failing test). Seen on the iOS simulator only; the Android device pass is owed.
 
 ## 2026-11-29 — Sentry: IGNIA-MOBILE-1C closed as noise
 
