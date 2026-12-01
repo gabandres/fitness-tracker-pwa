@@ -1,0 +1,25 @@
+import { ScrollView } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { QuickAddCard } from '@/components/QuickAddCard';
+import { useThemedStyles } from '@/lib/theme-context';
+import { createSettingsStyles } from '@/components/settings/SettingsParts';
+
+/**
+ * Settings → Quick add (S25 R3 SET-1): which Quick add meals the home-screen
+ * widget, the Quick Settings tile and Siri can log (ADR-0020).
+ *
+ * It was an inline card on the main Settings page — a heading, a paragraph,
+ * every Quick add meal as a row and two hints — the longest single block on a
+ * page that ran to four and a half screens. The main page now has one row that
+ * says how many of the three are picked; the picker is here, unchanged.
+ */
+export default function SettingsQuickAdd() {
+  const styles = useThemedStyles(createSettingsStyles);
+  return (
+    <SafeAreaView style={styles.screen} edges={['bottom']}>
+      <ScrollView contentContainerStyle={[styles.body, styles.subPageBody]} testID="settings-quick-add-page">
+        <QuickAddCard />
+      </ScrollView>
+    </SafeAreaView>
+  );
+}

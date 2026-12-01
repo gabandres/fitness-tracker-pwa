@@ -134,6 +134,7 @@ export function SignInMethodsCard() {
       <ConnectRow
         key={provider}
         icon={icon}
+        secondary
         name={label}
         connected={connected}
         onPress={() => (connected ? confirmDisconnect(provider, label) : void connect(provider))}
@@ -162,6 +163,7 @@ export function SignInMethodsCard() {
 
         <ConnectRow
           icon="mail-outline"
+          secondary
           name={t('signInMethods.password')}
           connected={hasPassword}
           onPress={() =>

@@ -321,7 +321,7 @@ export const en = {
   'link.failedTitle': "Couldn't open that link",
   'link.failedBody': 'Your device blocked it. Open this in your browser instead:\n\n{url}',
   'whatsNew.title': "What's new",
-  'whatsNew.subtitle': 'What changed since you last opened Ignia.',
+  'whatsNew.subtitle': 'What changed in the latest update.',
   'whatsNew.continue': 'Continue',
   'healthReconnect.title': "Reconnect Apple Health",
   'healthReconnect.body': "Your Apple Watch workouts can now bring their heart rate into Ignia — past walks too. Reconnect once and allow Heart Rate.",
@@ -1823,6 +1823,7 @@ export const en = {
   'train.volume.gateNotMet': 'Not yet.',
   'settings.trainingSection': 'Training',
   'settings.trainingPhase': 'Phase',
+  'settings.trainingPhaseWhat': 'Decides how many sets the program suggests each week.',
   'settings.trainingPhaseSub': 'Lose fat never adds sets to your week — recovery comes first. Maintain and Build may suggest one more.',
   'settings.trainingPhaseFollows': 'Follows your goal ({goal})',
   'settings.trainingPhaseOwn': 'Your own choice. Your goal is {goal}.',
@@ -1836,7 +1837,7 @@ export const en = {
   'settings.volumeGateSub': 'Optional. On maintenance calories, Ignia suggests extra sets only once your 7-day average weight reaches this.',
   'settings.volumeGateA11y': 'Weight for extra sets, in {unit}',
   'settings.volumeGateInvalid': 'Enter a weight from {min} to {max} {unit}.',
-  'settings.volumeGateOff': 'Off',
+  'settings.volumeGateNotSet': 'Not set',
   'train.lift.save': 'Save',
   // Weekly cluster audit (layer 5). CLUSTERS, not sets: one myo-reps cluster
   // is one rest-pause set, and the rest-pause range is 2-6 per muscle per week.
@@ -2066,7 +2067,6 @@ export const en = {
 
   // ── settings ──
   'settings.dailyTargets': 'Daily targets',
-  'settings.goalPrefix': 'Goal: {goal}',
   'settings.redoSetup': 'Redo setup',
   'settings.redoSetupSub': 'Starts setup over — every question, from the beginning',
   'settings.advanced': 'Advanced',
@@ -2205,6 +2205,7 @@ export const en = {
   'settings.deleteFinalTitle': 'Are you sure?',
   'settings.deleteFinalBody': 'This is your last chance to cancel. Your data cannot be recovered afterwards.',
   'settings.deleteFinalCta': 'Delete forever',
+  'settings.deleteExportFirst': 'Export my data first',
   'settings.deleteFailed': "We couldn't delete your account. Check your connection and try again, or email support.",
   'settings.saveFailed': "Couldn't save that. Check your connection and try again.",
   'settings.signOutFailed': "Couldn't sign out. Try again.",
@@ -2300,7 +2301,7 @@ export const en = {
 
   // ── health sync ──
   'settings.healthSection': 'Apple Health / Health Connect',
-  'settings.healthSub': 'Two-way sync for weight, sleep and water (plus steps and workouts in), saved to your own Ignia account — never shared with a third party.',
+  'settings.healthSub': 'Syncs weight, sleep and water both ways, and brings in your steps and workouts.',
   'settings.healthConnected': 'Connected. Your Health data will stay in sync.',
   'settings.healthDenied': 'Permission denied. Enable Health access in your phone Settings to connect.',
   'settings.healthSyncHint': 'Pull the latest from Health',
@@ -2470,7 +2471,7 @@ export const en = {
   'settings.tourSub': 'A short tour of the app. Reopen it whenever you like.',
   'settings.whatsNewSub': 'What changed in the latest update',
   'settings.buildLine': 'Ignia {version} (build {build}) · {bundle}',
-  'settings.bundleEmbedded': 'no updates since install',
+  'settings.bundleEmbedded': 'no update yet',
   'settings.bundleUpdate': 'update {id}',
   // ── cardio (ADR-0025) ──
   'cardio.title': 'Cardio',
@@ -2528,7 +2529,7 @@ export const en = {
   'health.androidPending': 'Cardio import arrives with the next Android update — it is not in this build yet.',
   // ── Connected apps — Oura Cloud API (issue #72, ADR-0026 Amendment 2) ──
   'connected.title': 'Connected apps',
-  'connected.intro': "Services that import into Ignia. Connecting asks you to approve it — on your phone's permission screen for Health, on the service's site for the others.",
+  'connected.intro': "Apps that bring your data into Ignia. You approve each one: {store} on your phone's permission screen, Oura on its own site.",
   'connected.statusConnected': 'Connected',
   'connected.statusOff': 'Not connected',
   'connected.lastSynced': 'Last synced {when}',
@@ -2540,7 +2541,7 @@ export const en = {
   'connected.scopeUpgrade': 'Ignia now reads more from Oura than you approved. Reconnect to include it.',
   'connected.footnote': 'Connecting never gives Ignia your password. You approve it on the provider’s own site, and you can disconnect here at any time.',
   'settings.connectedApps': 'Connected apps',
-  'settings.connectedAppsSub': '{store}, Oura and other services that import into Ignia.',
+  'settings.connectedAppsSub': '{store} and Oura.',
   'connected.justConnected': 'Connected. Importing your data now.',
   'oura.dailySynced': 'Sleep and activity updated for {n} days.',
   'oura.dailyDenied': 'Reconnect to include sleep and daily activity — your current approval covers workouts only.',

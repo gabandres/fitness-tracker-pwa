@@ -17,6 +17,10 @@ import { font, radius, space, TARGET } from '@/theme';
  * **Connect** filled, **Disconnect** outlined. Large text stacks the button
  * under the name (`AdaptiveRow`).
  *
+ * `secondary` (S25 R3 SET-2): on a page where connecting is not the point —
+ * the sign-in methods on Your data & account — Connect is outlined too, on
+ * the field fill, so a column of solid-black buttons stops outshouting it.
+ *
  * The button's spoken name carries the visible word and the thing ("Connect
  * Google", WCAG 2.5.3); the row's status is plain text before it, so a screen
  * reader hears name, state, action in order.
@@ -32,6 +36,7 @@ export function ConnectRow({
   busyLabel,
   disabled = false,
   expanded,
+  secondary = false,
   testID,
   actionTestID,
   children,
@@ -52,6 +57,8 @@ export function ConnectRow({
   disabled?: boolean;
   /** For a Connect that opens a form below (the password). */
   expanded?: boolean;
+  /** Connect outlined rather than filled (a secondary place for it). */
+  secondary?: boolean;
   testID?: string;
   actionTestID: string;
   /** Lines under the description (evidence, notices). */
@@ -63,6 +70,8 @@ export function ConnectRow({
   const stacked = useStacked();
   const off = disabled || busy;
   const verb = connected ? t('signInMethods.disconnect') : t('signInMethods.connect');
+  // Filled only for a primary Connect; every other button is ink on an outline.
+  const filled = !connected && !secondary;
   return (
     <AdaptiveRow style={styles.row} stackedStyle={styles.rowStacked} gap={space.md} testID={testID}>
       {icon ? (
@@ -82,7 +91,7 @@ export function ConnectRow({
         {children}
       </View>
       <Touchable
-        style={[styles.btn, { alignSelf: stacked || large ? 'flex-start' : 'center' }, connected ? styles.btnQuiet : styles.btnPrimary, off && styles.btnOff]}
+        style={[styles.btn, { alignSelf: stacked || large ? 'flex-start' : 'center' }, connected ? styles.btnQuiet : filled ? styles.btnPrimary : styles.btnSecondary, off && styles.btnOff]}
         onPress={onPress}
         disabled={off}
         accessibilityRole="button"
@@ -91,9 +100,9 @@ export function ConnectRow({
         testID={actionTestID}
       >
         {busy && !busyLabel ? (
-          <ActivityIndicator color={connected ? colors.ink : colors.onInk} />
+          <ActivityIndicator color={filled ? colors.onInk : colors.ink} />
         ) : (
-          <Text style={connected ? styles.btnTextQuiet : styles.btnTextPrimary}>{busy ? busyLabel : verb}</Text>
+          <Text style={filled ? styles.btnTextPrimary : styles.btnTextQuiet}>{busy ? busyLabel : verb}</Text>
         )}
       </Touchable>
     </AdaptiveRow>
@@ -123,6 +132,7 @@ const createStyles = ({ colors }: Theme) =>
     },
     btnPrimary: { backgroundColor: colors.ink },
     btnQuiet: { borderWidth: 1, borderColor: colors.lineStrong },
+    btnSecondary: { borderWidth: 1, borderColor: colors.lineStrong, backgroundColor: colors.inputBg },
     btnOff: { opacity: 0.5 },
     btnTextPrimary: { color: colors.onInk, fontWeight: '700', fontSize: font.body },
     btnTextQuiet: { color: colors.ink, fontWeight: '700', fontSize: font.body },

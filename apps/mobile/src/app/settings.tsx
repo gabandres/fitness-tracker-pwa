@@ -7,6 +7,7 @@ import * as Application from 'expo-application';
 import * as Updates from 'expo-updates';
 import {
   DEFAULT_MEAL_REMINDERS,
+  QUICK_ADD_MAX,
   type MealKey,
   type MealReminderSettings,
   type UnitSystem,
@@ -25,7 +26,6 @@ import { showToast } from '@/components/Toast';
 import { OfflineBanner } from '@/components/OfflineBanner';
 import { useIsOffline } from '@/lib/connectivity';
 import { TipSheet } from '@/components/TipSheet';
-import { QuickAddCard } from '@/components/QuickAddCard';
 import { WatchDiagnosticsCard, watchDiagnosticsAvailable } from '@/components/WatchDiagnosticsCard';
 import { useSubscription, PRO_ENABLED } from '@/lib/subscription';
 import {
@@ -34,6 +34,7 @@ import {
   setRemindersEnabled,
   syncReminders,
 } from '@/lib/reminders';
+import { getQuickAddSlots, subscribeQuickAddSlots } from '@/lib/quick-add';
 import { TRACKER_KEYS, type TrackerKey, useTrackerPrefs } from '@/lib/tracker-prefs';
 import { LOCALES, LOCALE_DEFS, type I18nKey, type Locale, useLocale, useT } from '@/i18n';
 import { formatNumber, formatTime } from '@/lib/date-format';
@@ -54,6 +55,13 @@ import {
  *  hand-rolled "AM"/"PM" this replaces showed English to every locale. */
 function hourLabel(h: number, locale: Locale): string {
   return formatTime(new Date(2000, 0, 1, h), locale, { hour: 'numeric' });
+}
+
+/** A figure and its unit as one unbreakable run ("2,331 kcal", "145 g
+ *  protein"): no-break spaces, so a narrow row wraps between figures, never
+ *  inside one (S25 R3 SET-9). */
+function keepTogether(s: string): string {
+  return s.replace(/ /g, '\u00a0');
 }
 
 const GOAL_LABEL: Record<string, I18nKey> = {
@@ -101,8 +109,9 @@ const MEAL_ROWS: { key: MealKey; labelKey: I18nKey }[] = [
  * units scrolled past an owner's training rules, safety floors and a program
  * switcher. It keeps what people come to change and to find:
  *
- *   Profile & targets · Preferences · Help & feedback · Reminders · Quick add
- *   · (Travel) · Apps & records · More → Your data & account / Advanced
+ *   Profile & targets · Preferences · On your Today screen · Reminders ·
+ *   Quick add (one row) · (Travel) · Apps & records · Help & feedback · More
+ *   → Your data & account / Advanced
  *
  * The two sub-pages are one row each, at the bottom:
  * - **Your data & account** (`settings-account.tsx`): export, import, sign-in
@@ -116,9 +125,10 @@ const MEAL_ROWS: { key: MealKey; labelKey: I18nKey }[] = [
  * row moved to — and the new rows have their own.
  *
  * Help & feedback was SECOND after a user named the barrier to sending one as
- * social, not technical (UX_AUDIT, Abdiel Medina). It is THIRD since S25 R2
- * SET-8 — Preferences, what most visits are for, comes first and is now one
- * card — and still on the second screen, above every switch below it.
+ * social, not technical (UX_AUDIT, Abdiel Medina), then THIRD (S25 R2 SET-8).
+ * Since S25 R3 SET-1 it sits just above More: the page is short enough now
+ * (Quick add is one row) that the end of it is two flicks away, and the
+ * settings people came to change come first.
  */
 export default function Settings() {
   const t = useT();
@@ -153,6 +163,21 @@ export default function Settings() {
     setMealsState(next);
   }
   const [showTip, setShowTip] = useState(false);
+  // How many Quick add meals are picked, for the one row that opens the
+  // picker. The picker is its own page now and this one stays mounted under
+  // it, so its edits arrive through the slot listener while it is open.
+  const [quickAddCount, setQuickAddCount] = useState(0);
+  useEffect(() => {
+    let alive = true;
+    void getQuickAddSlots().then((s) => {
+      if (alive) setQuickAddCount(s.length);
+    });
+    const off = subscribeQuickAddSlots((s) => setQuickAddCount(s.length));
+    return () => {
+      alive = false;
+      off();
+    };
+  }, []);
   // Accessibility text sizes: the two- and three-way choices (units, theme,
   // language) become a column of full-width options — side by side they broke
   // words in half at 200%, "Espa/ñol" (Android QA, UX_AUDIT S22).
@@ -299,21 +324,29 @@ export default function Settings() {
               because there was nowhere to tap (UX_AUDIT, Abdiel Medina). The
               mode is on the row itself, so "am I on automatic?" is answered
               without opening anything. */}
+          {/* Two lines (S25 R3 SET-9): the numbers, each held together so
+              "145 g protein" never breaks after the "g", then the mode and the
+              goal. Three items on one line wrapped "protein" alone onto a
+              second line, and the goal took a third. */}
           <NavRow
             label={t('settings.dailyTargets')}
             sub={[
-              t(profile?.targetMode === 'custom' ? 'targets.summaryCustom' : 'targets.summaryAuto'),
-              kcal != null ? `${formatNumber(kcal, locale)} ${t('settings.kcalUnit')}` : '—',
+              kcal != null ? keepTogether(`${formatNumber(kcal, locale)} ${t('settings.kcalUnit')}`) : '—',
               // "145 g", spaced and grouped like every other gram figure (S21 QA).
-              protein != null ? `${formatNumber(protein, locale)} ${t('settings.proteinUnit')}` : null,
+              protein != null ? keepTogether(`${formatNumber(protein, locale)} ${t('settings.proteinUnit')}`) : null,
             ]
               .filter(Boolean)
-              .join('  ·  ')}
+              .join(' · ')}
+            note={[
+              t(profile?.targetMode === 'custom' ? 'targets.summaryCustom' : 'targets.summaryAuto'),
+              goalKey ? t(goalKey) : null,
+            ]
+              .filter(Boolean)
+              .join(' · ')}
+            noteTestID="settings-daily-targets-mode"
             onPress={() => router.push('/daily-targets')}
             testID="settings-daily-targets"
-          >
-            {goalKey ? <Text style={styles.rowSub}>{t('settings.goalPrefix', { goal: t(goalKey) })}</Text> : null}
-          </NavRow>
+          />
           <NavRow
             divided
             label={t('settings.refine')}
@@ -387,71 +420,6 @@ export default function Settings() {
             stacked={stacked}
           />
         </View>
-
-        {/* ── Help & feedback ── the tour leads: someone who came here
-            confused should meet it before the report box. */}
-        <SettingsSection>{t('settings.helpFeedbackSection')}</SettingsSection>
-        <View style={styles.card}>
-          <NavRow label={t('settings.tour')} sub={t('settings.tourSub')} onPress={() => router.push('/tour')} testID="settings-tour" />
-          {/* What's new (S25 SET-2): the release notes opened once per update
-              and then could not be found again. */}
-          <NavRow
-            divided
-            label={t('whatsNew.title')}
-            sub={t('settings.whatsNewSub')}
-            onPress={() => router.push('/whats-new' as Href)}
-            testID="settings-whats-new"
-          />
-          <NavRow
-            divided
-            label={t('feedback.settingsRow')}
-            sub={t('feedback.settingsSub')}
-            onPress={() => router.push('/feedback')}
-            testID="settings-feedback"
-          />
-          {/* In the in-app browser (S25 SET-10): Done comes back here. */}
-          <NavRow
-            divided
-            external
-            label={t('settings.supportHelp')}
-            onPress={() => void openInApp('https://ignia.fit/support', t)}
-            testID="settings-help"
-          />
-          {/* A permanent, un-throttled path to the listing for users who
-              *want* to leave a rating. iOS-only until the Play listing is
-              live — there is nothing to link to yet. The store, not a web
-              page: it leaves the app on purpose. */}
-          {Platform.OS === 'ios' ? (
-            <NavRow
-              divided
-              external
-              label={t('settings.rateApp')}
-              onPress={() => void openExternal(APP_STORE_REVIEW_URL, t)}
-              testID="settings-rate"
-            />
-          ) : null}
-          {/* Tips (ADR-0015). App Review 3.1.1: a tip tied to a digital app
-              must use In-App Purchase on iOS. Gated by FEATURES.tips. */}
-          {FEATURES.tips ? (
-            <View style={styles.navRowDivided}>
-              <Text style={styles.rowValue}>{t('settings.supportBody')}</Text>
-              <Touchable
-                style={[styles.exportBtn, styles.tipBtn]}
-                onPress={() =>
-                  isTipIapAvailable()
-                    ? setShowTip(true)
-                    : void openExternal('https://ignia.fit/tip', t)
-                }
-                accessibilityRole="button"
-                testID="settings-support"
-              >
-                <Ionicons name="heart-outline" size={16} color={colors.onInk} />
-                <Text style={styles.exportBtnText}>{t('settings.supportBtn')}</Text>
-              </Touchable>
-            </View>
-          ) : null}
-        </View>
-        {FEATURES.tips ? <TipSheet visible={showTip} onClose={() => setShowTip(false)} /> : null}
 
         {/* What Today shows (2026-11-19): one switch per secondary tracker.
             Hiding a row deletes nothing. Whole rows (S25 AND-7): the 51×29 dp
@@ -570,7 +538,17 @@ export default function Settings() {
             home-screen widget, a Quick Settings tile (Android) and Siri
             (iOS) (ADR-0020). */}
         <SettingsSection>{t('settings.quickAddSection')}</SettingsSection>
-        <QuickAddCard />
+        <View style={styles.card}>
+          {/* One row (S25 R3 SET-1): the picker was the longest block on the
+              page. It opens its own page, and the row says how many of the
+              three are taken. */}
+          <NavRow
+            label={t('settings.quickAdd')}
+            sub={t('settings.quickAddCount', { n: String(quickAddCount), max: String(QUICK_ADD_MAX) })}
+            onPress={() => router.push('/settings-quick-add' as Href)}
+            testID="settings-quick-add"
+          />
+        </View>
 
         {/* ── Travel ── travel mode (2026-10-26): trips, during which the
             maintenance estimate holds and weigh-ins stay out of the trend. */}
@@ -655,6 +633,73 @@ export default function Settings() {
             </View>
           </>
         ) : null}
+
+        {/* ── Help & feedback ── just above More since S25 R3 SET-1: third
+            on the page, it sat between the targets and every switch people
+            come to change. The tour leads: someone who came here confused
+            should meet it before the report box. */}
+        <SettingsSection>{t('settings.helpFeedbackSection')}</SettingsSection>
+        <View style={styles.card}>
+          <NavRow label={t('settings.tour')} sub={t('settings.tourSub')} onPress={() => router.push('/tour')} testID="settings-tour" />
+          {/* What's new (S25 SET-2): the release notes opened once per update
+              and then could not be found again. */}
+          <NavRow
+            divided
+            label={t('whatsNew.title')}
+            sub={t('settings.whatsNewSub')}
+            onPress={() => router.push('/whats-new' as Href)}
+            testID="settings-whats-new"
+          />
+          <NavRow
+            divided
+            label={t('feedback.settingsRow')}
+            sub={t('feedback.settingsSub')}
+            onPress={() => router.push('/feedback')}
+            testID="settings-feedback"
+          />
+          {/* In the in-app browser (S25 SET-10): Done comes back here. */}
+          <NavRow
+            divided
+            external
+            label={t('settings.supportHelp')}
+            onPress={() => void openInApp('https://ignia.fit/support', t)}
+            testID="settings-help"
+          />
+          {/* A permanent, un-throttled path to the listing for users who
+              *want* to leave a rating. iOS-only until the Play listing is
+              live — there is nothing to link to yet. The store, not a web
+              page: it leaves the app on purpose. */}
+          {Platform.OS === 'ios' ? (
+            <NavRow
+              divided
+              external
+              label={t('settings.rateApp')}
+              onPress={() => void openExternal(APP_STORE_REVIEW_URL, t)}
+              testID="settings-rate"
+            />
+          ) : null}
+          {/* Tips (ADR-0015). App Review 3.1.1: a tip tied to a digital app
+              must use In-App Purchase on iOS. Gated by FEATURES.tips. */}
+          {FEATURES.tips ? (
+            <View style={styles.navRowDivided}>
+              <Text style={styles.rowValue}>{t('settings.supportBody')}</Text>
+              <Touchable
+                style={[styles.exportBtn, styles.tipBtn]}
+                onPress={() =>
+                  isTipIapAvailable()
+                    ? setShowTip(true)
+                    : void openExternal('https://ignia.fit/tip', t)
+                }
+                accessibilityRole="button"
+                testID="settings-support"
+              >
+                <Ionicons name="heart-outline" size={16} color={colors.onInk} />
+                <Text style={styles.exportBtnText}>{t('settings.supportBtn')}</Text>
+              </Touchable>
+            </View>
+          ) : null}
+        </View>
+        {FEATURES.tips ? <TipSheet visible={showTip} onClose={() => setShowTip(false)} /> : null}
 
         {/* ── More ── the two sub-pages (S25 SET-2). Your data & account first:
             it holds what the stores require be findable (privacy, deletion). */}

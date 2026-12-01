@@ -41,9 +41,16 @@ jest.mock('@/components/Toast', () => ({
   ...jest.requireActual('@/components/Toast'),
   showToast: (...a: unknown[]) => mockShowToast(...a),
 }));
+type MockConfirm = { title: string; destructive?: boolean; secondaryText?: string; onConfirm: () => void; onSecondary?: () => void };
+const mockConfirmCalls: MockConfirm[] = [];
+let mockConfirmMode: 'confirm' | 'secondary' = 'confirm';
 jest.mock('@/components/ConfirmSheet', () => ({
   ConfirmHost: () => null,
-  confirm: (o: { onConfirm: () => void }) => o.onConfirm(),
+  confirm: (o: MockConfirm) => {
+    mockConfirmCalls.push(o);
+    if (mockConfirmMode === 'secondary' && o.onSecondary) o.onSecondary();
+    else o.onConfirm();
+  },
 }));
 jest.mock('@/hooks/useDailyTargets', () => ({ useDailyTargets: () => ({ loaded: false, error: null }) }));
 jest.mock('@/hooks/useProgram', () => ({
@@ -62,9 +69,12 @@ jest.mock('@/lib/subscription', () => ({
   useSubscription: () => ({ isPro: true, proPreview: false, setProPreview: jest.fn() }),
 }));
 jest.mock('@/lib/purchases', () => ({ isTipIapAvailable: () => false }));
-jest.mock('@/lib/dataExport', () => ({ exportDataCsv: jest.fn() }));
+const mockExportDataCsv = jest.fn().mockResolvedValue({ rows: 3 });
+jest.mock('@/lib/dataExport', () => ({ exportDataCsv: (...a: unknown[]) => mockExportDataCsv(...a) }));
 jest.mock('@/lib/deleteAccount', () => ({ deleteAccountForever: jest.fn() }));
 jest.mock('@/components/QuickAddCard', () => ({ QuickAddCard: () => null }));
+// The Quick add row's count (S25 R3 SET-1); the real module pulls the auth SDK.
+jest.mock('@/lib/quick-add', () => ({ getQuickAddSlots: async () => [], subscribeQuickAddSlots: () => () => {} }));
 jest.mock('@/components/WatchDiagnosticsCard', () => ({
   WatchDiagnosticsCard: () => null,
   watchDiagnosticsAvailable: false,
@@ -87,6 +97,9 @@ beforeEach(() => {
   mockSignOut.mockReset();
   mockDeleteAccount.mockReset();
   mockShowToast.mockClear();
+  mockConfirmCalls.length = 0;
+  mockConfirmMode = 'confirm';
+  mockExportDataCsv.mockClear();
   mockProfile = { profileCompleted: true };
   jest.spyOn(console, 'warn').mockImplementation(() => {});
 });
@@ -121,31 +134,36 @@ it('says so when sign-out fails, instead of only logging', async () => {
   await waitFor(() => expect(mockShowToast).toHaveBeenCalledWith("Couldn't sign out. Try again."));
 });
 
-/** Press through both destructive Alerts. */
-function confirmBothAlerts() {
-  jest.spyOn(Alert, 'alert').mockImplementation((_title, _body, buttons) => {
-    const destructive = buttons?.find((b) => b.style === 'destructive');
-    destructive?.onPress?.();
-  });
-}
-
-it('deletes through the auth layer and shows no error when it succeeds', async () => {
-  confirmBothAlerts();
+// The two delete confirms are the app's sheet since S25 R3 SET-7; the mock
+// above presses through each one (its `onConfirm`).
+it('deletes through the auth layer after both confirms, and shows no error when it succeeds', async () => {
+  jest.spyOn(Alert, 'alert');
   mockDeleteAccount.mockResolvedValue('deleted');
   const ui = await renderSettings(SettingsAccount);
   await fireEvent.press(ui.getByTestId('settings-delete-account'));
   await waitFor(() => expect(mockDeleteAccount).toHaveBeenCalledTimes(1));
-  // Two confirm alerts, no failure alert.
-  expect((Alert.alert as jest.Mock).mock.calls).toHaveLength(2);
+  expect(mockConfirmCalls.map((o) => o.title)).toEqual(['Delete account', 'Are you sure?']);
+  expect(mockConfirmCalls.every((o) => o.destructive)).toBe(true);
+  expect(Alert.alert).not.toHaveBeenCalled();
 });
 
 it('shows the failure when the account is still intact', async () => {
-  confirmBothAlerts();
+  jest.spyOn(Alert, 'alert').mockImplementation(() => {});
   mockDeleteAccount.mockRejectedValue({ code: 'functions/internal' });
   const ui = await renderSettings(SettingsAccount);
   await fireEvent.press(ui.getByTestId('settings-delete-account'));
-  await waitFor(() => expect((Alert.alert as jest.Mock).mock.calls).toHaveLength(3));
-  expect((Alert.alert as jest.Mock).mock.calls[2][1]).toMatch(/couldn't delete your account/i);
+  await waitFor(() => expect(Alert.alert).toHaveBeenCalledTimes(1));
+  expect((Alert.alert as jest.Mock).mock.calls[0][1]).toMatch(/couldn't delete your account/i);
+});
+
+it('offers the export on the first delete step, and that path deletes nothing', async () => {
+  mockConfirmMode = 'secondary';
+  const ui = await renderSettings(SettingsAccount);
+  await fireEvent.press(ui.getByTestId('settings-delete-account'));
+  expect(mockConfirmCalls[0].secondaryText).toBe('Export my data first');
+  await waitFor(() => expect(mockExportDataCsv).toHaveBeenCalledTimes(1));
+  expect(mockDeleteAccount).not.toHaveBeenCalled();
+  expect(mockConfirmCalls).toHaveLength(1);
 });
 
 // ── A50: a refused notification permission says so (2026-11-19) ──────────

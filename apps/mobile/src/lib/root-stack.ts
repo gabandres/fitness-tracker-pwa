@@ -64,6 +64,8 @@ export const DETAIL_ROUTES: ReadonlySet<string> = new Set([
   // Settings' two sub-pages (S25 SET-2).
   'settings-account',
   'settings-advanced',
+  // Quick add's picker, one row on the main page since S25 R3 SET-1.
+  'settings-quick-add',
   'daily-targets',
   'refine-targets',
   'feedback',
@@ -82,6 +84,7 @@ export const HEADER_ROUTES: ReadonlySet<string> = new Set([
   // Settings' two sub-pages (S25 SET-2).
   'settings-account',
   'settings-advanced',
+  'settings-quick-add',
   'daily-targets',
   'refine-targets',
   'feedback',

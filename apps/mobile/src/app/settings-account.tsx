@@ -60,6 +60,11 @@ async function readCsvText(uri: string): Promise<string> {
   return new File(uri).text();
 }
 
+/** Between the two delete confirms, and before the export the first one
+ *  offers: the sheet's 180 ms exit plus the modal's own dismissal, so the next
+ *  sheet (or the share sheet) is not presented over one still closing. */
+const DELETE_STEP_GAP_MS = 350;
+
 export default function SettingsAccount() {
   const t = useT();
   const locale = useLocale();
@@ -72,28 +77,6 @@ export default function SettingsAccount() {
   const [exporting, setExporting] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [exportMsg, setExportMsg] = useState<string | null>(null);
-
-  /** Two-step confirm, then delete in-app (Apple 5.1.1(v)). The callable
-   *  cascades Firestore + Storage + the Auth user; deleting the Auth user
-   *  invalidates our token, so we sign out locally either way and let the
-   *  root AuthGate return to the sign-in screen. */
-  function confirmDeleteAccount() {
-    if (deleting) return;
-    haptics.tap();
-    Alert.alert(t('settings.deleteAccount'), t('settings.deleteConfirmBody'), [
-      { text: t('common.cancel'), style: 'cancel' },
-      {
-        text: t('settings.deleteConfirmCta'),
-        style: 'destructive',
-        onPress: () => {
-          Alert.alert(t('settings.deleteFinalTitle'), t('settings.deleteFinalBody'), [
-            { text: t('common.cancel'), style: 'cancel' },
-            { text: t('settings.deleteFinalCta'), style: 'destructive', onPress: runDeleteAccount },
-          ]);
-        },
-      },
-    ]);
-  }
 
   /** The sequence lives in the auth layer (`runAccountDeletion`); only a
    *  failure that left the account intact and the user signed in lands here. */
@@ -119,6 +102,46 @@ export default function SettingsAccount() {
       .then(({ rows }) => setExportMsg(t('settings.exportDone', { n: rows })))
       .catch(() => setExportMsg(t('settings.exportError')))
       .finally(() => setExporting(false));
+  }
+
+  function confirmDeleteFinal() {
+    confirm({
+      title: t('settings.deleteFinalTitle'),
+      body: t('settings.deleteFinalBody'),
+      confirmText: t('settings.deleteFinalCta'),
+      destructive: true,
+      onConfirm: () => void runDeleteAccount(),
+    });
+  }
+
+  /** Two-step confirm, then delete in-app (Apple 5.1.1(v)). The callable
+   *  cascades Firestore + Storage + the Auth user; deleting the Auth user
+   *  invalidates our token, so we sign out locally either way and let the
+   *  root AuthGate return to the sign-in screen.
+   *
+   *  Both steps are the app's confirm sheet since S25 R3 SET-7 — they were two
+   *  native alerts while Sign out, one card above, was the sheet: two looks
+   *  for one kind of question. The steps, their words and the deletion are
+   *  unchanged. The first step also offers the export, so nobody erases a
+   *  history they meant to keep a copy of. The second step waits for the first
+   *  sheet to finish closing, and its buttons sit side by side where the
+   *  first's are stacked, so a hurried double tap cannot land on both. */
+  function confirmDeleteAccount() {
+    if (deleting) return;
+    haptics.tap();
+    confirm({
+      title: t('settings.deleteAccount'),
+      body: t('settings.deleteConfirmBody'),
+      confirmText: t('settings.deleteConfirmCta'),
+      destructive: true,
+      secondaryText: t('settings.deleteExportFirst'),
+      onSecondary: () => {
+        setTimeout(() => void onExport(), DELETE_STEP_GAP_MS);
+      },
+      onConfirm: () => {
+        setTimeout(confirmDeleteFinal, DELETE_STEP_GAP_MS);
+      },
+    });
   }
 
   const [importPreview, setImportPreview] = useState<ImportParseResult | null>(null);
@@ -197,8 +220,8 @@ export default function SettingsAccount() {
       });
   }
 
-  /** Sign-out asks first (S18-6). Not the account-deletion double `Alert` —
-   *  this is reversible, so the branded sheet is the right weight. */
+  /** Sign-out asks first (S18-6): one step, not deletion's two — this is
+   *  reversible. */
   function confirmSignOut() {
     haptics.tap();
     confirm({
@@ -241,7 +264,7 @@ export default function SettingsAccount() {
               <Text style={styles.rowValue}>{t('settings.exportSub')}</Text>
             </View>
             <Touchable
-              style={[styles.exportBtn, exporting && styles.exportBtnDisabled]}
+              style={[styles.secondaryBtn, exporting && styles.exportBtnDisabled]}
               onPress={onExport}
               disabled={exporting}
               accessibilityRole="button"
@@ -249,8 +272,8 @@ export default function SettingsAccount() {
               accessibilityState={{ disabled: exporting, busy: exporting }}
               testID="settings-export"
             >
-              <Ionicons name="download-outline" size={16} color={colors.onInk} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" />
-              <Text style={styles.exportBtnText}>
+              <Ionicons name="download-outline" size={16} color={colors.ink} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" />
+              <Text style={styles.secondaryBtnText}>
                 {exporting ? t('settings.exportPreparing') : t('settings.exportButton')}
               </Text>
             </Touchable>
@@ -263,14 +286,14 @@ export default function SettingsAccount() {
               <Text style={styles.rowValue}>{t('settings.importSub')}</Text>
             </View>
             <Touchable
-              style={styles.exportBtn}
+              style={styles.secondaryBtn}
               onPress={pickImport}
               accessibilityRole="button"
               accessibilityLabel={t('settings.importTitle')}
               testID="settings-import"
             >
-              <Ionicons name="cloud-upload-outline" size={16} color={colors.onInk} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" />
-              <Text style={styles.exportBtnText}>{t('settings.importButton')}</Text>
+              <Ionicons name="cloud-upload-outline" size={16} color={colors.ink} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" />
+              <Text style={styles.secondaryBtnText}>{t('settings.importButton')}</Text>
             </Touchable>
           </View>
           {importPreview ? (

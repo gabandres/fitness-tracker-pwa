@@ -157,7 +157,10 @@ const createStyles = ({ colors, shadow }: Theme) =>
       borderColor: colors.line,
       paddingHorizontal: space.lg,
     },
-    row: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: space.lg },
+    // Top-aligned (S25 R3 SET-8): centred, the icon floated in the middle of
+    // a five-line paragraph, beside no line in particular. Now it sits by the
+    // item's title; the nudge centres the 44 well on the title's first line.
+    row: { flexDirection: 'row', alignItems: 'flex-start', gap: space.md, paddingVertical: space.lg },
     rowDivider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line },
     well: {
       width: WELL,
@@ -166,6 +169,7 @@ const createStyles = ({ colors, shadow }: Theme) =>
       alignItems: 'center',
       justifyContent: 'center',
       backgroundColor: colors.accentSoft,
+      marginTop: -space.xs,
     },
     rowText: { flex: 1, gap: 2 },
     rowTitle: { fontFamily: type.heading, fontSize: font.body, color: colors.ink },

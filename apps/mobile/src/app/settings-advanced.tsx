@@ -357,6 +357,9 @@ export default function SettingsAdvanced() {
                   its way back. */}
               <View style={styles.phaseHead} testID="settings-phase">
                 <Text style={styles.rowLabel}>{t('settings.trainingPhase')}</Text>
+                {/* What a phase IS (S25 R3 SET-5): the page named it and never
+                    said; the chooser's explanation is behind the link. */}
+                <Text style={styles.rowSub} testID="settings-phase-what">{t('settings.trainingPhaseWhat')}</Text>
                 <Text style={styles.rowValue} testID="settings-phase-status">
                   {phaseOverridden
                     ? t('settings.trainingPhaseOwn', { goal: goalName })
@@ -423,7 +426,7 @@ export default function SettingsAdvanced() {
                     onEndEditing={commitGate}
                     onSubmitEditing={commitGate}
                     keyboardType="decimal-pad"
-                    placeholder={t('settings.volumeGateOff')}
+                    placeholder={t('settings.volumeGateNotSet')}
                     placeholderTextColor={colors.faint}
                     editable={!offline}
                     maxLength={6}

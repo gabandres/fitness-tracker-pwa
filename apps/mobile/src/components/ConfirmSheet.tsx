@@ -32,10 +32,12 @@ import { font, radius, space } from '@/theme';
  * on the `setPersistedTab` precedent — the callers are spread across screens
  * and a context would thread through every one of them for no benefit.
  *
- * Deliberately NOT used for: the account-deletion double-confirm (a system
- * dialog for an irreversible, support-adjacent action is a trust signal, and
- * chaining two sheets invites a mis-tap), and plain error notices (no choice
- * to make).
+ * Used for the account-deletion double-confirm too since S25 R3 SET-7 (it was
+ * two system alerts beside a branded Sign out): the caller waits for the first
+ * sheet to close before asking the second, and the first has three buttons
+ * (stacked) where the second has two (side by side), so one hurried double
+ * tap cannot confirm both. Not used for plain error notices (no choice to
+ * make).
  *
  * ## `native: true` — the system dialog, for a confirm asked OVER a native sheet
  *

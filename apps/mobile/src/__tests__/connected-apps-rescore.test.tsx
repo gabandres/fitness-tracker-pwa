@@ -111,3 +111,20 @@ it('Disconnect asks first and says reconnecting means signing in again', async (
   opts.onConfirm();
   expect(mockDisconnect).toHaveBeenCalledTimes(1);
 });
+
+// S25 R3 SET-6: both cards have the same "What Ignia reads", and the intro
+// names the store in two sentences.
+it('Health and Oura each have their own "What Ignia reads"', async () => {
+  const ui = await render(<ConnectedAppsScreen />);
+  for (const id of ['health-details', 'oura-details']) {
+    const toggle = ui.getByTestId(`${id}-toggle`);
+    expect(toggle).toHaveTextContent(/What Ignia reads/);
+    expect(toggle.props.accessibilityState).toMatchObject({ expanded: false });
+    expect(ui.queryByTestId(id)).toBeNull();
+    await fireEvent.press(toggle);
+    expect(ui.getByTestId(id)).toBeTruthy();
+  }
+  expect(ui.getByText(/^Reads: weight, sleep, water/)).toBeTruthy();
+  expect(ui.getByText(/Apps that bring your data into Ignia\. You approve each one/)).toBeTruthy();
+  expect(ui.queryByText(/plus steps and workouts in/)).toBeNull();
+});

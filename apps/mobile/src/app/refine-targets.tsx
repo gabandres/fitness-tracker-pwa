@@ -388,7 +388,7 @@ export default function RefineTargets() {
                   testID="refine-activity-connect-cta"
                 >
                   {connecting ? (
-                    <ActivityIndicator color={colors.onInk} />
+                    <ActivityIndicator color={colors.teal} />
                   ) : (
                     <Text style={styles.healthBtnText}>{t('refine.activityConnectCta')}</Text>
                   )}
@@ -486,9 +486,12 @@ const createStyles = ({ colors }: Theme) => StyleSheet.create({
   hint: { fontSize: font.small, color: colors.muted, marginTop: space.xs },
   healthPrompt: { marginTop: space.xs, gap: space.sm, alignItems: 'flex-start' },
   // 48 tall — it was ~33 (S21-6); 44pt iOS / 48dp Android is the floor, and
-  // one number clears both.
-  healthBtn: { backgroundColor: colors.ink, borderRadius: radius.md, minHeight: 48, justifyContent: 'center', paddingHorizontal: space.lg, minWidth: 140, alignItems: 'center' },
-  healthBtnText: { color: colors.onInk, fontSize: font.small, fontWeight: '700' },
+  // one number clears both. A teal text action since S25 R3 SET-3: as a solid
+  // ink button it competed with Save, the page's one primary action, for a
+  // side door. Teal is the palette's secondary-action colour (Settings'
+  // `linkText`).
+  healthBtn: { minHeight: 48, justifyContent: 'center', paddingRight: space.lg, alignItems: 'flex-start' },
+  healthBtnText: { color: colors.teal, fontSize: font.body, fontWeight: '700' },
   activityTexts: { flex: 1, gap: 2, marginRight: space.sm },
   activityText: { fontSize: font.body, color: colors.ink, fontWeight: '600' },
   activityHint: { fontSize: font.small, color: colors.muted },

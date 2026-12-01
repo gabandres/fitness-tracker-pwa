@@ -34,6 +34,8 @@ export function NavRow({
   testID,
   divided = false,
   external = false,
+  note,
+  noteTestID,
   children,
 }: {
   label: string;
@@ -43,6 +45,9 @@ export function NavRow({
   divided?: boolean;
   /** Leaves the app's own screens (a web page): a link, with the open glyph. */
   external?: boolean;
+  /** A quieter third line under the subtitle, spoken with the row. */
+  note?: string | null;
+  noteTestID?: string;
   /** Extra lines under the subtitle. */
   children?: ReactNode;
 }) {
@@ -53,12 +58,13 @@ export function NavRow({
       style={[styles.navRow, divided && styles.navRowDivided]}
       onPress={onPress}
       accessibilityRole={external ? 'link' : 'button'}
-      accessibilityLabel={sub ? `${label}, ${sub}` : label}
+      accessibilityLabel={[label, sub, note].filter(Boolean).join(', ')}
       testID={testID}
     >
       <View style={styles.rowText}>
         <Text style={styles.rowLabel}>{label}</Text>
         {sub ? <Text style={styles.rowValue}>{sub}</Text> : null}
+        {note ? <Text style={styles.rowSub} testID={noteTestID}>{note}</Text> : null}
         {children}
       </View>
       <Ionicons
@@ -207,6 +213,8 @@ const ROW_BLEED = Platform.select({
 export const createSettingsStyles = ({ colors }: Theme) => StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.paper },
   body: { ...contentColumn, paddingHorizontal: space.xl, paddingBottom: space.xxl, gap: space.sm },
+  /** A one-card sub-page with no section heading to push it off the header. */
+  subPageBody: { paddingTop: space.lg },
   section: {
     fontSize: font.small,
     color: colors.muted,
@@ -273,6 +281,22 @@ export const createSettingsStyles = ({ colors }: Theme) => StyleSheet.create({
     // 44pt: these were ~33 (S21-2).
     minHeight: TARGET,
   },
+  /** A secondary action in a card (Export, Import — S25 R3 SET-2): the same
+   *  box as `exportBtn`, outlined on the field fill, ink text. Solid ink is
+   *  for the one primary action on a screen; Your data & account had four. */
+  secondaryBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.xs,
+    backgroundColor: colors.inputBg,
+    borderWidth: 1,
+    borderColor: colors.lineStrong,
+    borderRadius: radius.md,
+    paddingVertical: space.sm,
+    paddingHorizontal: space.md,
+    minHeight: TARGET,
+  },
+  secondaryBtnText: { color: colors.ink, fontWeight: '700', fontSize: font.small },
   exportBtnDisabled: { opacity: 0.5 },
   exportBtnText: { color: colors.onInk, fontWeight: '700', fontSize: font.small },
   exportMsg: { fontSize: font.small, color: colors.muted, marginTop: space.sm },

@@ -93,6 +93,55 @@ function reportHealthFailure(e: unknown, where: string) {
   if (!isExpectedHealthState(e)) captureError(e, { where });
 }
 
+/**
+ * "What Ignia reads" — one tap away on every provider's card (S25 R3 SET-6).
+ * What a health integration reads is exactly what a user is entitled to check;
+ * collapsed, because open it was most of what made a card feel heavy.
+ * `testID` names the panel; its toggle is `${testID}-toggle`.
+ */
+function ReadsDisclosure({
+  open,
+  onToggle,
+  lines,
+  testID,
+}: {
+  open: boolean;
+  onToggle: () => void;
+  lines: string[];
+  testID: string;
+}) {
+  const t = useT();
+  const { colors } = useTheme();
+  const styles = useThemedStyles(makeStyles);
+  return (
+    <>
+      <TouchableOpacity
+        onPress={onToggle}
+        style={styles.disclosure}
+        accessibilityRole="button"
+        accessibilityState={{ expanded: open }}
+        testID={`${testID}-toggle`}
+      >
+        <Text style={styles.disclosureText}>{t('connected.details')}</Text>
+        <Ionicons
+          name={open ? 'chevron-up' : 'chevron-down'}
+          size={18}
+          color={colors.muted}
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
+        />
+      </TouchableOpacity>
+      {open ? (
+        <View style={styles.details} testID={testID}>
+          {lines.map((line) => (
+            <Text key={line} style={styles.detailText}>{line}</Text>
+          ))}
+        </View>
+      ) : null}
+    </>
+  );
+}
+
 export default function ConnectedAppsScreen() {
   const router = useRouter();
   const { user } = useAuth();
@@ -103,6 +152,7 @@ export default function ConnectedAppsScreen() {
   const oura = useOura(user?.uid);
   const healthSync = useHealthSync(user?.uid);
   const [showDetails, setShowDetails] = useState(false);
+  const [showHealthDetails, setShowHealthDetails] = useState(false);
   const [healthMsg, setHealthMsg] = useState<string | null>(null);
   /** The last Health answer was "denied" — the one outcome with a next step
    *  this screen can offer: the OS permission screen (Body review, U11). */
@@ -296,7 +346,7 @@ export default function ConnectedAppsScreen() {
         keyboardShouldPersistTaps="handled"
         contentInsetAdjustmentBehavior="automatic"
       >
-        <Text style={styles.subtitle}>{t('connected.intro')}</Text>
+        <Text style={styles.subtitle}>{t('connected.intro', { store })}</Text>
 
         {/* Health leads (re-score): it is where weigh-ins come from, and
             Body's footer sends people here to find it. */}
@@ -387,6 +437,15 @@ export default function ConnectedAppsScreen() {
             ) : null}
             {/* Neither OS re-shows a declined permission prompt, so "denied"
                 with no way forward was a dead end (U11). */}
+            {/* The same "What Ignia reads" as Oura's card (S25 R3 SET-6):
+                one card had it and the other put a parenthesis in its
+                description. The lines are the priming sheet's own. */}
+            <ReadsDisclosure
+              open={showHealthDetails}
+              onToggle={() => setShowHealthDetails((v) => !v)}
+              testID="health-details"
+              lines={[t('connected.healthPrime.reads'), t('connected.healthPrime.writes'), t('connected.healthPrime.privacy')]}
+            />
             {healthDenied ? (
               <Touchable
                 onPress={() => {
@@ -538,28 +597,12 @@ export default function ConnectedAppsScreen() {
             is entitled to check — collapsing it is a layout decision, not a
             reason to bury it.
           */}
-          <TouchableOpacity
-            onPress={() => setShowDetails((v) => !v)}
-            style={styles.disclosure}
-            accessibilityRole="button"
-            accessibilityState={{ expanded: showDetails }}
-            testID="oura-details-toggle"
-          >
-            <Text style={styles.disclosureText}>{t('connected.details')}</Text>
-            <Ionicons
-              name={showDetails ? 'chevron-up' : 'chevron-down'}
-              size={18}
-              color={colors.muted}
-            />
-          </TouchableOpacity>
-
-          {showDetails ? (
-            <View style={styles.details} testID="oura-details">
-              <Text style={styles.detailText}>{t('oura.scopeNote')}</Text>
-              <Text style={styles.detailText}>{t('oura.energyNote')}</Text>
-              <Text style={styles.detailText}>{t('oura.revokeNote')}</Text>
-            </View>
-          ) : null}
+          <ReadsDisclosure
+            open={showDetails}
+            onToggle={() => setShowDetails((v) => !v)}
+            testID="oura-details"
+            lines={[t('oura.scopeNote'), t('oura.energyNote'), t('oura.revokeNote')]}
+          />
         </View>
 
         <Text style={styles.footnote}>{t('connected.footnote')}</Text>

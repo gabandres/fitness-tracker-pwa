@@ -88,14 +88,17 @@ describe('S21-4 / S25 SET-2 — Settings reads top to bottom in the order people
     return i;
   };
 
-  // S25 R2 SET-8: Preferences second, above Help & feedback.
-  it('targets, preferences, help, reminders, records, then the two sub-pages — in that order', () => {
+  // S25 R2 SET-8: Preferences second. S25 R3 SET-1: Help & feedback just
+  // above More, and Quick add one row.
+  it('targets, preferences, Today trackers, reminders, quick add, records, help, then the two sub-pages — in that order', () => {
     const order = [
       "t('settings.profileTargetsSection')",
       "t('settings.preferencesSection')",
-      "t('settings.helpFeedbackSection')",
+      "t('settings.trackersTitle')",
       "t('settings.reminders')",
+      "t('settings.quickAddSection')",
       "t('settings.recordsSection')",
+      "t('settings.helpFeedbackSection')",
       'testID="settings-data-account"',
       'testID="settings-advanced"',
       'testID="settings-build"',
@@ -168,7 +171,8 @@ describe('S21-5 — Connected apps names the health store', () => {
 
   it.each(['en', 'es-PR', 'pt-BR'])('%s copy leads with {store}, and no card says "Connect Health Connect"', (loc) => {
     const dict = read(`i18n/${loc}.ts`);
-    expect(dict).toMatch(/'settings\.connectedAppsSub': '\{store\}, Oura/);
+    // S25 R3 SET-6: exactly the two it connects, not "and other services".
+    expect(dict).toMatch(/'settings\.connectedAppsSub': '\{store\} (and|y|e) Oura\.'/);
     expect(dict).not.toMatch(/Connect(ar)?( o)? Health Connect/);
   });
 });

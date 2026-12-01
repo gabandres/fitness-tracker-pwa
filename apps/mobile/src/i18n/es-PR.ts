@@ -285,7 +285,7 @@ export const esPR: Record<I18nKey, string> = {
   'link.failedTitle': 'No se pudo abrir ese enlace',
   'link.failedBody': 'Tu dispositivo lo bloqueó. Abre esto en tu navegador:\n\n{url}',
   'whatsNew.title': 'Novedades',
-  'whatsNew.subtitle': 'Lo que cambió desde la última vez que abriste Ignia.',
+  'whatsNew.subtitle': 'Lo que cambió en la última actualización.',
   'whatsNew.continue': 'Continuar',
   'healthReconnect.title': "Vuelve a conectar Apple Health",
   'healthReconnect.body': "Tus entrenamientos del Apple Watch ahora pueden traer su frecuencia cardíaca a Ignia, también las caminatas pasadas. Vuelve a conectar una vez y permite Frecuencia cardíaca.",
@@ -1671,6 +1671,7 @@ export const esPR: Record<I18nKey, string> = {
   'train.volume.gateNotMet': 'Todavía no.',
   'settings.trainingSection': 'Entrenamiento',
   'settings.trainingPhase': 'Fase',
+  'settings.trainingPhaseWhat': 'Decide cuántas series te sugiere el programa cada semana.',
   'settings.trainingPhaseSub': 'Bajar grasa nunca añade series a tu semana — la recuperación va primero. Mantener y Aumentar pueden sugerir una más.',
   'settings.trainingPhaseFollows': 'Sigue tu meta ({goal})',
   'settings.trainingPhaseOwn': 'La escogiste tú. Tu meta es {goal}.',
@@ -1684,7 +1685,7 @@ export const esPR: Record<I18nKey, string> = {
   'settings.volumeGateSub': 'Opcional. Con calorías de mantenimiento, Ignia sugiere series extra solo cuando tu peso promedio de 7 días llegue a este.',
   'settings.volumeGateA11y': 'Peso para series extra, en {unit}',
   'settings.volumeGateInvalid': 'Escribe un peso de {min} a {max} {unit}.',
-  'settings.volumeGateOff': 'Apagado',
+  'settings.volumeGateNotSet': 'Sin fijar',
   'train.lift.save': 'Guardar',
   'train.audit.title': 'Clústeres esta semana',
   'train.audit.hint': 'Un clúster = una serie de activación myo-rep más sus mini-series. Rango: 2–6 por músculo por semana.',
@@ -1909,7 +1910,6 @@ export const esPR: Record<I18nKey, string> = {
 
   // ── settings ──
   'settings.dailyTargets': 'Metas diarias',
-  'settings.goalPrefix': 'Meta: {goal}',
   'settings.redoSetup': 'Repetir la configuración',
   'settings.redoSetupSub': 'Empieza la configuración de nuevo — todas las preguntas, desde el principio',
   'settings.advanced': 'Avanzado',
@@ -2041,6 +2041,7 @@ export const esPR: Record<I18nKey, string> = {
   'settings.deleteFinalTitle': '¿Estás seguro?',
   'settings.deleteFinalBody': 'Esta es tu última oportunidad de cancelar. Después no se pueden recuperar tus datos.',
   'settings.deleteFinalCta': 'Eliminar para siempre',
+  'settings.deleteExportFirst': 'Exportar mis datos primero',
   'settings.deleteFailed': 'No pudimos eliminar tu cuenta. Revisa tu conexión e intenta de nuevo, o escribe a soporte.',
   'settings.saveFailed': 'No se pudo guardar. Revisa tu conexión e intenta de nuevo.',
   'settings.signOutFailed': 'No se pudo cerrar la sesión. Intenta de nuevo.',
@@ -2134,7 +2135,7 @@ export const esPR: Record<I18nKey, string> = {
 
   // ── health sync ──
   'settings.healthSection': 'Apple Health / Health Connect',
-  'settings.healthSub': 'Sincronización de peso, sueño y agua en ambos sentidos (y entran tus pasos y entrenamientos), guardada en tu propia cuenta de Ignia — nunca se comparte con terceros.',
+  'settings.healthSub': 'Sincroniza peso, sueño y agua en ambos sentidos, y trae tus pasos y entrenamientos.',
   'settings.healthConnected': 'Conectado. Tus datos de salud se mantendrán sincronizados.',
   'settings.healthDenied': 'Permiso denegado. Activa el acceso a Salud en los Ajustes de tu teléfono para conectar.',
   'settings.healthSyncHint': 'Traer lo último de Salud',
@@ -2299,7 +2300,7 @@ export const esPR: Record<I18nKey, string> = {
   'settings.tourSub': 'Un recorrido corto por la app. Ábrelo cuando quieras.',
   'settings.whatsNewSub': 'Lo que cambió en la última actualización',
   'settings.buildLine': 'Ignia {version} (compilación {build}) · {bundle}',
-  'settings.bundleEmbedded': 'sin actualizaciones desde que se instaló',
+  'settings.bundleEmbedded': 'sin actualización todavía',
   'settings.bundleUpdate': 'actualización {id}',
 
   // ── cardio (ADR-0025) ──
@@ -2358,7 +2359,7 @@ export const esPR: Record<I18nKey, string> = {
   'health.androidPending': 'La importación de cardio llega con la próxima actualización de Android — todavía no está en esta versión.',
   // ── Apps conectadas — Oura Cloud API (issue #72, ADR-0026 Amendment 2) ──
   'connected.title': 'Apps conectadas',
-  'connected.intro': 'Servicios que importan a Ignia. Al conectar te pedimos que lo apruebes — en la pantalla de permisos de tu teléfono para Salud, en el sitio del servicio para los demás.',
+  'connected.intro': 'Apps que traen tus datos a Ignia. Tú apruebas cada una: {store} en la pantalla de permisos de tu teléfono, Oura en su propio sitio.',
   'connected.statusConnected': 'Conectado',
   'connected.statusOff': 'Sin conectar',
   'connected.lastSynced': 'Última sincronización: {when}',
@@ -2370,7 +2371,7 @@ export const esPR: Record<I18nKey, string> = {
   'connected.scopeUpgrade': 'Ignia ahora lee más de Oura de lo que aprobaste. Vuelve a conectar para incluirlo.',
   'connected.footnote': 'Conectar nunca le da tu contraseña a Ignia. Lo apruebas en el sitio del proveedor y puedes desconectar aquí cuando quieras.',
   'settings.connectedApps': 'Apps conectadas',
-  'settings.connectedAppsSub': '{store}, Oura y otros servicios que importan a Ignia.',
+  'settings.connectedAppsSub': '{store} y Oura.',
   'connected.justConnected': 'Conectado. Importando tus datos ahora.',
   'oura.dailySynced': 'Sueño y actividad actualizados por {n} días.',
   'oura.dailyDenied': 'Vuelve a conectar para incluir sueño y actividad diaria — tu aprobación actual cubre solo los entrenamientos.',
