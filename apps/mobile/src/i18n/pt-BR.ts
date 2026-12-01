@@ -3044,7 +3044,7 @@ export const ptBR: Record<I18nKey, string> = {
   'history.recentKcalA11y': '{n} calorias registradas',
   'body.heroA11y': '{weight} {unit}. {action}',
   'body.goalLine': '{pct}% concluído · faltam {n} {unit}',
-  'body.goalLineTrend': '{pct}% concluído · faltam {n} {unit} a partir da sua tendência de {trend} {unit}',
+  'body.goalLineTrend': '{pct}% concluído · faltam {n} {unit} a partir da sua tendência',
   'a11y.chart.lineSpan': 'Gráfico de linhas, de {min} a {max} {unit}.',
   // ── UX_AUDIT §S24 standards sweep (2026-11-19) ──
   'onboarding.activitySedentaryHint': 'Trabalho sentado, pouca caminhada',

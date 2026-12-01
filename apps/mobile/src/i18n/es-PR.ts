@@ -3061,7 +3061,7 @@ export const esPR: Record<I18nKey, string> = {
   'history.recentKcalA11y': '{n} calorías registradas',
   'body.heroA11y': '{weight} {unit}. {action}',
   'body.goalLine': '{pct}% logrado · faltan {n} {unit}',
-  'body.goalLineTrend': '{pct}% logrado · faltan {n} {unit} desde tu tendencia de {trend} {unit}',
+  'body.goalLineTrend': '{pct}% logrado · faltan {n} {unit} desde tu tendencia',
   'a11y.chart.lineSpan': 'Gráfica de líneas, de {min} a {max} {unit}.',
   // ── UX_AUDIT §S24 standards sweep (2026-11-19) ──
   'onboarding.activitySedentaryHint': 'Trabajo de escritorio, caminas poco',

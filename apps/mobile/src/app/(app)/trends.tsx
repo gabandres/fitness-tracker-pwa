@@ -526,6 +526,28 @@ function TrendsScreen({ onRetry }: { onRetry: () => void }) {
                 <Text style={styles.heroCi} testID="tdee-ci">{t('trends.likelyRange', likely)}</Text>
               ) : null}
             </PressScale>
+            {/* The target right under the range (S25 r4 TB-6): at the
+                hero's foot, under the method link, it was what a running
+                workout's pill cut off at rest. */}
+            <View style={styles.heroChips}>
+              {/* Label and value are two Texts in a row, not one string with
+                  two spaces glued between them; the row reads as one sentence
+                  to a screen reader. */}
+              {/* Never wider than the screen (S25 AX-8): at the largest
+                  sizes label and value stack inside the chip instead of
+                  running one line off both edges. */}
+              <View
+                style={[styles.trendChip, stacked && styles.trendChipStacked]}
+                accessible
+                accessibilityLabel={targetCalories > 0 ? t('trends.dailyTargetA11y', { kcal: formatNumber(targetCalories, locale) }) : t('trends.dailyTarget')}
+                testID="tdee-target-chip"
+              >
+                <Text style={styles.trendChipLabel}>{t('trends.dailyTarget')}</Text>
+                <Text style={styles.trendChipValue}>
+                  {targetCalories > 0 ? `${formatNumber(targetCalories, locale)} ${t('trends.kcalUnit')}` : '—'}
+                </Text>
+              </View>
+            </View>
             {/* Why the number is what it is — the arithmetic, from fields the
                 estimator already produced (sim review 2026-10-06: the hint
                 named the inputs and showed neither). Formula/seed keep the
@@ -599,25 +621,6 @@ function TrendsScreen({ onRetry }: { onRetry: () => void }) {
             {composition.enabled && composition.composition ? (
               <CompositionLine result={composition.composition} unitSystem={compUnits} female={composition.female} />
             ) : null}
-            <View style={styles.heroChips}>
-              {/* Label and value are two Texts in a row, not one string with
-                  two spaces glued between them; the row reads as one sentence
-                  to a screen reader. */}
-              {/* Never wider than the screen (S25 AX-8): at the largest
-                  sizes label and value stack inside the chip instead of
-                  running one line off both edges. */}
-              <View
-                style={[styles.trendChip, stacked && styles.trendChipStacked]}
-                accessible
-                accessibilityLabel={targetCalories > 0 ? t('trends.dailyTargetA11y', { kcal: formatNumber(targetCalories, locale) }) : t('trends.dailyTarget')}
-                testID="tdee-target-chip"
-              >
-                <Text style={styles.trendChipLabel}>{t('trends.dailyTarget')}</Text>
-                <Text style={styles.trendChipValue}>
-                  {targetCalories > 0 ? `${formatNumber(targetCalories, locale)} ${t('trends.kcalUnit')}` : '—'}
-                </Text>
-              </View>
-            </View>
           </Animated.View>
 
           {/* 1a. The hero's HISTORY — what the estimate said each day, with

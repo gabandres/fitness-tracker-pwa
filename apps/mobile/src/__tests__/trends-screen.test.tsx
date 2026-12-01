@@ -207,6 +207,23 @@ describe('the last-7-days tile', () => {
     expect(view.getByText('Where you stand')).toBeTruthy();
   });
 
+  it('the hero\'s Daily target sits under the range, above the method link (S25 r4 TB-6)', async () => {
+    mockTrends.mockReturnValue(state());
+    const view = await render(<Trends />);
+    const ids: string[] = [];
+    const walk = (n: unknown) => {
+      if (n == null || typeof n !== 'object') return;
+      if (Array.isArray(n)) return n.forEach(walk);
+      const node = n as { props?: { testID?: unknown }; children?: unknown[] | null };
+      if (typeof node.props?.testID === 'string') ids.push(node.props.testID);
+      (node.children ?? []).forEach(walk);
+    };
+    walk(view.toJSON());
+    const at = (id: string) => ids.indexOf(id);
+    expect(at('tdee-target-chip')).toBeGreaterThan(-1);
+    expect(at('tdee-target-chip')).toBeLessThan(at('tdee-method-toggle'));
+  });
+
   it('a young account\'s weight chart still spans the pace\'s 4 weeks (S25 r4 TB-3)', async () => {
     mockTrends.mockReturnValue(state({ historyDays: 21, pace: { lbPerWeek: -1.4 } }));
     const view = await render(<Trends />);

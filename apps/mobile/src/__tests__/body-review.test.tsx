@@ -261,7 +261,23 @@ describe('the hero says what it is showing (bug 5, U3, D1, A10)', () => {
       goalProgress: { startWeight: 184, currentWeight: 179.2, goalWeight: 172, pct: 40, remaining: 7.2 },
     });
     const s = await render(<BodyScreen />);
-    expect(s.getByTestId('goal-line')).toHaveTextContent('40% there · 7.2 lb to go from your 179.2 lb trend');
+    expect(s.getByTestId('goal-line')).toHaveTextContent('40% there · 7.2 lb to go from your trend');
+    // TB-6: directly under the "Trend" line, above the button and the chart,
+    // so a running workout's pill no longer cuts it off at rest.
+    const ids: string[] = [];
+    const walk = (n: unknown) => {
+      if (n == null || typeof n !== 'object') return;
+      if (Array.isArray(n)) return n.forEach(walk);
+      const node = n as { props?: { testID?: unknown }; children?: unknown[] | null };
+      if (typeof node.props?.testID === 'string') ids.push(node.props.testID);
+      (node.children ?? []).forEach(walk);
+    };
+    walk(s.toJSON());
+    const order = (id: string) => ids.indexOf(id);
+    expect(order('goal-card')).toBeGreaterThan(-1);
+    expect(order('trend-weight')).toBeLessThan(order('goal-card'));
+    expect(order('goal-card')).toBeLessThan(order('log-weight'));
+    expect(order('goal-card')).toBeLessThan(order('weight-chart'));
     // Trend and weigh-in the same: nothing to tell apart, the short line.
     mockState = body({
       currentWeight: 179.2,
