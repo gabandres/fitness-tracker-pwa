@@ -157,6 +157,37 @@ export function nextTemplateUp(
 
 // ─── The PREVIOUS column ────────────────────────────────────────
 
+/** How many of a template's recent sessions its length is read from. */
+export const RECENT_DURATION_SESSIONS = 3;
+
+/**
+ * How long a template has been TAKING, in whole minutes (S25 r5 TR-11): the
+ * median `durationMin` of its last {@link RECENT_DURATION_SESSIONS} completed
+ * sessions, or `null` when none recorded one.
+ *
+ * The card said "≈ 18 min" (the set-and-rest estimate) for an Upper A the
+ * lifter's last session ran 59 minutes: the model counts sets and rests, not
+ * the walk to the rack or the chat between them. What they actually took is
+ * the better number once there is one. A median, so one session cut short
+ * (or left running) does not move it. A partial session (closed early) is
+ * not a sample of the whole template.
+ */
+export function recentTemplateMinutes(
+  templateId: string,
+  sessions: readonly Pick<WorkoutSession, 'templateId' | 'status' | 'durationMin' | 'date' | 'partial'>[],
+): number | null {
+  const samples = sessions
+    .filter((s) => s.templateId === templateId && s.status === 'completed' && !s.partial
+      && typeof s.durationMin === 'number' && s.durationMin > 0)
+    .sort((a, b) => b.date.getTime() - a.date.getTime())
+    .slice(0, RECENT_DURATION_SESSIONS)
+    .map((s) => s.durationMin as number)
+    .sort((a, b) => a - b);
+  if (samples.length === 0) return null;
+  const mid = Math.floor(samples.length / 2);
+  return Math.round(samples.length % 2 ? samples[mid] : (samples[mid - 1] + samples[mid]) / 2);
+}
+
 /**
  * The sets this exercise was last logged with.
  *

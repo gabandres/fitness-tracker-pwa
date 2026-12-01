@@ -9,6 +9,7 @@ import {
   daysAgoIn,
   dayKeyAt,
   estimateTemplateDuration,
+  exerciseHistory,
   formatBodyWeight,
   formatLoad,
   isArchivedTemplate,
@@ -17,6 +18,8 @@ import {
   muscleSignals,
   nextTemplateUp,
   previousHistory,
+  previousSets,
+  recentTemplateMinutes,
   suggestProgression,
   sessionCounts,
   sessionVolume,
@@ -707,6 +710,7 @@ export function StartView({
         visible={previewOpen}
         tpl={preview?.tpl ?? null}
         sub={preview?.sub ?? ''}
+        lastSets={(id) => previousSets(exerciseHistory(train.recentSessions, id))}
         onClose={() => setPreviewOpen(false)}
         onStart={(tpl) => {
           haptics.tap();
@@ -820,11 +824,15 @@ const TemplateCard = memo(function TemplateCard({
   // "3 exercises · 12 sets · last Tue". The counts alone could not tell you
   // which of four templates you are due for, which is the question the list
   // is actually being scanned for.
-  // "≈ 60 min" (2026-11-18): the template's stated length when it has one
-  // (`expectedMin` — warm-up and set-up included), else the app's estimate.
+  // "≈ 60 min": what this template has been taking — the median of its last
+  // three sessions (core `recentTemplateMinutes`, S25 r5 TR-11: the card said
+  // "≈ 18 min" for an Upper A that last ran 59) — else its stated length
+  // (`expectedMin`, 2026-11-18), else the app's set-and-rest estimate.
   const minutes = useMemo(
-    () => tpl.expectedMin ?? estimateTemplateDuration(tpl, (id) => train.catalog.find((e) => e.id === id)?.muscles).minutes,
-    [tpl, train.catalog],
+    () => (tpl.id ? recentTemplateMinutes(tpl.id, train.recentSessions) : null)
+      ?? tpl.expectedMin
+      ?? estimateTemplateDuration(tpl, (id) => train.catalog.find((e) => e.id === id)?.muscles).minutes,
+    [tpl, train.catalog, train.recentSessions],
   );
   // "last done yesterday", in the Next up card's words (S25 round 2, Train-11).
   const sub = `${templateSummary(tpl, t)} · ${minutes > 0 ? `${t('train.tplMinutes', { n: minutes })} · ` : ''}${
