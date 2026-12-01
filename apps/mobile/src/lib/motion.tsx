@@ -22,6 +22,7 @@ import Animated, {
   withSequence,
   withSpring,
   withTiming,
+  ZoomIn,
 } from 'react-native-reanimated';
 import { useLocale } from '@/i18n';
 import { numberSeparators } from '@/lib/date-format';
@@ -63,6 +64,19 @@ export function heroEnter(index = 0) {
     .easing(Easing.out(Easing.cubic))
     .reduceMotion(ReduceMotion.System);
 }
+
+/**
+ * A small confirmation popping into place — the "Targets saved" tick that
+ * replaces a Save button's label for a beat before the screen closes (S25 R3
+ * delight). The `press` spring from a slight shrink, so it lands with one
+ * settle and no wobble. Under Reduce Motion it simply appears: the tick, the
+ * words and the success haptic still say it worked.
+ */
+export const popIn = ZoomIn.springify()
+  .damping(motion.spring.press.damping)
+  .stiffness(motion.spring.press.stiffness)
+  .mass(motion.spring.press.mass)
+  .reduceMotion(ReduceMotion.System);
 
 /** Spring layout transition for rows that move when siblings are added/removed. */
 export const springLayout = LinearTransition.springify()

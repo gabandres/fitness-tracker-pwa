@@ -1,5 +1,5 @@
 import React from 'react';
-import { act, fireEvent, renderWithProviders as render } from '@/test-utils';
+import { act, fireEvent, renderWithProviders as render, waitFor } from '@/test-utils';
 import type { TdeeResult } from '@macrolog/core';
 
 /**
@@ -292,7 +292,11 @@ describe('discard guard', () => {
     await act(async () => {
       await fireEvent.press(getByTestId('targets-save'));
     });
-    expect(mockBack).toHaveBeenCalled();
+    // S25 R3 delight: the button says it worked, then the screen closes.
+    expect(getByTestId('targets-saved')).toHaveTextContent(/Targets saved\./);
+    expect(getByTestId('targets-save').props.accessibilityLabel).toBe('Targets saved.');
+    expect(mockBack).not.toHaveBeenCalled();
+    await waitFor(() => expect(mockBack).toHaveBeenCalled());
     // The pop the save triggers reaches the guard while the form still differs.
     const action = { type: 'GO_BACK' };
     mockGuard.cb?.({ data: { action } });

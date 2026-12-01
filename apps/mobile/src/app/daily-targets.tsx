@@ -1,6 +1,7 @@
 import { type Href, useRouter } from 'expo-router';
 import { useNavigation, usePreventRemove } from 'expo-router/react-navigation';
-import { useMemo, useRef, useState } from 'react';
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   ScrollView,
@@ -10,6 +11,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
+import Animated from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 import {
@@ -33,6 +35,8 @@ import { formatNumber } from '@/lib/date-format';
 import { useAuth } from '@/lib/auth';
 import { saveTargetMode } from '@/lib/ledger';
 import * as haptics from '@/lib/haptics';
+import { announce } from '@/lib/a11y';
+import { popIn } from '@/lib/motion';
 import { useTheme, useThemedStyles, type Theme } from '@/lib/theme-context';
 import { contentColumn, font, radius, space, TARGET } from '@/theme';
 import { Touchable } from '@/components/Touchable';
@@ -136,6 +140,11 @@ function issueText(
 // platforms: under <KeyboardProvider> Android does not resize the window for
 // the IME, so adjustResize alone left fields and footers behind the keyboard
 // (emulator, 2026-10-06).
+/** How long the "Targets saved" tick shows before the screen closes: long
+ *  enough to read two words and see the tick land, short enough that nobody
+ *  waits on it (S25 R3 delight). */
+const SAVED_BEAT_MS = 650;
+
 export default function DailyTargetsScreen() {
   const t = useT();
   const locale = useLocale();
@@ -179,6 +188,17 @@ export default function DailyTargetsScreen() {
   // `router.back()` goes straight through.
   const [initial] = useState<TargetsForm>(() => ({ mode, kcal, protein, goalWeight, goal, pace }));
   const saved = useRef(false);
+  // The beat between a save landing and the screen closing (S25 R3 delight):
+  // the Save button becomes a tick and "Targets saved." Cleared on unmount, so
+  // a swipe back during the beat does not pop a second screen.
+  const [justSaved, setJustSaved] = useState(false);
+  const leaveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(
+    () => () => {
+      if (leaveTimer.current) clearTimeout(leaveTimer.current);
+    },
+    [],
+  );
   const navigation = useNavigation();
   usePreventRemove(targetsDirty(initial, { mode, kcal, protein, goalWeight, goal, pace }), ({ data }) => {
     if (saved.current) {
@@ -283,11 +303,15 @@ export default function DailyTargetsScreen() {
       .then(() => {
         haptics.success();
         saved.current = true;
+        setJustSaved(true);
+        announce(t('targets.saved'));
         // Back to whoever opened this — Settings, since S21-1 made this a root
         // stack route (as a hidden tab, back went to Today). A cold open has
-        // nothing beneath it.
-        if (router.canGoBack()) router.back();
-        else router.replace('/settings');
+        // nothing beneath it. After the tick has been seen (`SAVED_BEAT_MS`).
+        leaveTimer.current = setTimeout(() => {
+          if (router.canGoBack()) router.back();
+          else router.replace('/settings');
+        }, SAVED_BEAT_MS);
       })
       .catch(() => setError(t('targets.saveErr')))
       .finally(() => {
@@ -509,16 +533,28 @@ export default function DailyTargetsScreen() {
 
         <View style={styles.footer}>
           <Touchable
-            style={[styles.save, (!canSave || busy) && styles.saveDisabled]}
-            disabled={!canSave || busy}
+            style={[styles.save, (!canSave || busy) && !justSaved && styles.saveDisabled]}
+            disabled={!canSave || busy || justSaved}
             onPress={onSave}
             accessibilityRole="button"
-            // Named while the label is swapped for a spinner, too.
-            accessibilityLabel={t('targets.save')}
-            accessibilityState={{ disabled: !canSave || busy, busy }}
+            // Named while the label is swapped for a spinner, too — and for
+            // the tick, by what it says.
+            accessibilityLabel={justSaved ? t('targets.saved') : t('targets.save')}
+            accessibilityState={{ disabled: !canSave || busy || justSaved, busy }}
             testID="targets-save"
           >
-            {busy ? (
+            {justSaved ? (
+              <Animated.View entering={popIn} style={styles.savedRow} testID="targets-saved">
+                <Ionicons
+                  name="checkmark-circle"
+                  size={22}
+                  color={colors.onInk}
+                  accessibilityElementsHidden
+                  importantForAccessibility="no-hide-descendants"
+                />
+                <Text style={styles.saveText}>{t('targets.saved')}</Text>
+              </Animated.View>
+            ) : busy ? (
               <ActivityIndicator color={colors.onInk} />
             ) : (
               <Text style={styles.saveText}>{t('targets.save')}</Text>
@@ -587,4 +623,5 @@ const createStyles = ({ colors }: Theme) =>
     save: { backgroundColor: colors.ink, borderRadius: radius.md, paddingVertical: space.lg, alignItems: 'center' },
     saveDisabled: { opacity: 0.4 },
     saveText: { color: colors.onInk, fontWeight: '700', fontSize: font.h3 },
+    savedRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   });
