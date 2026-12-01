@@ -57,7 +57,7 @@ describe('LogSpeedDial — dismissal', () => {
     // The pill and the circle are one Pressable now, so the label's own text
     // node reaches the same handler. `getByText` finds the pill; pressing it
     // bubbles to the satellite.
-    await fireEvent.press(getByText('Scan meal'));
+    await fireEvent.press(getByText('Scan a meal'));
 
     expect(mockNavigate).toHaveBeenCalledWith('/scan');
   });

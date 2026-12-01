@@ -16,7 +16,11 @@ import {
 } from 'react-native';
 import { SheetTextInput } from '@/components/SheetTextInput';
 import type { FoodSource } from '@macrolog/core';
-import { foodDisplayName, queryNamesRestaurantChain, trustForDataType, withUnit } from '@macrolog/core';
+import { defaultPortion, foodDisplayName, queryNamesRestaurantChain, trustForDataType } from '@macrolog/core';
+import { FoodHitText, hitLines, shortServingLabel } from '@/components/FoodHitText';
+// Re-exported: the result row's text moved to its own module (S25 r5 REC-1)
+// so the recipe builder can draw it without the search's network client.
+export { FoodHitText, hitLines, shortServingLabel };
 import {
   type FoodSearchHit,
   type ServingOption,
@@ -791,8 +795,10 @@ export function FoodSearch({
             missActions
           ) : (
             hits.map((h, i) => {
-              const s = defaultServing(h, unitSystem);
-              const lines = s ? hitLines(s, locale, t) : null;
+              // A meal-sized portion for a meat or main (S25 r5 SRCH-1): ⊕ on
+              // a chicken breast logged "1 oz (28 g)", on deli chicken "1 slice
+              // (12 g)". Default only — the order of the list is untouched.
+              const s = defaultPortion(h.servings, h.description, unitSystem);
               // "Chicken breast, raw", not USDA's "Chicken, breast, raw"
               // (S25 r4 ADD-4) — drawn, spoken and logged; never ranked.
               const name = foodDisplayName(h.description);
@@ -813,26 +819,10 @@ export function FoodSearch({
                       .join(', ')}
                     testID={`search-hit-${h.source}-${h.id}`}
                   >
-                    <Text style={styles.hitDesc} numberOfLines={stacked ? undefined : 2} maxFontSizeMultiplier={2.2}>{name}</Text>
                     {/* The default portion's numbers, when the hit already carries
                         them (every bundled-index hit does). A row that would need
                         a detail fetch to say this simply doesn't. */}
-                    {/* Wraps rather than truncating (S25 r2 ADD-4): "36 g prot…"
-                        cut the one number a protein-first user reads. */}
-                    {/* One base on every row (S25 r3 ADD-4): per 100 g leads,
-                        so "112 kcal" and "33 kcal" compare — rows had read 100 g,
-                        42 g, 1 oz and 1 slice in turn. The portion ⊕ logs follows,
-                        where it is not 100 g already. */}
-                    {lines ? (
-                      <Text style={styles.hitServing} maxFontSizeMultiplier={2.2} testID={`search-hit-base-${h.source}-${h.id}`}>
-                        {lines.base}
-                      </Text>
-                    ) : null}
-                    {lines?.portion ? (
-                      <Text style={styles.hitPortion} maxFontSizeMultiplier={2.2} testID={`search-hit-portion-${h.source}-${h.id}`}>
-                        {lines.portion}
-                      </Text>
-                    ) : null}
+                    <FoodHitText description={h.description} serving={s} testIDSuffix={`${h.source}-${h.id}`} />
                     {h.brand || trustKey ? (
                     <View style={styles.hitMeta}>
                       {h.brand ? <Text style={styles.hitBrand} maxFontSizeMultiplier={2.2}>{h.brand}</Text> : null}
@@ -882,55 +872,6 @@ export function FoodSearch({
       )}
     </View>
   );
-}
-
-/** A hit's first portion in the user's preferred order, or null when the hit
- *  carries no portions (it would need a detail fetch to say). */
-function defaultServing(h: FoodSearchHit, unitSystem: 'us' | 'metric'): ServingOption | null {
-  if (!h.servings?.length) return null;
-  return sortServings(h.servings, unitSystem)[0] ?? null;
-}
-
-/**
- * A portion's name as a result row prints it: the database's own label, or,
- * when that label is a sentence ("1 unit (yield from 1 lb ready-to-cook
- * chicken) (136 g)", S25 ADD-2, cut off mid-word), just its weight. The portion
- * picker still shows the full label. Exported for test.
- */
-export function shortServingLabel(s: Pick<ServingOption, 'label' | 'grams'>, locale: Locale): string {
-  if (s.label.length <= SERVING_LABEL_MAX || !(s.grams > 0)) return s.label;
-  return withUnit(formatNumber(Math.round(s.grams), locale), 'g');
-}
-const SERVING_LABEL_MAX = 24;
-
-/** "1 cup (160 g) · 104 kcal · 1 g protein" — localized number, localized unit. */
-function servingLine(s: ServingOption, locale: Locale, t: TFn): string {
-  return `${shortServingLabel(s, locale)} · ${formatNumber(s.kcal, locale)} ${t('today.kcal')} · ${t('entry.proteinAmount', { n: Math.round(s.protein) })}`;
-}
-
-/**
- * A result row's two lines (S25 r3 ADD-4): `base`, the food per 100 g — one
- * base on every row, so the list compares at a glance — and `portion`, what ⊕
- * logs, when that is not 100 g already. A portion with no weight keeps the
- * one line it always had. Exported for test.
- */
-export function hitLines(
-  s: ServingOption,
-  locale: Locale,
-  t: TFn,
-): { base: string; portion: string | null } {
-  if (!(s.grams > 0)) return { base: servingLine(s, locale, t), portion: null };
-  const k = 100 / s.grams;
-  const base = t('food.per100', {
-    kcal: formatNumber(Math.round(s.kcal * k), locale),
-    protein: formatNumber(Math.round(s.protein * k), locale),
-  });
-  // Every row says what ⊕ adds (S25 r4 ADD-4), a 100 g portion included:
-  // the first hit alone lacked the line, and read as a row ⊕ did not log.
-  return {
-    base,
-    portion: t('food.logsPortion', { portion: shortServingLabel(s, locale), kcal: formatNumber(s.kcal, locale) }),
-  };
 }
 
 /** The same, for a screen reader: "calories" spoken as a word (A5) — "kcal"

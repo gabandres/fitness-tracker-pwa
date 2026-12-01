@@ -367,8 +367,10 @@ describe('B6 — Manage, per section', () => {
     await fireEvent.press(screen.getByTestId('manage-quick-add'));
     expect(screen.getByTestId('preset-p1').props.accessibilityLabel).toBe('Remove: Oats');
     expect(screen.getByTestId('recent-r1').props.accessibilityLabel).not.toMatch(/^Remove/);
-    // S25 r2 QA-1: the numbers stay while managing.
-    expect(screen.getByTestId('preset-p1')).toHaveTextContent(/kcal/);
+    // S25 r5 QA-1: the numbers go while managing — beside the × they cut the
+    // name and themselves; a preset is removed by name.
+    expect(screen.getByTestId('preset-p1')).not.toHaveTextContent(/kcal/);
+    expect(screen.getByTestId('preset-p1')).toHaveTextContent(/Oats/);
     // S25 r4 QA-2: ONE action style — Done is Edit's caps, inked, not teal
     // sentence case beside grey caps.
     const { StyleSheet } = require('react-native');
@@ -378,7 +380,7 @@ describe('B6 — Manage, per section', () => {
     expect(textStyle('Done').color).not.toBe(textStyle('Edit').color);
   });
 
-  it('keeps a managed chip on one line, the name truncating before the × (S25 r4 QA-2)', async () => {
+  it('keeps a managed chip one row, the name on up to two lines before the × (S25 r4 QA-2, r5 QA-1)', async () => {
     const long: MealPreset = { id: 'p2', name: 'Chicken + rice (meal prep, double portion)', calories: 610, protein: 55 };
     // Default text size: jest's window reports fontScale 2, past the sheet's
     // large-text stacking, where wrapping whole is the intended layout.
@@ -394,7 +396,8 @@ describe('B6 — Manage, per section', () => {
     await fireEvent.press(screen.getByTestId('manage-quick-add'));
     const { StyleSheet } = require('react-native');
     expect(StyleSheet.flatten(screen.getByTestId('preset-p2').props.style).flexWrap).not.toBe('wrap');
-    expect(screen.getByText(long.name).props.numberOfLines).toBe(1);
+    expect(screen.getByText(long.name).props.numberOfLines).toBe(2);
+    expect(screen.getByTestId('preset-p2')).not.toHaveTextContent(/kcal/);
     await at(2);
   });
 
@@ -432,8 +435,9 @@ describe('ADD-2 — a Quick add last logged at another amount (S25 r4)', () => {
     const screen = await render(
       <EntrySheet visible editing={null} onSave={jest.fn()} onClose={jest.fn()} presets={[preset]} recentEntries={[latest]} />,
     );
-    expect(screen.getByTestId('preset-p1')).toHaveTextContent(/usual 280\skcal/);
-    expect(screen.getByTestId('preset-p1').props.accessibilityLabel).toContain('usual 280 calories');
+    // "280 kcal (usual)" (S25 r5): the number leads, as on every other chip.
+    expect(screen.getByTestId('preset-p1')).toHaveTextContent(/280\skcal \(usual\)/);
+    expect(screen.getByTestId('preset-p1').props.accessibilityLabel).toContain('280 calories (usual)');
   });
 
   it('says nothing extra when the last log matches the preset', async () => {
@@ -523,5 +527,31 @@ describe('U8 — barcode', () => {
     expect(mockScanner?.onSearchByName).toBeInstanceOf(Function);
     await act(async () => mockScanner!.onSearchByName!());
     expect(screen.getByTestId('food-search-input')).toBeTruthy();
+  });
+});
+
+describe('S25 r5 FD-1 / SHEET-1 — what Add adds, and a way out', () => {
+  it('the button says what gets logged, and speaks it in words', async () => {
+    const { screen } = await openForm();
+    expect(screen.getByTestId('entry-save-label')).toHaveTextContent(/^Add$/);
+    await fireEvent.changeText(screen.getByTestId('entry-calories'), '450');
+    expect(screen.getByTestId('entry-save-label')).toHaveTextContent('Add · 450 kcal');
+    await fireEvent.changeText(screen.getByTestId('entry-protein'), '30');
+    expect(screen.getByTestId('entry-save-label')).toHaveTextContent('Add · 450 kcal · 30 g protein');
+    expect(screen.getByTestId('entry-save').props.accessibilityLabel).toMatch(/^Add, 450 calories, 30 grams? (of )?protein$/);
+  });
+
+  it('browse and an edit each draw Cancel; an untouched sheet closes on it', async () => {
+    const onClose = jest.fn();
+    const browse = await render(<EntrySheet visible editing={null} onSave={jest.fn()} onClose={onClose} />);
+    expect(browse.getByTestId('entry-cancel')).toHaveTextContent('Cancel');
+    await fireEvent.press(browse.getByTestId('entry-cancel'));
+    expect(onClose).toHaveBeenCalled();
+    browse.unmount();
+
+    const log: DailyLog = { id: 'e1', calories: 452, protein: 33, mealLabel: 'Greek yogurt', date: new Date() };
+    const edit = await render(<EntrySheet visible editing={log} onSave={jest.fn()} onClose={jest.fn()} />);
+    expect(edit.getByTestId('entry-cancel')).toHaveTextContent('Cancel');
+    expect(edit.getByTestId('entry-save-label')).toHaveTextContent(/^Save$/);
   });
 });

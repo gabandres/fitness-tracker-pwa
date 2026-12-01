@@ -1,11 +1,14 @@
-import { useEffect, useMemo, useState } from 'react';
-import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import { withUnit } from '@macrolog/core';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { type FoodSearchHit, type ServingOption, defaultPortion, foodDisplayName, withUnit } from '@macrolog/core';
 import { AdaptiveRow } from '@/components/AdaptiveRow';
+import { FoodHitText, shortServingLabel } from '@/components/FoodHitText';
 import { SheetTextInput } from '@/components/SheetTextInput';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { type Locale, useLocale, useT } from '@/i18n';
-import { parseDecimal } from '@/lib/entry-input';
+import { formatDecimal, parseDecimal } from '@/lib/entry-input';
+import { localSearch, warmFoodIndex } from '@/lib/localFoodSearch';
+import { useUnitSystem } from '@/lib/use-unit-system';
 import { formatNumber } from '@/lib/date-format';
 import * as haptics from '@/lib/haptics';
 import { useStacked } from '@/lib/font-scale';
@@ -33,7 +36,31 @@ interface Ingredient {
   name: string;
   calories: string;
   protein: string;
+  /** Set when the row was picked from the food index (S25 r5 REC-1): the
+   *  picked portion unscaled, so the grams field rescales from the food
+   *  itself. Typing a number of one's own over kcal or protein drops it. */
+  food?: { grams: number; kcal: number; protein: number };
+  /** The row's weight in grams while `food` is set. */
+  grams?: string;
 }
+
+const EMPTY: Ingredient = { name: '', calories: '', protein: '' };
+/** Suggestions under the name being typed: enough to choose, few enough to
+ *  stay above the keyboard. */
+const SUGGEST_MAX = 3;
+
+/** The index's hits for a typed name, or none — never a network call (the
+ *  bundled index, `localFoodSearch.ts`), and never a throw into render. */
+function suggestFor(q: string): FoodSearchHit[] {
+  if (q.trim().length < 2) return [];
+  try {
+    return localSearch(q.trim(), SUGGEST_MAX).filter((h) => h.servings?.length);
+  } catch {
+    return [];
+  }
+}
+
+const round1 = (n: number) => Math.round(n * 10) / 10;
 
 /**
  * A typed field: a number, blank (`null`), or typed-but-not-a-number
@@ -65,10 +92,19 @@ export function RecipeBuilder({ onApply, onCancel, onDirtyChange }: Props) {
   const { colors } = useTheme();
   const [name, setName] = useState('');
   const [servings, setServings] = useState('1');
-  const [ingredients, setIngredients] = useState<Ingredient[]>([
-    { name: '', calories: '', protein: '' },
-    { name: '', calories: '', protein: '' },
-  ]);
+  const unitSystem = useUnitSystem();
+  const [ingredients, setIngredients] = useState<Ingredient[]>([EMPTY, EMPTY]);
+  // The row whose name field has focus: its typed name searches the food
+  // index (S25 r5 REC-1). Null when no name is being typed.
+  const [active, setActive] = useState<number | null>(null);
+  const scrollRef = useRef<ScrollView>(null);
+  const rowY = useRef<number[]>([]);
+  // Build the bundled index in idle slices if Today has not already.
+  useEffect(() => {
+    warmFoodIndex();
+  }, []);
+  const activeName = active != null && !ingredients[active]?.food ? ingredients[active]?.name ?? '' : '';
+  const suggestions = useMemo(() => suggestFor(activeName), [activeName]);
 
   const totals = useMemo(() => {
     let kcal = 0;
@@ -121,14 +157,62 @@ export function RecipeBuilder({ onApply, onCancel, onDirtyChange }: Props) {
     onDirtyChange?.(dirty);
   }, [dirty, onDirtyChange]);
 
-  function setIng(idx: number, field: keyof Ingredient, value: string) {
-    setIngredients((list) => list.map((ing, i) => (i === idx ? { ...ing, [field]: value } : ing)));
+  /** A typed name, kcal or protein. Any of them typed by hand lets go of a
+   *  picked food: the numbers are the user's now, and the grams line would
+   *  rescale them back over what they typed. */
+  function setIng(idx: number, field: 'name' | 'calories' | 'protein', value: string) {
+    setIngredients((list) =>
+      list.map((ing, i) => (i === idx ? { ...ing, [field]: value, food: undefined, grams: undefined } : ing)),
+    );
+  }
+  /** A food from the index fills the row: its name, and the default portion's
+   *  kcal, protein and weight (`defaultPortion`, the same one ⊕ logs). */
+  function pickFood(idx: number, hit: FoodSearchHit, s: ServingOption) {
+    haptics.tap();
+    setIngredients((list) =>
+      list.map((ing, i) =>
+        i === idx
+          ? {
+              name: foodDisplayName(hit.description),
+              calories: String(Math.round(s.kcal)),
+              protein: String(Math.round(s.protein)),
+              food: s.grams > 0 ? { grams: s.grams, kcal: s.kcal, protein: s.protein } : undefined,
+              grams: s.grams > 0 ? formatDecimal(round1(s.grams), locale) : undefined,
+            }
+          : ing,
+      ),
+    );
+    setActive(null);
+  }
+  /** The picked food's weight: kcal and protein follow it. */
+  function setGrams(idx: number, value: string) {
+    setIngredients((list) =>
+      list.map((ing, i) => {
+        if (i !== idx || !ing.food) return ing;
+        const g = parseDecimal(value, locale);
+        if (g == null || g <= 0) return { ...ing, grams: value };
+        const k = g / ing.food.grams;
+        return {
+          ...ing,
+          grams: value,
+          calories: String(Math.round(ing.food.kcal * k)),
+          protein: String(Math.round(ing.food.protein * k)),
+        };
+      }),
+    );
   }
   function addIng() {
-    setIngredients((list) => [...list, { name: '', calories: '', protein: '' }]);
+    setIngredients((list) => [...list, EMPTY]);
   }
   function removeIng(idx: number) {
     setIngredients((list) => (list.length <= 1 ? list : list.filter((_, i) => i !== idx)));
+    setActive(null);
+  }
+  /** Bring a focused name, and the suggestions under it, into view. */
+  function onNameFocus(idx: number) {
+    setActive(idx);
+    const y = rowY.current[idx];
+    if (y != null && idx > 0) scrollRef.current?.scrollTo({ y: Math.max(0, y - 8), animated: true });
   }
 
   function apply() {
@@ -158,34 +242,37 @@ export function RecipeBuilder({ onApply, onCancel, onDirtyChange }: Props) {
         />
       </View>
 
-      <ScrollView keyboardShouldPersistTaps="handled" style={styles.scroll}>
+      <ScrollView ref={scrollRef} keyboardShouldPersistTaps="handled" style={styles.scroll}>
         <View style={styles.colHead}>
           <Text style={[styles.colLabel, styles.colName]}>{t('recipe.ingredient')}</Text>
           <Text style={[styles.colLabel, styles.colNum]}>{t('recipe.kcal')}</Text>
           {/* Spelled out (S18-17): "P" is jargon on a first read and a letter
-              to a screen reader. Shrinks to fit the narrow column. */}
-          {/* With its unit (S25 r4 REC-1): KCAL said what its column held and
-              PROTEIN did not. The "g" stays lower case under the caps. */}
-          <Text
-            style={[styles.colLabel, styles.colNum]}
-            numberOfLines={1}
-            adjustsFontSizeToFit
-            minimumFontScale={0.6}
-            testID="recipe-col-protein"
-          >
-            {t('recipe.proteinShort')} <Text style={styles.colUnit}>(g)</Text>
+              to a screen reader. With its unit (S25 r4 REC-1), the "g" lower
+              case under the caps. The SAME size as KCAL (S25 r5): shrunk to
+              fit one line it read as a footnote — it takes two lines instead. */}
+          <Text style={[styles.colLabel, styles.colNum]} numberOfLines={2} testID="recipe-col-protein">
+            {t('recipe.proteinShort')}
+            {'\n'}
+            <Text style={styles.colUnit}>(g)</Text>
           </Text>
           <View style={styles.colDel} />
         </View>
         {ingredients.map((ing, i) => (
-          <View key={i} style={styles.ingRow}>
+          <View key={i} onLayout={(e) => (rowY.current[i] = e.nativeEvent.layout.y)}>
+          <View style={styles.ingRow}>
             <SheetTextInput
               style={[styles.input, styles.colName]}
-              placeholder={t('recipe.ingredient')}
+              // The name SEARCHES (S25 r5 REC-1): every ingredient used to be
+              // two numbers typed from a label nobody had in hand.
+              placeholder={t('recipe.ingredientSearch')}
               placeholderTextColor={colors.faint}
               value={ing.name}
               onChangeText={(v) => setIng(i, 'name', v)}
+              onFocus={() => onNameFocus(i)}
+              onBlur={() => setActive((a) => (a === i ? null : a))}
+              autoCorrect={false}
               accessibilityLabel={t('recipe.ingredientA11y', { n: i + 1 })}
+              accessibilityHint={t('recipe.ingredientHint')}
               testID={`recipe-ing-name-${i}`}
             />
             <SheetTextInput
@@ -225,6 +312,55 @@ export function RecipeBuilder({ onApply, onCancel, onDirtyChange }: Props) {
             >
               <Ionicons name="close" size={font.small + 2} color={colors.danger} />
             </TouchableOpacity>
+          </View>
+          {/* The picked food's weight: kcal and protein follow it. */}
+          {ing.food ? (
+            <View style={styles.gramsRow} testID={`recipe-ing-portion-${i}`}>
+              <Text style={styles.gramsLabel} importantForAccessibility="no" accessibilityElementsHidden>
+                {t('recipe.portion')}
+              </Text>
+              <SheetTextInput
+                style={[styles.input, styles.gramsInput]}
+                inputMode="decimal"
+                {...kbProps}
+                value={ing.grams ?? ''}
+                onChangeText={(v) => setGrams(i, v)}
+                selectTextOnFocus
+                maxLength={6}
+                accessibilityLabel={t('recipe.gramsA11y', { n: i + 1 })}
+                testID={`recipe-ing-grams-${i}`}
+              />
+              <Text style={styles.gramsLabel} importantForAccessibility="no" accessibilityElementsHidden>g</Text>
+            </View>
+          ) : null}
+          {/* The food index's matches for the name being typed — the search
+              list's own rows (`FoodHitText`), so a food reads the same here as
+              in Search. A tap fills the row; typing on ignores them. */}
+          {active === i && suggestions.length > 0 ? (
+            <View style={styles.suggest} testID={`recipe-suggest-${i}`}>
+              {suggestions.map((h, k) => {
+                const s = defaultPortion(h.servings, h.description, unitSystem);
+                if (!s) return null;
+                const name = foodDisplayName(h.description);
+                return (
+                  <Pressable
+                    key={`${h.source}-${h.id}`}
+                    style={({ pressed }) => [styles.suggestRow, k > 0 && styles.suggestDivided, pressed && styles.pressed]}
+                    onPress={() => pickFood(i, h, s)}
+                    accessibilityRole="button"
+                    accessibilityLabel={t('recipe.useFoodA11y', {
+                      name,
+                      portion: shortServingLabel(s, locale),
+                      kcal: formatNumber(Math.round(s.kcal), locale),
+                    })}
+                    testID={`recipe-suggest-${i}-${k}`}
+                  >
+                    <FoodHitText description={h.description} serving={s} testIDSuffix={`recipe-${i}-${k}`} />
+                  </Pressable>
+                );
+              })}
+            </View>
+          ) : null}
           </View>
         ))}
         <TouchableOpacity style={styles.addIng} onPress={addIng} hitSlop={8} accessibilityRole="button" testID="recipe-add-ing">
@@ -292,12 +428,26 @@ const createStyles = ({ colors }: Theme) => StyleSheet.create({
   // under the keyboard at six ingredients (Android QA, UX_AUDIT S22). The list
   // is what gives up the height; the footer and the button stay whole.
   wrap: { minHeight: 320, gap: space.sm, flexShrink: 1 },
-  scroll: { maxHeight: 280, flexShrink: 1 },
-  colHead: { flexDirection: 'row', alignItems: 'center', gap: space.xs, marginBottom: space.xs },
+  scroll: { maxHeight: 360, flexShrink: 1 },
+  // Bottom-aligned: KCAL sits on the line PROTEIN's "(g)" does.
+  colHead: { flexDirection: 'row', alignItems: 'flex-end', gap: space.xs, marginBottom: space.xs },
   colLabel: { fontSize: font.tiny, color: colors.muted, fontWeight: '600', textTransform: 'uppercase' },
   colUnit: { textTransform: 'none' },
   colName: { flex: 1 },
-  colNum: { width: 56, textAlign: 'center' },
+  colNum: { width: 60, textAlign: 'center' },
+  gramsRow: { flexDirection: 'row', alignItems: 'center', gap: space.xs, marginBottom: space.sm, marginTop: -space.xs / 2 },
+  gramsLabel: { fontSize: font.small, color: colors.muted, fontWeight: '600' },
+  gramsInput: { width: 80, textAlign: 'center', paddingVertical: space.xs, minHeight: TARGET },
+  suggest: {
+    borderWidth: 1,
+    borderColor: colors.lineStrong,
+    borderRadius: radius.md,
+    backgroundColor: colors.card,
+    marginBottom: space.sm,
+  },
+  suggestRow: { paddingHorizontal: space.md, paddingVertical: space.sm, minHeight: TARGET, justifyContent: 'center' },
+  suggestDivided: { borderTopWidth: 1, borderTopColor: colors.line },
+  pressed: { opacity: 0.6 },
   colDel: { width: TARGET, alignItems: 'center' },
   delBtn: { minHeight: TARGET, justifyContent: 'center' },
   ingRow: { flexDirection: 'row', alignItems: 'center', gap: space.xs, marginBottom: space.xs },

@@ -455,6 +455,10 @@ export function EntrySheet({
   const formScrollRef = useRef<ScrollView>(null);
   const formScroll = useRef({ y: 0, h: 0 });
   const fieldBoxes = useRef<Partial<Record<'macros' | 'scale' | 'note', { y: number; height: number }>>>({});
+  // Where the macro row ends in the form's scroll (S25 r5 EDIT-1): a drag that
+  // stops inside the row snaps to its top or past it, so the Protein / Carbs /
+  // Fat labels never sit clipped under the fixed head over bare fields.
+  const [macroEnd, setMacroEnd] = useState(0);
   // Raised by MicButton; rendered full-width under the search row rather than
   // beside the field, which used to collapse it. See MicButton.onFailedChange.
   const [micFailed, setMicFailed] = useState(false);
@@ -1521,6 +1525,13 @@ export function EntrySheet({
     else backToBrowse();
   }
 
+  /** The header's Cancel (S25 r5 SHEET-1): the backdrop's close, asking first
+   *  when there is typed work to lose. */
+  function cancelSheet() {
+    if (dirty) askDiscard(onClose);
+    else onClose();
+  }
+
   function requestClose(via: SheetCloseVia): boolean {
     if (via === 'back') {
       if (mode === 'browse' && searchBack.current?.()) return false;
@@ -1855,7 +1866,8 @@ export function EntrySheet({
       ) : undefined;
     const previewSize = {
       width: PREVIEW_WIDTH,
-      height: Math.round(176 * Math.min(Math.max(fontScale, 1), PREVIEW_MAX_SCALE)),
+      // A two-line name grows the card by its line (S25 r5 MENU-1).
+      height: Math.round((176 + (f.name.length > 22 ? 28 : 0)) * Math.min(Math.max(fontScale, 1), PREVIEW_MAX_SCALE)),
     };
     return { menu, nativeMenu, a11y, onLongPress, preview, previewSize };
   }
@@ -1926,21 +1938,27 @@ export function EntrySheet({
                         numbers, which stay. */}
                     <Text
                       style={[styles.presetName, manageQuick && styles.presetNameManage, stackedRows && styles.presetNameFree]}
-                      numberOfLines={stackedRows ? undefined : 1}
+                      // Two lines while managing (S25 r5 QA-1): the name is all
+                      // the chip says then, and it must be whole to remove the
+                      // right one.
+                      numberOfLines={stackedRows ? undefined : manageQuick ? 2 : 1}
                       maxFontSizeMultiplier={2.2}
                     >
                       {p.name}
                     </Text>
                     {/* Protein beside kcal: this app tracks the two together, and a
                         chip that showed one left the user guessing the other.
-                        Kept while managing (S25 r2 QA-1): two presets with one
-                        name were told apart only by their numbers. */}
-                    <Text style={styles.presetKcal} numberOfLines={stackedRows ? undefined : 1} maxFontSizeMultiplier={2.2}>
-                      {row.usual
-                        ? t('entry.presetUsualKcal', { n: formatNumber(p.calories, locale) })
-                        : `${formatNumber(p.calories, locale)} ${t('today.kcal')}`}
-                      {p.protein != null ? ` · ${t('entry.proteinAmount', { n: formatNumber(p.protein, locale) })}` : ''}
-                    </Text>
+                        HIDDEN while managing (S25 r5 QA-1): beside the × they cut
+                        both the name ("Chicken + rice (meal pr…") and themselves
+                        ("28 g prot…"); removing is chosen by name. */}
+                    {manageQuick ? null : (
+                      <Text style={styles.presetKcal} numberOfLines={stackedRows ? undefined : 1} maxFontSizeMultiplier={2.2}>
+                        {row.usual
+                          ? t('entry.presetUsualKcal', { n: formatNumber(p.calories, locale) })
+                          : `${formatNumber(p.calories, locale)} ${t('today.kcal')}`}
+                        {p.protein != null ? ` · ${t('entry.proteinAmount', { n: formatNumber(p.protein, locale) })}` : ''}
+                      </Text>
+                    )}
                     {/* The × drawn as a button (S25 r3 QA-1: a ~12 pt glyph).
                         The whole chip is the target — at least 44 pt tall —
                         and this is what says so. */}
@@ -2271,14 +2289,19 @@ export function EntrySheet({
               {/* Which meal a one-tap add files into, in the title (S25 r2
                   ADD-5): the slot the sheet was opened for, else the one the
                   clock gives — exactly what the write will use. No extra row. */}
-              <AdaptiveRow style={styles.browseHead} gap={space.sm}>
-                <Text ref={modeTitleRef} style={styles.browseTitle} accessibilityRole="header" maxFontSizeMultiplier={1.6} testID="entry-browse-title">
-                  {t('entry.browseTitleSlot', { slot: t(`meal.${mealType ?? slotForTime(entryDate)}` as I18nKey) })}
-                </Text>
-                {/* Multi-add's switch (see `keepOpen`), beside the title it
-                    governs (S25 r3 ADD-3) — at the foot of the list it was
-                    found by nobody. Short on screen; the spoken name says
-                    the whole of it. */}
+              {/* A visible way out, top left (S25 r5 SHEET-1), as every sheet
+                  now has: the grabber alone was the only one, and it says
+                  nothing to someone who does not know to drag it. Keep open
+                  shares its row, so the title keeps the full width. */}
+              <View style={styles.sheetBar}>
+                <TouchableOpacity
+                  style={styles.sheetCancel}
+                  onPress={cancelSheet}
+                  accessibilityRole="button"
+                  testID="entry-cancel"
+                >
+                  <Text style={styles.sheetCancelText} maxFontSizeMultiplier={1.6} numberOfLines={1}>{t('common.cancel')}</Text>
+                </TouchableOpacity>
                 <TouchableOpacity
                   style={styles.keepOpen}
                   onPress={toggleKeepOpen}
@@ -2294,6 +2317,11 @@ export function EntrySheet({
                   />
                   <Text style={styles.keepOpenText} maxFontSizeMultiplier={2.2}>{t('entry.keepOpenShort')}</Text>
                 </TouchableOpacity>
+              </View>
+              <AdaptiveRow style={styles.browseHead} gap={space.sm}>
+                <Text ref={modeTitleRef} style={styles.browseTitle} accessibilityRole="header" maxFontSizeMultiplier={1.6} testID="entry-browse-title">
+                  {t('entry.browseTitleSlot', { slot: t(`meal.${mealType ?? slotForTime(entryDate)}` as I18nKey) })}
+                </Text>
               </AdaptiveRow>
               <FoodSearch
                 unitSystem={unitSystem}
@@ -2414,7 +2442,9 @@ export function EntrySheet({
                     title={formTitle}
                     titleRef={modeTitleRef}
                     onBack={editing ? undefined : stepBackToBrowse}
+                    onClose={editing ? cancelSheet : undefined}
                     backTestID="custom-back"
+                    closeTestID="entry-cancel"
                   />
                 </View>
                 {/* Read off a photo by a model: the numbers are a transcription
@@ -2536,6 +2566,12 @@ export function EntrySheet({
                   contentContainerStyle={styles.form}
                   keyboardShouldPersistTaps="handled"
                   showsVerticalScrollIndicator={false}
+                  // The macro row is all or nothing at the top edge (EDIT-1):
+                  // 0 or its end, free scrolling past it. A focus's own
+                  // `scrollTo` (`revealField`) is not a drag and not snapped.
+                  {...(macroEnd > 0 && !stackMacros
+                    ? { snapToOffsets: [0, macroEnd], snapToEnd: false }
+                    : null)}
                   scrollEventThrottle={32}
                   onScroll={(e) => {
                     formScroll.current.y = e.nativeEvent.contentOffset.y;
@@ -2549,7 +2585,11 @@ export function EntrySheet({
                 >
                   <View
                     style={[styles.row3, stackMacros && styles.row3Stacked]}
-                    onLayout={(e) => (fieldBoxes.current.macros = e.nativeEvent.layout)}
+                    onLayout={(e) => {
+                      fieldBoxes.current.macros = e.nativeEvent.layout;
+                      const end = Math.round(e.nativeEvent.layout.y + e.nativeEvent.layout.height);
+                      setMacroEnd((v) => (v === end ? v : end));
+                    }}
                   >
                     {(
                       [
@@ -2754,7 +2794,9 @@ export function EntrySheet({
                             mode="date"
                             value={entryDate}
                             onChange={applyEntryDay}
-                            maximumDate={new Date()}
+                            // Never below the value shown (S25 r5 EDIT-2): a
+                            // cap under it makes the picker DRAW the cap.
+                            maximumDate={new Date(Math.max(Date.now(), entryDate.getTime()))}
                             accessibilityLabel={t('entry.date')}
                             testID="entry-date-native"
                             style={styles.dateNative}
@@ -2780,16 +2822,37 @@ export function EntrySheet({
                     </Field>
                   ) : null}
 
-                  <Field label={t('entry.time')}>
-                    <TimeOfDayRow
-                      at={entryDate}
-                      draft={timeDraft}
-                      onDraftChange={setTimeDraft}
-                      onStep={shiftEntryTime}
-                      onCommit={commitTypedTime}
-                      onSet={(next) => applyEntryTime(next, Platform.OS === 'ios')}
-                    />
-                  </Field>
+                  {/* Beside its label where the system picker draws it (S25 r5
+                      WRITE-1): on its own line under "Time" the chip sat half
+                      under the keyboard at rest. The typed field and its four
+                      steps keep the full row they need. */}
+                  {hasNativeDateField ? (
+                    <AdaptiveRow gap={space.md} testID="entry-time-row">
+                      {/* The picker carries the same name; read once. */}
+                      <Text style={styles.fieldLabel} maxFontSizeMultiplier={2.2} importantForAccessibility="no" accessibilityElementsHidden>
+                        {t('entry.time')}
+                      </Text>
+                      <TimeOfDayRow
+                        at={entryDate}
+                        draft={timeDraft}
+                        onDraftChange={setTimeDraft}
+                        onStep={shiftEntryTime}
+                        onCommit={commitTypedTime}
+                        onSet={(next) => applyEntryTime(next, Platform.OS === 'ios')}
+                      />
+                    </AdaptiveRow>
+                  ) : (
+                    <Field label={t('entry.time')}>
+                      <TimeOfDayRow
+                        at={entryDate}
+                        draft={timeDraft}
+                        onDraftChange={setTimeDraft}
+                        onStep={shiftEntryTime}
+                        onCommit={commitTypedTime}
+                        onSet={(next) => applyEntryTime(next, Platform.OS === 'ios')}
+                      />
+                    </Field>
+                  )}
 
                   {/* The last field in the form, so the one the keyboard
                       covers first: it rides `revealField` like the numbers
@@ -2931,12 +2994,33 @@ export function EntrySheet({
                     accessibilityRole="button"
                     accessibilityState={{ disabled: !canSave }}
                     accessibilityHint={saveBlocker ?? undefined}
+                    // "calories" and "grams" as words (A5); "Add" first, as drawn.
+                    accessibilityLabel={
+                      !editing && canSave && calNum != null && calNum > 0
+                        ? [
+                            t('entry.add'),
+                            t('entry.caloriesA11y', { n: formatNumber(calNum, locale) }),
+                            proteinNum != null && proteinNum > 0 ? spokenGrams(t, 'protein', formatNumber(proteinNum, locale)) : null,
+                          ].filter(Boolean).join(', ')
+                        : undefined
+                    }
                     testID="entry-save"
                   >
                     {/* 2.0, not 1.6: the button has a min height, not a fixed
                         one, and the label wraps centred, so it grows rather
                         than clips. */}
-                    <Text style={styles.saveText} maxFontSizeMultiplier={2}>{editing ? t('common.save') : t('entry.add')}</Text>
+                    {/* What gets logged, on the button that logs it (S25 r5
+                        FD-1): "Add · 112 kcal · 23 g protein". A note about
+                        "100 g" over a stepper left the total to arithmetic. */}
+                    <Text style={styles.saveText} maxFontSizeMultiplier={2} testID="entry-save-label">
+                      {editing
+                        ? t('common.save')
+                        : canSave && calNum != null && calNum > 0
+                          ? proteinNum != null && proteinNum > 0
+                            ? t('entry.addTotals', { kcal: formatNumber(calNum, locale), protein: formatNumber(proteinNum, locale) })
+                            : t('entry.addKcal', { kcal: formatNumber(calNum, locale) })
+                          : t('entry.add')}
+                    </Text>
                   </TouchableOpacity>
                 </View>
                 {/* Every reason drawn as well as spoken (S25 ADD-6): a grey
@@ -3087,11 +3171,17 @@ function FoodPreview({
   const t = useT();
   const locale = useLocale();
   const styles = useThemedStyles(createStyles);
-  const macros = [
-    { key: 'p', label: t('history.protein'), value: protein },
-    { key: 'c', label: t('today.carbs'), value: carbs },
-    { key: 'f', label: t('today.fat'), value: fat },
-  ];
+  // ONE line, the diary row's words (S25 r5 MENU-1): a value over a caption
+  // per macro was two lines in a card of fixed height, and the captions
+  // clipped at its foot. Absent macros are left out, not dashed.
+  const n = (v: number) => formatNumber(v, locale);
+  const macroLine = [
+    protein != null ? t('entry.proteinAmount', { n: n(protein) }) : null,
+    carbs != null ? t('entry.carbsAmount', { n: n(carbs) }) : null,
+    fat != null ? t('entry.fatAmount', { n: n(fat) }) : null,
+  ]
+    .filter(Boolean)
+    .join(' · ');
   return (
     <View style={styles.preview} testID="entry-food-preview">
       {caption ? (
@@ -3106,16 +3196,11 @@ function FoodPreview({
         {formatNumber(kcal, locale)}
         <Text style={styles.previewUnit}> {t('today.kcal')}</Text>
       </Text>
-      <View style={styles.previewMacros}>
-        {macros.map((m) => (
-          <View key={m.key} style={styles.previewMacro}>
-            <Text style={styles.previewMacroValue} maxFontSizeMultiplier={PREVIEW_MAX_SCALE}>
-              {m.value != null ? t('unit.grams', { n: formatNumber(m.value, locale) }) : '—'}
-            </Text>
-            <Text style={styles.previewMacroLabel} maxFontSizeMultiplier={PREVIEW_MAX_SCALE}>{m.label}</Text>
-          </View>
-        ))}
-      </View>
+      {macroLine ? (
+        <Text style={styles.previewMacroLine} numberOfLines={2} maxFontSizeMultiplier={PREVIEW_MAX_SCALE} testID="entry-food-preview-macros">
+          {macroLine}
+        </Text>
+      ) : null}
     </View>
   );
 }
@@ -3182,7 +3267,7 @@ const createStyles = ({ scheme, colors, shadow }: Theme) => StyleSheet.create({
   // leaves the kcal visible.
   presetName: { fontSize: font.small, fontWeight: '600', color: colors.ink, flexShrink: 0, maxWidth: '72%' },
   presetKcal: { fontSize: font.tiny, color: colors.ink, flexShrink: 1 },
-  presetNameManage: { flexShrink: 1, maxWidth: '55%' },
+  presetNameManage: { flexShrink: 1, maxWidth: '100%' },
   presetChipWrap: { flexWrap: 'wrap', borderRadius: radius.lg },
   presetX: {
     width: 28, height: 28, borderRadius: 14,
@@ -3230,11 +3315,13 @@ const createStyles = ({ scheme, colors, shadow }: Theme) => StyleSheet.create({
   previewLabel: { fontSize: font.h3, fontWeight: '800', color: colors.ink },
   previewKcal: { fontSize: font.h1, fontWeight: '800', color: colors.ink, marginTop: space.xs },
   previewUnit: { fontSize: font.body, fontWeight: '600', color: colors.muted },
-  previewMacros: { flexDirection: 'row', gap: space.lg, marginTop: space.sm },
-  previewMacro: { gap: 2 },
-  previewMacroValue: { fontSize: font.body, fontWeight: '700', color: colors.ink },
-  previewMacroLabel: { fontSize: font.small, color: colors.muted },
-  keepOpen: { flexDirection: 'row', alignItems: 'center', gap: space.xs, minHeight: 44 },
+  previewMacroLine: { fontSize: font.body, fontWeight: '600', color: colors.ink, marginTop: space.sm },
+  keepOpen: { flexDirection: 'row', alignItems: 'center', gap: space.xs, minHeight: TARGET },
+  // Cancel and Keep open, one row over the title (S25 r5 SHEET-1); the
+  // negative margin keeps the targets full without a taller header.
+  sheetBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: -space.sm },
+  sheetCancel: { minWidth: TARGET, minHeight: TARGET, justifyContent: 'center', flexShrink: 1 },
+  sheetCancelText: { fontSize: font.body, color: colors.teal, fontWeight: '600' },
   keepOpenText: { fontSize: font.small, color: colors.ink, fontWeight: '600' },
   // The multi-add tally: the form's Save colours, so Done reads as the way out.
   addedBar: {

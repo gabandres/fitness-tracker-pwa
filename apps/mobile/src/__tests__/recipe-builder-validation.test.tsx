@@ -54,7 +54,8 @@ it('Import with no link is off and says why, with an example', async () => {
   expect(btn.props.accessibilityState).toMatchObject({ disabled: true });
   expect(btn.props.accessibilityHint).toBe('Paste a recipe link first.');
   // S25 r4 IMP-2: ONE instruction ("link", not "URL"), carrying the example.
-  expect(view.getByTestId('recipe-import-desc')).toHaveTextContent(/allrecipes\.com/);
+  // S25 r5: what kind of page, not one site's name.
+  expect(view.getByTestId('recipe-import-desc')).toHaveTextContent(/a recipe page with a nutrition panel/);
   expect(view.getByTestId('recipe-import-desc')).not.toHaveTextContent(/URL/);
   await fireEvent.changeText(view.getByTestId('recipe-import-url'), 'https://example.com/r');
   expect(view.getByTestId('recipe-import-fetch').props.accessibilityState).toMatchObject({ disabled: false });
