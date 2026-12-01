@@ -1152,7 +1152,7 @@ export const esPR: Record<I18nKey, string> = {
   'coach.q.weightOnly': '{weight}.',
   'coach.q.eatingOnly': 'Estoy {eating}.',
   'coach.q.ask': '¿En qué debería enfocarme?',
-  'coach.intro': 'Pregunta sobre tu progreso. El asesor lee tus comidas y pesajes de los últimos 14 días, junto con tu mantenimiento y tu meta.',
+  'coach.intro': 'Pregunta sobre tu progreso. El asesor lee tus comidas y pesajes de los últimos 14 días, más la tendencia de tu peso a más largo plazo, tu mantenimiento y tu meta.',
   'coach.remaining': '{n} de {limit} preguntas disponibles hoy',
   'coach.askHint': 'Escribe una pregunta o toca una de arriba',
   'coach.suggestHeading': 'Toca una para preguntarla ya',

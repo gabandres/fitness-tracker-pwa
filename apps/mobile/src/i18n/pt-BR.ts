@@ -1145,7 +1145,7 @@ export const ptBR: Record<I18nKey, string> = {
   'coach.q.weightOnly': '{weight}.',
   'coach.q.eatingOnly': 'Estou {eating}.',
   'coach.q.ask': 'No que devo focar?',
-  'coach.intro': 'Pergunte sobre o seu progresso. O coach lê suas refeições e pesagens dos últimos 14 dias, com sua manutenção e sua meta.',
+  'coach.intro': 'Pergunte sobre o seu progresso. O coach lê suas refeições e pesagens dos últimos 14 dias, mais a tendência do seu peso a longo prazo, sua manutenção e sua meta.',
   'coach.remaining': '{n} de {limit} perguntas restantes hoje',
   'coach.askHint': 'Digite uma pergunta ou toque em uma acima',
   'coach.suggestHeading': 'Toque em uma para perguntar agora',

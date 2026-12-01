@@ -1276,7 +1276,7 @@ export const en = {
   'coach.q.weightOnly': '{weight}.',
   'coach.q.eatingOnly': 'I’m {eating}.',
   'coach.q.ask': 'What should I focus on?',
-  'coach.intro': 'Ask about your progress. The coach reads your last 14 days of meals and weigh-ins, with your maintenance and target.',
+  'coach.intro': 'Ask about your progress. The coach reads your last 14 days of meals and weigh-ins, plus your longer weight trend, your maintenance and your target.',
   'coach.remaining': '{n} of {limit} questions left today',
   'coach.askHint': 'Type a question, or tap one above',
   'coach.suggestHeading': 'Tap one to ask it now',
