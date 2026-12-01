@@ -91,8 +91,9 @@ async function openCard() {
   await fireEvent.press(ui.getByTestId('edit-template-t1'));
   await waitFor(() => expect(ui.getByTestId('template-ex-toggle-0')).toBeTruthy());
   await fireEvent.press(ui.getByTestId('template-ex-toggle-0'));
-  // A saved card opens with its structure folded to one line (train-ux T6);
-  // "Change" unfolds the picker, still above the sets.
+  // A saved card opens on its sets; the structure is a row in the card's ⋯
+  // (S25 r3 TR-1), which unfolds the picker, still above the sets.
+  await fireEvent.press(ui.getByTestId('template-move-menu-0'));
   await waitFor(() => expect(ui.getByTestId('template-structure-compact-0')).toBeTruthy());
   await fireEvent.press(ui.getByTestId('template-structure-compact-0'));
   await waitFor(() => expect(ui.getByTestId('template-structure-0-straight')).toBeTruthy());
@@ -236,12 +237,13 @@ describe('a lift added in this session (train-ux T6, T7, T9)', () => {
     expect(ui.queryByTestId('template-add-block-1')).toBeNull();
   });
 
-  it('folds the picker to one line once a structure is chosen; "Change" unfolds it', async () => {
+  it("folds the picker away once a structure is chosen — the card's line names it — and the ⋯ unfolds it (S25 r3 TR-1)", async () => {
     const ui = await addNewLift();
     await fireEvent.press(await waitFor(() => ui.getByTestId('template-structure-1-myoreps')));
-    await waitFor(() => expect(ui.getByTestId('template-structure-compact-1')).toBeTruthy());
-    expect(ui.queryByTestId('template-structure-1-straight')).toBeNull();
-    expect(ui.getByText('Set structure: Myo-reps')).toBeTruthy();
+    await waitFor(() => expect(ui.queryByTestId('template-structure-1-straight')).toBeNull());
+    expect(ui.getByTestId('template-ex-meta-1')).toHaveTextContent(/^Myo-reps · /);
+    await fireEvent.press(ui.getByTestId('template-move-menu-1'));
+    expect(ui.getByTestId('template-structure-compact-1').props.accessibilityLabel).toBe('Set structure, Myo-reps');
     await fireEvent.press(ui.getByTestId('template-structure-compact-1'));
     await waitFor(() => expect(ui.getByTestId('template-structure-1-straight')).toBeTruthy());
   });
@@ -269,9 +271,10 @@ describe('a lift added in this session (train-ux T6, T7, T9)', () => {
     // Row 3 has no same-kind ghost; it shows what the session will offer
     // there — last time's row 3, a working 8 (core `countToAccept`, E-N1).
     expect(ui.getByTestId('template-set-reps-1-2').props.placeholder).toBe('8');
-    expect(ui.getByTestId('template-set-weight-1-0').props.value).toBe('');
-    // The weight ghost is the lift's load (what the session pre-fills).
-    expect(ui.getByTestId('template-set-weight-1-0').props.placeholder).toBe('60');
+    // The weight is the lift's load (what the session pre-fills), shared by
+    // the working rows since S25 r3 TR-1 — a value, as the "Target weight"
+    // field it replaced held it; it is not a typed per-set number.
+    expect(ui.getByTestId('template-set-weight-1-0').props.value).toBe('60');
     // Ghost text is not a typed number: myo-reps still scaffolds, no note.
     await fireEvent.press(ui.getByTestId('template-structure-1-myoreps'));
     expect(ui.queryByTestId('template-structure-kept-1')).toBeNull();

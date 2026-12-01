@@ -73,10 +73,27 @@ describe('volume vs last time is like for like (F4)', () => {
     const ui = await render(
       <FinishSheet visible session={session} recentSessions={[last]} invalid={[]} onFinish={jest.fn()} onClose={jest.fn()} />,
     );
-    expect(ui.getByTestId('finish-vs-last')).toHaveTextContent('Bench: +5 lb vs last time');
-    expect(ui.getByTestId('finish-vs-last')).not.toHaveTextContent(/volume|Row/);
+    // 175 × 8 is also a new best, and the record says it (S25 r3 TR-16): no
+    // "+5 lb vs last time" line repeating the heading, and no volume line
+    // standing in for it.
+    expect(ui.getByTestId('finish-pr-hero')).toHaveTextContent('Bench 175 lb × 8', { exact: false });
+    expect(ui.queryByTestId('finish-vs-last')).toBeNull();
     // One "Not done" list: the lift not started, then the set skipped.
     expect(ui.getByTestId('finish-not-saved')).toHaveTextContent('Not done: Curl, 1 set of Bench.');
+  });
+
+  it('a lift that moved without a record still says so, in pounds (S25 round 2, Train-6)', async () => {
+    const last = {
+      id: 'prev', status: 'completed', date: day(1), templateId: 'push',
+      exercises: [ex('bench', [set(170, 8), set(170, 8)]), ex('row', [set(100, 10)])],
+    } as unknown as WorkoutSession;
+    const session = live([ex('bench', [set(165, 8), set(165, 8)]), ex('row', [set(100, 10)])], { templateId: 'push' });
+    const ui = await render(
+      <FinishSheet visible session={session} recentSessions={[last]} invalid={[]} onFinish={jest.fn()} onClose={jest.fn()} />,
+    );
+    expect(ui.queryByTestId('finish-pr-hero')).toBeNull();
+    expect(ui.getByTestId('finish-vs-last')).toHaveTextContent('Bench: −5 lb vs last time');
+    expect(ui.getByTestId('finish-vs-last')).not.toHaveTextContent(/volume|Row/);
   });
 });
 

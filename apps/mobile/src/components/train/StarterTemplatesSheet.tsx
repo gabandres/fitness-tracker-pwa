@@ -12,6 +12,7 @@ import { announce } from '@/lib/a11y';
 import * as haptics from '@/lib/haptics';
 import { captureError } from '@/lib/sentry';
 import { useStacked } from '@/lib/font-scale';
+import { useSheetHiddenBelow } from '@/lib/sheet-detent';
 import { useTheme, useThemedStyles } from '@/lib/theme-context';
 import type { WorkoutTemplate } from '@/lib/workout';
 import { createStyles } from './train-styles';
@@ -32,6 +33,13 @@ const STARTER_DESC: Partial<Record<string, I18nKey>> = {
 /** The three starters that make a whole plan together. */
 const PPL_KEYS = ['push-day', 'pull-day', 'leg-day'] as const;
 const PPL_BUSY = 'bundle-ppl';
+
+/** Android at the lower detent: lifts the pinned Add onto the visible part,
+ *  as Finish's footer does (`lib/sheet-detent.ts`). */
+function StarterBelowFold() {
+  const hidden = useSheetHiddenBelow();
+  return hidden > 0 ? <View style={{ height: hidden }} /> : null;
+}
 
 export function StarterTemplatesSheet({
   visible,
@@ -165,7 +173,7 @@ export function StarterTemplatesSheet({
           title={name}
           leading={{ label: t('train.starterBack'), onPress: () => setPreviewKey(null), testID: 'starter-preview-back' }}
         />
-        <ScrollView nestedScrollEnabled showsVerticalScrollIndicator={false} contentContainerStyle={styles.starterList} testID="starter-preview">
+        <ScrollView nestedScrollEnabled style={styles.finishScrollFill} showsVerticalScrollIndicator={false} contentContainerStyle={styles.starterList} testID="starter-preview">
           {descKey ? <Text style={styles.sheetHint}>{t(descKey)}</Text> : null}
           {previewSeed.exercises.map((ex, i) => {
             const lib = findSeedExercise(ex.key);
@@ -188,18 +196,26 @@ export function StarterTemplatesSheet({
               </View>
             );
           })}
+        </ScrollView>
+        {/* Pinned under the list, full width and centred, and named (S25 r3
+            TR-5): a left-aligned "Add" ended the list with half the sheet
+            blank under it. The sheet keeps the list's detent, so the one
+            action sits where the thumb is rather than wherever the list ends. */}
+        <View style={styles.finishFooter}>
           <Touchable
-            style={[styles.tplStart, { alignSelf: 'stretch', marginTop: 8 }]}
+            style={[styles.finishBtn, styles.finishFooterBtn]}
             onPress={() => use(previewSeed)}
             disabled={busyKey != null}
             accessibilityRole="button"
-            accessibilityLabel={`${t('train.starterAdd')} ${name}`}
+            accessibilityState={{ disabled: busyKey != null, busy: busyKey === previewSeed.key }}
             testID={`starter-preview-add-${previewSeed.key}`}
           >
-            <Text style={styles.tplStartText}>{busyKey === previewSeed.key ? t('common.saving') : t('train.starterAdd')}</Text>
+            <Text style={styles.finishText}>
+              {busyKey === previewSeed.key ? t('common.saving') : t('train.starterAddNamed', { name })}
+            </Text>
           </Touchable>
-          <View style={{ height: 24 }} />
-        </ScrollView>
+          <StarterBelowFold />
+        </View>
       </BottomSheet>
     );
   }
@@ -274,7 +290,9 @@ export function StarterTemplatesSheet({
               >
                 <Text style={styles.histDate}>{name}</Text>
                 {advanced ? (
-                  <Text style={styles.supersetTag} testID={`starter-advanced-${seed.key}`}>{t('train.starterAdvanced')}</Text>
+                  // A sibling's line (S25 r3 TR-14): the teal capitals read
+                  // as a badge none of the other starters had.
+                  <Text style={[styles.histSub, { fontWeight: '600' }]} testID={`starter-advanced-${seed.key}`}>{t('train.starterAdvanced')}</Text>
                 ) : null}
                 {desc ? <Text style={styles.histSub} testID={`starter-desc-${seed.key}`}>{desc}</Text> : null}
                 {/* The names truncate; "+n" sits outside them, so it is never cut. */}

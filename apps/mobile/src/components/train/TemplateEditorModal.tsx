@@ -10,7 +10,7 @@ import {
   useWindowDimensions,
 } from 'react-native';
 import { SheetHeader } from '@/components/SheetHeader';
-import { MenuButton } from '@/components/MenuButton';
+import { MenuButton, type MenuButtonAction } from '@/components/MenuButton';
 import { SheetTextInput } from '@/components/SheetTextInput';
 import { useDoneKeyProps } from '@/components/KeyboardBar';
 import Animated, { useAnimatedRef, useReducedMotion } from 'react-native-reanimated';
@@ -337,6 +337,10 @@ type AdderPick =
 /** The testID every editor Undo toast carries, so closing the editor can
  *  dismiss its own toast and nobody else's (`hideToast`). */
 const EDITOR_UNDO_TOAST = 'template-undo-toast';
+/** The rows that lift the exercise's load (`targetLoad`) unless given their
+ *  own number: the working sets and a cluster's parts, which share one weight.
+ *  Warm-up, drop and mobility rows are their own weights. */
+const SHARED_LOAD_KINDS: ReadonlySet<SetKind> = new Set<SetKind>(['working', 'activation', 'mini', 'continuation']);
 
 /** "Edit rests": after the confirm sheet's dismiss animation. */
 const EDIT_RESTS_FOCUS_DELAY_MS = 400;
@@ -382,6 +386,135 @@ function pairText(j: PairJudgement, t: TFn, names: { untagged: string }): string
 function clampRest(v: string): number | undefined {
   const n = numOrUndef(v);
   return n == null ? undefined : Math.max(0, Math.min(600, Math.round(n)));
+}
+
+type CardMenuKey = 'up' | 'down' | 'edit-rests' | 'add-next' | 'unpair' | 'pair' | 'structure' | 'lift' | 'options' | 'remove';
+
+/** One row of a template card's ⋯ — data, not a handler (S25 r3 TR-1/TR-2). */
+interface CardMenuRow {
+  key: CardMenuKey;
+  title: string;
+  subtitle?: string;
+  sfSymbol: string;
+  icon: keyof typeof Ionicons.glyphMap;
+  destructive?: boolean;
+  disabled?: boolean;
+  testID: string;
+}
+
+/**
+ * A template card's ⋯, in order: the moves, the superset (worded — the bare
+ * link glyph was explained only in What's new), set structure, Lift settings,
+ * the rest / cues / progression fields, Remove. Everything that used to nest
+ * inside the open card (S25 r3 TR-1: four levels). Pure — tested.
+ */
+export function cardMenuRows(
+  t: TFn,
+  c: {
+    index: number;
+    name: string;
+    structureName: string;
+    /** null: one place in the order, nothing to move. */
+    moves: { up: boolean; down: boolean } | null;
+    /** The card's superset letter, when it is in one. */
+    group: string | null;
+    /** The next card's name, when this one can pair with it. */
+    nextName: string | null;
+    inCatalog: boolean;
+  },
+): CardMenuRow[] {
+  const i = c.index;
+  const rows: CardMenuRow[] = [];
+  if (c.moves) {
+    rows.push(
+      { key: 'up', title: t('train.moveUp'), sfSymbol: 'arrow.up', icon: 'arrow-up', disabled: !c.moves.up, testID: `template-move-up-${i}` },
+      { key: 'down', title: t('train.moveDown'), sfSymbol: 'arrow.down', icon: 'arrow-down', disabled: !c.moves.down, testID: `template-move-down-${i}` },
+    );
+  }
+  if (c.group) {
+    rows.push({ key: 'edit-rests', title: t('train.superset.editRests'), sfSymbol: 'timer', icon: 'timer-outline', testID: `template-edit-rests-${i}` });
+    if (c.nextName) {
+      rows.push({ key: 'add-next', title: t('train.superset.addTo', { name: c.nextName, group: c.group }), sfSymbol: 'link', icon: 'link-outline', testID: `template-add-to-group-${i}` });
+    }
+    rows.push({ key: 'unpair', title: t('train.superset.unpairName', { name: c.name }), sfSymbol: 'link.badge.minus', icon: 'unlink-outline', destructive: true, testID: `template-unpair-${i}` });
+  } else if (c.nextName) {
+    rows.push({ key: 'pair', title: t('train.superset.pairNextMenu', { name: c.nextName }), sfSymbol: 'link', icon: 'link-outline', testID: `template-link-${i}` });
+  }
+  rows.push({ key: 'structure', title: t('train.structureLabel'), subtitle: c.structureName, sfSymbol: 'square.stack.3d.up', icon: 'layers-outline', testID: `template-structure-compact-${i}` });
+  if (c.inCatalog) {
+    rows.push({ key: 'lift', title: t('train.lift.title'), sfSymbol: 'slider.horizontal.3', icon: 'options-outline', testID: `template-lift-settings-${i}` });
+  }
+  rows.push(
+    { key: 'options', title: t('train.exOptionsMenu'), sfSymbol: 'timer', icon: 'time-outline', testID: `template-more-${i}` },
+    { key: 'remove', title: t('train.removeExercise'), sfSymbol: 'trash', icon: 'trash-outline', destructive: true, testID: `template-remove-${i}` },
+  );
+  return rows;
+}
+
+/** The card's ⋯: the system menu where the binary has it (J7), a tap that
+ *  draws {@link CardMenuList} in the card otherwise. */
+function CardMenuButton({ rows, name, index, onAction, onFallbackPress }: {
+  rows: CardMenuRow[];
+  name: string;
+  index: number;
+  onAction: (key: CardMenuKey) => void;
+  onFallbackPress: () => void;
+}) {
+  const t = useT();
+  const styles = useThemedStyles(createStyles);
+  const actions: MenuButtonAction[] = rows.map((r) => ({
+    key: r.key,
+    title: r.title,
+    ...(r.subtitle ? { subtitle: r.subtitle } : {}),
+    sfSymbol: r.sfSymbol,
+    ...(r.destructive ? { destructive: true } : {}),
+    ...(r.disabled ? { disabled: true } : {}),
+    onPress: () => onAction(r.key),
+  }));
+  return (
+    <MenuButton
+      actions={actions}
+      title={name}
+      style={styles.supersetLinkBtn}
+      iconSize={20}
+      accessibilityLabel={t('train.exMenuA11y', { name })}
+      onFallbackPress={onFallbackPress}
+      testID={`template-move-menu-${index}`}
+    />
+  );
+}
+
+/** The ⋯ where there is no system menu: worded rows in the card, 44pt each,
+ *  the destructive one red — never a sheet on the editor's sheet (R30). */
+function CardMenuList({ rows, name, index, onAction }: {
+  rows: CardMenuRow[];
+  name: string;
+  index: number;
+  onAction: (key: CardMenuKey) => void;
+}) {
+  const styles = useThemedStyles(createStyles);
+  const { colors } = useTheme();
+  return (
+    <View style={styles.tplMenuList} testID={`template-menu-${index}`}>
+      {rows.map((r) => (
+        <TouchableOpacity
+          key={r.key}
+          style={[styles.tplMenuRow, r.disabled && styles.btnDisabled]}
+          disabled={r.disabled}
+          onPress={() => onAction(r.key)}
+          accessibilityRole="button"
+          accessibilityState={{ disabled: !!r.disabled }}
+          // The object on the destructive row, as the old Remove link said it.
+          accessibilityLabel={[r.title, r.subtitle, r.destructive ? name : null].filter(Boolean).join(', ')}
+          testID={r.testID}
+        >
+          <Ionicons name={r.icon} size={18} color={r.destructive ? colors.danger : colors.muted} />
+          <Text style={[styles.tplMenuText, r.destructive && { color: colors.danger }]}>{r.title}</Text>
+          {r.subtitle ? <Text style={styles.tplExMeta}>{r.subtitle}</Text> : null}
+        </TouchableOpacity>
+      ))}
+    </View>
+  );
 }
 
 export function TemplateEditorModal({
@@ -542,35 +675,6 @@ export function TemplateEditorModal({
       if (uid) restInputs.current.get(uid)?.focus();
     }), EDIT_RESTS_FOCUS_DELAY_MS);
   }
-  /** The superset's two actions — the native menu's rows (J7), and the
-   *  fallback sheet's two buttons where there is no native menu. */
-  function supersetActions(i: number) {
-    const d = exercises[i];
-    return [
-      { key: 'edit-rests', title: t('train.superset.editRests'), sfSymbol: 'timer', onPress: () => editRests(i) },
-      { key: 'unpair', title: t('train.superset.unpairName', { name: d?.name ?? '' }), destructive: true, onPress: () => unpairRow(i) },
-    ];
-  }
-  /** The paired card's link control, where there is no native menu (Expo Go,
-   *  an older binary): the same two choices in a sheet. */
-  function askSuperset(i: number) {
-    const d = exercises[i];
-    if (!d?.supersetGroup) return;
-    const group = d.supersetGroup;
-    const members = (groups.get(group) ?? []).map((m) => exercises[m.index]);
-    const rests = groupRest(exercises, group);
-    // What is in the superset, said; the default is the harmless "Edit rests",
-    // and breaking the pair is the outlined second choice (it has an Undo).
-    confirm({
-      title: t('train.superset.manageTitle', { group }),
-      body: `${members.map((m) => m.name).join(' + ')} · ${t('train.superset.restDescInline', { switch: `${rests.transitionRestSec} s`, round: `${rests.roundRestSec} s` })}`,
-      confirmText: t('train.superset.editRests'),
-      onConfirm: () => editRests(i),
-      secondaryText: t('train.superset.unpairName', { name: d.name }),
-      onSecondary: () => unpairRow(i),
-      native: Platform.OS === 'ios',
-    });
-  }
 
 
   const doseWarnings = useMemo(
@@ -648,6 +752,24 @@ export function TemplateEditorModal({
   const { width: windowWidth, fontScale } = useWindowDimensions();
   const [listWidth, setListWidth] = useState<number | null>(null);
   const cardWidth = listWidth ?? windowWidth - space.xl * 2;
+  /** The folded options row's one line: what the template uses, or what the
+   *  row holds when it uses none of it (S25 r3 TR-1). */
+  const optionParts: string[] = [];
+  if (notes.trim()) optionParts.push(t('train.templateOptionsNotes'));
+  const restSets = restMini.trim();
+  const restEx = restCluster.trim();
+  if (restSets !== '' || restEx !== '') {
+    optionParts.push(t('train.templateOptionsRest', {
+      sets: restSets !== '' ? restSets : String(DEFAULT_REST_MINI_SEC),
+      ex: restEx !== '' ? restEx : String(DEFAULT_REST_CLUSTER_SEC),
+    }));
+  }
+  if (cardioBlocks.length > 0) optionParts.push(plural(t, locale, 'train.templateOptionsCardio', cardioBlocks.length));
+  const optionsSummary = optionParts.length > 0 ? optionParts.join(' · ') : t('train.templateOptionsNone');
+  /** The card (by uid) whose ⋯ list is open, where there is no system menu
+   *  (an older binary, Expo Go): drawn in the card, never a sheet on the
+   *  editor's sheet (R30). */
+  const [menuFor, setMenuFor] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
   /**
@@ -742,18 +864,14 @@ export function TemplateEditorModal({
     setKindOpen(null);
     setOpenEx(null);
     setMoreEx(null);
+    setMenuFor(null);
     setLiftFor(null);
     setStructuresOpen(null);
     setStructureKept(null);
     setClusterNamesFor(new Set());
-    // Opened by DEFAULT when the template already uses any of it — an existing
-    // template's notes and rests must not become invisible on the next edit.
-    setOptionsOpen(
-      !!template && (
-        !!template.notes || template.restMiniSec != null
-        || template.restClusterSec != null || (template.cardioBlocks?.length ?? 0) > 0
-      ),
-    );
+    // Folded on every open (S25 r3 TR-1); the row's summary line says what a
+    // template already uses, so its notes and rests stay visible as a fact.
+    setOptionsOpen(false);
     setErr('');
     setExName('');
     setExStyle('weight-reps');
@@ -1454,6 +1572,33 @@ export function TemplateEditorModal({
     }
   }, [liftOpen, scrollRef]);
 
+  /** A card's ⋯ row, run (S25 r3 TR-1/TR-2). Reached only from a press —
+   *  the menu's rows carry a KEY, not a closure over these, so the editor's
+   *  render never builds handlers the compiler cannot place. */
+  function runCardAction(key: CardMenuKey, i: number) {
+    const d = exercises[i];
+    if (!d) return;
+    switch (key) {
+      case 'up': moveEx(i, -1); break;
+      case 'down': moveEx(i, 1); break;
+      case 'edit-rests': editRests(i); break;
+      case 'pair':
+      case 'add-next': pairNext(i); break;
+      case 'unpair': unpairRow(i); break;
+      case 'structure':
+        setOpenEx(i);
+        setMoreEx(null);
+        setStructurePick(d.uid);
+        break;
+      case 'lift': setLiftFor(d.exerciseId); break;
+      case 'options':
+        setOpenEx(i);
+        setMoreEx(i);
+        break;
+      case 'remove': removeEx(i); break;
+    }
+  }
+
   /** Every dismissal while the page shows. Android back steps out of the page
    *  (`backSteps`), asking first over unsaved settings; a swipe or backdrop
    *  with unsaved settings asks about THOSE before the editor can close. */
@@ -1616,9 +1761,19 @@ export function TemplateEditorModal({
               }}
               accessibilityRole="button"
               accessibilityState={{ expanded: optionsOpen }}
+              accessibilityLabel={`${t('train.templateOptions')}, ${optionsSummary}`}
               testID="template-options"
             >
-              <Text style={[styles.tplOptionsText, { flex: 1, flexShrink: 1 }]}>{t('train.templateOptions')}</Text>
+              {/* Folded to ONE summary line, always (S25 r3 TR-1): opened by
+                  default for a template that used any of it, its notes, two
+                  rests and cardio pushed the exercises below the fold. The
+                  summary keeps them from becoming invisible. */}
+              <View style={{ flex: 1, flexShrink: 1 }}>
+                <Text style={styles.tplOptionsText}>{t('train.templateOptions')}</Text>
+                <Text style={styles.tplExMeta} numberOfLines={fontScale > 1.3 ? undefined : 1} testID="template-options-summary">
+                  {optionsSummary}
+                </Text>
+              </View>
               <Ionicons
                 name={optionsOpen ? 'chevron-up' : 'chevron-down'}
                 size={16}
@@ -1921,74 +2076,56 @@ export function TemplateEditorModal({
                 const exTargetReps = d.hasProgression ? numOrUndef(d.targetReps) ?? 12 : undefined;
                 const counts = d.sets.map((ps, si) => offeredCount(ps, prevSets[si], d.logStyle, exTargetReps));
                 const summary = cardSummary(d, counts, t, locale, loadUnit(unitSystem));
-                /* One tap to pair, from the collapsed list — it used to be
-                   three taps and a scroll deep, under More options. On a
-                   paired card the glyph is the STATE (linked, filled teal)
-                   and a tap opens the superset's menu (native where the
-                   binary has it — J7 — the sheet otherwise), so one stray
-                   tap beside the chevron cannot break a pair. */
-                const linkCtl = tags[i] ? (
-                  <MenuButton
-                    actions={supersetActions(i)}
-                    title={t('train.superset.manageTitle', { group: d.supersetGroup ?? '' })}
-                    style={styles.supersetLinkBtn}
-                    accessibilityLabel={t('train.superset.manageA11y', { group: d.supersetGroup ?? '', name: d.name })}
-                    onFallbackPress={() => askSuperset(i)}
-                    testID={`template-unlink-${i}`}
-                  >
-                    <Ionicons name="link" size={20} color={colors.teal} />
-                  </MenuButton>
-                ) : canPairWithNext(exercises, i) ? (
-                  <TouchableOpacity
-                    style={styles.supersetLinkBtn}
-                    onPress={() => pairNext(i)}
-                    accessibilityRole="button"
-                    accessibilityLabel={t('train.superset.pairA11y', { a: d.name, b: exercises[i + 1].name })}
-                    testID={`template-link-${i}`}
-                  >
-                    <Ionicons name="link-outline" size={20} color={colors.muted} />
-                  </TouchableOpacity>
-                ) : null;
-                /* Move up / move down, visible (S23-1, R24 AA): the drag
-                   grip was the only way a sighted lifter could reorder, with
-                   the moves an accessibility action only. The same `moveEx`
-                   as those actions — a superset moves as one block, and the
-                   new position is announced. Arrows, not chevrons: a chevron
-                   on this card already means expand. Disabled at the ends;
-                   not drawn when there is only one place to be. */
-                //
-                // S25 Train-14 / S23-6: inside ONE ⋯ now. The ↑ ↓ column
-                // doubled a collapsed card's height and made five controls
-                // per card. The ⋯ is the system menu where the binary has it,
-                // the branded two-choice sheet otherwise.
-                const canUp = moveBlockAware(exercises, i, -1).newIndex !== i;
-                const canDown = moveBlockAware(exercises, i, 1).newIndex !== i;
-                const moveMenu = blocks.length < 2 ? null : (
-                  <MenuButton
-                    actions={[
-                      { key: 'up', title: t('train.moveUp'), sfSymbol: 'arrow.up', disabled: !canUp, onPress: () => moveEx(i, -1) },
-                      { key: 'down', title: t('train.moveDown'), sfSymbol: 'arrow.down', disabled: !canDown, onPress: () => moveEx(i, 1) },
-                    ]}
-                    title={d.name}
-                    style={styles.supersetLinkBtn}
-                    iconSize={20}
-                    accessibilityLabel={t('train.exMenuA11y', { name: d.name })}
+                /** A declared structure leads the card's line (S25 r3 TR-1): the
+                 *  one-line "Set structure: …" row moved into the ⋯, and the
+                 *  declaration must stay visible without opening anything. */
+                // Straight sets is what "3 × 8" already says.
+                const showsStructure = declared != null && declared.value !== 'straight';
+                const metaLine = showsStructure ? `${structureName} · ${summary}` : summary;
+                /* ONE ⋯ per card (S25 r3 TR-1/TR-2). A collapsed card had three
+                   bare glyphs — chevron, link, ⋯ — and the link (superset) was
+                   explained only in What's new. Pairing is a worded row here
+                   now, and so are set structure, Lift settings and the rest /
+                   cues / progression fields, which used to nest inside the open
+                   card (four levels: Template options ▸ card ▸ structure / Lift
+                   settings ▸ More options). The system menu where the binary
+                   has it (J7); a list drawn in the card otherwise. */
+                const menuRows = cardMenuRows(t, {
+                  index: i,
+                  name: d.name,
+                  structureName,
+                  moves: blocks.length < 2 ? null : {
+                    up: moveBlockAware(exercises, i, -1).newIndex !== i,
+                    down: moveBlockAware(exercises, i, 1).newIndex !== i,
+                  },
+                  group: tags[i] && d.supersetGroup ? d.supersetGroup : null,
+                  nextName: canPairWithNext(exercises, i) ? exercises[i + 1].name : null,
+                  inCatalog: train.catalog.some((c) => c.id === d.exerciseId),
+                });
+                const menuOpen = menuFor === d.uid;
+                const menuBtn = (
+                  <CardMenuButton
+                    rows={menuRows}
+                    name={d.name}
+                    index={i}
+                    onAction={(key) => runCardAction(key, i)}
                     onFallbackPress={() => {
-                      const up = canUp ? { text: t('train.moveUp'), run: () => moveEx(i, -1) } : null;
-                      const down = canDown ? { text: t('train.moveDown'), run: () => moveEx(i, 1) } : null;
-                      const first = up ?? down;
-                      if (!first) return;
-                      const second = up && down ? down : null;
-                      confirm({
-                        title: d.name,
-                        confirmText: first.text,
-                        onConfirm: first.run,
-                        ...(second ? { secondaryText: second.text, onSecondary: second.run } : {}),
-                      });
+                      haptics.tap();
+                      setMenuFor(menuOpen ? null : d.uid);
                     }}
-                    testID={`template-move-menu-${i}`}
                   />
                 );
+                const menuList = menuOpen ? (
+                  <CardMenuList
+                    rows={menuRows}
+                    name={d.name}
+                    index={i}
+                    onAction={(key) => {
+                      setMenuFor(null);
+                      runCardAction(key, i);
+                    }}
+                  />
+                ) : null;
                 return (
                 <Animated.View
                   key={d.uid}
@@ -2101,7 +2238,7 @@ export function TemplateEditorModal({
                           round: `${groupRest(exercises, d.supersetGroup).roundRestSec} s`,
                         }) : null,
                         d.name,
-                        summary,
+                        metaLine,
                         doseWarnings.has(i) ? t('train.mobilityDoseNote') : null,
                       ].filter(Boolean).join('. ')}
                       testID={`template-ex-toggle-${i}`}
@@ -2122,7 +2259,7 @@ export function TemplateEditorModal({
                           </Text>
                         ) : null}
                         <Text style={styles.tplExName}>{d.name}</Text>
-                        <Text style={styles.tplExMeta}>{summary}</Text>
+                        <Text style={styles.tplExMeta} testID={`template-ex-meta-${i}`}>{metaLine}</Text>
                         {doseWarnings.has(i) ? (
                           <Text style={styles.tplDoseNote} testID={`template-dose-note-${i}`}>
                             {t('train.mobilityDoseNote')}
@@ -2136,21 +2273,16 @@ export function TemplateEditorModal({
                         style={big ? { alignSelf: 'flex-end' } : undefined}
                       />
                     </TouchableOpacity>
-                    {/* An empty slot the link button's width when there is no
-                        link control, so every card's chevron sits in one
-                        column (T20). */}
-                    {big ? null : linkCtl ?? <View style={{ width: TARGET }} />}
-                    {/* One TARGET column, up over down: side by side they
-                        took 88pt from the name at 360dp. */}
-                    {big ? null : moveMenu}
+                    {big ? null : menuBtn}
                   </View>
-                  {/* Large text: the name has the card's width, and the
-                      controls share a row under it. */}
-                  {big && (linkCtl || moveMenu) ? (
+                  {/* Large text: the name has the card's width, and the ⋯ sits
+                      on a row under it. */}
+                  {big ? (
                     <View style={{ flexDirection: 'row', justifyContent: 'flex-end' }}>
-                      {moveMenu}{linkCtl}
+                      {menuBtn}
                     </View>
                   ) : null}
+                  {menuList}
                   {/* The group's guardrails, under its LAST member and outside
                       the card's tap target. Each line is one screen-reader stop
                       whose "Fix muscles" is an accessibility ACTION as well as a
@@ -2352,88 +2484,15 @@ export function TemplateEditorModal({
                     </Text>
                   </TouchableOpacity>
                   </>
-                  ) : (
-                    /* Still FIRST and still the declaration (ADR-0041 §5),
-                       folded to one line once it is made or the rows carry
-                       numbers: the picker in full put ~450pt between the
-                       card's name and its sets on every expand (T6, J5). */
-                    <TouchableOpacity
-                      style={styles.tplStructureCompact}
-                      onPress={() => {
-                        haptics.tap();
-                        setStructurePick(d.uid);
-                      }}
-                      accessibilityRole="button"
-                      accessibilityState={{ expanded: false }}
-                      accessibilityLabel={`${t('train.structureLabel')}: ${structureName}`}
-                      accessibilityHint={t('train.structureChange')}
-                      testID={`template-structure-compact-${i}`}
-                    >
-                      <Text style={styles.tplStructureCompactText}>
-                        {`${t('train.structureLabel')}: ${structureName}`}
-                      </Text>
-                      <Text style={styles.sectionAction}>{t('train.structureChange')}</Text>
-                    </TouchableOpacity>
-                  )}
+                  ) : null}
                   {structureKept === i ? (
                     <Text style={[styles.tplStructureKept, { fontSize: font.small }]} testID={`template-structure-kept-${i}`}>
                       {t('train.structureKept')}
                     </Text>
                   ) : null}
-                  {/* The catalog lift's own configuration — category, rep
-                      range, load steps, Smith bar, effort — editable from
-                      here because the template is where a lift is planned.
-                      Saved straight to the catalog, not with this template. */}
-                  {train.catalog.some((c) => c.id === d.exerciseId) ? (
-                    <TouchableOpacity
-                      // Under the one-line structure row, the card's gap on top
-                      // of two 44pt rows' own centring read as a ~40pt hole
-                      // (v3 QA item 5): the rows' heights are the spacing.
-                      style={[styles.tplLiftBtn, !structureFull && structureKept !== i && { marginTop: -space.md }]}
-                      onPress={() => {
-                        haptics.tap();
-                        setLiftFor(d.exerciseId);
-                      }}
-                      accessibilityRole="button"
-                      accessibilityLabel={t('train.lift.openA11y', { name: d.name })}
-                      testID={`template-lift-settings-${i}`}
-                    >
-                      <Ionicons name="options-outline" size={16} color={colors.teal} />
-                      <Text style={styles.sectionAction}>{t('train.lift.title')}</Text>
-                    </TouchableOpacity>
-                  ) : null}
-
-                  {/* Sets are a small TABLE: a row says what to do, and the
-                      headers say what the numbers mean, so neither needs a
-                      legend. The set number doubles as the type control —
-                      tapping it opens the kind picker — which removes a
-                      full-width button from every row without hiding
-                      anything, because a non-working kind still prints its
-                      name under the number. */}
-                  {/* The lift's load, on the card (S23-6/F10, R52): the most
-                      used setting sat a disclosure deeper, under More
-                      options, while every row's grey weight came from it.
-                      It is what progression moves (`targetLoad`). A visible
-                      label (v3 QA item 7): the unit Text is visual only. */}
-                  {d.logStyle !== 'bodyweight' ? (
-                    <View style={[styles.tplLoadWrap, { flexWrap: 'wrap' }]}>
-                      <Text style={[styles.fieldLabel, { flexShrink: 1 }]}>{t('train.targetLoadLabel')}</Text>
-                      <View style={styles.tplLoadWrap}>
-                        <SheetTextInput
-                          style={styles.tplLoadInput}
-                          keyboardType="numeric"
-                          value={d.targetLoad}
-                          onChangeText={(v) => patchEx(i, { targetLoad: v })}
-                          {...doneKey}
-                          accessibilityLabel={`${t('train.targetLoadA11y', { unit: loadUnit(unitSystem) })}, ${d.name}`}
-                          testID={`template-load-${i}`}
-                        />
-                        <Text style={styles.tplLoadUnit} accessibilityElementsHidden importantForAccessibility="no">
-                          {loadUnit(unitSystem)}
-                        </Text>
-                      </View>
-                    </View>
-                  ) : null}
+                  {/* Lift settings and set structure live in the card's ⋯ (S25
+                      r3 TR-1); the lift's load is the working rows' LB cells
+                      (below), not a field of its own that repeated them. */}
                   <Text style={styles.fieldLabel}>{t('train.sets')}</Text>
                   <View style={styles.tplSetHead}>
                     {/* "#", as the live session's table: "SET" broke to "SE T"
@@ -2449,6 +2508,12 @@ export function TemplateEditorModal({
                   </View>
                   {d.sets.map((ps, si) => {
                     const openKey = `${i}:${si}`;
+                    /** A row with no weight of its own lifts the lift's load. */
+                    const sharesLoad = ps.weightText === '' && SHARED_LOAD_KINDS.has(ps.kind);
+                    /** A sharing row shows the load as its value, so its ghost
+                     *  is only last session's; any other row ghosts the load. */
+                    const loadGhost = sharesLoad ? '' : d.targetLoad.trim();
+                    const weightPh = loadGhost || ps.ghost?.weightText || undefined;
                     // At the largest text the row cannot hold a number, a kind
                     // name, two fields and a ✕ on one line: it stacks (T11).
                     const stack = fontScale > 1.6;
@@ -2539,12 +2604,21 @@ export function TemplateEditorModal({
                                   // every cell empty hid where 170 lives (T8).
                                   // The load wins over last session's row: it
                                   // is what the session will pre-fill.
-                                  placeholder={d.targetLoad.trim() || ps.ghost?.weightText || undefined}
-                                  placeholderTextColor={phInk(d.targetLoad.trim() || ps.ghost?.weightText || undefined)}
-                                  value={ps.weightText}
-                                  onChangeText={(v) => patchSet(i, si, { weightText: v })}
+                                  //
+                                  // S25 r3 TR-1: the working rows' LB cell IS the
+                                  // lift's load (`targetLoad`, what progression
+                                  // moves) — the "Target weight" field above the
+                                  // table repeated it. Typing there moves every
+                                  // row that shares it; a warm-up or drop row,
+                                  // or one that already has its own number,
+                                  // keeps a weight of its own.
+                                  placeholder={weightPh}
+                                  placeholderTextColor={phInk(weightPh)}
+                                  value={sharesLoad ? d.targetLoad : ps.weightText}
+                                  onChangeText={(v) => (sharesLoad ? patchEx(i, { targetLoad: v }) : patchSet(i, si, { weightText: v }))}
                                   {...doneKey}
                                   accessibilityLabel={t('train.setWeightA11y', { n: setLabels[si] })}
+                                  accessibilityHint={sharesLoad ? t('train.sharedLoadHint') : undefined}
                                   testID={`template-set-weight-${i}-${si}`}
                                 />
                               ) : null}
@@ -2677,30 +2751,23 @@ export function TemplateEditorModal({
                     ) : null}
                   </View>
 
-                  {/* Everything below is optional, and none of it is what a
-                      beginner came here to do. Cues, the progression rule and
-                      the exercise-level default load used to sit above the
-                      sets, which is how a card reached eight controls. */}
-                  <TouchableOpacity
-                    style={styles.moreRow}
-                    onPress={() => {
-                      haptics.tap();
-                      setMoreEx(more ? null : i);
-                    }}
-                    accessibilityRole="button"
-                    accessibilityState={{ expanded: more }}
-                    testID={`template-more-${i}`}
-                  >
-                    <Text style={styles.moreText}>{t('train.moreOptions')}</Text>
-                    <Ionicons
-                      name={more ? 'chevron-up' : 'chevron-down'}
-                      size={16}
-                      color={colors.muted}
-                    />
-                  </TouchableOpacity>
-
                   {more ? (
                     <View style={styles.moreBody}>
+                      {/* Opened from the card's ⋯ (S25 r3 TR-1); its header folds
+                          it again. */}
+                      <TouchableOpacity
+                        style={styles.moreRow}
+                        onPress={() => {
+                          haptics.tap();
+                          setMoreEx(null);
+                        }}
+                        accessibilityRole="button"
+                        accessibilityState={{ expanded: true }}
+                        testID={`template-more-close-${i}`}
+                      >
+                        <Text style={styles.moreText}>{t('train.exOptionsMenu')}</Text>
+                        <Ionicons name="chevron-up" size={16} color={colors.muted} />
+                      </TouchableOpacity>
                       {/* Superset (2026-10-11): pair with the next row, or
                           unpair. Order and rest only — this row keeps its own
                           load, clusters and history. The leader holds the
@@ -2762,42 +2829,6 @@ export function TemplateEditorModal({
                               })}
                             </Text>
                           )}
-                          {canPairWithNext(exercises, i) ? (
-                            <TouchableOpacity
-                              style={styles.progToggle}
-                              onPress={() => pairNext(i)}
-                              accessibilityRole="button"
-                              testID={`template-add-to-group-${i}`}
-                            >
-                              <Ionicons name="add-circle-outline" size={16} color={colors.muted} />
-                              <Text style={styles.progToggleText}>
-                                {t('train.superset.addTo', { name: exercises[i + 1].name, group: d.supersetGroup })}
-                              </Text>
-                            </TouchableOpacity>
-                          ) : null}
-                          <TouchableOpacity
-                            style={styles.progToggle}
-                            onPress={() => unpairRow(i)}
-                            accessibilityRole="button"
-                            accessibilityLabel={`${t('train.superset.unpair')}, ${d.name}`}
-                            testID={`template-unpair-${i}`}
-                          >
-                            <Ionicons name="unlink-outline" size={16} color={colors.muted} />
-                            <Text style={styles.progToggleText}>{t('train.superset.unpair')}</Text>
-                          </TouchableOpacity>
-                        </>
-                      ) : canPairWithNext(exercises, i) ? (
-                        <>
-                          <TouchableOpacity
-                            style={styles.progToggle}
-                            onPress={() => pairNext(i)}
-                            accessibilityRole="button"
-                            testID={`template-pair-next-${i}`}
-                          >
-                            <Ionicons name="link-outline" size={16} color={colors.muted} />
-                            <Text style={styles.progToggleText}>{t('train.superset.pairWith', { name: exercises[i + 1].name })}</Text>
-                          </TouchableOpacity>
-                          <Text style={styles.tplDoseNote}>{t('train.superset.baselineNote')}</Text>
                         </>
                       ) : null}
 
@@ -2932,20 +2963,6 @@ export function TemplateEditorModal({
                       ) : null}
                     </View>
                   ) : null}
-                  {/* The card's last row, outside More options: open the card,
-                      Remove — two taps, not three levels and a scroll (E-N10).
-                      With an Undo (T5). */}
-                  <TouchableOpacity
-                    onPress={() => removeEx(i)}
-                    style={styles.moreRemove}
-                    testID={`template-remove-${i}`}
-                    accessibilityRole="button"
-                    // The visible text AND the object (T13): it read "Remove".
-                    accessibilityLabel={`${t('train.removeExercise')}, ${d.name}`}
-                  >
-                    <Ionicons name="trash-outline" size={16} color={colors.danger} />
-                    <Text style={styles.moreRemoveText}>{t('train.removeExercise')}</Text>
-                  </TouchableOpacity>
                   </>
                   ) : null}
                 </Animated.View>
@@ -2964,11 +2981,11 @@ export function TemplateEditorModal({
                 onPress={remove}
                 disabled={busy}
                 accessibilityRole="button"
-                accessibilityLabel={`${t('train.delete')}, ${template.name}`}
+                accessibilityLabel={`${t('train.deleteTemplate')}, ${template.name}`}
                 testID="delete-template"
               >
                 <Ionicons name="trash-outline" size={16} color={colors.danger} />
-                <Text style={styles.moreRemoveText}>{t('train.delete')}</Text>
+                <Text style={styles.moreRemoveText}>{t('train.deleteTemplate')}</Text>
               </TouchableOpacity>
             ) : null}
             <View style={{ height: 24 }} />

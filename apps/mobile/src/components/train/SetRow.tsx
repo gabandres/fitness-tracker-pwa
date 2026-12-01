@@ -7,6 +7,7 @@ import { Text, TextInput, TouchableOpacity, View } from 'react-native';
 // the template editor, where RNGH cannot see the app's root through the
 // native modal view).
 import ReanimatedSwipeable, { type SwipeableMethods } from 'react-native-gesture-handler/ReanimatedSwipeable';
+import Animated from 'react-native-reanimated';
 import {
   clampSetLoad,
   countToAccept,
@@ -25,6 +26,7 @@ import { useLocale, useT } from '@/i18n';
 import { formatDecimal } from '@/lib/entry-input';
 import * as haptics from '@/lib/haptics';
 import { takeLockScreenAccepted } from '@/lib/lock-screen-ticks';
+import { usePulse } from '@/lib/motion';
 import { noteFocusTrigger } from '@/lib/return-focus';
 import { useTheme, useThemedStyles } from '@/lib/theme-context';
 import { useUnitSystem } from '@/lib/use-unit-system';
@@ -263,6 +265,16 @@ export const SetRow = memo(function SetRow({
   // A ticked set that beats every prior session — derived, not stored, so an
   // untick or an edit takes the badge away with it (Train review item 35).
   const isPr = !!set.done && setBeatsBest(set, logStyle, best);
+  // The record, celebrated the moment it is EARNED (S25 r3 delight): the
+  // trophy springs once on the tick that makes it — not on every render of a
+  // set that already held it, and not under Reduce Motion, where `usePulse`
+  // does nothing and the success haptic and the spoken "New best" carry it.
+  const [prPulse, triggerPrPulse] = usePulse(1.8);
+  const wasPr = useRef(isPr);
+  useEffect(() => {
+    if (isPr && !wasPr.current) triggerPrPulse();
+    wasPr.current = isPr;
+  }, [isPr, triggerPrPulse]);
 
   // Closed after a delete taken from the sheet, so the row that slides up into
   // this slot is not already swiped open.
@@ -455,9 +467,9 @@ export const SetRow = memo(function SetRow({
         {isPr ? (
           // A jade trophy, not a red "PR" pill (S25 Train-8): one term, "New
           // best", which the cell's label says aloud.
-          <View style={[styles.prBadge, PR_IN_CELL]} testID={`set-pr-${exerciseIndex}-${setIndex}`}>
+          <Animated.View style={[styles.prBadge, PR_IN_CELL, prPulse]} testID={`set-pr-${exerciseIndex}-${setIndex}`}>
             <Ionicons name="trophy" size={12} color={colors.good} accessibilityElementsHidden importantForAccessibility="no" />
-          </View>
+          </Animated.View>
         ) : null}
       </TouchableOpacity>
 

@@ -113,7 +113,9 @@ describe('removals come back (T5)', () => {
   it('removing an exercise names it and offers Undo, which restores it', async () => {
     const ui = await openEditor();
     await fireEvent.press(ui.getByTestId('template-ex-toggle-0'));
-    await fireEvent.press(ui.getByTestId('template-more-0'));
+    // In the card's ⋯ since S25 r3 TR-1 (the fallback list where the binary
+    // has no system menu).
+    await fireEvent.press(ui.getByTestId('template-move-menu-0'));
     // The label names the object (T13).
     expect(ui.getByTestId('template-remove-0').props.accessibilityLabel).toBe('Remove exercise, Bench');
     await fireEvent.press(ui.getByTestId('template-remove-0'));
@@ -139,7 +141,10 @@ describe('removals come back (T5)', () => {
 
   it('removing a cardio block names it and offers Undo', async () => {
     const ui = await openEditor();
-    // Template options are open by default: this template has cardio.
+    // Template options open folded to one line (S25 r3 TR-1) that says the
+    // template has cardio.
+    expect(ui.getByTestId('template-options-summary')).toHaveTextContent('1 cardio block', { exact: false });
+    await fireEvent.press(ui.getByTestId('template-options'));
     expect(ui.getByTestId('template-cardio-remove-0').props.accessibilityLabel).toBe('Remove, Run');
     await fireEvent.press(ui.getByTestId('template-cardio-remove-0'));
     expect(mockShowToast.mock.calls.at(-1)?.[0]).toBe('Removed Run');
@@ -153,7 +158,7 @@ describe('Undo puts back only what it removed (fix R)', () => {
   it('an edit made while the toast is up survives Undo of an exercise removal', async () => {
     const ui = await openEditor();
     await fireEvent.press(ui.getByTestId('template-ex-toggle-0'));
-    await fireEvent.press(ui.getByTestId('template-more-0'));
+    await fireEvent.press(ui.getByTestId('template-move-menu-0'));
     await fireEvent.press(ui.getByTestId('template-remove-0'));
     await waitFor(() => expect(ui.queryByTestId('template-ex-toggle-1')).toBeNull());
     const undo = mockShowToast.mock.calls.at(-1)?.[1];
@@ -188,7 +193,7 @@ describe('Undo puts back only what it removed (fix R)', () => {
   it('an Undo still on screen after the editor closed does nothing to the next draft', async () => {
     const ui = await openEditor();
     await fireEvent.press(ui.getByTestId('template-ex-toggle-0'));
-    await fireEvent.press(ui.getByTestId('template-more-0'));
+    await fireEvent.press(ui.getByTestId('template-move-menu-0'));
     await fireEvent.press(ui.getByTestId('template-remove-0'));
     const staleUndo = mockShowToast.mock.calls.findLast((c) => c[0] === 'Removed Bench')?.[1];
     // Save closes the editor; open it again — a new editing session.
@@ -208,23 +213,30 @@ describe('Undo puts back only what it removed (fix R)', () => {
 });
 
 describe('the set table', () => {
-  it('shows the inherited load where the number goes (T8) and uses the number pad for reps (T22)', async () => {
+  it('shows the lift\'s load in the working rows\' LB cells (T8, S25 r3 TR-1) and uses the number pad for reps (T22)', async () => {
     const ui = await openEditor();
     await fireEvent.press(ui.getByTestId('template-ex-toggle-0'));
     const weight = ui.getByTestId('template-set-weight-0-0');
-    expect(weight.props.value).toBe('');
-    expect(weight.props.placeholder).toBe('170');
+    // The working rows share the lift's load: it IS their value now that the
+    // "Target weight" field above the table is gone.
+    expect(weight.props.value).toBe('170');
+    expect(ui.getByTestId('template-set-weight-0-1').props.value).toBe('170');
+    expect(weight.props.accessibilityHint).toBe('Working sets share this weight; progression moves it.');
     expect(ui.getByTestId('template-set-reps-0-0').props.keyboardType).toBe('number-pad');
     // Weight keeps the decimal pad.
     expect(weight.props.keyboardType).toBe('numeric');
   });
 
-  it('a saved template opens with its structure folded to one line (T6)', async () => {
+  it("a saved template's card opens on its sets; the structure is a row in its ⋯ (T6, S25 r3 TR-1)", async () => {
     const ui = await openEditor();
     await fireEvent.press(ui.getByTestId('template-ex-toggle-0'));
-    expect(ui.getByTestId('template-structure-compact-0')).toBeTruthy();
+    expect(ui.queryByTestId('template-structure-compact-0')).toBeNull();
     expect(ui.queryByTestId('template-structure-0-straight')).toBeNull();
-    expect(ui.getByText('Set structure: Auto')).toBeTruthy();
+    expect(ui.queryByTestId('template-lift-settings-0')).toBeNull();
+    await fireEvent.press(ui.getByTestId('template-move-menu-0'));
+    expect(ui.getByTestId('template-structure-compact-0').props.accessibilityLabel).toBe('Set structure, Auto');
+    await fireEvent.press(ui.getByTestId('template-structure-compact-0'));
+    expect(ui.getByTestId('template-structure-0-straight')).toBeTruthy();
   });
 });
 
@@ -232,7 +244,9 @@ describe('the header (T2)', () => {
   it('Save is in the header, and Delete is alone at the end, named', async () => {
     const ui = await openEditor();
     expect(ui.getByTestId('template-cancel')).toBeTruthy();
-    expect(ui.getByTestId('delete-template').props.accessibilityLabel).toBe('Delete, Push Day');
+    // Says what it deletes (S25 r3 TR-4): a bare "Delete" sat under "Remove exercise".
+    expect(ui.getByTestId('delete-template').props.accessibilityLabel).toBe('Delete template, Push Day');
+    expect(ui.getByText('Delete template')).toBeTruthy();
     const draft = await savedDraft(ui);
     expect(draft.name).toBe('Push Day');
   });
@@ -373,6 +387,7 @@ describe('final round (train-ux E-N3/N5/N6/N8/N10/N12)', () => {
   it("a declared card's kind picker leads with its own kinds and marks the rest (E-N6)", async () => {
     const ui = await openEditor();
     await fireEvent.press(ui.getByTestId('template-ex-toggle-0'));
+    await fireEvent.press(ui.getByTestId('template-move-menu-0'));
     await fireEvent.press(ui.getByTestId('template-structure-compact-0'));
     // The rows carry typed reps, so this declares without rescaffolding.
     await fireEvent.press(ui.getByTestId('template-structure-0-straight'));
@@ -385,18 +400,18 @@ describe('final round (train-ux E-N3/N5/N6/N8/N10/N12)', () => {
 
   it('blank rests show the rest the session will use (E-N8)', async () => {
     const ui = await openEditor();
-    // Push Day prescribes cardio, so its options are open already.
+    await fireEvent.press(ui.getByTestId('template-options'));
     expect(ui.getByTestId('template-rest-mini').props.placeholder).toBe('60');
     expect(ui.getByTestId('template-rest-cluster').props.placeholder).toBe('120');
-    await fireEvent.press(ui.getByTestId('template-ex-toggle-0'));
+    await fireEvent.press(ui.getByTestId('template-move-menu-0'));
     await fireEvent.press(ui.getByTestId('template-more-0'));
     expect(ui.getByTestId('template-rest-mini-0').props.placeholder).toBe('60');
   });
 
-  it('Remove is two taps — open the card, Remove — and a screen reader reaches it from the handle (E-N10)', async () => {
+  it('Remove is two taps — the card\'s ⋯, Remove — and a screen reader reaches it from the handle (E-N10, S25 r3 TR-1)', async () => {
     const ui = await openEditor();
-    await fireEvent.press(ui.getByTestId('template-ex-toggle-0'));
-    // No "More options" first.
+    // From the collapsed list: the card need not be opened.
+    await fireEvent.press(ui.getByTestId('template-move-menu-0'));
     await fireEvent.press(ui.getByTestId('template-remove-0'));
     expect(mockShowToast.mock.calls.at(-1)?.[0]).toBe('Removed Bench');
     await waitFor(() => expect(ui.queryByTestId('template-ex-toggle-1')).toBeNull());
@@ -417,9 +432,11 @@ describe('round 2 (train-ux S23-1/F1, S23-5/F8, S23-6/F10, F11)', () => {
     const menu0 = ui.getByTestId('template-move-menu-0');
     expect(menu0.props.accessibilityLabel).toBe('More options for Bench');
     await fireEvent.press(menu0);
-    await waitFor(() => expect(ui.getByTestId('confirm-go')).toHaveTextContent('Move down'));
-    expect(ui.queryByTestId('confirm-secondary')).toBeNull();
-    await fireEvent.press(ui.getByTestId('confirm-go'));
+    // The fallback list, drawn in the card (no sheet on the editor's sheet):
+    // the first card cannot move up.
+    await waitFor(() => expect(ui.getByTestId('template-move-down-0').props.accessibilityLabel).toBe('Move down'));
+    expect(ui.getByTestId('template-move-up-0').props.accessibilityState).toMatchObject({ disabled: true });
+    await fireEvent.press(ui.getByTestId('template-move-down-0'));
     await waitFor(() => expect(ui.getByTestId('template-ex-toggle-0').props.accessibilityLabel).toMatch(/^Row/));
     expect(mockAnnounce).toHaveBeenCalledWith('Bench moved to 2 of 2');
     // The drag handle and its accessibility actions stay.
@@ -436,13 +453,17 @@ describe('round 2 (train-ux S23-1/F1, S23-5/F8, S23-6/F10, F11)', () => {
     expect(ui.queryByTestId('template-add-block-0')).toBeNull();
   });
 
-  it("the lift's target weight is on the open card, not behind More options (S23-6/F10, R52)", async () => {
+  it("the lift's load is the working rows' LB cell — one number, not a field that repeated them (S23-6/F10, S25 r3 TR-1)", async () => {
     const ui = await openEditor();
     await fireEvent.press(ui.getByTestId('template-ex-toggle-0'));
-    expect(ui.getByTestId('template-load-0').props.value).toBe('170');
-    await fireEvent.changeText(ui.getByTestId('template-load-0'), '175');
+    expect(ui.queryByTestId('template-load-0')).toBeNull();
+    await fireEvent.changeText(ui.getByTestId('template-set-weight-0-1'), '175');
+    // Every row that shares the load moves with it.
+    expect(ui.getByTestId('template-set-weight-0-0').props.value).toBe('175');
     const draft = await savedDraft(ui);
     expect(draft.exercises[0].targetLoad).toBe(175);
+    // Progression moves `targetLoad`: no per-set weight that would pin it (fix R).
+    expect(draft.exercises[0].plannedSets.map((p: { weight?: number }) => p.weight)).toEqual([undefined, undefined]);
   });
 
   it('on iOS, discarding changes asks with the system action sheet, not a sheet on the sheet (F2, R30/R31)', async () => {
@@ -469,6 +490,7 @@ describe('round 2 (train-ux S23-1/F1, S23-5/F8, S23-6/F10, F11)', () => {
 
   it('the template rests read as one heading over two short labels (F11)', async () => {
     const ui = await openEditor();
+    await fireEvent.press(ui.getByTestId('template-options'));
     expect(ui.getByTestId('template-rest-heading')).toHaveTextContent('Rest, in seconds');
     expect(ui.getByText('Between sets')).toBeTruthy();
     expect(ui.getByText('Between exercises')).toBeTruthy();

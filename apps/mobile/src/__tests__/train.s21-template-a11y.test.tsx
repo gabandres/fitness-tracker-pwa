@@ -117,14 +117,12 @@ it('labels the template and per-exercise fields, with the exercise named', async
   expect(getByTestId('template-name').props.accessibilityLabel).toBe('Name');
   expect(getByTestId('template-add-exercise').props.accessibilityLabel).toBe('Add an exercise by name');
   await fireEvent.press(getByTestId('template-ex-toggle-0'));
+  // The lift's load is the working rows' LB cell (S25 r3 TR-1): the column
+  // header says the unit, the hint says the rows share it.
+  expect(getByText('Sets')).toBeTruthy();
+  expect(getByTestId('template-set-weight-0-0').props.accessibilityHint).toBe('Working sets share this weight; progression moves it.');
+  await fireEvent.press(getByTestId('template-move-menu-0'));
   await fireEvent.press(getByTestId('template-more-0'));
-  const load = getByTestId('template-load-0');
-  // v3 QA item 7: the unit once, a visible label, and no "lb" placeholder
-  // beside the "lb" unit ("lb lb").
-  expect(load.props.accessibilityLabel).toBe('Target weight, in lb, DB Flat Press');
-  expect(load.props.placeholder).toBeUndefined();
-  expect(getByText('Target weight')).toBeTruthy();
-  expect(load.props.returnKeyType).toBe('done');
   expect(getByTestId('template-cues-0').props.accessibilityLabel).toBe('Cues (one per line), DB Flat Press');
   expect(getByTestId('template-target-reps-0').props.accessibilityLabel).toBe('Target reps, DB Flat Press');
   expect(getByTestId('template-hold-sessions-0').props.accessibilityLabel).toBe('Workouts in a row, DB Flat Press');

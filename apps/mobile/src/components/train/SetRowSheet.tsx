@@ -1,6 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useEffect, useState } from 'react';
-import { ScrollView, Text, View } from 'react-native';
+import { ScrollView, Text, View, useWindowDimensions } from 'react-native';
 import { Touchable } from './Touchable';
 import { RIR_MAX, RIR_MIN, clampRir } from '@macrolog/core';
 import type { SetKind, WorkoutSet } from '@/lib/workout';
@@ -43,6 +43,22 @@ const RIR_CHOICES: number[] = Array.from(
 /** A kind row's name and description beside its check. */
 const KIND_ROW_LINE = { flexDirection: 'row', alignItems: 'center', gap: 8 } as const;
 
+/** What the closed sheet shows, in points at 100 % text: the header, the RIR
+ *  label and two rows of chips, then either the type row and Remove or the
+ *  required-RIR hint, and the home-indicator inset. Measured off the S25 r3
+ *  frames (~310pt on a 393×852 iPhone). */
+const SET_SHEET_PT = 330;
+const RIR_ONLY_SHEET_PT = 300;
+
+/** The opening detent as a fraction of the window, with full height above it.
+ *  Larger text grows the content (the chips wrap), up to twice. Pure — tested. */
+export function setSheetDetents(rirOnly: boolean, windowHeight: number, fontScale: number): number[] {
+  if (!(windowHeight > 0)) return [0.5, 1];
+  const est = (rirOnly ? RIR_ONLY_SHEET_PT : SET_SHEET_PT) * Math.min(2, Math.max(1, fontScale || 1));
+  const frac = Math.round((est / windowHeight) * 100) / 100;
+  return frac >= 0.9 ? [1] : [Math.max(0.3, frac), 1];
+}
+
 export function SetRowSheet({
   visible,
   set,
@@ -83,6 +99,7 @@ export function SetRowSheet({
   const t = useT();
   const styles = useThemedStyles(createStyles);
   const { colors } = useTheme();
+  const { height, fontScale } = useWindowDimensions();
   // The type list is closed each time the sheet opens on a set.
   const [typesOpen, setTypesOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
@@ -108,10 +125,11 @@ export function SetRowSheet({
   // item 31), native, sized to its rows.
   // Up to seven set kinds, the RIR chips and Remove scroll at most text sizes, so a height detent with room to expand suits them better than sizing to content.
   return (
-    // Half height, then full (S25 round 2, Train-8): the RIR question, its
-    // chips, the type row and Remove fill about half the screen; the 75 %
-    // detent opened on a third of it blank. The type list scrolls or drags up.
-    <BottomSheet native detents={[0.5, 1]} visible={visible && set != null} onClose={onClose} contentStyle={styles.sheetBody} maxHeight="80%">
+    // Opens at the height of what it shows, then full (S25 r3 TR-10): the
+    // RIR question, its chips, the type row and Remove are ~a third of a
+    // phone, and the half detent opened on ~35 % blank. A HEIGHT detent and
+    // not `'fit'`: the type list opens in place and needs room to grow into.
+    <BottomSheet native detents={setSheetDetents(rirOnly, height, fontScale)} visible={visible && set != null} onClose={onClose} contentStyle={styles.sheetBody} maxHeight="80%">
       {set ? (
       <>
       {/* `BottomSheet` CLAMPS height and does not scroll — every other sheet

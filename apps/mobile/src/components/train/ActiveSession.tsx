@@ -1135,7 +1135,7 @@ export function ActiveSession({
         body: t('train.nothingLoggedBody'),
         confirmText: t('train.discard'),
         destructive: true,
-        onConfirm: () => void train.discardWorkout(),
+        onConfirm: discardNow,
       });
       return;
     }
@@ -1143,6 +1143,15 @@ export function ActiveSession({
     // offline that commit resolved only when the signal came back — Finish
     // did nothing until then (Train review bug 2).
     onFinish();
+  }
+
+  /** Discard, then say so (S25 r3 TR-12): the tab came back to its idle
+   *  screen with nothing to say the workout was gone on purpose. */
+  function discardNow() {
+    const name = title;
+    void train.discardWorkout().then((ok) => {
+      if (ok !== false) showToast(t('train.discardedToast', { name }), { testID: 'train-toast' });
+    });
   }
 
   function confirmDiscard() {
@@ -1158,7 +1167,7 @@ export function ActiveSession({
       body: logged > 0 ? plural(t, locale, 'train.discardWorkoutLost', logged) : t('train.discardConfirm'),
       confirmText: t('train.discard'),
       destructive: true,
-      onConfirm: () => void train.discardWorkout(),
+      onConfirm: discardNow,
     });
   }
 

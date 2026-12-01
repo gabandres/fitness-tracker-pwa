@@ -10,6 +10,7 @@ import React from 'react';
 import { ActionSheetIOS } from 'react-native';
 import { fireEvent, renderWithProviders as render, waitFor, within } from '@/test-utils';
 import type { WorkoutSession } from '@/lib/workout';
+import * as ToastModule from '@/components/Toast';
 
 const day = (n: number) => new Date(2026, 8, n);
 
@@ -197,10 +198,29 @@ describe('Finish sheet — layout and ways out (train-ux F1, F14, F7)', () => {
     });
     pick(1);
     expect(mockDiscardWorkout).not.toHaveBeenCalled();
+    const toast = jest.spyOn(ToastModule, 'showToast').mockImplementation(() => {});
     pick(0);
     sheet.mockRestore();
     await waitFor(() => expect(mockDiscardWorkout).toHaveBeenCalledTimes(1));
     expect(mockFinishWorkout).not.toHaveBeenCalled();
+    // Said, once it is gone (S25 r3 TR-12): the tab came back to its idle
+    // screen with nothing to say the workout was dropped on purpose.
+    await waitFor(() => expect(toast).toHaveBeenCalledWith('Workout discarded', expect.objectContaining({ testID: 'train-toast' })));
+    toast.mockRestore();
+  });
+
+  it('a discard that fails says nothing was discarded — no receipt (S25 r3 TR-12)', async () => {
+    mockDiscardWorkout.mockResolvedValueOnce(false);
+    const screen = await openFinish();
+    const sheet = jest.spyOn(ActionSheetIOS, 'showActionSheetWithOptions').mockImplementation(() => {});
+    const toast = jest.spyOn(ToastModule, 'showToast').mockImplementation(() => {});
+    await fireEvent.press(screen.getByTestId('finish-discard'));
+    await waitFor(() => expect(sheet).toHaveBeenCalledTimes(1));
+    sheet.mock.calls[0][1](0);
+    sheet.mockRestore();
+    await waitFor(() => expect(mockDiscardWorkout).toHaveBeenCalledTimes(1));
+    expect(toast).not.toHaveBeenCalledWith('Workout discarded', expect.anything());
+    toast.mockRestore();
   });
 
   it('says a planned set left empty in a started lift will not be saved (F9)', async () => {

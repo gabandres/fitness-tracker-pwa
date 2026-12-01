@@ -23,7 +23,9 @@ const SECTIONS: GlossarySection[] = [
   { title: 'train.glossary.sectionCardio', terms: ['cardioBlock', 'modality', 'rpe', 'zone2', 'ringKcal'] },
   {
     title: 'train.glossary.sectionAdvanced',
-    terms: ['structure', 'cluster', 'myoRep', 'superset', 'gymBusy', 'progression', 'repRange', 'calibration', 'deload', 'rotation', 'e1rm'],
+    // `miniSet` (S25 r3 TR-14): the cluster starter's one-line description
+    // says "mini-sets", and nothing defined the word on its own.
+    terms: ['structure', 'cluster', 'miniSet', 'myoRep', 'superset', 'gymBusy', 'progression', 'repRange', 'calibration', 'deload', 'rotation', 'e1rm'],
     collapsed: true,
   },
 ];

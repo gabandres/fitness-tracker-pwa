@@ -340,8 +340,10 @@ export interface TrainState {
   /** `extras.durationMin` is the real length the lifter typed for a workout
    *  left open (train-ux F15); it wins over the start-to-tap interval. */
   finishWorkout: (extras: FinishInput) => Promise<boolean>;
-  /** Abandon the active session (delete the doc). */
-  discardWorkout: () => Promise<void>;
+  /** Abandon the active session (delete the doc). False when the delete
+   *  failed (the tab's error says so) — the caller's "discarded" receipt
+   *  waits for true (S25 r3 TR-12). */
+  discardWorkout: () => Promise<boolean>;
   /**
    * Paused sessions (2026-11-04, core `session-pause.ts`), newest first —
    * stopped partway, resumable in the same record until the end of their day.
@@ -1524,7 +1526,7 @@ export function useTrain(): TrainState {
 
   const discardWorkout = useCallback(async () => {
     const active = activeSession.peek();
-    if (!uid || !active?.id) return;
+    if (!uid || !active?.id) return false;
     // Clear the ref BEFORE the delete round-trip, not after. Discard has no
     // confirmation, so the tap can land while a set input still has focus;
     // its blur-commit (and any deferred dispatch) reads `activeRef` and would
@@ -1535,10 +1537,12 @@ export function useTrain(): TrainState {
     activeSession.close(uid);
     try {
       await deleteSessionDoc(uid, active.id);
+      return true;
     } catch (e) {
       // Same reasoning as the starters: an uncaught reject here reaches Sentry
       // with no stack and no screen. Surface it on the tab instead.
       setError(asError(e, 'Discard failed'));
+      return false;
     }
   }, [uid, activeSession, setError]);
 
