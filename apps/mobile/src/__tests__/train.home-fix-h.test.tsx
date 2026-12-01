@@ -167,11 +167,23 @@ describe('"Next weights" (N2, N9)', () => {
     expect(within(list).getByTestId('rec-t1-e2-reason').props.children).toBeTruthy();
   });
 
+  it('the Next-up card and each history row show a chevron: they open on a tap (S25 r3 TR-15)', async () => {
+    mockTrain.templates = [pushA];
+    mockTrain.recentSessions = [done('s1', 3, [{ id: 'e1', name: 'Bench', weight: 135 }], 't1')];
+    const ui = await render(<TrainScreen />);
+    expect(ui.getByTestId('session-chevron-s1')).toBeTruthy();
+    // The only template is Next up: no Start of its own on the card, so the
+    // chevron is what says "tap" (a card with Start beside it needs none).
+    expect(ui.queryByTestId('start-template-t1')).toBeNull();
+    expect(ui.getByTestId('template-chevron-t1')).toBeTruthy();
+    expect(ui.getByTestId('next-session-t1')).toHaveTextContent('See next weights');
+  });
+
   it('names the template on each toggle', async () => {
     mockTrain.templates = [pushA, { ...pushA, id: 't2', name: 'Pull A' } as WorkoutTemplate];
     const ui = await render(<TrainScreen />);
-    expect(ui.getByTestId('next-session-t1').props.accessibilityLabel).toBe('Next weights, Push A');
-    expect(ui.getByTestId('next-session-t2').props.accessibilityLabel).toBe('Next weights, Pull A');
+    expect(ui.getByTestId('next-session-t1').props.accessibilityLabel).toBe('See next weights, Push A');
+    expect(ui.getByTestId('next-session-t2').props.accessibilityLabel).toBe('See next weights, Pull A');
   });
 });
 
@@ -302,6 +314,10 @@ describe('read-only sheets (N6, N8)', () => {
     await fireEvent.press(ui.getByTestId('starter-preview-back'));
     expect(ui.queryByTestId('starter-preview')).toBeNull();
     await fireEvent.press(ui.getByTestId('starter-info-push-day'));
+    // Named, pinned under the list (S25 r3 TR-5): "Add" alone, flush left,
+    // ended the list with half the sheet blank.
+    expect(within(ui.getByTestId('starter-preview-add-push-day')).getByText('Add Push Day')).toBeTruthy();
+    expect(within(ui.getByTestId('starter-preview')).queryByTestId('starter-preview-add-push-day')).toBeNull();
     await fireEvent.press(ui.getByTestId('starter-preview-add-push-day'));
     await waitFor(() => expect(train.cloneStarterTemplate).toHaveBeenCalledWith(expect.objectContaining({ key: 'push-day' })));
   });

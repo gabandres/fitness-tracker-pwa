@@ -922,13 +922,22 @@ const TemplateCard = memo(function TemplateCard({
           }}
           testID={`edit-template-${tpl.id}`}
         >
-          <Text style={styles.histDate}>{tpl.name}</Text>
-          {tag ? (
-            <Text style={styles.supersetTag} testID={`template-${tag.kind}-${tpl.id}`}>{tag.text}</Text>
-          ) : null}
-          {/* One line beside Start; in full once Start has its own row. */}
-          {names ? <Text style={styles.tplExNames} numberOfLines={stacked ? undefined : 1} testID={`template-names-${tpl.id}`}>{names}</Text> : null}
-          <Text style={styles.histSub}>{sub}</Text>
+          {/* A chevron where nothing else on the card's edge says "tap"
+              (S25 r3 TR-15): the Next-up template has no Start of its own. */}
+          <View style={styles.tplMainRow}>
+            <View style={{ flex: 1, gap: 2 }}>
+              <Text style={styles.histDate}>{tpl.name}</Text>
+              {tag ? (
+                <Text style={styles.supersetTag} testID={`template-${tag.kind}-${tpl.id}`}>{tag.text}</Text>
+              ) : null}
+              {/* One line beside Start; in full once Start has its own row. */}
+              {names ? <Text style={styles.tplExNames} numberOfLines={stacked ? undefined : 1} testID={`template-names-${tpl.id}`}>{names}</Text> : null}
+              <Text style={styles.histSub}>{sub}</Text>
+            </View>
+            {startBtn == null ? (
+              <Ionicons name="chevron-forward" size={18} color={colors.muted} testID={`template-chevron-${tpl.id}`} />
+            ) : null}
+          </View>
         </Pressable>
         {stacked ? null : menuBtn}
         {stacked ? null : startBtn}
@@ -1364,6 +1373,8 @@ const SessionRow = memo(function SessionRow({
         {vol && stacked ? <Text style={[styles.histVol, { marginLeft: 0 }]}>{vol}</Text> : null}
       </View>
       {vol && !stacked ? <Text style={styles.histVol}>{vol}</Text> : null}
+      {/* It opens the workout (S25 r3 TR-15), like the Exercises rows above. */}
+      <Ionicons name="chevron-forward" size={18} color={colors.muted} style={{ marginLeft: space.sm }} testID={`session-chevron-${s.id}`} />
     </Pressable>
   );
   // Wrapped in the context menu either way, as the template card is: off iOS

@@ -474,12 +474,14 @@ export const ExerciseDetailSheet = memo(function ExerciseDetailSheet({
             {readOnly ? null : (
               // Wraps at large text: in one row "Delete" ran off the sheet as
               // "Del" and could not be tapped (QA R2 iOS, AX5).
-              <View style={[styles.manageRow, stackChips && { flexWrap: 'wrap' }]}>
+              <View style={[styles.manageRow, { flexWrap: 'wrap', rowGap: 0 }]}>
                 <TouchableOpacity style={styles.manageBtn} onPress={() => setMode('edit')} accessibilityRole="button" testID="exercise-edit">
                   <Text style={styles.manageLink}>{t('train.edit')}</Text>
                 </TouchableOpacity>
                 <TouchableOpacity style={styles.manageBtn} onPress={() => setMode('merge')} accessibilityRole="button" testID="exercise-merge">
-                  <Text style={styles.manageLink}>{t('train.merge')}</Text>
+                  {/* Says what it merges with (S25 r3 TR-13): a bare "Merge" sat
+                      beside Delete with no object. */}
+                  <Text style={styles.manageLink}>{t('train.mergeWith')}</Text>
                 </TouchableOpacity>
                 <TouchableOpacity style={styles.manageBtn} onPress={askDelete} disabled={busy} accessibilityRole="button" testID="exercise-delete">
                   <Text style={[styles.manageLink, styles.manageDanger]}>{t('train.delete')}</Text>
