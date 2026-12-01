@@ -1923,6 +1923,7 @@ export const en = {
   'train.newPr': 'New best!',
   'train.noExHistory': 'No history yet. Log this exercise to see progress.',
   'train.prWeight': 'Top set',
+  'train.prTopSetHint': '× {reps} on {date}',
   'train.prE1rm': 'Best estimated 1RM',
   'train.prReps': 'Most reps',
   'train.prHold': 'Best hold',

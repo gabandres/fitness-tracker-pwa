@@ -491,7 +491,12 @@ describe('the home screen (bugs 6, 7, 9; items 8, 10, 14, 32)', () => {
   it('merging an exercise asks first — and refuses offline', async () => {
     const ui = await render(<TrainScreen />);
     await fireEvent.press(ui.getByTestId('exercise-e1'));
-    await fireEvent.press(await waitFor(() => ui.getByTestId('exercise-merge')));
+    // Edit and Delete share a row; Merge, the rare one, sits under it
+    // (S25 r5 TR-10).
+    const merge = await waitFor(() => ui.getByTestId('exercise-merge'));
+    expect(ui.getByTestId('exercise-edit').parent?.parent).toBe(ui.getByTestId('exercise-delete').parent?.parent);
+    expect(ui.getByTestId('exercise-edit').parent?.parent).not.toBe(merge.parent?.parent);
+    await fireEvent.press(merge);
     await fireEvent.press(ui.getByTestId('merge-into-e2'));
     expect(mockTrain.mergeCatalogExercises).not.toHaveBeenCalled();
     expect(mockConfirm).toHaveBeenCalledWith(expect.objectContaining({ title: 'Merge into Row?' }));

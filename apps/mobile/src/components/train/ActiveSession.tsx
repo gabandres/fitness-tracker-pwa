@@ -1146,11 +1146,13 @@ export function ActiveSession({
     // finishing an empty session wrote a completed workout and kept the
     // streak alive.
     if (!sessionHasLoggedWork(session)) {
+      // The system dialog, like every other discard (S25 r5 TR-12).
       confirm({
         title: t('train.nothingLoggedTitle'),
         body: t('train.nothingLoggedBody'),
-        confirmText: t('train.discard'),
+        confirmText: t('train.discardWorkout'),
         destructive: true,
+        native: true,
         onConfirm: discardNow,
       });
       return;
@@ -1178,11 +1180,15 @@ export function ActiveSession({
       (n, ex) => n + ex.sets.filter((x) => isLoggedSet(x, ex.logStyle ?? DEFAULT_LOG_STYLE)).length,
       0,
     );
+    // ONE discard dialog (S25 r5 TR-12): the system's, as Finish → Discard
+    // asks it — this path drew the branded sheet and that one the native
+    // action sheet, with two button words for one act.
     confirm({
       title: t('train.discardWorkoutNamedTitle', { name: title }),
       body: logged > 0 ? plural(t, locale, 'train.discardWorkoutLost', logged) : t('train.discardConfirm'),
-      confirmText: t('train.discard'),
+      confirmText: t('train.discardWorkout'),
       destructive: true,
+      native: true,
       onConfirm: discardNow,
     });
   }

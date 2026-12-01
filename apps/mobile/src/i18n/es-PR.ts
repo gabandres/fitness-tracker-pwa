@@ -1769,6 +1769,7 @@ export const esPR: Record<I18nKey, string> = {
   'train.newPr': '¡Nueva mejor marca!',
   'train.noExHistory': 'Aún no hay historial. Registra este ejercicio para ver tu progreso.',
   'train.prWeight': 'Mejor serie',
+  'train.prTopSetHint': '× {reps} el {date}',
   'train.prE1rm': 'Mejor 1RM estimado',
   'train.prReps': 'Más reps',
   'train.prHold': 'Mejor aguante',

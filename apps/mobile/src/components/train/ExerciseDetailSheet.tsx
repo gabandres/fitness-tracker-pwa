@@ -168,6 +168,18 @@ export const ExerciseDetailSheet = memo(function ExerciseDetailSheet({
       })()
     : null;
   const prs = computeExercisePRs(history);
+  /** When and for how many reps the top set was lifted — "× 8 on Nov 28" —
+   *  under its number (S25 r5 TR-10): the tile held a number and a label and
+   *  half of it was empty beside the 1RM tile's definition. The newest
+   *  session that reached it. */
+  const topSetHint = (() => {
+    if (!(prs.maxWeight > 0)) return undefined;
+    for (const r of rows) {
+      const hit = r.ex.sets.find((s) => s.done && s.weight != null && Math.abs(s.weight - prs.maxWeight) < 0.01 && s.reps != null);
+      if (hit) return t('train.prTopSetHint', { reps: hit.reps as number, date: formatDate(r.date, locale, { month: 'short', day: 'numeric' }) });
+    }
+    return undefined;
+  })();
   /**
    * Every move of this lift's template load, newest first: when it moved,
    * from what to what, whether the engine or the lifter moved it, why, and in
@@ -381,7 +393,7 @@ export const ExerciseDetailSheet = memo(function ExerciseDetailSheet({
                 <View style={styles.prRow}>
                   {style === 'weight-reps' ? (
                     <>
-                      <PrCard label={t('train.prWeight')} value={formatLoad(prs.maxWeight, unitSystem, 0)} />
+                      <PrCard label={t('train.prWeight')} value={formatLoad(prs.maxWeight, unitSystem, 0)} hint={topSetHint} testID="exercise-top-set" />
                       {/* "Best estimated 1RM" over the chart's "Estimated 1RM
                           trend" — one term for one number (S25 r4 TR-7), with
                           its definition one tap away. */}
@@ -488,19 +500,24 @@ export const ExerciseDetailSheet = memo(function ExerciseDetailSheet({
             ) : null}
 
             {readOnly ? null : (
-              // Wraps at large text: in one row "Delete" ran off the sheet as
-              // "Del" and could not be tapped (QA R2 iOS, AX5).
-              <View style={[styles.manageRow, { flexWrap: 'wrap', rowGap: 0 }]}>
-                <TouchableOpacity style={styles.manageBtn} onPress={() => setMode('edit')} accessibilityRole="button" testID="exercise-edit">
-                  <Text style={styles.manageLink}>{t('train.edit')}</Text>
-                </TouchableOpacity>
-                <TouchableOpacity style={styles.manageBtn} onPress={() => setMode('merge')} accessibilityRole="button" testID="exercise-merge">
+              // Edit leads, Delete trails, and Merge — the rare one — sits
+              // under Edit, quieter (S25 r5 TR-10): three equal links in a
+              // row gave a once-a-year tidy-up the weight of Edit. Wraps at
+              // large text: in one row "Delete" ran off the sheet as "Del"
+              // and could not be tapped (QA R2 iOS, AX5).
+              <View style={styles.manageBlock}>
+                <View style={[styles.manageRow, styles.manageRowSplit, { flexWrap: 'wrap', rowGap: 0 }]}>
+                  <TouchableOpacity style={styles.manageBtn} onPress={() => setMode('edit')} accessibilityRole="button" testID="exercise-edit">
+                    <Text style={styles.manageLink}>{t('train.edit')}</Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity style={styles.manageBtn} onPress={askDelete} disabled={busy} accessibilityRole="button" testID="exercise-delete">
+                    <Text style={[styles.manageLink, styles.manageDanger]}>{t('train.delete')}</Text>
+                  </TouchableOpacity>
+                </View>
+                <TouchableOpacity style={[styles.manageBtn, styles.manageBtnStart]} onPress={() => setMode('merge')} accessibilityRole="button" testID="exercise-merge">
                   {/* Says what it merges with (S25 r3 TR-13): a bare "Merge" sat
                       beside Delete with no object. */}
-                  <Text style={styles.manageLink}>{t('train.mergeWith')}</Text>
-                </TouchableOpacity>
-                <TouchableOpacity style={styles.manageBtn} onPress={askDelete} disabled={busy} accessibilityRole="button" testID="exercise-delete">
-                  <Text style={[styles.manageLink, styles.manageDanger]}>{t('train.delete')}</Text>
+                  <Text style={[styles.manageLink, styles.manageQuiet]}>{t('train.mergeWith')}</Text>
                 </TouchableOpacity>
               </View>
             )}
@@ -513,9 +530,10 @@ export const ExerciseDetailSheet = memo(function ExerciseDetailSheet({
   );
 });
 
-function PrCard({ label, value, hint, info }: {
+function PrCard({ label, value, hint, info, testID }: {
   label: string;
   value: string;
+  testID?: string;
   hint?: string;
   /** An ⓘ beside the label that opens the term's definition below the row. */
   info?: { open: boolean; onPress: () => void };
@@ -524,7 +542,7 @@ function PrCard({ label, value, hint, info }: {
   const styles = useThemedStyles(createStyles);
   const { colors } = useTheme();
   return (
-    <View style={styles.prCard}>
+    <View style={styles.prCard} testID={testID}>
       <Text style={styles.prValue}>{value}</Text>
       {info ? (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>

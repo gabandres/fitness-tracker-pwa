@@ -950,6 +950,11 @@ export const createStyles = ({ colors, scheme, shadow }: Theme) => StyleSheet.cr
   // Square floor too: "Edit" was a ~30 pt-wide target (train-ux X13).
   manageBtn: { minHeight: TARGET, minWidth: TARGET, justifyContent: 'center', alignItems: 'center' },
   manageDanger: { color: colors.danger },
+  // The exercise sheet's actions (S25 r5 TR-10): Edit · Delete, Merge under.
+  manageBlock: { marginTop: space.lg },
+  manageRowSplit: { justifyContent: 'space-between', marginTop: 0 },
+  manageBtnStart: { alignItems: 'flex-start', alignSelf: 'flex-start' },
+  manageQuiet: { color: colors.muted, fontWeight: '600' },
   confirmRow: { marginTop: space.md, gap: space.sm },
   confirmBtns: { flexDirection: 'row', gap: space.xl },
 

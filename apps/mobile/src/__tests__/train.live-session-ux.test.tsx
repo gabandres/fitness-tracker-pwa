@@ -260,6 +260,10 @@ describe('L12 — the discard question names the workout and the loss', () => {
       title: 'Discard Push A?',
       body: "1 logged set will be lost. This can't be undone.",
       destructive: true,
+      // ONE discard dialog (S25 r5 TR-12): the system's, with Finish →
+      // Discard's own button word.
+      native: true,
+      confirmText: 'Discard workout',
     }));
   });
 
