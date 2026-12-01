@@ -2349,6 +2349,11 @@ export const en = {
   // Under the History day's calorie total: the target it is held against.
   'history.ofTarget': 'of {n} kcal',
   'history.ofProtein': 'of {n} g protein',
+  'history.ofGrams': 'of {n} g',
+  'history.kcalLeft': '{n} kcal left',
+  'history.kcalOver': '{n} kcal over',
+  'history.proteinLeft': '{n} g left',
+  'history.proteinMet': 'Target met',
   'history.noEntries': 'Nothing logged this day.',
   'verify.section': 'email check',
   'verify.title': 'Verify your email.',

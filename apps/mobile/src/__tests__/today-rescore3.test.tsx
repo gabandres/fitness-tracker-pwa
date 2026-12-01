@@ -156,16 +156,34 @@ describe('History day — re-score 3', () => {
     mockProfile = { targetMode: 'custom', manualCaloriesTarget: 2100, manualProteinTarget: 145, profileCompleted: true };
     const view = await render(<DayDetail />);
     expect(view.getByTestId('day-calorie-target')).toHaveTextContent('of 2,100 kcal');
-    expect(view.getByLabelText('640 of 2,100 kcal')).toBeTruthy();
-    // Protein against its own target too (S25 r3 DAY-1).
-    expect(view.getByTestId('day-protein-target')).toHaveTextContent(/^of \d[\d,]* g protein$/);
+    // S25 r4 DAY-1: one stop per goal — name, total, target, and where the
+    // day ended against it, in Today's left/over words.
+    expect(view.getByLabelText('Calories, 640 of 2,100 kcal, 1,460 kcal left')).toBeTruthy();
+    // Protein against its own target too (S25 r3 DAY-1), in its own column.
+    expect(view.getByTestId('day-protein-target')).toHaveTextContent(/^of \d[\d,]* g$/);
+    expect(view.getByTestId('day-protein-status')).toHaveTextContent(/g left|Target met/);
+  });
+
+  it('says when the day went over the calorie target (S25 r4 DAY-1)', async () => {
+    mockProfile = { targetMode: 'custom', manualCaloriesTarget: 2100, manualProteinTarget: 145, profileCompleted: true };
+    const lunch = mockLunch as { calories: number; protein?: number };
+    lunch.calories = 2400;
+    lunch.protein = 160;
+    try {
+      const view = await render(<DayDetail />);
+      expect(view.getByTestId('day-kcal-status')).toHaveTextContent('300 kcal over');
+      expect(view.getByTestId('day-protein-status')).toHaveTextContent('Target met');
+    } finally {
+      lunch.calories = 640;
+      lunch.protein = 42;
+    }
   });
 
   it('shows no target before the profile is there — never the seed', async () => {
     const view = await render(<DayDetail />);
     expect(view.queryByTestId('day-calorie-target')).toBeNull();
     expect(view.queryByTestId('day-protein-target')).toBeNull();
-    expect(view.getByLabelText('640 kcal')).toBeTruthy();
+    expect(view.getByLabelText('Calories, 640 kcal')).toBeTruthy();
   });
 
   it('runs the live toast action on Magic Tap', async () => {
