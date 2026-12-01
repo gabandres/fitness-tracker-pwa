@@ -38,16 +38,22 @@ it('no streak handed over: no header', async () => {
   expect(view.queryByTestId('milestones-streak')).toBeNull();
 });
 
-it('says why backfilled milestones share their first date', async () => {
+it('a backfilled row says "on or before" its date itself — no footnote (S25 r3 MS-1)', async () => {
   mockParams = {};
-  mockEarned = { 'first-weigh-in': backfill, 'first-workout': backfill, 'streak-7': backfill };
+  const later = new Date(2026, 11, 3);
+  mockEarned = { 'first-weigh-in': backfill, 'first-workout': backfill, 'streak-7': backfill, 'streak-14': later };
   const view = await render(<MilestonesScreen />);
-  expect(view.getByTestId('milestones-backfill-note')).toHaveTextContent(/began keeping this record on Nov 30, 2026/);
+  expect(view.getByTestId('milestone-first-weigh-in')).toHaveTextContent(/Earned on or before Nov 30, 2026/);
+  expect(view.getByTestId('milestone-streak-7').props.accessibilityLabel).toMatch(/Earned on or before Nov 30, 2026/);
+  // One earned after the backfill keeps its own date, as recorded.
+  expect(view.getByTestId('milestone-streak-14')).toHaveTextContent(/Recorded Dec 3, 2026/);
+  expect(view.queryByTestId('milestones-backfill-note')).toBeNull();
 });
 
-it('no note when each milestone has its own date', async () => {
+it('every row is "Recorded" when each milestone has its own date', async () => {
   mockParams = {};
   mockEarned = { 'first-weigh-in': new Date(2026, 9, 2), 'streak-7': new Date(2026, 9, 9) };
   const view = await render(<MilestonesScreen />);
-  expect(view.queryByTestId('milestones-backfill-note')).toBeNull();
+  expect(view.getByTestId('milestone-first-weigh-in')).toHaveTextContent(/Recorded Oct 2, 2026/);
+  expect(view.queryByText(/on or before/)).toBeNull();
 });
