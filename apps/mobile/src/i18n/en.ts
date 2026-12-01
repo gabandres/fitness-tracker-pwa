@@ -685,6 +685,8 @@ export const en = {
   // beside the two in-field doors a 360 dp Android phone leaves ~139 dp, and
   // "Search or type kcal" (and its es-PR / pt-BR) did not fit (2026-10-05).
   'food.placeholderQuick': 'Food or kcal',
+  'food.per100': '{kcal} kcal · {protein} g protein per 100 g',
+  'food.logsPortion': 'Adds {portion} · {kcal} kcal',
   'food.typeMore': 'Type at least 2 characters.',
   // A miss usually means the food is absent, not that the user searched
   // badly — so state the fact and offer the action, don't assign blame.

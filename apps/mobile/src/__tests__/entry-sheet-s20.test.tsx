@@ -45,7 +45,8 @@ const mockConfirm = jest.fn();
 jest.mock('@/components/ConfirmSheet', () => ({ confirm: (...a: unknown[]) => mockConfirm(...a) }));
 
 import { EntrySheet } from '@/components/EntrySheet';
-import { shortServingLabel } from '@/components/FoodSearch';
+import { hitLines, shortServingLabel } from '@/components/FoodSearch';
+import { LOCALE_DEFS } from '@/i18n/registry';
 
 const bananaHit = {
   source: 'usda',
@@ -211,6 +212,30 @@ describe('S25 ADD-2 — a portion label that is a sentence', () => {
     expect(shortServingLabel({ label: '1 unit (yield from 1 lb ready-to-cook chicken)', grams: 136 }, 'en')).toBe('136 g');
     expect(shortServingLabel({ label: '4 oz (113 g)', grams: 113 }, 'en')).toBe('4 oz (113 g)');
     expect(shortServingLabel({ label: '1 unit (yield from 1 lb ready-to-cook chicken)', grams: 0 }, 'en')).toMatch(/^1 unit/);
+  });
+});
+
+describe('S25 r3 ADD-4 — every result row on one base', () => {
+  const dict = LOCALE_DEFS.en.dict as Record<string, string>;
+  const t = ((k: string, v: Record<string, string | number> = {}) =>
+    dict[k].replace(/\{(\w+)\}/g, (_, n) => String(v[n]))) as never;
+
+  it('leads with per 100 g, then the portion ⊕ logs', () => {
+    expect(hitLines({ label: '1 slice (12 g)', grams: 12, kcal: 12, protein: 2, kind: 'portion' }, 'en', t)).toEqual({
+      base: '100 kcal · 17 g protein per 100 g',
+      portion: 'Adds 1 slice (12 g) · 12 kcal',
+    });
+  });
+
+  it('says one line when the portion IS 100 g, and keeps a weightless portion as it was', () => {
+    expect(hitLines({ label: '100 g', grams: 100, kcal: 112, protein: 23, kind: 'per100g' }, 'en', t)).toEqual({
+      base: '112 kcal · 23 g protein per 100 g',
+      portion: null,
+    });
+    expect(hitLines({ label: '1 bar', grams: 0, kcal: 230, protein: 21, kind: 'portion' }, 'en', t)).toEqual({
+      base: '1 bar · 230 kcal · 21 g protein',
+      portion: null,
+    });
   });
 });
 

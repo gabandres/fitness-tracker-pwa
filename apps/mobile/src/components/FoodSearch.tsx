@@ -35,7 +35,7 @@ import { formatDecimal, parseDecimal, parseQuickAddQuery, type QuickAddQuery } f
 import { useA11yFocus } from '@/lib/use-a11y-focus';
 import { useStacked } from '@/lib/font-scale';
 import { useDeferredFocus } from '@/lib/use-deferred-focus';
-import { type I18nKey, type Locale, useLocale, useT } from '@/i18n';
+import { type I18nKey, type Locale, type TFn, useLocale, useT } from '@/i18n';
 import { spokenGrams } from '@/i18n/grammar';
 import { formatNumber } from '@/lib/date-format';
 import * as haptics from '@/lib/haptics';
@@ -789,7 +789,7 @@ export function FoodSearch({
           ) : (
             hits.map((h, i) => {
               const s = defaultServing(h, unitSystem);
-              const serving = s ? servingLine(s, locale, t) : null;
+              const lines = s ? hitLines(s, locale, t) : null;
               const trustKey = trustLabelKey(h);
               return (
                 <View key={`${h.source}-${h.id}`} style={styles.hitRow}>
@@ -813,7 +813,20 @@ export function FoodSearch({
                         a detail fetch to say this simply doesn't. */}
                     {/* Wraps rather than truncating (S25 r2 ADD-4): "36 g prot…"
                         cut the one number a protein-first user reads. */}
-                    {serving ? <Text style={styles.hitServing} maxFontSizeMultiplier={2.2}>{serving}</Text> : null}
+                    {/* One base on every row (S25 r3 ADD-4): per 100 g leads,
+                        so "112 kcal" and "33 kcal" compare — rows had read 100 g,
+                        42 g, 1 oz and 1 slice in turn. The portion ⊕ logs follows,
+                        where it is not 100 g already. */}
+                    {lines ? (
+                      <Text style={styles.hitServing} maxFontSizeMultiplier={2.2} testID={`search-hit-base-${h.source}-${h.id}`}>
+                        {lines.base}
+                      </Text>
+                    ) : null}
+                    {lines?.portion ? (
+                      <Text style={styles.hitPortion} maxFontSizeMultiplier={2.2} testID={`search-hit-portion-${h.source}-${h.id}`}>
+                        {lines.portion}
+                      </Text>
+                    ) : null}
                     {h.brand || trustKey ? (
                     <View style={styles.hitMeta}>
                       {h.brand ? <Text style={styles.hitBrand} maxFontSizeMultiplier={2.2}>{h.brand}</Text> : null}
@@ -885,8 +898,34 @@ export function shortServingLabel(s: Pick<ServingOption, 'label' | 'grams'>, loc
 const SERVING_LABEL_MAX = 24;
 
 /** "1 cup (160 g) · 104 kcal · 1 g protein" — localized number, localized unit. */
-function servingLine(s: ServingOption, locale: Locale, t: ReturnType<typeof useT>): string {
+function servingLine(s: ServingOption, locale: Locale, t: TFn): string {
   return `${shortServingLabel(s, locale)} · ${formatNumber(s.kcal, locale)} ${t('today.kcal')} · ${t('entry.proteinAmount', { n: Math.round(s.protein) })}`;
+}
+
+/**
+ * A result row's two lines (S25 r3 ADD-4): `base`, the food per 100 g — one
+ * base on every row, so the list compares at a glance — and `portion`, what ⊕
+ * logs, when that is not 100 g already. A portion with no weight keeps the
+ * one line it always had. Exported for test.
+ */
+export function hitLines(
+  s: ServingOption,
+  locale: Locale,
+  t: TFn,
+): { base: string; portion: string | null } {
+  if (!(s.grams > 0)) return { base: servingLine(s, locale, t), portion: null };
+  const k = 100 / s.grams;
+  const base = t('food.per100', {
+    kcal: formatNumber(Math.round(s.kcal * k), locale),
+    protein: formatNumber(Math.round(s.protein * k), locale),
+  });
+  const is100 = Math.abs(s.grams - 100) < 0.5;
+  return {
+    base,
+    portion: is100
+      ? null
+      : t('food.logsPortion', { portion: shortServingLabel(s, locale), kcal: formatNumber(s.kcal, locale) }),
+  };
 }
 
 /** The same, for a screen reader: "calories" spoken as a word (A5) — "kcal"
@@ -1332,6 +1371,7 @@ const createStyles = ({ colors }: Theme) => StyleSheet.create({
   servingAdd: { width: 48, minHeight: 48, alignItems: 'center', justifyContent: 'center', marginRight: -space.sm },
   servingMain: { flex: 1, gap: 2 },
   servingLabel: { fontSize: font.body, color: colors.ink, fontWeight: '600' },
+  hitPortion: { fontSize: font.small, color: colors.muted, marginTop: 1 },
   servingMacros: { fontSize: font.small, color: colors.muted },
   servingPick: { fontSize: font.small, color: colors.teal, fontWeight: '700', marginLeft: space.md },
 });

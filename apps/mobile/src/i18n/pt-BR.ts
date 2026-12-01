@@ -627,6 +627,8 @@ export const ptBR: Record<I18nKey, string> = {
   // ── food search ──
   'food.placeholder': 'Buscar alimentos…',
   'food.placeholderQuick': 'Alimento ou kcal',
+  'food.per100': '{kcal} kcal · {protein} g de proteína por 100 g',
+  'food.logsPortion': 'Adiciona {portion} · {kcal} kcal',
   'food.typeMore': 'Digite pelo menos 2 caracteres.',
   'food.noMatches': 'Nenhum resultado para isso.',
   'food.addYourself': 'Adicionar “{query}” você mesmo',

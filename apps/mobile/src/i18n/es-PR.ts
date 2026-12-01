@@ -629,6 +629,8 @@ export const esPR: Record<I18nKey, string> = {
   // ── food search ──
   'food.placeholder': 'Buscar comidas…',
   'food.placeholderQuick': 'Comida o kcal',
+  'food.per100': '{kcal} kcal · {protein} g de proteína por 100 g',
+  'food.logsPortion': 'Añade {portion} · {kcal} kcal',
   'food.typeMore': 'Escribe al menos 2 caracteres.',
   // Una búsqueda sin resultados casi siempre significa que la comida no está,
   // no que se buscó mal — decir el hecho y ofrecer la acción, sin culpar.
