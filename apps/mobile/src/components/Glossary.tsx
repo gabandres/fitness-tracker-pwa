@@ -42,6 +42,7 @@ export function Glossary({
   sections,
   termParams,
   testID,
+  detents = [0.5, 1],
 }: {
   visible: boolean;
   onClose: () => void;
@@ -53,6 +54,8 @@ export function Glossary({
   /** Values for a term's definition, by term (Body's "{n} of {days}"). */
   termParams?: Record<string, Record<string, string | number>>;
   testID?: string;
+  /** Native detents. Default half then full; a long list opens full (Train, S25 r4 TR-15). */
+  detents?: number[];
 }) {
   const t = useT();
   const styles = useThemedStyles(createStyles);
@@ -82,7 +85,7 @@ export function Glossary({
   // so the scroll area FILLS it there instead of capping at 460dp — a cap
   // inside a full-height detent would leave half the sheet empty.
   return (
-    <BottomSheet visible={visible} onClose={onClose} backdropTestID="glossary-backdrop" native detents={[0.5, 1]}>
+    <BottomSheet visible={visible} onClose={onClose} backdropTestID="glossary-backdrop" native detents={detents}>
       {/* A visible Done beside the title (train-ux H7): the sheet drags to a
           full-height detent where the grabber was the only way out. It IS
           `SheetHeader` now (S25 AX-6): its own row broke "Glosario" mid-word

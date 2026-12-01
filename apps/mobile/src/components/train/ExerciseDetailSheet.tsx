@@ -1,4 +1,5 @@
 import { memo, useEffect, useState } from 'react';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { Platform, ScrollView, Text, TouchableOpacity, View, useWindowDimensions } from 'react-native';
 import { SheetTextInput } from '@/components/SheetTextInput';
 import {
@@ -94,10 +95,14 @@ export const ExerciseDetailSheet = memo(function ExerciseDetailSheet({
   // fixed.
   const [editMuscles, setEditMuscles] = useState<MuscleGroup[]>([]);
   const [busy, setBusy] = useState(false);
+  /** The ⓘ on the estimated-1RM card: the glossary's definition, in place —
+   *  not the glossary sheet on top of this one (R30). */
+  const [e1rmInfo, setE1rmInfo] = useState(false);
 
   useEffect(() => {
     if (visible && exercise) {
       setMode('view');
+      setE1rmInfo(false);
       setEditName(exercise.name);
       setEditStyle(exercise.logStyle ?? 'weight-reps');
       setEditMuscles(exercise.muscles ?? []);
@@ -377,12 +382,23 @@ export const ExerciseDetailSheet = memo(function ExerciseDetailSheet({
                   {style === 'weight-reps' ? (
                     <>
                       <PrCard label={t('train.prWeight')} value={formatLoad(prs.maxWeight, unitSystem, 0)} />
-                      <PrCard label={t('train.prE1rm')} value={formatLoad(Math.round(prs.bestE1RM), unitSystem, 0)} hint={t('train.e1rmHint')} />
+                      {/* "Best estimated 1RM" over the chart's "Estimated 1RM
+                          trend" — one term for one number (S25 r4 TR-7), with
+                          its definition one tap away. */}
+                      <PrCard
+                        label={t('train.prE1rm')}
+                        value={formatLoad(Math.round(prs.bestE1RM), unitSystem, 0)}
+                        hint={t('train.e1rmHint')}
+                        info={{ open: e1rmInfo, onPress: () => setE1rmInfo((o) => !o) }}
+                      />
                     </>
                   ) : null}
                   {style === 'bodyweight' ? <PrCard label={t('train.prReps')} value={`${prs.maxReps}`} /> : null}
                   {style === 'time' ? <PrCard label={t('train.prHold')} value={`${prs.maxDurationSec}s`} /> : null}
                 </View>
+                {style === 'weight-reps' && e1rmInfo ? (
+                  <Text style={styles.progRule} testID="e1rm-info">{t('train.glossary.e1rmBody')}</Text>
+                ) : null}
 
                 {chart ? (
                   <View style={styles.chartWrap}>
@@ -497,12 +513,40 @@ export const ExerciseDetailSheet = memo(function ExerciseDetailSheet({
   );
 });
 
-function PrCard({ label, value, hint }: { label: string; value: string; hint?: string }) {
+function PrCard({ label, value, hint, info }: {
+  label: string;
+  value: string;
+  hint?: string;
+  /** An ⓘ beside the label that opens the term's definition below the row. */
+  info?: { open: boolean; onPress: () => void };
+}) {
+  const t = useT();
   const styles = useThemedStyles(createStyles);
+  const { colors } = useTheme();
   return (
     <View style={styles.prCard}>
       <Text style={styles.prValue}>{value}</Text>
-      <Text style={styles.prLabel}>{label}</Text>
+      {info ? (
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+          <Text style={[styles.prLabel, { flexShrink: 1 }]}>{label}</Text>
+          {/* 44 pt by hitSlop inside the card's own padding. */}
+          <TouchableOpacity
+            onPress={() => {
+              haptics.tap();
+              info.onPress();
+            }}
+            hitSlop={14}
+            accessibilityRole="button"
+            accessibilityLabel={t('train.e1rmInfoA11y')}
+            accessibilityState={{ expanded: info.open }}
+            testID="e1rm-info-toggle"
+          >
+            <Ionicons name="information-circle-outline" size={16} color={colors.muted} />
+          </TouchableOpacity>
+        </View>
+      ) : (
+        <Text style={styles.prLabel}>{label}</Text>
+      )}
       {/* "e1RM" is an abbreviation of an abbreviation; the number means
           nothing without a line saying what it is. */}
       {hint ? <Text style={styles.prHint}>{hint}</Text> : null}

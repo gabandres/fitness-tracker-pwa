@@ -39,7 +39,7 @@ describe('the set sheet opens at the height of what it shows (TR-10)', () => {
   });
 
   it('names the term and its meaning (TR-10)', () => {
-    expect(en['train.rirTankOptional']).toBe('RIR — reps left in the tank (optional)');
+    expect(en['train.rirTankOptional']).toBe('RIR — reps in reserve (optional)');
   });
 });
 

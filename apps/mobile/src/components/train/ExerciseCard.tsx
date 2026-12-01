@@ -677,7 +677,9 @@ export const ExerciseCard = memo(function ExerciseCard({
                 a comparison — match it or beat it. At large text it is a line
                 above each row instead of a column. */}
             {largeText ? null : (
-              <Text style={[styles.setHeadCell, styles.setPrevCell, styles.setPrevText]} numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={1.6}>
+              // The header's own size, not the cell's (S25 r4 TR-6):
+              // `setPrevText` drew LAST a step larger than LB / REPS / RIR.
+              <Text style={[styles.setHeadCell, styles.setPrevCell, { textAlign: 'center' }]} numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={1.6}>
                 {t('train.prevShort')}
               </Text>
             )}

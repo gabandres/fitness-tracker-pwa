@@ -12,6 +12,7 @@ import { useUnitSystem } from '@/lib/use-unit-system';
 import { DEFAULT_LOG_STYLE, type WorkoutSession } from '@/lib/workout';
 import { space } from '@/theme';
 import { sessionSummary, setLine } from './train-summary';
+import { durationText } from './FinishSheet';
 import { SessionSupersetReport } from './SupersetReport';
 import { createStyles } from './train-styles';
 
@@ -76,7 +77,11 @@ export function SessionDetailSheet({
         <View style={styles.sheetStack}>
         {/* A visible Done, pinned above the scroll (train-ux H7): the sheet
             opens to a full-height detent where the grabber was the only way
-            out. */}
+            out. Done ALONE, on purpose (S25 r4 TR-8): HIG pairs Done with
+            Cancel where an edit can be abandoned, and this sheet is read-only
+            — there is nothing to cancel, and a Cancel beside Done would
+            suggest there were. The same holds for every read-only sheet here:
+            the template preview, the exercise detail, the glossaries. */}
         <SheetHeader
           title={session.templateName || t('train.workout')}
           trailing={{ label: t('common.done'), onPress: onClose, testID: 'session-detail-done' }}
@@ -95,6 +100,21 @@ export function SessionDetailSheet({
           </View>
 
           <View style={styles.summaryGrid}>
+            {/* How long it took, as the Finish sheet showed it (S25 r4 TR-13):
+                a review of a past workout had volume and sets but no time. */}
+            {session.durationMin != null && session.durationMin > 0 ? (
+              <View
+                style={styles.summaryTile}
+                accessible
+                accessibilityLabel={`${t('train.summaryTime')}: ${durationText(session.durationMin, t)}`}
+                testID="session-detail-time"
+              >
+                <Text style={styles.summaryValue} numberOfLines={1} adjustsFontSizeToFit>
+                  {durationText(session.durationMin, t)}
+                </Text>
+                <Text style={styles.summaryLabel}>{t('train.summaryTime')}</Text>
+              </View>
+            ) : null}
             <View
               style={styles.summaryTile}
               accessible
@@ -149,13 +169,15 @@ export function SessionDetailSheet({
 
           <SessionSupersetReport sessions={history} session={session} />
 
+          {/* Outlined, not filled (S25 r4 TR-13): this is a page to READ, and
+              a black "Edit workout" was the loudest thing on it. */}
           <Touchable
-            style={styles.finishBtn}
+            style={[styles.cancelBtn, { paddingVertical: space.md }]}
             onPress={() => onEdit(session)}
             accessibilityRole="button"
             testID="session-detail-edit"
           >
-            <Text style={styles.finishText}>{t('train.detailEdit')}</Text>
+            <Text style={styles.cancelText}>{t('train.detailEdit')}</Text>
           </Touchable>
           <View style={[styles.manageRow, { marginTop: space.xs }]}>
             <Touchable

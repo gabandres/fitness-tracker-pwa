@@ -237,7 +237,8 @@ describe('a HOLD that moves the template says why (F16)', () => {
     const ui = await render(<TrainFinishSheet train={train} visible onClose={() => {}} />);
     await waitFor(() => expect(ui.getByTestId('finish-call-row-headline')).toBeTruthy());
     expect(ui.getByTestId('finish-call-row-headline').props.children).toBe('Next time: 80\u00a0lb (same as today)');
-    expect(ui.getByTestId('finish-change-row').props.children).toBe('Update Pull A to 80\u00a0lb');
+    expect(ui.getByTestId('finish-change-row').props.children).toBe('Pull A next time');
+    expect(ui.getByTestId('finish-toggle-row')).toHaveTextContent('Start at 80 lb');
     expect(ui.queryByText(/HOLD|the weight you lifted/)).toBeNull();
   });
 });

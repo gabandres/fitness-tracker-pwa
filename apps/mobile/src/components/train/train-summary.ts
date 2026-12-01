@@ -148,6 +148,21 @@ export function clock(totalSec: number): string {
 }
 
 /**
+ * How long a workout has run, as a label that cannot be read as a time of
+ * day — "55 s", "12 min", "1 h 5 min" (S25 r4 TR-14). The pill's "0:55"
+ * beside a workout's name read as a clock. Whole minutes past the first: the
+ * pill is a glance, not a stopwatch (the session header keeps `clock`).
+ */
+export function elapsedText(totalSec: number, t: TFn): string {
+  const s = Math.max(0, Math.floor(totalSec));
+  if (s < 60) return t('train.elapsedSeconds', { n: s });
+  const min = Math.floor(s / 60);
+  return min >= 60
+    ? t('train.summaryHoursMinutes', { h: Math.floor(min / 60), m: min % 60 })
+    : t('train.summaryMinutes', { n: min });
+}
+
+/**
  * A duration as a screen reader should say it: "12 minutes 34 seconds", not
  * the "12:34" {@link clock} draws, which VoiceOver reads as a time of day
  * (Train re-score 3). Past an hour the seconds are dropped — nobody needs

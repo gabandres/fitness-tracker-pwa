@@ -30,6 +30,9 @@ const SECTIONS: GlossarySection[] = [
   },
 ];
 
+/** One detent: the glossary opens at full height. */
+const FULL_HEIGHT = [1];
+
 /**
  * Plain-language definitions for the Train tab's vocabulary — RIR, set types,
  * clusters, auto-progression, e1RM, volume, plate math, and (ADR-0025) the
@@ -54,6 +57,9 @@ export function TrainGlossary({ visible, onClose }: { visible: boolean; onClose:
       prefix="train.glossary"
       sections={SECTIONS}
       testID="train-glossary-title"
+      // Full height (S25 r4 TR-15): the longest glossary opened at half and
+      // cut "Rest timer" off mid-list; nothing behind it needs to stay seen.
+      detents={FULL_HEIGHT}
     />
   );
 }

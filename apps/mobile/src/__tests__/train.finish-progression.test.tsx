@@ -135,9 +135,11 @@ describe('finish sheet — the engine calls, read with this session as the newes
     expect(ui.queryByText(/INCREASE|HOLD/)).toBeNull();
     expect(ui.queryByText(/^Expected:/)).toBeNull();
     const toggle = ui.getByTestId('finish-toggle-press');
-    expect(toggle.props.accessibilityRole).toBe('switch');
-    expect(toggle.props.accessibilityLabel).toBe('Update Push A to 105\u00a0lb');
-    expect(ui.getByTestId('finish-change-press').props.children).toBe('Update Push A to 105\u00a0lb');
+    // A choice between two named numbers (S25 r4 TR-4), not a switch.
+    expect(toggle.props.accessibilityRole).toBe('radio');
+    expect(toggle.props.accessibilityLabel).toBe('Start at 105\u00a0lb, Push A');
+    expect(ui.getByTestId('finish-keep-press').props.accessibilityLabel).toBe('Keep 100\u00a0lb, Push A');
+    expect(ui.getByTestId('finish-change-press').props.children).toBe('Push A next time');
     // A hold says it is the same weight, and needs no reason.
     expect(ui.getByTestId('finish-call-row-headline').props.children).toBe('Next time: 80\u00a0lb (same as today)');
     expect(ui.queryByTestId('finish-call-row-reason')).toBeNull();
@@ -159,16 +161,16 @@ describe('a lift logged in part (S25 Train-2)', () => {
     } as unknown as WorkoutSession;
     const ui = await open(train);
     expect(ui.getByTestId('finish-call-press-partial')).toHaveTextContent('Based on 3 of 6 sets.');
-    expect(ui.getByTestId('finish-toggle-press').props.accessibilityState).toEqual({ checked: false });
+    expect(ui.getByTestId('finish-toggle-press').props.accessibilityState).toMatchObject({ checked: false });
     // A full lift says nothing of the kind.
     expect(ui.queryByTestId('finish-call-row-partial')).toBeNull();
-    // Off says what off means (S25 r3 TR-3): the template keeps its number,
-    // and the call still stands for next time.
-    expect(ui.getByTestId('finish-toggle-off-press')).toHaveTextContent('Off: Push A stays at 100 lb; Ignia still suggests 105 lb.');
-    // Ticking it is still one tap, and the line goes with it.
+    // Keeping is a named answer, picked (S25 r4 TR-4): no footnote to explain off.
+    expect(ui.getByTestId('finish-keep-press')).toHaveTextContent('Keep 100 lb');
+    expect(ui.getByTestId('finish-keep-press').props.accessibilityState).toMatchObject({ checked: true });
+    // Moving it is still one tap.
     await fireEvent.press(ui.getByTestId('finish-toggle-press'));
-    expect(ui.getByTestId('finish-toggle-press').props.accessibilityState).toEqual({ checked: true });
-    expect(ui.queryByTestId('finish-toggle-off-press')).toBeNull();
+    expect(ui.getByTestId('finish-toggle-press').props.accessibilityState).toMatchObject({ checked: true });
+    expect(ui.getByTestId('finish-keep-press').props.accessibilityState).toMatchObject({ checked: false });
   });
 });
 
@@ -236,8 +238,8 @@ describe('auto-apply OFF (the default): the template moves only on the tap', () 
   it('a lift switched off is not offered — with nothing ticked, Complete does not ask', async () => {
     const train = makeTrain(false);
     const ui = await open(train);
-    await fireEvent.press(ui.getByTestId('finish-toggle-press'));
-    expect(ui.getByTestId('finish-toggle-press').props.accessibilityState).toEqual({ checked: false });
+    await fireEvent.press(ui.getByTestId('finish-keep-press'));
+    expect(ui.getByTestId('finish-toggle-press').props.accessibilityState).toMatchObject({ checked: false });
     await fireEvent.press(ui.getByTestId('finish-confirm'));
     await waitFor(() => expect(train.finishWorkout).toHaveBeenCalledTimes(1));
     expect(asked).toBeNull();
@@ -421,7 +423,7 @@ describe('S23-10: lifts added or removed mid-session', () => {
   it('with every load box off, structure alone still asks', async () => {
     const train = trainWith(reshaped, false);
     const ui = await open(train);
-    await fireEvent.press(ui.getByTestId('finish-toggle-press'));
+    await fireEvent.press(ui.getByTestId('finish-keep-press'));
     await fireEvent.press(ui.getByTestId('finish-confirm'));
     await waitFor(() => expect(asked?.message).toBe('Add Cable Fly\nRemove Row'));
     await choose(0);
@@ -438,7 +440,7 @@ describe('S23-10: lifts added or removed mid-session', () => {
     // An unstarted myo-reps lift gets no call: read as it was, the engine
     // returned repeat-invalid with no reason and the sheet threw (2026-10-12).
     expect(ui.queryByTestId('finish-call-row')).toBeNull();
-    await fireEvent.press(ui.getByTestId('finish-toggle-press'));
+    await fireEvent.press(ui.getByTestId('finish-keep-press'));
     await fireEvent.press(ui.getByTestId('finish-confirm'));
     await waitFor(() => expect(train.finishWorkout).toHaveBeenCalledTimes(1));
     expect(asked).toBeNull();
