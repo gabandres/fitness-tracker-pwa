@@ -392,7 +392,7 @@ describe('S25 Body (TB-4, TB-8, TB-9)', () => {
     });
     const s = await render(<BodyScreen />);
     // Points, not a percent of a percent (S25 r3 BD-2).
-    expect(s.getByTestId('bodyfat-since')).toHaveTextContent(/^From your Sep.20 tape · −0\.6 pts since Sep.3$/);
+    expect(s.getByTestId('bodyfat-since')).toHaveTextContent(/^From your Sep.20 tape · −0\.6 points since Sep.3$/);
     // Today is Sep 28 in this harness: due Oct 4.
     expect(s.getByTestId('bodyfat-next')).toHaveTextContent(/^Next tape around Oct.4/);
   });
@@ -409,15 +409,19 @@ describe('S25 Body (TB-4, TB-8, TB-9)', () => {
     expect(sheet.getByTestId('bodyfat-info-done')).toBeTruthy();
   });
 
-  it('Add measurement: Save in the header, "Optional" placeholders, the unit in each field, why Save waits (S25 r3 BD-5, TB-20)', async () => {
+  it('Add measurement: Save in the header, empty fields, the unit in each field, why Save waits (S25 r3 BD-5, TB-20, r5 BD-2)', async () => {
     mockState = body({ measurements: [{ id: 'a', date: new Date(2026, 8, 20, 12), waist: 33, neck: 15 }] });
     const s = await render(<BodyScreen />);
     await fireEvent.press(s.getByTestId('add-measurement'));
     expect(within(s.getByTestId('measure-title')).getByTestId('measure-save')).toBeTruthy();
-    expect(s.getByTestId('measure-hip').props.placeholder).toBe('Optional');
+    // S25 r5 BD-2: no "Optional" four times over; the hint above says it once.
+    expect(s.getByTestId('measure-hip').props.placeholder).toBeUndefined();
     // S25 r4 BD-2: the last value is a line under the label, not a
     // placeholder that a keystroke erases; the field's name carries it too.
-    expect(s.getByTestId('measure-waist').props.placeholder).toBe('Optional');
+    expect(s.getByTestId('measure-waist').props.placeholder).toBeUndefined();
+    // Everything under the header scrolls, so the number pad never hides a
+    // field for good.
+    expect(within(s.getByTestId('measure-scroll')).getByTestId('measure-chest')).toBeTruthy();
     expect(s.getByTestId('measure-waist-last', { includeHiddenElements: true })).toHaveTextContent('Last 33 in');
     expect(s.getByTestId('measure-hip-last', { includeHiddenElements: true })).toHaveTextContent('No reading yet');
     expect(s.getByTestId('measure-waist').props.accessibilityLabel).toMatch(/^Waist, inches, Last 33\sin$/);

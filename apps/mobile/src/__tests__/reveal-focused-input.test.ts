@@ -138,4 +138,28 @@ describe('useRevealFocusedInput', () => {
     expect(scrollTo).toHaveBeenCalledWith({ y: 40 + 16, animated: true });
     expect(hasHide).toBe(false);
   });
+
+  // S25 r5 BD-2: ‹ › / Next moves focus with the keyboard already up, so no
+  // `keyboardDidShow` arrives for the next field — the tape sheet's fifth
+  // field stayed under the number pad.
+  it('revealFocused: a field focused with the keyboard up is scrolled above it', async () => {
+    const { scrollTo, input } = await run('ios', 200, 0);
+    scrollTo.mockClear();
+    jest.spyOn(Keyboard, 'isVisible').mockReturnValue(true);
+    jest.spyOn(Keyboard, 'metrics').mockReturnValue({ screenX: 0, screenY: 520, width: 390, height: 324 });
+    const { result } = await renderHook(() => useRevealFocusedInput({ current: { scrollTo, ...box(130, 370) } }));
+    (result.current.contentTopRef as { current: unknown }).current = box(-170, 0);
+    input.y = 460;
+    await act(async () => result.current.revealFocused());
+    expect(scrollTo).toHaveBeenCalledWith({ y: 316, animated: true });
+  });
+
+  it('revealFocused: nothing while the keyboard is down (its arrival reveals the field)', async () => {
+    const { scrollTo } = await run('ios', 460, 0);
+    scrollTo.mockClear();
+    jest.spyOn(Keyboard, 'isVisible').mockReturnValue(false);
+    const { result } = await renderHook(() => useRevealFocusedInput({ current: { scrollTo, ...box(130, 370) } }));
+    await act(async () => result.current.revealFocused());
+    expect(scrollTo).not.toHaveBeenCalled();
+  });
 });

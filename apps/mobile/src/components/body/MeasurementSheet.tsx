@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { SheetTextInput } from '@/components/SheetTextInput';
 import {
   BODY_FAT_PCT_BOUNDS,
@@ -22,8 +22,9 @@ import { KeyboardBar, useKeyboardBarId, useKeyboardBarProps } from '@/components
 import { type I18nKey, type Locale, useLocale, useT } from '@/i18n';
 import { measureUnitLabel } from '@/lib/unit-labels';
 import { announce } from '@/lib/a11y';
+import { useRevealFocusedInput } from '@/lib/use-reveal-focused-input';
 import { formatNumber } from '@/lib/date-format';
-import { useTheme, useThemedStyles, type Theme } from '@/lib/theme-context';
+import { useThemedStyles, type Theme } from '@/lib/theme-context';
 import { font, radius, space, TARGET } from '@/theme';
 import { DayStepper } from './DayStepper';
 
@@ -108,7 +109,6 @@ export function MeasurementSheet({
   const t = useT();
   const locale = useLocale();
   const styles = useThemedStyles(createStyles);
-  const { colors } = useTheme();
   const [vals, setVals] = useState<Record<string, string>>({});
   const [seed, setSeed] = useState<Record<string, string>>({});
   const [bodyFat, setBodyFat] = useState('');
@@ -118,6 +118,12 @@ export function MeasurementSheet({
   const [saveErr, setSaveErr] = useState(false);
   const [howOpen, setHowOpen] = useState(false);
   const refs = useRef<Record<string, TextInput | null>>({});
+  // Everything under the header scrolls (S25 r5 BD-2): the decimal pad and
+  // its bar covered the fifth field and the body-fat row, and nothing could
+  // bring them up. The focused field is scrolled above the pad on arrival
+  // and on every ‹ › / Next move.
+  const scrollRef = useRef<ScrollView>(null);
+  const { onScroll, contentTopRef, revealFocused } = useRevealFocusedInput(scrollRef);
   const unitName = t(measureUnit(unitSystem) === 'cm' ? 'body.unitCmLong' : 'body.unitInLong');
   const initialKey = initial ? dayKeyAt(initial.date, MIDNIGHT) : todayKey;
 
@@ -288,6 +294,16 @@ export function MeasurementSheet({
           testID="measure-title"
         />
       </View>
+      <ScrollView
+        ref={scrollRef}
+        style={styles.scroll}
+        contentContainerStyle={styles.scrollContent}
+        keyboardShouldPersistTaps="handled"
+        onScroll={onScroll}
+        scrollEventThrottle={16}
+        testID="measure-scroll"
+      >
+      <View ref={contentTopRef} collapsable={false} style={styles.contentTop} />
       <DayStepper dateKey={dateKey} onChange={setDateKey} maxKey={todayKey} testIDPrefix="measure" />
       {/* The resting paragraph went behind "How to measure" (S25 r3 TB-20):
           the unit now sits inside each field (BD-5), so what is left is how
@@ -326,9 +342,9 @@ export function MeasurementSheet({
         unitName={unitName}
         unitShort={measureUnitLabel(unitSystem, t)}
         styles={styles}
-        placeholderColor={colors.faint}
         hasBodyFat={showBodyFat}
         onSubmitLast={() => void save()}
+        onFocusField={revealFocused}
       />
       {showBodyFat ? (
         <View style={styles.bfBlock} testID="measure-bodyfat-block">
@@ -339,10 +355,9 @@ export function MeasurementSheet({
                 refs.current.bodyFat = r;
               }}
               style={[styles.measureInput, styles.bfInput]}
-              placeholder={t('body.measureOptionalPh')}
-              placeholderTextColor={colors.faint}
               keyboardType="decimal-pad"
               value={bodyFat}
+              onFocus={revealFocused}
               onChangeText={setBodyFat}
               accessibilityLabel={t('measure.bodyFatA11y')}
               testID="measure-bodyfat"
@@ -386,6 +401,7 @@ export function MeasurementSheet({
           <Text style={styles.deleteText}>{t('body.deleteMeasurement')}</Text>
         </TouchableOpacity>
       ) : null}
+      </ScrollView>
     </BottomSheet>
   );
 }
@@ -404,11 +420,12 @@ function MeasureFields({
   unitName,
   unitShort,
   styles,
-  placeholderColor,
   hasBodyFat,
   onSubmitLast,
+  onFocusField,
 }: {
   onSubmitLast: () => void;
+  onFocusField: () => void;
   vals: Record<string, string>;
   setVals: (fn: (v: Record<string, string>) => Record<string, string>) => void;
   refs: React.MutableRefObject<Record<string, TextInput | null>>;
@@ -416,7 +433,6 @@ function MeasureFields({
   unitName: string;
   unitShort: string;
   styles: ReturnType<typeof createStyles>;
-  placeholderColor: string;
   hasBodyFat: boolean;
 }) {
   return (
@@ -439,11 +455,11 @@ function MeasureFields({
                 : undefined
           }
           onSubmitLast={onSubmitLast}
+          onFocusField={onFocusField}
           last={lastFor(f.key)}
           unitName={unitName}
           unitShort={unitShort}
           styles={styles}
-          placeholderColor={placeholderColor}
         />
       ))}
     </View>
@@ -458,11 +474,11 @@ function MeasureField({
   onPrev,
   onNext,
   onSubmitLast,
+  onFocusField,
   last,
   unitName,
   unitShort,
   styles,
-  placeholderColor,
 }: {
   field: { key: MeasureKey; labelKey: I18nKey };
   value: string;
@@ -472,11 +488,11 @@ function MeasureField({
   onNext?: () => void;
   /** Android's action key on the chain's last field: save. */
   onSubmitLast?: () => void;
+  onFocusField: () => void;
   last: string | null;
   unitName: string;
   unitShort: string;
   styles: ReturnType<typeof createStyles>;
-  placeholderColor: string;
 }) {
   const t = useT();
   const barId = useKeyboardBarId(`measure-${field.key}-bar`);
@@ -511,13 +527,14 @@ function MeasureField({
         // box to its padding — the digits were typed and saved, but clipped
         // out of view (2026-08-05).
         style={[styles.measureInput, styles.measureInputUnit]}
-        // "Optional", not "0" (S25 TB-9): a grey 0 read as a value already
-        // entered, and every site but the body-fat ones is optional.
-        placeholder={t('body.measureOptionalPh')}
-        placeholderTextColor={placeholderColor}
+        // Empty, no placeholder (S25 r5 BD-2): "Optional" four times was
+        // noise — "Enter at least one measurement" above says it once, and
+        // the last value sits on its own line under the label. (A grey "0"
+        // read as a value already entered, S25 TB-9.)
         keyboardType="decimal-pad"
         value={value}
         onChangeText={onChange}
+        onFocus={onFocusField}
         // One commit, as on the weigh-in sheet (S25 r4 BD-3): Android's
         // action key moves on, and on the last field it SAVES; iOS's bar has
         // ‹ › and no Done, so the header's Save is the only commit there.
@@ -544,6 +561,11 @@ function MeasureField({
 const createStyles = ({ colors }: Theme) =>
   StyleSheet.create({
     sheetHeader: { marginBottom: space.md },
+    // Shrinks to the room left above the keyboard; never lex: 1, which in
+    // the web sheet's auto-height column resolves to zero height.
+    scroll: { flexShrink: 1 },
+    scrollContent: { paddingBottom: space.lg },
+    contentTop: { height: 0 },
     sheetHint: { fontSize: font.small, color: colors.muted, marginVertical: space.md },
     sheetNoteBad: { color: colors.danger },
     measureGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: space.md },

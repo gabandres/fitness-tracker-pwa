@@ -377,7 +377,9 @@ const createStyles = ({ colors }: Theme) =>
     sheetNote: { fontSize: font.small, color: colors.muted, marginTop: space.xs, textAlign: 'center' },
     sheetNoteBad: { color: colors.danger },
     sheetNoteWarn: { color: colors.accent },
-    // The fast editor's destructive text button, same weight and place.
-    delete: { alignItems: 'center', justifyContent: 'center', minHeight: TARGET, marginTop: space.lg },
+    // The fast editor's destructive text button, same weight. Close under
+    // the note (S25 r5, weight sheet): the 44-pt target already gives it
+    // room, and a further 16 pt on top read as dead space over the keypad.
+    delete: { alignItems: 'center', justifyContent: 'center', minHeight: TARGET, marginTop: space.xs },
     deleteText: { color: colors.danger, fontWeight: '700', fontSize: font.small },
   });

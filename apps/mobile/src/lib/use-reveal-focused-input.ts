@@ -86,6 +86,35 @@ export function revealTarget(m: RevealMeasure): number | null {
   return Math.max(0, m.offset + delta);
 }
 
+/** iOS: one pass — ScrollView, content marker, input — then `revealTarget`. */
+function revealIos(
+  scrollRef: RefObject<Scrollable | null>,
+  contentTopRef: RefObject<View | null>,
+  input: Measurable,
+  kbTop: number,
+): void {
+  const scroller = scrollRef.current;
+  const marker = contentTopRef.current;
+  if (!scroller || !marker) return;
+  (scroller as unknown as Measurable).measureInWindow((_sx, sy, _sw, sh) => {
+    marker.measureInWindow((_mx, my) => {
+      input.measureInWindow((_x, y, _w, h) => {
+        const target = revealTarget({
+          offset: sy - my,
+          viewTop: sy,
+          viewBottom: sy + sh,
+          keyboardTop: kbTop,
+          inputTop: y,
+          inputBottom: y + h,
+          margin: space.md,
+          inside: inputInside(scroller, input, { inputTop: y, inputBottom: y + h, viewTop: sy, contentTop: my }),
+        });
+        if (target != null) scroller.scrollTo({ y: target, animated: true });
+      });
+    });
+  });
+}
+
 /**
  * Once the keyboard is up, scroll the focused input into the ScrollView's
  * visible band — both platforms.
@@ -126,56 +155,51 @@ export function revealTarget(m: RevealMeasure): number | null {
 export function useRevealFocusedInput(scrollRef: RefObject<Scrollable | null>) {
   const offsetY = useRef(0);
   const contentTopRef = useRef<View>(null);
+  /** iOS: the input the last reveal was for, re-checked once the keyboard
+   *  is gone (below). */
+  const lastRef = useRef<Measurable | null>(null);
   const onScroll = useCallback((e: NativeSyntheticEvent<NativeScrollEvent>) => {
     offsetY.current = e.nativeEvent.contentOffset.y;
   }, []);
-  useEffect(() => {
-    const ios = Platform.OS === 'ios';
-    /** iOS: the input the last reveal was for, re-checked once the keyboard
-     *  is gone (below). */
-    let last: Measurable | null = null;
-    /** iOS: one pass — ScrollView, content marker, input — then `revealTarget`. */
-    const revealIos = (input: Measurable, kbTop: number) => {
+  /** Bring the focused input into view above a keyboard whose top is `kbTop`. */
+  const reveal = useCallback(
+    (kbTop: number) => {
+      const ios = Platform.OS === 'ios';
+      const input = TextInput.State.currentlyFocusedInput();
       const scroller = scrollRef.current;
-      const marker = contentTopRef.current;
-      if (!scroller || !marker) return;
+      if (!input || !scroller) return;
+      if (ios) {
+        lastRef.current = input;
+        revealIos(scrollRef, contentTopRef, input, kbTop);
+        return;
+      }
       (scroller as unknown as Measurable).measureInWindow((_sx, sy, _sw, sh) => {
-        marker.measureInWindow((_mx, my) => {
-          input.measureInWindow((_x, y, _w, h) => {
-            const target = revealTarget({
-              offset: sy - my,
-              viewTop: sy,
-              viewBottom: sy + sh,
-              keyboardTop: kbTop,
-              inputTop: y,
-              inputBottom: y + h,
-              margin: space.md,
-              inside: inputInside(scroller, input, { inputTop: y, inputBottom: y + h, viewTop: sy, contentTop: my }),
-            });
-            if (target != null) scroller.scrollTo({ y: target, animated: true });
-          });
+        input.measureInWindow((_x, y, _w, h) => {
+          if (y < sy) return;
+          const overlap = y + h + space.md - Math.min(kbTop, sy + sh);
+          if (overlap > 0) scroller.scrollTo({ y: offsetY.current + overlap, animated: true });
         });
       });
-    };
+    },
+    [scrollRef],
+  );
+  /**
+   * For an input's `onFocus`: moving field to field with the keyboard already
+   * up (a ‹ › bar, a Next key) fires no `keyboardDidShow`, so a field below
+   * the keyboard stayed under it (S25 r5 BD-2, the tape sheet's fifth field).
+   * A no-op while the keyboard is down — its arrival reveals the field.
+   */
+  const revealFocused = useCallback(() => {
+    if (!Keyboard.isVisible()) return;
+    const kb = Keyboard.metrics();
+    if (!kb) return;
+    requestAnimationFrame(() => reveal(kb.screenY));
+  }, [reveal]);
+  useEffect(() => {
+    const ios = Platform.OS === 'ios';
     const show = Keyboard.addListener('keyboardDidShow', (e) => {
       const kbTop = e.endCoordinates.screenY;
-      const measureAndScroll = () => {
-        const input = TextInput.State.currentlyFocusedInput();
-        const scroller = scrollRef.current;
-        if (!input || !scroller) return;
-        if (ios) {
-          last = input;
-          revealIos(input, kbTop);
-          return;
-        }
-        (scroller as unknown as Measurable).measureInWindow((_sx, sy, _sw, sh) => {
-          input.measureInWindow((_x, y, _w, h) => {
-            if (y < sy) return;
-            const overlap = y + h + space.md - Math.min(kbTop, sy + sh);
-            if (overlap > 0) scroller.scrollTo({ y: offsetY.current + overlap, animated: true });
-          });
-        });
-      };
+      const measureAndScroll = () => reveal(kbTop);
       // A frame for the sheet's padding to land: it animates with the
       // keyboard, and the ScrollView's last layout trails it by one. iOS
       // takes a second one for the Done-band padding (above).
@@ -186,15 +210,15 @@ export function useRevealFocusedInput(scrollRef: RefObject<Scrollable | null>) {
     // padding went). Put that field back below the top edge; nothing else.
     const hide = ios
       ? Keyboard.addListener('keyboardDidHide', () => {
-        const input = last;
-        last = null;
-        if (input) requestAnimationFrame(() => requestAnimationFrame(() => revealIos(input, Infinity)));
+        const input = lastRef.current;
+        lastRef.current = null;
+        if (input) requestAnimationFrame(() => requestAnimationFrame(() => revealIos(scrollRef, contentTopRef, input, Infinity)));
       })
       : null;
     return () => {
       show.remove();
       hide?.remove();
     };
-  }, [scrollRef]);
-  return { onScroll, contentTopRef };
+  }, [scrollRef, reveal]);
+  return { onScroll, contentTopRef, revealFocused };
 }

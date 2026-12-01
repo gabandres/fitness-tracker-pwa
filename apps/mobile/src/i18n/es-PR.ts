@@ -2830,7 +2830,6 @@ export const esPR: Record<I18nKey, string> = {
   'body.measureLast': 'Última: {n} {unit}',
   'body.measureNoLast': 'Sin medidas aún',
   'body.measureBfSites': 'Cintura y cuello (y cadera en mujeres) dan tu estimado de grasa corporal.',
-  'body.measureOptionalPh': 'Opcional',
   'body.measureNeedOne': 'Escribe al menos una medida para guardar.',
   'body.measureNoChange': 'Sin cambio desde el {date}',
   'body.measureTrendSince': '{delta} desde el {date}',

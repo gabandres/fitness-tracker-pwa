@@ -794,6 +794,13 @@ function BodyScreen({ onRetry }: { onRetry: () => void }) {
               {/* The number is the thing people try to tap (2026-09-11), so it
                   opens the same sheet the button does; the counter says how
                   often that route is taken. */}
+              {/* The caption rides the number's line (S25 r5 BD-3): six lines
+                  of text stood above the button — the sentence, the number,
+                  "Today's weigh-in", the trend, the goal line — and the
+                  caption is a label for the number, not a line of its own.
+                  Outside the button, so the button's name stays the number
+                  and its action; it wraps under the number when it must. */}
+              <View style={styles.heroRow}>
               <Touchable
                 style={styles.hero}
                 onPress={() => {
@@ -833,9 +840,10 @@ function BodyScreen({ onRetry }: { onRetry: () => void }) {
                 )}
                 <Text style={styles.heroUnit} maxFontSizeMultiplier={1.4}>{unit}</Text>
               </Touchable>
-              <Text style={styles.heroCaption} testID="hero-caption">
+              <Text style={[styles.heroCaption, stackedRows && styles.heroCaptionStacked]} testID="hero-caption">
                 {heroCaption}
               </Text>
+              </View>
 
               {/* The trend weight beside the scale weight (U3): the scale says
                   what the water did overnight, the trend says what the body
@@ -1238,7 +1246,11 @@ const createStyles = ({ colors, shadow }: Theme) => StyleSheet.create({
   hero: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'center', gap: space.xs },
   heroValue: { fontFamily: type.display, fontSize: 56, color: colors.heroText, lineHeight: 60 },
   heroUnit: { fontSize: font.h2, color: colors.heroMuted, marginBottom: space.sm },
-  heroCaption: { textAlign: 'center', color: colors.heroMuted, fontSize: font.small },
+  heroRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-end', justifyContent: 'center', columnGap: space.sm },
+  // Beside the unit, at the unit's foot; two short lines at most.
+  heroCaption: { textAlign: 'left', color: colors.heroMuted, fontSize: font.small, maxWidth: 120, marginBottom: space.sm },
+  // At accessibility sizes it takes its own centred line under the number.
+  heroCaptionStacked: { maxWidth: '100%', width: '100%', textAlign: 'center', marginBottom: 0 },
   // The lead sentence: the hero's heading, in the heading face at body size —
   // the number under it stays the largest thing on the panel.
   // Air under it (S25 r2 TB-3): the sentence sat on the numeral's cap height.
@@ -1266,7 +1278,10 @@ const createStyles = ({ colors, shadow }: Theme) => StyleSheet.create({
   logBtnText: { color: colors.heroText, fontWeight: '700', fontSize: font.body, textAlign: 'center' },
   goalPct: { fontSize: font.body, color: colors.heroText, fontFamily: type.heading, textAlign: 'center' },
   goalTrack: { height: 8, borderRadius: radius.pill, backgroundColor: colors.heroTrack, overflow: 'hidden' },
-  goalFill: { height: '100%', borderRadius: radius.pill, backgroundColor: colors.ring },
+  // The trend's teal, not the ring's orange (S25 r5 BD-3): the bar measures
+  // the distance along the teal trend line drawn under it, and orange on the
+  // hero read as a second accent beside it.
+  goalFill: { height: '100%', borderRadius: radius.pill, backgroundColor: colors.heroTrend },
   sectionTitle: { fontFamily: type.heading, fontSize: font.h3, color: colors.ink, marginTop: space.md },
   sectionTitleInline: { fontFamily: type.heading, fontSize: font.h3, color: colors.ink },
   grow: { flex: 1, marginTop: space.md },
