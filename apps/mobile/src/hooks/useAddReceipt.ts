@@ -3,6 +3,7 @@ import { useToast } from '@/components/Toast';
 import { useLocale, useT } from '@/i18n';
 import { useAuth } from '@/lib/auth';
 import { formatNumber } from '@/lib/date-format';
+import { emitLogTick } from '@/lib/log-tick';
 import * as haptics from '@/lib/haptics';
 import { undoAdds } from '@/lib/pending-logs';
 import { captureError } from '@/lib/sentry';
@@ -85,6 +86,9 @@ export function useAddReceipt() {
         toast.show(label ? t('entry.rejectedNamed', { label }) : t('entry.rejected'), { testID: 'toast-rejected' });
         return;
       }
+      // The hero's ring ticks once for it (S25 r4 #18) — adds only, never an
+      // edit or a delete, and once per receipt however often it is re-shown.
+      emitLogTick(receipt.id);
       const base = label ? t('entry.logged', { label, n }) : t('entry.loggedKcal', { n });
       const left =
         what.remaining == null
@@ -130,6 +134,7 @@ export function useAddReceipt() {
               kcal: formatNumber(Math.round(totalCalories), locale),
             });
       const ids = landed.map((r) => r.id);
+      if (ids.length) emitLogTick(ids.join(','));
       toast.show(message, {
         action: undoAction(ids, undefined, ids.length === 1 ? t('entry.removed') : t('entry.removedMany', { n: ids.length })),
         testID: refused ? 'toast-rejected' : 'toast-added',
@@ -143,6 +148,7 @@ export function useAddReceipt() {
   const showCopied = useCallback(
     (ids: readonly string[], onUndo?: () => void) => {
       if (!ids.length) return;
+      emitLogTick(ids.join(','));
       const message =
         ids.length === 1 ? t('today.repeatedOne') : t('today.repeatedN', { n: ids.length });
       toast.show(message, { action: undoAction(ids, onUndo), testID: 'toast-copied' });
