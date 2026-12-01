@@ -41,7 +41,10 @@ export function AdaptiveRow({
           ? { flexDirection: 'column', alignItems: 'flex-start', gap }
           : { flexDirection: 'row', alignItems: 'center', gap },
         style,
-        stacked ? stackedStyle : null,
+        // The direction is the component's job, so it is applied LAST: a
+        // caller style that says `flexDirection: 'row'` (trends `kv`) used to
+        // win and the row never stacked (S25X-AX-1).
+        stacked ? [{ flexDirection: 'column', alignItems: 'flex-start' }, stackedStyle] : null,
       ]}
     >
       {children}
