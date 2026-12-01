@@ -9,6 +9,7 @@ import { useMilestoneRecord } from '@/hooks/useMilestones';
 import { useMilestoneEvidenceDates } from '@/hooks/useMilestoneEvidenceDates';
 import { DATED_MILESTONES, realEarnedDate } from '@/lib/milestone-dates';
 import { useAuth } from '@/lib/auth';
+import { knownStreak } from '@/lib/known-streak';
 import { formatDate, formatNumber } from '@/lib/date-format';
 import { enterUp } from '@/lib/motion';
 import { useThemedStyles, type Theme } from '@/lib/theme-context';
@@ -78,7 +79,9 @@ export default function MilestonesScreen() {
   // The streak Today's chip shows, handed over by the chip (S25 LOG-4: "21"
   // in a flame was never explained anywhere). Absent or 0: no header.
   const { streak: streakParam } = useLocalSearchParams<{ streak?: string }>();
-  const streak = Math.max(0, Math.floor(Number(streakParam) || 0));
+  // From Settings there is no param: the streak Today last computed, so the
+  // screen is the same from either door (S25 r6 TL-11).
+  const streak = Math.max(0, Math.floor(Number(streakParam) || 0)) || knownStreak();
   // The first run BACKFILLS: everything earned before milestones existed was
   // recorded the day they arrived, so several rows share that first date
   // (S25 LOG-4, "all dated today"). The date cannot be rewritten — the record

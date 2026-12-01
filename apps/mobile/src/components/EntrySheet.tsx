@@ -39,6 +39,8 @@ import {
   setTimeOfDay,
   shiftTimeOfDay,
   slotForTime,
+  bindUnits,
+  withUnit,
 } from '@macrolog/core';
 import { BarcodeScanner, type BarcodeEstimate } from '@/components/BarcodeScanner';
 import { BottomSheet, type SheetCloseVia } from '@/components/BottomSheet';
@@ -60,6 +62,7 @@ import { SubSheetHeader } from '@/components/SubSheetHeader';
 import { showToast } from '@/components/Toast';
 import { MealText } from '@/components/MealText';
 import { RecipeBuilder } from '@/components/RecipeBuilder';
+import { stepPortion } from '@/lib/portion-step';
 import { RecipeImport } from '@/components/RecipeImport';
 import { type I18nKey, type Locale, useLocale, useT } from '@/i18n';
 import { spokenGrams } from '@/i18n/grammar';
@@ -142,24 +145,6 @@ interface Props {
   initialPrefill?: EntryPrefill | null;
 }
 
-/** The portion stepper's stops for a food with no weight (S25 r3 FD-1): − and
- *  + walk this list from wherever the count is, so a typed 1.25 steps to 1.5
- *  or 1, never to 1.75. */
-const PORTION_COUNTS = [0.25, 0.5, 0.75, 1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10] as const;
-
-/** The next stop past `n` on the portion stepper. A weighed food steps by half
- *  its picked portion (118 g → 177 → 236), snapped to that grid, so ½×, 1.5×
- *  and 2× stay one or two taps away; a food with no weight walks
- *  `PORTION_COUNTS`. Exported for its test. */
-export function stepPortion(n: number, dir: 1 | -1, halfGrams?: number): number | null {
-  const eps = 1e-6;
-  if (halfGrams != null && halfGrams > 0) {
-    const k = dir > 0 ? Math.floor(n / halfGrams + eps) + 1 : Math.ceil(n / halfGrams - eps) - 1;
-    return k >= 1 ? Math.round(k * halfGrams * 10) / 10 : null;
-  }
-  const next = dir > 0 ? PORTION_COUNTS.find((s) => s > n + eps) : [...PORTION_COUNTS].reverse().find((s) => s < n - eps);
-  return next ?? null;
-}
 
 /** Local noon on a YYYY-MM-DD. Noon (not midnight) so a backdated entry can't
  *  bleed into the previous day under a negative UTC offset — matches the CSV
@@ -459,6 +444,9 @@ export function EntrySheet({
   // stops inside the row snaps to its top or past it, so the Protein / Carbs /
   // Fat labels never sit clipped under the fixed head over bare fields.
   const [macroEnd, setMacroEnd] = useState(0);
+  // Whether the form sits scrolled under the fixed head (S25 r6 TL-1): a rule
+  // under the head then marks it as a pinned header, not fields cut in half.
+  const [formScrolled, setFormScrolled] = useState(false);
   // Raised by MicButton; rendered full-width under the search row rather than
   // beside the field, which used to collapse it. See MicButton.onFailedChange.
   const [micFailed, setMicFailed] = useState(false);
@@ -1240,6 +1228,8 @@ export function EntrySheet({
     pendingServing && pendingServing.ctx.basis && pendingServing.ctx.grams != null && pendingServing.appliedCalories === calNum
       ? pendingServing.ctx
       : null;
+  /** The picked food per 100 g, from its basis (S25 r6 TL-3/TL-4). */
+  const per100 = gramCtx?.basis ? rescaleFromBasis(gramCtx.basis, 100) : null;
 
   /**
    * Typed grams → all four numbers, rescaled on every keystroke FROM THE
@@ -1750,10 +1740,10 @@ export function EntrySheet({
         const entry = { calories: p.calories, protein: p.protein, carbs: p.carbs, fat: p.fat, mealLabel: p.name };
         // The newest logged row under this name (S25 r4 ADD-2). When it was
         // logged at a different amount — "Whey shake + banana" 280 here, 312
-        // in today's diary — the chip calls its number "usual", so the two
-        // read as intentional. The preset itself is never rewritten.
+        // in today's diary — the chip says both (S25 r6 TL-7: "280 kcal (last 312)"),
+        // so the two numbers read as intentional; "(usual)" explained nothing.
         const latest = recentEntries.find((r) => r.mealLabel && normalizeName(r.mealLabel) === normalizeName(p.name));
-        const usual = latest != null && Math.round(latest.calories) !== Math.round(p.calories);
+        const usual = latest != null && Math.round(latest.calories) !== Math.round(p.calories) ? Math.round(latest.calories) : null;
         return {
           preset: p,
           usual,
@@ -1921,7 +1911,9 @@ export function EntrySheet({
                         ? `${t('common.remove')}: ${p.name}`
                         : [
                             p.name,
-                            t(row.usual ? 'entry.presetUsualA11y' : 'entry.caloriesA11y', { n: formatNumber(p.calories, locale) }),
+                            row.usual != null
+                              ? t('entry.presetUsualA11y', { n: formatNumber(p.calories, locale), last: formatNumber(row.usual, locale) })
+                              : t('entry.caloriesA11y', { n: formatNumber(p.calories, locale) }),
                             p.protein != null ? spokenGrams(t, 'protein', formatNumber(p.protein, locale)) : null,
                           ]
                             .filter(Boolean)
@@ -1953,8 +1945,8 @@ export function EntrySheet({
                         ("28 g prot…"); removing is chosen by name. */}
                     {manageQuick ? null : (
                       <Text style={styles.presetKcal} numberOfLines={stackedRows ? undefined : 1} maxFontSizeMultiplier={2.2}>
-                        {row.usual
-                          ? t('entry.presetUsualKcal', { n: formatNumber(p.calories, locale) })
+                        {row.usual != null
+                          ? t('entry.presetUsualKcal', { n: formatNumber(p.calories, locale), last: formatNumber(row.usual, locale) })
                           : `${formatNumber(p.calories, locale)} ${t('today.kcal')}`}
                         {p.protein != null ? ` · ${t('entry.proteinAmount', { n: formatNumber(p.protein, locale) })}` : ''}
                       </Text>
@@ -1972,6 +1964,13 @@ export function EntrySheet({
               );
             })}
           </View>
+          {/* What × takes away, and that it can be taken back (S25 r6 TL-18):
+              the shortcut only — the diary and My Foods keep the food. */}
+          {manageQuick ? (
+            <Text style={styles.manageNote} maxFontSizeMultiplier={2.2} testID="quick-manage-note">
+              {t('entry.manageQuickNote')}
+            </Text>
+          ) : null}
         </View>
       ) : null}
 
@@ -2409,15 +2408,16 @@ export function EntrySheet({
               ) : null}
               </>
             ) : mode === 'recipe' ? (
-              <RecipeBuilder onCancel={stepBackToBrowse} onApply={(est) => prefill(est)} onDirtyChange={setSubDirty} />
+              <RecipeBuilder onCancel={stepBackToBrowse} onClose={cancelSheet} onApply={(est) => prefill(est)} onDirtyChange={setSubDirty} />
             ) : mode === 'recipeImport' ? (
-              <RecipeImport onCancel={stepBackToBrowse} onApply={(est) => prefill(est)} onDirtyChange={setSubDirty} />
+              <RecipeImport onCancel={stepBackToBrowse} onClose={cancelSheet} onApply={(est) => prefill(est)} onDirtyChange={setSubDirty} />
             ) : mode === 'meal' ? (
               <MealText
                 forDate={forDate}
                 seedText={voiceSeed}
                 onDirtyChange={setSubDirty}
                 onCancel={stepBackToBrowse}
+                onClose={cancelSheet}
                 onAddMany={async (entries) => {
                   // Closes at dispatch, like the form's Add (see `save`); a
                   // failure is a toast.
@@ -2442,7 +2442,7 @@ export function EntrySheet({
                     title={formTitle}
                     titleRef={modeTitleRef}
                     onBack={editing ? undefined : stepBackToBrowse}
-                    onClose={editing ? cancelSheet : undefined}
+                    onClose={cancelSheet}
                     backTestID="custom-back"
                     closeTestID="entry-cancel"
                   />
@@ -2559,6 +2559,7 @@ export function EntrySheet({
                     (F3) and left out, because it pads for the keyboard itself
                     and the native sheet's container already does — two
                     paddings for one keyboard. */}
+                <View style={[styles.formEdge, formScrolled && styles.formEdgeOn]} testID="entry-form-edge" />
                 <ScrollView
                   nestedScrollEnabled
                   ref={formScrollRef}
@@ -2566,6 +2567,13 @@ export function EntrySheet({
                   contentContainerStyle={styles.form}
                   keyboardShouldPersistTaps="handled"
                   showsVerticalScrollIndicator={false}
+                  // A form that fits does not move at all (S25 r6 TL-1): iOS
+                  // bounced it under the fixed head on any drag, which read as
+                  // the Protein / Carbs / Fat labels clipped. It still scrolls,
+                  // and bounces, once the keyboard leaves it less room.
+                  alwaysBounceVertical={false}
+                  overScrollMode="never"
+                  testID="entry-form-scroll"
                   // The macro row is all or nothing at the top edge (EDIT-1):
                   // 0 or its end, free scrolling past it. A focus's own
                   // `scrollTo` (`revealField`) is not a drag and not snapped.
@@ -2575,6 +2583,8 @@ export function EntrySheet({
                   scrollEventThrottle={32}
                   onScroll={(e) => {
                     formScroll.current.y = e.nativeEvent.contentOffset.y;
+                    const scrolled = e.nativeEvent.contentOffset.y > 1;
+                    setFormScrolled((v) => (v === scrolled ? v : scrolled));
                   }}
                   onLayout={(e) => {
                     formScroll.current.h = e.nativeEvent.layout.height;
@@ -2624,13 +2634,27 @@ export function EntrySheet({
                       );
                     })}
                   </View>
-                  {/* What the numbers above are FOR (S25 r4 FD-2): editable
-                      fields beside a portion stepper left it open whether they
-                      were per 100 g or per portion. A weighed food says the
-                      weight, and that the numbers follow the portion. */}
+                  {/* What the numbers above are FOR (S25 r4 FD-2; one sentence,
+                      S25 r6 TL-4): editable fields beside a portion stepper
+                      left it open whether they were per 100 g or per portion.
+                      A weighed food says the weight; at any other weight it
+                      also gives the food per 100 g, the line Search no longer
+                      prints on every row (TL-3). */}
                   {!editing && gramCtx?.grams != null ? (
                     <Text style={styles.basisLine} maxFontSizeMultiplier={2.2} testID="entry-numbers-basis">
-                      {t('entry.numbersFor', { g: formatNumber(Math.round(gramCtx.grams * 10) / 10, locale) })}
+                      {bindUnits(
+                        [
+                          t('entry.numbersFor', { g: formatNumber(Math.round(gramCtx.grams * 10) / 10, locale) }),
+                          per100 && Math.abs(gramCtx.grams - 100) > 0.05
+                            ? t('entry.per100Ref', {
+                                kcal: formatNumber(per100.calories, locale),
+                                protein: formatNumber(Math.round(per100.protein ?? 0), locale),
+                              })
+                            : null,
+                        ]
+                          .filter(Boolean)
+                          .join(' '),
+                      )}
                     </Text>
                   ) : null}
                   {macroRangeLines.length ? (
@@ -2711,8 +2735,13 @@ export function EntrySheet({
                                 keyboardAppearance={scheme}
                                 testID="entry-portion-count"
                               />
-                              <Text style={styles.gramsUnit} importantForAccessibility="no" accessibilityElementsHidden>
-                                ×
+                              {/* What the count multiplies (S25 r6 TL-10): "1 ×"
+                                  alone said nothing; "× 452 kcal" is the one
+                                  portion it opened with. */}
+                              <Text style={styles.gramsUnit} importantForAccessibility="no" accessibilityElementsHidden testID="entry-portion-of-kcal">
+                                {num(portionNow?.base.cal ?? calories) != null
+                                  ? `× ${withUnit(formatNumber(num(portionNow?.base.cal ?? calories) ?? 0, locale), t('today.kcal'))}`
+                                  : '×'}
                               </Text>
                             </View>
                           )}
@@ -2782,8 +2811,11 @@ export function EntrySheet({
                   {showDateRow ? (
                     <Field label={t('entry.date')}>
                       <View style={[styles.dateRow, fontScale > STACK_FONT_SCALE && styles.dateRowWrap]}>
-                        <TouchableOpacity style={styles.dateStep} onPress={() => shiftEntryDate(-1)} hitSlop={2} accessibilityRole="button" accessibilityLabel={t('entry.datePrevA11y')} testID="entry-date-prev">
-                          <Text style={styles.dateStepText} maxFontSizeMultiplier={1.6}>−</Text>
+                        {/* The portion row's own − / + boxes (S25 r6 TL-10): a
+                            bold text "−" beside a grey "+" read as a second,
+                            different control in the same form. */}
+                        <TouchableOpacity style={styles.portionStep} onPress={() => shiftEntryDate(-1)} accessibilityRole="button" accessibilityLabel={t('entry.datePrevA11y')} testID="entry-date-prev">
+                          <Ionicons name="remove" size={20} color={colors.ink} />
                         </TouchableOpacity>
                         {/* The system date picker where the binary has one (re-score
                             gap 10) — a day last week is one pick, not seven
@@ -2807,16 +2839,15 @@ export function EntrySheet({
                           </Text>
                         )}
                         <TouchableOpacity
-                          style={[styles.dateStep, isSameDay(entryDate, new Date()) && styles.dateStepDisabled]}
+                          style={styles.portionStep}
                           onPress={() => shiftEntryDate(1)}
                           disabled={isSameDay(entryDate, new Date())}
-                          hitSlop={2}
                           accessibilityRole="button"
                           accessibilityLabel={t('entry.dateNextA11y')}
                           accessibilityState={{ disabled: isSameDay(entryDate, new Date()) }}
                           testID="entry-date-next"
                         >
-                          <Text style={styles.dateStepText} maxFontSizeMultiplier={1.6}>+</Text>
+                          <Ionicons name="add" size={20} color={isSameDay(entryDate, new Date()) ? colors.faint : colors.ink} />
                         </TouchableOpacity>
                       </View>
                     </Field>
@@ -3227,6 +3258,7 @@ const createStyles = ({ scheme, colors, shadow }: Theme) => StyleSheet.create({
   // One action style for both lists' Manage/Edit ⇄ Done (S25 r4 QA-2): the
   // open state inks the same caps rather than switching to teal sentence case.
   manageOn: { color: colors.ink },
+  manageNote: { fontSize: font.small, color: colors.muted },
   // A 44-tall target around tiny caps text; the negative margin keeps the
   // section header the height it was (hitSlop alone left a ~38pt target).
   manageBtn: { minHeight: 48, justifyContent: 'center', marginVertical: -space.md },
@@ -3420,6 +3452,9 @@ const createStyles = ({ scheme, colors, shadow }: Theme) => StyleSheet.create({
   // The fixed Name + Calories head (S25 r3 ADD-1): one row, name wider.
   fixedHead: { flexDirection: 'row', gap: space.sm, marginBottom: space.md },
   fixedHeadStacked: { flexDirection: 'column', gap: space.md },
+  // The fixed head's lower edge: invisible until the form scrolls under it.
+  formEdge: { height: StyleSheet.hairlineWidth, backgroundColor: 'transparent' },
+  formEdgeOn: { backgroundColor: colors.line },
   headName: { flex: 2 },
   headKcal: { flex: 1 },
   headError: { marginTop: -space.sm, marginBottom: space.sm },
@@ -3456,10 +3491,6 @@ const createStyles = ({ scheme, colors, shadow }: Theme) => StyleSheet.create({
   // A large text size lets the day wrap under its steppers instead of
   // squeezing them (A1).
   dateRowWrap: { flexWrap: 'wrap' },
-  // 44 + the 2dp hitSlop on each = 48.
-  dateStep: { width: TARGET, height: TARGET, borderRadius: radius.md, borderWidth: 1, borderColor: colors.lineStrong, alignItems: 'center', justifyContent: 'center' },
-  dateStepDisabled: { opacity: 0.4 },
-  dateStepText: { fontSize: font.h3, color: colors.ink, fontWeight: '700' },
   dateLabel: { flex: 1, textAlign: 'center', fontSize: font.body, color: colors.ink, fontWeight: '700' },
   // The native date pill between the steppers, centred where the label was.
   dateNative: { flex: 1 },

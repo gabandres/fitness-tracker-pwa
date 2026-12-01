@@ -40,7 +40,7 @@ describe('HeroRings — protein first', () => {
     expect(ui.queryByTestId('hero-protein-first', hidden)).toBeNull();
     expect(ui.getByText('kcal left', hidden)).toBeTruthy();
     // S25 r5 TODAY-1: what is left of protein, as the day screen says it.
-    expect(ui.getByTestId('hero-legend', hidden)).toHaveTextContent(/92 \/ 140 g protein · 48 g left/);
+    expect(ui.getByTestId('hero-legend', hidden)).toHaveTextContent(/92 of 140 g protein · 48 g left/);
   });
 
   it('says nothing left once protein is met, nor in protein-first mode (its own floor line)', async () => {
@@ -55,7 +55,7 @@ describe('HeroRings — protein first', () => {
     expect(ui.getByText('g protein left', hidden)).toBeTruthy();
     expect(ui.queryByText('kcal left', hidden)).toBeNull();
     expect(ui.getByTestId('hero-legend', hidden)).toHaveTextContent(/1,420 kcal · range 1,850–2,150/);
-    expect(ui.getByTestId('hero-legend', hidden)).toHaveTextContent(/92 \/ 140 g protein · at least 120/);
+    expect(ui.getByTestId('hero-legend', hidden)).toHaveTextContent(/92 of 140 g protein · at least 120/);
     expect(ui.getByTestId('hero-protein-first', hidden)).toHaveTextContent('Protein first while away.');
   });
 
@@ -81,7 +81,7 @@ describe('HeroRings — protein first', () => {
 
   it('shows one calorie number when the range has collapsed to it', async () => {
     const ui = await render(<HeroRings {...base} proteinFirst={{ ...setting, kcalMin: 1850 }} />);
-    expect(ui.getByTestId('hero-legend', hidden)).toHaveTextContent(/1,420 \/ 1,850 kcal/);
+    expect(ui.getByTestId('hero-legend', hidden)).toHaveTextContent(/1,420 of 1,850 kcal/);
     expect(ui.getByTestId('hero-rings-open', hidden).props.accessibilityLabel).toContain('1,420 of 1,850 calories');
   });
 

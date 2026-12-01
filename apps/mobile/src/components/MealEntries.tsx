@@ -607,8 +607,20 @@ export function MealEntries({
   onAddToSlot,
   onMove,
   onCopyToToday,
+  copySlots,
+  onCopySlot,
+  copyBusy,
 }: {
   logs: DailyLog[];
+  /**
+   * Meals yesterday had and today has not (S25 r6 TL-5): each gets a
+   * "Yesterday" chip in its own header, beside "+ Add". A row of chips above
+   * the diary pushed the first meal under the tab bar.
+   */
+  copySlots?: readonly MealSlot[];
+  onCopySlot?: (slot: MealSlot) => void;
+  /** A copy is in flight: the chips are off. */
+  copyBusy?: boolean;
   onPress: (log: DailyLog) => void;
   /** Start an add in this meal slot — turns on the always-present headers. */
   onAddToSlot?: (slot: MealType) => void;
@@ -736,6 +748,24 @@ export function MealEntries({
                 <Text style={styles.slotLabel}>{slotName}</Text>
                 {g.entries.length ? <Text style={styles.slotTotal}>{total}</Text> : null}
               </View>
+              {addable && onCopySlot && copySlots?.includes(g.slot) ? (
+                <PressScale
+                  scaleTo={0.92}
+                  style={[styles.slotAdd, copyBusy && styles.slotBusy]}
+                  hitSlop={SLOT_ADD_SLOP}
+                  onPress={() => onCopySlot(g.slot)}
+                  disabled={copyBusy}
+                  accessibilityRole="button"
+                  accessibilityState={{ disabled: !!copyBusy, busy: !!copyBusy }}
+                  accessibilityLabel={t('today.copySlotChipA11y', { slot: t(SLOT_KEY[g.slot]) })}
+                  testID={`copy-slot-${g.slot}`}
+                >
+                  <Ionicons name="refresh" size={14} color={colors.ink} />
+                  <Text style={styles.slotAddText} maxFontSizeMultiplier={1.3}>
+                    {t('today.copySlotChip')}
+                  </Text>
+                </PressScale>
+              ) : null}
               {addable ? (
                 <PressScale
                   scaleTo={0.92}
@@ -877,6 +907,7 @@ const createStyles = ({ colors, shadow }: Theme) => StyleSheet.create({
     borderColor: colors.lineStrong,
   },
   slotAddText: { fontSize: font.small, fontWeight: '700', color: colors.ink },
+  slotBusy: { opacity: 0.5 },
   entry: {
     flexDirection: 'row',
     alignItems: 'center',

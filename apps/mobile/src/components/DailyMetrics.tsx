@@ -566,7 +566,9 @@ export function DailyMetrics({ water, sleep, sleepTimes, hunger = null, onSetHun
               the US numbers: four flows drive the row by them. */}
           <PressScale
             scaleTo={0.88}
-            style={[styles.pill, styles.trayPill, stacked && styles.trayPillStacked, water <= 0 && styles.pillDisabled]}
+            // Neutral, outlined (S25 r6 TL-14): taking water away drawn like
+            // the add pills read as a fourth way to add.
+            style={[styles.pill, styles.pillMinus, styles.trayPill, stacked && styles.trayPillStacked, water <= 0 && styles.pillDisabled]}
             hitSlop={PILL_SLOP}
             disabled={water <= 0}
             accessibilityRole="button"
@@ -575,8 +577,8 @@ export function DailyMetrics({ water, sleep, sleepTimes, hunger = null, onSetHun
             onPress={() => addWater(-step)}
             testID="water-minus"
           >
-            <Text style={styles.pillText}>−{step}</Text>
-            <Text style={styles.pillUnit}>{waterUnit}</Text>
+            <Text style={[styles.pillText, styles.pillMinusText]}>−{step}</Text>
+            <Text style={[styles.pillUnit, styles.pillMinusUnit]}>{waterUnit}</Text>
           </PressScale>
           {WATER_PILLS[unitSystem].map((n, i) => (
             <PressScale
@@ -921,9 +923,10 @@ function WaterModal({
               <SheetTextInput
                 ref={inputRef}
                 style={styles.input}
-                // Not a digit (S25 LOG-1): a grey "5" read as an amount already
-                // typed, beside a Save that would not take it.
-                placeholder={t('water.amountPlaceholder', { unit })}
+                // Words, never a digit (S25 LOG-1): a grey "5" read as an
+                // amount already typed. No unit (S25 r6 TL-16): "Amount in
+                // fl oz" repeated the unit drawn beside the field.
+                placeholder={t('water.amount')}
                 placeholderTextColor={colors.faint}
                 keyboardType="number-pad"
                 value={value}
@@ -970,11 +973,14 @@ function WaterModal({
               disabled={!valid}
               accessibilityRole="button"
               accessibilityState={{ disabled: !valid }}
+              // What an empty button waits for, to a reader (S25 r2 ADD-6).
+              accessibilityHint={!parsed ? t('water.enterAmount') : undefined}
               testID="water-save"
             >
-              {/* An empty Save says what it waits for (S25 r2 ADD-6) — the
-                  button carries the reason, so no extra line is needed. */}
-              <Text style={styles.saveText}>{t(!parsed ? 'water.enterAmount' : 'common.save')}</Text>
+              {/* Named for what it does (S25 r6 TL-16): "Add" in add mode,
+                  "Save" when it replaces the total. A disabled "Enter an
+                  amount" read as an instruction, not a button. */}
+              <Text style={styles.saveText}>{t(mode === 'add' ? 'common.add' : 'common.save')}</Text>
             </TouchableOpacity>
     </BottomSheet>
   );
@@ -1209,7 +1215,7 @@ function HungerModal({
     <BottomSheet native detents="fit" visible={visible} onClose={onClose}>
       <View style={styles.sheetHead}>
         <SheetHeader
-          title={t('metrics.hungerTitle')}
+          title={t('metrics.hunger')}
           leading={{ label: t('common.cancel'), onPress: onClose, testID: 'hunger-cancel' }}
         />
       </View>
@@ -1374,6 +1380,9 @@ const createStyles = ({ colors, shadow }: Theme) => StyleSheet.create({
     backgroundColor: colors.tealSoft,
   },
   pillText: { fontSize: font.small, color: colors.teal, fontWeight: '700' },
+  pillMinus: { backgroundColor: 'transparent', borderColor: colors.lineStrong },
+  pillMinusText: { color: colors.ink },
+  pillMinusUnit: { color: colors.muted },
   // NB: no backdrop / sheetWrap / sheet / handle styles here any more. Water
   // and Sleep render inside the shared `<BottomSheet>`, which owns all four —
   // and owns the two behaviours this file's hand-rolled copy never had: a

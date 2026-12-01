@@ -45,7 +45,7 @@ const mockConfirm = jest.fn();
 jest.mock('@/components/ConfirmSheet', () => ({ confirm: (...a: unknown[]) => mockConfirm(...a) }));
 
 import { EntrySheet } from '@/components/EntrySheet';
-import { hitLines, shortServingLabel } from '@/components/FoodSearch';
+import { hitLine, shortServingLabel } from '@/components/FoodSearch';
 import { LOCALE_DEFS } from '@/i18n/registry';
 
 const bananaHit = {
@@ -237,22 +237,22 @@ describe('S25 r3 ADD-4 — every result row on one base', () => {
   const t = ((k: string, v: Record<string, string | number> = {}) =>
     dict[k].replace(/\{(\w+)\}/g, (_, n) => String(v[n]))) as never;
 
-  it('leads with per 100 g, then the portion ⊕ logs', () => {
-    expect(hitLines({ label: '1 slice (12 g)', grams: 12, kcal: 12, protein: 2, kind: 'portion' }, 'en', t)).toEqual({
-      base: '100 kcal · 17 g protein per 100 g',
-      portion: 'Adds 1 slice (12 g) · 12 kcal',
-    });
+  // S25 r6 TL-3: ONE numbers line per row — what ⊕ adds, kcal and protein;
+  // the per-100 g line moved to Check and add.
+  const nb = (s: string) => s.replace(/ /g, ' ');
+  it('one line: the portion ⊕ adds, its kcal and its protein', () => {
+    expect(nb(hitLine({ label: '1 slice (12 g)', grams: 12, kcal: 12, protein: 2, kind: 'portion' }, 'en', t))).toBe(
+      'Adds 1 slice (12 g) · 12 kcal · 2 g protein',
+    );
   });
 
-  it('says what ⊕ adds on a 100 g row too (S25 r4 ADD-4), and keeps a weightless portion as it was', () => {
-    expect(hitLines({ label: '100 g', grams: 100, kcal: 112, protein: 23, kind: 'per100g' }, 'en', t)).toEqual({
-      base: '112 kcal · 23 g protein per 100 g',
-      portion: 'Adds 100 g · 112 kcal',
-    });
-    expect(hitLines({ label: '1 bar', grams: 0, kcal: 230, protein: 21, kind: 'portion' }, 'en', t)).toEqual({
-      base: '1 bar · 230 kcal · 21 g protein',
-      portion: null,
-    });
+  it('the same line on a 100 g row and on a weightless portion', () => {
+    expect(nb(hitLine({ label: '100 g', grams: 100, kcal: 112, protein: 23, kind: 'per100g' }, 'en', t))).toBe(
+      'Adds 100 g · 112 kcal · 23 g protein',
+    );
+    expect(nb(hitLine({ label: '1 bar', grams: 0, kcal: 230, protein: 21, kind: 'portion' }, 'en', t))).toBe(
+      'Adds 1 bar · 230 kcal · 21 g protein',
+    );
   });
 });
 
@@ -430,14 +430,15 @@ describe('B6 — Manage, per section', () => {
 describe('ADD-2 — a Quick add last logged at another amount (S25 r4)', () => {
   const preset: MealPreset = { id: 'p1', name: 'Whey shake + banana', calories: 280, protein: 28 };
 
-  it('calls the preset number "usual" when the diary has it at a different amount', async () => {
+  it('names the last logged amount beside the preset number when the diary has it at another', async () => {
     const latest: DailyLog = { id: 'r1', calories: 312, protein: 31, mealLabel: 'whey shake + banana', date: new Date('2026-11-30T16:10:00') };
     const screen = await render(
       <EntrySheet visible editing={null} onSave={jest.fn()} onClose={jest.fn()} presets={[preset]} recentEntries={[latest]} />,
     );
-    // "280 kcal (usual)" (S25 r5): the number leads, as on every other chip.
-    expect(screen.getByTestId('preset-p1')).toHaveTextContent(/280\skcal \(usual\)/);
-    expect(screen.getByTestId('preset-p1').props.accessibilityLabel).toContain('280 calories (usual)');
+    // The number leads, as on every other chip; then the diary's own number
+    // (S25 r6 TL-7: "(usual)" left 280 against 312 unexplained).
+    expect(screen.getByTestId('preset-p1')).toHaveTextContent(/280\skcal \(last 312\)/);
+    expect(screen.getByTestId('preset-p1').props.accessibilityLabel).toContain('280 calories, last logged at 312');
   });
 
   it('says nothing extra when the last log matches the preset', async () => {
@@ -445,7 +446,7 @@ describe('ADD-2 — a Quick add last logged at another amount (S25 r4)', () => {
     const screen = await render(
       <EntrySheet visible editing={null} onSave={jest.fn()} onClose={jest.fn()} presets={[preset]} recentEntries={[same]} />,
     );
-    expect(screen.getByTestId('preset-p1')).not.toHaveTextContent(/usual/);
+    expect(screen.getByTestId('preset-p1')).not.toHaveTextContent(/last/);
   });
 });
 

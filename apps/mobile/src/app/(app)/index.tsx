@@ -30,6 +30,7 @@ import { HeaderAvatar } from '@/components/HeaderAvatar';
 import { HeaderIconButton } from '@/components/HeaderIconButton';
 import { NumbersGlossary } from '@/components/NumbersGlossary';
 import { PlusHint } from '@/components/PlusHint';
+import { noteStreak } from '@/lib/known-streak';
 import { EntrySheet } from '@/components/EntrySheet';
 import { FastSheet } from '@/components/FastSheet';
 import { HeroRings, HeroRingsSkeleton } from '@/components/HeroRings';
@@ -597,6 +598,8 @@ function TodayScreen({ onRetry }: { onRetry: () => void }) {
     // 0 → N step on every cold start read as an extension and fired the bounce,
     // the haptic and a review-prompt beat on mount.
     if (loading) return;
+    // For Milestones opened from Settings (S25 r6 TL-11), which has no streak.
+    noteStreak(streak);
     if (prevStreak.current !== null && streak > prevStreak.current) {
       haptics.celebrateIfQuiet();
       triggerStreakPulse();
@@ -1246,11 +1249,14 @@ function TodayScreen({ onRetry }: { onRetry: () => void }) {
               </PressScale>
             </Animated.View>
           ) : null}
-          {todayLogs.length > 0 && copySlots.length > 0 ? (
+          {/* A meal's own "Yesterday" chip sits in its header (S25 r6 TL-5);
+              only yesterday's unfiled rows, which have no header to sit in,
+              keep this row. */}
+          {todayLogs.length > 0 && copySlots.includes('other') ? (
             <View style={styles.copyRow} testID="copy-from-yesterday">
               <Text style={styles.copyLabel}>{t('today.copyFromYesterday')}</Text>
               <View style={styles.copyChips}>
-                {copySlots.map((slot) => (
+                {(['other'] as const).map((slot) => (
                   <PressScale
                     key={slot}
                     style={[styles.copyChip, repeating && styles.repeatBtnDisabled]}
@@ -1271,9 +1277,6 @@ function TodayScreen({ onRetry }: { onRetry: () => void }) {
               </View>
             </View>
           ) : null}
-          {/* First week only: holding + is where Scan, Barcode and Write it
-              in live, and a long-press shows nobody that (S25 r3 #20). */}
-          <PlusHint />
           {/* The four meals are always on screen, each with its own "+ Add"
               (review U3) — so an empty day is the diary waiting to be filled,
               where it used to be "No entries yet" and a hint pointing at the
@@ -1286,8 +1289,16 @@ function TodayScreen({ onRetry }: { onRetry: () => void }) {
               onDelete={diary.deleteFromList}
               onAddToSlot={diary.openSlot}
               onMove={diary.moveToSlot}
+              copySlots={todayLogs.length > 0 ? copySlots : undefined}
+              onCopySlot={onCopySlot}
+              copyBusy={repeating}
             />
           </Animated.View>
+          {/* First week only: holding + is where Scan, Barcode and Write it
+              in live, and a long-press shows nobody that (S25 r3 #20). Under
+              the diary (S25 r6 TL-5): above it, it pushed the first meal row
+              under the tab bar. */}
+          <PlusHint />
 
           {/* The reminders ask, after a first log — LOWEST in the Nudge queue,
               and BELOW the diary (S25 r4 TODAY-1): between the hero and Meals it
