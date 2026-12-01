@@ -235,7 +235,7 @@ describe('the maintenance chart says what is actually drawn (review S20, bug 7)'
     const series = [pt(keys[0], 2400, 'formula'), pt(keys[1], 2450, 'measured'), pt(keys[2], 2460, 'measured')];
     const view = await render(<ExpenditureCard {...base} series={series} target={0} />);
     const label = view.getByTestId('expenditure-chart-plot').props.accessibilityLabel as string;
-    expect(label).toMatch(/Dashed stretches are estimates from your profile/);
+    expect(label).toMatch(/Dashed stretches are the formula estimate/);
     expect(label).not.toMatch(/daily target/);
   });
 
@@ -281,6 +281,52 @@ describe('the protein chart', () => {
     );
     // Today, the newest stop, is "in progress", not 20 g.
     expect(plot.props.accessibilityValue.text).toMatch(/today, still in progress/);
+  });
+
+  it('names "Milestone" in the legend only when a diamond is drawn (S25 r3 TR-8)', async () => {
+    const keys = ['2026-10-01', '2026-10-02', '2026-10-03', '2026-10-04'];
+    const card = (when: Date) => (
+      <ProteinTrendCard
+        keys={keys}
+        protein={[150, 140, 130, 20]}
+        days={4}
+        target={120}
+        milestones={{ 'first-weigh-in': when }}
+        onOpenDay={jest.fn()}
+        todayKey="2026-10-04"
+        t={tFor(en)}
+        locale="en"
+      />
+    );
+    // Earned today: the line leaves today out, so no diamond and no legend entry.
+    const today = await render(card(new Date(2026, 9, 4, 9)));
+    expect(today.queryByText('Milestone', { includeHiddenElements: true })).toBeNull();
+    const earlier = await render(card(new Date(2026, 9, 2, 9)));
+    expect(earlier.getByText('Milestone', { includeHiddenElements: true })).toBeTruthy();
+  });
+});
+
+describe('the weight card names one window (S25 r3 TR-5)', () => {
+  const keys = ['2026-10-01', '2026-10-02', '2026-10-03'];
+  const props = {
+    keys,
+    series: keys.map(() => ({ scale: 180, trend: 180 }) as never),
+    days: 3,
+    unitSystem: 'us' as const,
+    milestones: {},
+    onOpenBody: jest.fn(),
+    onOpenDay: jest.fn(),
+    t: tFor(en),
+    locale: 'en' as const,
+  };
+  it('the pace names its own window, so "Last 3 days" does not sit over it', async () => {
+    const view = await render(<WeightTrendCard {...props} paceLbPerWeek={-1.4} />);
+    expect(view.getByTestId('weight-trend-readout')).toHaveTextContent(/Losing 1.4 lb a week \(last 4 weeks\)/);
+    expect(view.queryByTestId('weight-trend-window')).toBeNull();
+  });
+  it('without a pace the window caption stays', async () => {
+    const view = await render(<WeightTrendCard {...props} />);
+    expect(view.getByTestId('weight-trend-window')).toHaveTextContent('Last 3 days');
   });
 });
 

@@ -5,6 +5,7 @@ import {
   SLEEP_MIN_NIGHTS,
   SLEEP_STRIP_CEILING_HOURS,
   SLEEP_WINDOW_DAYS,
+  formatSleepDuration,
   parseYmd,
   sleepBarFraction,
   sleepHoursParts,
@@ -216,7 +217,6 @@ export function SleepTrendsCard({
   // TB-12). It printed the mean ("7h 5m") over a line labelled "your median,
   // 7h 9m": two typical nights four minutes apart, and nothing said which
   // was which.
-  const parts = median;
   const short = new Set(contrast?.shortKeys ?? []);
   const full = window.nightsWithReading === SLEEP_WINDOW_DAYS;
   const hasGap = window.nights.some((n) => n.hours == null);
@@ -245,10 +245,8 @@ export function SleepTrendsCard({
       <View style={styles.card}>
         <View style={styles.head}>
           <Text style={styles.value} testID="sleep-mean">
-            {t('trends.sleepHeadline', {
-              h: formatNumber(parts.hours, locale),
-              m: formatNumber(parts.minutes, locale),
-            })}
+            {/* One formatter with Today's chip (S25 r3 TR-6, core). */}
+            {formatSleepDuration(window.medianHours, t('trends.sleepHeadline'), (n) => formatNumber(n, locale))}
           </Text>
           <Text style={styles.caption}>
             {full
@@ -346,8 +344,7 @@ export function SleepTrendsCard({
           <View style={[styles.legendSwatch, { backgroundColor: colors.ink }]} />
           <Text style={styles.legend}>
             {t('trends.sleepLegendMedian', {
-              h: formatNumber(median.hours, locale),
-              m: formatNumber(median.minutes, locale),
+              dur: formatSleepDuration(window.medianHours, t('trends.sleepHeadline'), (n) => formatNumber(n, locale)),
             })}
           </Text>
         </View>

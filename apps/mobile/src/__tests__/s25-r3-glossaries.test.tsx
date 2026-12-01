@@ -1,0 +1,55 @@
+import React from 'react';
+import { renderWithProviders as render } from '@/test-utils';
+
+jest.mock('@/lib/auth', () => ({ useAuth: () => ({ user: { uid: 'u1' }, profile: null }) }));
+// The glossaries are `native` sheets, and jest runs as iOS — they would publish
+// to the native-sheet portal and render nothing in place. Draw the JS sheet.
+jest.mock('@/components/BottomSheet', () => {
+  const actual = jest.requireActual('@/components/BottomSheet');
+  return { ...actual, NATIVE_SHEETS: false, BottomSheet: (p: object) => actual.BottomSheet({ ...p, native: false }) };
+});
+
+import { NumbersGlossary } from '@/components/NumbersGlossary';
+import { BodyGlossary } from '@/components/body/BodyGlossary';
+import { DailyMetrics } from '@/components/DailyMetrics';
+
+/** The text of the whole sheet, in reading order. */
+function text(view: Awaited<ReturnType<typeof render>>): string {
+  return view.getAllByText(/./).map((n) => String(n.props.children)).join(' | ');
+}
+
+describe('S25 r3 glossaries', () => {
+  it('from Trends the sheet opens on its own section, not "On Today" (TR-9)', async () => {
+    const trends = text(await render(<NumbersGlossary visible onClose={() => undefined} from="trends" />));
+    expect(trends.indexOf('On Trends')).toBeGreaterThanOrEqual(0);
+    expect(trends.indexOf('On Trends')).toBeLessThan(trends.indexOf('On Today'));
+    const today = text(await render(<NumbersGlossary visible onClose={() => undefined} />));
+    expect(today.indexOf('On Today')).toBeLessThan(today.indexOf('On Trends'));
+  });
+
+  it('one name and one ingredient list for the formula estimate, and the budget row named as on Trends (TR-4, TR-1)', async () => {
+    const all = text(await render(<NumbersGlossary visible onClose={() => undefined} from="trends" />));
+    expect(all).toMatch(/formula estimate, worked out from your weight, height, age, sex and activity/);
+    expect(all).toMatch(/dashed line is the formula estimate \(weight, height, age, sex and activity\)/);
+    expect(all).not.toMatch(/estimate from your profile/);
+    expect(all).toMatch(/"Average for each day left" spreads what remains over the days left, today counting as one/);
+  });
+
+  it('Today\'s sleep chip uses the Trends format, "7h 42m" not "7.7 h" (TR-6, core formatSleepDuration)', async () => {
+    const noop = () => {};
+    const view = await render(
+      <DailyMetrics water={16} sleep={7.7} activity={undefined} fastStartedAt={null} onAddWater={noop} onSetSleep={noop} onStartFast={noop} onBreakFast={noop} />,
+    );
+    const chip = view.getByTestId('sleep-value');
+    expect(chip).toHaveTextContent(/7h 42m/);
+    expect(chip.props.accessibilityLabel).toBe('Sleep, 7h 42m');
+  });
+
+  it('Body defines goal progress — what it reads — only when the hero shows it (BD-3)', async () => {
+    const withGoal = text(await render(<BodyGlossary visible onClose={() => undefined} goal />));
+    expect(withGoal).toMatch(/Goal progress/);
+    expect(withGoal).toMatch(/It reads the trend, not today's scale/);
+    const without = text(await render(<BodyGlossary visible onClose={() => undefined} />));
+    expect(without).not.toMatch(/Goal progress/);
+  });
+});

@@ -1,4 +1,4 @@
-import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Platform, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { ACCESSIBILITY_FONT_SCALE } from '@/lib/font-scale';
 import { PressScale } from '@/lib/motion';
 import * as haptics from '@/lib/haptics';
@@ -154,7 +154,16 @@ export function SegmentedControl<K extends string>({
   );
 }
 
-const createStyles = ({ colors }: Theme) =>
+// The JS control is drawn in the NATIVE control's style for the platform (S25
+// r3 TR-7): the Sleep/Water strip — JS because of its dots — was a white well
+// with a bordered chip beside Protein/Carbs/Fat's grey track and raised white
+// face, and read as a different control. iOS: a `line` track, the selected
+// face raised (`inputBg` + a shadow in light; `slab` + a `lineStrong` edge in
+// dark, where the fill alone is too close to the track). Android: the Material
+// 3 outlined group with a `tealSoft` selected face, as the native one draws.
+const ANDROID = Platform.OS === 'android';
+
+const createStyles = ({ colors, scheme, shadow }: Theme) =>
   StyleSheet.create({
     // Sized to content and wrapping at large text sizes rather than running
     // off the screen.
@@ -165,9 +174,9 @@ const createStyles = ({ colors }: Theme) =>
       gap: 2,
       padding: 2,
       borderRadius: radius.md,
-      backgroundColor: colors.inputBg,
+      backgroundColor: ANDROID ? 'transparent' : colors.line,
       borderWidth: 1,
-      borderColor: colors.line,
+      borderColor: ANDROID ? colors.lineStrong : colors.line,
     },
     // heroTrack on heroPanel is 1.29:1 — the edge is what shows the well.
     wellHero: { backgroundColor: colors.heroTrack, borderColor: colors.heroTrack, alignSelf: 'center' },
@@ -193,7 +202,11 @@ const createStyles = ({ colors }: Theme) =>
       borderColor: 'transparent',
     },
     segmentStretch: { flex: 1, paddingHorizontal: space.xs },
-    segmentOn: { backgroundColor: colors.card, borderColor: colors.lineStrong },
+    segmentOn: ANDROID
+      ? { backgroundColor: colors.tealSoft, borderColor: 'transparent' }
+      : scheme === 'dark'
+        ? { backgroundColor: colors.slab, borderColor: colors.lineStrong }
+        : { backgroundColor: colors.inputBg, borderColor: 'transparent', ...shadow.e1 },
     segmentOnHero: { backgroundColor: colors.heroText, borderColor: colors.heroText },
     dot: { width: 7, height: 7, borderRadius: radius.pill },
     text: { fontSize: font.small, color: colors.muted, fontWeight: '600' },

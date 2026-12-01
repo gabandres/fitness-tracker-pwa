@@ -61,7 +61,7 @@ import {
 } from '@/components/charts/TrendsCharts';
 import { SegmentedControl } from '@/components/charts/SegmentedControl';
 import { TrendsSkeleton } from '@/components/charts/TrendsSkeleton';
-import { maintenanceBreakdown, maintenanceLine, trendsAnswer } from '@/components/charts/trend-copy';
+import { keepUnitsTogether, maintenanceBreakdown, maintenanceLine, trendsAnswer } from '@/components/charts/trend-copy';
 import { TrendsAnswerCard } from '@/components/TrendsAnswerCard';
 import { useAdjustableDays } from '@/components/charts/useAdjustableDays';
 import { useTrends } from '@/hooks/useTrends';
@@ -75,7 +75,7 @@ import { type I18nKey, type Locale, type TFn, useLocale, useT } from '@/i18n';
 import { plural } from '@/i18n/grammar';
 import * as haptics from '@/lib/haptics';
 import { announce } from '@/lib/a11y';
-import { CountUpText, enterUp, PressScale } from '@/lib/motion';
+import { CountUpText, enterUp, PressScale, usePulse } from '@/lib/motion';
 import { useTheme, useThemedStyles, type Theme } from '@/lib/theme-context';
 import { contentColumn, font, radius, space, TARGET, type } from '@/theme';
 import { formatDate, formatNumber } from '@/lib/date-format';
@@ -421,7 +421,7 @@ function TrendsScreen({ onRetry }: { onRetry: () => void }) {
         <HeaderAvatar />
         <Animated.View style={[styles.headerEdge, headerEdge]} />
       </View>
-      <NumbersGlossary visible={glossaryOpen} onClose={() => setGlossaryOpen(false)} composition={composition.enabled} />
+      <NumbersGlossary visible={glossaryOpen} onClose={() => setGlossaryOpen(false)} composition={composition.enabled} from="trends" />
       {loading ? (
         <TrendsSkeleton />
       ) : (
@@ -789,7 +789,6 @@ function TrendsScreen({ onRetry }: { onRetry: () => void }) {
               answer card at the top, so this is the one weekly card left, under
               its own heading. */}
           <Animated.View entering={enterUp(3)} style={styles.budgetBlock}>
-            <Text style={styles.budgetHeading} accessibilityRole="header">{t('trends.budgetTitle')}</Text>
             <Budget budget={budget} onOpenDay={openDay} styles={styles} colors={colors} t={t} locale={locale} />
           </Animated.View>
 
@@ -1044,20 +1043,26 @@ function ThisWeek({
 }) {
   // The two stat tiles stack at the app's one threshold (S25 AX; was a local 1.5).
   const stacked = useStacked();
+  // One level of disclosure (S25 r3 TR-2): the card printed about eleven
+  // numbers — the sentence, two averages, the gap to maintenance, the logged
+  // days, the on-target run and the best and off day. The sentence and the
+  // two averages are the answer; the rest is behind "More about this week".
+  const [moreOpen, setMoreOpen] = useState(false);
 
   // The deficit is against the MEASURED maintenance (the hero's number) when
   // there is one. The vs-TARGET verdict is the answer sentence's ("about 240
   // kcal a day under your target"), so the tile no longer prints it a second
   // time as "241 kcal under target" (S25 r2: one number per concept).
   const vsMaint = insights.avgUnderMaintenance != null ? balanceVerdict(insights.avgUnderMaintenance) : null;
+  // Protein first: the range placement is the answer's sentence too.
+  const maintText = !proteinFirst && vsMaint ? maintenanceLine(vsMaint, t, locale) : null;
+  const showRun = streak >= TARGET_STREAK_MIN_DAYS && !proteinFirst;
+  const showDays = isPro && !proteinFirst;
   const intakeTile = (
     <StatTile
       label={t('trends.avgIntake')}
       value={formatNumber(insights.avgCalories, locale)}
       unit={t('trends.kcalUnit')}
-      // Protein first: the range placement is the answer's sentence too.
-      sub={!proteinFirst && vsMaint ? maintenanceLine(vsMaint, t, locale) : undefined}
-      subColor={colors.ink}
       testID="insights-intake"
       styles={styles}
     />
@@ -1089,24 +1094,33 @@ function ThisWeek({
         {proteinFirst ? intakeTile : proteinTile}
       </View>
 
-      <Text style={styles.sub}>{t('trends.daysLogged', { n: insights.loggedDays })}</Text>
-      {/* The panel's one celebratory line, and only when there is something
-          to celebrate — a run that ended says nothing (UX_AUDIT §S12). Not in
-          protein-first mode: "at or under your target" is a calorie verdict.
-          A target, not a flame (S25 r2 TB-2): the flame is Today's LOGGING
-          streak, a different count, and two flames with two numbers read as
-          one streak that disagreed with itself. */}
-      {streak >= TARGET_STREAK_MIN_DAYS && !proteinFirst ? (
-        <View style={styles.streakRow} testID="insights-streak" accessible accessibilityLabel={t('trends.targetStreak', { n: formatNumber(streak, locale) })}>
-          <Glyph ios="scope" android="locate-outline" size={15} color={colors.good} />
-          <Text style={styles.streakText}>{t('trends.targetStreak', { n: formatNumber(streak, locale) })}</Text>
-        </View>
-      ) : null}
-
-      {/* Best and off day rank the week by distance from the CALORIE target —
-          verdicts protein-first mode does not give. */}
-      {isPro ? (
-        !proteinFirst ? (
+      <TouchableOpacity
+        onPress={() => { haptics.tap(); setMoreOpen((v) => !v); }}
+        style={styles.weekMore}
+        accessibilityRole="button"
+        accessibilityState={{ expanded: moreOpen }}
+        testID="insights-more"
+      >
+        <Text style={styles.weekMoreText}>{t(moreOpen ? 'trends.weekLess' : 'trends.weekMore')}</Text>
+        <Glyph ios={moreOpen ? 'chevron.up' : 'chevron.down'} android={moreOpen ? 'chevron-up' : 'chevron-down'} size={14} color={colors.teal} />
+      </TouchableOpacity>
+      {moreOpen ? (
+        <View style={styles.weekFace} testID="insights-more-body">
+          {maintText ? <Text style={styles.weekLine} testID="insights-maintenance">{maintText}</Text> : null}
+          <Text style={styles.sub}>{t('trends.daysLogged', { n: insights.loggedDays })}</Text>
+          {/* Only when there is something to celebrate — a run that ended
+              says nothing (UX_AUDIT §S12). Not in protein-first mode: "at or
+              under your target" is a calorie verdict. A target, not a flame
+              (S25 r2 TB-2): the flame is Today's LOGGING streak. */}
+          {showRun ? (
+            <View style={styles.streakRow} testID="insights-streak" accessible accessibilityLabel={t('trends.targetStreak', { n: formatNumber(streak, locale) })}>
+              <Glyph ios="scope" android="locate-outline" size={15} color={colors.good} />
+              <Text style={styles.streakText}>{t('trends.targetStreak', { n: formatNumber(streak, locale) })}</Text>
+            </View>
+          ) : null}
+          {/* Best and off day rank the week by distance from the CALORIE
+              target — verdicts protein-first mode does not give. */}
+          {showDays ? (
           <View style={styles.dayPair}>
             {/* Each says what it ranks by, in place (S25 TB-10). */}
             <AdaptiveRow style={styles.kv} testID="insights-best-day">
@@ -1124,8 +1138,10 @@ function ThisWeek({
               <Text style={styles.kvValue}>{dayLabel(insights.worstDay.dateKey, locale)}</Text>
             </AdaptiveRow>
           </View>
-        ) : null
-      ) : (
+          ) : null}
+        </View>
+      ) : null}
+      {isPro ? null : (
         <PressScale
           style={styles.proRow}
           accessibilityRole="button"
@@ -1275,6 +1291,7 @@ function Budget({
   if (!budget) {
     return (
       <View style={styles.card} testID="budget-card">
+        <Text style={styles.budgetTitle} accessibilityRole="header">{t('trends.budgetTitle')}</Text>
         <View style={styles.barStrip} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
           {Array.from({ length: 7 }).map((_, i) => (
             <View key={i} style={styles.barCol}>
@@ -1304,10 +1321,35 @@ function Budget({
           used: formatNumber(Math.round(budget.consumed), locale),
           total: formatNumber(budget.weeklyBudget, locale),
         });
+  // The card's takeaway, first (S25 r3 TR-3): the bars and the four figures
+  // under them said nothing about whether the week was going well. One
+  // sentence, from the same per-day figure the last row prints. Below the
+  // calorie floor the figure is the floor, and the arithmetic is said rather
+  // than offered as a plan (audit 2026-10-15) — that note IS the takeaway.
+  const over = budget.perDayInclToday < 0;
+  const perDay = formatNumber(budget.perDaySuggested, locale);
+  const onTrack = !over && !budget.perDayBelowFloor && budget.perDaySuggested >= budget.dailyTarget;
+  const takeaway = over
+    ? t('trends.budgetTakeOver', { kcal: formatNumber(Math.abs(Math.round(budget.remaining)), locale) })
+    : budget.perDayBelowFloor
+      ? t('trends.budgetBelowFloor', { kcal: formatNumber(budget.perDayInclToday, locale), floor: perDay })
+      : t(onTrack ? 'trends.budgetTakeOnTrack' : 'trends.budgetTakeTighter', { kcal: perDay });
   return (
     <View style={styles.card} testID="budget-card">
-      {/* Names the window: this face is the Mon–Sun week, the other is the
-          trailing seven days. */}
+      {/* The title INSIDE its card (S25 r3 TR-3), like every other card on
+          the screen; it sat above the card as a section label. */}
+      <Text style={styles.budgetTitle} accessibilityRole="header">{t('trends.budgetTitle')}</Text>
+      {takeaway ? (
+        <View style={styles.budgetTakeRow} testID={budget.perDayBelowFloor ? 'budget-below-floor' : 'budget-takeaway'}>
+          {/* The earned moment (S25 r3 delight): a check that pops once when
+              the week is on track. `usePulse` is still under Reduce Motion;
+              the check and the sentence carry it without the bounce. */}
+          {onTrack ? <OnTrackCheck color={colors.good} /> : null}
+          <Text style={styles.budgetTake}>{keepUnitsTogether(takeaway)}</Text>
+        </View>
+      ) : null}
+      {/* Names the window: the Mon–Sun week, not the trailing seven days the
+          card at the top reads. */}
       <Text style={styles.sub} testID="budget-week">
         {t('trends.budgetWeek', {
           from: shortDay(bars[0].dateKey, locale),
@@ -1431,24 +1473,38 @@ function Budget({
         </Text>
       </View>
       {/* Today is IN the divisor (its intake is already in "remaining"), and
-          the label says so. */}
-      <View style={styles.kv}>
-        <Text style={styles.kvLabel}>{t('trends.budgetPerDayInclToday')}</Text>
+          the label says so — in words that cannot be read as Today's "left"
+          (S25 r3 TR-1): "Per day, incl. today 2,122" sat beside Today's
+          "867 kcal left" and read as one number that disagreed with itself.
+          The glossary's "Weekly budget" uses the same name. */}
+      <AdaptiveRow style={styles.kv} testID="budget-per-day-row">
+        <View style={styles.kvLabelBlock}>
+          <Text style={styles.kvLabel}>{t('trends.budgetPerDayInclToday')}</Text>
+          <Text style={styles.kvHint}>{t('trends.budgetPerDayHint')}</Text>
+        </View>
         <Text style={styles.kvValue} testID="budget-per-day">
           {budget.perDayInclToday < 0 ? t('trends.budgetOver') : `${formatNumber(budget.perDaySuggested, locale)} ${t('trends.kcalUnit')}`}
         </Text>
-      </View>
-      {/* Below the calorie floor the figure is the floor, and the arithmetic
-          is said rather than offered as a plan (audit 2026-10-15). */}
-      {budget.perDayBelowFloor ? (
-        <Text style={styles.weekHint} testID="budget-below-floor">
-          {t('trends.budgetBelowFloor', {
-            kcal: formatNumber(budget.perDayInclToday, locale),
-            floor: formatNumber(budget.perDaySuggested, locale),
-          })}
-        </Text>
-      ) : null}
+      </AdaptiveRow>
     </View>
+  );
+}
+
+/**
+ * The weekly budget's earned moment (S25 r3): a check that pops once, on
+ * arrival, beside "On track". `usePulse` does nothing under Reduce Motion, so
+ * the check simply sits there; no haptic, because nothing was pressed. Hidden
+ * from a screen reader — the sentence beside it says "On track".
+ */
+function OnTrackCheck({ color }: { color: string }) {
+  const [style, pulse] = usePulse(1.35);
+  useEffect(() => {
+    pulse();
+  }, [pulse]);
+  return (
+    <Animated.View style={[{ paddingTop: 1 }, style]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" testID="budget-on-track">
+      <Glyph ios="checkmark.circle.fill" android="checkmark-circle" size={18} color={color} />
+    </Animated.View>
   );
 }
 
@@ -1520,9 +1576,17 @@ const createStyles = ({ colors, shadow, scheme }: Theme) =>
     divider: { height: 1, backgroundColor: colors.line, marginVertical: space.xs },
     // The week's numbers inside the answer card (S25 r2): no card of their own.
     weekFace: { gap: space.sm },
+    // A real target, left-aligned under the numbers it opens.
+    weekMore: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: space.xs, minHeight: TARGET },
+    weekMoreText: { fontSize: font.small, color: colors.teal, fontWeight: '700' },
+    weekLine: { fontSize: font.small, color: colors.ink },
     dayPair: { gap: space.xs, marginTop: space.xs },
     budgetBlock: { gap: space.xs, marginTop: space.lg },
-    budgetHeading: { fontSize: font.small, color: colors.muted, fontWeight: '700' },
+    // The chart cards' title and readout styles (`TrendsCharts`), so the
+    // budget reads as one of them.
+    budgetTitle: { fontFamily: type.heading, fontSize: font.body, color: colors.ink },
+    budgetTakeRow: { flexDirection: 'row', alignItems: 'flex-start', gap: space.xs },
+    budgetTake: { flex: 1, fontSize: font.small, color: colors.ink, fontWeight: '600' },
     kv: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.sm },
     kvLabel: { fontSize: font.body, color: colors.muted, flexShrink: 1 },
     kvLabelBlock: { flexShrink: 1, gap: 1 },

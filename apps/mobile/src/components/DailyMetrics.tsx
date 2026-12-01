@@ -9,7 +9,7 @@ import {
   View,
 } from 'react-native';
 import { SheetTextInput } from '@/components/SheetTextInput';
-import { HUNGER_MAX, HUNGER_MIN, clampWaterFlOz, fastHoursParts, normalizeClockTime, type UnitSystem } from '@macrolog/core';
+import { HUNGER_MAX, HUNGER_MIN, clampWaterFlOz, fastHoursParts, formatSleepDuration, normalizeClockTime, type UnitSystem } from '@macrolog/core';
 import { BottomSheet } from '@/components/BottomSheet';
 import { useDoneKeyProps } from '@/components/KeyboardBar';
 import { type I18nKey, type Locale, type TFn, useLocale, useT } from '@/i18n';
@@ -392,10 +392,11 @@ export function DailyMetrics({ water, sleep, sleepTimes, hunger = null, onSetHun
   const now = Math.max(nowTick, fastStartedAt?.getTime() ?? 0);
   const fastValue = fastingValue(fastStartedAt, fastedTodayHours, t, locale, now);
   const longFast = fastNeedsCheck(fastStartedAt, now);
-  // "7.5 h" / "7,5 h" — through the locale, not `${sleep}h`, which printed
-  // "7.5h" to a Brazilian reader (review, Copy).
+  // "7h 42m" — the one sleep format, core's, the same as Trends' "7h 9m"
+  // (S25 r3 TR-6): "7.7 h" here beside it read as a different kind of number.
+  // Digits through the locale, as before.
   const sleepValue =
-    sleep != null ? t('metrics.sleepValue', { n: formatNumber(sleep, locale, { maximumFractionDigits: 2 }) }) : null;
+    sleep != null ? formatSleepDuration(sleep, t('trends.sleepHeadline'), (n) => formatNumber(n, locale)) : null;
   const activityValue = activity
     ? [
         activity.steps != null

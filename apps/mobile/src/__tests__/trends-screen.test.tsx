@@ -134,12 +134,17 @@ beforeEach(() => {
 });
 
 describe('the last-7-days tile', () => {
-  it('leads with the deficit against MEASURED maintenance; the vs-target verdict is the answer sentence\'s alone (S25 r2)', async () => {
+  it('keeps the gap to MEASURED maintenance behind "More about this week"; the vs-target verdict is the sentence\'s alone (S25 r2, r3 TR-2)', async () => {
     mockTrends.mockReturnValue(state());
     const view = await render(<Trends />);
     const tile = view.getByTestId('insights-intake');
-    expect(tile).toHaveTextContent(/168 kcal\/day under maintenance/);
-    expect(tile).not.toHaveTextContent(/On target|deficit/i);
+    expect(tile).not.toHaveTextContent(/maintenance|On target|deficit/i);
+    expect(view.queryByTestId('insights-maintenance')).toBeNull();
+    const more = view.getByTestId('insights-more');
+    expect(more.props.accessibilityState).toEqual({ expanded: false });
+    await fireEvent.press(more);
+    expect(view.getByTestId('insights-maintenance')).toHaveTextContent(/168 kcal\/day under maintenance/);
+    expect(view.getByTestId('insights-more').props.accessibilityState).toEqual({ expanded: true });
     // One number per concept: the 1 kcal gap is said once, in the sentence.
     expect(view.getByTestId('trends-answer-eating')).toHaveTextContent(/right at your target/);
   });
@@ -157,7 +162,7 @@ describe('the last-7-days tile', () => {
     const view = await render(<Trends />);
     const tile = view.getByTestId('insights-intake');
     expect(tile.props.accessible).toBe(true);
-    expect(tile.props.accessibilityLabel).toBe('Avg intake, 1,849 kcal, 168 kcal/day under maintenance');
+    expect(tile.props.accessibilityLabel).toBe('Avg intake, 1,849 kcal');
   });
 
   it('without a measured maintenance the tile is the average alone; the sentence says the target gap', async () => {
@@ -189,24 +194,40 @@ describe('the last-7-days tile', () => {
     // (Without the mode the streak line is there: the test further down.)
     mockTrends.mockReturnValue(state({ streak: 5, proteinFirst: pf }));
     const view = await render(<Trends />);
+    await fireEvent.press(view.getByTestId('insights-more'));
     expect(view.queryByTestId('insights-streak')).toBeNull();
     expect(view.queryByTestId('insights-best-day')).toBeNull();
     expect(view.getByTestId('insights-card')).not.toHaveTextContent(/at or under your target|Off day/);
   });
 
-  it('names its window once, in the card kicker: "Last 7 days" and which seven', async () => {
+  it('names its window once, over the numbers it reads — not beside the pace\'s 4 weeks (S25 r3 TR-5)', async () => {
     mockTrends.mockReturnValue(state());
     const view = await render(<Trends />);
-    expect(view.getByText('Last 7 days · Sep 27–Oct 3')).toBeTruthy();
+    expect(view.getByTestId('trends-answer-window')).toHaveTextContent('Last 7 days · Sep 27–Oct 3');
+    expect(view.getByText('Where you stand')).toBeTruthy();
+  });
+
+  it('holds the sentence and two averages; logged days, the run and best/off day sit one tap down (S25 r3 TR-2)', async () => {
+    mockTrends.mockReturnValue(state({ streak: 4 }));
+    const view = await render(<Trends />);
+    expect(view.queryByText(/of 7 days logged/)).toBeNull();
+    expect(view.queryByTestId('insights-streak')).toBeNull();
+    expect(view.queryByTestId('insights-best-day')).toBeNull();
+    await fireEvent.press(view.getByTestId('insights-more'));
+    expect(view.getByText(/3 of 7 days logged/)).toBeTruthy();
+    expect(view.getByTestId('insights-best-day')).toBeTruthy();
+    expect(view.getByTestId('insights-off-day')).toBeTruthy();
   });
 
   it('celebrates an on-target run of three or more, and says nothing about a shorter one', async () => {
     mockTrends.mockReturnValue(state({ streak: 4 }));
     const view = await render(<Trends />);
+    await fireEvent.press(view.getByTestId('insights-more'));
     // Named apart from Today's logging streak, with its own icon (S25 r2 TB-2).
     expect(view.getByTestId('insights-streak')).toHaveTextContent('On-target run: 4 days');
     mockTrends.mockReturnValue(state({ streak: 2 }));
     const again = await render(<Trends />);
+    await fireEvent.press(again.getByTestId('insights-more'));
     expect(again.queryByTestId('insights-streak')).toBeNull();
   });
 });
@@ -332,6 +353,29 @@ describe('the budget face', () => {
     // "Used" names the assumed day too, so it and "Remaining" add up (C1).
     expect(view.getByText('4,500 + 1,850 assumed of 12,950 kcal')).toBeTruthy();
     expect(view.getByTestId('budget-strip').props.accessibilityRole).toBe('adjustable');
+  });
+
+  it('leads with one takeaway, under its title inside the card; the per-day row cannot be read as Today\'s "left" (S25 r3 TR-1, TR-3)', async () => {
+    mockTrends.mockReturnValue(state());
+    const view = await render(<Trends />);
+    const card = view.getByTestId('budget-card');
+    expect(within(card).getByText('Weekly budget')).toBeTruthy();
+    // 1,650 a day is under the 1,850 target: not "on track", and no check.
+    expect(view.getByTestId('budget-takeaway')).toHaveTextContent('1,650 kcal a day for the days left keeps the week on budget.');
+    expect(view.queryByTestId('budget-on-track')).toBeNull();
+    expect(within(card).getByText('Average for each day left')).toBeTruthy();
+    expect(within(card).getByText('Today counts as one')).toBeTruthy();
+    expect(within(card).queryByText(/Per day, incl\. today/)).toBeNull();
+  });
+
+  it('says "On track" with a check when the days left can eat at least the target', async () => {
+    const week = ['2026-09-29', '2026-09-30', '2026-10-01', '2026-10-02', '2026-10-03', '2026-10-04', '2026-10-05'];
+    // Monday 1,500, Tuesday (today) nothing yet: 11,450 over six days.
+    const budget = computeWeeklyBudget(week.map((k, i) => day(k, [1500, 0][i] ?? 0)), 2, 1850);
+    mockTrends.mockReturnValue(state({ budget }));
+    const view = await render(<Trends />);
+    expect(view.getByTestId('budget-takeaway')).toHaveTextContent(/^On track: 1,908 kcal a day keeps the week on budget\.$/);
+    expect(view.getByTestId('budget-on-track', { includeHiddenElements: true })).toBeTruthy();
   });
 
   it('a TAP on a day opens it in History (it was long-press only)', async () => {

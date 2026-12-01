@@ -26,7 +26,7 @@ describe('trendsAnswer', () => {
     if (a.kind !== 'sentence') throw new Error('expected a sentence');
     // THE pace's words (S25 r2 TB-1), the window named.
     expect(plain(a.weight!)).toBe('Losing 0.5 lb a week (last 4 weeks).');
-    expect(plain(a.eating!)).toBe("You're eating about 150 kcal a day under your target.");
+    expect(plain(a.eating!)).toBe('Over the last 7 days you ate about 150 kcal a day under your target.');
     expect(a.needsWeighIns).toBe(false);
   });
 
@@ -34,14 +34,14 @@ describe('trendsAnswer', () => {
     const a = trendsAnswer({ ...base, unitSystem: 'metric', insights: { avgUnderTarget: -210, weightSlopeLbPerWeek: 1.1 } });
     if (a.kind !== 'sentence') throw new Error('expected a sentence');
     expect(plain(a.weight!)).toBe('Gaining 0.5 kg a week (last 4 weeks).');
-    expect(plain(a.eating!)).toBe("You're eating about 210 kcal a day over your target.");
+    expect(plain(a.eating!)).toBe('Over the last 7 days you ate about 210 kcal a day over your target.');
   });
 
   it('calls a flat trend steady and a gap inside the dead band on target', () => {
     const a = trendsAnswer({ ...base, insights: { avgUnderTarget: 12, weightSlopeLbPerWeek: 0.04 } });
     if (a.kind !== 'sentence') throw new Error('expected a sentence');
     expect(a.weight).toBe('Holding steady (last 4 weeks).');
-    expect(a.eating).toBe("You're eating right at your target.");
+    expect(a.eating).toBe('Over the last 7 days you ate right at your target.');
   });
 
   it('asks for weigh-ins instead of inventing a direction', () => {
@@ -76,7 +76,7 @@ describe('trendsAnswer — protein first', () => {
     const a = trendsAnswer({ ...base, insights: week, proteinFirst: pf });
     if (a.kind !== 'sentence') throw new Error('expected sentences');
     expect(plain(a.eating ?? '')).toBe(
-      'Protein is averaging 128 g a day; your target is 140 g. Calories are averaging 1,550, below your 1,850–2,150 range.',
+      'Over the last 7 days protein averaged 128 g a day; your target is 140 g. Calories are averaging 1,550, below your 1,850–2,150 range.',
     );
     expect(a.eating).not.toMatch(/under your target|over your target/);
   });
@@ -92,7 +92,7 @@ describe('trendsAnswer — protein first', () => {
   it('a range that is one number says only the protein sentence', () => {
     const a = trendsAnswer({ ...base, insights: week, proteinFirst: { ...pf, kcalMin: 1850, kcalMax: 1850 } });
     if (a.kind !== 'sentence') throw new Error('expected sentences');
-    expect(plain(a.eating ?? '')).toBe('Protein is averaging 128 g a day; your target is 140 g.');
+    expect(plain(a.eating ?? '')).toBe('Over the last 7 days protein averaged 128 g a day; your target is 140 g.');
   });
 
   it('without the mode, the sentence is the one it always was', () => {

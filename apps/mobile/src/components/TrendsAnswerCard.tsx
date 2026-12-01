@@ -34,8 +34,10 @@ export function TrendsAnswerCard({
   /** Open the Coach with a question about these sentences already typed
    *  (S25 TB-15). Absent = no Coach entry (the Coach is gated off). */
   onAskCoach?: (question: string) => void;
-  /** The kicker naming the week the numbers read ("Last 7 days · Nov 23–29").
-   *  Defaults to "Last 7 days". */
+  /** Names the week the numbers under the answer read ("Last 7 days ·
+   *  Nov 23–29"). Above the numbers, not above the sentence (S25 r3 TR-5):
+   *  as the card's kicker it sat beside the pace's "(last 4 weeks)" and read
+   *  as two windows for one claim. Defaults to "Last 7 days". */
   windowLabel?: string;
   /** The week's numbers under the answer (S25 r2 structural): the 7-day
    *  stats used to be a second card at the foot of the screen restating
@@ -53,7 +55,7 @@ export function TrendsAnswerCard({
     const coach = onAskCoach && !answer.needsWeighIns ? onAskCoach : undefined;
     return (
       <View style={styles.card} testID="trends-answer">
-        <Text style={styles.kicker} accessibilityRole="header">{windowLabel ?? t('trends.answer.title')}</Text>
+        <Text style={styles.kicker} accessibilityRole="header">{t('trends.answer.title')}</Text>
         {/* One paragraph: the answer is read as one statement, not two. */}
         {answer.weight || answer.eating ? (
           <Text style={styles.sentence}>
@@ -88,7 +90,12 @@ export function TrendsAnswerCard({
             <Text style={styles.linkText}>{t('coach.askAbout')}</Text>
           </Touchable>
         ) : null}
-        {children ? <View style={styles.stats}>{children}</View> : null}
+        {children ? (
+          <View style={styles.stats}>
+            <Text style={styles.statsKicker} testID="trends-answer-window">{windowLabel ?? t('trends.answer.week')}</Text>
+            {children}
+          </View>
+        ) : null}
       </View>
     );
   }
@@ -170,5 +177,6 @@ const createStyles = ({ colors }: Theme) =>
     stepDone: { color: colors.muted },
     stepCount: { fontSize: font.small, color: colors.muted, fontVariant: ['tabular-nums'] },
     // The week's numbers, under a hairline so the answer stays the lead.
+    statsKicker: { fontSize: font.small, color: colors.muted, fontWeight: '600', marginBottom: space.xs },
     stats: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line, marginTop: space.xs, paddingTop: space.sm },
   });
