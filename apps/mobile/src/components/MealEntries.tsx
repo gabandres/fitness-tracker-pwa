@@ -13,6 +13,7 @@ import {
 } from 'react-native';
 import { BottomSheet } from '@/components/BottomSheet';
 import { CONTEXT_MENUS, ContextMenu } from '@/components/ContextMenu';
+import { hasNativeMenuButton, MenuButton, type MenuButtonAction } from '@/components/MenuButton';
 import ReanimatedSwipeable, { type SwipeableMethods } from 'react-native-gesture-handler/ReanimatedSwipeable';
 import Animated, {
   FadeOut,
@@ -163,6 +164,7 @@ const EntryRow = memo(function EntryRow({
   onSavePreset,
   onDelete,
   onMenu,
+  nativeMenu = false,
   onPickSlot,
   onMove,
   onCopyToToday,
@@ -172,6 +174,8 @@ const EntryRow = memo(function EntryRow({
   onSavePreset?: (log: DailyLog) => void;
   onDelete?: (log: DailyLog) => void;
   onMenu?: (log: DailyLog, remove: () => void) => void;
+  /** The ⋯ opens the system menu anchored to it (`MenuButton`). */
+  nativeMenu?: boolean;
   /** Ask which meal to move the row to (absent: the row cannot move). */
   onPickSlot?: (log: DailyLog, remove: () => void) => void;
   /** Move the row to another meal. iOS offers the targets as one-tap choices
@@ -254,6 +258,22 @@ const EntryRow = memo(function EntryRow({
   };
 
   const hasMenu = !!(canSavePreset || onDelete || onPickSlot || onCopyToToday);
+  // The ⋯'s rows: the long-press menu's commands, in its order and symbols.
+  // Built here, not by the parent: a builder called during render with
+  // `remove` (which reads the swipe ref) made the compiler skip the row.
+  const nativeActions: MenuButtonAction[] = [
+    { key: 'edit', title: t('entry.editTitle'), sfSymbol: 'pencil', onPress: () => onPress(log) },
+    ...(canSavePreset
+      ? [{ key: 'preset', title: t('entry.savePresetShort'), sfSymbol: 'bolt', onPress: () => onSavePreset?.(log) }]
+      : []),
+    ...(onPickSlot
+      ? [{ key: 'move', title: t('entry.moveTo'), sfSymbol: 'arrow.up.arrow.down', onPress: () => onPickSlot(log, remove) }]
+      : []),
+    ...(onCopyToToday
+      ? [{ key: 'copy', title: t('entry.copyToToday'), sfSymbol: 'doc.on.doc', onPress: () => onCopyToToday(log) }]
+      : []),
+    ...(onDelete ? [{ key: 'delete', title: t('entry.delete'), sfSymbol: 'trash', destructive: true, onPress: remove }] : []),
+  ];
   const row = (
     <View style={styles.entry}>
       <PressScale
@@ -296,20 +316,40 @@ const EntryRow = memo(function EntryRow({
           swipe that nothing on screen announced. A sibling of the row's own
           button, not inside it, so which one a tap hits never depends on a
           few pixels. Same actions as the long-press. */}
+      {/* The system menu ANCHORED to the ⋯ (S25 r3 MENU-1) — the same
+          commands the long-press offers, drawn next to the row they act on.
+          It was a centred five-button alert. Where the native menu module is
+          absent (an older binary), the old menu opens instead. */}
       {hasMenu && onMenu ? (
-        <PressScale
-          scaleTo={0.9}
-          style={styles.moreBtn}
-          onPress={() => {
-            haptics.tap();
-            onMenu(log, remove);
-          }}
-          accessibilityRole="button"
-          accessibilityLabel={t('entry.moreA11y', { label })}
-          testID={`entry-more-${log.id}`}
-        >
-          <Ionicons name="ellipsis-horizontal" size={18} color={colors.muted} />
-        </PressScale>
+        nativeMenu ? (
+          <MenuButton
+            style={styles.moreBtn}
+            title={label}
+            actions={nativeActions}
+            accessibilityLabel={t('entry.moreA11y', { label })}
+            testID={`entry-more-${log.id}`}
+            iconSize={20}
+            iconColor={colors.muted}
+            onFallbackPress={() => {
+              haptics.tap();
+              onMenu(log, remove);
+            }}
+          />
+        ) : (
+          <PressScale
+            scaleTo={0.9}
+            style={styles.moreBtn}
+            onPress={() => {
+              haptics.tap();
+              onMenu(log, remove);
+            }}
+            accessibilityRole="button"
+            accessibilityLabel={t('entry.moreA11y', { label })}
+            testID={`entry-more-${log.id}`}
+          >
+            <Ionicons name="ellipsis-horizontal" size={18} color={colors.muted} />
+          </PressScale>
+        )
       ) : null}
     </View>
   );
@@ -733,6 +773,7 @@ export function MealEntries({
                 onSavePreset={onSavePreset}
                 onDelete={onDelete}
                 onMenu={openMenu}
+                nativeMenu={hasNativeMenuButton}
                 onPickSlot={onMove ? pickSlot : undefined}
                 onMove={onMove}
                 onCopyToToday={onCopyToToday}
