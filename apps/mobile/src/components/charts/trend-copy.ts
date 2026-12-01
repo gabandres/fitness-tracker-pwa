@@ -87,7 +87,7 @@ export function keepUnitsTogether(s: string): string {
 }
 
 /**
- * "Over the last 28 days you ate about 2,090 kcal a day while losing 1.4 lb a
+ * "Over the 20 days you logged in the last 28, you ate about 2,090 kcal a day while losing 1.4 lb a
  * week — so you burn about 2,790 kcal a day." The hero's arithmetic, in the
  * user's unit and locale.
  *
@@ -113,14 +113,18 @@ export function maintenanceBreakdown(
 ): { line: string; blended: string | null } | null {
   if (tdee.source !== 'measured' || !balance || !(balance.avgIntake > 0) || !(balance.burn > 0)) return null;
   const days = balance.windowDays;
+  // The days that carry the intake, named (S25 r6 TR-2): "over the last 28
+  // days" under a chart with food from only 20 of them read as 28 days of
+  // food, and sat beside a "100% logging completeness" from another window.
+  const n = balance.intakeDays;
   const intake = formatNumber(Math.round(balance.avgIntake), locale);
   const burn = formatNumber(Math.round(balance.burn), locale);
   const direction = paceDirection(balance.lbPerWeek);
   const rate = `${formatNumber(toDisplayWeight(Math.abs(balance.lbPerWeek), unitSystem), locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 })} ${bodyWeightUnit(unitSystem)}`;
   const line =
     direction === 'steady'
-      ? t('trends.breakdownSteady', { days, intake, burn })
-      : t(direction === 'down' ? 'trends.breakdownDown' : 'trends.breakdownUp', { days, intake, rate, burn });
+      ? t('trends.breakdownSteady', { n, days, intake, burn })
+      : t(direction === 'down' ? 'trends.breakdownDown' : 'trends.breakdownUp', { n, days, intake, rate, burn });
   const hero = Math.round(heroKcal);
   const blended =
     Math.abs(hero - Math.round(balance.burn)) >= 10

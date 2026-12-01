@@ -95,6 +95,10 @@ it('the composer has a visible label, and a question passed in is typed but not 
   expect(screen.getByTestId('coach-input').props.value).toBe(mockParams.q);
   // Prefilled only: an ask spends a consultation, so nothing went out.
   expect(mockStream).not.toHaveBeenCalled();
+  // The intro names what the coach is sent, so a weekly rate in the
+  // prefilled question is not outside it (S25 r6 CO-1b): 14 days of meals
+  // and weigh-ins, and the estimator's longer weight trend.
+  expect(screen.getByText(/last 14 days of meals and weigh-ins, plus your longer weight trend/)).toBeTruthy();
 });
 
 it('says how many QUESTIONS are left, and why Ask is greyed (S25 r2 TB-14)', async () => {

@@ -32,8 +32,10 @@ describe('S25 r3 glossaries', () => {
     expect(all).toMatch(/formula estimate, worked out from your weight, height, age, sex and activity/);
     expect(all).toMatch(/dashed line is the formula estimate \(weight, height, age, sex and activity\)/);
     expect(all).not.toMatch(/estimate from your profile/);
-    // S25 r4 TB-1/TB-2: the row's new name, and what it means on pace.
-    expect(all).toMatch(/"Daily average to finish on budget" is what today and each day after it can average/);
+    // S25 r6 TR-1: the card's two rows, named as on Trends, and that the
+    // first one IS Today's number.
+    expect(all).toMatch(/"Left today" is the same number Today shows/);
+    expect(all).toMatch(/"Then a day" is what each day after today can eat/);
     expect(all).toMatch(/On pace, it is your daily target/);
   });
 

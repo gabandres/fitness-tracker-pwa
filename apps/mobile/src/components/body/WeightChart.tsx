@@ -106,6 +106,9 @@ const RANGE_AUTO = 'auto';
 /** Above this many readings the dots are thinned (see the header). */
 const DOT_THIN_FROM = 365;
 const FORECAST_DAYS = 28;
+/** The longest dash that runs to the goal date instead of FORECAST_DAYS: past
+ *  it, the readings would shrink to a sliver of a 1M/3M axis. */
+const FORECAST_TO_GOAL_MAX_DAYS = 90;
 /** Room added to an x label's ESTIMATED width (`labelWidth`) so a wider-than-
  *  estimated glyph run never truncates; the label is not wider on screen. */
 const X_LABEL_SLACK = 6;
@@ -222,6 +225,9 @@ interface Props {
   goalLb: number | null;
   /** The 28-day fit's slope, for the dash. */
   slopeLbPerWeek: number | null;
+  /** The day the hero says the pace reaches the goal, when it heads there
+   *  (`goalEtaKey`); the dash then ends on the goal line at that day. */
+  goalDateKey?: string | null;
   unitSystem: UnitSystem;
   hasOlderHistory: boolean;
   onNeedAll: () => void;
@@ -234,6 +240,7 @@ function WeightChartImpl({
   todayKey,
   goalLb,
   slopeLbPerWeek,
+  goalDateKey,
   unitSystem,
   hasOlderHistory,
   onNeedAll,
@@ -302,17 +309,26 @@ function WeightChartImpl({
     return Math.max(AXIS_GUTTER_MIN, widest + 6);
   }, [shown, shownTrend, goalLb, unitSystem, locale, axisFont]);
   const frame: ChartFrame = useMemo(() => ({ width, height: HEIGHT, padL: gutter, ...PAD }), [width, gutter]);
+  // The dash ends where the hero's sentence says the goal is reached (S25 r6
+  // BD-1), when that day is near enough to draw.
+  const lastTrendKey = shownTrend.length ? shownTrend[shownTrend.length - 1].dateKey : null;
+  const forecastTo = useMemo(() => {
+    if (!dashed || goalLb == null || !goalDateKey || !lastTrendKey) return null;
+    const days = Math.round((parseYmd(goalDateKey).getTime() - parseYmd(lastTrendKey).getTime()) / 86_400_000);
+    return days > 0 && days <= FORECAST_TO_GOAL_MAX_DAYS ? { dateKey: goalDateKey, weightLb: goalLb } : null;
+  }, [dashed, goalLb, goalDateKey, lastTrendKey]);
   const geometry = useMemo(
     () =>
       weightChartGeometry(shown, shownTrend, frame, {
         goalLb,
         slopeLbPerWeek,
         forecastDays: dashed ? FORECAST_DAYS : 0,
+        forecastTo,
         // Round gridlines in the user's unit (S21 QA: "184.6 / 181.0 /
         // 177.5", the bottom one with no line under it).
         axisUnitLb: unitSystem === 'metric' ? kgToLb(1) : 1,
       }),
-    [shown, shownTrend, frame, goalLb, slopeLbPerWeek, dashed, unitSystem],
+    [shown, shownTrend, frame, goalLb, slopeLbPerWeek, dashed, forecastTo, unitSystem],
   );
   // One decimal only when a tick needs it (a 0.5 step) — "185" over "185.0",
   // and never "180" beside "180.5".

@@ -529,7 +529,9 @@ function ExpenditureCardImpl({ keys, intake, series, days, target, milestones, o
           <LegendItem color={colors.accent} label={t('trends.legendMaintenance')} />
           {view.hasFormula ? <LegendItem color={colors.accent} label={t('trends.legendFormula')} dashed /> : null}
           <LegendItem color={colors.lineStrong} label={t('trends.legendIntake')} dot />
-          {target > 0 ? <LegendItem color={colors.muted} label={t('trends.legendTarget')} dotted /> : null}
+          {/* No "Target" entry (S25 r6 TR-5): the dotted line carries its
+              own "Target 2,331" label in the plot, as "Measured" does —
+              five entries wrapped to two lines. */}
           {view.marks.length ? <LegendItem color={colors.muted} label={t('trends.legendMilestone')} diamond /> : null}
         </View>
       )}
