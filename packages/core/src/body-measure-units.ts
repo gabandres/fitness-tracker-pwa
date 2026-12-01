@@ -19,6 +19,7 @@ import type { MeasurementField } from './measurement-bounds';
 import { MEASUREMENT_BOUNDS_IN } from './measurement-bounds';
 import type { UnitSystem } from './unit-system';
 import { PLAIN_DECIMAL } from './body-weight-units';
+import { withUnit } from './unit-text';
 
 const CM_PER_IN = 2.54;
 /** One decimal: a tape is not more precise than that, in either unit. */
@@ -67,5 +68,5 @@ export function measureBoundsFor(
 /** `"33.3 in"` / `"84.6 cm"` — the one place number and unit are joined, so
  *  no screen has to remember to print the glyph. It forgot for a year. */
 export function formatMeasure(inches: number, unitSystem: UnitSystem | undefined): string {
-  return `${toDisplayMeasure(inches, unitSystem)} ${measureUnit(unitSystem)}`;
+  return withUnit(toDisplayMeasure(inches, unitSystem), measureUnit(unitSystem));
 }

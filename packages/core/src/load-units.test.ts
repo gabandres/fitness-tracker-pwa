@@ -120,8 +120,8 @@ describe('plate math is solved in the DISPLAY unit', () => {
 
 describe('formatLoad', () => {
   it('joins the number and its unit in one place', () => {
-    expect(formatLoad(225, 'us', 0)).toBe('225 lb');
-    expect(formatLoad(100, 'metric')).toBe('45.4 kg');
+    expect(formatLoad(225, 'us', 0)).toBe('225\u00A0lb');
+    expect(formatLoad(100, 'metric')).toBe('45.4\u00A0kg');
   });
 });
 

@@ -132,7 +132,7 @@ describe('Body — past weigh-ins', () => {
     const screen = await render(<BodyScreen />);
     const row = screen.getByTestId('weighin-2026-09-20');
     expect(row.props.accessibilityRole).toBe('button');
-    expect(row.props.accessibilityValue).toEqual({ text: '181.5 lb' });
+    expect(row.props.accessibilityValue).toEqual({ text: '181.5\u00a0lb' });
   });
 });
 

@@ -1,4 +1,5 @@
 import { type ReactNode, createContext, useContext, useMemo } from 'react';
+import { bindUnits } from '@macrolog/core';
 import { useAuth } from '@/lib/auth';
 import { type I18nKey, en } from './en';
 import { LOCALE_DEFS, type Locale, resolveLocale } from './registry';
@@ -17,9 +18,13 @@ export {
 export type TParams = Record<string, string | number>;
 export type TFn = (key: I18nKey, params?: TParams) => string;
 
-function interpolate(template: string, params?: TParams): string {
+/** Exported for the tests; screens call `t()`. A filled-in number keeps its
+ *  unit on the same line ("145 g protein", S25 AX-13): `bindUnits` swaps the
+ *  space between them for a no-break space, which screen readers read as a
+ *  space. Templates without params carry no number to bind. */
+export function interpolate(template: string, params?: TParams): string {
   if (!params) return template;
-  return template.replace(/\{(\w+)\}/g, (_, k) => (k in params ? String(params[k]) : `{${k}}`));
+  return bindUnits(template.replace(/\{(\w+)\}/g, (_, k) => (k in params ? String(params[k]) : `{${k}}`)));
 }
 
 interface I18nValue {

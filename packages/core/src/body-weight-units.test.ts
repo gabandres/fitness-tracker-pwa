@@ -85,7 +85,7 @@ describe('weightBoundsFor', () => {
 
 describe('formatBodyWeight', () => {
   it('joins the number and its unit in one place', () => {
-    expect(formatBodyWeight(178.5, 'us')).toBe('178.5 lb');
-    expect(formatBodyWeight(180, 'metric')).toBe('81.6 kg');
+    expect(formatBodyWeight(178.5, 'us')).toBe('178.5\u00A0lb');
+    expect(formatBodyWeight(180, 'metric')).toBe('81.6\u00A0kg');
   });
 });

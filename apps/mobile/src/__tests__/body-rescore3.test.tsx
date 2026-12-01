@@ -187,7 +187,7 @@ describe('Delight — one success haptic, and "lowest since"', () => {
     await fireEvent.press(s.getByTestId('log-weight'));
     await fireEvent.changeText(s.getByTestId('weight-input'), '179');
     await fireEvent.press(s.getByTestId('weight-save'));
-    await waitFor(() => expect(lastToastText()).toMatch(/Trend down 5 lb/));
+    await waitFor(() => expect(lastToastText()).toMatch(/Trend down 5\slb/));
     expect(mockHaptics.success).toHaveBeenCalledTimes(1);
   });
 
@@ -209,7 +209,7 @@ describe('Delight — one success haptic, and "lowest since"', () => {
     await fireEvent.press(s.getByTestId('log-weight'));
     await fireEvent.changeText(s.getByTestId('weight-input'), '170');
     await fireEvent.press(s.getByTestId('weight-save'));
-    await waitFor(() => expect(lastToastText()).toBe('Saved · trend −0.1 lb'));
+    await waitFor(() => expect(lastToastText()).toBe('Saved · trend −0.1\u00a0lb'));
   });
 });
 

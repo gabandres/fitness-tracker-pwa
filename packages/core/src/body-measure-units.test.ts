@@ -69,7 +69,7 @@ describe('measureBoundsFor', () => {
 
 describe('formatMeasure', () => {
   it('always carries a unit — the whole point', () => {
-    expect(formatMeasure(33.3, 'us')).toBe('33.3 in');
-    expect(formatMeasure(33.3, 'metric')).toBe('84.6 cm');
+    expect(formatMeasure(33.3, 'us')).toBe('33.3\u00A0in');
+    expect(formatMeasure(33.3, 'metric')).toBe('84.6\u00A0cm');
   });
 });

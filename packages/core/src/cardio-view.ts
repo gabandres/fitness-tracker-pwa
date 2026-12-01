@@ -27,6 +27,7 @@
 import type { CardioBlock, CardioModality } from './cardio';
 import { CARDIO_RATE_STYLE, isLoggedCardioBlock } from './cardio';
 import type { UnitSystem } from './unit-system';
+import { withUnit } from './unit-text';
 import type { WorkoutSession } from './workout';
 
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
@@ -71,7 +72,7 @@ export function formatDistance(
   unitSystem: UnitSystem | undefined,
   decimals: 0 | 1 | 2 = 2,
 ): string {
-  return `${toDisplayDistance(meters, unitSystem, decimals)} ${distanceUnit(unitSystem)}`;
+  return withUnit(toDisplayDistance(meters, unitSystem, decimals), distanceUnit(unitSystem));
 }
 
 /**
@@ -122,7 +123,7 @@ export function formatPace(secPerUnit: number, unitSystem: UnitSystem | undefine
 
 /** `"18.4 mph"` / `"29.6 km/h"`. */
 export function formatSpeed(perHour: number, unitSystem: UnitSystem | undefined): string {
-  return unitSystem === 'metric' ? `${perHour} km/h` : `${perHour} mph`;
+  return withUnit(perHour, unitSystem === 'metric' ? 'km/h' : 'mph');
 }
 
 /**

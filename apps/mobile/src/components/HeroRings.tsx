@@ -19,7 +19,7 @@ import Animated, {
   withSequence,
   withTiming,
 } from 'react-native-reanimated';
-import { maintenanceStatus, parseYmd, type MaintenanceView, type MeasurementProgress, type ProteinFirstView } from '@macrolog/core';
+import { maintenanceStatus, parseYmd, type MaintenanceView, type MeasurementProgress, type ProteinFirstView, withUnit } from '@macrolog/core';
 import { BottomSheet } from '@/components/BottomSheet';
 import { type TFn, useLocale, useT } from '@/i18n';
 import { plural } from '@/i18n/grammar';
@@ -717,7 +717,7 @@ export function HeroRings({
           >
             {t('today.maintenance')}{' '}
             <Text style={styles.maintenanceValue}>
-              {formatNumber(maintenance.maintenance, locale)}{'\u00A0'}{t('today.kcal')}
+              {withUnit(formatNumber(maintenance.maintenance, locale), t('today.kcal'))}
             </Text>
           </Text>
           {/* The status is core's `maintenanceStatus` — the same word Trends'

@@ -10,6 +10,7 @@ import {
   measureUnit,
   parseYmd,
   toDisplayMeasure,
+  withUnit,
 } from '@macrolog/core';
 import { useLocale, useT } from '@/i18n';
 import { useStacked } from '@/lib/font-scale';
@@ -137,7 +138,7 @@ export function MeasurementTrends({
                 33.3–34.5 in" line restated what the spark draws; the screen
                 reader keeps it. */}
             <Text style={styles.since} testID={`measure-trend-range-${field.key}`}>
-              {low === high ? t('body.measureNoChange', { date }) : t('body.measureTrendSince', { delta: `${short}\u00a0${unit}`, date })}
+              {low === high ? t('body.measureNoChange', { date }) : t('body.measureTrendSince', { delta: withUnit(short, unit), date })}
             </Text>
           </TouchableOpacity>
         );

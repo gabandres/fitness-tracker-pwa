@@ -10,6 +10,7 @@ import {
   calorieRangeState,
   paceDirection,
   toDisplayWeight,
+  bindUnits,
 } from '@macrolog/core';
 import type { Locale, TFn } from '@/i18n';
 import { formatNumber } from '@/lib/date-format';
@@ -79,9 +80,9 @@ export function targetLine(v: BalanceVerdict, t: TFn, locale: Locale): string {
  * locale's units: kcal, kg, lb, g, and the "/día" / "/sem" / "/dia" suffixes.
  */
 export function keepUnitsTogether(s: string): string {
-  return s
-    .replace(/(\d) (?=(?:kcal|kg|lb|g)(?![\p{L}]))/gu, '$1\u00a0')
-    .replace(/(\p{L})\/(?=\p{L})/gu, '$1\u2060/\u2060');
+  // The number-to-unit half is core's `bindUnits` (S25 AX-13), shared with
+  // every other translated string; the slash half is this sentence's own.
+  return bindUnits(s).replace(/(\p{L})\/(?=\p{L})/gu, '$1\u2060/\u2060');
 }
 
 /**

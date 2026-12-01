@@ -294,7 +294,7 @@ describe('the charts', () => {
     // v1 forces `isPro`, so the chart cap is a year, not the free 90 days.
     expect(mockTrends).toHaveBeenCalledWith(30, expect.objectContaining({ maxDays: 365, refreshKey: 0 }));
     expect(view.getByTestId('expenditure-chart-plot').props.accessibilityLabel).toMatch(
-      /Maintenance estimate over the last 30 days, from 1,990 to 2,019 kcal\. Dots are calories logged\. The dotted line is your daily target, 1,850 kcal\. Line chart, from [\d,]+ to [\d,]+ kcal\.$/,
+      /Maintenance estimate over the last 30 days, from 1,990 to 2,019\skcal\. Dots are calories logged\. The dotted line is your daily target, 1,850\skcal\. Line chart, from [\d,]+ to [\d,]+\skcal\.$/,
     );
     // Only the chips shorter than the 90-day history are offered (S25 r2
     // TB-9): 3M, 6M and 1Y would each repeat "All".

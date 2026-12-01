@@ -1,5 +1,6 @@
 import { kgToLb, lbToKg } from './health-mapping';
 import type { UnitSystem } from './unit-system';
+import { withUnit } from './unit-text';
 
 /**
  * Lifted load — barbell weight, dumbbell weight, volume, e1RM — in the unit
@@ -91,7 +92,7 @@ export function formatLoad(
   unitSystem: UnitSystem | undefined,
   decimals: 0 | 1 = 1,
 ): string {
-  return `${toDisplayLoad(lb, unitSystem, decimals).toLocaleString()} ${loadUnit(unitSystem)}`;
+  return withUnit(toDisplayLoad(lb, unitSystem, decimals).toLocaleString(), loadUnit(unitSystem));
 }
 
 /** The bar, IN THE DISPLAY UNIT. Feed this to `computePlateLoad` together

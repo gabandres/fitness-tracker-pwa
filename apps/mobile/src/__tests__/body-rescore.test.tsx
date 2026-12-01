@@ -183,7 +183,7 @@ describe('bug 4 — milestones measure from the stable start', () => {
     await fireEvent.changeText(s.getByTestId('weight-input'), '179.6');
     await fireEvent.press(s.getByTestId('weight-save'));
     await waitFor(() =>
-      expect(mockShowToast).toHaveBeenCalledWith('Trend down 5 lb since you started 🎉', expect.anything()),
+      expect(mockShowToast).toHaveBeenCalledWith('Trend down 5\u00a0lb since you started 🎉', expect.anything()),
     );
   });
 });
@@ -288,7 +288,7 @@ describe('gaps', () => {
     const s = await render(<BodyScreen />);
     await fireEvent.press(s.getByTestId('measurements-toggle'));
     // S21: the card also names the range its sparkline spans.
-    expect(s.getByTestId('measure-trend-waist').props.accessibilityLabel).toBe('Waist 33.0 in, down 1.0 in since Aug 2, Range 33.0–34.0 in');
+    expect(s.getByTestId('measure-trend-waist').props.accessibilityLabel).toBe('Waist 33.0\u00a0in, down 1.0\u00a0in since Aug 2, Range 33.0–34.0\u00a0in');
     // One neck reading is not a trend.
     expect(s.queryByTestId('measure-trend-neck')).toBeNull();
   });

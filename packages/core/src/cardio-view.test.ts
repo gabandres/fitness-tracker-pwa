@@ -67,8 +67,8 @@ describe('distance conversion', () => {
   });
 
   it('formats with its unit', () => {
-    expect(formatDistance(8046.72, 'us')).toBe('5 mi');
-    expect(formatDistance(8046.72, 'metric')).toBe('8.05 km');
+    expect(formatDistance(8046.72, 'us')).toBe('5\u00A0mi');
+    expect(formatDistance(8046.72, 'metric')).toBe('8.05\u00A0km');
   });
 
   it('round-trips what the user typed', () => {
@@ -114,7 +114,7 @@ describe('rate', () => {
     expect(formatRate({ modality: 'run', durationSec: 1800, distanceM: 5000 }, 'metric'))
       .toBe('6:00 /km');
     expect(formatRate({ modality: 'ride', durationSec: 3600, distanceM: 30000 }, 'metric'))
-      .toBe('30 km/h');
+      .toBe('30\u00A0km/h');
   });
 
   it('has no rate at all without a distance', () => {
@@ -130,7 +130,7 @@ describe('cardioSummaryCells', () => {
   it('builds the full line when the numbers are there', () => {
     expect(
       cardioSummaryCells(block({ durationSec: 1800, distanceM: 5000, avgHr: 148 }), 'metric'),
-    ).toEqual(['30:00', '5 km', '6:00 /km', '148 bpm']);
+    ).toEqual(['30:00', '5\u00A0km', '6:00 /km', '148 bpm']);
   });
 
   // kcal is display provenance (ADR-0024 decision 4, ADR-0026 decision 5).

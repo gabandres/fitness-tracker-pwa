@@ -158,7 +158,7 @@ describe('TrendsAnswerCard', () => {
     const link = ui.getByTestId('trends-answer-coach');
     expect(link.props.accessibilityLabel).toBe('Ask the Coach about this');
     await fireEvent.press(link);
-    expect(onAskCoach).toHaveBeenCalledWith(expect.stringContaining('"You\'re losing about 1.4 lb a week."'));
+    expect(onAskCoach).toHaveBeenCalledWith(expect.stringContaining('"You\'re losing about 1.4\u00a0lb a week."'));
   });
 
   it('carries the week inside it, under its window, with ONE action (S25 r2 structural)', async () => {

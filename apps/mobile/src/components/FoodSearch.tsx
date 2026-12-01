@@ -16,7 +16,7 @@ import {
 } from 'react-native';
 import { SheetTextInput } from '@/components/SheetTextInput';
 import type { FoodSource } from '@macrolog/core';
-import { queryNamesRestaurantChain, trustForDataType } from '@macrolog/core';
+import { queryNamesRestaurantChain, trustForDataType, withUnit } from '@macrolog/core';
 import {
   type FoodSearchHit,
   type ServingOption,
@@ -893,7 +893,7 @@ function defaultServing(h: FoodSearchHit, unitSystem: 'us' | 'metric'): ServingO
  */
 export function shortServingLabel(s: Pick<ServingOption, 'label' | 'grams'>, locale: Locale): string {
   if (s.label.length <= SERVING_LABEL_MAX || !(s.grams > 0)) return s.label;
-  return `${formatNumber(Math.round(s.grams), locale)}\u00A0g`;
+  return withUnit(formatNumber(Math.round(s.grams), locale), 'g');
 }
 const SERVING_LABEL_MAX = 24;
 

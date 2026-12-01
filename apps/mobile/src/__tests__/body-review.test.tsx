@@ -159,7 +159,7 @@ describe('the outlier check (U7)', () => {
     const s = await render(<BodyScreen />);
     await fireEvent.press(s.getByTestId('log-weight'));
     await fireEvent.changeText(s.getByTestId('weight-input'), '193.5');
-    expect(noteOf(s)).toBe("That's 12 lb from your Sep 20 weigh-in. If it's right, tap Save anyway.");
+    expect(noteOf(s)).toBe("That's 12\u00a0lb from your Sep 20 weigh-in. If it's right, tap Save anyway.");
     expect(s.getByText('Save anyway')).toBeTruthy();
     await fireEvent.press(s.getByTestId('weight-save'));
     await waitFor(() => expect(mockSetWeight).toHaveBeenCalledWith(193.5, TODAY));
@@ -191,7 +191,7 @@ describe('saving closes on the local write (bug 2) and says how the trend moved 
     await fireEvent.press(s.getByTestId('log-weight'));
     await fireEvent.changeText(s.getByTestId('weight-input'), '179.6');
     await fireEvent.press(s.getByTestId('weight-save'));
-    await waitFor(() => expect(mockShowToast).toHaveBeenCalledWith('Saved · trend −0.2 lb', expect.anything()));
+    await waitFor(() => expect(mockShowToast).toHaveBeenCalledWith('Saved · trend −0.2\u00a0lb', expect.anything()));
   });
 
   it('a queued save says it will sync', async () => {
@@ -233,7 +233,7 @@ describe('the hero says what it is showing (bug 5, U3, D1, A10)', () => {
       consistency: { logged: 12, days: 14 },
     });
     const s = await render(<BodyScreen />);
-    expect(s.getByTestId('trend-weight').props.accessibilityLabel).toBe('Trend weight 180.6 lb');
+    expect(s.getByTestId('trend-weight').props.accessibilityLabel).toBe('Trend weight 180.6\u00a0lb');
     // Out of the hero, into the "?" sheet, with the user's own count.
     expect(s.queryByTestId('weigh-in-consistency')).toBeNull();
     await fireEvent.press(s.getByTestId('body-glossary-open'));
@@ -274,7 +274,7 @@ describe('copy', () => {
     });
     const s = await render(<BodyScreen />);
     // One fixed decimal, like the hero (re-score: "181 lb" over "180.4 lb").
-    expect(s.getByTestId(`weighin-${TODAY}`).props.accessibilityValue).toEqual({ text: '180.0 lb, down 1.5 lb' });
+    expect(s.getByTestId(`weighin-${TODAY}`).props.accessibilityValue).toEqual({ text: '180.0\u00a0lb, down 1.5\u00a0lb' });
   });
 
   it('the Save buttons are buttons (A2)', async () => {

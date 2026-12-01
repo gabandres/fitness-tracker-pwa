@@ -93,7 +93,7 @@ describe('Daily targets — the goal and its pace', () => {
     const ui = await render(<DailyTargetsScreen />);
     await fireEvent.press(ui.getByTestId('refine-goal-lose'));
     expect(mockGuard.on).toBe(true);
-    expect(ui.getByTestId('refine-pace').props.children).toBe('−0.80 lb/wk');
+    expect(ui.getByTestId('refine-pace').props.children).toBe('−0.80\u00a0lb/wk');
     // A goal weight field appears for a goal that has one.
     expect(ui.getByTestId('targets-goal-weight')).toBeTruthy();
     await save(ui);
@@ -104,7 +104,7 @@ describe('Daily targets — the goal and its pace', () => {
     const ui = await render(<DailyTargetsScreen />);
     await fireEvent.press(ui.getByTestId('refine-goal-lose'));
     for (let i = 0; i < 5; i++) await fireEvent.press(ui.getByTestId('refine-pace-minus'));
-    expect(ui.getByTestId('refine-pace').props.children).toBe('−0.25 lb/wk');
+    expect(ui.getByTestId('refine-pace').props.children).toBe('−0.25\u00a0lb/wk');
   });
 
   it('back to Maintain saves the goal; the ledger stores pace 0 for it', async () => {
