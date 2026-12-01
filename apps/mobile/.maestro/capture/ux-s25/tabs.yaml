@@ -96,25 +96,25 @@ appId: fit.ignia.app
 - tapOn: {id: 'settings-open'}
 - waitForAnimationToEnd: {timeout: 5000}
 - takeScreenshot: ${OUT}/t-settings-01
-- swipe: {start: '50%,75%', end: '50%,35%'}
+- swipe: {start: '3%,75%', end: '3%,35%', duration: 500}
 - takeScreenshot: ${OUT}/t-settings-02
-- swipe: {start: '50%,75%', end: '50%,35%'}
+- swipe: {start: '3%,75%', end: '3%,35%', duration: 500}
 - takeScreenshot: ${OUT}/t-settings-03
-- swipe: {start: '50%,75%', end: '50%,35%'}
+- swipe: {start: '3%,75%', end: '3%,35%', duration: 500}
 - takeScreenshot: ${OUT}/t-settings-04
-- swipe: {start: '50%,75%', end: '50%,35%'}
+- swipe: {start: '3%,75%', end: '3%,35%', duration: 500}
 - takeScreenshot: ${OUT}/t-settings-05
-- swipe: {start: '50%,75%', end: '50%,35%'}
+- swipe: {start: '3%,75%', end: '3%,35%', duration: 500}
 - takeScreenshot: ${OUT}/t-settings-06
-- swipe: {start: '50%,75%', end: '50%,35%'}
+- swipe: {start: '3%,75%', end: '3%,35%', duration: 500}
 - takeScreenshot: ${OUT}/t-settings-07
-- swipe: {start: '50%,75%', end: '50%,35%'}
+- swipe: {start: '3%,75%', end: '3%,35%', duration: 500}
 - takeScreenshot: ${OUT}/t-settings-08
-- swipe: {start: '50%,75%', end: '50%,35%'}
+- swipe: {start: '3%,75%', end: '3%,35%', duration: 500}
 - takeScreenshot: ${OUT}/t-settings-09
-- swipe: {start: '50%,75%', end: '50%,35%'}
+- swipe: {start: '3%,75%', end: '3%,35%', duration: 500}
 - takeScreenshot: ${OUT}/t-settings-10
-- swipe: {start: '50%,75%', end: '50%,35%'}
+- swipe: {start: '3%,75%', end: '3%,35%', duration: 500}
 - takeScreenshot: ${OUT}/t-settings-11
-- swipe: {start: '50%,75%', end: '50%,35%'}
+- swipe: {start: '3%,75%', end: '3%,35%', duration: 500}
 - takeScreenshot: ${OUT}/t-settings-12

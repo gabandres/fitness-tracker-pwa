@@ -17,6 +17,7 @@ appId: fit.ignia.app
 - longPressOn: {id: 'log-button'}
 - takeScreenshot: ${OUT}/g-dial-open
 - tapOn: {id: 'log-write', optional: true}
+- tapOn: {text: 'Write it in|Escríbelo|Escreva', optional: true}
 - waitForAnimationToEnd: {timeout: 3000}
 - takeScreenshot: ${OUT}/g-dial-write
 
