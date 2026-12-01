@@ -493,7 +493,7 @@ export const en = {
     'Consecutive days you logged something. It is a nudge, not a score — breaking one costs you nothing.',
   'numbers.glossary.measured': 'Measured',
   'numbers.glossary.measuredBody':
-    'The badge beside Maintenance means the number came from YOUR data — what you ate against how your weight actually moved. "Still settling" means part of it is still the formula estimate; that share shrinks as gaps roll off your record. Before there is enough of your data, we use a formula based on your height, age, sex and activity, and say so.',
+    'The badge beside Maintenance means the number came from YOUR data — what you ate against how your weight actually moved. "Still settling" means part of it is still the formula estimate; that share shrinks as gaps roll off your record. Before there is enough of your data, we use the formula estimate, worked out from your weight, height, age, sex and activity, and say so.',
   'numbers.glossary.estimate': 'Maintenance estimate',
   'numbers.glossary.estimateBody':
     'Our best current answer for what you burn. It moves as you log more, and it is an estimate: treat a change of 50 or 100 as noise, not news.',

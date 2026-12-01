@@ -448,7 +448,7 @@ export const ptBR: Record<I18nKey, string> = {
     'Dias seguidos em que você registrou algo. É um empurrãozinho, não uma nota — quebrar uma não custa nada.',
   'numbers.glossary.measured': 'Medido',
   'numbers.glossary.measuredBody':
-    'O selo ao lado de Manutenção significa que o número veio dos SEUS dados — o que você comeu contra como o seu peso realmente se moveu. "Ainda se ajustando" significa que uma parte ainda é a estimativa por fórmula; essa parte diminui conforme as lacunas saem do seu histórico. Antes de haver dados seus suficientes, usamos uma fórmula com altura, idade, sexo e atividade, e dizemos isso.',
+    'O selo ao lado de Manutenção significa que o número veio dos SEUS dados — o que você comeu contra como o seu peso realmente se moveu. "Ainda se ajustando" significa que uma parte ainda é a estimativa por fórmula; essa parte diminui conforme as lacunas saem do seu histórico. Antes de haver dados seus suficientes, usamos a estimativa por fórmula, calculada com peso, altura, idade, sexo e atividade, e dizemos isso.',
   'numbers.glossary.estimate': 'Estimativa de manutenção',
   'numbers.glossary.estimateBody':
     'Nossa melhor resposta atual para o quanto você gasta. Ela muda conforme você registra mais, e é uma estimativa: trate uma variação de 50 ou 100 como ruído, não como notícia.',

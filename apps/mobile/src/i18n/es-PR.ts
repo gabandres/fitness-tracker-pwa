@@ -450,7 +450,7 @@ export const esPR: Record<I18nKey, string> = {
     'Días seguidos que registraste algo. Es un empujón, no una nota — romperla no te cuesta nada.',
   'numbers.glossary.measured': 'Medido',
   'numbers.glossary.measuredBody':
-    'La etiqueta junto a Mantenimiento quiere decir que el número salió de TUS datos — lo que comiste contra cómo se movió tu peso de verdad. "Aún ajustándose" quiere decir que una parte todavía es el estimado por fórmula; esa parte se achica a medida que los huecos salen de tu historial. Antes de tener suficientes datos tuyos, usamos una fórmula con tu estatura, edad, sexo y actividad, y lo decimos.',
+    'La etiqueta junto a Mantenimiento quiere decir que el número salió de TUS datos — lo que comiste contra cómo se movió tu peso de verdad. "Aún ajustándose" quiere decir que una parte todavía es el estimado por fórmula; esa parte se achica a medida que los huecos salen de tu historial. Antes de tener suficientes datos tuyos, usamos el estimado por fórmula, calculado con tu peso, estatura, edad, sexo y actividad, y lo decimos.',
   'numbers.glossary.estimate': 'Estimado de mantenimiento',
   'numbers.glossary.estimateBody':
     'Nuestra mejor respuesta por ahora de lo que quemas. Se mueve mientras registras más, y es un estimado: un cambio de 50 o 100 es ruido, no noticia.',
