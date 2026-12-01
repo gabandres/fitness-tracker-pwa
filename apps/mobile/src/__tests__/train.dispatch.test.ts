@@ -170,7 +170,7 @@ describe('useTrain.dispatch — write policy', () => {
     // The id is minted on the device at start (2026-10-04), not returned by
     // the create — so it is read off the session, not off the mock.
     const id = result.current.active!.id;
-    let discard!: Promise<void>;
+    let discard!: Promise<boolean>;
     await act(async () => {
       discard = result.current.discardWorkout();
       await result.current.dispatch({ type: 'addSet', exerciseIndex: 0 });

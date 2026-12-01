@@ -414,8 +414,13 @@ describe('one-off templates (2026-11-16): stack positions and Gym busy on', () =
     mockTrain.active = live([{ ...bench([{ kind: 'working', done: false }]), cues: ['Retract scapula', 'Bar to nipple line'] }]);
     const ui = await render(<TrainScreen />);
     expect(ui.queryByTestId('cues-list-0')).toBeNull();
+    expect(ui.getByTestId('cues-toggle-0').props.accessibilityLabel).toBe('How to do it');
     await fireEvent.press(ui.getByTestId('cues-toggle-0'));
     expect(ui.getByTestId('cues-list-0')).toHaveTextContent(/Retract scapula.*Bar to nipple line/);
+    // One label open or shut (S25 r3 TR-17): the chevron and the expanded
+    // state say which, the words do not flip to "Hide how-to".
+    expect(ui.getByTestId('cues-toggle-0').props.accessibilityLabel).toBe('How to do it');
+    expect(ui.getByTestId('cues-toggle-0').props.accessibilityState).toMatchObject({ expanded: true });
   });
 
   it('a lift with no cues has no "How to do it" row, and a plain lift has no kg | lb switch on its card', async () => {

@@ -312,9 +312,14 @@ export function FinishSheet({
     ? Math.round(((summary.compareVolume - summary.previousVolume) / summary.previousVolume) * 100)
     : null;
   // "Bench Press: +5 lb vs last time" — up to two lifts named, then a count.
-  const loadLines = summary.loadChanges.length > UNSTARTED_NAMED_MAX
-    ? [plural(t, locale, 'train.summaryLoadMoved', summary.loadChanges.length)]
-    : summary.loadChanges.map((c) => {
+  // A lift with a new best is said once, by the record (S25 r3 TR-16): "New
+  // best: Bench Press 175 lb × 8" over "Bench Press: +5 lb vs last time" was
+  // one fact twice.
+  const recordIds = new Set(summary.prs.map((p) => p.exerciseId));
+  const movedOnly = summary.loadChanges.filter((c) => !recordIds.has(c.exerciseId));
+  const loadLines = movedOnly.length > UNSTARTED_NAMED_MAX
+    ? [plural(t, locale, 'train.summaryLoadMoved', movedOnly.length)]
+    : movedOnly.map((c) => {
         const units = unitsOf(c.exerciseId);
         const amount = formatLoad(Math.abs(c.delta), units);
         return t('train.summaryLoadVsLast', { name: c.name, delta: `${c.delta > 0 ? '+' : '−'}${amount}` });
@@ -792,7 +797,7 @@ export function FinishSheet({
               <Text key={line} style={styles.summaryLine}>{line}</Text>
             ))}
           </View>
-        ) : vsLast != null && vsLast !== 0 ? (
+        ) : summary.loadChanges.length === 0 && vsLast != null && vsLast !== 0 ? (
           <Text style={styles.summaryLine} testID="finish-vs-last">
             {t('train.summaryVsLast', { delta: `${vsLast > 0 ? '+' : '−'}${Math.abs(vsLast)}%` })}
           </Text>
@@ -1135,6 +1140,16 @@ function FinishCallRow({
             />
           </Touchable>
         ) : null}
+        {/* Off, said (S25 r3 TR-3): the session read "175 lb today, up from
+            170" and this switch sat off with nothing saying what next time
+            would show. The template keeps its number; the call still stands. */}
+        {toggle && switchLabel && !on && change && templateName != null ? (
+          <Text style={styles.recNote} testID={`finish-toggle-off-${call.exerciseId}`}>
+            {change.from != null
+              ? t('train.rec.finish.updateOff', { template: templateName, from: fmt(change.from), load: fmt(load ?? change.to) })
+              : t('train.rec.finish.updateOffNoLoad', { template: templateName, load: fmt(load ?? change.to) })}
+          </Text>
+        ) : null}
       </View>
     </View>
   );
@@ -1377,7 +1392,10 @@ export function TrainFinishSheet({
           destructive: true,
           onConfirm: () => {
             onClose();
-            void discard();
+            const name = session.templateName || t('train.workout');
+            void discard().then((ok) => {
+              if (ok !== false) showToast(t('train.discardedToast', { name }), { testID: 'train-toast' });
+            });
           },
         });
       }

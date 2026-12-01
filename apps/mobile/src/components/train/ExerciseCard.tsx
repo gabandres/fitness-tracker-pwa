@@ -375,12 +375,14 @@ export const ExerciseCard = memo(function ExerciseCard({
       style={styles.cuesToggle}
       onPress={() => setCuesOpen((v) => !v)}
       accessibilityRole="button"
-      accessibilityLabel={t(cuesOpen ? 'train.cuesHide' : 'train.cuesShow')}
+      // One label, open or shut (S25 r3 TR-17): the chevron and the
+      // expanded state say which, so the button never renames itself.
+      accessibilityLabel={t('train.cuesShow')}
       accessibilityState={{ expanded: cuesOpen }}
       testID={`cues-toggle-${exerciseIndex}`}
     >
       <Ionicons name="help-circle-outline" size={16} color={colors.muted} />
-      <Text style={styles.cuesToggleText}>{t(cuesOpen ? 'train.cuesHide' : 'train.cuesShow')}</Text>
+      <Text style={styles.cuesToggleText}>{t('train.cuesShow')}</Text>
       <Ionicons name={cuesOpen ? 'chevron-up' : 'chevron-down'} size={14} color={colors.muted} />
     </Touchable>
   ) : null;

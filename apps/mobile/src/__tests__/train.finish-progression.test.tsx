@@ -162,9 +162,13 @@ describe('a lift logged in part (S25 Train-2)', () => {
     expect(ui.getByTestId('finish-toggle-press').props.accessibilityState).toEqual({ checked: false });
     // A full lift says nothing of the kind.
     expect(ui.queryByTestId('finish-call-row-partial')).toBeNull();
-    // Ticking it is still one tap.
+    // Off says what off means (S25 r3 TR-3): the template keeps its number,
+    // and the call still stands for next time.
+    expect(ui.getByTestId('finish-toggle-off-press')).toHaveTextContent('Off: Push A stays at 100 lb; Ignia still suggests 105 lb.');
+    // Ticking it is still one tap, and the line goes with it.
     await fireEvent.press(ui.getByTestId('finish-toggle-press'));
     expect(ui.getByTestId('finish-toggle-press').props.accessibilityState).toEqual({ checked: true });
+    expect(ui.queryByTestId('finish-toggle-off-press')).toBeNull();
   });
 });
 
