@@ -242,9 +242,16 @@ export const ExerciseCard = memo(function ExerciseCard({
   // hoc) the sets themselves.
   const structure = structureOf(templateRow ?? undefined, catalogEx ?? undefined, templateRow ? undefined : ex.sets);
   const rirRequiredAt = quiet ? null : lastSetRirRequired(ex, { structure, effortStandard: catalogEx?.effortStandard });
-  // …and such a lift always shows the column, so the value it asks for is on
-  // the row it belongs to.
-  const rirColumn = rirRequiredAt != null || liftUsesRir(ex.sets, prevSets, templateRow?.setStructure ?? catalogEx?.setStructure);
+  // Whether this lifter tracks RIR on this lift — today, last time, or
+  // because the lift asks for one — for the questions asked about it.
+  const setStructure = templateRow?.setStructure ?? catalogEx?.setStructure;
+  const tracksRir = rirRequiredAt != null || liftUsesRir(ex.sets, prevSets, setStructure);
+  // The COLUMN only once today's sets hold an RIR (or the lift is clustered,
+  // whose activation RIR the engine gates on) — S25 r5 TR-9: a "–" on every
+  // row from the first set was engine vocabulary before anything was logged.
+  // An RIR is still set from the set sheet, and a required one is asked for
+  // on the tick (`rirOnly`), which brings the column in with its value.
+  const rirColumn = liftUsesRir(ex.sets, [], setStructure);
   // The RIR-compliance hint's target (Program v2.2): none in a deload week,
   // where every lift is taken to RIR 3 on purpose.
   const targetRir = deload ? 0 : reentry ? reentryTargetRir(reentryRule, targetRirOf(catalogEx?.effortStandard)) : targetRirOf(catalogEx?.effortStandard);
@@ -259,7 +266,7 @@ export const ExerciseCard = memo(function ExerciseCard({
   // Only on a lift that tracks RIR (UX_AUDIT S24-14): the question is "are
   // these close to RIR {n}?", and a lifter who has never logged one on this
   // lift was being asked it in a word the card had not shown them.
-  const flatWarning = flat && rirColumn && !ex.sets.some((s) => s.kind === 'working' && s.rir != null) ? flat : null;
+  const flatWarning = flat && tracksRir && !ex.sets.some((s) => s.kind === 'working' && s.rir != null) ? flat : null;
   // Form cues, on the card (S24-12): they shipped for ~70 lifts in three
   // locales and were readable only in the template editor's More options.
   const cues = ex.cues ?? [];

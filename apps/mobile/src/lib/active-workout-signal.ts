@@ -34,8 +34,10 @@
  * `restEndsAt` is the one field with a second producer: the live session's
  * rest timer (`ActiveSession`, via {@link publishRestEndsAt}), so the pill can
  * show the countdown the way Hevy's mini-bar does (Train re-score). It is a
- * number, not a subscription, and it is in-memory only — a rest outlives
- * neither the session nor the runtime, so it is never written to the cache.
+ * number, not a subscription. It rides in the cached hint too (S25 r5 TR-6):
+ * the app quit mid-rest and reopened on Today showed the pill counting the
+ * WORKOUT's time while the rest was still running on the Lock Screen. A
+ * deadline already past when it is read back is dropped.
  */
 import { useSyncExternalStore } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -60,6 +62,10 @@ let current: ActiveWorkoutSignal = EMPTY;
 let listeners: (() => void)[] = [];
 
 const keyFor = (uid: string) => `activeWorkout:${uid}`;
+
+/** The account the last `publishActiveWorkout` was for — where a rest
+ *  deadline, which arrives without a uid, is cached. */
+let lastUid: string | undefined;
 
 /**
  * What this runtime last asked AsyncStorage to hold, per key — the serialized
@@ -105,10 +111,15 @@ export function publishActiveWorkout(
       }
     : EMPTY;
   emit(next);
+  lastUid = uid;
+  writeHint(uid, next);
+}
+
+/** Cache `next` under `uid` — skipped when it is what the disk already holds. */
+function writeHint(uid: string | undefined, next: ActiveWorkoutSignal): void {
   if (!uid) return;
   const k = keyFor(uid);
-  const { restEndsAt: _rest, ...cached } = next;
-  const value = live ? JSON.stringify(cached) : null;
+  const value = next.active ? JSON.stringify(next) : null;
   if (lastWritten.has(k) && lastWritten.get(k) === value) return;
   lastWritten.set(k, value);
   const write = value != null ? AsyncStorage.setItem(k, value) : AsyncStorage.removeItem(k);
@@ -127,6 +138,7 @@ export function publishActiveWorkout(
 export function publishRestEndsAt(endsAt: number | null): void {
   if (!current.active && endsAt != null) return;
   emit({ ...current, restEndsAt: endsAt });
+  if (current.active) writeHint(lastUid, current);
 }
 
 /**
@@ -137,6 +149,7 @@ export function publishRestEndsAt(endsAt: number | null): void {
  * and `hydrateActiveWorkout` only ever reads the signed-in uid's key.
  */
 export function clearActiveWorkoutSignal(): void {
+  lastUid = undefined;
   emit(EMPTY);
 }
 
@@ -151,11 +164,13 @@ export async function hydrateActiveWorkout(uid: string | undefined): Promise<voi
     if (!raw || current.active) return;
     const parsed = JSON.parse(raw) as ActiveWorkoutSignal;
     if (parsed?.active) {
+      lastUid = uid;
       emit({
         active: true,
         name: parsed.name ?? null,
         startedAt: typeof parsed.startedAt === 'number' ? parsed.startedAt : null,
-        restEndsAt: null,
+        // A rest that ran out while the app was closed is over.
+        restEndsAt: typeof parsed.restEndsAt === 'number' && parsed.restEndsAt > Date.now() ? parsed.restEndsAt : null,
       });
     }
   } catch {
@@ -181,5 +196,6 @@ export function useActiveWorkout(): ActiveWorkoutSignal {
 export function __resetActiveWorkoutSignal(): void {
   current = EMPTY;
   listeners = [];
+  lastUid = undefined;
   lastWritten.clear();
 }

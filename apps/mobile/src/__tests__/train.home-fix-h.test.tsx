@@ -301,6 +301,11 @@ describe('read-only sheets (N6, N8)', () => {
     const add = ui.getByTestId('use-starter-push-day');
     expect(add.props.accessibilityLabel).toBe('Add Push Day');
     expect(add.props.accessibilityHint).toBeUndefined();
+    // One filled button on the sheet, the plan's (S25 r5 TR-7): a starter's
+    // own Add is outlined, and the cluster starter's subtitle is a sibling's.
+    const flat = (st: unknown) => Object.assign({}, ...[st].flat(3).filter(Boolean));
+    expect(flat(add.props.style).backgroundColor).toBe('transparent');
+    expect(flat(ui.getByTestId('use-bundle-ppl').props.style).backgroundColor).not.toBe('transparent');
   });
 
   it('S25 Train-12: tapping a starter shows every lift, read-only, with Add and a way back', async () => {
@@ -313,6 +318,10 @@ describe('read-only sheets (N6, N8)', () => {
     // Sets × reps, as the session will offer them (S25 r4 TR-11).
     expect(ui.getByTestId('starter-preview-row-0').props.accessibilityLabel).toMatch(/, 3 × 8$/);
     expect(ui.getByTestId('starter-preview-row-5').props.accessibilityLabel).toMatch(/, 2 × 12$/);
+    // The numbers' key and the workout's totals (S25 r5 TR-8); DB spelled out.
+    expect(ui.getByTestId('starter-preview-key', { includeHiddenElements: true })).toHaveTextContent('sets × reps');
+    expect(ui.getByTestId('starter-preview-totals')).toHaveTextContent(/6 exercises · \d+ sets · ≈ \d+ min$/);
+    expect(ui.getByTestId('starter-preview-row-2').props.accessibilityLabel).toMatch(/^Seated Dumbbell Shoulder Press, /);
     await fireEvent.press(ui.getByTestId('starter-preview-back'));
     expect(ui.queryByTestId('starter-preview')).toBeNull();
     await fireEvent.press(ui.getByTestId('starter-info-push-day'));

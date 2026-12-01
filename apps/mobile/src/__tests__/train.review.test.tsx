@@ -401,7 +401,7 @@ describe('the home screen (bugs 6, 7, 9; items 8, 10, 14, 32)', () => {
     mockTrain.templates = [pushA, pushB];
     const ui = await render(<TrainScreen />);
     await fireEvent.press(ui.getByTestId('edit-template-t2'));
-    expect(ui.getByTestId('template-preview-row-0').props.accessibilityLabel).toBe('Bench, 3 × 8 · 170 lb');
+    expect(ui.getByTestId('template-preview-row-0').props.accessibilityLabel).toBe('Bench, 3 × 8 · 170 lb');
     // Rows that do not share one prescription say their count instead.
     expect(ui.getByTestId('template-preview-row-1').props.accessibilityLabel).toBe('Row, 2 sets');
     expect(ui.getByTestId('template-preview-start')).toHaveTextContent('Start Push B');
@@ -491,7 +491,12 @@ describe('the home screen (bugs 6, 7, 9; items 8, 10, 14, 32)', () => {
   it('merging an exercise asks first — and refuses offline', async () => {
     const ui = await render(<TrainScreen />);
     await fireEvent.press(ui.getByTestId('exercise-e1'));
-    await fireEvent.press(await waitFor(() => ui.getByTestId('exercise-merge')));
+    // Edit and Delete share a row; Merge, the rare one, sits under it
+    // (S25 r5 TR-10).
+    const merge = await waitFor(() => ui.getByTestId('exercise-merge'));
+    expect(ui.getByTestId('exercise-edit').parent?.parent).toBe(ui.getByTestId('exercise-delete').parent?.parent);
+    expect(ui.getByTestId('exercise-edit').parent?.parent).not.toBe(merge.parent?.parent);
+    await fireEvent.press(merge);
     await fireEvent.press(ui.getByTestId('merge-into-e2'));
     expect(mockTrain.mergeCatalogExercises).not.toHaveBeenCalled();
     expect(mockConfirm).toHaveBeenCalledWith(expect.objectContaining({ title: 'Merge into Row?' }));

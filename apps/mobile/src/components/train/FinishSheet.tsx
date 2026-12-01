@@ -1088,6 +1088,7 @@ function FinishCallRow({
   const t = useT();
   const unitSystem = useUnitSystem();
   const styles = useThemedStyles(createStyles);
+  const { colors } = useTheme();
   const text = recommendationText(call.rec, unitSystem, t);
   if (!text) return null;
   const fmt = (lb: number) => formatLoad(lb, unitSystem);
@@ -1101,63 +1102,83 @@ function FinishCallRow({
         ? t('train.rec.finish.nextSame', { load: fmt(load) })
         : t(load > today ? 'train.rec.finish.nextUp' : 'train.rec.finish.nextDown', { load: fmt(load), today: fmt(today) });
   const why = text.call !== 'hold' || next == null;
-  const choice = change && templateName != null
+  const choice = toggle && change && templateName != null
     ? {
-      prompt: t('train.rec.finish.choicePrompt', { template: templateName }),
-      update: t('train.rec.finish.choiceUpdate', { load: fmt(change.to) }),
+      update: t('train.rec.finish.optSuggested', { load: fmt(change.to) }),
       keep: change.from != null
-        ? t('train.rec.finish.choiceKeep', { load: fmt(change.from) })
-        : t('train.rec.finish.choiceKeepAsIs'),
+        ? t('train.rec.finish.optTemplate', { load: fmt(change.from) })
+        : t('train.rec.finish.optTemplateAsIs'),
     }
     : null;
+  const partial = choice != null && call.logged < call.planned;
+  // ONE block when the template can move (S25 r5 TR-1): "Bench Press next
+  // time: [175 lb · suggested ✓] [170 lb · template]". It said "Next time:
+  // 175 lb (same as today)" AND "Upper A next time: [Start at 175 lb] [Keep
+  // 170 lb]" — the same number twice under two headings. The name carries
+  // "next time", the chips carry the numbers, and the picked one shows a
+  // check as well as its fill (A17).
   return (
     <View style={styles.callRow} testID={`finish-call-${call.exerciseId}`}>
       <View style={styles.callMain}>
-        <Text style={styles.callName}>{call.name}</Text>
-        {next ? (
-          <Text style={styles.recPlain} testID={`finish-call-${call.exerciseId}-headline`}>{next}</Text>
+        {choice ? (
+          <Text style={styles.callName} testID={`finish-change-${call.exerciseId}`}>
+            {t('train.rec.finish.liftNext', { name: call.name })}
+          </Text>
+        ) : (
+          <>
+            <Text style={styles.callName}>{call.name}</Text>
+            {next ? (
+              <Text style={styles.recPlain} testID={`finish-call-${call.exerciseId}-headline`}>{next}</Text>
+            ) : null}
+          </>
+        )}
+        {choice ? (
+          <View
+            style={[styles.kindChips, styles.callChoice]}
+            accessibilityRole="radiogroup"
+            accessibilityLabel={t('train.rec.finish.liftNext', { name: call.name })}
+          >
+            {([
+              [true, choice.update, `finish-toggle-${call.exerciseId}`],
+              [false, choice.keep, `finish-keep-${call.exerciseId}`],
+            ] as const).map(([value, label, testID]) => {
+              const picked = on === value;
+              return (
+                <Touchable
+                  key={testID}
+                  style={[styles.kindChip, styles.callChoiceChip, picked && styles.kindChipOn]}
+                  onPress={() => {
+                    if (!picked) onToggle();
+                  }}
+                  accessibilityRole="radio"
+                  accessibilityState={{ checked: picked, selected: picked }}
+                  accessibilityLabel={`${label}, ${templateName}`}
+                  testID={testID}
+                >
+                  {picked ? (
+                    <Ionicons
+                      name="checkmark"
+                      size={16}
+                      color={colors.onInk}
+                      importantForAccessibility="no-hide-descendants"
+                      accessibilityElementsHidden
+                      testID={`${testID}-check`}
+                    />
+                  ) : null}
+                  <Text style={[styles.callChoiceText, picked && styles.kindChipTextOn]}>{label}</Text>
+                </Touchable>
+              );
+            })}
+          </View>
         ) : null}
         {why ? <Text style={styles.recReason} testID={`finish-call-${call.exerciseId}-reason`}>{text.reason}</Text> : null}
         {why && text.stall.length > 0 ? <Text style={styles.recNote}>{text.stall[0]}</Text> : null}
-        {/* A call read off part of the lift says so (S25 Train-2), beside the
-            switch whose default it decides. */}
-        {toggle && call.logged < call.planned ? (
+        {/* Why the template is the default for a lift logged in part (S25
+            Train-2 kept it off then; r5 TR-1 says so beside the choice). */}
+        {partial && change ? (
           <Text style={styles.recNote} testID={`finish-call-${call.exerciseId}-partial`}>
-            {t('train.rec.finish.partial', { done: call.logged, planned: call.planned })}
+            {t('train.rec.finish.partialWhy', { done: call.logged, planned: call.planned, load: fmt(change.to) })}
           </Text>
-        ) : null}
-        {/* A CHOICE between the two numbers (S25 r4 TR-4): "Upper A next
-            time: [Start at 175 lb] [Keep 170 lb]". It was a switch labelled
-            "Update Upper A to 175 lb" plus, when off, a line explaining what
-            off meant — the answer and its explanation told separately. Both
-            options name their number, so neither needs a footnote. */}
-        {toggle && choice ? (
-          <View style={styles.callChoice} accessibilityRole="radiogroup">
-            <Text style={styles.recPlain} testID={`finish-change-${call.exerciseId}`}>{choice.prompt}</Text>
-            <View style={styles.kindChips}>
-              {([
-                [true, choice.update, `finish-toggle-${call.exerciseId}`],
-                [false, choice.keep, `finish-keep-${call.exerciseId}`],
-              ] as const).map(([value, label, testID]) => {
-                const picked = on === value;
-                return (
-                  <Touchable
-                    key={testID}
-                    style={[styles.kindChip, picked && styles.kindChipOn]}
-                    onPress={() => {
-                      if (!picked) onToggle();
-                    }}
-                    accessibilityRole="radio"
-                    accessibilityState={{ checked: picked, selected: picked }}
-                    accessibilityLabel={`${label}, ${templateName}`}
-                    testID={testID}
-                  >
-                    <Text style={[styles.callChoiceText, picked && styles.kindChipTextOn]}>{label}</Text>
-                  </Touchable>
-                );
-              })}
-            </View>
-          </View>
         ) : null}
       </View>
     </View>

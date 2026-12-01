@@ -1,5 +1,5 @@
 import { ScrollView, Text, View } from 'react-native';
-import { formatLoad } from '@macrolog/core';
+import { loadUnit } from '@macrolog/core';
 import { Touchable } from './Touchable';
 import { BottomSheet } from '@/components/BottomSheet';
 import { SheetHeader } from '@/components/SheetHeader';
@@ -7,9 +7,9 @@ import { useLocale, useT } from '@/i18n';
 import { useStacked } from '@/lib/font-scale';
 import { useThemedStyles } from '@/lib/theme-context';
 import { useUnitSystem } from '@/lib/use-unit-system';
-import { DEFAULT_LOG_STYLE, type WorkoutTemplate } from '@/lib/workout';
+import type { WorkoutSet, WorkoutTemplate } from '@/lib/workout';
 import { createStyles } from './train-styles';
-import { prescriptionText } from './template-draft';
+import { templateExerciseSummary } from './template-draft';
 
 /**
  * A template, looked at before it is run (S25 r4 TR-2): every lift with its
@@ -38,9 +38,13 @@ export function TemplatePreviewSheet({
   onClose,
   onStart,
   onEdit,
+  lastSets,
 }: {
   visible: boolean;
   tpl: WorkoutTemplate | null;
+  /** A lift's sets from its last session — what the editor's card reads its
+   *  "3 × 8" from (S25 r5 TR-2). */
+  lastSets?: (exerciseId: string) => readonly WorkoutSet[];
   /** The card's own summary line ("3 exercises · 9 sets · ≈ 18 min · …"). */
   sub: string;
   onClose: () => void;
@@ -70,11 +74,8 @@ export function TemplatePreviewSheet({
           >
             {sub ? <Text style={styles.sheetHint}>{sub}</Text> : null}
             {tpl.exercises.map((ex, i) => {
-              const style = ex.logStyle ?? DEFAULT_LOG_STYLE;
-              const load = style === 'weight-reps' && ex.targetLoad != null && ex.targetLoad > 0
-                ? formatLoad(ex.targetLoad, unitSystem)
-                : null;
-              const line = [prescriptionText(t, locale, ex), load].filter(Boolean).join(' · ');
+              // The editor card's own line (S25 r5 TR-2), not a second summary.
+              const line = templateExerciseSummary(ex, lastSets?.(ex.exerciseId) ?? [], t, locale, unitSystem, loadUnit(unitSystem));
               return (
                 <View
                   key={`${ex.exerciseId}-${i}`}

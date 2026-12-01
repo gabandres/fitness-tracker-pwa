@@ -457,6 +457,8 @@ describe('the exercise chart says what it is (bug 5)', () => {
     // One term for one number (S25 r4 TR-7): the card says it too, and its
     // ⓘ opens the definition in place.
     expect(ui.getByText('Best estimated 1RM')).toBeTruthy();
+    // The top set's tile says when, and for how many (S25 r5 TR-10).
+    expect(ui.getByTestId('exercise-top-set')).toHaveTextContent(/^110\slbTop set× \d+ on \w{3} \d+$/);
     expect(ui.queryByTestId('e1rm-info')).toBeNull();
     const info = ui.getByTestId('e1rm-info-toggle');
     expect(info.props.accessibilityLabel).toBe('What estimated 1RM means');

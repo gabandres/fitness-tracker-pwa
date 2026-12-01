@@ -93,6 +93,7 @@ import {
   DEFAULT_REST_CLUSTER_SEC,
   DEFAULT_REST_MINI_SEC,
   clock,
+  elapsedText,
   liftAllowsCluster,
   musclesAllowingCluster,
   recentSleepHours,
@@ -495,9 +496,11 @@ export function ActiveSession({
   const unitAsk = useMemo(() => (train.editingExisting ? null : unitAskOf((profile as { unitAsk?: unknown } | null)?.unitAsk)), [profile, train.editingExisting]);
   const [unitAskBusy, setUnitAskBusy] = useState(false);
   const volume = sessionVolume(session);
-  /** The header's line after the clock: volume, then progress. */
+  /** The header's line after the clock: volume, then progress. The volume
+   *  says what it is — "1,400 lb lifted" (S25 r5 TR-5); a bare "1,400 lb"
+   *  beside a lift's working weight read as a load. */
   const metaParts = [
-    ...(volume > 0 ? [formatLoad(volume, unitSystem, 0)] : []),
+    ...(volume > 0 ? [t('train.volumeA11y', { volume: formatLoad(volume, unitSystem, 0) })] : []),
     ...(setTotals.total > 0
       ? [plural(t, locale, 'train.progressSets', setTotals.total, { done: setTotals.done })]
       : []),
@@ -1143,11 +1146,13 @@ export function ActiveSession({
     // finishing an empty session wrote a completed workout and kept the
     // streak alive.
     if (!sessionHasLoggedWork(session)) {
+      // The system dialog, like every other discard (S25 r5 TR-12).
       confirm({
         title: t('train.nothingLoggedTitle'),
         body: t('train.nothingLoggedBody'),
-        confirmText: t('train.discard'),
+        confirmText: t('train.discardWorkout'),
         destructive: true,
+        native: true,
         onConfirm: discardNow,
       });
       return;
@@ -1175,11 +1180,15 @@ export function ActiveSession({
       (n, ex) => n + ex.sets.filter((x) => isLoggedSet(x, ex.logStyle ?? DEFAULT_LOG_STYLE)).length,
       0,
     );
+    // ONE discard dialog (S25 r5 TR-12): the system's, as Finish → Discard
+    // asks it — this path drew the branded sheet and that one the native
+    // action sheet, with two button words for one act.
     confirm({
       title: t('train.discardWorkoutNamedTitle', { name: title }),
       body: logged > 0 ? plural(t, locale, 'train.discardWorkoutLost', logged) : t('train.discardConfirm'),
-      confirmText: t('train.discard'),
+      confirmText: t('train.discardWorkout'),
       destructive: true,
+      native: true,
       onConfirm: discardNow,
     });
   }
@@ -2359,7 +2368,9 @@ function ElapsedClock({ startedAt, parts, compact }: {
       accessibilityLabel={[spoken, ...parts].join(', ')}
       testID="session-elapsed"
     >
-      {[clock(secs), ...parts].join(' · ')}
+      {/* The pill's words, not a stopwatch (S25 r5 TR-6): the pill said
+          "56 s" on Today and this said "0:57" for the same workout. */}
+      {[elapsedText(secs, t), ...parts].join(' · ')}
     </Text>
   );
 }

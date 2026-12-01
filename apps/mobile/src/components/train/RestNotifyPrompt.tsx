@@ -2,6 +2,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { Touchable } from './Touchable';
 import { TARGET } from './train-styles';
 import { useT } from '@/i18n';
+import { useStacked } from '@/lib/font-scale';
 import * as haptics from '@/lib/haptics';
 import { useThemedStyles, type Theme } from '@/lib/theme-context';
 import { font, radius, space } from '@/theme';
@@ -19,8 +20,14 @@ import { font, radius, space } from '@/theme';
  * "Continue", not "Allow" (A46): a pre-prompt must not wear the system
  * dialog's own button, or the real one reads as a second ask. "Not now" stays
  * (ADR-0049) and is a real answer, recorded the same as Continue. Both are
- * 44 pt and carry a role. On the bar's `ink`: `onInk` text, and Continue is
- * the one filled control.
+ * 44 pt and carry a role.
+ *
+ * ONE line (S25 r5 TR-13): "Buzz when rest ends?  Not now  [Continue]". The
+ * title, a two-line body and two pill buttons grew the bar to ~210 pt, over
+ * the next exercise's card, and its white filled Continue outranked Finish.
+ * The body ("even with the screen locked. Nothing else.") is Continue's
+ * spoken hint; Continue is outlined, Not now is text. At large text the two
+ * buttons go under the question.
  */
 export function RestNotifyPrompt({
   onAllow,
@@ -31,10 +38,10 @@ export function RestNotifyPrompt({
 }) {
   const t = useT();
   const styles = useThemedStyles(createStyles);
+  const stacked = useStacked();
   return (
-    <View style={styles.wrap} testID="rest-notify-prompt">
-      <Text style={styles.title} accessibilityRole="header">{t('train.restNotify.title')}</Text>
-      <Text style={styles.body}>{t('train.restNotify.body')}</Text>
+    <View style={[styles.wrap, stacked && styles.wrapStacked]} testID="rest-notify-prompt">
+      <Text style={[styles.title, !stacked && styles.titleInline]} accessibilityRole="header">{t('train.restNotify.title')}</Text>
       <View style={styles.row}>
         <Touchable
           style={styles.quiet}
@@ -51,6 +58,7 @@ export function RestNotifyPrompt({
             onAllow();
           }}
           accessibilityRole="button"
+          accessibilityHint={t('train.restNotify.body')}
           testID="rest-notify-allow"
         >
           <Text style={styles.goText}>{t('train.restNotify.allow')}</Text>
@@ -62,35 +70,35 @@ export function RestNotifyPrompt({
 
 const createStyles = ({ colors }: Theme) => StyleSheet.create({
   wrap: {
-    gap: space.xs,
-    paddingBottom: space.sm,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.sm,
+    paddingBottom: space.xs,
     marginBottom: space.xs,
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: colors.faint,
   },
-  title: { fontSize: font.body, fontWeight: '800', color: colors.onInk },
-  body: { fontSize: font.small, color: colors.onInk, opacity: 0.85, lineHeight: 20 },
-  row: { flexDirection: 'row', gap: space.sm, marginTop: space.xs },
+  wrapStacked: { flexDirection: 'column', alignItems: 'stretch', gap: space.xs },
+  title: { fontSize: font.small, fontWeight: '700', color: colors.onInk },
+  titleInline: { flex: 1 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
   quiet: {
-    flex: 1,
+    minHeight: TARGET,
+    paddingHorizontal: space.sm,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  quietText: { fontSize: font.small, fontWeight: '700', color: colors.onInk, opacity: 0.85, textAlign: 'center' },
+  // Outlined: the bar's own ±30 s buttons' edge (`faint` on `ink`, 3.3:1 or
+  // better), so it is a control and not the screen's loudest one.
+  go: {
     minHeight: TARGET,
     borderWidth: 1,
-    // `faint` on `ink`: the rest bar's own button edge (3.3:1 or better).
-    borderColor: colors.faint,
+    borderColor: colors.onInk,
     borderRadius: radius.pill,
     paddingHorizontal: space.md,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  quietText: { fontSize: font.body, fontWeight: '700', color: colors.onInk, textAlign: 'center' },
-  go: {
-    flex: 1,
-    minHeight: TARGET,
-    borderRadius: radius.pill,
-    paddingHorizontal: space.md,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: colors.onInk,
-  },
-  goText: { fontSize: font.body, fontWeight: '800', color: colors.ink, textAlign: 'center' },
+  goText: { fontSize: font.small, fontWeight: '800', color: colors.onInk, textAlign: 'center' },
 });

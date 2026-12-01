@@ -105,6 +105,8 @@ export const createStyles = ({ colors, scheme, shadow }: Theme) => StyleSheet.cr
   histDate: { fontSize: font.body, fontWeight: '700', color: colors.ink },
   histSub: { fontSize: font.small, color: colors.muted },
   histVol: { fontSize: font.small, fontWeight: '700', color: colors.ink, marginLeft: space.sm },
+  histVolCol: { alignItems: 'flex-end', marginLeft: space.sm },
+  histVolCaption: { fontSize: font.tiny, color: colors.muted },
   // active
   activeBanner: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   activeText: { fontSize: font.small, color: colors.accent, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.5 },
@@ -215,7 +217,9 @@ export const createStyles = ({ colors, scheme, shadow }: Theme) => StyleSheet.cr
   modalityChips: { flexDirection: 'row', flexWrap: 'wrap', gap: space.xs },
   setHeadRow: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
   setHeadCell: { fontSize: font.tiny, color: colors.muted, fontWeight: '600', textTransform: 'uppercase' },
-  setRow: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
+  // 4 pt above and below, so two rows' boxes sit 8 pt apart (S25 r5 TR-4,
+  // R3): stacked rows of 44 pt fields touched, ~1 pt apart.
+  setRow: { flexDirection: 'row', alignItems: 'center', gap: space.xs, paddingVertical: space.xs },
   // 44pt tall, and a MIN width: the set number is the set sheet's trigger and
   // was a 24×20 target (Train review item 16). minWidth so a scaled "2a"
   // grows the cell instead of clipping (item 17).
@@ -485,6 +489,10 @@ export const createStyles = ({ colors, scheme, shadow }: Theme) => StyleSheet.cr
     justifyContent: 'center',
   },
   tplStartText: { color: colors.onInk, fontWeight: '700', fontSize: font.body },
+  // A starter's own Add, outlined under the plan's filled "Add all 3" (S25
+  // r5 TR-7). `ink` edge: the 3:1 a control's boundary needs on the card.
+  starterAddOutline: { backgroundColor: 'transparent', borderWidth: 1, borderColor: colors.ink },
+  starterAddOutlineText: { color: colors.ink },
   /** The first exercises of a template, under its name — "Bench · Row ·
    *  Squat +2" — so a row says what it IS, not just how big it is. */
   tplExNames: { fontSize: font.small, color: colors.ink },
@@ -901,6 +909,11 @@ export const createStyles = ({ colors, scheme, shadow }: Theme) => StyleSheet.cr
   // exercise library + detail
   exLibRowLine: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   starterPreviewRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: TARGET, borderBottomWidth: 1, borderBottomColor: colors.line },
+  // "sets × reps" over the numbers' column (S25 r5 TR-8).
+  starterKeyRow: { flexDirection: 'row', justifyContent: 'flex-end', marginBottom: -space.xs },
+  starterKeyText: { fontSize: font.tiny, color: colors.muted, fontWeight: '600', letterSpacing: 0.3 },
+  // The workout's totals under the list (S25 r5 TR-8).
+  starterTotals: { flexDirection: 'row', alignItems: 'center', gap: space.sm, marginTop: space.sm },
   exLibRow: {
     backgroundColor: colors.card,
     borderRadius: radius.md,
@@ -937,6 +950,11 @@ export const createStyles = ({ colors, scheme, shadow }: Theme) => StyleSheet.cr
   // Square floor too: "Edit" was a ~30 pt-wide target (train-ux X13).
   manageBtn: { minHeight: TARGET, minWidth: TARGET, justifyContent: 'center', alignItems: 'center' },
   manageDanger: { color: colors.danger },
+  // The exercise sheet's actions (S25 r5 TR-10): Edit · Delete, Merge under.
+  manageBlock: { marginTop: space.lg },
+  manageRowSplit: { justifyContent: 'space-between', marginTop: 0 },
+  manageBtnStart: { alignItems: 'flex-start', alignSelf: 'flex-start' },
+  manageQuiet: { color: colors.muted, fontWeight: '600' },
   confirmRow: { marginTop: space.md, gap: space.sm },
   confirmBtns: { flexDirection: 'row', gap: space.xl },
 
@@ -1247,7 +1265,9 @@ export const createStyles = ({ colors, scheme, shadow }: Theme) => StyleSheet.cr
   // "Upper A next time: [Start at 175 lb] [Keep 170 lb]" — a choice, not a
   // switch plus a line explaining Off (S25 r4 TR-4). `kindChip`'s shape at
   // the body text's size: the two answers are the row's content.
-  callChoice: { gap: space.xs, marginTop: space.xs },
+  callChoice: { marginTop: space.xs },
+  // The check sits before the label inside the picked chip (S25 r5 TR-1).
+  callChoiceChip: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
   callChoiceText: { fontSize: font.small, color: colors.ink, fontWeight: '600' },
   // The finish footer's second row: Keep training · Discard (Train-5).
   finishSecondaryRow: { justifyContent: 'space-between' },
