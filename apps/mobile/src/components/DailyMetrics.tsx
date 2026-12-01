@@ -995,6 +995,11 @@ function SleepModal({
   const doneKeyProps = useDoneKeyProps();
   const padDoneProps = usePadDoneProps();
   const [value, setValue] = useState('');
+  // Hours AND minutes (S25 r4 SLEEP-2): the sheet said "7.7 h" over a row
+  // that says "7h 42m" — one night, two formats. The minutes field is the
+  // row's format; a decimal typed into hours still works, and clears it.
+  const [minutes, setMinutes] = useState('');
+  const stackedHM = useStacked();
   // Program v2: optional bedtime / wake time, "HH:MM". Hours are what counts —
   // actual sleep, not time in bed — so these never compute the hours.
   const [bed, setBed] = useState('');
@@ -1002,20 +1007,27 @@ function SleepModal({
 
   useEffect(() => {
     if (visible) {
-      setValue(initial != null ? String(initial) : '');
+      const parts = initial != null ? sleepHM(initial) : null;
+      setValue(parts ? String(parts.h) : '');
+      setMinutes(parts && parts.m > 0 ? String(parts.m) : '');
       setBed(initialTimes?.bedtime ? clockExample(initialTimes.bedtime, locale) : '');
       setWake(initialTimes?.wakeTime ? clockExample(initialTimes.wakeTime, locale) : '');
     }
   }, [visible, initial, initialTimes, locale]);
 
   // Comma accepted as the decimal point (pt-BR keyboards) — see EntrySheet.
-  const n = Number(value.trim().replace(',', '.'));
+  const hoursN = Number(value.trim().replace(',', '.'));
+  const minN = minutes.trim() === '' ? 0 : Number(minutes.trim());
+  const minutesValid = Number.isInteger(minN) && minN >= 0 && minN <= 59;
+  // Two decimals when minutes are in it: 7 h 10 min is 7.17, which reads back
+  // as 7h 10m. A typed decimal is kept exactly as typed.
+  const n = minN > 0 ? Math.round((hoursN + minN / 60) * 100) / 100 : hoursN;
   const bedTime = bed.trim() === '' ? null : normalizeClockTime(bed);
   const wakeTime = wake.trim() === '' ? null : normalizeClockTime(wake);
   const timesValid = bedTime !== undefined && wakeTime !== undefined;
   // Said, not only enforced: past 24 Save just went grey with no reason.
   const hoursOutOfRange = value.trim() !== '' && Number.isFinite(n) && (n < 0 || n > 24);
-  const valid = value.trim() !== '' && Number.isFinite(n) && n >= 0 && n <= 24 && timesValid;
+  const valid = value.trim() !== '' && Number.isFinite(n) && n >= 0 && n <= 24 && minutesValid && timesValid;
   const save = () => valid && onSave(n, { bedtime: bedTime ?? null, wakeTime: wakeTime ?? null });
   // Asleep longer than in bed (S25 r2 SLEEP-1): 7.7 h against an 11:30 PM →
   // 6:45 AM window saved without a word. Said, not blocked — one of the two
@@ -1026,27 +1038,57 @@ function SleepModal({
   return (
     <BottomSheet native detents="fit" visible={visible} onClose={onClose}>
       <Text style={styles.sheetTitle} accessibilityRole="header">{t('metrics.hoursSlept')}</Text>
-      <View style={styles.inputRow}>
-        <SheetTextInput
-          ref={inputRef}
-          style={styles.input}
-          placeholder="8"
-          placeholderTextColor={colors.faint}
-          // Hours take a decimal (7.5): the numeric pad has no point on iOS.
-          keyboardType="decimal-pad"
-          value={value}
-          // Prefilled with last night's value, so the first keystroke must
-          // REPLACE it rather than append to it — 7 becoming 78 is not an
-          // edit anybody meant. Same rule as the water and weight sheets.
-          selectTextOnFocus
-          {...padDoneProps}
-          onChangeText={setValue}
-          onSubmitEditing={save}
-          accessibilityLabel={t('metrics.hoursSlept')}
-          testID="sleep-input"
-        />
-        <Text style={styles.inputUnit}>{t('metrics.hoursUnit')}</Text>
+      {/* Hours and minutes side by side; stacked at large text, where four
+          items in one row would squeeze both fields to a digit. */}
+      <View style={[styles.inputRow, stackedHM && styles.hmStacked]}>
+        <View style={styles.hmPair}>
+          <SheetTextInput
+            ref={inputRef}
+            style={styles.input}
+            placeholder="8"
+            placeholderTextColor={colors.faint}
+            // Hours take a decimal (7.5): the numeric pad has no point on iOS.
+            keyboardType="decimal-pad"
+            value={value}
+            // Prefilled with last night's value, so the first keystroke must
+            // REPLACE it rather than append to it — 7 becoming 78 is not an
+            // edit anybody meant. Same rule as the water and weight sheets.
+            selectTextOnFocus
+            {...padDoneProps}
+            onChangeText={(v) => {
+              setValue(v);
+              // "7.7" is a whole answer; the minutes beside it would add to it.
+              if (/[.,]/.test(v)) setMinutes('');
+            }}
+            onSubmitEditing={save}
+            accessibilityLabel={t('metrics.hoursSlept')}
+            testID="sleep-input"
+          />
+          <Text style={styles.inputUnit}>{t('metrics.hoursUnit')}</Text>
+        </View>
+        <View style={styles.hmPair}>
+          <SheetTextInput
+            style={styles.input}
+            placeholder="0"
+            placeholderTextColor={colors.faint}
+            keyboardType="number-pad"
+            maxLength={2}
+            value={minutes}
+            selectTextOnFocus
+            {...padDoneProps}
+            onChangeText={(v) => setMinutes(v.replace(/[^0-9]/g, ''))}
+            onSubmitEditing={save}
+            accessibilityLabel={t('metrics.minutesSlept')}
+            testID="sleep-minutes"
+          />
+          <Text style={styles.inputUnit}>{t('metrics.minutesUnit')}</Text>
+        </View>
       </View>
+      {!minutesValid ? (
+        <Text style={[styles.sheetNote, styles.sheetNoteBad]} accessibilityLiveRegion="polite" testID="sleep-minutes-invalid">
+          {t('metrics.sleepMinutesRange')}
+        </Text>
+      ) : null}
       {hoursOutOfRange ? (
         <Text
           style={[styles.sheetNote, styles.sheetNoteBad]}
@@ -1112,6 +1154,13 @@ function SleepModal({
       </TouchableOpacity>
     </BottomSheet>
   );
+}
+
+/** Hours slept as whole hours and minutes — the row's "7h 42m", so the sheet
+ *  opens on the same reading (SLEEP-2). Exported for test. */
+export function sleepHM(hours: number): { h: number; m: number } {
+  const total = Math.round(Math.max(0, hours) * 60);
+  return { h: Math.floor(total / 60), m: total % 60 };
 }
 
 /** Minutes from bedtime to wake time, both "HH:MM", across midnight when the
@@ -1304,6 +1353,8 @@ const createStyles = ({ colors, shadow }: Theme) => StyleSheet.create({
   // The keyboard-grows padding moves with it.
   sheetTitle: { fontSize: font.h2, fontWeight: '800', color: colors.ink, marginBottom: space.md },
   inputRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  hmPair: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  hmStacked: { flexDirection: 'column', alignItems: 'stretch' },
   input: {
     flex: 1,
     backgroundColor: colors.inputBg,

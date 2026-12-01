@@ -459,6 +459,8 @@ export const en = {
   'metrics.log': 'Log',
   'metrics.hoursSlept': 'Hours slept',
   'metrics.hoursUnit': 'h',
+  'metrics.minutesUnit': 'min',
+  'metrics.minutesSlept': 'Minutes slept',
   'metrics.notLogged': 'not logged',
   'metrics.notLoggedValue': 'Not logged',
   // A running fast past three days (S21) — far more often a forgotten End.
@@ -3259,6 +3261,7 @@ export const en = {
   'recipe.badProtein': 'Ingredient {n}: protein must be a number.',
   'recipe.badServings': 'Servings must be a number above 0.',
   'metrics.sleepHoursRange': 'Enter between 0 and 24 hours.',
+  'metrics.sleepMinutesRange': 'Minutes go from 0 to 59.',
   'metrics.hungerChipA11y': '{n} of 10',
   'metrics.hungerChipFullA11y': '{n} of 10, full',
   'metrics.hungerChipStarvingA11y': '{n} of 10, starving',
