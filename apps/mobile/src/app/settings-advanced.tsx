@@ -231,20 +231,21 @@ export default function SettingsAdvanced() {
     haptics.tap();
     await setCalorieFloor(user.uid, next).catch(saveFailed('calorie floor'));
   }
-  // OPT-IN with no default: null is a real state. Enabling seeds from the
-  // user's own 1.6 g/kg minimum; stepping below the band minimum clears it.
+  // OPT-IN with no default: null is a real state, and it is the switch's
+  // (S25 r6 SET-2): the page said "turn it on" over a stepper reading "Off".
+  // Turning it on seeds from the user's own 1.6 g/kg minimum; the stepper
+  // then moves within the band and never turns it off.
   const proteinFloor = profile?.proteinFloor ?? null;
+  async function toggleProteinFloor(on: boolean) {
+    if (!user || on === (proteinFloor != null)) return;
+    const seed = targets?.proteinMinTarget || PROTEIN_FLOOR_MIN;
+    const next = on ? Math.min(PROTEIN_FLOOR_MAX, Math.max(PROTEIN_FLOOR_MIN, Math.round(seed))) : null;
+    haptics.tap();
+    await setProteinFloor(user.uid, next).catch(saveFailed('protein floor'));
+  }
   async function bumpProteinFloor(delta: number) {
-    if (!user) return;
-    let next: number | null;
-    if (proteinFloor == null) {
-      if (delta < 0) return;
-      const seed = targets?.proteinMinTarget || PROTEIN_FLOOR_MIN;
-      next = Math.min(PROTEIN_FLOOR_MAX, Math.max(PROTEIN_FLOOR_MIN, seed));
-    } else {
-      const stepped = proteinFloor + delta;
-      next = stepped < PROTEIN_FLOOR_MIN ? null : Math.min(PROTEIN_FLOOR_MAX, stepped);
-    }
+    if (!user || proteinFloor == null) return;
+    const next = Math.max(PROTEIN_FLOOR_MIN, Math.min(PROTEIN_FLOOR_MAX, proteinFloor + delta));
     if (next === proteinFloor) return;
     haptics.tap();
     await setProteinFloor(user.uid, next).catch(saveFailed('protein floor'));
@@ -438,7 +439,9 @@ export default function SettingsAdvanced() {
                     onEndEditing={commitGate}
                     onSubmitEditing={commitGate}
                     keyboardType="decimal-pad"
-                    placeholder={t('settings.volumeGateNotSet')}
+                    // An example, not "Not set" — with the unit beside it
+                    // that read "Not set lb" (S25 r6 SET-2).
+                    placeholder={t('settings.volumeGatePlaceholder', { n: unit === 'metric' ? 80 : 175 })}
                     placeholderTextColor={colors.faint}
                     editable={!offline}
                     maxLength={6}
@@ -446,14 +449,17 @@ export default function SettingsAdvanced() {
                     accessibilityLabel={t('settings.volumeGateA11y', { unit: bodyWeightUnit(unit) })}
                     testID="settings-volume-gate"
                   />
-                  <Text
-                    style={styles.gateUnit}
-                    accessibilityElementsHidden
-                    importantForAccessibility="no"
-                    testID="settings-volume-gate-unit"
-                  >
-                    {bodyWeightUnit(unit)}
-                  </Text>
+                  {/* The unit once there is a number for it to qualify. */}
+                  {gateText.trim() ? (
+                    <Text
+                      style={styles.gateUnit}
+                      accessibilityElementsHidden
+                      importantForAccessibility="no"
+                      testID="settings-volume-gate-unit"
+                    >
+                      {bodyWeightUnit(unit)}
+                    </Text>
+                  ) : null}
                 </View>
               </View>
               {gateErr ? (
@@ -494,23 +500,29 @@ export default function SettingsAdvanced() {
               plusTestID="calorie-floor-plus"
             />
           </View>
-          <View style={styles.floorStackedDivided} testID="settings-protein-floor-row">
-            <View>
-              <Text style={styles.rowLabel}>{t('settings.proteinFloor')}</Text>
-              <Text style={styles.rowValue}>{t('settings.proteinFloorSub')}</Text>
-            </View>
-            <Stepper
+          <View style={styles.floorSwitchBlock} testID="settings-protein-floor-row">
+            <SwitchRow
               label={t('settings.proteinFloor')}
-              value={proteinFloor == null ? t('settings.proteinFloorOff') : `${formatNumber(proteinFloor, locale)} ${t('unit.g')}`}
-              valueA11y={proteinFloor == null ? undefined : t('settings.proteinFloorA11y', { n: formatNumber(proteinFloor, locale) })}
-              valueTestID="protein-floor"
-              canLower={!offline && proteinFloor != null}
-              canRaise={!offline && (proteinFloor ?? 0) < PROTEIN_FLOOR_MAX}
-              onLower={() => bumpProteinFloor(-5)}
-              onRaise={() => bumpProteinFloor(5)}
-              minusTestID="protein-floor-minus"
-              plusTestID="protein-floor-plus"
+              sub={t('settings.proteinFloorSub')}
+              value={proteinFloor != null}
+              onValueChange={toggleProteinFloor}
+              disabled={offline}
+              testID="protein-floor-switch"
             />
+            {proteinFloor != null ? (
+              <Stepper
+                label={t('settings.proteinFloor')}
+                value={`${formatNumber(proteinFloor, locale)} ${t('unit.g')}`}
+                valueA11y={t('settings.proteinFloorA11y', { n: formatNumber(proteinFloor, locale) })}
+                valueTestID="protein-floor"
+                canLower={!offline && proteinFloor > PROTEIN_FLOOR_MIN}
+                canRaise={!offline && proteinFloor < PROTEIN_FLOOR_MAX}
+                onLower={() => bumpProteinFloor(-5)}
+                onRaise={() => bumpProteinFloor(5)}
+                minusTestID="protein-floor-minus"
+                plusTestID="protein-floor-plus"
+              />
+            ) : null}
           </View>
         </View>
 
