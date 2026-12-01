@@ -31,12 +31,13 @@ import {
   parseYmd,
   pointsInRange,
   toDisplayWeight,
+  weightRangesWithData,
 } from '@macrolog/core';
 import { type I18nKey, type Locale, type TFn, useLocale, useT } from '@/i18n';
 import { formatDate, formatNumber } from '@/lib/date-format';
 import { isScreenReaderOn } from '@/lib/a11y';
 import { useTheme, useThemedStyles, type Theme } from '@/lib/theme-context';
-import { font, radius, space } from '@/theme';
+import { font, radius, space, TARGET } from '@/theme';
 import { usePersistedTab } from '@/hooks/usePersistedTab';
 import { AccessibleChart } from '@/components/charts/AccessibleChart';
 import { audioGraphDescriptor } from '@/components/charts/audio-graph';
@@ -260,7 +261,13 @@ function WeightChartImpl({
     const r = stored as WeightRange;
     return pointsInRange(points, r, todayKey).length >= 2 ? r : null;
   }, [stored, points, todayKey]);
-  const range = picked ?? storedRange ?? autoRange;
+  // Only the chips that draw something different (S25 r3 BD-1, core
+  // `weightRangesWithData`): with four weeks of weigh-ins 3M…All drew the 1M
+  // span without its projection. A range not offered reads as the longest one
+  // that is — the same weigh-ins, the dash kept. One chip left = no control.
+  const offered = useMemo(() => weightRangesWithData(points, todayKey, hasOlderHistory), [points, todayKey, hasOlderHistory]);
+  const wanted = picked ?? storedRange ?? autoRange;
+  const range: WeightRange = offered.includes(wanted) ? wanted : offered[offered.length - 1];
   // "All" means all: asked for whenever the range IS All, picked or not. When
   // the auto range landed on All (under two readings in a year) the fetch
   // never ran and "All time" quietly showed the 400-day window (re-score 3,
@@ -448,23 +455,27 @@ function WeightChartImpl({
     setStored(r);
     setA11yIndex(null);
   }
-  const segments = WEIGHT_RANGES.map((r) => ({ key: r, label: t(RANGE_SHORT[r]), a11yLabel: t(RANGE_LONG[r]), testID: `weight-range-${r}` }));
+  const segments = offered.map((r) => ({ key: r, label: t(RANGE_SHORT[r]), a11yLabel: t(RANGE_LONG[r]), testID: `weight-range-${r}` }));
 
   return (
     <View style={styles.wrap} testID={testID}>
-      <View style={styles.chipsBand}>
+      {/* With one range there is nothing to choose; the band keeps its
+          height for the drag readout below, which rides in it. */}
+      <View style={[styles.chipsBand, segments.length < 2 && styles.chipsBandBare]}>
         {/* The shared segmented control (tablist, a real 44/48 pt segment) —
             these were 32 pt radios while Trends' were tabs (review
             2026-10-06). */}
-        <SegmentedControl
-          segments={segments}
-          value={range}
-          onChange={pick}
-          tone="hero"
-          accessibilityLabel={t('body.rangeGroupA11y')}
-          maxFontSizeMultiplier={AXIS_MAX_SCALE}
-          testID="weight-range"
-        />
+        {segments.length > 1 ? (
+          <SegmentedControl
+            segments={segments}
+            value={range}
+            onChange={pick}
+            tone="hero"
+            accessibilityLabel={t('body.rangeGroupA11y')}
+            maxFontSizeMultiplier={AXIS_MAX_SCALE}
+            testID="weight-range"
+          />
+        ) : null}
 
         {/* The readout sits ABOVE the plot so the finger never covers it — over
             the chips, which nobody needs mid-drag. */}
@@ -638,6 +649,7 @@ const createStyles = ({ colors }: Theme) =>
     // As tall as the segmented control, so the scrub readout that floats
     // over it never changes the layout.
     chipsBand: { justifyContent: 'center' },
+    chipsBandBare: { minHeight: TARGET },
     bubble: {
       position: 'absolute',
       left: 0,

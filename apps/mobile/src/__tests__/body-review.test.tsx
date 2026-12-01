@@ -349,7 +349,8 @@ describe('S25 Body (TB-4, TB-8, TB-9)', () => {
       bodyFatShown: { source: 'navy', pct: 15.1, dateKey: '2026-09-20', since: { dateKey: '2026-09-03', pct: 15.7 } },
     });
     const s = await render(<BodyScreen />);
-    expect(s.getByTestId('bodyfat-since')).toHaveTextContent(/^From your Sep.20 tape · −0\.6% since Sep.3$/);
+    // Points, not a percent of a percent (S25 r3 BD-2).
+    expect(s.getByTestId('bodyfat-since')).toHaveTextContent(/^From your Sep.20 tape · −0\.6 pts since Sep.3$/);
     // Today is Sep 28 in this harness: due Oct 4.
     expect(s.getByTestId('bodyfat-next')).toHaveTextContent(/^Next tape around Oct.4/);
   });
@@ -366,13 +367,20 @@ describe('S25 Body (TB-4, TB-8, TB-9)', () => {
     expect(sheet.getByTestId('bodyfat-info-done')).toBeTruthy();
   });
 
-  it('Add measurement: Save in the header, "Optional" placeholders, the unit spelled out', async () => {
+  it('Add measurement: Save in the header, "Optional" placeholders, the unit in each field, why Save waits (S25 r3 BD-5, TB-20)', async () => {
     mockState = body({ measurements: [{ id: 'a', date: new Date(2026, 8, 20, 12), waist: 33, neck: 15 }] });
     const s = await render(<BodyScreen />);
     await fireEvent.press(s.getByTestId('add-measurement'));
     expect(within(s.getByTestId('measure-title')).getByTestId('measure-save')).toBeTruthy();
     expect(s.getByTestId('measure-hip').props.placeholder).toBe('Optional');
     expect(s.getByTestId('measure-waist').props.placeholder).toBe('Last: 33');
-    expect(s.getByTestId('measure-hint')).toHaveTextContent(/^Measure in inches, to one decimal\./);
+    expect(s.getByTestId('measure-waist-unit', { includeHiddenElements: true })).toHaveTextContent('in');
+    // Save is grey and the sheet says why; the paragraph is one link down.
+    expect(s.getByTestId('measure-hint')).toHaveTextContent('Enter at least one measurement to save.');
+    expect(s.queryByText(/^Measure in inches, to one decimal\./)).toBeNull();
+    await fireEvent.press(s.getByTestId('measure-sheet-how'));
+    expect(within(s.getByTestId('measure-sheet-how-body')).getByText(/^Measure in inches, to one decimal\./)).toBeTruthy();
+    await fireEvent.changeText(s.getByTestId('measure-waist'), '32.5');
+    expect(s.queryByTestId('measure-hint')).toBeNull();
   });
 });

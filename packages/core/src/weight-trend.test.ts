@@ -3,6 +3,7 @@ import {
   extremeSince,
   goalProgressAt,
   pointsInRange,
+  weightRangesWithData,
   previousWeighIn,
   sortedWeighIns,
   trailingAverageLb,
@@ -92,6 +93,26 @@ describe('trendShift — the "Trend −0.2" receipt', () => {
 
   it('a first-ever weigh-in has no before', () => {
     expect(trendShift({}, '2026-09-01', 180)).toEqual({ beforeLb: null, afterLb: 180 });
+  });
+});
+
+describe('weightRangesWithData (S25 r3 BD-1)', () => {
+  const today = '2026-11-30';
+  it('four weeks of weigh-ins offer 1M only: every longer chip drew the same span', () => {
+    const four = pts([['2026-11-03', 184], ['2026-11-17', 181], ['2026-11-30', 178.5]]);
+    expect(weightRangesWithData(four, today)).toEqual(['1M']);
+  });
+  it('a longer chip appears only when it draws weigh-ins the last one does not', () => {
+    const two = pts([['2026-09-15', 188], ['2026-11-30', 178.5]]);
+    expect(weightRangesWithData(two, today)).toEqual(['1M', '3M']);
+    const old = pts([['2024-01-01', 200], ['2026-11-30', 178.5]]);
+    expect(weightRangesWithData(old, today)).toEqual(['1M', 'All']);
+    const spread = pts([['2025-06-01', 200], ['2026-07-01', 190], ['2026-11-01', 182], ['2026-11-30', 178.5]]);
+    expect(weightRangesWithData(spread, today)).toEqual(['1M', '6M', 'All']);
+  });
+  it('rows past the loaded window keep All', () => {
+    const four = pts([['2026-11-03', 184], ['2026-11-30', 178.5]]);
+    expect(weightRangesWithData(four, today, true)).toEqual(['1M', 'All']);
   });
 });
 

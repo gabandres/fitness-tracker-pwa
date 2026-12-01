@@ -34,17 +34,22 @@ export function NumbersGlossary({
   visible,
   onClose,
   composition = false,
+  from = 'today',
 }: {
   visible: boolean;
   onClose: () => void;
   /** `FEATURES.compositionMaintenance` is on for this user. */
   composition?: boolean;
+  /** The screen that opened it: its own section comes first (S25 r3 TR-9 —
+   *  from Trends the sheet opened on "On Today"). */
+  from?: 'today' | 'trends';
 }) {
-  const sections = composition
+  const withComp = composition
     ? SECTIONS.map((s) =>
         s.title === 'numbers.glossary.sectionTrends' ? { ...s, terms: [...s.terms, ...COMPOSITION_TERMS] } : s,
       )
     : SECTIONS;
+  const sections = from === 'trends' ? [...withComp].reverse() : withComp;
   return (
     <Glossary
       visible={visible}

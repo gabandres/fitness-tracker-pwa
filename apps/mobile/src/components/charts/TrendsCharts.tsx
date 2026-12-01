@@ -125,8 +125,12 @@ function completeDaysOnly<T>(values: readonly (T | null)[], live: number): (T | 
   return values.map((v, i) => (i >= cut ? null : v));
 }
 
-/** Milestone ticks inside a window: the archive's `earnedAt` dates, by day. */
-function milestoneMarks(milestones: Record<string, Date>, keys: readonly string[]) {
+/** Milestone ticks inside a window: the archive's `earnedAt` dates, by day.
+ *  A diamond rides the card's line (`TrendChart`), so a day the line does not
+ *  reach — today on the protein chart, which leaves the live day out — gets no
+ *  diamond, and the legend's "Milestone" goes with it (S25 r3 TR-8: the
+ *  legend named a mark that was never drawn). The day's words still name it. */
+function milestoneMarks(milestones: Record<string, Date>, keys: readonly string[], line?: readonly (number | null)[]) {
   const at = new Map<string, string[]>();
   for (const name of sortMilestones(Object.keys(milestones))) {
     const d = milestones[name];
@@ -136,7 +140,7 @@ function milestoneMarks(milestones: Record<string, Date>, keys: readonly string[
   const marks: { index: number }[] = [];
   const names: (string[] | undefined)[] = keys.map((k, i) => {
     const hit = at.get(k);
-    if (hit) marks.push({ index: i });
+    if (hit && (line == null || line[i] != null)) marks.push({ index: i });
     return hit;
   });
   return { marks, names };
@@ -352,7 +356,7 @@ function ExpenditureCardImpl({ keys, intake, series, days, target, milestones, o
     // The day the dashed formula stretch turns solid — the estimate's first
     // day measured from the user's own data, marked where it happened.
     const flip = aligned.findIndex((p, i) => i > 0 && isFormula[i - 1] && p?.source === 'measured');
-    const { marks, names } = milestoneMarks(milestones, k);
+    const { marks, names } = milestoneMarks(milestones, k, kcal);
     const labels: string[] = [];
     const bubbles: string[] = [];
     k.forEach((key, i) => {
@@ -571,7 +575,7 @@ function WeightTrendCardImpl({ keys, series, days, unitSystem, milestones, paceL
     const show = (lb: number) => formatNumber(toDisplayWeight(lb, unitSystem), locale, oneDecimal);
     const scale = s.map((p) => (p.scale == null ? null : toDisplayWeight(p.scale, unitSystem)));
     const trend = s.map((p) => (p.trend == null ? null : toDisplayWeight(p.trend, unitSystem)));
-    const { marks, names } = milestoneMarks(milestones, k);
+    const { marks, names } = milestoneMarks(milestones, k, trend);
     const labels: string[] = [];
     const bubbles: string[] = [];
     k.forEach((key, i) => {
@@ -634,6 +638,7 @@ function WeightTrendCardImpl({ keys, series, days, unitSystem, milestones, paceL
     [t, locale, unit],
   );
   const describeSpan = useDescribeSpan(t, unit);
+  const paceShown = view.readout != null && view.weighIns > 0;
 
   return (
     <View style={styles.card} testID="weight-trend-card">
@@ -660,11 +665,14 @@ function WeightTrendCardImpl({ keys, series, days, unitSystem, milestones, paceL
       <View style={styles.captionRow}>
         {range && onRange && cap ? (
           <RangeMenu range={range} onRange={onRange} cap={cap} days={view.k.length} t={t} testID="weight-trend-window" />
-        ) : (
+        ) : paceShown ? null : (
+          // Not above the pace (S25 r3 TR-5): "Last 21 days" over "Losing
+          // 1.4 lb a week (last 4 weeks)" named two windows for one card. The
+          // pace names its own; the x-axis dates name the chart's.
           <Text style={styles.caption} testID="weight-trend-window">{windowCaption(view.k.length, t)}</Text>
         )}
-        {view.readout && view.weighIns > 0 ? (
-          <Text style={styles.readout} accessibilityElementsHidden importantForAccessibility="no" testID="weight-trend-readout">
+        {paceShown ? (
+          <Text style={styles.readout} testID="weight-trend-readout">
             {view.readout}
           </Text>
         ) : null}
@@ -813,7 +821,7 @@ function ProteinTrendCardImpl({ keys, protein, carbs, fat, days, target, milesto
     const avg = trailingMean(g, PROTEIN_AVG_DAYS).map((v, i) => (live >= 0 && i >= live ? null : v));
     const name = isProtein ? '' : t(MACRO_NAME[macro as Exclude<MacroTab, 'protein'>]);
     const title = t(isProtein ? 'trends.proteinChartTitle' : MACRO_LABEL[macro]);
-    const { marks, names } = milestoneMarks(milestones, k);
+    const { marks, names } = milestoneMarks(milestones, k, avg);
     const labels: string[] = [];
     const bubbles: string[] = [];
     k.forEach((key, i) => {

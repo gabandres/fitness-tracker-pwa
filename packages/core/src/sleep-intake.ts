@@ -349,6 +349,24 @@ export function sleepHoursParts(hours: number): { hours: number; minutes: number
 }
 
 /**
+ * THE sleep duration text (S25 r3 TR-6): Today's chip said "7.7 h" while
+ * Trends said "7h 9m" — two formats, so a reader could not tell whether the
+ * two numbers disagreed. Every sleep duration on screen goes through here.
+ *
+ * `pattern` is the locale's template with `{h}` and `{m}` ("{h}h {m}m" in en,
+ * "{h} h {m} min" in es-PR and pt-BR); `formatInt` is the locale's integer
+ * formatter. Both are passed in because core does not translate.
+ */
+export function formatSleepDuration(
+  hours: number,
+  pattern: string,
+  formatInt: (n: number) => string = String,
+): string {
+  const p = sleepHoursParts(hours);
+  return pattern.replace('{h}', formatInt(p.hours)).replace('{m}', formatInt(p.minutes));
+}
+
+/**
  * A strip column's height as a 0..1 fraction of {@link SLEEP_STRIP_CEILING_HOURS}.
  *
  * The ceiling is fixed rather than the window's own maximum, deliberately: a

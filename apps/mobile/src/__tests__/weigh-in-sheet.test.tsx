@@ -111,12 +111,14 @@ async function openSheet() {
 }
 
 describe('the weigh-in sheet matches the water sheet', () => {
-  it('selects its prefilled text on focus and finishes on the return key', async () => {
+  it('selects its prefilled text on focus; on iOS Save is the one commit — no keypad "Done" (S25 r3 BD-4)', async () => {
     const input = (await openSheet()).getByTestId('weight-input');
     expect(input.props.value).toBe('180.4');
     // Without this, the first keystroke appends: 180.4 becomes 180.4179.8.
     expect(input.props.selectTextOnFocus).toBe(true);
-    expect(input.props.returnKeyType).toBe('done');
+    // jest runs as iOS: `returnKeyType="done"` is what drew iOS 26's floating
+    // Done beside the header's Save. Android keeps "done", which saves.
+    expect(input.props.returnKeyType).toBeUndefined();
   });
 
   it('keeps the decimal keypad rather than copying water number-pad', async () => {

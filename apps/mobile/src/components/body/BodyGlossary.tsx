@@ -25,18 +25,21 @@ export function BodyGlossary({
   onClose,
   consistency = null,
   unitSystem = 'us',
+  goal = false,
 }: {
   visible: boolean;
   onClose: () => void;
   /** Weigh-ins in the trailing window, when there are any. */
   consistency?: { logged: string; days: string } | null;
   unitSystem?: UnitSystem;
+  /** The hero shows goal progress — defined here, with what it reads (the
+   *  trend), since the hero line no longer says "(from trend)" (S25 r3 BD-3). */
+  goal?: boolean;
 }) {
   const locale = useLocale();
   const metric = unitSystem === 'metric';
-  const sections: GlossarySection[] = [
-    { title: 'body.glossary.title', terms: consistency ? [...BASE_TERMS, 'consistency'] : BASE_TERMS },
-  ];
+  const terms = [...BASE_TERMS, ...(goal ? ['goal'] : []), ...(consistency ? ['consistency'] : [])];
+  const sections: GlossarySection[] = [{ title: 'body.glossary.title', terms }];
   const termParams: Record<string, Record<string, string | number>> = {
     // A day's water swing, and the pace "holding steady" stops at.
     why: { swing: metric ? '1–2 kg' : '2–4 lb' },
