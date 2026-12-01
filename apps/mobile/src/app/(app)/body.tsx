@@ -732,6 +732,9 @@ function BodyScreen({ onRetry }: { onRetry: () => void }) {
             : null
         }
         unitSystem={unitSystem}
+        // "40% there · 7.2 lb to go" reads the TREND (S25 r3 BD-3); the line
+        // lost its "(from trend)" and the definition says it here.
+        goal={goalProgress != null}
       />
       {loading ? (
         <BodySkeleton />

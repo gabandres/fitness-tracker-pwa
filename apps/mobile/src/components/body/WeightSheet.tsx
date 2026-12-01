@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Platform, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { SheetTextInput } from '@/components/SheetTextInput';
 import {
   type UnitSystem,
@@ -313,10 +313,13 @@ export function WeightSheet({
           keyboardType="decimal-pad"
           value={value}
           selectTextOnFocus
-          // No keypad "Done" pill (S25 r2 TB-16): beside the header's Save it
-          // read as a second way to commit, and it only hid the keypad. Save
-          // sits above the keypad at every text size (S25 AX-11).
-          returnKeyType="done"
+          // No keypad "Done" pill (S25 r2 TB-16, r3 BD-4): beside the
+          // header's Save it read as a second way to commit. r2 kept
+          // `returnKeyType="done"`, and on iOS 26 that is exactly what draws
+          // the floating Done over a decimal pad — so iOS gets no return key
+          // at all and Save is the one commit. Android's keypad always has an
+          // action key; there it is "done" and saves (`onSubmitEditing`).
+          returnKeyType={Platform.OS === 'android' ? 'done' : undefined}
           onChangeText={setValue}
           accessibilityLabel={t('body.weightInputA11y', { unit: t(unit === 'kg' ? 'body.unitKgLong' : 'body.unitLbLong') })}
           testID="weight-input"

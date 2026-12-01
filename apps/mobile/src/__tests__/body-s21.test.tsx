@@ -101,7 +101,8 @@ describe('the weight chart range control', () => {
   const props = { todayKey: TODAY, goalLb: null, unitSystem: 'us' as const, onNeedAll: jest.fn(), slopeLbPerWeek: null, hasOlderHistory: false };
 
   it('is a tablist of tabs with `selected` — the same semantics as Trends', async () => {
-    const p = pts(['2026-09-28', '2026-10-01', '2026-10-05']);
+    // A spread wide enough that every chip draws something new (S25 r3 BD-1).
+    const p = pts(['2025-06-01', '2025-12-01', '2026-05-01', '2026-08-01', '2026-09-28', '2026-10-01', '2026-10-05']);
     const s = await render(<WeightChart {...props} points={p} trend={p} testID="wc" />);
     expect(s.getByTestId('weight-range').props.accessibilityRole).toBe('tablist');
     const chip = s.getByTestId('weight-range-1M');
@@ -111,7 +112,7 @@ describe('the weight chart range control', () => {
   });
 
   it('is a real 44 pt / 48 dp segment, not a 32 pt face with slop', async () => {
-    const p = pts(['2026-09-28', '2026-10-01', '2026-10-05']);
+    const p = pts(['2025-06-01', '2025-12-01', '2026-05-01', '2026-08-01', '2026-09-28', '2026-10-01', '2026-10-05']);
     const s = await render(<WeightChart {...props} points={p} trend={p} />);
     const style = flat(s.getByTestId('weight-range-3M').props.style);
     expect(style.minHeight).toBe(TARGET);
@@ -130,7 +131,7 @@ describe('the weight chart range control', () => {
   });
 
   it('says what the dots and the line are on a range with no dash', async () => {
-    const p = pts(['2026-09-28', '2026-10-01', '2026-10-05']);
+    const p = pts(['2025-06-01', '2025-12-01', '2026-05-01', '2026-08-01', '2026-09-28', '2026-10-01', '2026-10-05']);
     const s = await render(<WeightChart {...props} points={p} trend={p} testID="wc" />);
     await fireEvent.press(s.getByTestId('weight-range-1Y'));
     expect(s.getByTestId('wc-caption')).toHaveTextContent('Dots are weigh-ins, the line is your trend');

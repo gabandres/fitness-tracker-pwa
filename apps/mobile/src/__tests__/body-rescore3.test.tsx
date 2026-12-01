@@ -313,7 +313,8 @@ describe('the weight chart', () => {
   };
 
   it('bug 4: the dash caption shows only on the ranges that draw the dash', async () => {
-    const p = pts(['2026-09-28', '2026-10-01', '2026-10-05']);
+    // A June reading, so the longer ranges draw something the 1M one does not.
+    const p = pts(['2026-06-01', '2026-09-28', '2026-10-01', '2026-10-05']);
     const s = await render(<WeightChart {...props} points={p} trend={p} slopeLbPerWeek={-1} hasOlderHistory={false} testID="wc" />);
     expect(s.getByTestId('wc-caption')).toHaveTextContent(/the dash projects/);
     await fireEvent.press(s.getByTestId('weight-range-6M'));
@@ -321,6 +322,20 @@ describe('the weight chart', () => {
     // of the sentence goes with the dash.
     expect(s.getByTestId('wc-caption')).toHaveTextContent('Dots are weigh-ins, the line is your trend');
     expect(s.getByTestId('wc-caption')).not.toHaveTextContent(/dash/);
+  });
+
+  it('offers only the ranges that draw something different (S25 r3 BD-1)', async () => {
+    // Four weeks of readings: every longer chip drew the 1M span, minus the dash.
+    const four = pts(['2026-09-10', '2026-09-24', '2026-10-05']);
+    const s = await render(<WeightChart {...props} points={four} trend={four} slopeLbPerWeek={-1} hasOlderHistory={false} testID="wc" />);
+    expect(s.queryByTestId('weight-range')).toBeNull();
+    expect(s.getByTestId('wc-caption')).toHaveTextContent(/the dash projects/);
+    const june = pts(['2026-06-01', '2026-09-28', '2026-10-05']);
+    const t = await render(<WeightChart {...props} points={june} trend={june} slopeLbPerWeek={-1} hasOlderHistory={false} testID="wc" />);
+    expect(t.getByTestId('weight-range-1M')).toBeTruthy();
+    expect(t.getByTestId('weight-range-6M')).toBeTruthy();
+    expect(t.queryByTestId('weight-range-3M')).toBeNull();
+    expect(t.queryByTestId('weight-range-All')).toBeNull();
   });
 
   it('bug 5: an automatic "All" fetches all', async () => {

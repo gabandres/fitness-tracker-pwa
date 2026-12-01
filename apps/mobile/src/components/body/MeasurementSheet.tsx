@@ -113,6 +113,7 @@ export function MeasurementSheet({
   const [dateKey, setDateKey] = useState(todayKey);
   const [busy, setBusy] = useState(false);
   const [saveErr, setSaveErr] = useState(false);
+  const [howOpen, setHowOpen] = useState(false);
   const refs = useRef<Record<string, TextInput | null>>({});
   const unitName = t(measureUnit(unitSystem) === 'cm' ? 'body.unitCmLong' : 'body.unitInLong');
   const initialKey = initial ? dayKeyAt(initial.date, MIDNIGHT) : todayKey;
@@ -285,15 +286,39 @@ export function MeasurementSheet({
         />
       </View>
       <DayStepper dateKey={dateKey} onChange={setDateKey} maxKey={todayKey} testIDPrefix="measure" />
-      <Text style={styles.sheetHint} testID="measure-hint">
-        {rangeHint ?? t('body.measureHint', { unit: unitName })}
-      </Text>
+      {/* The resting paragraph went behind "How to measure" (S25 r3 TB-20):
+          the unit now sits inside each field (BD-5), so what is left is how
+          to take a tape. What stays in sight is why Save is grey — "Enter at
+          least one measurement" — or what is wrong with a value. */}
+      {rangeHint || !hasAny ? (
+        <Text style={[styles.sheetHint, rangeHint ? styles.sheetNoteBad : null]} testID="measure-hint">
+          {rangeHint ?? t('body.measureNeedOne')}
+        </Text>
+      ) : null}
+      <TouchableOpacity
+        onPress={() => setHowOpen((v) => !v)}
+        style={styles.howToggle}
+        accessibilityRole="button"
+        accessibilityState={{ expanded: howOpen }}
+        testID="measure-sheet-how"
+      >
+        <Text style={styles.howText}>{howOpen ? t('body.howToMeasureHide') : t('body.howToMeasure')}</Text>
+      </TouchableOpacity>
+      {howOpen ? (
+        <View style={styles.howBox} testID="measure-sheet-how-body">
+          <Text style={styles.howLine}>{t('body.measureHint', { unit: unitName })}</Text>
+          <Text style={styles.howLine}>{t('body.howWaist')}</Text>
+          <Text style={styles.howLine}>{t('body.howNeck')}</Text>
+          <Text style={styles.howLine}>{t('body.howHip')}</Text>
+        </View>
+      ) : null}
       <MeasureFields
         vals={vals}
         setVals={setVals}
         refs={refs}
         lastFor={lastFor}
         unitName={unitName}
+        unitShort={measureUnit(unitSystem)}
         styles={styles}
         placeholderColor={colors.faint}
         hasBodyFat={showBodyFat}
@@ -370,6 +395,7 @@ function MeasureFields({
   refs,
   lastFor,
   unitName,
+  unitShort,
   styles,
   placeholderColor,
   hasBodyFat,
@@ -379,6 +405,7 @@ function MeasureFields({
   refs: React.MutableRefObject<Record<string, TextInput | null>>;
   lastFor: (key: MeasureKey) => string | null;
   unitName: string;
+  unitShort: string;
   styles: ReturnType<typeof createStyles>;
   placeholderColor: string;
   hasBodyFat: boolean;
@@ -404,6 +431,7 @@ function MeasureFields({
           }
           last={lastFor(f.key)}
           unitName={unitName}
+          unitShort={unitShort}
           styles={styles}
           placeholderColor={placeholderColor}
         />
@@ -421,6 +449,7 @@ function MeasureField({
   onNext,
   last,
   unitName,
+  unitShort,
   styles,
   placeholderColor,
 }: {
@@ -432,6 +461,7 @@ function MeasureField({
   onNext?: () => void;
   last: string | null;
   unitName: string;
+  unitShort: string;
   styles: ReturnType<typeof createStyles>;
   placeholderColor: string;
 }) {
@@ -442,13 +472,18 @@ function MeasureField({
   return (
     <View style={styles.measureField}>
       <Text style={styles.fieldLabel}>{label}</Text>
+      {/* The unit INSIDE the field (S25 r3 BD-5): "33.3" with no unit sat
+          under a paragraph that was the only place inches were named. Drawn
+          over the field's right padding, not a sibling, so the input keeps
+          its full width and its own border. */}
+      <View>
       <SheetTextInput
         ref={inputRef}
         // NOT a `flex: 1` input: the parent is a column with auto height, so
         // flex:1 resolves to flexBasis:0 on the vertical axis and collapses the
         // box to its padding — the digits were typed and saved, but clipped
         // out of view (2026-08-05).
-        style={styles.measureInput}
+        style={[styles.measureInput, styles.measureInputUnit]}
         // "Optional", not "0" (S25 TB-9): a grey 0 read as a value already
         // entered, and every site but the body-fat ones is optional.
         placeholder={last ? t('body.measureLast', { n: last }) : t('body.measureOptionalPh')}
@@ -463,6 +498,10 @@ function MeasureField({
         testID={`measure-${field.key}`}
         {...barProps}
       />
+      <View style={styles.unitInField} pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+        <Text style={styles.unitInFieldText} testID={`measure-${field.key}-unit`}>{unitShort}</Text>
+      </View>
+      </View>
       <KeyboardBar nativeID={barId} onPrev={onPrev} onNext={onNext} />
     </View>
   );
@@ -489,6 +528,14 @@ const createStyles = ({ colors }: Theme) =>
       fontSize: font.h3,
       color: colors.ink,
     },
+    // Room on the right for the unit drawn over it.
+    measureInputUnit: { paddingRight: space.xl + space.md },
+    unitInField: { position: 'absolute', right: space.md, top: 0, bottom: 0, justifyContent: 'center' },
+    unitInFieldText: { fontSize: font.body, color: colors.muted },
+    howToggle: { alignSelf: 'flex-start', minHeight: TARGET, justifyContent: 'center', marginBottom: space.xs },
+    howText: { fontSize: font.small, color: colors.teal, fontWeight: '700' },
+    howBox: { gap: space.xs, marginBottom: space.md },
+    howLine: { fontSize: font.small, color: colors.muted },
     bfBlock: { gap: space.xs, marginTop: space.md },
     bfRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm, flexWrap: 'wrap' },
     bfInput: { flex: 1, minWidth: 96 },
