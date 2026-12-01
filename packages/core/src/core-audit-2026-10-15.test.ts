@@ -180,9 +180,10 @@ describe('5 · the weekly per-day figure respects the calorie floor', () => {
   const week = (cals: number[]) => cals.map((c, i) => summary(calendarDateKey(day(i)), c));
 
   it('flags and clamps a per-day figure below the floor', () => {
-    // Target 2000 → 14,000/week. 3 days at 3,500 → 3,500 left over 4 days = 875.
+    // Target 2000 → 14,000/week. 3 days at 3,500 → 3,500 left; Thursday
+    // keeps its 2,000, so 1,500 over the 3 days after it = 500.
     const b = computeWeeklyBudget(week([3500, 3500, 3500, 0, 0, 0, 0]), 4, 2000, 1500)!;
-    expect(b.perDayInclToday).toBe(875);
+    expect(b.perDayAfterToday).toBe(500);
     expect(b.perDayBelowFloor).toBe(true);
     expect(b.perDaySuggested).toBe(1500);
   });
@@ -190,16 +191,16 @@ describe('5 · the weekly per-day figure respects the calorie floor', () => {
   it('is not flagged above the floor, or when the week is already over', () => {
     const ok = computeWeeklyBudget(week([2000, 2000, 0, 0, 0, 0, 0]), 3, 2000, 1500)!;
     expect(ok.perDayBelowFloor).toBe(false);
-    expect(ok.perDaySuggested).toBe(ok.perDayInclToday);
+    expect(ok.perDaySuggested).toBe(ok.perDayAfterToday);
     const over = computeWeeklyBudget(week([9000, 9000, 0, 0, 0, 0, 0]), 3, 2000, 1500)!;
-    expect(over.perDayInclToday).toBeLessThan(0);
+    expect(over.perDayAfterToday).toBeLessThan(0);
     expect(over.perDayBelowFloor).toBe(false);
   });
 
   it('without a floor nothing is flagged (old callers unchanged)', () => {
     const b = computeWeeklyBudget(week([3500, 3500, 3500, 0, 0, 0, 0]), 4, 2000)!;
     expect(b.perDayBelowFloor).toBe(false);
-    expect(b.perDaySuggested).toBe(875);
+    expect(b.perDaySuggested).toBe(500);
   });
 });
 

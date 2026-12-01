@@ -19,7 +19,7 @@ import Animated, {
   withSequence,
   withTiming,
 } from 'react-native-reanimated';
-import { maintenanceStatus, parseYmd, type MaintenanceView, type MeasurementProgress, type ProteinFirstView, withUnit } from '@macrolog/core';
+import { kcalLeft, maintenanceStatus, parseYmd, type MaintenanceView, type MeasurementProgress, type ProteinFirstView, withUnit } from '@macrolog/core';
 import { BottomSheet } from '@/components/BottomSheet';
 import { type TFn, useLocale, useT } from '@/i18n';
 import { plural } from '@/i18n/grammar';
@@ -365,7 +365,8 @@ export function HeroRings({
   const reduce = useReducedMotion();
   const { fontScale } = useWindowDimensions();
   const stackLegend = fontScale >= STACK_AT_FONT_SCALE;
-  const calRemaining = calTarget - calConsumed;
+  // The weekly budget's "Left today" reads the same helper (S25 r6 TR-1).
+  const calRemaining = kcalLeft(calTarget, calConsumed);
   const over = calRemaining < 0;
   const g = (n: number) => t('unit.grams', { n: formatNumber(n, locale) });
   // Protein first: its own protein target (a plan window may set one), and the

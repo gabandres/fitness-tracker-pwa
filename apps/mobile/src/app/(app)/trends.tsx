@@ -99,6 +99,10 @@ function weekdayNarrow(dateKey: string, locale: Locale): string {
   return formatDate(parseYmd(dateKey), locale, { weekday: 'narrow' });
 }
 
+function weekdayShort(dateKey: string, locale: Locale): string {
+  return formatDate(parseYmd(dateKey), locale, { weekday: 'short' });
+}
+
 function shortDay(dateKey: string, locale: Locale): string {
   return formatDate(parseYmd(dateKey), locale, { month: 'short', day: 'numeric' });
 }
@@ -1344,21 +1348,39 @@ function Budget({
   // sentence, from the same per-day figure the last row prints. Below the
   // calorie floor the figure is the floor, and the arithmetic is said rather
   // than offered as a plan (audit 2026-10-15) — that note IS the takeaway.
-  // Over once the week's whole allowance is gone, TODAY's intake included —
-  // the average leaves today's intake out (S25 r4 TB-1), so it can still be
-  // positive on a day that overspent the week.
-  const over = budget.remaining < 0 || budget.perDayInclToday < 0;
-  const perDay = formatNumber(budget.perDaySuggested, locale);
-  const onTrack = !over && !budget.perDayBelowFloor && budget.perDaySuggested >= budget.dailyTarget;
+  // The card's numbers add up and agree with Today (S25 r6 TR-1): today keeps
+  // exactly the "left" Today prints (one helper, `kcalLeft`), and the days
+  // after it share the rest — Remaining = Left today + days × Then. The old
+  // single "daily average from today" (2,363) left 899 for today beside
+  // Today's 867 and divided out of nothing on the card.
+  const over = budget.remaining < 0;
+  const remainingText = formatNumber(Math.abs(Math.round(budget.remaining)), locale);
+  const leftTodayText = formatNumber(Math.abs(Math.round(budget.leftToday)), locale);
+  const after = budget.perDayAfterToday;
+  // The week has less left than today does: eating to Today's target would
+  // put it over, so there is no per-day plan to offer after today.
+  const short = !over && after != null && after < 0;
+  const perDay = budget.perDaySuggested != null ? formatNumber(budget.perDaySuggested, locale) : '';
+  const onTrack =
+    !over && !short && !budget.perDayBelowFloor && (after == null ? budget.remaining >= budget.leftToday : after >= budget.dailyTarget);
   const takeaway = over
-    ? t('trends.budgetTakeOver', { kcal: formatNumber(Math.abs(Math.round(budget.remaining)), locale) })
-    : budget.perDayBelowFloor
-      ? t('trends.budgetBelowFloor', { kcal: formatNumber(budget.perDayInclToday, locale), floor: perDay })
-      : t(onTrack ? 'trends.budgetTakeOnTrack' : 'trends.budgetTakeTighter', { kcal: perDay });
-  // "Today and 5 more days · counts the 1,464 kcal eaten today" (S25 r5 TR-2).
-  const days = budget.daysRemaining > 0 ? plural(t, locale, 'trends.budgetSpread', budget.daysRemaining) : t('trends.budgetSpreadLast');
-  const eatenToday = Math.round(budget.todayCalories ?? 0);
-  const spread = eatenToday > 0 ? `${days} · ${t('trends.budgetEatenToday', { kcal: formatNumber(eatenToday, locale) })}` : days;
+    ? t('trends.budgetTakeOver', { kcal: remainingText })
+    : short
+      ? t('trends.budgetTakeShort', { kcal: remainingText, left: leftTodayText })
+      : after == null
+        ? t('trends.budgetTakeLast', { kcal: remainingText })
+        : budget.perDayBelowFloor
+          ? t('trends.budgetBelowFloor', { kcal: formatNumber(after, locale), floor: perDay })
+          : t(onTrack ? 'trends.budgetTakeOnTrack' : 'trends.budgetTakeTighter', { kcal: perDay });
+  // "Wed – Sun" (or "Sun"): the days the per-day figure covers.
+  const afterKeys = bars.slice(budget.daysElapsed).map((b) => b.dateKey);
+  const thenLabel =
+    afterKeys.length > 1
+      ? t('trends.budgetThenRange', { from: weekdayShort(afterKeys[0], locale), to: weekdayShort(afterKeys[afterKeys.length - 1], locale) })
+      : afterKeys.length === 1
+        ? t('trends.budgetThenOne', { day: weekdayShort(afterKeys[0], locale) })
+        : '';
+  const leftTodayLabel = t(budget.leftToday < 0 ? 'trends.budgetOverToday' : 'trends.budgetLeftToday');
   return (
     <View style={styles.card} testID="budget-card">
       {/* The title INSIDE its card (S25 r3 TR-3), like every other card on
@@ -1374,12 +1396,16 @@ function Budget({
         </View>
       ) : null}
       {/* Names the window: the Mon–Sun week, not the trailing seven days the
-          card at the top reads. */}
+          card at the top reads — and where the week's total comes from
+          ("7 × 2,331 kcal", S25 r6 TR-1). */}
       <Text style={styles.sub} testID="budget-week">
-        {t('trends.budgetWeek', {
-          from: shortDay(bars[0].dateKey, locale),
-          to: shortDay(bars[bars.length - 1].dateKey, locale),
-        })}
+        {keepUnitsTogether(
+          t('trends.budgetWeek', {
+            from: shortDay(bars[0].dateKey, locale),
+            to: shortDay(bars[bars.length - 1].dateKey, locale),
+            target: formatNumber(budget.dailyTarget, locale),
+          }),
+        )}
       </Text>
       <View style={styles.kv} accessible accessibilityLabel={`${t('trends.budgetUsed')}, ${used}`}>
         <Text style={styles.kvLabel}>{t('trends.budgetUsed')}</Text>
@@ -1515,24 +1541,23 @@ function Budget({
           {formatNumber(Math.abs(Math.round(budget.remaining)), locale)}{' '}{t('trends.kcalUnit')}
         </Text>
       </View>
-      {/* The average each day left — today's WHOLE day included — needs to
-          finish on budget (S25 r4 TB-1/TB-2). Named as an average so it
-          cannot be read as Today's "left" (S25 r3 TR-1); the glossary's
-          "Weekly budget" uses the same name. On pace it equals the target. */}
-      {/* "2,363 / kcal" wrapped under the long label (S25 r5 TR-4): the
-          value keeps its width and the label wraps instead. */}
-      <AdaptiveRow style={styles.kv} testID="budget-per-day-row">
-        <Text style={[styles.kvLabel, styles.kvLabelBlock]}>{t('trends.budgetPerDayInclToday')}</Text>
-        <Text style={[styles.kvValue, styles.kvValueKeep]} testID="budget-per-day">
-          {over ? t('trends.budgetOver') : `${formatNumber(budget.perDaySuggested, locale)} ${t('trends.kcalUnit')}`}
+      {/* Remaining splits into the two rows below, and they add back up
+          (S25 r6 TR-1): today's "left" exactly as Today prints it, then the
+          per-day figure for each day after today. The value keeps its width
+          and a long label wraps (S25 r5 TR-4). */}
+      <AdaptiveRow style={styles.kv} testID="budget-left-today-row">
+        <Text style={[styles.kvLabel, styles.kvLabelBlock]}>{leftTodayLabel}</Text>
+        <Text style={[styles.kvValue, styles.kvValueKeep]} testID="budget-left-today">
+          {`${leftTodayText} ${t('trends.kcalUnit')}`}
         </Text>
       </AdaptiveRow>
-      {/* How the average is made (S25 r5 TR-2): "Remaining" ÷ the days left
-          did not give it, because today's whole day is one of those days and
-          what today already holds counts toward it. Said, so the two rows
-          divide out and the plan for today can be checked against Today. */}
-      {!over && spread ? (
-        <Text style={styles.weekHint} testID="budget-per-day-how">{keepUnitsTogether(spread)}</Text>
+      {after != null ? (
+        <AdaptiveRow style={styles.kv} testID="budget-per-day-row">
+          <Text style={[styles.kvLabel, styles.kvLabelBlock]}>{thenLabel}</Text>
+          <Text style={[styles.kvValue, styles.kvValueKeep]} testID="budget-per-day">
+            {over || short ? t('trends.budgetOver') : `${perDay} ${t('trends.kcalUnit')}`}
+          </Text>
+        </AdaptiveRow>
       ) : null}
     </View>
   );
