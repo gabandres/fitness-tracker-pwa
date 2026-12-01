@@ -364,7 +364,11 @@ function AuthGate({ fontsReady }: { fontsReady: boolean }) {
             {/* Left/right safe area for every route's content (iPhone Duo —
                 see the component), under the native header rather than
                 around it. The sheet route measures its own (`app/sheet.tsx`). */}
-            {route.name === 'sheet' ? children : <HorizontalSafeArea>{children}</HorizontalSafeArea>}
+            {route.name === 'sheet' ? (
+              children
+            ) : (
+              <HorizontalSafeArea covered={Platform.OS === 'android' && !navigation.isFocused()}>{children}</HorizontalSafeArea>
+            )}
           </RelayoutBoundary>
         )}
       >
