@@ -14,6 +14,7 @@ import { type I18nKey, useLocale, useT } from '@/i18n';
 import { formatNumber } from '@/lib/date-format';
 import { useStacked } from '@/lib/font-scale';
 import { useThemedStyles, type Theme } from '@/lib/theme-context';
+import { OptionChip } from '@/components/settings/OptionChip';
 import { font, radius, space, TARGET } from '@/theme';
 
 const GOALS: GoalDirection[] = ['lose', 'maintain', 'gain'];
@@ -86,16 +87,14 @@ export function GoalPaceFields({
           {GOALS.map((g) => {
             const on = goal === g;
             return (
-              <TouchableOpacity
+              <OptionChip
                 key={g}
-                style={[styles.segBtn, stacked && styles.segBtnStacked, on && styles.segBtnOn]}
+                label={t(`goal.${g}` as I18nKey)}
+                selected={on}
+                fill={!stacked}
                 onPress={() => onGoal(g)}
-                accessibilityRole="radio"
-                accessibilityState={{ selected: on }}
                 testID={`refine-goal-${g}`}
-              >
-                <Text style={[styles.segText, on && styles.segTextOn]}>{t(`goal.${g}` as I18nKey)}</Text>
-              </TouchableOpacity>
+              />
             );
           })}
         </View>
@@ -167,26 +166,10 @@ const createStyles = ({ colors }: Theme) =>
     field: { gap: space.xs },
     label: { fontSize: font.small, color: colors.muted, fontWeight: '600' },
     segment: { flexDirection: 'row', gap: space.sm },
-    segBtn: {
-      flex: 1,
-      minHeight: TARGET,
-      justifyContent: 'center',
-      borderWidth: 1,
-      borderColor: colors.lineStrong,
-      borderRadius: radius.md,
-      paddingVertical: space.md,
-      paddingHorizontal: space.xs,
-      alignItems: 'center',
-      backgroundColor: colors.inputBg,
-    },
     // Large text (S25 AX-3/AX-10): side by side, a third of the width split
     // "Lose fat" as "Los / e / fat" and clipped "Femal"; stacked, each option
     // has the full width.
     segmentStacked: { flexDirection: 'column' },
-    segBtnStacked: { flex: 0 },
-    segBtnOn: { backgroundColor: colors.ink, borderColor: colors.ink },
-    segText: { fontSize: font.body, color: colors.muted, fontWeight: '600', textAlign: 'center' },
-    segTextOn: { color: colors.onInk },
     hint: { fontSize: font.small, color: colors.muted, marginTop: space.xs },
     paceRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
     step: {

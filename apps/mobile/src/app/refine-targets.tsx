@@ -1,4 +1,3 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useNavigation, usePreventRemove } from 'expo-router/react-navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -8,7 +7,6 @@ import {
   StyleSheet,
   Text,
   TextInput,
-  TouchableOpacity,
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -36,6 +34,7 @@ import { useTheme, useThemedStyles, type Theme } from '@/lib/theme-context';
 import { contentColumn, font, radius, space, TARGET } from '@/theme';
 import { Touchable } from '@/components/Touchable';
 import { ConfirmHost, confirm } from '@/components/ConfirmSheet';
+import { OptionChip } from '@/components/settings/OptionChip';
 
 /** Each level with what it means (S25 SET-11): "Moderately active" alone left
  *  the user guessing. The same lines onboarding's activity step shows. */
@@ -292,16 +291,14 @@ export default function RefineTargets() {
               {(['male', 'female'] as Sex[]).map((s) => {
                 const on = sex === s;
                 return (
-                  <TouchableOpacity
+                  <OptionChip
                     key={s}
-                    style={[styles.segBtn, stacked && styles.segBtnStacked, on && styles.segBtnOn]}
+                    label={s === 'male' ? t('refine.male') : t('refine.female')}
+                    selected={on}
+                    fill={!stacked}
                     onPress={() => { haptics.tap(); setSex(s); }}
-                    accessibilityRole="radio"
-                    accessibilityState={{ selected: on }}
                     testID={`refine-sex-${s}`}
-                  >
-                    <Text style={[styles.segText, on && styles.segTextOn]}>{s === 'male' ? t('refine.male') : t('refine.female')}</Text>
-                  </TouchableOpacity>
+                  />
                 );
               })}
             </View>
@@ -350,20 +347,14 @@ export default function RefineTargets() {
               {ACTIVITY.map((a) => {
                 const on = selected === a.value;
                 return (
-                  <TouchableOpacity
+                  <OptionChip
                     key={a.value}
-                    style={[styles.activityRow, on && styles.activityRowOn]}
+                    label={t(a.labelKey)}
+                    hint={t(a.hintKey)}
+                    selected={on}
                     onPress={() => chooseActivity(a.value)}
-                    accessibilityRole="radio"
-                    accessibilityState={{ selected: on }}
                     testID={`refine-activity-${a.value}`}
-                  >
-                    <View style={styles.activityTexts}>
-                      <Text style={[styles.activityText, on && styles.activityTextOn]}>{t(a.labelKey)}</Text>
-                      <Text style={[styles.activityHint, on && styles.activityTextOn]}>{t(a.hintKey)}</Text>
-                    </View>
-                    {on ? <Ionicons name="checkmark" size={18} color={colors.onInk} /> : null}
-                  </TouchableOpacity>
+                  />
                 );
               })}
             </View>
@@ -451,15 +442,10 @@ const createStyles = ({ colors }: Theme) => StyleSheet.create({
   field: { gap: space.xs },
   label: { fontSize: font.small, color: colors.muted, fontWeight: '600' },
   segment: { flexDirection: 'row', gap: space.sm },
-  segBtn: { flex: 1, borderWidth: 1, borderColor: colors.lineStrong, borderRadius: radius.md, paddingVertical: space.md, alignItems: 'center', backgroundColor: colors.inputBg },
   // Large text (S25 AX-3/AX-10): side by side, a third of the width split
   // "Lose fat" as "Los / e / fat" and clipped "Femal"; stacked, each option
   // has the full width.
   segmentStacked: { flexDirection: 'column' },
-  segBtnStacked: { flex: 0 },
-  segBtnOn: { backgroundColor: colors.ink, borderColor: colors.ink },
-  segText: { fontSize: font.body, color: colors.muted, fontWeight: '600' },
-  segTextOn: { color: colors.onInk },
   row: { flexDirection: 'row', gap: space.md },
   unitInput: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: space.sm },
   input: {
@@ -478,18 +464,6 @@ const createStyles = ({ colors }: Theme) => StyleSheet.create({
   unit: { fontSize: font.body, color: colors.muted },
   ageInput: { flex: 0, width: 120 },
   activityCol: { gap: space.sm },
-  activityRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    borderWidth: 1,
-    borderColor: colors.lineStrong,
-    borderRadius: radius.md,
-    paddingHorizontal: space.lg,
-    paddingVertical: space.md,
-    backgroundColor: colors.inputBg,
-  },
-  activityRowOn: { backgroundColor: colors.ink, borderColor: colors.ink },
   hint: { fontSize: font.small, color: colors.muted, marginTop: space.xs },
   healthPrompt: { marginTop: space.xs, gap: space.sm, alignItems: 'flex-start' },
   // 48 tall — it was ~33 (S21-6); 44pt iOS / 48dp Android is the floor, and
@@ -499,10 +473,6 @@ const createStyles = ({ colors }: Theme) => StyleSheet.create({
   // `linkText`).
   healthBtn: { minHeight: 48, justifyContent: 'center', paddingRight: space.lg, alignItems: 'flex-start' },
   healthBtnText: { color: colors.teal, fontSize: font.body, fontWeight: '700' },
-  activityTexts: { flex: 1, gap: 2, marginRight: space.sm },
-  activityText: { fontSize: font.body, color: colors.ink, fontWeight: '600' },
-  activityHint: { fontSize: font.small, color: colors.muted },
-  activityTextOn: { color: colors.onInk },
   error: { color: colors.danger, fontSize: font.small },
   footer: { ...contentColumn, paddingHorizontal: space.xl, paddingTop: space.md, paddingBottom: space.lg, borderTopWidth: 1, borderTopColor: colors.line },
   save: { backgroundColor: colors.ink, borderRadius: radius.md, paddingVertical: space.lg, alignItems: 'center' },

@@ -43,6 +43,7 @@ import { contentColumn, font, radius, space, TARGET } from '@/theme';
 import { Touchable } from '@/components/Touchable';
 import { ConfirmHost, confirm } from '@/components/ConfirmSheet';
 import { GoalPaceFields, paceFor } from '@/components/GoalPaceFields';
+import { OptionChip } from '@/components/settings/OptionChip';
 
 /**
  * Daily targets — Automatic, or the user's own numbers.
@@ -356,18 +357,14 @@ export default function DailyTargetsScreen() {
             {MODES.map((m) => {
               const on = mode === m;
               return (
-                <TouchableOpacity
+                <OptionChip
                   key={m}
-                  style={[styles.segBtn, stacked && styles.segBtnStacked, on && styles.segBtnOn]}
+                  label={t(m === 'auto' ? 'targets.modeAuto' : 'targets.modeCustom')}
+                  selected={on}
+                  fill={!stacked}
                   onPress={() => pickMode(m)}
-                  accessibilityRole="radio"
-                  accessibilityState={{ selected: on }}
                   testID={`targets-mode-${m}`}
-                >
-                  <Text style={[styles.segText, on && styles.segTextOn]}>
-                    {t(m === 'auto' ? 'targets.modeAuto' : 'targets.modeCustom')}
-                  </Text>
-                </TouchableOpacity>
+                />
               );
             })}
           </View>
@@ -578,23 +575,10 @@ const createStyles = ({ colors }: Theme) =>
     body: { ...contentColumn, paddingHorizontal: space.xl, paddingTop: space.md, paddingBottom: space.xl, gap: space.lg },
     subtitle: { fontSize: font.body, color: colors.muted },
     segment: { flexDirection: 'row', gap: space.sm },
-    segBtn: {
-      flex: 1,
-      borderWidth: 1,
-      borderColor: colors.lineStrong,
-      borderRadius: radius.md,
-      paddingVertical: space.md,
-      alignItems: 'center',
-      backgroundColor: colors.inputBg,
-    },
     // Large text (S25 AX-3/AX-10): side by side, a third of the width split
     // "Lose fat" as "Los / e / fat" and clipped "Femal"; stacked, each option
     // has the full width.
     segmentStacked: { flexDirection: 'column' },
-    segBtnStacked: { flex: 0 },
-    segBtnOn: { backgroundColor: colors.ink, borderColor: colors.ink },
-    segText: { fontSize: font.body, color: colors.muted, fontWeight: '600' },
-    segTextOn: { color: colors.onInk },
     field: { gap: space.xs },
     label: { fontSize: font.small, color: colors.muted, fontWeight: '600' },
     unitInput: { flexDirection: 'row', alignItems: 'center', gap: space.sm },

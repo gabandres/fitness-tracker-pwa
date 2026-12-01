@@ -1,8 +1,9 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import type { ReactNode } from 'react';
-import { Platform, StyleSheet, Switch, Text, TouchableOpacity, View } from 'react-native';
+import { Platform, StyleSheet, Switch, Text, View } from 'react-native';
 import { NATIVE_SEGMENTED_CONTROL, SegmentedControl } from '@/components/charts/SegmentedControl';
 import { Touchable } from '@/components/Touchable';
+import { OptionChip } from './OptionChip';
 import { useStacked } from '@/lib/font-scale';
 import { useTheme, useThemedStyles, type Theme } from '@/lib/theme-context';
 import { contentColumn, font, radius, space, TARGET } from '@/theme';
@@ -188,17 +189,17 @@ export function ChoiceRow<K extends string>({
       {options.map((opt) => {
         const on = value === opt.key;
         return (
-          <TouchableOpacity
+          <OptionChip
             key={opt.key}
-            style={[styles.segmentBtn, stacked && styles.segmentBtnStacked, on && styles.segmentBtnOn, dimmed && styles.segmentBtnOff]}
-            onPress={() => onPick(opt.key)}
+            label={opt.label}
+            selected={on}
+            fill={!stacked}
+            compact
+            dimmed={dimmed}
             disabled={disabled}
-            accessibilityRole="radio"
-            accessibilityState={{ selected: on, disabled }}
+            onPress={() => onPick(opt.key)}
             testID={opt.testID}
-          >
-            <Text style={[styles.segmentText, on && styles.segmentTextOn]}>{opt.label}</Text>
-          </TouchableOpacity>
+          />
         );
       })}
     </View>
@@ -338,29 +339,13 @@ export const createSettingsStyles = ({ colors }: Theme) => StyleSheet.create({
     borderTopWidth: 1,
     borderTopColor: colors.line,
   },
+  /** A switch row with its control under it once on (the protein minimum,
+   *  S25 r6 SET-2): a column, the rule above, the switch row full width. */
+  floorSwitchBlock: { gap: space.sm, paddingTop: space.sm, borderTopWidth: 1, borderTopColor: colors.line },
   segment: { flexDirection: 'row', gap: space.sm },
   segmentStacked: { flexDirection: 'column' },
-  // `flex: 1` shares a row's width; in a column it would share a height
-  // the container does not have.
-  segmentBtnStacked: { flex: 0 },
-  segmentBtn: {
-    flex: 1,
-    borderWidth: 1,
-    // A control's edge (WCAG 1.4.11, 3:1) — `line` is ~1.2:1.
-    borderColor: colors.lineStrong,
-    borderRadius: radius.md,
-    paddingVertical: space.md,
-    // Large text fills the button: "Metric (g, kg)" sat on its border at 200%
-    // (Android QA, UX_AUDIT S22).
-    paddingHorizontal: space.sm,
-    alignItems: 'center',
-    backgroundColor: colors.inputBg,
-  },
-  segmentBtnOn: { backgroundColor: colors.ink, borderColor: colors.ink },
   segmentBtnOff: { opacity: 0.5 },
   bannerSlot: { paddingHorizontal: space.xl },
-  segmentText: { fontSize: font.small, color: colors.muted, fontWeight: '600', textAlign: 'center' },
-  segmentTextOn: { color: colors.onInk },
   // Stepper + switch share a row; the stepper is hidden when the meal is off,
   // so the switch stays put and the row doesn't reflow as it collapses.
   mealControls: { flexDirection: 'row', alignItems: 'center', gap: space.md },
