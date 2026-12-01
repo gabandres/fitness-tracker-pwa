@@ -1,10 +1,13 @@
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 import { useLocalSearchParams } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { sortMilestones } from '@macrolog/core';
+import { DetailScrollView } from '@/components/DetailHeader';
 import { type I18nKey, useLocale, useT } from '@/i18n';
 import { useMilestoneRecord } from '@/hooks/useMilestones';
+import { useMilestoneEvidenceDates } from '@/hooks/useMilestoneEvidenceDates';
+import { DATED_MILESTONES, realEarnedDate } from '@/lib/milestone-dates';
 import { useAuth } from '@/lib/auth';
 import { formatDate, formatNumber } from '@/lib/date-format';
 import { enterUp } from '@/lib/motion';
@@ -89,10 +92,17 @@ export default function MilestonesScreen() {
   const firstLabel = firstDay != null ? formatDate(new Date(firstDay), locale, MILESTONE_DATE) : null;
   const backfilled =
     firstLabel != null && rows.filter((k) => formatDate(earned[k], locale, MILESTONE_DATE) === firstLabel).length > 1;
+  const isBackfilled = (k: string) => backfilled && formatDate(earned[k], locale, MILESTONE_DATE) === firstLabel;
+  // Where the account's own data holds the day it happened (S25 r5), a
+  // backfilled row shows that day — "Earned Oct 2, 2026" — instead of no date.
+  // Read only for those rows; streaks have no such date and stay "Earned".
+  const wantDates = DATED_MILESTONES.filter((k) => k in earned && isBackfilled(k));
+  const evidence = useMilestoneEvidenceDates(user?.uid, wantDates);
+  const created = user?.metadata?.creationTime ? new Date(user.metadata.creationTime) : null;
 
   return (
     <SafeAreaView style={styles.screen} edges={['bottom']}>
-      <ScrollView contentContainerStyle={styles.body}>
+      <DetailScrollView contentContainerStyle={styles.body}>
         {streak > 0 ? (
           <View style={styles.streakCard} accessible testID="milestones-streak">
             <Text style={styles.streakValue}>{t('milestones.streakValue', { n: formatNumber(streak, locale) })}</Text>
@@ -114,8 +124,10 @@ export default function MilestonesScreen() {
           rows.map((key, i) => {
             const name = t(`milestones.${key}` as I18nKey);
             const date = formatDate(earned[key], locale, MILESTONE_DATE);
-            const recorded =
-              backfilled && date === firstLabel
+            const real = isBackfilled(key) ? realEarnedDate(key, earned[key], evidence, created) : null;
+            const recorded = real
+              ? t('milestones.earnedOn', { date: formatDate(real, locale, MILESTONE_DATE) })
+              : isBackfilled(key)
                 ? t('milestones.earnedUndated')
                 : t('milestones.recorded', { date });
             return (
@@ -140,7 +152,7 @@ export default function MilestonesScreen() {
             );
           })
         )}
-      </ScrollView>
+      </DetailScrollView>
     </SafeAreaView>
   );
 }

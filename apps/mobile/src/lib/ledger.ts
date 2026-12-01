@@ -2065,6 +2065,37 @@ export async function hasAnyCompletedWorkout(uid: string): Promise<boolean> {
   return !snap.empty;
 }
 
+/**
+ * When the first fast ended and the first workout was finished — the real
+ * dates behind two milestones the first-run backfill stamped with the day it
+ * ran (S25 r5, the Milestones archive). Read only for a backfilled row, once
+ * per visit.
+ *
+ * Fasts: every document is a completed fast, and `endedAt` ascending is a
+ * single-field index. Workouts: status + `timestamp` ascending has no
+ * composite index, so this reads the five oldest sessions and takes the first
+ * completed one; an account whose five oldest were all discarded gets null,
+ * and the row keeps saying "Earned" without a date.
+ */
+export async function getFirstFastEndedAt(uid: string): Promise<Date | null> {
+  const snap = await getDocs(query(fastsCol(uid), orderBy('endedAt', 'asc'), limit(1)));
+  const d = snap.docs[0];
+  if (!d) return null;
+  const at = toFast(d.id, d.data()).endedAt;
+  return Number.isNaN(at.getTime()) ? null : at;
+}
+
+export async function getFirstWorkoutAt(uid: string): Promise<Date | null> {
+  const snap = await getDocs(
+    query(collection(db, 'users', uid, 'workoutSessions'), orderBy('timestamp', 'asc'), limit(5)),
+  );
+  for (const d of snap.docs) {
+    const data = d.data();
+    if (data.status === 'completed' && data.timestamp instanceof Timestamp) return data.timestamp.toDate();
+  }
+  return null;
+}
+
 /** Travel mode (2026-10-26): replace the whole `travelPeriods` list — the
  *  Settings editor owns it. An empty list deletes the field. Callers pass
  *  cleaned periods (core `travelPeriodsOf`); the rules only cap the length. */
