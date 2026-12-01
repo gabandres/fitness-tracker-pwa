@@ -398,7 +398,6 @@ export const en = {
   'recipeImport.fetching': 'Importing…',
   'recipeImport.untitled': 'Imported recipe',
   'recipeImport.perServing': 'per serving',
-  'recipeImport.proteinUnit': 'g protein',
   'recipeImport.servings': '{n} servings',
   'recipeImport.ingredientCount': '{n} ingredients',
   'recipeImport.useThis': 'Review and add',

@@ -293,6 +293,91 @@ export function largeTitleFor(fontScale: number): LargeTitle {
  */
 export const STACK_FONT_SCALE = 1.35;
 
+/**
+ * From this font scale up (AX3 and over on iOS, 2.6× and up), a grid that
+ * already went two-by-two at {@link STACK_FONT_SCALE} goes to ONE column: a
+ * half-width cell at AX5 holds four digits, so "2,137" split as "2,13 / 7"
+ * (S25 AX-2). Pass it to {@link useStacked}.
+ */
+export const ONE_COLUMN_FONT_SCALE = 2.5;
+
+// ── 3. Headings and chips whose words never split (S25 AX-3) ──────────────────
+
+/** The heading levels `components/Heading` draws. */
+export type HeadingLevel = 'display' | 'h2' | 'h3';
+
+/**
+ * Each level's ceiling: about body size at AX5 (17 × 3.571 = 60.7 pt) — h3 20
+ * × 3.0, h2 24 × 2.5 — so a heading never falls below the text under it, and
+ * the display level matches {@link LARGE_TITLE_MAX_SCALE}.
+ */
+const HEADING_LEVEL_CAP: Record<HeadingLevel, number> = { display: LARGE_TITLE_MAX_SCALE, h2: 2.5, h3: 3.0 };
+
+/**
+ * A tab's hero headline — the one sentence a hero leads with (Body's "Losing
+ * 1.4 lb a week…", Trends' answer) — is the hero's heading, and is capped like
+ * Today's hero text (`HeroRings`, 1.5×). Uncapped at AX5 the one sentence
+ * filled the whole screen and the workout pill covered it (S25 AX-12). The
+ * text under the hero stays uncapped.
+ */
+export const HERO_TEXT_MAX_SCALE = 1.5;
+
+/** The floor of any cap — headings and chrome never go below 1.3× (S25). */
+export const MIN_TEXT_CAP = 1.3;
+
+/** A card in a padded screen: 2 × 24 gutter + 2 × 16 card padding. */
+export const HEADING_INSET = 80;
+
+/**
+ * Advance of one character in em, for the brand's bold heading face. Coarse
+ * on purpose (three classes), and rounded UP, so the estimate errs towards a
+ * word that fits: m/w are wide, i/l/t/f/j/r and punctuation narrow, the rest
+ * average. An estimate, not a measurement: RN cannot measure text before it
+ * lays it out, and a word estimated a little wide only shrinks a little more.
+ */
+function charEm(c: string): number {
+  if (/[mwMW]/.test(c)) return 0.92;
+  if (/[iljtfrI.,:;'!|]/.test(c)) return 0.36;
+  if (/[A-Z]/.test(c)) return 0.72;
+  return 0.62;
+}
+
+/** Estimated width of `word` at 1 pt. */
+export function wordEm(word: string): number {
+  let em = 0;
+  for (const c of word) em += charEm(c);
+  return em;
+}
+
+/**
+ * The `maxFontSizeMultiplier` for a heading: the level's ceiling, lowered so
+ * its LONGEST word fits `width` at `size` pt, never below {@link MIN_TEXT_CAP}.
+ * Pure — `Heading` and the tests run it.
+ */
+export function headingMaxScale(level: HeadingLevel, text: string, width: number, size: number): number {
+  const longest = text.split(/\s+/).reduce((m, w) => Math.max(m, wordEm(w)), 0);
+  const ceiling = HEADING_LEVEL_CAP[level];
+  if (longest === 0 || width <= 0) return ceiling;
+  const fit = width / (longest * size);
+  return Math.max(MIN_TEXT_CAP, Math.min(ceiling, Math.floor(fit * 100) / 100));
+}
+
+/**
+ * How much a legend's swatch grows beside its label (S25 AX-14). Swatches
+ * are drawn in dp — a 6-dp dot, an 8-pt caret glyph — and stayed that size
+ * while the label beside them grew to 60 pt at AX5, so the key read as specks.
+ * They follow the text scale, up to 3× (a swatch past that is a blob, not a
+ * mark). Pure.
+ */
+export function legendGlyphScale(fontScale: number): number {
+  return Math.min(3, Math.max(1, fontScale));
+}
+
+/** {@link legendGlyphScale} for the current font scale. */
+export function useLegendGlyphScale(): number {
+  return legendGlyphScale(useWindowDimensions().fontScale);
+}
+
 /** True when side-by-side rows should stack at the current font scale. */
 export function useStacked(threshold: number = STACK_FONT_SCALE): boolean {
   return useWindowDimensions().fontScale >= threshold;

@@ -1,11 +1,14 @@
 import { useEffect, useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { withUnit } from '@macrolog/core';
+import { AdaptiveRow } from '@/components/AdaptiveRow';
 import { SheetTextInput } from '@/components/SheetTextInput';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { type Locale, useLocale, useT } from '@/i18n';
 import { parseDecimal } from '@/lib/entry-input';
 import { formatNumber } from '@/lib/date-format';
 import * as haptics from '@/lib/haptics';
+import { useStacked } from '@/lib/font-scale';
 import { useA11yFocus } from '@/lib/use-a11y-focus';
 import { useDoneKeyProps } from '@/components/KeyboardBar';
 import { SubSheetHeader } from '@/components/SubSheetHeader';
@@ -58,6 +61,7 @@ export function RecipeBuilder({ onApply, onCancel, onDirtyChange }: Props) {
   const t = useT();
   const locale = useLocale();
   const styles = useThemedStyles(createStyles);
+  const stacked = useStacked();
   const { colors } = useTheme();
   const [name, setName] = useState('');
   const [servings, setServings] = useState('1');
@@ -220,7 +224,9 @@ export function RecipeBuilder({ onApply, onCancel, onDirtyChange }: Props) {
         </TouchableOpacity>
       </ScrollView>
 
-      <View style={styles.footer}>
+      {/* Large text (S25 AX-6): "Per serving 0 k…" ran off the sheet beside
+          the servings field; stacked, it reads on its own lines. */}
+      <AdaptiveRow style={styles.footer} stackedStyle={styles.footerStacked} gap={space.md}>
         <View style={styles.servingsBox}>
           <Text style={styles.fieldLabel}>{t('recipe.servings')}</Text>
           <SheetTextInput
@@ -236,14 +242,14 @@ export function RecipeBuilder({ onApply, onCancel, onDirtyChange }: Props) {
             testID="recipe-servings"
           />
         </View>
-        <View style={styles.perServing}>
+        <View style={[styles.perServing, stacked && styles.perServingStacked]}>
           <Text style={styles.fieldLabel}>{t('recipe.perServing')}</Text>
           <Text style={styles.perValue} testID="recipe-per-serving">
-            {formatNumber(perServing.kcal, locale)} {t('today.kcal')}
+            {withUnit(formatNumber(perServing.kcal, locale), t('today.kcal'))}
             {perServing.protein != null ? ` · ${t('entry.proteinAmount', { n: formatNumber(perServing.protein, locale) })}` : ''}
           </Text>
         </View>
-      </View>
+      </AdaptiveRow>
 
       {anyInvalid || (totals.kcal > 0 && perServing.kcal <= 0) ? (
         <Text style={styles.invalidText} accessibilityLiveRegion="polite" testID="recipe-invalid">
@@ -302,12 +308,14 @@ const createStyles = ({ colors }: Theme) => StyleSheet.create({
   invalidText: { fontSize: font.small, color: colors.danger },
   addIng: { paddingVertical: space.sm },
   addIngText: { fontSize: font.small, color: colors.teal, fontWeight: '700' },
-  footer: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: space.md, marginTop: space.xs },
+  footer: { alignItems: 'flex-end', justifyContent: 'space-between', marginTop: space.xs },
+  footerStacked: { justifyContent: 'flex-start' },
   nameBox: { gap: space.xs },
   servingsBox: { gap: space.xs },
   fieldLabel: { fontSize: font.small, color: colors.muted, fontWeight: '600' },
   servingsInput: { width: 90, textAlign: 'center' },
   perServing: { alignItems: 'flex-end', gap: space.xs },
+  perServingStacked: { alignItems: 'flex-start' },
   perValue: { fontSize: font.body, color: colors.ink, fontWeight: '700' },
   apply: { backgroundColor: colors.ink, borderRadius: radius.md, paddingVertical: space.lg, alignItems: 'center', marginTop: space.sm },
   applyDisabled: { opacity: 0.4 },

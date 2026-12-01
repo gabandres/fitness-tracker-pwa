@@ -30,7 +30,7 @@ import { copyForToday, useDiaryActions } from '@/hooks/useDiaryActions';
 import { useHistory } from '@/hooks/useHistory';
 import { useUnitSystem } from '@/lib/use-unit-system';
 import { useAuth } from '@/lib/auth';
-import { useStacked } from '@/lib/font-scale';
+import { ONE_COLUMN_FONT_SCALE, useStacked } from '@/lib/font-scale';
 import { type Locale, useLocale, useT } from '@/i18n';
 import * as haptics from '@/lib/haptics';
 import { PressScale } from '@/lib/motion';
@@ -109,6 +109,7 @@ function DayDetailScreen({ onRetry }: { onRetry: () => void }) {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   const stacked = useStacked();
+  const oneColumn = useStacked(ONE_COLUMN_FONT_SCALE);
   const toast = useToast();
   const { profile } = useAuth();
   const { date } = useLocalSearchParams<{ date: string }>();
@@ -383,7 +384,7 @@ function DayDetailScreen({ onRetry }: { onRetry: () => void }) {
             </View>
           ) : (
           <>
-          <View style={[styles.totals, stacked && styles.totalsStacked]} testID="day-totals">
+          <View style={[styles.totals, stacked && styles.totalsStacked, oneColumn && styles.totalsOne]} testID="day-totals">
             {/* ONE term under the number (S25 r2 DAY-2): "of 2,332 kcal", the
                 day's own target, where it read "Calories" over "of 2,332
                 kcal" — two names for one figure. Today's hero says it the
@@ -571,12 +572,32 @@ function DayDetailScreen({ onRetry }: { onRetry: () => void }) {
 function Total({ label, value, valueFirst, labelTestID }: { label: string; value: string; valueFirst?: boolean; labelTestID?: string }) {
   const styles = useThemedStyles(createStyles);
   const stacked = useStacked();
+  const oneColumn = useStacked(ONE_COLUMN_FONT_SCALE);
+  const a11y = valueFirst ? `${value} ${label}` : `${label}, ${value}`;
+  if (oneColumn) {
+    // AX3 and up (S25 AX-2): one full-width line per total, read the way it
+    // is said — "2,137 of 2,332 kcal", "Carbs 120 g" — so the line wraps
+    // between words, never inside "2,137".
+    return (
+      <View style={styles.totalOne} accessible accessibilityLabel={a11y}>
+        <Text style={styles.totalOneText}>
+          {valueFirst ? (
+            <>
+              <Text style={styles.totalValue}>{value}</Text>{' '}
+              <Text testID={labelTestID}>{label}</Text>
+            </>
+          ) : (
+            <>
+              <Text testID={labelTestID}>{label}</Text>{' '}
+              <Text style={styles.totalValue}>{value}</Text>
+            </>
+          )}
+        </Text>
+      </View>
+    );
+  }
   return (
-    <View
-      style={[styles.total, stacked && styles.totalStacked]}
-      accessible
-      accessibilityLabel={valueFirst ? `${value} ${label}` : `${label}, ${value}`}
-    >
+    <View style={[styles.total, stacked && styles.totalStacked]} accessible accessibilityLabel={a11y}>
       <Text style={styles.totalValue}>{value}</Text>
       <Text style={styles.totalLabel} testID={labelTestID}>{label}</Text>
     </View>
@@ -613,6 +634,10 @@ const createStyles = ({ colors }: Theme) => StyleSheet.create({
   // Two by two, each half the card.
   totalsStacked: { flexWrap: 'wrap', rowGap: space.md },
   totalStacked: { flex: 0, flexBasis: '50%' },
+  // ≥ 2.5×: one column, a gap between the lines (S25 AX-2).
+  totalsOne: { flexDirection: 'column', gap: space.sm },
+  totalOne: { width: '100%' },
+  totalOneText: { fontSize: font.body, color: colors.ink },
   totalValue: { fontSize: font.body, fontWeight: '700', color: colors.ink },
   totalLabel: { fontSize: font.tiny, color: colors.muted, marginTop: 2 },
   weight: { fontSize: font.body, color: colors.muted },

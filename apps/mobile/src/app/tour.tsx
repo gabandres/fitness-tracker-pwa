@@ -6,6 +6,7 @@ import Animated, { FadeInLeft, FadeInRight, ReduceMotion } from 'react-native-re
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { type I18nKey, useT } from '@/i18n';
 import * as haptics from '@/lib/haptics';
+import { Heading } from '@/components/Heading';
 import { PressScale } from '@/lib/motion';
 import { markTourSeen } from '@/lib/tour';
 import { useTheme, useThemedStyles, type Theme } from '@/lib/theme-context';
@@ -204,7 +205,8 @@ export default function Tour() {
           <Text style={styles.counter} accessibilityElementsHidden importantForAccessibility="no">
             {t('tour.progress', { n: index + 1, total: STEPS.length })}
           </Text>
-          <Text style={styles.title} accessibilityRole="header">{t(step.titleKey)}</Text>
+          {/* Its words never split at AX5 ("numbe / rs", S25 AX-3). */}
+          <Heading level="display" size={TOUR_TITLE_SIZE} inset={48} style={styles.title}>{t(step.titleKey)}</Heading>
           {step.bodyKey ? <Text style={styles.body}>{t(step.bodyKey)}</Text> : null}
 
           {step.rows ? (
@@ -269,6 +271,9 @@ export default function Tour() {
   );
 }
 
+/** The step title's size, read by its style and by `Heading`'s fit. */
+const TOUR_TITLE_SIZE = 28;
+
 const createStyles = ({ colors, shadow }: Theme) =>
   StyleSheet.create({
     screen: { flex: 1, backgroundColor: colors.paper },
@@ -306,7 +311,7 @@ const createStyles = ({ colors, shadow }: Theme) =>
     },
     card: { width: '100%', maxWidth: 480, alignSelf: 'center', gap: space.md },
     counter: { fontSize: font.tiny, color: colors.faint, letterSpacing: 0.6, textTransform: 'uppercase' },
-    title: { fontFamily: type.display, fontSize: 28, color: colors.ink, lineHeight: 34 },
+    title: { fontFamily: type.display, fontSize: TOUR_TITLE_SIZE, color: colors.ink, lineHeight: 34 },
     body: { fontSize: font.body, color: colors.muted, lineHeight: font.body * 1.45 },
     rows: { gap: space.md, marginTop: space.xs },
     row: { flexDirection: 'row', alignItems: 'flex-start', gap: space.md },

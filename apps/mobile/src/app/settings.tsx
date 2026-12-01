@@ -41,6 +41,7 @@ import { formatNumber, formatTime } from '@/lib/date-format';
 import * as haptics from '@/lib/haptics';
 import { useTheme, useThemedStyles } from '@/lib/theme-context';
 import { Touchable } from '@/components/Touchable';
+import { AdaptiveRow } from '@/components/AdaptiveRow';
 import { TARGET } from '@/theme';
 import {
   ChoiceRow,
@@ -182,6 +183,8 @@ export default function Settings() {
   // language) become a column of full-width options — side by side they broke
   // words in half at 200%, "Espa/ñol" (Android QA, UX_AUDIT S22).
   const stacked = useStacked(ACCESSIBILITY_FONT_SCALE);
+  // A meal reminder row: its name over its controls at large text (S25 AX-4).
+  const stackedRow = useStacked();
 
   useEffect(() => {
     getReminderSettings().then((r) => {
@@ -481,8 +484,8 @@ export default function Settings() {
             ? MEAL_ROWS.map(({ key, labelKey }) => {
                 const meal = t(labelKey);
                 return (
-                  <View key={key} style={styles.rowBetween}>
-                    <Text style={[styles.rowLabel, styles.rowText]}>{meal}</Text>
+                  <AdaptiveRow key={key} style={styles.rowBetween}>
+                    <Text style={[styles.rowLabel, styles.rowText, stackedRow && styles.rowTextStacked]}>{meal}</Text>
                     <View style={styles.mealControls}>
                       {meals[key].enabled ? (
                         <View style={styles.stepper}>
@@ -516,7 +519,7 @@ export default function Settings() {
                         testID={`reminder-${key}-toggle`}
                       />
                     </View>
-                  </View>
+                  </AdaptiveRow>
                 );
               })
             : null}

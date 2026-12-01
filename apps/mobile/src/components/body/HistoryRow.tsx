@@ -4,6 +4,7 @@ import { BottomSheet } from '@/components/BottomSheet';
 import { ContextMenu } from '@/components/ContextMenu';
 import ReanimatedSwipeable, { type SwipeableMethods } from 'react-native-gesture-handler/ReanimatedSwipeable';
 import { useT } from '@/i18n';
+import { useStacked } from '@/lib/font-scale';
 import * as haptics from '@/lib/haptics';
 import { useTheme, useThemedStyles, type Theme } from '@/lib/theme-context';
 import { font, radius, space } from '@/theme';
@@ -77,6 +78,7 @@ export function HistoryRow({
   const t = useT();
   const styles = useThemedStyles(createStyles);
   const { colors } = useTheme();
+  const stacked = useStacked();
   const swipe = useRef<SwipeableMethods>(null);
   const [menuOpen, setMenuOpen] = useState(false);
 
@@ -168,7 +170,7 @@ export function HistoryRow({
         onAccessibilityAction={onAccessibilityAction}
         testID={testID}
       >
-        <View style={styles.content}>{children}</View>
+        <View style={[styles.content, stacked && styles.contentStacked]}>{children}</View>
         <BodyIcon sf="chevron.right" ion="chevron-forward" size={16} color={colors.muted} />
       </Pressable>
       </ContextMenu>
@@ -225,6 +227,9 @@ const createStyles = ({ colors, scheme }: Theme) =>
     // `flexWrap` so a long date and a weight with its delta stack at large
     // text sizes instead of pushing the chevron off the card (A11).
     content: { flex: 1, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', columnGap: space.md, rowGap: 2 },
+    // At large text (S25 AX-5) a wrap still left "179.1 l" clipped beside the
+    // date; one column puts each part on its own full-width line.
+    contentStacked: { flexDirection: 'column', flexWrap: 'nowrap', alignItems: 'flex-start', justifyContent: 'flex-start' },
     action: { width: 72, alignItems: 'center', justifyContent: 'center', borderRadius: radius.md },
     actionEdit: { backgroundColor: colors.tealSolid, marginRight: space.sm },
     actionDelete: { backgroundColor: colors.danger, marginLeft: space.sm },

@@ -8,9 +8,11 @@ import {
   DEFAULT_LOSE_PACE_LBS_PER_WEEK,
   GAIN_SURPLUS_LBS_PER_WEEK,
   paceReality,
+  withUnit,
 } from '@macrolog/core';
 import { type I18nKey, useLocale, useT } from '@/i18n';
 import { formatNumber } from '@/lib/date-format';
+import { useStacked } from '@/lib/font-scale';
 import { useThemedStyles, type Theme } from '@/lib/theme-context';
 import { font, radius, space, TARGET } from '@/theme';
 
@@ -61,6 +63,7 @@ export function GoalPaceFields({
   const locale = useLocale();
   const styles = useThemedStyles(createStyles);
   const metric = unitSystem === 'metric';
+  const stacked = useStacked();
 
   // A cut only: a surplus moves away from the floor and Maintain has no pace.
   const reality = tdee && goal === 'lose' ? paceReality(tdee, pace, { ...profile, goalDirection: goal }) : null;
@@ -70,19 +73,22 @@ export function GoalPaceFields({
   // ("0,23 kg/sem", "0.50 lb/wk"). The stepper moves in quarter-pounds — that
   // is what is stored — only the display converts.
   const paceText = (lb: number) =>
-    `${formatNumber(metric ? lbToKg(lb) : lb, locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${bodyWeightUnit(unitSystem)}/${t('body.perWeek')}`;
+    withUnit(
+      formatNumber(metric ? lbToKg(lb) : lb, locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
+      `${bodyWeightUnit(unitSystem)}/${t('body.perWeek')}`,
+    );
 
   return (
     <>
       <View style={styles.field}>
         <Text style={styles.label} accessibilityRole="header">{t('refine.goal')}</Text>
-        <View style={styles.segment} accessibilityRole="radiogroup" accessibilityLabel={t('refine.goal')}>
+        <View style={[styles.segment, stacked && styles.segmentStacked]} accessibilityRole="radiogroup" accessibilityLabel={t('refine.goal')}>
           {GOALS.map((g) => {
             const on = goal === g;
             return (
               <TouchableOpacity
                 key={g}
-                style={[styles.segBtn, on && styles.segBtnOn]}
+                style={[styles.segBtn, stacked && styles.segBtnStacked, on && styles.segBtnOn]}
                 onPress={() => onGoal(g)}
                 accessibilityRole="radio"
                 accessibilityState={{ selected: on }}
@@ -100,6 +106,15 @@ export function GoalPaceFields({
         {goal === 'maintain' ? (
           <Text style={styles.hint} testID="refine-pace-maintain">{t('refine.paceMaintainHint')}</Text>
         ) : (
+          <>
+          {/* Large text (S25 AX-3): the value on its own line, the two
+              steppers under it — between them it clipped to "−0.80" with
+              neither the unit nor the buttons whole. */}
+          {stacked ? (
+            <Text style={[styles.paceValue, styles.paceValueStacked]} testID="refine-pace">
+              {`${goal === 'gain' ? '+' : '−'}${paceText(pace)}`}
+            </Text>
+          ) : null}
           <View style={styles.paceRow}>
             {/* 0.25 is the floor on a Lose or Gain goal: a zero pace there is
                 Maintain under another name, and that is the button above. */}
@@ -112,9 +127,11 @@ export function GoalPaceFields({
             >
               <Text style={styles.stepText}>−</Text>
             </TouchableOpacity>
-            <Text style={styles.paceValue} testID="refine-pace">
-              {`${goal === 'gain' ? '+' : '−'}${paceText(pace)}`}
-            </Text>
+            {stacked ? null : (
+              <Text style={styles.paceValue} testID="refine-pace">
+                {`${goal === 'gain' ? '+' : '−'}${paceText(pace)}`}
+              </Text>
+            )}
             <TouchableOpacity
               style={styles.step}
               onPress={() => onPace(Math.min(2, Math.round((pace + 0.25) * 100) / 100))}
@@ -125,6 +142,7 @@ export function GoalPaceFields({
               <Text style={styles.stepText}>+</Text>
             </TouchableOpacity>
           </View>
+          </>
         )}
         {paceLimit ? (
           <Text style={styles.paceNote} testID="refine-pace-floor">
@@ -161,6 +179,11 @@ const createStyles = ({ colors }: Theme) =>
       alignItems: 'center',
       backgroundColor: colors.inputBg,
     },
+    // Large text (S25 AX-3/AX-10): side by side, a third of the width split
+    // "Lose fat" as "Los / e / fat" and clipped "Femal"; stacked, each option
+    // has the full width.
+    segmentStacked: { flexDirection: 'column' },
+    segBtnStacked: { flex: 0 },
     segBtnOn: { backgroundColor: colors.ink, borderColor: colors.ink },
     segText: { fontSize: font.body, color: colors.muted, fontWeight: '600', textAlign: 'center' },
     segTextOn: { color: colors.onInk },
@@ -178,5 +201,6 @@ const createStyles = ({ colors }: Theme) =>
     },
     stepText: { fontSize: font.h2, color: colors.ink, fontWeight: '700' },
     paceValue: { fontSize: font.h3, color: colors.ink, fontWeight: '700', flexShrink: 1, textAlign: 'center' },
+    paceValueStacked: { textAlign: 'left' },
     paceNote: { fontSize: font.small, color: colors.ink, marginTop: space.sm },
   });

@@ -362,7 +362,6 @@ export const esPR: Record<I18nKey, string> = {
   'recipeImport.fetching': 'Importando…',
   'recipeImport.untitled': 'Receta importada',
   'recipeImport.perServing': 'por porción',
-  'recipeImport.proteinUnit': 'g proteína',
   'recipeImport.servings': '{n} porciones',
   'recipeImport.ingredientCount': '{n} ingredientes',
   'recipeImport.useThis': 'Revisar y añadir',

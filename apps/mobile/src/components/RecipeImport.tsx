@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { SheetTextInput } from '@/components/SheetTextInput';
-import { parseRecipeFromHtml, type ParsedRecipe } from '@macrolog/core';
+import { parseRecipeFromHtml, type ParsedRecipe, withUnit } from '@macrolog/core';
 import { useLocale, useT } from '@/i18n';
 import { SubSheetHeader } from '@/components/SubSheetHeader';
 import { formatNumber } from '@/lib/date-format';
 import * as haptics from '@/lib/haptics';
+import { useStacked } from '@/lib/font-scale';
 import { useTheme, useThemedStyles, type Theme } from '@/lib/theme-context';
 import { font, radius, space, TARGET } from '@/theme';
 import type { RecipeEstimate } from '@/components/RecipeBuilder';
@@ -45,6 +46,7 @@ export function RecipeImport({ onApply, onCancel, onDirtyChange }: Props) {
   const t = useT();
   const locale = useLocale();
   const styles = useThemedStyles(createStyles);
+  const stacked = useStacked();
   const { colors } = useTheme();
   const [url, setUrl] = useState('');
   const [loading, setLoading] = useState(false);
@@ -124,9 +126,11 @@ export function RecipeImport({ onApply, onCancel, onDirtyChange }: Props) {
       <SubSheetHeader title={t('recipeImport.title')} onBack={onCancel} backTestID="recipe-import-back" />
       <Text style={styles.desc}>{t('recipeImport.desc')}</Text>
 
-      <View style={styles.row}>
+      {/* Large text (S25 AX-11): the link field full width, Import under it
+          — beside it the field was ~30% of the sheet. */}
+      <View style={[styles.row, stacked && styles.rowStacked]}>
         <SheetTextInput
-          style={[styles.input, styles.urlInput]}
+          style={[styles.input, styles.urlInput, stacked && styles.urlInputStacked]}
           placeholder={t('recipeImport.urlPlaceholder')}
           placeholderTextColor={colors.faint}
           value={url}
@@ -145,7 +149,7 @@ export function RecipeImport({ onApply, onCancel, onDirtyChange }: Props) {
             under the row and spoken as the hint — live-but-useless was the
             r2 answer and the reviewer read it as broken. */}
         <TouchableOpacity
-          style={[styles.fetchBtn, (loading || noUrl) && styles.btnDisabled]}
+          style={[styles.fetchBtn, stacked && styles.fetchBtnStacked, (loading || noUrl) && styles.btnDisabled]}
           onPress={fetchRecipe}
           disabled={loading || noUrl}
           accessibilityRole="button"
@@ -177,9 +181,9 @@ export function RecipeImport({ onApply, onCancel, onDirtyChange }: Props) {
           <View style={styles.resultCard}>
             <Text style={styles.resultName}>{result.name || t('recipeImport.untitled')}</Text>
             <Text style={styles.resultMeta}>
-              {formatNumber(perServingKcal, locale)} {t('today.kcal')}
+              {withUnit(formatNumber(perServingKcal, locale), t('today.kcal'))}
               {perServingProtein != null
-                ? ` · ${formatNumber(perServingProtein, locale, { maximumFractionDigits: 1 })}${t('recipeImport.proteinUnit')}`
+                ? ` · ${t('entry.proteinAmount', { n: formatNumber(perServingProtein, locale, { maximumFractionDigits: 1 }) })}`
                 : ''}
               {' '}{t('recipeImport.perServing')}
               {result.servings ? ` · ${t('recipeImport.servings', { n: result.servings })}` : ''}
@@ -234,6 +238,9 @@ const createStyles = ({ colors }: Theme) => StyleSheet.create({
     fontSize: font.body,
   },
   urlInput: { flex: 1 },
+  rowStacked: { flexDirection: 'column', alignItems: 'stretch', gap: space.sm },
+  urlInputStacked: { flex: 0 },
+  fetchBtnStacked: { alignSelf: 'flex-start' },
   fetchBtn: {
     // A full target (#19): it measured ~34 dp tall with only its padding.
     minHeight: TARGET,

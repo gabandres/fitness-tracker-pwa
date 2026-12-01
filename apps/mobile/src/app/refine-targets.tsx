@@ -31,6 +31,7 @@ import { useAuth } from '@/lib/auth';
 import { getLatestDailyWeight, saveRefinedTargets } from '@/lib/ledger';
 import { type I18nKey, useT } from '@/i18n';
 import * as haptics from '@/lib/haptics';
+import { useStacked } from '@/lib/font-scale';
 import { useTheme, useThemedStyles, type Theme } from '@/lib/theme-context';
 import { contentColumn, font, radius, space, TARGET } from '@/theme';
 import { Touchable } from '@/components/Touchable';
@@ -87,6 +88,7 @@ export function refineDirty(initial: RefineForm, now: RefineForm): boolean {
 export default function RefineTargets() {
   const t = useT();
   const styles = useThemedStyles(createStyles);
+  const stacked = useStacked();
   const { colors } = useTheme();
   const router = useRouter();
   const { user, profile } = useAuth();
@@ -286,13 +288,13 @@ export default function RefineTargets() {
 
           <View style={styles.field}>
             <Text style={styles.label} accessibilityRole="header">{t('refine.sex')}</Text>
-            <View style={styles.segment}>
+            <View style={[styles.segment, stacked && styles.segmentStacked]}>
               {(['male', 'female'] as Sex[]).map((s) => {
                 const on = sex === s;
                 return (
                   <TouchableOpacity
                     key={s}
-                    style={[styles.segBtn, on && styles.segBtnOn]}
+                    style={[styles.segBtn, stacked && styles.segBtnStacked, on && styles.segBtnOn]}
                     onPress={() => { haptics.tap(); setSex(s); }}
                     accessibilityRole="radio"
                     accessibilityState={{ selected: on }}
@@ -450,6 +452,11 @@ const createStyles = ({ colors }: Theme) => StyleSheet.create({
   label: { fontSize: font.small, color: colors.muted, fontWeight: '600' },
   segment: { flexDirection: 'row', gap: space.sm },
   segBtn: { flex: 1, borderWidth: 1, borderColor: colors.lineStrong, borderRadius: radius.md, paddingVertical: space.md, alignItems: 'center', backgroundColor: colors.inputBg },
+  // Large text (S25 AX-3/AX-10): side by side, a third of the width split
+  // "Lose fat" as "Los / e / fat" and clipped "Femal"; stacked, each option
+  // has the full width.
+  segmentStacked: { flexDirection: 'column' },
+  segBtnStacked: { flex: 0 },
   segBtnOn: { backgroundColor: colors.ink, borderColor: colors.ink },
   segText: { fontSize: font.body, color: colors.muted, fontWeight: '600' },
   segTextOn: { color: colors.onInk },

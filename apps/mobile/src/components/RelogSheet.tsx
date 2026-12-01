@@ -8,6 +8,7 @@ import { Touchable } from '@/components/Touchable';
 import { type I18nKey, useLocale, useT } from '@/i18n';
 import { capitalizeFirst } from '@/i18n/grammar';
 import { formatNumber } from '@/lib/date-format';
+import { useStacked } from '@/lib/font-scale';
 import * as haptics from '@/lib/haptics';
 import { useTheme, useThemedStyles, type Theme } from '@/lib/theme-context';
 import { font, radius, space, TARGET } from '@/theme';
@@ -55,6 +56,9 @@ export function RelogSheet({
   const locale = useLocale();
   const styles = useThemedStyles(createStyles);
   const { colors } = useTheme();
+  // Large text (S25 AX-8): the amount under the name, the name never cut —
+  // beside it the row clipped to "38 ·".
+  const stacked = useStacked();
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
 
   // A fresh choice each time it opens.
@@ -117,10 +121,11 @@ export function RelogSheet({
             >
               <Ionicons name={on ? 'checkbox' : 'square-outline'} size={24} color={on ? colors.tealSolid : colors.muted} />
               <View style={styles.nameCol}>
-                <Text style={styles.name} numberOfLines={2}>{name}</Text>
+                <Text style={styles.name} numberOfLines={stacked ? undefined : 2}>{name}</Text>
                 {meal ? <Text style={styles.meal} testID={`relog-meal-${i}`}>{meal}</Text> : null}
+                {stacked ? <Text style={styles.kcal}>{amount}</Text> : null}
               </View>
-              <Text style={styles.kcal}>{amount}</Text>
+              {stacked ? null : <Text style={styles.kcal}>{amount}</Text>}
             </Touchable>
           );
         })}
@@ -177,7 +182,10 @@ const createStyles = ({ colors }: Theme) =>
       alignItems: 'center',
       justifyContent: 'center',
       paddingHorizontal: space.lg,
+      // Room for a label that wraps at large text (S25 AX-8): "Pick what to
+      // add" ran past a one-line pill.
+      paddingVertical: space.sm,
     },
     ctaOff: { opacity: 0.4 },
-    ctaText: { fontSize: font.body, fontWeight: '800', color: colors.onInk },
+    ctaText: { fontSize: font.body, fontWeight: '800', color: colors.onInk, textAlign: 'center' },
   });

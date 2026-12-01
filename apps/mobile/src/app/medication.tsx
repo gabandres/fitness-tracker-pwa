@@ -29,6 +29,7 @@ import * as haptics from '@/lib/haptics';
 import { useMedicationLog } from '@/lib/medication';
 import { medicationDayLabel as dayLabel, medicationHourLabel as hourLabel, medicationLogText, scheduleSentence, weekdayName } from '@/lib/medication-text';
 import { requestNotificationPermission } from '@/lib/reminders';
+import { useStacked } from '@/lib/font-scale';
 import { useTheme, useThemedStyles, type Theme } from '@/lib/theme-context';
 import { contentColumn, font, radius, space, TARGET } from '@/theme';
 
@@ -98,6 +99,9 @@ export default function MedicationScreen() {
   const locale = useLocale();
   const { user } = useAuth();
   const styles = useThemedStyles(createStyles);
+  // Large text (S25 AX-4): a row's label takes its own line and the
+  // controls wrap under it, instead of a few-letter column beside them.
+  const stacked = useStacked();
   const { colors } = useTheme();
   const store = useMedicationLog(user?.uid, t);
   const { log } = store;
@@ -276,8 +280,8 @@ export default function MedicationScreen() {
         </View>
       ) : null}
       {f.kind === 'interval' ? (
-        <View style={styles.stepRow}>
-          <Text style={styles.stepLabel} testID="medication-interval">{t('medication.everyNDays', { n: f.everyDays })}</Text>
+        <View style={[styles.stepRow, stacked && styles.rowWrap]}>
+          <Text style={[styles.stepLabel, stacked && styles.labelFull]} testID="medication-interval">{t('medication.everyNDays', { n: f.everyDays })}</Text>
           <TouchableOpacity
             style={styles.stepBtn}
             onPress={() => patchForm({ everyDays: Math.max(MEDICATION_INTERVAL_MIN, f.everyDays - 1) })}
@@ -298,8 +302,8 @@ export default function MedicationScreen() {
           </TouchableOpacity>
         </View>
       ) : null}
-      <View style={styles.switchRow}>
-        <Text style={styles.switchLabel}>{t('medication.reminder')}</Text>
+      <View style={[styles.switchRow, stacked && styles.rowWrap]}>
+        <Text style={[styles.switchLabel, stacked && styles.labelFull]}>{t('medication.reminder')}</Text>
         <Switch
           value={f.remind}
           onValueChange={(remind) => patchForm({ remind })}
@@ -308,8 +312,8 @@ export default function MedicationScreen() {
         />
       </View>
       {f.remind ? (
-        <View style={styles.stepRow}>
-          <Text style={styles.stepLabel} testID="medication-remind-hour">{t('medication.reminderAt', { time: hourLabel(f.hour, locale) })}</Text>
+        <View style={[styles.stepRow, stacked && styles.rowWrap]}>
+          <Text style={[styles.stepLabel, stacked && styles.labelFull]} testID="medication-remind-hour">{t('medication.reminderAt', { time: hourLabel(f.hour, locale) })}</Text>
           <TouchableOpacity
             style={styles.stepBtn}
             onPress={() => patchForm({ hour: (f.hour + 23) % 24 })}
@@ -627,6 +631,8 @@ const createStyles = ({ colors }: Theme) =>
     },
     switchRow: { flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: TARGET },
     switchLabel: { flex: 1, fontSize: font.body, color: colors.ink },
+    rowWrap: { flexWrap: 'wrap', rowGap: space.xs },
+    labelFull: { flexBasis: '100%' },
     actions: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.md },
     primary: {
       backgroundColor: colors.ink,

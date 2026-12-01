@@ -14,6 +14,8 @@ import { usePersistedTab } from '@/hooks/usePersistedTab';
 import { MenuButton, type MenuButtonAction } from '@/components/MenuButton';
 import { PressScale } from '@/lib/motion';
 import { AdaptiveRow } from '@/components/AdaptiveRow';
+import { Heading } from '@/components/Heading';
+import { useLegendGlyphScale } from '@/lib/font-scale';
 import * as haptics from '@/lib/haptics';
 import { useTheme, useThemedStyles, type Theme } from '@/lib/theme-context';
 import { font, radius, space, TARGET, type } from '@/theme';
@@ -275,25 +277,31 @@ export function RangeChips({
 
 function LegendItem({ color, label, dashed, dotted, dot, diamond }: { color: string; label: string; dashed?: boolean; dotted?: boolean; dot?: boolean; diamond?: boolean }) {
   const styles = useThemedStyles(createStyles);
+  // The swatch grows with its label (S25 AX-14): a 6-dp dot beside a 60-pt
+  // word read as a speck at AX5.
+  const s = useLegendGlyphScale();
+  const mark = Math.round(6 * s);
+  const swatchW = Math.round(LEGEND_SWATCH_W * s);
+  const swatchH = Math.round(4 * s);
   return (
     <View style={styles.legendItem}>
       {diamond ? (
-        <View style={[styles.legendDiamond, { backgroundColor: color }]} />
+        <View style={[styles.legendDiamond, { width: mark, height: mark, backgroundColor: color }]} />
       ) : dot ? (
-        <View style={[styles.legendDot, { backgroundColor: color }]} />
+        <View style={[styles.legendDot, { width: mark, height: mark, borderRadius: mark / 2, backgroundColor: color }]} />
       ) : (
         // Drawn with the chart's own stroke (S25 r2 TB-6): a one-sided RN
         // border ignores `dotted`/`dashed` on iOS, so the Target swatch drew a
         // solid bar beside a dotted line.
-        <Svg width={LEGEND_SWATCH_W} height={4} testID={dotted ? 'legend-swatch-dotted' : dashed ? 'legend-swatch-dashed' : undefined}>
+        <Svg width={swatchW} height={swatchH} testID={dotted ? 'legend-swatch-dotted' : dashed ? 'legend-swatch-dashed' : undefined}>
           <SvgLine
-            x1={dotted ? 1 : 0}
-            x2={LEGEND_SWATCH_W - (dotted ? 1 : 0)}
-            y1={2}
-            y2={2}
+            x1={dotted ? s : 0}
+            x2={swatchW - (dotted ? s : 0)}
+            y1={swatchH / 2}
+            y2={swatchH / 2}
             stroke={color}
-            strokeWidth={dotted ? 1.75 : 2}
-            strokeDasharray={dotted ? '0.1 4' : dashed ? '4 4' : undefined}
+            strokeWidth={(dotted ? 1.75 : 2) * s}
+            strokeDasharray={dotted ? `0.1 ${4 * s}` : dashed ? `${4 * s} ${4 * s}` : undefined}
             strokeLinecap={dotted ? 'round' : 'butt'}
           />
         </Svg>
@@ -477,7 +485,7 @@ function ExpenditureCardImpl({ keys, intake, series, days, target, milestones, o
     <View style={styles.card} testID="expenditure-card">
       <View style={styles.head}>
         <View style={styles.titleBlock}>
-          <Text style={styles.title} accessibilityRole="header">{t('trends.expenditureTitle')}</Text>
+          <Heading level="h3" size={font.body} style={styles.title}>{t('trends.expenditureTitle')}</Heading>
           {/* The window in words, as the other two cards say theirs — the
               chips that named it moved above the charts (S25 TB-11). */}
           <Text style={styles.caption} testID="expenditure-window">{windowCaption(view.k.length, t)}</Text>
@@ -648,7 +656,7 @@ function WeightTrendCardImpl({ keys, series, days, unitSystem, milestones, paceL
       {/* Stacks at large text (S25 AX-9): side by side, the title broke a
           syllable per line around the link. */}
       <AdaptiveRow style={styles.titleRow}>
-        <Text style={[styles.title, styles.titleGrow]} accessibilityRole="header">{t('trends.weightChartTitle')}</Text>
+        <Heading level="h3" size={font.body} style={[styles.title, styles.titleGrow]}>{t('trends.weightChartTitle')}</Heading>
         <PressScale
           style={styles.link}
           accessibilityRole="link"
@@ -920,7 +928,7 @@ function ProteinTrendCardImpl({ keys, protein, carbs, fat, days, target, milesto
   return (
     <View style={styles.card} testID="protein-trend-card">
       <View style={styles.titleBlock}>
-        <Text style={styles.title} accessibilityRole="header">{view.title}</Text>
+        <Heading level="h3" size={font.body} style={styles.title}>{view.title}</Heading>
         <View style={styles.captionRow}>
           {range && onRange && cap ? (
             <RangeMenu range={range} onRange={onRange} cap={cap} days={view.k.length} t={t} testID="protein-trend-window" />

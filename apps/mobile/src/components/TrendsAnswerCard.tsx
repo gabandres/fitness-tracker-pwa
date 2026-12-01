@@ -5,6 +5,7 @@ import { Touchable } from '@/components/Touchable';
 import { Glyph } from '@/components/charts/Glyph';
 import type { TrendsAnswer } from '@/components/charts/trend-copy';
 import { useT } from '@/i18n';
+import { HERO_TEXT_MAX_SCALE } from '@/lib/font-scale';
 import * as haptics from '@/lib/haptics';
 import { useTheme, useThemedStyles, type Theme } from '@/lib/theme-context';
 import { font, radius, space, TARGET } from '@/theme';
@@ -55,10 +56,12 @@ export function TrendsAnswerCard({
     const coach = onAskCoach && !answer.needsWeighIns ? onAskCoach : undefined;
     return (
       <View style={styles.card} testID="trends-answer">
-        <Text style={styles.kicker} accessibilityRole="header">{t('trends.answer.title')}</Text>
+        {/* The hero's heading and its one sentence, capped like Today's hero
+            (S25 AX-12): uncapped at AX5 the sentence filled the screen. */}
+        <Text style={styles.kicker} accessibilityRole="header" maxFontSizeMultiplier={HERO_TEXT_MAX_SCALE}>{t('trends.answer.title')}</Text>
         {/* One paragraph: the answer is read as one statement, not two. */}
         {answer.weight || answer.eating ? (
-          <Text style={styles.sentence}>
+          <Text style={styles.sentence} maxFontSizeMultiplier={HERO_TEXT_MAX_SCALE}>
             {answer.weight ? <Text testID="trends-answer-weight">{answer.weight}</Text> : null}
             {answer.weight && answer.eating ? ' ' : null}
             {answer.eating ? <Text testID="trends-answer-eating">{answer.eating}</Text> : null}

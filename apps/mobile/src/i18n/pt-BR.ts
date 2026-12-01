@@ -361,7 +361,6 @@ export const ptBR: Record<I18nKey, string> = {
   'recipeImport.fetching': 'Importando…',
   'recipeImport.untitled': 'Receita importada',
   'recipeImport.perServing': 'por porção',
-  'recipeImport.proteinUnit': 'g de proteína',
   'recipeImport.servings': '{n} porções',
   'recipeImport.ingredientCount': '{n} ingredientes',
   'recipeImport.useThis': 'Revisar e adicionar',

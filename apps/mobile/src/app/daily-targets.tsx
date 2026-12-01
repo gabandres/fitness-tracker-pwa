@@ -37,6 +37,7 @@ import { saveTargetMode } from '@/lib/ledger';
 import * as haptics from '@/lib/haptics';
 import { announce } from '@/lib/a11y';
 import { popIn } from '@/lib/motion';
+import { useStacked } from '@/lib/font-scale';
 import { useTheme, useThemedStyles, type Theme } from '@/lib/theme-context';
 import { contentColumn, font, radius, space, TARGET } from '@/theme';
 import { Touchable } from '@/components/Touchable';
@@ -149,6 +150,7 @@ export default function DailyTargetsScreen() {
   const t = useT();
   const locale = useLocale();
   const styles = useThemedStyles(createStyles);
+  const stacked = useStacked();
   const { colors } = useTheme();
   const { user, profile } = useAuth();
   const router = useRouter();
@@ -350,13 +352,13 @@ export default function DailyTargetsScreen() {
             profile={profile}
           />
 
-          <View style={styles.segment}>
+          <View style={[styles.segment, stacked && styles.segmentStacked]}>
             {MODES.map((m) => {
               const on = mode === m;
               return (
                 <TouchableOpacity
                   key={m}
-                  style={[styles.segBtn, on && styles.segBtnOn]}
+                  style={[styles.segBtn, stacked && styles.segBtnStacked, on && styles.segBtnOn]}
                   onPress={() => pickMode(m)}
                   accessibilityRole="radio"
                   accessibilityState={{ selected: on }}
@@ -585,6 +587,11 @@ const createStyles = ({ colors }: Theme) =>
       alignItems: 'center',
       backgroundColor: colors.inputBg,
     },
+    // Large text (S25 AX-3/AX-10): side by side, a third of the width split
+    // "Lose fat" as "Los / e / fat" and clipped "Femal"; stacked, each option
+    // has the full width.
+    segmentStacked: { flexDirection: 'column' },
+    segBtnStacked: { flex: 0 },
     segBtnOn: { backgroundColor: colors.ink, borderColor: colors.ink },
     segText: { fontSize: font.body, color: colors.muted, fontWeight: '600' },
     segTextOn: { color: colors.onInk },

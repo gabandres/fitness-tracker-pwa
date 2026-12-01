@@ -21,6 +21,7 @@ import {
   toDisplayWeight,
   trendMilestoneCrossed,
   trendStepLb,
+  withUnit,
 } from '@macrolog/core';
 import { BodyFatCard, fieldList } from '@/components/body/BodyFatCard';
 import { BodyGlossary } from '@/components/body/BodyGlossary';
@@ -63,9 +64,10 @@ import { useTheme, useThemedStyles, type Theme } from '@/lib/theme-context';
 import { contentColumn, font, radius, space, TARGET, type } from '@/theme';
 import { formatDate, formatNumber, localeTag } from '@/lib/date-format';
 import { TAB_SCROLL_BAND } from '@/lib/glass';
-import { useLargeTitle } from '@/lib/font-scale';
+import { HERO_TEXT_MAX_SCALE, useLargeTitle, useStacked } from '@/lib/font-scale';
 import { Touchable } from '@/components/Touchable';
 import { AdaptiveRow } from '@/components/AdaptiveRow';
+import { Heading } from '@/components/Heading';
 
 /**
  * Formatters cached per locale (Body review, Pf2). `toLocaleDateString` builds
@@ -80,6 +82,9 @@ const ONE_DECIMAL = { minimumFractionDigits: 1, maximumFractionDigits: 1 } as co
 
 /** Scroll distance over which the header's bottom hairline fades in (Trends'). */
 const HEADER_EDGE_FADE = 12;
+/** The Measurements heading shares its row with a chevron: the 2 × 24 gutter,
+ *  the chevron and its gap (S25 AX-3, "Measure / ments"). */
+const MEASURE_HEAD_INSET = 104;
 function dayLabel(dateKey: string, locale: Locale): string {
   let f = DAY_FORMATS.get(locale);
   if (!f) {
@@ -324,6 +329,9 @@ function BodyScreen({ onRetry }: { onRetry: () => void }) {
   /** The tape site whose chart is open (`MeasurementSiteSheet`); null = none. */
   const [site, setSite] = useState<MeasureKey | null>(null);
   const { fontScale } = useWindowDimensions();
+  // Large text (S25 AX-5): a history row's date, weight and delta each take
+  // their own line instead of clipping to "179.1 l".
+  const stackedRows = useStacked();
   const [allWeighIns, setAllWeighIns] = useState(false);
   const [allMeasures, setAllMeasures] = useState(false);
   const [glossaryOpen, setGlossaryOpen] = useState(false);
@@ -637,7 +645,7 @@ function BodyScreen({ onRetry }: { onRetry: () => void }) {
     const delta = deltaText(w.deltaLb);
     // One fixed decimal, like the hero and the deltas: "181 lb" over
     // "180.4 lb" was a ragged column (re-score).
-    const weight = `${wt(w.weight, unitSystem, locale)} ${unit}`;
+    const weight = withUnit(wt(w.weight, unitSystem, locale), unit);
     const previewLines = delta ? [t('body.previewDelta', { delta: delta.short, unit })] : [];
     return (
       <HistoryRow
@@ -652,14 +660,22 @@ function BodyScreen({ onRetry }: { onRetry: () => void }) {
         deleteTestID={`weighin-delete-${w.dateKey}`}
       >
         <Text style={styles.rowDate}>{dayLabel(w.dateKey, locale)}</Text>
-        <View style={styles.rowRight}>
-          {/* Neutral, not green-for-down: whether a drop is good depends on
-              the goal, and a colour that praises the wrong direction is worse
-              than none. */}
-          {/* With its unit (S25 TB-13): a bare "−0.6" beside "178.5 lb". */}
-          {delta ? <Text style={styles.rowDelta}>{delta.short} {unit}</Text> : null}
-          <Text style={styles.rowWeight}>{weight}</Text>
-        </View>
+        {stackedRows ? (
+          // Large text: the weight, then its delta under it (S25 AX-5).
+          <View style={styles.rowRightStacked}>
+            <Text style={styles.rowWeight}>{weight}</Text>
+            {delta ? <Text style={styles.rowDelta}>{withUnit(delta.short, unit)}</Text> : null}
+          </View>
+        ) : (
+          <View style={styles.rowRight}>
+            {/* Neutral, not green-for-down: whether a drop is good depends on
+                the goal, and a colour that praises the wrong direction is worse
+                than none. */}
+            {/* With its unit (S25 TB-13): a bare "−0.6" beside "178.5 lb". */}
+            {delta ? <Text style={styles.rowDelta}>{withUnit(delta.short, unit)}</Text> : null}
+            <Text style={styles.rowWeight}>{weight}</Text>
+          </View>
+        )}
       </HistoryRow>
     );
   }
@@ -691,7 +707,7 @@ function BodyScreen({ onRetry }: { onRetry: () => void }) {
         deleteTestID={`measurement-delete-${m.id}`}
       >
         <Text style={styles.rowDate}>{date}</Text>
-        <Text style={styles.rowMeasure}>{line}</Text>
+        <Text style={[styles.rowMeasure, stackedRows && styles.rowMeasureStacked]}>{line}</Text>
       </HistoryRow>
     );
   }
@@ -771,7 +787,7 @@ function BodyScreen({ onRetry }: { onRetry: () => void }) {
                   to, in one sentence. The pace and goal-date chips it replaces
                   were the same facts as two more numbers. */}
               {lead ? (
-                <Text style={styles.takeaway} testID="body-takeaway">
+                <Text style={styles.takeaway} maxFontSizeMultiplier={HERO_TEXT_MAX_SCALE} testID="body-takeaway">
                   {lead}
                 </Text>
               ) : null}
@@ -984,7 +1000,7 @@ function BodyScreen({ onRetry }: { onRetry: () => void }) {
                 testID="measurements-toggle"
               >
                 <View style={styles.optionalText}>
-                  <Text style={styles.sectionTitleInline} accessibilityRole="header">{t('body.measurements')}</Text>
+                  <Heading level="h3" inset={MEASURE_HEAD_INSET} style={styles.sectionTitleInline}>{t('body.measurements')}</Heading>
                   {measureSummary ? (
                     <Text style={styles.sectionHint} testID="measurements-summary">{measureSummary}</Text>
                   ) : null}
@@ -992,7 +1008,7 @@ function BodyScreen({ onRetry }: { onRetry: () => void }) {
                 <BodyIcon sf={measuresOpen ? 'chevron.up' : 'chevron.down'} ion={measuresOpen ? 'chevron-up' : 'chevron-down'} size={16} color={colors.muted} />
               </Touchable>
             ) : (
-              <Text style={[styles.sectionTitleInline, styles.grow]} accessibilityRole="header">{t('body.measurements')}</Text>
+              <Heading level="h3" inset={MEASURE_HEAD_INSET} style={[styles.sectionTitleInline, styles.grow]}>{t('body.measurements')}</Heading>
             )}
             {/* A real bordered button with a 44 pt target (V3 / A7), not a
                 teal word with an 8 pt slop. */}
@@ -1071,7 +1087,7 @@ function BodyScreen({ onRetry }: { onRetry: () => void }) {
           </>
           )}
 
-          <Text style={styles.sectionTitle} accessibilityRole="header">{t('body.history')}</Text>
+          <Heading level="h3" inset={48} style={styles.sectionTitle}>{t('body.history')}</Heading>
           {weighIns.length === 0 ? (
             <Text style={styles.empty}>{t('body.noWeighIns')}</Text>
           ) : (
@@ -1287,7 +1303,9 @@ const createStyles = ({ colors, shadow }: Theme) => StyleSheet.create({
   list: { gap: space.sm },
   rowDate: { fontSize: font.body, color: colors.muted },
   rowRight: { flexDirection: 'row', alignItems: 'baseline', gap: space.sm, flexShrink: 1 },
+  rowRightStacked: { gap: 2 },
   rowWeight: { fontSize: font.body, fontWeight: '700', color: colors.ink },
   rowDelta: { fontSize: font.small, color: colors.muted, fontWeight: '600' },
   rowMeasure: { fontSize: font.small, fontWeight: '600', color: colors.ink, flexShrink: 1, textAlign: 'right' },
+  rowMeasureStacked: { textAlign: 'left' },
 });

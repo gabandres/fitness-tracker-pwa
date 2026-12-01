@@ -6,7 +6,7 @@ import { HeaderBack, useDetailHeaderOptions } from '@/components/DetailHeader';
 import { type DaySummary, balanceVerdict, dailyTargetsOn, formatBodyWeight, dayKeyAt, monthGrid, parseYmd } from '@macrolog/core';
 import { OfflineBanner } from '@/components/OfflineBanner';
 import { useAuth } from '@/lib/auth';
-import { useStacked } from '@/lib/font-scale';
+import { useLegendGlyphScale, useStacked } from '@/lib/font-scale';
 import { useHistory } from '@/hooks/useHistory';
 import { useUnitSystem } from '@/lib/use-unit-system';
 import { type Locale, useLocale, useT } from '@/i18n';
@@ -41,6 +41,13 @@ const MARK_ICON: Record<DayMark, 'caret-up' | 'caret-down' | 'ellipse' | 'remove
  *  a 12 box drew 7–9pt marks (S25 r3 HIST-1); 18 draws them at ≥12pt. */
 const MARK_SIZE = 18;
 
+/** The weigh-in ring (`styles.dotWeight`, 12 dp, 2 dp stroke) at a legend
+ *  scale. */
+function scaledRing(s: number) {
+  const d = Math.round(12 * s);
+  return { width: d, height: d, borderRadius: d / 2, borderWidth: Math.max(2, Math.round(2 * s)) };
+}
+
 function dayLabel(dateKey: string, locale: Locale): string {
   return formatDate(parseYmd(dateKey), locale, { weekday: 'short', month: 'short', day: 'numeric' });
 }
@@ -58,6 +65,10 @@ export default function HistoryCalendar() {
 }
 
 function HistoryCalendarScreen({ onRetry }: { onRetry: () => void }) {
+  // The legend's marks grow with its labels (S25 AX-14): at AX5 an 18-pt
+  // caret sat beside 43-pt words and read as a speck.
+  const legendScale = useLegendGlyphScale();
+  const legendMark = Math.round(MARK_SIZE * legendScale);
   const t = useT();
   const locale = useLocale();
   const styles = useThemedStyles(createStyles);
@@ -263,26 +274,26 @@ function HistoryCalendarScreen({ onRetry }: { onRetry: () => void }) {
               ring, so shape tells them apart as well as colour (WCAG 1.4.1). */}
           <View style={styles.legendRow}>
             <View style={styles.legendItem}>
-              <Ionicons name="caret-up" size={MARK_SIZE} color={colors.ink} />
+              <Ionicons name="caret-up" size={legendMark} color={colors.ink} />
               <Text style={styles.legendText}>{t('history.markOver')}</Text>
             </View>
             <View style={styles.legendItem}>
-              <Ionicons name="caret-down" size={MARK_SIZE} color={colors.ink} />
+              <Ionicons name="caret-down" size={legendMark} color={colors.ink} />
               <Text style={styles.legendText}>{t('history.markUnder')}</Text>
             </View>
             <View style={styles.legendItem}>
-              <Ionicons name="ellipse" size={MARK_SIZE} color={colors.ink} />
+              <Ionicons name="ellipse" size={legendMark} color={colors.ink} />
               <Text style={styles.legendText}>{t('history.markOn')}</Text>
             </View>
             {/* Only when the month shows one — usually today, in progress. */}
             {[...marks.values()].includes('logged') ? (
               <View style={styles.legendItem} testID="legend-logged">
-                <Ionicons name={MARK_ICON.logged} size={MARK_SIZE} color={colors.ink} />
+                <Ionicons name={MARK_ICON.logged} size={legendMark} color={colors.ink} />
                 <Text style={styles.legendText}>{t('history.logged')}</Text>
               </View>
             ) : null}
             <View style={styles.legendItem}>
-              <View style={styles.dotWeight} />
+              <View style={[styles.dotWeight, legendScale > 1 && scaledRing(legendScale)]} />
               <Text style={styles.legendText}>{t('history.legendWeighed')}</Text>
             </View>
           </View>

@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { Platform, StyleSheet, Switch, Text, TouchableOpacity, View } from 'react-native';
 import { NATIVE_SEGMENTED_CONTROL, SegmentedControl } from '@/components/charts/SegmentedControl';
 import { Touchable } from '@/components/Touchable';
+import { useStacked } from '@/lib/font-scale';
 import { useTheme, useThemedStyles, type Theme } from '@/lib/theme-context';
 import { contentColumn, font, radius, space, TARGET } from '@/theme';
 
@@ -86,6 +87,10 @@ export function NavRow({
  * platform target tall, and a tap anywhere on it flips it. The visible Switch
  * stays (and keeps its testID, which the tests drive) but is not a stop of
  * its own, so nothing is announced twice.
+ *
+ * At large text (`useStacked`, S25 AX-4) the switch moves under the label:
+ * beside it, the label's column was a few letters wide and broke words —
+ * "reminder / s", "welcome / -back".
  */
 export function SwitchRow({
   label,
@@ -106,9 +111,10 @@ export function SwitchRow({
 }) {
   const styles = useThemedStyles(createSettingsStyles);
   const { colors } = useTheme();
+  const stacked = useStacked();
   return (
     <Touchable
-      style={[styles.switchRow, divided && styles.switchRowDivided]}
+      style={[styles.switchRow, stacked && styles.switchRowStacked, divided && styles.switchRowDivided]}
       onPress={() => onValueChange(!value)}
       disabled={disabled}
       accessibilityRole="switch"
@@ -117,7 +123,7 @@ export function SwitchRow({
       accessibilityState={{ checked: value, disabled }}
       testID={`${testID}-row`}
     >
-      <View style={styles.rowText}>
+      <View style={[styles.rowText, stacked && styles.rowTextStacked]}>
         <Text style={styles.rowLabel}>{label}</Text>
         {sub ? <Text style={styles.rowValue}>{sub}</Text> : null}
       </View>
@@ -249,6 +255,9 @@ export const createSettingsStyles = ({ colors }: Theme) => StyleSheet.create({
   },
   /** A switch row: the whole row is the control, a platform target tall. */
   switchRow: { flexDirection: 'row', alignItems: 'center', minHeight: TARGET, ...ROW_BLEED },
+  switchRowStacked: { flexDirection: 'column', alignItems: 'flex-start', gap: space.sm, paddingBottom: space.sm },
+  /** The label column once the control sits under it: the full width. */
+  rowTextStacked: { flex: 0, alignSelf: 'stretch', marginRight: 0 },
   switchRowDivided: {
     paddingTop: space.sm,
     borderTopWidth: 1,
