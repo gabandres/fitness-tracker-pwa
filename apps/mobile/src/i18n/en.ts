@@ -284,7 +284,7 @@ export const en = {
   // The complete-day rule (2026-10-24, `complete-day.ts`): said INSTEAD of a
   // maintenance number when fewer than 14 complete days remain.
   'today.maintenanceIncomplete': 'Maintenance: not enough complete days ({n} of {needed})',
-  'today.maintenanceIncompleteHint': 'Days under 1,000 kcal count only when marked fully logged.',
+  'today.maintenanceIncompleteHint': 'Days under 1,000 kcal count only when you mark them complete.',
   'today.measureWeighIns.one': '{n} more weigh-in and it unlocks — the trend needs two',
   'today.measureWeighIns.other': '{n} more weigh-ins and it unlocks — the trend needs two',
   'today.maintenanceOutliers':
@@ -394,7 +394,6 @@ export const en = {
   'recipeImport.urlA11y': 'Recipe link',
   'recipeImport.fetch': 'Import',
   'recipeImport.errEmpty': 'Paste a recipe link first.',
-  'recipeImport.emptyHint': 'Paste a link to a recipe page — for example, one from allrecipes.com.',
   'recipeImport.fetching': 'Importing…',
   'recipeImport.untitled': 'Imported recipe',
   'recipeImport.perServing': 'per serving',
@@ -2354,7 +2353,6 @@ export const en = {
   'history.nextDay': 'Next day',
   // Under the History day's calorie total: the target it is held against.
   'history.ofTarget': 'of {n} kcal',
-  'history.ofProtein': 'of {n} g protein',
   'history.ofGrams': 'of {n} g',
   'history.kcalLeft': '{n} kcal left',
   'history.kcalOver': '{n} kcal over',
