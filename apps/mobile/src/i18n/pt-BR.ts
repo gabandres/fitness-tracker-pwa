@@ -3172,7 +3172,7 @@ export const ptBR: Record<I18nKey, string> = {
   'medication.settingsSub': 'Dias de dose e o que você registrou. Fica neste celular.',
   'medication.intro': 'Um registro do que você toma e quando. O Ignia não dá orientação médica.',
   'medication.privacy': 'Fica só neste celular. Não é enviado ao Ignia, e sair da conta o apaga.',
-  'medication.empty': 'Ainda não há nada aqui. Por exemplo: Wegovy, semanal, às segundas.',
+  'medication.empty': 'Ainda não há nada aqui. Por exemplo: uma injeção semanal, às segundas.',
   'medication.add': 'Adicionar um medicamento',
   'medication.name': 'Nome',
   'medication.namePlaceholder': 'Nome na caixa',

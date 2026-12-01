@@ -3386,7 +3386,7 @@ export const en = {
   'medication.settingsSub': 'Dose days and what you logged. Kept on this phone.',
   'medication.intro': 'A record of what you take and when. Ignia does not give medical advice.',
   'medication.privacy': 'Kept on this phone only. It is not sent to Ignia, and signing out removes it.',
-  'medication.empty': 'Nothing here yet. For example: Wegovy, weekly, on Mondays.',
+  'medication.empty': 'Nothing here yet. For example: a weekly injection, on Mondays.',
   'medication.add': 'Add a medication',
   'medication.name': 'Name',
   'medication.namePlaceholder': 'Name on the box',

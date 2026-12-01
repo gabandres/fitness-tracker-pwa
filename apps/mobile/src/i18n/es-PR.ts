@@ -3189,7 +3189,7 @@ export const esPR: Record<I18nKey, string> = {
   'medication.settingsSub': 'Días de dosis y lo que registraste. Se guarda en este teléfono.',
   'medication.intro': 'Un registro de lo que tomas y cuándo. Ignia no da consejo médico.',
   'medication.privacy': 'Se guarda solo en este teléfono. No se envía a Ignia, y cerrar sesión lo borra.',
-  'medication.empty': 'Todavía no hay nada aquí. Por ejemplo: Wegovy, semanal, los lunes.',
+  'medication.empty': 'Todavía no hay nada aquí. Por ejemplo: una inyección semanal, los lunes.',
   'medication.add': 'Añadir un medicamento',
   'medication.name': 'Nombre',
   'medication.namePlaceholder': 'Nombre en la caja',
