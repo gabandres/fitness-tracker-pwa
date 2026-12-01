@@ -17,6 +17,10 @@ import { font, space, TARGET } from '@/theme';
  * A screen with nowhere to go back to (editing an entry) passes `onClose`
  * instead and draws Cancel in the same place (S25 r5 SHEET-1): that sheet had
  * only its grabber as a way out.
+ *
+ * A screen with both (S25 r6 TL-8) draws ‹ left and Cancel right, the iOS
+ * pushed-sheet shape: ‹ steps back to the search, Cancel closes the whole
+ * sheet — a pushed step used to offer only ‹, so leaving took two taps.
  */
 export function SubSheetHeader({
   title,
@@ -30,7 +34,8 @@ export function SubSheetHeader({
   title: string;
   /** Back to the search. Absent: no control (editing an entry has nowhere to go back to). */
   onBack?: () => void;
-  /** Close the sheet — Cancel, top left — where there is no `onBack`. */
+  /** Close the sheet — Cancel: top left where there is no `onBack`, top
+   *  right beside one (unless a `trailing` action takes that place). */
   onClose?: () => void;
   titleRef?: Ref<Text>;
   backTestID?: string;
@@ -63,7 +68,14 @@ export function SubSheetHeader({
       <Text ref={titleRef} style={styles.title} accessibilityRole="header" maxFontSizeMultiplier={1.6}>
         {title}
       </Text>
-      {trailing}
+      {trailing ??
+        (onBack && onClose ? (
+          <TouchableOpacity onPress={onClose} style={styles.closeTrailing} accessibilityRole="button" testID={closeTestID}>
+            <Text style={styles.closeText} maxFontSizeMultiplier={1.6} numberOfLines={1}>
+              {t('common.cancel')}
+            </Text>
+          </TouchableOpacity>
+        ) : null)}
     </View>
   );
 }
@@ -75,6 +87,7 @@ const createStyles = ({ colors }: Theme) =>
     back: { width: TARGET, height: TARGET, alignItems: 'flex-start', justifyContent: 'center', marginLeft: -space.xs },
     // Cancel as `SheetHeader` draws it, with its second gap before the title.
     close: { minWidth: TARGET, minHeight: TARGET, justifyContent: 'center', marginRight: space.sm },
+    closeTrailing: { minWidth: TARGET, minHeight: TARGET, justifyContent: 'center', alignItems: 'flex-end' },
     closeText: { fontSize: font.body, color: colors.teal, fontWeight: '600' },
     title: { flex: 1, fontSize: font.h3, fontWeight: '800', color: colors.ink },
   });

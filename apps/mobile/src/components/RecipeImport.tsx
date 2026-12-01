@@ -14,6 +14,8 @@ import type { RecipeEstimate } from '@/components/RecipeBuilder';
 interface Props {
   onApply: (estimate: RecipeEstimate) => void;
   onCancel: () => void;
+  /** Close the whole add sheet — Cancel, top right (S25 r6 TL-8). */
+  onClose?: () => void;
   /** Whether a URL has been typed — see RecipeBuilder's prop of the same name. */
   onDirtyChange?: (dirty: boolean) => void;
 }
@@ -42,7 +44,7 @@ function httpHref(raw: string): string | null {
  * Function needed. When the page publishes nutrition, one serving is emitted
  * to prefill the manual form (same path as the recipe builder).
  */
-export function RecipeImport({ onApply, onCancel, onDirtyChange }: Props) {
+export function RecipeImport({ onApply, onCancel, onClose, onDirtyChange }: Props) {
   const t = useT();
   const locale = useLocale();
   const styles = useThemedStyles(createStyles);
@@ -123,7 +125,7 @@ export function RecipeImport({ onApply, onCancel, onDirtyChange }: Props) {
 
   return (
     <View style={styles.wrap}>
-      <SubSheetHeader title={t('recipeImport.title')} onBack={onCancel} backTestID="recipe-import-back" />
+      <SubSheetHeader title={t('recipeImport.title')} onBack={onCancel} onClose={onClose} backTestID="recipe-import-back" closeTestID="recipe-import-close" />
       {/* ONE instruction, with its example (S25 r4 IMP-2): the sheet said
           "paste a recipe URL" and then, under the field, "paste a link to a
           recipe page" — the same sentence twice, the first in jargon. The

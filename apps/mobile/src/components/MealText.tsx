@@ -48,6 +48,8 @@ interface Props {
   /** Commit every draft row as its own diary entry. */
   onAddMany: (entries: LogEntry[]) => Promise<void> | void;
   onCancel: () => void;
+  /** Close the whole add sheet — Cancel, top right (S25 r6 TL-8). */
+  onClose?: () => void;
   /**
    * An utterance dictated into the mic that the parser found quantities in.
    * Seeds the field so the user sees exactly what was heard and can correct it
@@ -111,7 +113,7 @@ function rowNumbers(r: DraftRow, locale: Locale):
  * by `resolveMealItem`, then presented as an EDITABLE draft the user confirms
  * with one "Add all" — never a fake-precise silent auto-commit.
  */
-export function MealText({ forDate, onAddMany, onCancel, seedText, onDirtyChange }: Props) {
+export function MealText({ forDate, onAddMany, onCancel, onClose, seedText, onDirtyChange }: Props) {
   const t = useT();
   const locale = useLocale();
   const styles = useThemedStyles(createStyles);
@@ -313,7 +315,7 @@ export function MealText({ forDate, onAddMany, onCancel, seedText, onDirtyChange
     <View style={styles.wrap}>
       {/* ‹ then the title — the header every screen inside the add sheet
           uses (S25 ADD-5; it was UX_AUDIT S16-7's "Cancel" on the right). */}
-      <SubSheetHeader title={t('entry.describeMeal')} titleRef={titleRef} onBack={onCancel} backTestID="meal-text-back" />
+      <SubSheetHeader title={t('entry.describeMeal')} titleRef={titleRef} onBack={onCancel} onClose={onClose} backTestID="meal-text-back" closeTestID="meal-text-close" />
       <SheetTextInput
         style={styles.input}
         placeholder={t('mealText.placeholder')}

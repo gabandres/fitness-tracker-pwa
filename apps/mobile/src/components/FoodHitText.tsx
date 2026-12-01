@@ -1,5 +1,5 @@
 import { StyleSheet, Text } from 'react-native';
-import { type ServingOption, foodNameParts, withUnit } from '@macrolog/core';
+import { type ServingOption, bindUnits, foodNameParts, withUnit } from '@macrolog/core';
 import { type Locale, type TFn, useLocale, useT } from '@/i18n';
 import { formatNumber } from '@/lib/date-format';
 import { useStacked } from '@/lib/font-scale';
@@ -14,9 +14,8 @@ import { font } from '@/theme';
  * - The name in two parts (S25 r5 SRCH-1): a short bold title and the USDA
  *   preparation clauses ("skin / coating eaten, from raw") as a muted subtitle,
  *   where they used to run the bold name to two lines and an ellipsis.
- * - One base on every row (S25 r3 ADD-4): per 100 g leads, so "112 kcal" and
- *   "33 kcal" compare. Wraps rather than truncating (S25 r2 ADD-4).
- * - The portion a pick adds, where the hit carries one.
+ * - One numbers line (S25 r6 TL-3): the portion ⊕ adds, its kcal and protein.
+ *   Wraps rather than truncating (S25 r2 ADD-4).
  */
 export function FoodHitText({
   description,
@@ -32,7 +31,7 @@ export function FoodHitText({
   const styles = useThemedStyles(createStyles);
   const stacked = useStacked();
   const { title, detail } = foodNameParts(description);
-  const lines = serving ? hitLines(serving, locale, t) : null;
+  const line = serving ? hitLine(serving, locale, t) : null;
   return (
     <>
       <Text style={styles.hitDesc} numberOfLines={stacked ? undefined : 2} maxFontSizeMultiplier={2.2} testID={`search-hit-title-${testIDSuffix}`}>
@@ -43,14 +42,9 @@ export function FoodHitText({
           {detail}
         </Text>
       ) : null}
-      {lines ? (
-        <Text style={styles.hitServing} maxFontSizeMultiplier={2.2} testID={`search-hit-base-${testIDSuffix}`}>
-          {lines.base}
-        </Text>
-      ) : null}
-      {lines?.portion ? (
+      {line ? (
         <Text style={styles.hitPortion} maxFontSizeMultiplier={2.2} testID={`search-hit-portion-${testIDSuffix}`}>
-          {lines.portion}
+          {line}
         </Text>
       ) : null}
     </>
@@ -69,34 +63,21 @@ export function shortServingLabel(s: Pick<ServingOption, 'label' | 'grams'>, loc
 }
 const SERVING_LABEL_MAX = 24;
 
-/** "1 cup (160 g) · 104 kcal · 1 g protein" — localized number, localized unit. */
-function servingLine(s: ServingOption, locale: Locale, t: TFn): string {
-  return `${shortServingLabel(s, locale)} · ${formatNumber(s.kcal, locale)} ${t('today.kcal')} · ${t('entry.proteinAmount', { n: Math.round(s.protein) })}`;
-}
-
 /**
- * A result row's two lines (S25 r3 ADD-4): `base`, the food per 100 g — one
- * base on every row, so the list compares at a glance — and `portion`, what ⊕
- * logs, when that is not 100 g already. A portion with no weight keeps the
- * one line it always had. Exported for test.
+ * A result row's one numbers line (S25 r6 TL-3): what ⊕ adds — the portion,
+ * its kcal and its protein — "Adds 100 g · 112 kcal · 23 g protein", on every
+ * row (S25 r4 ADD-4). The per-100 g line each row carried as well (S25 r3
+ * ADD-4) made a row four lines with two kcal numbers; the food per 100 g is on
+ * Check and add now. Exported for test.
  */
-export function hitLines(
-  s: ServingOption,
-  locale: Locale,
-  t: TFn,
-): { base: string; portion: string | null } {
-  if (!(s.grams > 0)) return { base: servingLine(s, locale, t), portion: null };
-  const k = 100 / s.grams;
-  const base = t('food.per100', {
-    kcal: formatNumber(Math.round(s.kcal * k), locale),
-    protein: formatNumber(Math.round(s.protein * k), locale),
-  });
-  // Every row says what ⊕ adds (S25 r4 ADD-4), a 100 g portion included:
-  // the first hit alone lacked the line, and read as a row ⊕ did not log.
-  return {
-    base,
-    portion: t('food.logsPortion', { portion: shortServingLabel(s, locale), kcal: formatNumber(s.kcal, locale) }),
-  };
+export function hitLine(s: ServingOption, locale: Locale, t: TFn): string {
+  return bindUnits(
+    t('food.logsPortion', {
+      portion: shortServingLabel(s, locale),
+      kcal: formatNumber(Math.round(s.kcal), locale),
+      protein: formatNumber(Math.round(s.protein), locale),
+    }),
+  );
 }
 
 const createStyles = ({ colors }: Theme) =>
@@ -104,6 +85,5 @@ const createStyles = ({ colors }: Theme) =>
     hitDesc: { fontSize: font.body, color: colors.ink, fontWeight: '600' },
     // The name's preparation clauses (S25 r5 SRCH-1): muted, regular weight.
     hitDetail: { fontSize: font.small, color: colors.muted, marginTop: 1 },
-    hitServing: { fontSize: font.small, color: colors.muted, marginTop: 2 },
-    hitPortion: { fontSize: font.small, color: colors.muted, marginTop: 1 },
+    hitPortion: { fontSize: font.small, color: colors.muted, marginTop: 2 },
   });

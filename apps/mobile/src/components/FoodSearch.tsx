@@ -17,10 +17,10 @@ import {
 import { SheetTextInput } from '@/components/SheetTextInput';
 import type { FoodSource } from '@macrolog/core';
 import { defaultPortion, foodDisplayName, queryNamesRestaurantChain, trustForDataType } from '@macrolog/core';
-import { FoodHitText, hitLines, shortServingLabel } from '@/components/FoodHitText';
+import { FoodHitText, hitLine, shortServingLabel } from '@/components/FoodHitText';
 // Re-exported: the result row's text moved to its own module (S25 r5 REC-1)
 // so the recipe builder can draw it without the search's network client.
-export { FoodHitText, hitLines, shortServingLabel };
+export { FoodHitText, hitLine, shortServingLabel };
 import {
   type FoodSearchHit,
   type ServingOption,
