@@ -1,8 +1,10 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import type { ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import Animated from 'react-native-reanimated';
 import { AdaptiveRow } from '@/components/AdaptiveRow';
 import { useStacked } from '@/lib/font-scale';
+import { popIn } from '@/lib/motion';
 import { Touchable } from '@/components/Touchable';
 import { useT } from '@/i18n';
 import { useTheme, useThemedStyles, type Theme } from '@/lib/theme-context';
@@ -24,7 +26,17 @@ import { font, radius, space, TARGET } from '@/theme';
  * The button's spoken name carries the visible word and the thing ("Connect
  * Google", WCAG 2.5.3); the row's status is plain text before it, so a screen
  * reader hears name, state, action in order.
+ *
+ * **Connected ✓** (S25 R4 delight): when a Connect pressed HERE ends with
+ * the row connected, the status dot becomes a tick that pops in for a beat.
+ * Only after this row's own Connect, and within `JUST_CONNECTED_WINDOW_MS`
+ * of it (consent can take a trip through the provider's site), so a status
+ * that merely finishes loading as connected never celebrates. Under Reduce
+ * Motion the tick simply appears (`popIn`).
  */
+export const JUST_CONNECTED_WINDOW_MS = 10 * 60_000;
+export const JUST_CONNECTED_MS = 2600;
+
 export function ConnectRow({
   name,
   connected,
@@ -72,6 +84,28 @@ export function ConnectRow({
   const verb = connected ? t('signInMethods.disconnect') : t('signInMethods.connect');
   // Filled only for a primary Connect; every other button is ink on an outline.
   const filled = !connected && !secondary;
+  // When this row's Connect was pressed, for the tick (see the doc).
+  const askedAt = useRef<number | null>(null);
+  const wasConnected = useRef(connected);
+  const [justConnected, setJustConnected] = useState(false);
+  useEffect(() => {
+    const asked = askedAt.current;
+    if (connected && !wasConnected.current && asked != null && Date.now() - asked < JUST_CONNECTED_WINDOW_MS) {
+      askedAt.current = null;
+      setJustConnected(true);
+    }
+    if (!connected) setJustConnected(false);
+    wasConnected.current = connected;
+  }, [connected]);
+  useEffect(() => {
+    if (!justConnected) return;
+    const timer = setTimeout(() => setJustConnected(false), JUST_CONNECTED_MS);
+    return () => clearTimeout(timer);
+  }, [justConnected]);
+  function press() {
+    if (!connected) askedAt.current = Date.now();
+    onPress();
+  }
   return (
     <AdaptiveRow style={styles.row} stackedStyle={styles.rowStacked} gap={space.md} testID={testID}>
       {icon ? (
@@ -82,7 +116,13 @@ export function ConnectRow({
           {name}
         </Text>
         <View style={styles.status} testID={testID ? `${testID}-status` : undefined}>
-          {connected ? <View style={styles.dot} /> : null}
+          {connected && justConnected ? (
+            <Animated.View entering={popIn} testID={testID ? `${testID}-just-connected` : undefined}>
+              <Ionicons name="checkmark-circle" size={16} color={colors.tealSolid} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" />
+            </Animated.View>
+          ) : connected ? (
+            <View style={styles.dot} />
+          ) : null}
           <Text style={connected ? styles.statusOn : styles.statusOff}>
             {connected ? t('connected.statusConnected') : t('connected.statusOff')}
           </Text>
@@ -92,7 +132,7 @@ export function ConnectRow({
       </View>
       <Touchable
         style={[styles.btn, { alignSelf: stacked || large ? 'flex-start' : 'center' }, connected ? styles.btnQuiet : filled ? styles.btnPrimary : styles.btnSecondary, off && styles.btnOff]}
-        onPress={onPress}
+        onPress={press}
         disabled={off}
         accessibilityRole="button"
         accessibilityLabel={t(connected ? 'settings.disconnectProviderA11y' : 'settings.connectProviderA11y', { provider: name })}

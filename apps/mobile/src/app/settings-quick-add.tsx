@@ -5,7 +5,7 @@ import { useThemedStyles } from '@/lib/theme-context';
 import { createSettingsStyles } from '@/components/settings/SettingsParts';
 
 /**
- * Settings → Quick add (S25 R3 SET-1): which Quick add meals the home-screen
+ * Settings → Shortcuts (S25 R3 SET-1, renamed R4): which Quick add meals the home-screen
  * widget, the Quick Settings tile and Siri can log (ADR-0020).
  *
  * It was an inline card on the main Settings page — a heading, a paragraph,

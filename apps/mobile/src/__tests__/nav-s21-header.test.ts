@@ -24,7 +24,8 @@ describe('the shared detail header', () => {
 
   it.each([...HEADER_ROUTES])('%s gets the shared header from the root layout', (name) => {
     expect(root).toContain(`<Stack.Screen name="${name}" options={headerOptions('${name}')} />`);
-    expect(root).toMatch(new RegExp(`name: '${name}', titleKey: '`));
+    // A literal key, or a shared constant (Shortcuts names itself per platform, S25 R4 SET-1).
+    expect(root).toMatch(new RegExp(`name: '${name}', titleKey: ('|[A-Z_]+,)`));
   });
 
   it.each([...HEADER_ROUTES])('%s draws no header row or chevron of its own', (name) => {

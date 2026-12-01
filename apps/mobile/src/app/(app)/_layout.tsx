@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ComponentProps } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Tabs, useRouter, useSegments } from 'expo-router';
 import { Platform, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { announce } from '@/lib/a11y';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ConfirmHost } from '@/components/ConfirmSheet';
@@ -60,6 +61,37 @@ const TAB_LABEL_MIN_FIT = 0.75;
  *  the large-content viewer. */
 const TAB_ICON_SIZE = 23;
 const TAB_ICON_SIZE_LARGE = 28;
+
+/** How far above the floating capsule its backing fade starts (S25 R4
+ *  SHELL-1). */
+const TAB_FADE_ABOVE = 28;
+
+/**
+ * The soft backing under the floating glass capsule (S25 R4 SHELL-1): the
+ * canvas colour, clear at the top and near-solid from the capsule's middle
+ * down. Without it the rows that scroll under the bar showed in full on
+ * both sides of it and in the strip beneath it — "Not fasting" and a
+ * button peeking out under the tabs — which read as clutter, where iOS's
+ * own tab bar fades the content it floats over. Static: nothing moves, so
+ * there is nothing for Reduce Motion to stop. It takes no touches.
+ */
+function TabBarFade({ color }: { color: string }) {
+  return (
+    <View pointerEvents="none" style={fadeStyle} testID="tab-bar-fade">
+      <Svg width="100%" height="100%" preserveAspectRatio="none">
+        <Defs>
+          <LinearGradient id="tabBarFade" x1="0" y1="0" x2="0" y2="1">
+            <Stop offset="0" stopColor={color} stopOpacity={0} />
+            <Stop offset="0.4" stopColor={color} stopOpacity={0.85} />
+            <Stop offset="1" stopColor={color} stopOpacity={0.96} />
+          </LinearGradient>
+        </Defs>
+        <Rect x="0" y="0" width="100%" height="100%" fill="url(#tabBarFade)" />
+      </Svg>
+    </View>
+  );
+}
+const fadeStyle = { position: 'absolute', left: 0, right: 0, bottom: 0, top: -TAB_FADE_ABOVE } as const;
 
 /** Material 3's active indicator — the pill behind the focused tab's icon —
  *  on Android only. iOS's tab bar marks the focused tab by tint and a filled
@@ -206,6 +238,7 @@ function AppTabBar({
       // alone, and the other tabs keep the inset they will need on return.
       onLayout={floating && pillShown ? (e) => onPillBand(e.nativeEvent.layout.height) : undefined}
     >
+      {floating ? <TabBarFade color={colors.paper} /> : null}
       {pillShown ? (
         <View style={styles.pillSlot}>
           <ActiveWorkoutPill onResume={() => navigation.navigate('train')} />

@@ -35,6 +35,7 @@ import { HorizontalSafeArea } from '@/lib/content-width';
 import { ToastProvider } from '@/components/Toast';
 import { HeaderBack, needsDrawnBack, useDetailHeaderOptions } from '@/components/DetailHeader';
 import { sheetOptions } from '@/lib/sheet-options';
+import { SHORTCUTS_TITLE_KEY } from '@/lib/shortcuts-title';
 import { font, space } from '@/theme';
 
 // Silence Expo Go's expo-notifications warnings: we use LOCAL notifications
@@ -131,7 +132,7 @@ const HEADER_SCREENS: { name: string; titleKey: I18nKey; backTestID: string }[] 
   { name: 'settings', titleKey: 'nav.settings', backTestID: 'settings-back' },
   { name: 'settings-account', titleKey: 'settings.dataAccount', backTestID: 'settings-account-back' },
   { name: 'settings-advanced', titleKey: 'settings.advanced', backTestID: 'settings-advanced-back' },
-  { name: 'settings-quick-add', titleKey: 'settings.quickAddSection', backTestID: 'settings-quick-add-back' },
+  { name: 'settings-quick-add', titleKey: SHORTCUTS_TITLE_KEY, backTestID: 'settings-quick-add-back' },
   { name: 'daily-targets', titleKey: 'targets.title', backTestID: 'targets-back' },
   { name: 'refine-targets', titleKey: 'refine.title', backTestID: 'refine-back' },
   { name: 'feedback', titleKey: 'feedback.title', backTestID: 'feedback-back' },

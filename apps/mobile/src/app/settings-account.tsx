@@ -134,6 +134,9 @@ export default function SettingsAccount() {
       body: t('settings.deleteConfirmBody'),
       confirmText: t('settings.deleteConfirmCta'),
       destructive: true,
+      // Step one only moves on (S25 R4 SET-7): "Continue", outlined red.
+      // The filled red is kept for "Delete forever", the step that acts.
+      outlined: true,
       secondaryText: t('settings.deleteExportFirst'),
       onSecondary: () => {
         setTimeout(() => void onExport(), DELETE_STEP_GAP_MS);
@@ -418,7 +421,7 @@ export default function SettingsAccount() {
             accessibilityLabel={t('settings.signOut')}
             testID="settings-signout"
           >
-            <Ionicons name="log-out-outline" size={18} color={colors.danger} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" />
+            <Ionicons name="log-out-outline" size={18} color={colors.ink} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" />
             <Text style={styles.signOutText}>{t('settings.signOut')}</Text>
           </Touchable>
         </View>
@@ -443,7 +446,7 @@ export default function SettingsAccount() {
             onPress={() => void openInApp('https://ignia.fit/terms', t)}
             testID="settings-terms"
           />
-          <Text style={styles.legalNote}>{t('settings.medicalDisclaimer')}</Text>
+          <Text style={styles.legalBody}>{t('settings.medicalDisclaimer')}</Text>
           <Text style={styles.legalNote}>{t('settings.dataCredit')}</Text>
         </View>
 
