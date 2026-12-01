@@ -181,8 +181,16 @@ describe('glass tab bar selected capsule', () => {
   it.each(['light', 'dark'] as const)('%s: the focused glyph reads on the capsule over any backdrop', (scheme) => {
     const c = palettes[scheme].colors;
     for (const backdrop of ['#000000', '#ffffff']) {
-      expect(contrastRatio(c.ink, over(c.paper, TAB_PILL_ALPHA, backdrop))).toBeGreaterThanOrEqual(3);
+      expect(contrastRatio(c.ink, over(c.tabPill, TAB_PILL_ALPHA, backdrop))).toBeGreaterThanOrEqual(3);
     }
+  });
+
+  // S25 R3 SHELL-3: in light the capsule must show against the glass's own
+  // paper tint over light content, not vanish into it.
+  it('light: the capsule is visibly darker than the canvas, and ink stays AAA on it', () => {
+    const c = palettes.light.colors;
+    expect(contrastRatio(c.tabPill, c.paper)).toBeGreaterThanOrEqual(1.15);
+    expect(contrastRatio(c.ink, c.tabPill)).toBeGreaterThanOrEqual(12);
   });
 
   // S25 DK-1 / SHELL-8: the inactive labels are `muted` on the capsule's

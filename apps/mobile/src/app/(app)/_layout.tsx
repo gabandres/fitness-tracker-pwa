@@ -432,9 +432,10 @@ function createStyles({ colors }: Theme) {
       paddingVertical: space.xs,
       borderRadius: 999,
     },
-    // `paper` near-opaque: `ink` on it is ≥ 12:1 in both themes whatever the
-    // glass shows (`theme-contrast.test.ts`).
-    glassItemOn: { backgroundColor: withAlpha(colors.paper, TAB_PILL_ALPHA) },
+    // `tabPill` near-opaque: `ink` on it is ≥ 12:1 in both themes whatever the
+    // glass shows (`theme-contrast.test.ts`). A step darker than paper in
+    // light, or the capsule vanished over light content (S25 R3 SHELL-3).
+    glassItemOn: { backgroundColor: withAlpha(colors.tabPill, TAB_PILL_ALPHA) },
     tabLabel: { fontSize: font.tiny, fontWeight: '600' },
     // 56×30 rather than M3's 64×32: a cell is ~71dp wide at 360dp, and the
     // pill must not touch its neighbour's. `line` is the palette's quiet fill

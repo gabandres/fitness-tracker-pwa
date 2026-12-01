@@ -92,6 +92,11 @@ const light = {
   onSlab: '#ffffff',
   /** The slab's edge — the fill itself in light (no visible line). */
   slabLine: '#1c1917',
+  /** The glass tab bar's selected capsule (S25 R3 SHELL-3). It was `paper`,
+   *  and on the light glass over light content a paper capsule on a paper
+   *  tint was invisible. A step darker than the canvas in light; the dark
+   *  canvas itself in dark, where it already reads against the lifted glass. */
+  tabPill: '#e3dfd8',
 } as const;
 
 export type ColorTokens = { readonly [K in keyof typeof light]: string };
@@ -141,6 +146,7 @@ const dark: ColorTokens = {
   slab: '#34302a', // raised warm surface: `onSlab` 11.6:1 on it
   onSlab: '#f3f1ec',
   slabLine: '#736c62', // = lineStrong, 3.6:1 on paper — the slab's boundary
+  tabPill: '#131210', // = paper
 } as const;
 
 /**

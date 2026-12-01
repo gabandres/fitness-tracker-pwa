@@ -53,12 +53,13 @@ describe('AND-7 — a Settings switch is its whole row', () => {
 });
 
 describe('SET-6 — Settings is findable from the avatar', () => {
-  it('a gear badge on the monogram, named "Settings", a full platform target', async () => {
+  it('a gear in place of the monogram (R3 SHELL-2), named "Settings", a full platform target', async () => {
     const ui = await render(<HeaderAvatar />);
     const btn = ui.getByTestId('settings-open');
     expect(btn.props.accessibilityLabel).toBe('Settings');
     expect(ui.getByTestId('settings-open-gear')).toBeTruthy();
-    expect(ui.getByText('DT')).toBeTruthy();
+    // The initials are gone: "DT" read as who you are, not where Settings is.
+    expect(ui.queryByText('DT')).toBeNull();
     const style = rn.StyleSheet.flatten(btn.props.style);
     expect(style.minWidth).toBe(TARGET);
     expect(style.minHeight).toBe(TARGET);

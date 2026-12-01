@@ -59,5 +59,5 @@ it('marks the focused tab with an opaque capsule on glass only — the opaque ba
   // glyph on near-black. The capsule (paper at TAB_PILL_ALPHA) is what keeps
   // it readable; `theme-contrast.test.ts` measures it.
   expect(src).toMatch(/floating \? \[styles\.glassItem, focused && styles\.glassItemOn\] : styles\.plainItem/);
-  expect(src).toMatch(/glassItemOn: \{ backgroundColor: withAlpha\(colors\.paper, TAB_PILL_ALPHA\) \}/);
+  expect(src).toMatch(/glassItemOn: \{ backgroundColor: withAlpha\(colors\.tabPill, TAB_PILL_ALPHA\) \}/);
 });

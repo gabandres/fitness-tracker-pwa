@@ -117,7 +117,7 @@ describe('Settings discovery — the avatar', () => {
     expect(ui.queryByTestId('settings-open-word')).toBeNull();
   });
 
-  it('shows the word "Settings" under the picture at accessibility text sizes', async () => {
+  it('shows the word "Settings" under the gear at accessibility text sizes', async () => {
     mockStacked = true;
     const ui = await render(<HeaderAvatar />);
     expect(ui.getByTestId('settings-open-word')).toHaveTextContent('Settings');
