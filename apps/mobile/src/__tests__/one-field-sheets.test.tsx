@@ -88,10 +88,10 @@ describe('the one-field sheets share their input rules', () => {
     expect(input.props.returnKeyType).toBeUndefined();
   });
 
-  it("sleep times read in the app's 12-hour clock; placeholders are just a time (S25 LOG-2, AND-11)", async () => {
+  it('sleep time placeholders are neutral, never an example that contradicts the hours (S25 r3 SLEEP-1)', async () => {
     const view = await openSleep();
-    expect(view.getByTestId('sleep-bedtime').props.placeholder).toMatch(/^11:30\s?PM$/);
-    expect(view.getByTestId('sleep-wake').props.placeholder).toMatch(/^6:45\s?AM$/);
+    expect(view.getByTestId('sleep-bedtime').props.placeholder).toBe('Optional');
+    expect(view.getByTestId('sleep-wake').props.placeholder).toBe('Optional');
   });
 
   it('every one-field sheet says what it is about to change', async () => {

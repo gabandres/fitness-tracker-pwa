@@ -60,11 +60,13 @@ export function RecipeImport({ onApply, onCancel, onDirtyChange }: Props) {
     onDirtyChange?.(dirty);
   }, [dirty, onDirtyChange]);
 
+  const noUrl = url.trim() === '';
+
   async function fetchRecipe() {
     const raw = url.trim();
     if (loading) return;
-    // Import is live with the field empty and says why it did nothing (S25
-    // r2 ADD-6): greyed out, it gave no reason.
+    // Unreachable from the button (off while empty); the keyboard's Go can
+    // still land here.
     if (!raw) {
       setError(t('recipeImport.errEmpty'));
       return;
@@ -139,14 +141,18 @@ export function RecipeImport({ onApply, onCancel, onDirtyChange }: Props) {
           accessibilityLabel={t('recipeImport.urlA11y')}
           testID="recipe-import-url"
         />
+        {/* Off until there is a link (S25 r3 IMP-1), with its reason drawn
+            under the row and spoken as the hint — live-but-useless was the
+            r2 answer and the reviewer read it as broken. */}
         <TouchableOpacity
-          style={[styles.fetchBtn, loading && styles.btnDisabled]}
+          style={[styles.fetchBtn, (loading || noUrl) && styles.btnDisabled]}
           onPress={fetchRecipe}
-          disabled={loading}
+          disabled={loading || noUrl}
           accessibilityRole="button"
+          accessibilityHint={noUrl ? t('recipeImport.errEmpty') : undefined}
           // The fetch can take up to 8 s; "busy" is what tells a screen
           // reader the tap landed (audit #19).
-          accessibilityState={{ disabled: loading, busy: loading }}
+          accessibilityState={{ disabled: loading || noUrl, busy: loading }}
           testID="recipe-import-fetch"
         >
           <Text style={styles.fetchText}>
@@ -158,6 +164,11 @@ export function RecipeImport({ onApply, onCancel, onDirtyChange }: Props) {
       {error ? (
         <Text style={styles.error} accessibilityRole="alert" accessibilityLiveRegion="polite">
           {error}
+        </Text>
+      ) : noUrl ? (
+        // Why Import is off, and what a link looks like.
+        <Text style={styles.reason} testID="recipe-import-reason">
+          {t('recipeImport.emptyHint')}
         </Text>
       ) : null}
 
@@ -237,6 +248,7 @@ const createStyles = ({ colors }: Theme) => StyleSheet.create({
   btnDisabled: { opacity: 0.4 },
   fetchText: { fontSize: font.small, fontWeight: '800', color: colors.ink },
   error: { fontSize: font.small, color: colors.danger, lineHeight: 18 },
+  reason: { fontSize: font.small, color: colors.muted, lineHeight: 18 },
   resultScroll: { maxHeight: 180 },
   resultCard: {
     backgroundColor: colors.card,

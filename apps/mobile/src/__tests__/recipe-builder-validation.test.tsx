@@ -47,11 +47,14 @@ it('gives Fetch a full target and a busy state', async () => {
   expect(btn.props.accessibilityState).toMatchObject({ busy: false });
 });
 
-// S25 r2 ADD-6: Import was greyed out with an empty field and said nothing.
-it('Import with no link says what it needs instead of sitting greyed out', async () => {
+// S25 r3 IMP-1: off with an empty field, with its reason and an example drawn.
+it('Import with no link is off and says why, with an example', async () => {
   const view = await render(<RecipeImport onApply={jest.fn()} onCancel={jest.fn()} />);
   const btn = view.getByTestId('recipe-import-fetch');
-  expect(btn.props.accessibilityState).toMatchObject({ disabled: false });
-  await fireEvent.press(btn);
-  expect(view.getByText('Paste a recipe link first.')).toBeTruthy();
+  expect(btn.props.accessibilityState).toMatchObject({ disabled: true });
+  expect(btn.props.accessibilityHint).toBe('Paste a recipe link first.');
+  expect(view.getByTestId('recipe-import-reason')).toHaveTextContent(/allrecipes\.com/);
+  await fireEvent.changeText(view.getByTestId('recipe-import-url'), 'https://example.com/r');
+  expect(view.getByTestId('recipe-import-fetch').props.accessibilityState).toMatchObject({ disabled: false });
+  expect(view.queryByTestId('recipe-import-reason')).toBeNull();
 });

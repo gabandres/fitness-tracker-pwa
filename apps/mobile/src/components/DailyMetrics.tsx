@@ -226,7 +226,11 @@ function HabitShortcut({ metric }: { metric: HabitMetric }) {
         router.replace(`/(app)/trends?habits=${Date.now()}`);
       }}
     >
-      <Ionicons name="stats-chart-outline" size={16} color={colors.muted} />
+      {/* A drawn 36pt button inside the 44/48 target (S25 r3 TODAY-3): a
+          bare 16pt glyph read as decoration, and was ~14pt to aim at. */}
+      <View style={styles.trendFace} testID={`metric-trends-${metric}-face`}>
+        <Ionicons name="stats-chart-outline" size={18} color={colors.muted} />
+      </View>
     </PressScale>
   );
 }
@@ -243,10 +247,6 @@ function usePadDoneProps() {
   return Platform.OS === 'ios' ? {} : done;
 }
 
-/** Example bed and wake times for the placeholders ("HH:MM", 24 h). */
-const BED_EXAMPLE = '23:30';
-const WAKE_EXAMPLE = '06:45';
-
 /**
  * A stored "HH:MM" in the app locale's own clock — "11:30 PM" in English,
  * "11:30 p. m." in es-PR, "23:30" in pt-BR (S25 LOG-2: the sheet showed 24 h
@@ -258,14 +258,13 @@ export function clockExample(hhmm: string, locale: Locale): string {
   return formatTime(new Date(2000, 0, 1, h, m), locale, { hour: 'numeric', minute: '2-digit' });
 }
 
-/** Vertical slop that lifts a 26dp pill / 30dp action to the 44pt target
- *  (S18-15) — and on Android to Material's 48dp, which 9 fell 4dp short of
- *  (Today re-score 3, Accessibility 7). Vertical only: the pills' WIDTH is a
- *  real `minWidth: TARGET` since S21 (they were ~32 wide), and they sit 4dp
- *  apart. The row is ~52dp tall, so 11 still stays inside it. */
+/** Vertical slop that lifts a 36pt pill / action (S25 r3 TODAY-3: they were
+ *  ~26 tall, a target only by slop) to the 44pt target — and on Android to
+ *  Material's 48dp. Vertical only: the pills' WIDTH is a real `minWidth:
+ *  TARGET` since S21, and they sit 4dp apart. */
 const PILL_SLOP = Platform.select({
-  android: { top: 11, bottom: 11 },
-  default: { top: 9, bottom: 9 },
+  android: { top: 6, bottom: 6 },
+  default: { top: 4, bottom: 4 },
 });
 
 /** From this long, a running fast is more likely a forgotten End than a
@@ -461,8 +460,17 @@ export function DailyMetrics({ water, sleep, sleepTimes, hunger = null, onSetHun
             <View style={styles.waterValueRow}>
               <Text style={styles.value}>{fastValue}</Text>
               {/* The pencil marks a number to correct; "Not fasting" is not
-                  one (S25 r2 TODAY-2). The value still opens the sheet. */}
-              {onEditFast && fastStartedAt ? <Ionicons name="pencil" size={12} color={colors.faint} /> : null}
+                  one (S25 r2 TODAY-2) — but it still opens the sheet (to log a
+                  fast after the fact), so it carries a chevron, the mark of a
+                  row that goes somewhere (S25 r3 FAST-1). */}
+              {onEditFast ? (
+                <Ionicons
+                  name={fastStartedAt ? 'pencil' : 'chevron-forward'}
+                  size={fastStartedAt ? 12 : 16}
+                  color={colors.faint}
+                  testID={fastStartedAt ? undefined : 'fast-open-chevron'}
+                />
+              ) : null}
             </View>
           </PressScale>
         </View>
@@ -1010,7 +1018,10 @@ function SleepModal({
           <Text style={styles.fieldLabel}>{t('metrics.bedtime')}</Text>
           <SheetTextInput
             style={styles.input}
-            placeholder={clockExample(BED_EXAMPLE, locale)}
+            // "Optional", not an example time (S25 r3 SLEEP-1): 11:30 PM →
+            // 6:45 AM is 7.25 h, and it sat under a typed 7.7 h as if the
+            // two disagreed.
+            placeholder={t('metrics.timeOptional')}
             placeholderTextColor={colors.faint}
             keyboardType="numbers-and-punctuation"
             value={bed}
@@ -1024,7 +1035,7 @@ function SleepModal({
           <Text style={styles.fieldLabel}>{t('metrics.wakeTime')}</Text>
           <SheetTextInput
             style={styles.input}
-            placeholder={clockExample(WAKE_EXAMPLE, locale)}
+            placeholder={t('metrics.timeOptional')}
             placeholderTextColor={colors.faint}
             keyboardType="numbers-and-punctuation"
             value={wake}
@@ -1165,11 +1176,19 @@ const createStyles = ({ colors, shadow }: Theme) => StyleSheet.create({
   trendBtn: {
     width: TARGET,
     height: TARGET,
-    marginVertical: -(TARGET - 32) / 2,
-    marginRight: -space.sm,
+    marginVertical: -(TARGET - 36) / 2,
+    marginRight: -space.xs,
     borderRadius: radius.pill,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  trendFace: {
+    width: 36,
+    height: 36,
+    borderRadius: radius.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.inputBg,
   },
   fastCheck: { fontSize: font.small, color: colors.muted, marginTop: -space.xs, marginBottom: space.xs },
   label: { fontSize: font.tiny, color: colors.muted, fontWeight: '600', textTransform: 'uppercase', letterSpacing: 0.5 },
@@ -1179,6 +1198,8 @@ const createStyles = ({ colors, shadow }: Theme) => StyleSheet.create({
   valueLog: { color: colors.teal },
   divider: { height: 1, backgroundColor: colors.line },
   action: {
+    minHeight: 36,
+    justifyContent: 'center',
     paddingHorizontal: space.md,
     paddingVertical: space.xs,
     borderRadius: radius.pill,
@@ -1214,7 +1235,9 @@ const createStyles = ({ colors, shadow }: Theme) => StyleSheet.create({
   waterValue: { color: colors.teal },
   pill: {
     minWidth: TARGET,
+    minHeight: 36,
     alignItems: 'center',
+    justifyContent: 'center',
     paddingHorizontal: space.md,
     paddingVertical: space.xs,
     borderRadius: radius.pill,
