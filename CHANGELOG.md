@@ -4,6 +4,24 @@ Entries below that cite "the row in `apps/mobile/AGENTS.md`" mean the OTA/build
 ledger, which moved verbatim to `apps/mobile/docs/fingerprint-ledger.md` on
 2026-09-14 (AGENTS.md keeps only the current-fingerprint table).
 
+## 2026-12-01 — S25 round 5: the follow-up UX OTA (Today 83–84, Trends+Body 88.9, Train 88.5, Settings 87.7)
+
+Round 5 of the S25 work (`UX_AUDIT.md` §S25), re-scored blind on the iOS 27.2 simulator. Two screens now reach 90 on
+Train (past session, the pill), one on Body (the weight sheet); grader-to-grader spread is about ±3 points.
+- **Logging:** Recipe ingredients search the on-device food index and fill kcal/protein from a grams field; food
+  detail's button says "Add · 112 kcal · 23 g protein"; one-tap + logs a meal-sized portion for meats and mains;
+  USDA clauses move under a short title; "Start a fast now" is no longer red and the past fast opens on last night;
+  Cancel on every logging sheet; History opens on the last 5 weeks and today opens Today; "194 kcal under target".
+- **Trends/Body:** "How this number is worked out" names its 28-day window and uses the headline's pace, ending on
+  the hero's number; the budget caption counts today's intake; one 28-day window across the charts; diamonds on the
+  line; the Coach question reads as a person would ask it; Add measurement scrolls the focused field above the pad.
+- **Train:** Finish asks "next time" once per lift ([suggested ✓] [template]); the pill keeps the running rest across
+  a relaunch; volume labelled; duration from recent sessions; one discard dialog. The RIR column follows the same rule
+  as Finish's RIR question (a round-5 regression caught by the re-score and fixed before shipping).
+- **Settings:** "End Workout" in title case on the iOS notification (A87); "Ignia", not "we"; "Your only sign-in";
+  real earned dates on Milestones where the data has them; a header hairline on scroll.
+Tests: mobile 378 suites / 4,043, core 2,949. No native change.
+
 ## 2026-12-01 — S25: the whole app re-scored on rendered screens and rebuilt to ~86.5 (`34d28dcb`; OTAs on iOS build 75, Android vc 53)
 
 A rendered UX review of every surface (iOS 27.2 Release simulator via Maestro, en / dark / es-PR / AX5, plus the

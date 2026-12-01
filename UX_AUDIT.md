@@ -140,6 +140,7 @@ OnePlus cold start to first frame 0.92–1.16 s, sim cold start to the first dia
 | Trends + Body | 72.5 | ~79 | ~86 | 87.8 | 86.9 |
 | Train | ~74 | 82.5 | 82.1 | 86.2 | 86.1 |
 | Settings + shell | 69 | 81.6 | 84.7 | 88.1 | 88.7 |
+| *Round 5 (second OTA)* | | | | | Today 83.1 · Trends+Body 88.9 · Train 88.5 · Settings 87.7 |
 
 \* the final Today grader scored Accessibility at 8 (not 8.5) and four screens captured for the first time.
 Shipped as one OTA — `CHANGELOG.md` 2026-12-01. Screens ≥90 at the end: Sign-out sheet, Send feedback; 89–90: Body and
