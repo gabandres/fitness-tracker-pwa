@@ -126,6 +126,46 @@ Rubric `docs/research/train-ux-standards-2026.md`, scored from rendered captures
 
 ---
 
+## 🧭 S25 — Rendered review of every surface, four fix rounds (2026-11-30 → 12-01)
+
+**Method.** Release builds on an iPhone 17 simulator (iOS 27.2) driven by Maestro (`apps/mobile/.maestro/capture/ux-s25/`:
+tabs, sheets, fixups, settings-pages, train, gaps, onboard, perf) in en light / dark / es-PR / AX5, plus the OnePlus 8T
+(Android 14, adb over Tailscale, accessibility-tree dumps). Fresh reviewers each round scored blind against
+`docs/research/app-ux-standards.md` before reading the previous findings. Performance measured: tab switch 0.11–0.16 s,
+OnePlus cold start to first frame 0.92–1.16 s, sim cold start to the first diary row 3.3 s.
+
+| Surface | Baseline | R1 | R2 | R3 | Final |
+|---|---|---|---|---|---|
+| Today + logging | 70 | 81.5 | 85.1 | 86.9 | 84.2* |
+| Trends + Body | 72.5 | ~79 | ~86 | 87.8 | 86.9 |
+| Train | ~74 | 82.5 | 82.1 | 86.2 | 86.1 |
+| Settings + shell | 69 | 81.6 | 84.7 | 88.1 | 88.7 |
+
+\* the final Today grader scored Accessibility at 8 (not 8.5) and four screens captured for the first time.
+Shipped as one OTA — `CHANGELOG.md` 2026-12-01. Screens ≥90 at the end: Sign-out sheet, Send feedback; 89–90: Body and
+Trends glossaries, weight sheet, Tour, Redo setup, What's new, Delete step 1.
+
+**What still caps 90 (open):**
+- [ ] **S25-A11y · device screen-reader pass.** Every grader held Accessibility at 8–8.5 without one. VoiceOver on an
+  iPhone and TalkBack on the OnePlus over the set row, rest timer, Finish, Today hero, add sheet. (Same as S23-9.)
+- [ ] **S25-R5 Today/logging:** Recipe ingredient search (M); one-tap "+" meal-sized defaults and USDA clause clean-up (M);
+  fast sheet primary not red and a last-night default; food detail "Add · 112 kcal · 23 g protein" on the button;
+  Cancel/✕ on every sheet; edit-entry labels when scrolled and the display-time clamp (`EntryWhen.tsx:144`);
+  Write it in Time chip; protein "left" on Today; History glyph size, last-5-weeks view, today → Today tab;
+  copy nits ("280 kcal (usual)", no allrecipes brand, "Scan a meal", recipe header size).
+- [ ] **S25-R5 Trends/Body:** the "how this is worked out" breakdown names its window and uses the same 4-week rate as the
+  headline; the budget caption reconciles with Today's "left"; one time window on Trends (28 days); milestone diamond
+  pinned to the series; Coach prefill and window; "points" not "pts"; Add measurement keyboard-avoiding; weight sheet fit.
+- [ ] **S25-R5 Train:** Finish "next time" as one block (suggested vs template); preview and editor share one set
+  summary; the discard toast slot; set-row spacing; labelled volume; pill rest time persisted (`active-workout-signal.ts`)
+  and one time format; starters with one filled primary; RIR column hidden until used; duration estimate from history.
+- [ ] **S25-R5 Settings/shell:** "Add a set once my weight's 7-day average reaches…"; one voice ("Ignia", "I" only on
+  Feedback); notification action "End Workout" title case and body copy (A87); "Your only sign-in" tag; Connected apps
+  footer; "Never leaves this phone"; header hairline on scroll; tab-bar fade height; Shortcuts empty-state wording.
+- [-] **A "next milestone" row with a countdown** — proposed by two graders; rejected, `milestones-copy.test.ts` is the decision.
+
+---
+
 ## 🧭 S24 — "Is it hard to understand?" — comprehension audit + market refresh (2026-11-19)
 
 **Different question from S18–S23.** Those scored conformance (a11y, platform, visual). This one asked whether a first-time, non-expert user understands the app, and what solid competitors have that Ignia lacks. Five reviewers read every surface in code plus the 2026-10-12 simulator captures; two surveyed the market (`docs/research/competitive-feature-scan.md`, 2026-11-19 addendum). **Not run on a device** (no Mac, no simulator), and the production sample is 43 signups — treat tap counts as measured in code, percentages as small-sample.

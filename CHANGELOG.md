@@ -4,6 +4,33 @@ Entries below that cite "the row in `apps/mobile/AGENTS.md`" mean the OTA/build
 ledger, which moved verbatim to `apps/mobile/docs/fingerprint-ledger.md` on
 2026-09-14 (AGENTS.md keeps only the current-fingerprint table).
 
+## 2026-12-01 — S25: the whole app re-scored on rendered screens and rebuilt to ~86.5 (OTA; iOS build 75, Android vc 53)
+
+A rendered UX review of every surface (iOS 27.2 Release simulator via Maestro, en / dark / es-PR / AX5, plus the
+OnePlus 8T), scored by fresh, unanchored reviewers against `docs/research/app-ux-standards.md` (A1–A92) plus an
+intuitiveness layer, then four fix rounds and a large-text / es-PR round, each re-captured and re-scored blind.
+**Whole app ≈72 → ≈86.5/100** (Today 70 → 84.2, Trends+Body 72 → 86.9, Train 74 → 86.1, Settings+shell 69 → 88.7).
+Not yet ≥90 on every screen — the open list is `UX_AUDIT.md` §S25. Highlights:
+- **One number, one name.** Core `maintenanceStatus()` (Today, Trends, Body agree: "Measured · still settling"),
+  `weightPace()` (one "x lb a week (last 4 weeks)"), `formulaMaintenance()` ("Formula estimate", one input list),
+  one sleep formatter; numbers and units never split (`withUnit` / `bindUnits`, no-break space).
+- **Bugs found by the review:** Next up said "done today" for yesterday's session (calendar days, `daysAgoIn`);
+  the weekly budget subtracted today's intake AND counted today as a full day left (on pace now reads the target);
+  History counted the workout marker as a food entry; the rest-timer fill restarted empty after a relaunch.
+- **Less on screen:** Today is hero → one note line → Meals → metrics; Trends leads with one sentence and one
+  action; Body's hero is one takeaway plus the number; Settings split into everyday rows, "Your data & account"
+  and "Advanced", entered by a gear (no monogram); the template editor has one level of disclosure; a template
+  card opens a preview with Start.
+- **First run:** no placeholder that looks like a value, a 3-line plan with the weekly pace and the 14-day
+  "measured" promise, first-log buttons that act, and the tour no longer auto-opens over the first log.
+- **Large text:** `AdaptiveRow` / `useStacked` (one 1.35 threshold) and a `Heading` that never splits a word; AX5
+  went from 4/20 clean screens to most screens clean.
+- **es-PR:** a term table enforced in `i18n/grammar.test.ts` (meta = target, objetivo = goal, entrenamiento,
+  Carbohidratos, Salud, imperative mood); pt-BR fixed where the same collision existed.
+- **Store:** the "Still training?" notification lost its no-op "Keep going" action (A87); Delete account keeps two
+  steps on the app's confirm sheet with "Export my data first".
+Tests: mobile 373 suites / 3,971, core 2,920. No native change; fingerprints unchanged.
+
 ## 2026-11-29 — Sentry: IGNIA-MOBILE-1C closed as noise
 
 Headless Sentry auto-fix run. **IGNIA-MOBILE-1C** (1.2.11 / build 75, 1 event): an iOS "App Hang Non Fully
