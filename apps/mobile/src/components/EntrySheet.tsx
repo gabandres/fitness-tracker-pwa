@@ -836,10 +836,11 @@ export function EntrySheet({
       setPendingServing(sv ? { ctx: { ...sv, basis }, appliedCalories: src.calories } : null);
       setMode('custom');
     },
-    // `resetWhenFor` changes exactly when `dateKey` or `presetSlot` does.
+    // The slot rides in `resetWhenFor` (SLOT-1), which changes exactly when
+    // `dateKey` or `presetSlot` does.
     // `setMode` never changes; it is listed because the compiler infers it,
     // and skips the sheet when this list disagrees with what it infers.
-    [locale, presetSlot, keepOpen, resetWhenFor, setMode],
+    [locale, keepOpen, resetWhenFor, setMode],
   );
 
   /**

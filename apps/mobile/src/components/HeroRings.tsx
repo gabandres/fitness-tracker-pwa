@@ -26,7 +26,7 @@ import { plural } from '@/i18n/grammar';
 import { formatDate, formatNumber } from '@/lib/date-format';
 import * as haptics from '@/lib/haptics';
 import { MAINTENANCE_STATUS_KEY } from '@/lib/maintenance-status';
-import { CountUpText, PressScale } from '@/lib/motion';
+import { CountUpText, PressScale, usePulse } from '@/lib/motion';
 import { useTheme, useThemedStyles, type Theme } from '@/lib/theme-context';
 import { font, motion, radius, space, TARGET, type } from '@/theme';
 
@@ -382,12 +382,20 @@ export function HeroRings({
   // celebration when it can see the crossing coming. This one only fires for
   // a crossing nobody here caused (an edit, a widget add) — one log, one
   // haptic (review #7).
+  // The earned mark (S25 r3 delight): a small check beside the legend's
+  // number once a target is met, which pops once on the crossing itself.
+  // `usePulse` is a no-op under Reduce Motion — the check then simply appears,
+  // and the haptic still lands. No words of praise, nothing about tomorrow:
+  // a record of today, as the milestones are.
+  const [protCheckStyle, popProtCheck] = usePulse(1.6);
+  const [calCheckStyle, popCalCheck] = usePulse(1.6);
   const flare = useSharedValue(0);
   const prevProt = useRef<number | null>(null);
   useEffect(() => {
     const p = protGoal ? protConsumed / protGoal : 0;
     if (prevProt.current !== null && prevProt.current < 1 && p >= 1) {
       haptics.celebrateIfQuiet();
+      popProtCheck();
       if (!reduce) {
         flare.set(
           withSequence(
@@ -398,7 +406,7 @@ export function HeroRings({
       }
     }
     prevProt.current = p;
-  }, [protConsumed, protGoal, reduce, flare]);
+  }, [protConsumed, protGoal, reduce, flare, popProtCheck]);
   const flareProps = useAnimatedProps(() => ({ opacity: flare.value * 0.35 }));
 
   // The calorie ring's own, softer flare: on coming into ±5% of the target
@@ -409,6 +417,7 @@ export function HeroRings({
   const prevCal = useRef<number | null>(null);
   useEffect(() => {
     // Not in protein-first mode: there the number to land on is a range.
+    if (!pf && enteredCalorieBand(prevCal.current, calConsumed, calTarget)) popCalCheck();
     if (!pf && enteredCalorieBand(prevCal.current, calConsumed, calTarget) && !reduce) {
       calFlare.set(
         withSequence(
@@ -418,7 +427,8 @@ export function HeroRings({
       );
     }
     prevCal.current = calConsumed;
-  }, [calConsumed, calTarget, reduce, calFlare, pf]);
+  }, [calConsumed, calTarget, reduce, calFlare, pf, popCalCheck]);
+  const calMet = !pf && calTarget > 0 && Math.abs(calConsumed / calTarget - 1) <= CALORIE_BAND;
   const calFlareProps = useAnimatedProps(() => ({ opacity: calFlare.value * 0.25 }));
 
   const notes = maintenance
@@ -451,6 +461,8 @@ export function HeroRings({
           protein: formatNumber(protConsumed, locale),
           proteinTarget: formatNumber(protTarget, locale),
         }),
+        // The check is hidden with the legend; the sentence says it.
+        protMet ? t('a11y.heroProteinMet') : null,
         t('a11y.heroMacros', { carbs: formatNumber(carbs, locale), fat: formatNumber(fat, locale) }),
       ]
   )
@@ -594,6 +606,11 @@ export function HeroRings({
               ? t('today.pf.kcalRange', { kcal: formatNumber(calConsumed, locale), min: formatNumber(pf.kcalMin, locale), max: formatNumber(pf.kcalMax, locale) })
               : `${formatNumber(calConsumed, locale)} / ${formatNumber(pf ? pf.kcalMax : calTarget, locale)} ${t('today.kcal')}`}
           </Text>
+          {calMet ? (
+            <Animated.View style={calCheckStyle} testID="hero-kcal-met">
+              <Ionicons name="checkmark-circle" size={15} color={colors.ring} />
+            </Animated.View>
+          ) : null}
         </View>
         <View style={styles.legendItem}>
           <View style={[styles.dot, { backgroundColor: colors.protein }]} />
@@ -607,6 +624,11 @@ export function HeroRings({
             {formatNumber(protConsumed, locale)} / {g(protGoal)} {t('today.protein').toLowerCase()}
             {pf?.proteinFloor != null ? t('today.pf.floor', { floor: formatNumber(pf.proteinFloor, locale) }) : ''}
           </Text>
+          {protMet ? (
+            <Animated.View style={protCheckStyle} testID="hero-protein-met">
+              <Ionicons name="checkmark-circle" size={15} color={colors.protein} />
+            </Animated.View>
+          ) : null}
         </View>
       </View>
 

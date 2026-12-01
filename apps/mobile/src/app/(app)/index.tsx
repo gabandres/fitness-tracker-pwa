@@ -29,6 +29,7 @@ import { SkeletonMetricsCard, SkeletonRows } from '@/components/DaySkeleton';
 import { HeaderAvatar } from '@/components/HeaderAvatar';
 import { HeaderIconButton } from '@/components/HeaderIconButton';
 import { NumbersGlossary } from '@/components/NumbersGlossary';
+import { PlusHint } from '@/components/PlusHint';
 import { EntrySheet } from '@/components/EntrySheet';
 import { FastSheet } from '@/components/FastSheet';
 import { HeroRings, HeroRingsSkeleton } from '@/components/HeroRings';
@@ -1272,6 +1273,9 @@ function TodayScreen({ onRetry }: { onRetry: () => void }) {
               </View>
             </View>
           ) : null}
+          {/* First week only: holding + is where Scan, Barcode and Write it
+              in live, and a long-press shows nobody that (S25 r3 #20). */}
+          <PlusHint />
           {/* The four meals are always on screen, each with its own "+ Add"
               (review U3) — so an empty day is the diary waiting to be filled,
               where it used to be "No entries yet" and a hint pointing at the
