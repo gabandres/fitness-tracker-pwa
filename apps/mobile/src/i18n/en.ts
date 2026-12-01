@@ -2980,7 +2980,9 @@ export const en = {
   'body.measurementSaved': 'Measurement saved',
   'body.trendMilestoneDown': 'Trend down {n} {unit} since you started 🎉',
   'body.trendMilestoneUp': 'Trend up {n} {unit} since you started 🎉',
-  'body.measureLast': 'Last: {n}',
+  'body.measureLast': 'Last {n} {unit}',
+  'body.measureNoLast': 'No reading yet',
+  'body.measureBfSites': 'Waist and neck (plus hip for women) give your body-fat estimate.',
   'body.measureOptionalPh': 'Optional',
   'body.measureNeedOne': 'Enter at least one measurement to save.',
   'body.measureNoChange': 'No change since {date}',
@@ -3254,6 +3256,7 @@ export const en = {
   'history.recentKcalA11y': '{n} calories logged',
   'body.heroA11y': '{weight} {unit}. {action}',
   'body.goalLine': '{pct}% there · {n} {unit} to go',
+  'body.goalLineTrend': '{pct}% there · {n} {unit} to go from your {trend} {unit} trend',
   'a11y.chart.lineSpan': 'Line chart, from {min} to {max} {unit}.',
   // ── UX_AUDIT §S24 standards sweep (2026-11-19) ──
   'onboarding.activitySedentaryHint': 'Desk job, little walking',

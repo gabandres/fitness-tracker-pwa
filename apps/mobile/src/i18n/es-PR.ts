@@ -2783,7 +2783,9 @@ export const esPR: Record<I18nKey, string> = {
   'body.measurementSaved': 'Medida guardada',
   'body.trendMilestoneDown': 'Tu tendencia ha bajado {n} {unit} desde que empezaste 🎉',
   'body.trendMilestoneUp': 'Tu tendencia ha subido {n} {unit} desde que empezaste 🎉',
-  'body.measureLast': 'Última: {n}',
+  'body.measureLast': 'Última: {n} {unit}',
+  'body.measureNoLast': 'Sin medidas aún',
+  'body.measureBfSites': 'Cintura y cuello (y cadera en mujeres) dan tu estimado de grasa corporal.',
   'body.measureOptionalPh': 'Opcional',
   'body.measureNeedOne': 'Escribe al menos una medida para guardar.',
   'body.measureNoChange': 'Sin cambio desde el {date}',
@@ -3057,6 +3059,7 @@ export const esPR: Record<I18nKey, string> = {
   'history.recentKcalA11y': '{n} calorías registradas',
   'body.heroA11y': '{weight} {unit}. {action}',
   'body.goalLine': '{pct}% logrado · faltan {n} {unit}',
+  'body.goalLineTrend': '{pct}% logrado · faltan {n} {unit} desde tu tendencia de {trend} {unit}',
   'a11y.chart.lineSpan': 'Gráfica de líneas, de {min} a {max} {unit}.',
   // ── UX_AUDIT §S24 standards sweep (2026-11-19) ──
   'onboarding.activitySedentaryHint': 'Trabajo de escritorio, caminas poco',

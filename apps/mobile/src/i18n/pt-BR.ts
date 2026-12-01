@@ -2766,7 +2766,9 @@ export const ptBR: Record<I18nKey, string> = {
   'body.measurementSaved': 'Medida salva',
   'body.trendMilestoneDown': 'Sua tendência caiu {n} {unit} desde o início 🎉',
   'body.trendMilestoneUp': 'Sua tendência subiu {n} {unit} desde o início 🎉',
-  'body.measureLast': 'Última: {n}',
+  'body.measureLast': 'Última: {n} {unit}',
+  'body.measureNoLast': 'Nenhuma medida ainda',
+  'body.measureBfSites': 'Cintura e pescoço (e quadril para mulheres) dão sua estimativa de gordura corporal.',
   'body.measureOptionalPh': 'Opcional',
   'body.measureNeedOne': 'Digite pelo menos uma medida para salvar.',
   'body.measureNoChange': 'Sem mudança desde {date}',
@@ -3040,6 +3042,7 @@ export const ptBR: Record<I18nKey, string> = {
   'history.recentKcalA11y': '{n} calorias registradas',
   'body.heroA11y': '{weight} {unit}. {action}',
   'body.goalLine': '{pct}% concluído · faltam {n} {unit}',
+  'body.goalLineTrend': '{pct}% concluído · faltam {n} {unit} a partir da sua tendência de {trend} {unit}',
   'a11y.chart.lineSpan': 'Gráfico de linhas, de {min} a {max} {unit}.',
   // ── UX_AUDIT §S24 standards sweep (2026-11-19) ──
   'onboarding.activitySedentaryHint': 'Trabalho sentado, pouca caminhada',

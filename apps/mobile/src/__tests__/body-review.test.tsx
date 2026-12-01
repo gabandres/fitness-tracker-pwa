@@ -247,6 +247,32 @@ describe('the hero says what it is showing (bug 5, U3, D1, A10)', () => {
     expect(bar.props.accessibilityRole).toBe('progressbar');
     expect(bar.props.accessibilityValue).toEqual(expect.objectContaining({ min: 0, max: 100, now: 50 }));
   });
+
+  it('"to go" names the trend it counts from when the weigh-in differs (S25 r4 BD-1)', async () => {
+    const points = [
+      { dateKey: '2026-09-20', weightLb: 181.5 },
+      { dateKey: TODAY, weightLb: 178.5 },
+    ];
+    mockState = body({
+      currentWeight: 178.5,
+      trendWeight: 179.2,
+      weightPoints: points,
+      trendPoints: points,
+      goalProgress: { startWeight: 184, currentWeight: 179.2, goalWeight: 172, pct: 40, remaining: 7.2 },
+    });
+    const s = await render(<BodyScreen />);
+    expect(s.getByTestId('goal-line')).toHaveTextContent('40% there · 7.2 lb to go from your 179.2 lb trend');
+    // Trend and weigh-in the same: nothing to tell apart, the short line.
+    mockState = body({
+      currentWeight: 179.2,
+      trendWeight: 179.2,
+      weightPoints: points,
+      trendPoints: points,
+      goalProgress: { startWeight: 184, currentWeight: 179.2, goalWeight: 172, pct: 40, remaining: 7.2 },
+    });
+    const same = await render(<BodyScreen />);
+    expect(same.getByTestId('goal-line')).toHaveTextContent(/^40% there · 7\.2 lb to go$/);
+  });
 });
 
 describe('copy', () => {
@@ -373,7 +399,13 @@ describe('S25 Body (TB-4, TB-8, TB-9)', () => {
     await fireEvent.press(s.getByTestId('add-measurement'));
     expect(within(s.getByTestId('measure-title')).getByTestId('measure-save')).toBeTruthy();
     expect(s.getByTestId('measure-hip').props.placeholder).toBe('Optional');
-    expect(s.getByTestId('measure-waist').props.placeholder).toBe('Last: 33');
+    // S25 r4 BD-2: the last value is a line under the label, not a
+    // placeholder that a keystroke erases; the field's name carries it too.
+    expect(s.getByTestId('measure-waist').props.placeholder).toBe('Optional');
+    expect(s.getByTestId('measure-waist-last', { includeHiddenElements: true })).toHaveTextContent('Last 33 in');
+    expect(s.getByTestId('measure-hip-last', { includeHiddenElements: true })).toHaveTextContent('No reading yet');
+    expect(s.getByTestId('measure-waist').props.accessibilityLabel).toMatch(/^Waist, inches, Last 33\sin$/);
+    expect(s.getByTestId('measure-bf-sites')).toHaveTextContent(/^Waist and neck .*body-fat estimate\.$/);
     expect(s.getByTestId('measure-waist-unit', { includeHiddenElements: true })).toHaveTextContent('in');
     // Save is grey and the sheet says why; the paragraph is one link down.
     expect(s.getByTestId('measure-hint')).toHaveTextContent('Enter at least one measurement to save.');
@@ -382,5 +414,17 @@ describe('S25 Body (TB-4, TB-8, TB-9)', () => {
     expect(within(s.getByTestId('measure-sheet-how-body')).getByText(/^Measure in inches, to one decimal\./)).toBeTruthy();
     await fireEvent.changeText(s.getByTestId('measure-waist'), '32.5');
     expect(s.queryByTestId('measure-hint')).toBeNull();
+    expect(s.getByTestId('measure-waist-last', { includeHiddenElements: true })).toHaveTextContent('Last 33 in');
+  });
+
+  it('Add measurement: one commit — no keypad Done beside Save; the last field submits as Save (S25 r4 BD-3)', async () => {
+    mockState = body({ measurements: [{ id: 'a', date: new Date(2026, 8, 20, 12), waist: 33, neck: 15 }] });
+    const s = await render(<BodyScreen />);
+    await fireEvent.press(s.getByTestId('add-measurement'));
+    // The bar is there (‹ › still move between fields) — only Done went.
+    expect(s.getByTestId('measure-waist-bar-next', { includeHiddenElements: true })).toBeTruthy();
+    expect(s.queryByTestId('measure-waist-bar-done', { includeHiddenElements: true })).toBeNull();
+    expect(s.getByTestId('measure-bicep').props.returnKeyType).toBe('done');
+    expect(typeof s.getByTestId('measure-bicep').props.onSubmitEditing).toBe('function');
   });
 });

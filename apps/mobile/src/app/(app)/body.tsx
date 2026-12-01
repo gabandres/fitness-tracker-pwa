@@ -905,12 +905,23 @@ function BodyScreen({ onRetry }: { onRetry: () => void }) {
               {goalProgress ? (
                 <View style={styles.goalWrap} testID="goal-card">
                   <Text style={styles.goalPct} testID="goal-line">
+                    {/* "To go" is measured from the TREND (useBody), so when
+                        the trend and the big weigh-in differ the line names
+                        which one it counts from (S25 r4 BD-1): 178.5 above
+                        and "7.2 lb to go" to a 172 goal did not add up. */}
                     {goalProgress.remaining > 0
-                      ? t('body.goalLine', {
-                          pct: formatNumber(goalProgress.pct, locale),
-                          n: wt(goalProgress.remaining, unitSystem, locale),
-                          unit,
-                        })
+                      ? trendWeight != null && weightPoints.length >= 2 && !trendSame
+                        ? t('body.goalLineTrend', {
+                            pct: formatNumber(goalProgress.pct, locale),
+                            n: wt(goalProgress.remaining, unitSystem, locale),
+                            unit,
+                            trend: wt(trendWeight, unitSystem, locale),
+                          })
+                        : t('body.goalLine', {
+                            pct: formatNumber(goalProgress.pct, locale),
+                            n: wt(goalProgress.remaining, unitSystem, locale),
+                            unit,
+                          })
                       : t('body.goalReached')}
                   </Text>
                   {/* A real progress bar to assistive tech (A10), not two
