@@ -4,6 +4,7 @@ import {
   findSeedExercise,
   isPristineScaffold,
   normalizeSupersets,
+  prescriptionOf,
   previousToAccept,
   scaffoldKindsFor,
   type SupersetFields,
@@ -206,6 +207,23 @@ export function setCountText(t: TFn, locale: Locale, rows: readonly { kind: SetK
   if (clusters === 0) return setsText;
   const clustersText = plural(t, locale, 'train.clusterCount', clusters);
   return sets === 0 ? clustersText : `${setsText} + ${clustersText}`;
+}
+
+/**
+ * A planned lift as "3 × 8–12" / "2 × 45 s" (core `prescriptionOf`), else its
+ * honest count — "3 sets", "1 cluster" — when the rows do not share one
+ * prescription. The template preview and the starter preview print it beside
+ * each lift (S25 r4 TR-2 / TR-11).
+ */
+export function prescriptionText(
+  t: TFn,
+  locale: Locale,
+  ex: Parameters<typeof prescriptionOf>[0],
+): string {
+  const p = prescriptionOf(ex);
+  if (p?.holdSec != null) return `${p.sets} × ${p.holdSec} s`;
+  if (p?.reps) return `${p.sets} × ${p.reps.min === p.reps.max ? p.reps.min : `${p.reps.min}–${p.reps.max}`}`;
+  return setCountText(t, locale, ex.plannedSets);
 }
 
 /**

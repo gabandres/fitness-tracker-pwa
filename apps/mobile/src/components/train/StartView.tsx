@@ -65,6 +65,7 @@ import { DraftsSection, useDraftActions } from './DraftsSection';
 import { ExerciseDetailSheet } from './ExerciseDetailSheet';
 import { toMenuButtonActions } from './exercise-menu-native';
 import { SessionDetailSheet } from './SessionDetailSheet';
+import { TemplatePreviewSheet } from './TemplatePreviewSheet';
 import { setCountText } from './template-draft';
 import { StarterTemplatesSheet } from './StarterTemplatesSheet';
 import {
@@ -162,6 +163,14 @@ export function StartView({
   const openDetail = (s: WorkoutSession) => {
     setDetail(s);
     setDetailOpen(true);
+  };
+  // A template card's tap opens its preview (S25 r4 TR-2), kept the same way.
+  const [preview, setPreview] = useState<{ tpl: WorkoutTemplate; sub: string } | null>(null);
+  const [previewOpen, setPreviewOpen] = useState(false);
+  const openPreview = (tpl: WorkoutTemplate, sub: string) => {
+    haptics.tap();
+    setPreview({ tpl, sub });
+    setPreviewOpen(true);
   };
   // The cluster audit is a six-chip block that used to sit ABOVE the primary
   // action. Collapsed to its one-line verdict, with the chips one tap away.
@@ -579,6 +588,7 @@ export function StartView({
               isNextUp={nextUp != null && nextUp.template.id === tpl.id}
               train={train}
               onEdit={setEditing}
+              onPreview={openPreview}
               onToggleNext={(id) => setNextOpen((cur) => (cur === id ? null : id))}
             />
           ))}
@@ -693,6 +703,22 @@ export function StartView({
           await train.addLibraryExercise(seed);
         }}
       />
+      <TemplatePreviewSheet
+        visible={previewOpen}
+        tpl={preview?.tpl ?? null}
+        sub={preview?.sub ?? ''}
+        onClose={() => setPreviewOpen(false)}
+        onStart={(tpl) => {
+          haptics.tap();
+          setPreviewOpen(false);
+          // Starting unmounts this screen: the sheet goes first.
+          afterSheet(() => void train.startFromTemplate(tpl));
+        }}
+        onEdit={(tpl) => {
+          setPreviewOpen(false);
+          afterSheet(() => setEditing(tpl));
+        }}
+      />
       <SessionDetailSheet
         visible={detailOpen}
         session={detail}
@@ -758,6 +784,7 @@ const TemplateCard = memo(function TemplateCard({
   isNextUp = false,
   train,
   onEdit,
+  onPreview,
   onToggleNext,
 }: {
   tpl: WorkoutTemplate;
@@ -770,6 +797,8 @@ const TemplateCard = memo(function TemplateCard({
   isNextUp?: boolean;
   train: TrainState;
   onEdit: (tpl: WorkoutTemplate) => void;
+  /** The card's tap: the read-only preview with Start and Edit (S25 r4 TR-2). */
+  onPreview: (tpl: WorkoutTemplate, sub: string) => void;
   onToggleNext: (id: string) => void;
 }) {
   const t = useT();
@@ -892,7 +921,7 @@ const TemplateCard = memo(function TemplateCard({
       title={tpl.name}
       preview={<TemplatePreview tpl={tpl} sub={sub} />}
       previewSize={{ width: PREVIEW_WIDTH, height: templatePreviewHeight(tpl) }}
-      onPreviewPress={() => onEdit(tpl)}
+      onPreviewPress={() => onPreview(tpl, sub)}
       actions={[
         { key: 'start', title: t('train.startTpl'), icon: 'play', onPress: start },
         { key: 'edit', title: t('common.edit'), icon: 'pencil', onPress: () => onEdit(tpl) },
@@ -907,17 +936,25 @@ const TemplateCard = memo(function TemplateCard({
         <Pressable
           style={styles.tplMain}
           android_ripple={TRAIN_RIPPLE}
-          onPress={() => onEdit(tpl)}
+          // The preview, not the editor (S25 r4 TR-2): Start is its primary
+          // action and Edit its second. The testID keeps its old name — the
+          // Maestro flows reach the editor through it, then the preview's Edit.
+          onPress={() => onPreview(tpl, sub)}
           accessibilityRole="button"
           // State AND content belong in the label; a hint only says what the
           // action does. The counts, exercises and last date sat in the hint,
           // so anyone with hints off never heard them (train-ux H8).
-          accessibilityLabel={[t('train.nextEditA11y', { name: tpl.name }), tag?.text, sub, names]
+          accessibilityLabel={[tpl.name, tag?.text, sub, names]
             .filter(Boolean)
             .join(', ')}
-          accessibilityHint={t('train.tplEditHint')}
-          accessibilityActions={activeDraft ? [{ name: 'revert', label: t('train.drafts.revertA11y', { name: tpl.name }) }] : undefined}
+          accessibilityHint={t('train.tplPreviewHint')}
+          // The editor stays one action away for a screen reader too.
+          accessibilityActions={[
+            { name: 'edit', label: t('train.editTemplate') },
+            ...(activeDraft ? [{ name: 'revert', label: t('train.drafts.revertA11y', { name: tpl.name }) }] : []),
+          ]}
           onAccessibilityAction={(e) => {
+            if (e.nativeEvent.actionName === 'edit') onEdit(tpl);
             if (e.nativeEvent.actionName === 'revert' && activeDraft) draftActions.revert(activeDraft);
           }}
           testID={`edit-template-${tpl.id}`}

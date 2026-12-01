@@ -99,6 +99,7 @@ import { ptBR } from '@/i18n/pt-BR';
 it('notes the dose only on the pre-lift hold that exceeds the ceiling', async () => {
   const { getByTestId, queryByTestId } = await render(<TrainScreen />);
   await fireEvent.press(getByTestId('edit-template-t9'));
+  await fireEvent.press(getByTestId('template-preview-edit'));
 
   expect(getByTestId('template-dose-note-0')).toBeTruthy();   // 90 s, pre
   expect(queryByTestId('template-dose-note-1')).toBeNull();   // 45 s, pre

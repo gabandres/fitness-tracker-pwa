@@ -1,6 +1,6 @@
 import React, { createContext, useSyncExternalStore } from 'react';
 import { Platform, Pressable, Text, TextInput } from 'react-native';
-import { act, fireEvent, renderWithProviders as render } from '@/test-utils';
+import { act, fireEvent, renderWithProviders as render, waitFor } from '@/test-utils';
 import type { WorkoutTemplate } from '@/lib/workout';
 
 /**
@@ -184,6 +184,14 @@ beforeEach(() => {
   __resetSheetPortal();
 });
 
+/** A template card opens its preview (S25 r4 TR-2); the preview's Edit hands
+ *  off to the editor once the preview's own route has gone. */
+async function openEditor(screen: Awaited<ReturnType<typeof render>>) {
+  await fireEvent.press(screen.getByTestId('edit-template-t1'));
+  await fireEvent.press(screen.getByTestId('template-preview-edit'));
+  await waitFor(() => expect(screen.getByTestId('template-name')).toBeTruthy());
+}
+
 describe('Android: template editor dragged away while dirty (INDEX-v4 E1)', () => {
   beforeEach(() => {
     jest.replaceProperty(Platform, 'OS', 'android');
@@ -191,7 +199,7 @@ describe('Android: template editor dragged away while dirty (INDEX-v4 E1)', () =
 
   it('comes back with the draft and asks; Cancel keeps editing, Discard resets so Edit opens again', async () => {
     const screen = await render(<><TrainScreen /><MockStack /></>);
-    await fireEvent.press(screen.getByTestId('edit-template-t1'));
+    await openEditor(screen);
     expect(mockStack.routes).toHaveLength(1);
     const first = top();
     await fireEvent.changeText(screen.getByTestId('template-name'), 'Push Day v2');
@@ -217,14 +225,15 @@ describe('Android: template editor dragged away while dirty (INDEX-v4 E1)', () =
     await fireEvent.press(screen.getByTestId('confirm-go'));
     expect(mockStack.routes).toHaveLength(0);
     const before = mockStack.pushes;
-    await fireEvent.press(screen.getByTestId('edit-template-t1'));
-    expect(mockStack.pushes).toBe(before + 1);
+    await openEditor(screen);
+    // The preview, then the editor (S25 r4 TR-2).
+    expect(mockStack.pushes).toBe(before + 2);
     expect(screen.getByTestId('template-name').props.value).toBe('Push Day');
   });
 
   it('a clean editor dragged away just closes, and + New opens again', async () => {
     const screen = await render(<><TrainScreen /><MockStack /></>);
-    await fireEvent.press(screen.getByTestId('edit-template-t1'));
+    await openEditor(screen);
     const first = top();
     expect(first.prevent).toBe(false);
 

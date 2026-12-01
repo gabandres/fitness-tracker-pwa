@@ -92,6 +92,7 @@ beforeEach(() => {
 async function openEditor() {
   const ui = await render(<TrainScreen />);
   await fireEvent.press(ui.getByTestId('edit-template-t1'));
+  await fireEvent.press(ui.getByTestId('template-preview-edit'));
   await waitFor(() => expect(ui.getByTestId('template-ex-toggle-0')).toBeTruthy());
   return ui;
 }
@@ -200,6 +201,7 @@ describe('Undo puts back only what it removed (fix R)', () => {
     await savedDraft(ui);
     await waitFor(() => expect(ui.queryByTestId('save-template')).toBeNull());
     await fireEvent.press(ui.getByTestId('edit-template-t1'));
+    await fireEvent.press(ui.getByTestId('template-preview-edit'));
     await waitFor(() => expect(ui.getByTestId('template-ex-toggle-1')).toBeTruthy());
     await act(async () => {
       staleUndo.action.onPress();
@@ -334,9 +336,9 @@ describe('the starter sheet (H9/J4/T19)', () => {
     expect(rows.at(-1)!.props.testID).toBe('starter-row-chest-tri-sh-cluster');
     expect(ui.getByTestId('starter-advanced-chest-tri-sh-cluster')).toBeTruthy();
     expect(ui.getByTestId('starters-done')).toBeTruthy();
-    // "+n" is its own Text beside the truncating names, so it is never cut off.
+    // One line, "6 exercises · See all" (S25 r4 TR-10): no names cut mid-word.
     const big = STARTER_TEMPLATES.find((x: { exercises: unknown[] }) => x.exercises.length > 3);
-    expect(ui.getByTestId(`starter-more-${big.key}`)).toHaveTextContent(`+${big.exercises.length - 3}`);
+    expect(ui.getByTestId(`starter-preview-${big.key}`)).toHaveTextContent(`${big.exercises.length} exercises · See all`);
 
     await fireEvent.press(ui.getByTestId(`use-starter-${cluster.key}`));
     await waitFor(() => expect(clone).toHaveBeenCalledWith(cluster));

@@ -755,10 +755,18 @@ appId: fit.ignia.app
 # that card's Start button is labelled "Start QA Tpl Check". The bare regex
 # matched it, and this tap STARTED A WORKOUT instead of opening the editor
 # (pixel_api36, `next-up-start` in maestro.log). The row's own label reads
-# "Edit QA Tpl Check, …" on both platforms, so id + text matches the row only.
+# "QA Tpl Check, …" on both platforms, so id + text matches the row only.
+# S25 r4 TR-2: the row opens the template's PREVIEW (Start / Edit); its Edit
+# opens the editor.
 - tapOn:
     id: 'edit-template-.*'
     text: '.*QA Tpl Check.*'
+- extendedWaitUntil:
+    visible:
+      id: 'template-preview-edit'
+    timeout: 15000
+- tapOn:
+    id: 'template-preview-edit'
 - extendedWaitUntil:
     visible:
       id: 'template-ex-toggle-0'

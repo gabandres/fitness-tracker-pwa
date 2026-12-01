@@ -130,6 +130,7 @@ it('round-trips clusters, cues and progression when saved unedited', async () =>
   const { getByTestId } = await render(<TrainScreen />);
 
   await fireEvent.press(getByTestId('edit-template-t1'));
+  await fireEvent.press(getByTestId('template-preview-edit'));
   await fireEvent.press(getByTestId('save-template'));
 
   await waitFor(() => expect(mockSaveTemplate).toHaveBeenCalledTimes(1));
@@ -159,6 +160,7 @@ it('renumbers clusters when one is appended', async () => {
   const { getByTestId } = await render(<TrainScreen />);
 
   await fireEvent.press(getByTestId('edit-template-t1'));
+  await fireEvent.press(getByTestId('template-preview-edit'));
   // Exercise cards open collapsed — one at a time — so the set controls are
   // behind the card's own toggle now.
   await fireEvent.press(getByTestId('template-ex-toggle-0'));
@@ -188,6 +190,7 @@ it('renumbers clusters when one is appended', async () => {
 it('opens exercise cards collapsed, showing a summary instead of the form', async () => {
   const { getByTestId, queryByTestId } = await render(<TrainScreen />);
   await fireEvent.press(getByTestId('edit-template-t1'));
+  await fireEvent.press(getByTestId('template-preview-edit'));
 
   expect(queryByTestId('template-add-set-0')).toBeNull();
   expect(queryByTestId('template-set-weight-0-0')).toBeNull();
@@ -210,6 +213,7 @@ it('opens exercise cards collapsed, showing a summary instead of the form', asyn
 it('round-trips the targets typed into the table — a cluster row\'s weight is the lift\'s load (S25 r3 TR-1)', async () => {
   const { getByTestId } = await render(<TrainScreen />);
   await fireEvent.press(getByTestId('edit-template-t1'));
+  await fireEvent.press(getByTestId('template-preview-edit'));
   await fireEvent.press(getByTestId('template-ex-toggle-0'));
 
   await fireEvent.changeText(getByTestId('template-set-weight-0-0'), '135');
@@ -247,6 +251,7 @@ async function straightCard0(getByTestId: (id: string) => Parameters<typeof fire
 it('summarises a uniformly prescribed exercise with its numbers', async () => {
   const { getByTestId, getByText } = await render(<TrainScreen />);
   await fireEvent.press(getByTestId('edit-template-t1'));
+  await fireEvent.press(getByTestId('template-preview-edit'));
   await fireEvent.press(getByTestId('template-ex-toggle-0'));
   await straightCard0(getByTestId);
 
@@ -262,6 +267,7 @@ it('summarises a uniformly prescribed exercise with its numbers', async () => {
 it('falls back to a set count when the sets do not agree', async () => {
   const { getByTestId, getByText } = await render(<TrainScreen />);
   await fireEvent.press(getByTestId('edit-template-t1'));
+  await fireEvent.press(getByTestId('template-preview-edit'));
   await fireEvent.press(getByTestId('template-ex-toggle-0'));
 
   await straightCard0(getByTestId);
@@ -277,6 +283,7 @@ it('falls back to a set count when the sets do not agree', async () => {
 it('a cluster card counts the cluster, not its rows (E-N2)', async () => {
   const { getByTestId, getByText } = await render(<TrainScreen />);
   await fireEvent.press(getByTestId('edit-template-t1'));
+  await fireEvent.press(getByTestId('template-preview-edit'));
   // 1a/1b/1c is ONE cluster; the L and R lift is two.
   expect(getByText('1 cluster · 25 lb')).toBeTruthy();
   expect(getByText('2 clusters · 40 lb')).toBeTruthy();
@@ -285,6 +292,7 @@ it('a cluster card counts the cluster, not its rows (E-N2)', async () => {
 it('the reps placeholder is what the session will offer: the target reps on a working row (E-N1)', async () => {
   const { getByTestId, getByText } = await render(<TrainScreen />);
   await fireEvent.press(getByTestId('edit-template-t1'));
+  await fireEvent.press(getByTestId('template-preview-edit'));
   await fireEvent.press(getByTestId('template-ex-toggle-0'));
   await straightCard0(getByTestId);
   const reps = getByTestId('template-set-reps-0-1');
@@ -305,6 +313,7 @@ it('the reps placeholder is what the session will offer: the target reps on a wo
 it("reorders exercises through the drag handle's accessibility actions", async () => {
   const { getByTestId } = await render(<TrainScreen />);
   await fireEvent.press(getByTestId('edit-template-t1'));
+  await fireEvent.press(getByTestId('template-preview-edit'));
 
   await fireEvent(getByTestId('template-drag-1'), 'accessibilityAction', {
     nativeEvent: { actionName: 'moveUp' },
@@ -326,6 +335,7 @@ describe('load log, cluster labels and lift settings', () => {
   it('carries the load log and cluster labels through an unedited save', async () => {
     const { getByTestId } = await render(<TrainScreen />);
     await fireEvent.press(getByTestId('edit-template-t1'));
+    await fireEvent.press(getByTestId('template-preview-edit'));
     await fireEvent.press(getByTestId('save-template'));
 
     await waitFor(() => expect(mockSaveTemplate).toHaveBeenCalledTimes(1));
@@ -341,6 +351,7 @@ describe('load log, cluster labels and lift settings', () => {
   it("logs a load changed by hand as the lifter's move", async () => {
     const { getByTestId } = await render(<TrainScreen />);
     await fireEvent.press(getByTestId('edit-template-t1'));
+    await fireEvent.press(getByTestId('template-preview-edit'));
     await fireEvent.press(getByTestId('template-ex-toggle-1'));
     // The load is the shared LB cell of the cluster's rows (S25 r3 TR-1).
     await fireEvent.changeText(getByTestId('template-set-weight-1-0'), '45');
@@ -362,6 +373,7 @@ describe('load log, cluster labels and lift settings', () => {
   it('names a cluster on every set of its group', async () => {
     const { getByTestId, queryByTestId } = await render(<TrainScreen />);
     await fireEvent.press(getByTestId('edit-template-t1'));
+    await fireEvent.press(getByTestId('template-preview-edit'));
     await fireEvent.press(getByTestId('template-ex-toggle-0'));
     // Folded behind one text action until asked for (E-N7)…
     expect(queryByTestId('template-cluster-label-0-1')).toBeNull();
@@ -383,6 +395,7 @@ describe('load log, cluster labels and lift settings', () => {
   it('clears a label back off every set of the group', async () => {
     const { getByTestId } = await render(<TrainScreen />);
     await fireEvent.press(getByTestId('edit-template-t1'));
+    await fireEvent.press(getByTestId('template-preview-edit'));
     await fireEvent.press(getByTestId('template-ex-toggle-1'));
     await fireEvent.changeText(getByTestId('template-cluster-label-1-2'), '');
     await fireEvent.press(getByTestId('save-template'));
@@ -396,6 +409,7 @@ describe('load log, cluster labels and lift settings', () => {
   it("opens the catalog lift's settings from its card and saves to the catalog", async () => {
     const { getByTestId, queryByTestId } = await render(<TrainScreen />);
     await fireEvent.press(getByTestId('edit-template-t1'));
+    await fireEvent.press(getByTestId('template-preview-edit'));
     // From the card's ⋯, without opening the card (S25 r3 TR-1).
     await fireEvent.press(getByTestId('template-move-menu-0'));
     await fireEvent.press(getByTestId('template-lift-settings-0'));

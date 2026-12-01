@@ -587,6 +587,7 @@ describe('the template editor', () => {
   it('labels an opposing-muscle pair "best supported", outside the tap target, and reads the tag to a screen reader', async () => {
     const ui = await render(<TrainScreen />);
     await fireEvent.press(ui.getByTestId('edit-template-leg'));
+    await fireEvent.press(ui.getByTestId('template-preview-edit'));
     expect(ui.getByTestId('template-superset-header-0')).toHaveTextContent('Superset A · switch 35 s · round 40 s');
     // Never cut off: two lines at the default size (es-PR runs ~40
     // characters), no limit at accessibility sizes (seen cut on device).
@@ -610,6 +611,7 @@ describe('the template editor', () => {
     } as WorkoutTemplate];
     const ui = await render(<TrainScreen />);
     await fireEvent.press(ui.getByTestId('edit-template-push'));
+    await fireEvent.press(ui.getByTestId('template-preview-edit'));
     expect(ui.getByTestId('template-pair-same-muscle-1'))
       .toHaveTextContent('Same primary muscle: chest — expect fewer total reps and less volume (Zhang 2025). Pair one with a back exercise instead, or unpair.', { exact: false });
     // One fix per lift, and the line carries them as screen-reader actions.
@@ -647,6 +649,7 @@ describe('the template editor', () => {
       mockTrain.templates = [tri([ohe, lat(2), skull(3)])];
       const ui = await render(<TrainScreen />);
       await fireEvent.press(ui.getByTestId('edit-template-push'));
+      await fireEvent.press(ui.getByTestId('template-preview-edit'));
       expect(ui.getByTestId('template-pair-same-muscle-separated-2'))
         .toHaveTextContent('Overhead DB Extension + Skull Crusher: Same muscle (triceps), separated by DB Lateral Raise (~2 min) — OK', { exact: false });
       expect(ui.queryByTestId('template-pair-same-muscle-2')).toBeNull();
@@ -658,6 +661,7 @@ describe('the template editor', () => {
       mockTrain.templates = [tri([oheQuick, lat(2), skull(3)])];
       const ui = await render(<TrainScreen />);
       await fireEvent.press(ui.getByTestId('edit-template-push'));
+      await fireEvent.press(ui.getByTestId('template-preview-edit'));
       expect(ui.getByTestId('template-pair-same-muscle-too-close-2'))
         .toHaveTextContent('Overhead DB Extension + Skull Crusher: Too little rest for triceps (~80 s); add switch rest or reorder', { exact: false });
       expect(ui.queryByTestId('template-fix-muscles-skull', { includeHiddenElements: true })).toBeNull();
@@ -671,6 +675,7 @@ describe('the template editor', () => {
       mockTrain.templates = [tri([pushdown, ohe, lat(2), skull(3)])];
       const ui = await render(<TrainScreen />);
       await fireEvent.press(ui.getByTestId('edit-template-push'));
+      await fireEvent.press(ui.getByTestId('template-preview-edit'));
       expect(ui.getByTestId('template-neighbour-same-muscle-3'))
         .toHaveTextContent('Overhead DB Extension + Triceps Pushdown: Same primary muscle: triceps', { exact: false });
       expect(ui.getByTestId('template-fix-muscles-pushdown', { includeHiddenElements: true })).toBeTruthy();
@@ -682,6 +687,7 @@ describe('the template editor', () => {
       mockTrain.templates = [tri([ohe, skull(2), lat(3)])];
       const ui = await render(<TrainScreen />);
       await fireEvent.press(ui.getByTestId('edit-template-push'));
+      await fireEvent.press(ui.getByTestId('template-preview-edit'));
       expect(ui.getByTestId('template-pair-same-muscle-2')).toHaveTextContent('Same primary muscle: triceps', { exact: false });
       expect(ui.getByTestId('template-fix-muscles-skull', { includeHiddenElements: true })).toBeTruthy();
       expect(ui.queryByTestId('template-pair-same-muscle-separated-2')).toBeNull();
@@ -692,6 +698,7 @@ describe('the template editor', () => {
     mockTrain.pendingLoadTestFor.mockImplementation((row) => (row.exerciseId === 'curl' ? { from: 80, to: 90 } : null));
     const ui = await render(<TrainScreen />);
     await fireEvent.press(ui.getByTestId('edit-template-leg'));
+    await fireEvent.press(ui.getByTestId('template-preview-edit'));
     expect(ui.getByTestId('template-load-test-1')).toHaveTextContent('Leg Curls: 80 lb → 90 lb next session', { exact: false });
     expect(ui.getByTestId('template-load-test-1')).toHaveTextContent('in the workout, tap ••• on the lift, then "Unpair for today".', { exact: false });
   });
@@ -700,6 +707,7 @@ describe('the template editor', () => {
     mockTrain.templates = [straightLeg];
     const ui = await render(<TrainScreen />);
     await fireEvent.press(ui.getByTestId('edit-template-leg'));
+    await fireEvent.press(ui.getByTestId('template-preview-edit'));
     // A worded row in the card's ⋯ (S25 r3 TR-2), not a bare link glyph that
     // only What's new explained.
     expect(ui.queryByTestId('template-link-0')).toBeNull();
@@ -724,6 +732,7 @@ describe('the template editor', () => {
   it('a one-step move (VoiceOver\'s Move down) moves the whole pair — it never dissolves it', async () => {
     const ui = await render(<TrainScreen />);
     await fireEvent.press(ui.getByTestId('edit-template-leg'));
+    await fireEvent.press(ui.getByTestId('template-preview-edit'));
     await fireEvent(ui.getByTestId('template-drag-1'), 'accessibilityAction', { nativeEvent: { actionName: 'moveDown' } });
     await fireEvent.press(ui.getByTestId('save-template'));
     await waitFor(() => expect(mockTrain.saveTemplate).toHaveBeenCalledTimes(1));
@@ -735,6 +744,7 @@ describe('the template editor', () => {
   it('a screen reader can swap the order INSIDE a superset', async () => {
     const ui = await render(<TrainScreen />);
     await fireEvent.press(ui.getByTestId('edit-template-leg'));
+    await fireEvent.press(ui.getByTestId('template-preview-edit'));
     await fireEvent(ui.getByTestId('template-drag-0'), 'accessibilityAction', { nativeEvent: { actionName: 'later' } });
     expect(mockAnnounce).toHaveBeenLastCalledWith('Leg Extensions is now A2');
     await fireEvent.press(ui.getByTestId('save-template'));
@@ -747,6 +757,7 @@ describe('the template editor', () => {
   it('a straight lift moved up hops over the whole pair, and its new position is said', async () => {
     const ui = await render(<TrainScreen />);
     await fireEvent.press(ui.getByTestId('edit-template-leg'));
+    await fireEvent.press(ui.getByTestId('template-preview-edit'));
     await fireEvent(ui.getByTestId('template-drag-2'), 'accessibilityAction', { nativeEvent: { actionName: 'moveUp' } });
     // Counted in units: the pair is one place, so the order has 2.
     expect(mockAnnounce).toHaveBeenLastCalledWith('Hanging Knee Raise moved to 1 of 2');
@@ -762,6 +773,7 @@ describe('the template editor', () => {
     try {
       const ui = await render(<TrainScreen />);
       await fireEvent.press(ui.getByTestId('edit-template-leg'));
+      await fireEvent.press(ui.getByTestId('template-preview-edit'));
       // From A2's ⋯ (S25 r3 TR-2): "Edit rests" is a row there.
       await fireEvent.press(ui.getByTestId('template-move-menu-1'));
       await fireEvent.press(ui.getByTestId('template-edit-rests-1'));
@@ -779,6 +791,7 @@ describe('the template editor', () => {
   it('no longer offers the dead "supersets" structure chip', async () => {
     const ui = await render(<TrainScreen />);
     await fireEvent.press(ui.getByTestId('edit-template-leg'));
+    await fireEvent.press(ui.getByTestId('template-preview-edit'));
     await fireEvent.press(ui.getByTestId('template-ex-toggle-0'));
     expect(ui.queryByText('supersets')).toBeNull();
   });
@@ -786,6 +799,7 @@ describe('the template editor', () => {
   it('an untouched superset template saves without new baselines', async () => {
     const ui = await render(<TrainScreen />);
     await fireEvent.press(ui.getByTestId('edit-template-leg'));
+    await fireEvent.press(ui.getByTestId('template-preview-edit'));
     await fireEvent.press(ui.getByTestId('save-template'));
     await waitFor(() => expect(mockTrain.saveTemplate).toHaveBeenCalledTimes(1));
     const [draft] = mockTrain.saveTemplate.mock.calls[0];
@@ -862,7 +876,7 @@ describe('drafts', () => {
     mockTrain.planDraftSwaps.mockReturnValue([plan()]);
     const ui = await render(<TrainScreen />);
     // State in the label, not the hint — the tag's own visible text (H-N7).
-    expect(ui.getByTestId('edit-template-leg').props.accessibilityLabel).toMatch(/^Edit Leg Day, Supersets since Oct 11, /);
+    expect(ui.getByTestId('edit-template-leg').props.accessibilityLabel).toMatch(/^Leg Day, Supersets since Oct 11, /);
     // …and a screen-reader action for the way back.
     await fireEvent(ui.getByTestId('edit-template-leg'), 'accessibilityAction', { nativeEvent: { actionName: 'revert' } });
     expect(mockConfirm.mock.calls[0][0].title).toBe('Switch Leg Day back?');

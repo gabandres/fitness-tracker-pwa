@@ -42,7 +42,7 @@ appId: fit.ignia.app
 - tapOn: {id: 'template-demo-template-upper', optional: true}
 - waitForAnimationToEnd: {timeout: 3000}
 - takeScreenshot: ${OUT}/r-template-card
-- tapOn: {id: 'edit-template-demo-template-upper', optional: true}
+- tapOn: {id: 'template-preview-edit', optional: true}
 - waitForAnimationToEnd: {timeout: 3000}
 - takeScreenshot: ${OUT}/r-editor
 - swipe: {start: '50%,80%', end: '50%,35%'}
