@@ -9,7 +9,11 @@ jest.mock('@/components/Toast', () => ({
 }));
 jest.mock('@/lib/auth', () => ({ useAuth: () => ({ user: { uid: 'u1' }, profile: null }) }));
 const mockAddPresetNow = jest.fn();
-jest.mock('@/lib/ledger', () => ({ addPresetNow: (...a: unknown[]) => mockAddPresetNow(...a) }));
+const mockSetPresetNow = jest.fn().mockResolvedValue(undefined);
+jest.mock('@/lib/ledger', () => ({
+  addPresetNow: (...a: unknown[]) => mockAddPresetNow(...a),
+  setPresetNow: (...a: unknown[]) => mockSetPresetNow(...a),
+}));
 const mockAddLogDurably = jest.fn().mockResolvedValue('logged');
 jest.mock('@/lib/pending-logs', () => ({
   undoAdds: jest.fn().mockResolvedValue(undefined),
@@ -221,5 +225,19 @@ describe('useDiaryActions', () => {
     await act(async () => ref.current!.savePresetFromLog(oats));
     expect(mockAddPresetNow).not.toHaveBeenCalled();
     expect(mockShow.mock.calls[0][0]).toBe('“Oatmeal” is already in Quick add.');
+  });
+
+  it('updates a same-name preset to the logged numbers, in place, with Undo (S25 r3 ADD-2)', async () => {
+    const { ref, render: r } = setup({
+      presets: [{ id: 'p', name: 'Oatmeal', calories: 280, protein: 8, carbs: 40, fat: 5 }],
+    });
+    await r();
+    await act(async () => ref.current!.savePresetFromLog(oats));
+    expect(mockAddPresetNow).not.toHaveBeenCalled();
+    expect(mockSetPresetNow).toHaveBeenCalledWith('u1', 'p', expect.objectContaining({ name: 'Oatmeal', calories: 300, protein: 10 }));
+    const [msg, opts] = mockShow.mock.calls[0];
+    expect(msg).toBe('“Oatmeal” in Quick add is now 300 kcal (was 280).');
+    opts.action.onPress();
+    expect(mockSetPresetNow).toHaveBeenLastCalledWith('u1', 'p', expect.objectContaining({ calories: 280, protein: 8, carbs: 40 }));
   });
 });

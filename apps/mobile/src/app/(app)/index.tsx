@@ -29,6 +29,7 @@ import { SkeletonMetricsCard, SkeletonRows } from '@/components/DaySkeleton';
 import { HeaderAvatar } from '@/components/HeaderAvatar';
 import { HeaderIconButton } from '@/components/HeaderIconButton';
 import { NumbersGlossary } from '@/components/NumbersGlossary';
+import { PlusHint } from '@/components/PlusHint';
 import { EntrySheet } from '@/components/EntrySheet';
 import { FastSheet } from '@/components/FastSheet';
 import { HeroRings, HeroRingsSkeleton } from '@/components/HeroRings';
@@ -79,11 +80,16 @@ import { useTheme, useThemedStyles, type Theme } from '@/lib/theme-context';
 import { contentColumn, font, headerTitle, radius, space, TARGET, type } from '@/theme';
 import { formatDate } from '@/lib/date-format';
 import { TAB_SCROLL_BAND } from '@/lib/glass';
+import { useActiveWorkout } from '@/lib/active-workout-signal';
+import { PILL_TAB_CLEARANCE } from '@/components/train/ActiveWorkoutPill';
 import { useLargeTitle } from '@/lib/font-scale';
 
 /** After Today mounts, before the food index starts building in idle time —
  *  long enough for the first paint and the listeners' first answers to land. */
 const FOOD_INDEX_WARM_DELAY_MS = 2500;
+/** The live-workout pill's height plus its clearance over the tab bar: what
+ *  Today's scroll adds at its foot while a workout runs (`ActiveWorkoutPill`). */
+const PILL_BAND = TARGET + space.xs + PILL_TAB_CLEARANCE;
 
 /** Streak length below which a streak extension is too early to read as
  *  "this app is working for me" — see reviewPrompt.ts for the full policy. */
@@ -452,6 +458,7 @@ function TodayScreen({ onRetry }: { onRetry: () => void }) {
   const [repeating, setRepeating] = useState(false);
   const shareRef = useRef<View>(null);
   const scrollRef = useRef<ScrollView>(null);
+  const workoutLive = useActiveWorkout().active;
   // Re-tapping the focused Today tab scrolls back to the top — the platform
   // convention on both OSes (review A9). The tab bar announces it.
   useScrollToTop(scrollRef);
@@ -1266,6 +1273,9 @@ function TodayScreen({ onRetry }: { onRetry: () => void }) {
               </View>
             </View>
           ) : null}
+          {/* First week only: holding + is where Scan, Barcode and Write it
+              in live, and a long-press shows nobody that (S25 r3 #20). */}
+          <PlusHint />
           {/* The four meals are always on screen, each with its own "+ Add"
               (review U3) — so an empty day is the diary waiting to be filled,
               where it used to be "No entries yet" and a hint pointing at the
@@ -1310,8 +1320,11 @@ function TodayScreen({ onRetry }: { onRetry: () => void }) {
           </Animated.View>
           ) : null}
 
-          {/* Clears the + button at the foot of the list. */}
-          <View style={{ height: TAB_SCROLL_BAND }} />
+          {/* Clears the + button at the foot of the list — and, while a
+              workout is live, the "Workout · Resume" pill over the tab bar
+              (S25 r3 pill / Train TR-7: it sat over "Log again from
+              yesterday"), so the last row can always scroll clear of it. */}
+          <View style={{ height: TAB_SCROLL_BAND + (workoutLive ? PILL_BAND : 0) }} testID="today-tail" />
         </Animated.ScrollView>
       )}
 

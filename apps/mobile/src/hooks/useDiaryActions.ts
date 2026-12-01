@@ -10,10 +10,11 @@ import { useAuth } from '@/lib/auth';
 import { entryFromLog, isNoopEdit } from '@/lib/entry-from-log';
 import type { EntryPrefill } from '@/lib/entry-prefill';
 import * as haptics from '@/lib/haptics';
-import { addPresetNow } from '@/lib/ledger';
+import { addPresetNow, setPresetNow } from '@/lib/ledger';
 import { isOffline } from '@/lib/connectivity';
 import { addLogDurably } from '@/lib/pending-logs';
 import { captureError } from '@/lib/sentry';
+import { formatNumber } from '@/lib/date-format';
 
 /** A meal slot's own word — the diary's slot headers use the same keys. */
 const SLOT_WORD: Record<MealType, I18nKey> = {
@@ -337,13 +338,42 @@ export function useDiaryActions({
     // Saving the same food twice made two identical presets in the strip.
     const key = name.toLowerCase();
     const protein = log.protein ?? 0;
-    if (
-      presets.some(
-        (p) => p.name.trim().toLowerCase() === key && p.calories === log.calories && (p.protein ?? 0) === protein,
-      )
-    ) {
+    const same = presets.filter((p) => p.name.trim().toLowerCase() === key);
+    if (same.some((p) => p.calories === log.calories && (p.protein ?? 0) === protein)) {
       haptics.warning();
       toast.show(t('today.presetExists', { name }));
+      return;
+    }
+    // The same name at other numbers (S25 r3 ADD-2): "Whey shake + banana" was
+    // 312 kcal in the diary and 280 in Quick add, and a second chip of the same
+    // name would only move the confusion. The preset takes the latest numbers,
+    // in place (its widget slot keeps it), and the toast says both amounts;
+    // Undo puts the old ones back.
+    const old = same.length === 1 ? same[0] : undefined;
+    if (old?.id) {
+      const id = old.id;
+      const before = { name: old.name, calories: old.calories, protein: old.protein ?? 0, carbs: old.carbs ?? 0, fat: old.fat ?? 0 };
+      setPresetNow(uid, id, { name: old.name, calories: log.calories, protein, carbs: log.carbs ?? 0, fat: log.fat ?? 0 }).catch((e) => {
+        haptics.warning();
+        toast.show(t('today.presetFailed', { name }));
+        captureError(e, { where: `${where}.updatePreset` });
+      });
+      haptics.success();
+      toast.show(
+        t('today.presetUpdated', {
+          name: old.name,
+          from: formatNumber(old.calories, locale),
+          to: formatNumber(log.calories, locale),
+        }),
+        {
+          action: {
+            label: t('common.undo'),
+            onPress: () => {
+              setPresetNow(uid, id, before).catch((e) => captureError(e, { where: `${where}.undoPresetUpdate` }));
+            },
+          },
+        },
+      );
       return;
     }
     // Id minted up front, so the receipt's Undo works offline too — the

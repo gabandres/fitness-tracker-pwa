@@ -337,8 +337,10 @@ export function MealText({ forDate, onAddMany, onCancel, seedText, onDirtyChange
         {phase === 'resolving' ? (
           <ActivityIndicator color={colors.onInk} />
         ) : (
-          // Says what it waits for while there is nothing to read (S25 r2 ADD-6).
-          <Text style={styles.addText}>{t(query.trim().length < 2 ? 'mealText.needText' : 'mealText.parse')}</Text>
+          // One label, enabled or not (S25 r3 COPY-1): the empty state's
+          // "Describe what you ate" repeated the title above it; the hint
+          // under the field already says what to type.
+          <Text style={styles.addText}>{t('mealText.parse')}</Text>
         )}
       </TouchableOpacity>
     </View>

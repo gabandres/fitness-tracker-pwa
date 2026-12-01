@@ -19,6 +19,20 @@ const mockNavigate = jest.fn();
 jest.mock('expo-router', () => ({
   ...jest.requireActual('expo-router'),
   useRouter: () => ({ push: mockPush, navigate: mockNavigate, replace: jest.fn(), back: jest.fn() }),
+  // The calendar wears the shared native header (S25 r3 SHELL-1) through
+  // `Stack.Screen`, which needs a navigator this test does not mount; its
+  // back and title are drawn in place.
+  Stack: {
+    Screen: ({ options }: { options?: { title?: string; headerLeft?: () => React.ReactNode } }) => {
+      const { Text } = require('react-native');
+      return (
+        <>
+          {options?.headerLeft?.()}
+          <Text testID="history-header-title">{options?.title}</Text>
+        </>
+      );
+    },
+  },
 }));
 jest.mock('@/lib/auth', () => ({
   useAuth: () => ({ user: { uid: 'u1' }, profile: null }),
@@ -169,6 +183,13 @@ describe('History calendar', () => {
 
   // S25 r2 HIST-1: a logged day with no verdict (today, or no profile) used
   // the "on target" dot with no legend entry, so today read as on target.
+  it('wears the shared pushed-screen header: title in the bar, the shared back (S25 r3 SHELL-1)', async () => {
+    const screen = await render(<HistoryCalendar />);
+    expect(screen.getByTestId('history-header-title')).toHaveTextContent('History');
+    const back = screen.getByTestId('history-back');
+    expect(back.props.accessibilityLabel).toBe('Back');
+  });
+
   it('a logged day without a verdict has its own glyph, named in the legend, at 12pt', async () => {
     const now = new Date();
     const key = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-01`;
@@ -177,7 +198,9 @@ describe('History calendar', () => {
     ];
     const screen = await render(<HistoryCalendar />);
     const mark = within(screen.getByTestId(`day-${key}`)).getByTestId('mark-logged', { includeHiddenElements: true });
-    expect(StyleSheet.flatten(mark.props.style).fontSize).toBeGreaterThanOrEqual(12);
+    // An Ionicons glyph fills ~60% of its box: an 18 box draws ≥12pt marks
+    // (S25 r3 HIST-1 — at 12 they were 7–9pt).
+    expect(StyleSheet.flatten(mark.props.style).fontSize).toBeGreaterThanOrEqual(18);
     // Its own glyph — the glyph map cannot give "logged" the "on target" dot.
     const src = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'app', 'history', 'index.tsx'), 'utf8') as string;
     const on = /\bon: '([\w-]+)'/.exec(src)?.[1];

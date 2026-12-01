@@ -43,6 +43,7 @@ import {
 import { BarcodeScanner, type BarcodeEstimate } from '@/components/BarcodeScanner';
 import { BottomSheet, type SheetCloseVia } from '@/components/BottomSheet';
 import { confirm } from '@/components/ConfirmSheet';
+import { AdaptiveRow } from '@/components/AdaptiveRow';
 import { CONTEXT_MENUS, ContextMenu, type ContextMenuAction } from '@/components/ContextMenu';
 import { MealSlotChips, TimeOfDayRow } from '@/components/EntryWhen';
 import { Glyph } from '@/components/Glyph';
@@ -88,6 +89,7 @@ import { isAnySheetActive, onSheetsIdle } from '@/lib/sheet-portal';
 import type { AddReceipt } from '@/hooks/useLogWrites';
 import { CountUpText, rippleClip, usePulse } from '@/lib/motion';
 import { useTheme, useThemedStyles, type Theme } from '@/lib/theme-context';
+import { useStacked } from '@/lib/font-scale';
 import { font, radius, space, TARGET } from '@/theme';
 import { formatDate, formatNumber } from '@/lib/date-format';
 
@@ -119,7 +121,8 @@ interface Props {
   onClose: () => void;
   presets?: MealPreset[];
   recentEntries?: DailyLog[];
-  onSavePreset?: (preset: Omit<MealPreset, 'id'>) => Promise<void> | void;
+  /** `id` puts a removed preset back at its own id (Quick add's Undo). */
+  onSavePreset?: (preset: Omit<MealPreset, 'id'>, id?: string) => Promise<void> | void;
   onDeletePreset?: (id: string) => Promise<void> | void;
   onHideRecent?: (label: string) => Promise<void> | void;
   /** Saved food library (My Foods, ADR-0013). */
@@ -139,14 +142,24 @@ interface Props {
   initialPrefill?: EntryPrefill | null;
 }
 
-/** The scale row's one-tap factors. Label and spoken name are built per locale
- *  at render — "1,5×" in es-PR / pt-BR, not "1.5×" — and the name carries the
- *  number, since "½×" reads as "one half times" at best. */
-const SCALE_STEPS = [
-  { f: 0.5 },
-  { f: 1.5 },
-  { f: 2 },
-] as const;
+/** The portion stepper's stops for a food with no weight (S25 r3 FD-1): − and
+ *  + walk this list from wherever the count is, so a typed 1.25 steps to 1.5
+ *  or 1, never to 1.75. */
+const PORTION_COUNTS = [0.25, 0.5, 0.75, 1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10] as const;
+
+/** The next stop past `n` on the portion stepper. A weighed food steps by half
+ *  its picked portion (118 g → 177 → 236), snapped to that grid, so ½×, 1.5×
+ *  and 2× stay one or two taps away; a food with no weight walks
+ *  `PORTION_COUNTS`. Exported for its test. */
+export function stepPortion(n: number, dir: 1 | -1, halfGrams?: number): number | null {
+  const eps = 1e-6;
+  if (halfGrams != null && halfGrams > 0) {
+    const k = dir > 0 ? Math.floor(n / halfGrams + eps) + 1 : Math.ceil(n / halfGrams - eps) - 1;
+    return k >= 1 ? Math.round(k * halfGrams * 10) / 10 : null;
+  }
+  const next = dir > 0 ? PORTION_COUNTS.find((s) => s > n + eps) : [...PORTION_COUNTS].reverse().find((s) => s < n - eps);
+  return next ?? null;
+}
 
 /** Local noon on a YYYY-MM-DD. Noon (not midnight) so a backdated entry can't
  *  bleed into the previous day under a negative UTC offset — matches the CSV
@@ -395,10 +408,15 @@ export function EntrySheet({
   // second tap on the same values cannot write a duplicate.
   const [libBusy, setLibBusy] = useState<'preset' | 'food' | null>(null);
   const [libSaved, setLibSaved] = useState<{ preset?: string; food?: string }>({});
-  // The typed scale factor's text while its field is open, and the numbers it
-  // multiplies (snapshotted when the field opened; see `onScaleDraftChange`).
-  const [scaleDraft, setScaleDraft] = useState<string | null>(null);
-  const scaleBase = useRef<ScaleBase | null>(null);
+  // A food with no weight: how many portions the numbers are, and the one
+  // portion they multiply — valid while the calories are still the ones the
+  // count produced (`portionNow`). The count's text while it is being typed.
+  const [portion, setPortion] = useState<{ base: ScaleBase; count: number; cal: number } | null>(null);
+  const [countDraft, setCountDraft] = useState<string | null>(null);
+  // The Note field, opened by its link (a note already there shows anyway).
+  const [noteOpen, setNoteOpen] = useState(false);
+  // Name and Calories side by side until the text is large.
+  const headStacked = useStacked();
   // The typed grams while that field is being edited; null shows the context's
   // own weight (which tracks Scale taps too).
   const [gramsDraft, setGramsDraft] = useState<string | null>(null);
@@ -436,7 +454,7 @@ export function EntrySheet({
   const doneKeyProps = useDoneKeyProps();
   const formScrollRef = useRef<ScrollView>(null);
   const formScroll = useRef({ y: 0, h: 0 });
-  const fieldBoxes = useRef<Partial<Record<'name' | 'calories' | 'macros' | 'scale' | 'note', { y: number; height: number }>>>({});
+  const fieldBoxes = useRef<Partial<Record<'macros' | 'scale' | 'note', { y: number; height: number }>>>({});
   // Raised by MicButton; rendered full-width under the search row rather than
   // beside the field, which used to collapse it. See MicButton.onFailedChange.
   const [micFailed, setMicFailed] = useState(false);
@@ -545,14 +563,17 @@ export function EntrySheet({
     setCarbs(opened.carbs);
     setFat(opened.fat);
     // An edit keeps its own slot; an add opened from a slot's row starts on
-    // that slot, and counts as picked — the clock does not re-file it.
-    const slot = editing ? editing.mealType : presetSlot;
+    // that slot, and counts as picked — the clock does not re-file it. Any
+    // other add starts on the clock's slot, SHOWN selected (S25 r3 SLOT-1: the
+    // title said "Add food: dinner" over Meal chips with nothing picked). It
+    // is still a default, so a time change re-files it (`mealTypeAfterRetime`).
+    const openedAt = editing?.date ?? (dateKey ? noonOf(dateKey) : new Date());
+    const slot = editing ? editing.mealType : (presetSlot ?? slotForTime(openedAt));
     setMealType(slot);
     setNote(editing?.note ?? '');
     setMealTouched(!editing && presetSlot != null);
     setTimeTouched(false);
     setTimeDraft(null);
-    const openedAt = editing?.date ?? (dateKey ? noonOf(dateKey) : new Date());
     setEntryDate(openedAt);
     setRetimeOrigin({ mealType: slot, at: openedAt });
     setManageQuick(false);
@@ -587,8 +608,9 @@ export function EntrySheet({
     setFormError(null);
     setLibBusy(null);
     setLibSaved({});
-    setScaleDraft(null);
-    scaleBase.current = null;
+    setPortion(null);
+    setCountDraft(null);
+    setNoteOpen(!!editing?.note);
     setGramsDraft(null);
     setBlankOpen(false);
     setAdded({ n: 0, kcal: 0 });
@@ -612,6 +634,7 @@ export function EntrySheet({
       // the reopen used to drop both and re-stamp the entry "now".
       const draftNote = initialPrefill.note ?? '';
       setNote(draftNote);
+      setNoteOpen(draftNote !== '');
       if (initialPrefill.at != null) {
         const at = new Date(initialPrefill.at);
         setEntryDate(at);
@@ -749,11 +772,13 @@ export function EntrySheet({
     (keep: boolean) => {
       if (keep) return;
       const at = dateKey ? noonOf(dateKey) : new Date();
+      const slot = presetSlot ?? slotForTime(at);
       setEntryDate(at);
       setTimeTouched(false);
       setTimeDraft(null);
+      setMealType(slot);
       setMealTouched(presetSlot != null);
-      setRetimeOrigin({ mealType: presetSlot, at });
+      setRetimeOrigin({ mealType: slot, at });
     },
     [dateKey, presetSlot],
   );
@@ -787,14 +812,16 @@ export function EntrySheet({
       setFat(draft[4]);
       setBaseline(formSig(...draft, ''));
       setFormError(null);
-      setScaleDraft(null);
-      scaleBase.current = null;
+      setPortion(null);
+      setCountDraft(null);
+      setNoteOpen(false);
       setGramsDraft(null);
       // A reviewed pick: the numbers are there, Add is the next tap, and a
       // keyboard sliding up over them would be in the way.
       setBlankOpen(false);
-      setMealType(presetSlot);
       setNote('');
+      // The meal rides with the time: a new pick starts on the clock's slot
+      // (SLOT-1), and a keep-open multi-add keeps the one meal it is building.
       resetWhenFor(keepOpen);
       // Remember the grams-first context so "Save to My Foods" can store a
       // gram-weighted, barcode-deduped food. Tied to these calories so a later
@@ -809,10 +836,11 @@ export function EntrySheet({
       setPendingServing(sv ? { ctx: { ...sv, basis }, appliedCalories: src.calories } : null);
       setMode('custom');
     },
-    // `resetWhenFor` changes exactly when `dateKey` or `presetSlot` does.
+    // The slot rides in `resetWhenFor` (SLOT-1), which changes exactly when
+    // `dateKey` or `presetSlot` does.
     // `setMode` never changes; it is listed because the compiler infers it,
     // and skips the sheet when this list disagrees with what it infers.
-    [locale, presetSlot, keepOpen, resetWhenFor, setMode],
+    [locale, keepOpen, resetWhenFor, setMode],
   );
 
   /**
@@ -1086,7 +1114,6 @@ export function EntrySheet({
     setProtein('');
     setCarbs('');
     setFat('');
-    setMealType(presetSlot);
     setNote('');
     resetWhenFor(keepOpen);
     // A label typed in after a barcode miss carries that barcode, so "Save to
@@ -1095,8 +1122,9 @@ export function EntrySheet({
     setPendingServing(ctx ? { ctx, appliedCalories: null } : null);
     setBaseline(formSig(name, '', '', '', '', ''));
     setFormError(null);
-    setScaleDraft(null);
-    scaleBase.current = null;
+    setPortion(null);
+    setCountDraft(null);
+    setNoteOpen(false);
     setGramsDraft(null);
     setBlankOpen(true);
     setMode('custom');
@@ -1137,79 +1165,25 @@ export function EntrySheet({
     );
   }
 
-  /** "I had half of that", "two of them" — a Scale chip, instead of retyping
-   *  four numbers. A typed factor still open is settled first (as typed), so
-   *  the chip multiplies what the user can see. */
-  function scaleForm(f: number) {
-    if (!(f > 0) || calNum == null) return;
-    haptics.selection();
-    setGramsDraft(null);
-    if (scaleBase.current) {
-      scaleBase.current = null;
-      setScaleDraft(null);
-    }
-    applyScaleFrom({ cal: calories, p: protein, c: carbs, f: fat, ps: pendingServing }, f);
-  }
-
-  function openScaleDraft() {
-    scaleBase.current = { cal: calories, p: protein, c: carbs, f: fat, ps: pendingServing };
-    setScaleDraft('');
-  }
-
   /**
-   * The typed factor (1.25, 0,75) applies LIVE, from the snapshot taken when
-   * the field opened. It used to apply only on blur — and on an iPhone the
-   * decimal pad has no Return key, so the natural next tap was Add, which does
-   * not blur the field: the entry saved unscaled. Text that is not yet a
-   * factor ("", "0.") shows the unscaled numbers until it is.
-   */
-  function onScaleDraftChange(text: string) {
-    setScaleDraft(text);
-    const base = scaleBase.current;
-    if (!base) return;
-    applyScaleFrom(base, parseFactor(text, locale) ?? 1);
-  }
-
-  /** Close the typed factor. A readable one is already applied; unreadable or
-   *  out-of-range text puts the numbers back with a warning haptic, like the
-   *  typed time. Guarded on the snapshot, not the draft state, because a Scale
-   *  chip can settle the draft in the same frame this blur fires. */
-  function commitScale() {
-    const base = scaleBase.current;
-    if (!base) return;
-    scaleBase.current = null;
-    const raw = (scaleDraft ?? '').trim();
-    setScaleDraft(null);
-    if (raw === '' || parseFactor(raw, locale) != null) return;
-    haptics.warning();
-    applyScaleFrom(base, 1);
-  }
-
-  /**
-   * Keep the focused numeric field on screen. With the keyboard up on a
-   * 667pt iPhone the form's scroll area is ~220pt, and the macro row starts at
-   * ~170 — so kcal → Next → protein put protein half under the pinned Add
-   * button. Runs on focus, and again on every layout of the scroll area while a
-   * field is focused: the area shrinks as the keyboard rises AFTER the focus.
+   * Keep the focused field on screen inside the form's scroll area. With the
+   * keyboard up on a 667pt iPhone that area is small, so kcal → Next → protein
+   * put protein half under the pinned Add button. Runs on focus, and again on
+   * every layout of the scroll area while a field is focused: the area shrinks
+   * as the keyboard rises AFTER the focus.
    *
-   * The name field is one of them (owner, 2026-10-09). The blank form focuses
-   * Calories once the sheet settles, and keeping Calories in view under the
-   * keyboard scrolls the form past the name field; with no reveal of its own,
-   * tapping Name then typed into a field above the top edge of the sheet.
+   * Name and Calories are not in the scroll area at all (S25 r3 ADD-1): they sit
+   * in the fixed head above it, so no keyboard and no iOS scroll compensation
+   * can carry them out of view — two rounds of scroll fix-ups (owner,
+   * 2026-10-09; S25 r2) passed their tests and still lost them in the Release
+   * build. Nothing to reveal for those two.
    */
   function revealField(f: RevealField, animated: boolean) {
-    const box =
-      fieldBoxes.current[
-        f === 'calories' || f === 'note' || f === 'name' ? f : f === 'grams' || f === 'scale' ? 'scale' : 'macros'
-      ];
+    if (f === 'calories' || f === 'name') return;
+    const box = fieldBoxes.current[f === 'note' ? f : f === 'grams' || f === 'scale' ? 'scale' : 'macros'];
     const { y, h } = formScroll.current;
     if (!box || h <= 0) return;
-    // Calories brings Name with it whenever both fit (S25 r2 ADD-1): the two
-    // are what the form is for, and the blank form opens on Calories — the
-    // reviewer found both scrolled up under the header, keyboard up.
-    const name = fieldBoxes.current.name;
-    const withName = f === 'calories' && name && box.y + box.height - name.y + 2 * space.sm <= h;
-    const top = (withName ? name.y : box.y) - space.sm;
+    const top = box.y - space.sm;
     const bottom = box.y + box.height + space.sm;
     if (top < y) formScrollRef.current?.scrollTo({ y: Math.max(0, top), animated });
     else if (bottom > y + h) formScrollRef.current?.scrollTo({ y: bottom - h, animated });
@@ -1218,8 +1192,7 @@ export function EntrySheet({
   // Once the keyboard has SETTLED, put the focused field back in view (S25 r2
   // ADD-1). The layout pass above runs while the keyboard rises; iOS can still
   // scroll the form after it, compensating for a keyboard the native sheet has
-  // already made room for, and nothing re-revealed the field — the focused kcal
-  // field sat above the visible area with the keyboard up.
+  // already made room for, and nothing re-revealed the field.
   const revealFocused = useEffectEvent(() => {
     const f = kbFieldRef.current;
     if (f) revealField(f, true);
@@ -1288,6 +1261,67 @@ export function EntrySheet({
     setPendingServing((ps) =>
       ps ? { ctx: { ...ps.ctx, grams: Math.round(g * 10) / 10 }, appliedCalories: next.calories } : ps,
     );
+  }
+
+  /**
+   * The portion row (S25 r3 FD-1) — one control for "how much", where the
+   * form used to offer two (½× 1.5× 2× Other× chips AND a grams field, no 1×,
+   * no selected state). A weighed food's control IS its grams field, and − / +
+   * step it by half the picked portion; a food with no weight counts portions
+   * of what it opened with, and − / + walk `PORTION_COUNTS`.
+   *
+   * The count is valid while the calories are still the ones it produced — a
+   * hand-edited kcal is a new portion of 1, exactly as `gramCtx` steps aside.
+   */
+  const portionNow = portion && portion.cal === calNum ? portion : null;
+  const portionCount = portionNow?.count ?? 1;
+
+  /** Set the count for a food with no weight, from the one portion it
+   *  multiplies (never from the fields now, so typing 1 → 1.5 cannot compound). */
+  function setPortionCount(n: number) {
+    const base = portionNow?.base ?? { cal: calories, p: protein, c: carbs, f: fat, ps: pendingServing };
+    const baseCal = num(base.cal);
+    if (baseCal == null) return;
+    applyScaleFrom(base, n);
+    setPortion({ base, count: n, cal: n === 1 ? baseCal : Math.round(baseCal * n) });
+  }
+
+  // A weighed food steps by half its picked portion; see `stepPortion`.
+  const portionHalf = gramCtx?.basis != null && gramCtx.basis.grams > 0 ? gramCtx.basis.grams / 2 : undefined;
+  const portionValue = portionHalf != null ? (gramCtx?.grams ?? 0) : portionCount;
+  const canLess = stepPortion(portionValue, -1, portionHalf) != null;
+
+  /** − / + on the portion row. */
+  function stepPortionBy(dir: 1 | -1) {
+    const next = stepPortion(portionValue, dir, portionHalf);
+    if (next == null) return;
+    haptics.selection();
+    setCountDraft(null);
+    if (portionHalf != null) {
+      onGramsChange(fmt(next));
+      setGramsDraft(null);
+    } else {
+      setPortionCount(next);
+    }
+  }
+
+  /**
+   * The typed count (1.25, 0,75) applies LIVE — on an iPhone the decimal pad
+   * has no Return key, so the natural next tap is Add, which does not blur the
+   * field. Text that is not yet a count ("", "0.") shows one portion until it is.
+   */
+  function onCountChange(text: string) {
+    setCountDraft(text);
+    setPortionCount(parseFactor(text, locale) ?? 1);
+  }
+
+  /** Close the typed count. A readable one is already applied; unreadable or
+   *  out-of-range text has left one portion on the form — said with a warning
+   *  haptic, like the typed time. */
+  function commitCount() {
+    const raw = (countDraft ?? '').trim();
+    setCountDraft(null);
+    if (raw !== '' && parseFactor(raw, locale) == null) haptics.warning();
   }
 
   // "Last time · 180 g" (re-score gap 15): the same food logged before at
@@ -1713,21 +1747,37 @@ export function EntrySheet({
           tag: t('entry.quickAdd'),
           onLog: () => quickLogRef.current(entry),
           onEditFirst: () => prefill(entry),
+          // At once, with Undo in the receipt (S25 r3 QA-1) — a confirm in
+          // front of every × made clearing three presets six taps, and the
+          // receipt is the better guard: it can be taken back. Undo writes the
+          // preset back at its own id, so a widget slot still finds it.
           onRemove:
             p.id && onDeletePreset
-              ? () =>
-                  confirm({
-                    title: t('entry.presetDeleteConfirm'),
-                    body: p.name,
-                    confirmText: t('common.remove'),
-                    destructive: true,
-                    onConfirm: () => void onDeletePreset(p.id as string),
-                  })
+              ? () => {
+                  const id = p.id as string;
+                  haptics.removed();
+                  void Promise.resolve(onDeletePreset(id)).catch((e) => captureError(e, { where: 'entry.deletePreset' }));
+                  showToast(t('entry.presetRemoved', { name: p.name }), {
+                    action: onSavePreset
+                      ? {
+                          label: t('common.undo'),
+                          onPress: () =>
+                            void Promise.resolve(
+                              onSavePreset(
+                                buildMealPreset({ name: p.name, calories: p.calories, protein: p.protein, carbs: p.carbs, fat: p.fat }),
+                                id,
+                              ),
+                            ).catch((e) => captureError(e, { where: 'entry.undoDeletePreset' })),
+                        }
+                      : undefined,
+                    testID: 'toast-preset-removed',
+                  });
+                }
               : undefined,
           removeLabel: t('entry.removePreset'),
         };
       }),
-    [presets, onDeletePreset, prefill, t, quickLogRef],
+    [presets, onDeletePreset, onSavePreset, prefill, t, quickLogRef],
   );
 
   /**
@@ -1881,7 +1931,14 @@ export function EntrySheet({
                       {formatNumber(p.calories, locale)} {t('today.kcal')}
                       {p.protein != null ? ` · ${t('entry.proteinAmount', { n: formatNumber(p.protein, locale) })}` : ''}
                     </Text>
-                    {manageQuick ? <Ionicons name="close" size={font.tiny + 2} color={colors.onSlab} /> : null}
+                    {/* The × drawn as a button (S25 r3 QA-1: a ~12 pt glyph).
+                        The whole chip is the target — at least 44 pt tall —
+                        and this is what says so. */}
+                    {manageQuick ? (
+                      <View style={styles.presetX}>
+                        <Ionicons name="close" size={font.body} color={colors.onSlab} />
+                      </View>
+                    ) : null}
                   </Tappable>
                 </ContextMenu>
               );
@@ -1908,8 +1965,10 @@ export function EntrySheet({
                 accessibilityState={{ selected: manageRecent }}
                 testID="manage-recents"
               >
+                {/* "Edit", not a second "Manage" (S25 r3 ADD-3): two
+                    identical labels on one screen for two different lists. */}
                 <Text style={[styles.manageText, manageRecent && styles.manageOn]} maxFontSizeMultiplier={2.2}>
-                  {manageRecent ? t('common.done') : t('common.manage')}
+                  {manageRecent ? t('common.done') : t('common.edit')}
                 </Text>
               </TouchableOpacity>
             ) : null}
@@ -2029,22 +2088,6 @@ export function EntrySheet({
         </View>
       ) : null}
 
-      {/* Multi-add's switch (see `keepOpen`). At the foot of the list: it is
-          a habit set once, not a step in logging. */}
-      <TouchableOpacity
-        style={styles.keepOpen}
-        onPress={toggleKeepOpen}
-        accessibilityRole="switch"
-        accessibilityState={{ checked: keepOpen }}
-        testID="entry-keep-open"
-      >
-        <Ionicons
-          name={keepOpen ? 'checkmark-circle' : 'ellipse-outline'}
-          size={font.body + 2}
-          color={keepOpen ? colors.teal : colors.muted}
-        />
-        <Text style={styles.keepOpenText} maxFontSizeMultiplier={2.2}>{t('entry.keepOpen')}</Text>
-      </TouchableOpacity>
     </View>
   );
 
@@ -2218,9 +2261,30 @@ export function EntrySheet({
               {/* Which meal a one-tap add files into, in the title (S25 r2
                   ADD-5): the slot the sheet was opened for, else the one the
                   clock gives — exactly what the write will use. No extra row. */}
-              <Text ref={modeTitleRef} style={styles.browseTitle} accessibilityRole="header" maxFontSizeMultiplier={1.6} testID="entry-browse-title">
-                {t('entry.browseTitleSlot', { slot: t(`meal.${mealType ?? slotForTime(entryDate)}` as I18nKey) })}
-              </Text>
+              <AdaptiveRow style={styles.browseHead} gap={space.sm}>
+                <Text ref={modeTitleRef} style={styles.browseTitle} accessibilityRole="header" maxFontSizeMultiplier={1.6} testID="entry-browse-title">
+                  {t('entry.browseTitleSlot', { slot: t(`meal.${mealType ?? slotForTime(entryDate)}` as I18nKey) })}
+                </Text>
+                {/* Multi-add's switch (see `keepOpen`), beside the title it
+                    governs (S25 r3 ADD-3) — at the foot of the list it was
+                    found by nobody. Short on screen; the spoken name says
+                    the whole of it. */}
+                <TouchableOpacity
+                  style={styles.keepOpen}
+                  onPress={toggleKeepOpen}
+                  accessibilityRole="switch"
+                  accessibilityLabel={t('entry.keepOpen')}
+                  accessibilityState={{ checked: keepOpen }}
+                  testID="entry-keep-open"
+                >
+                  <Ionicons
+                    name={keepOpen ? 'checkmark-circle' : 'ellipse-outline'}
+                    size={font.body + 2}
+                    color={keepOpen ? colors.teal : colors.muted}
+                  />
+                  <Text style={styles.keepOpenText} maxFontSizeMultiplier={2.2}>{t('entry.keepOpenShort')}</Text>
+                </TouchableOpacity>
+              </AdaptiveRow>
               <FoodSearch
                 unitSystem={unitSystem}
                 seedQuery={searchSeed}
@@ -2352,42 +2416,31 @@ export function EntrySheet({
                   </Text>
                 ) : null}
 
-                {/* Scrolls so the fields can never push Save/Delete out of the
-                    sheet when the keyboard is up — the actions row below stays
-                    pinned and reachable. `revealField` keeps the focused
-                    number in view; KeyboardAwareScrollView was weighed for it
-                    (F3) and left out, because it pads for the keyboard itself
-                    and the native sheet's container already does — two
-                    paddings for one keyboard. */}
-                <ScrollView
-                  nestedScrollEnabled
-                  ref={formScrollRef}
-                  style={styles.formScroll}
-                  contentContainerStyle={styles.form}
-                  keyboardShouldPersistTaps="handled"
-                  showsVerticalScrollIndicator={false}
-                  scrollEventThrottle={32}
-                  onScroll={(e) => {
-                    formScroll.current.y = e.nativeEvent.contentOffset.y;
-                  }}
-                  onLayout={(e) => {
-                    formScroll.current.h = e.nativeEvent.layout.height;
-                    // Unanimated: this fires frame by frame as the keyboard
-                    // rises, and the field should ride its top edge, not chase it.
-                    if (kbFieldRef.current) revealField(kbFieldRef.current, false);
-                  }}
-                >
-                  {/* Each input carries its own label: the visible caption is a
-                      sibling Text, so without it a screen reader announced the
-                      placeholder — "0, text field" — for all four numbers.
-                      Return walks name → kcal → protein → carbs → fat. */}
-                  <Field label={t('entry.name')} labelled onLayout={(e) => (fieldBoxes.current.name = e.nativeEvent.layout)}>
+                {/* Name and Calories, FIXED above the scroll area (S25 r3
+                    ADD-1). Two rounds of scroll fix-ups kept them in view in
+                    tests and lost them in the Release build, keyboard up; out
+                    of the ScrollView, nothing can scroll them away. Side by
+                    side so the head stays one row tall and the scroll area
+                    keeps its room on a 667pt phone; stacked once the text is
+                    large (`useStacked`).
+                    Each input carries its own label: the visible caption is a
+                    sibling Text, so without it a screen reader announced the
+                    placeholder — "0, text field". Return walks name → kcal →
+                    protein → carbs → fat. */}
+                <View style={[styles.fixedHead, headStacked && styles.fixedHeadStacked]} testID="entry-fixed-head">
+                  <Field
+                    // "(optional)" only where the name is genuinely blank to
+                    // start with (S25 r3 FD-1): a matched food arrives named.
+                    label={blankOpen && !pendingServing ? t('entry.name') : t('entry.nameShort')}
+                    labelled
+                    style={headStacked ? undefined : styles.headName}
+                  >
                     <TextInputBase
                       ref={nameRef}
                       placeholder={t('entry.namePlaceholder')}
                       value={label}
                       onChangeText={setLabel}
-                      accessibilityLabel={t('entry.name')}
+                      accessibilityLabel={t('entry.nameShort')}
                       // The rules' own cap (B1). Typing stops at it; a longer
                       // pick or query is cut to it on the way in.
                       maxLength={LOG_LABEL_MAX}
@@ -2415,7 +2468,8 @@ export function EntrySheet({
                     // the word, since "kcal" is read letter by letter.
                     label={t('entry.caloriesKcal')}
                     labelled
-                    onLayout={(e) => (fieldBoxes.current.calories = e.nativeEvent.layout)}
+                    fit={!headStacked}
+                    style={headStacked ? undefined : styles.headKcal}
                   >
                     <TextInputBase
                       ref={calRef}
@@ -2436,13 +2490,46 @@ export function EntrySheet({
                       testID="entry-calories"
                     />
                     {macroBar('calories')}
-                    {kcalTooHigh ? (
-                      <Text style={styles.fieldError} accessibilityRole="alert" accessibilityLiveRegion="polite" testID="entry-kcal-error">
-                        {t('entry.kcalTooHigh', { max: formatNumber(LOG_KCAL_LIMIT - 1, locale) })}
-                      </Text>
-                    ) : null}
                   </Field>
+                </View>
+                {kcalTooHigh ? (
+                  <Text style={[styles.fieldError, styles.headError]} accessibilityRole="alert" accessibilityLiveRegion="polite" testID="entry-kcal-error">
+                    {t('entry.kcalTooHigh', { max: formatNumber(LOG_KCAL_LIMIT - 1, locale) })}
+                  </Text>
+                ) : null}
+                {/* Where a pick came from, in one line (FD-1) — a brand when the
+                    product has one. */}
+                {!editing && pendingServing?.ctx.brand ? (
+                  <Text style={styles.sourceLine} numberOfLines={1} testID="entry-source">
+                    {pendingServing.ctx.brand}
+                  </Text>
+                ) : null}
 
+                {/* Scrolls so the fields can never push Save/Delete out of the
+                    sheet when the keyboard is up — the actions row below stays
+                    pinned and reachable. `revealField` keeps the focused
+                    field in view; KeyboardAwareScrollView was weighed for it
+                    (F3) and left out, because it pads for the keyboard itself
+                    and the native sheet's container already does — two
+                    paddings for one keyboard. */}
+                <ScrollView
+                  nestedScrollEnabled
+                  ref={formScrollRef}
+                  style={styles.formScroll}
+                  contentContainerStyle={styles.form}
+                  keyboardShouldPersistTaps="handled"
+                  showsVerticalScrollIndicator={false}
+                  scrollEventThrottle={32}
+                  onScroll={(e) => {
+                    formScroll.current.y = e.nativeEvent.contentOffset.y;
+                  }}
+                  onLayout={(e) => {
+                    formScroll.current.h = e.nativeEvent.layout.height;
+                    // Unanimated: this fires frame by frame as the keyboard
+                    // rises, and the field should ride its top edge, not chase it.
+                    if (kbFieldRef.current) revealField(kbFieldRef.current, false);
+                  }}
+                >
                   <View
                     style={[styles.row3, stackMacros && styles.row3Stacked]}
                     onLayout={(e) => (fieldBoxes.current.macros = e.nativeEvent.layout)}
@@ -2485,95 +2572,108 @@ export function EntrySheet({
                       {macroRangeLines.join('\n')}
                     </Text>
                   ) : null}
-                  {/* `|| gramCtx`: typing a tiny weight can round kcal to 0, and
-                      the row (with the field being typed in) must not vanish. */}
+                  {/* One portion row (S25 r3 FD-1): − value + and its unit. A
+                      weighed food's value is its grams, stepped by half the
+                      picked portion; anything else counts portions. `|| gramCtx`:
+                      typing a tiny weight can round kcal to 0, and the row (with
+                      the field being typed in) must not vanish. */}
                   {(calNum != null && calNum > 0) || gramCtx ? (
-                    <View style={styles.scaleRow} onLayout={(e) => (fieldBoxes.current.scale = e.nativeEvent.layout)}>
-                      <Text style={styles.fieldLabel} maxFontSizeMultiplier={2.2}>{t('entry.scale')}</Text>
-                      {SCALE_STEPS.map((st) => (
-                        <Tappable
-                          key={st.f}
-                          style={styles.scaleChip}
-                          onPress={() => scaleForm(st.f)}
-                          accessibilityRole="button"
-                          accessibilityLabel={t('entry.scaleBy', { n: formatNumber(st.f, locale) })}
-                          testID={`entry-scale-${st.f}`}
-                        >
-                          <Text style={styles.scaleChipText} maxFontSizeMultiplier={2.2}>
-                            {st.f === 0.5 ? '½' : formatNumber(st.f, locale)}×
-                          </Text>
-                        </Tappable>
-                      ))}
-                      {scaleDraft != null ? (
-                        <SheetTextInput
-                          style={[styles.scaleChip, styles.scaleInput]}
-                          value={scaleDraft}
-                          onChangeText={onScaleDraftChange}
-                          {...doneKeyProps}
-                          onFocus={() => onNumFocus('scale')}
-                          // Applied live (`onScaleDraftChange`); blur only
-                          // settles it — Done, the bar's Done, or a tap away.
-                          onBlur={() => {
-                            onNumBlur('scale');
-                            commitScale();
-                          }}
-                          autoFocus
-                          keyboardType="decimal-pad"
-                          returnKeyType="done"
-                          maxLength={5}
-                          placeholder={formatNumber(1.25, locale)}
-                          placeholderTextColor={colors.faint}
-                          maxFontSizeMultiplier={1.4}
-                          accessibilityLabel={t('entry.scaleTypeA11y')}
-                          keyboardAppearance={scheme}
-                          testID="entry-scale-input"
-                        />
-                      ) : (
-                        <Tappable
-                          style={styles.scaleChip}
-                          onPress={openScaleDraft}
-                          accessibilityRole="button"
-                          accessibilityLabel={t('entry.scaleTypeA11y')}
-                          testID="entry-scale-other"
-                        >
-                          <Text style={styles.scaleChipText} maxFontSizeMultiplier={2.2}>{t('entry.scaleOther')}</Text>
-                        </Tappable>
-                      )}
-                      {/* Edit in grams — only when the pick came with a weight
-                          and the numbers still describe it (`gramCtx`). The
-                          field rescales as you type; see `onGramsChange`. */}
-                      {gramCtx ? (
-                        <View style={styles.gramsBox}>
-                          <SheetTextInput
-                            style={[styles.scaleChip, styles.scaleInput, styles.gramsInput]}
-                            value={gramsDraft ?? fmt(gramCtx.grams ?? 0)}
-                            onChangeText={onGramsChange}
-                            {...doneKeyProps}
-                            onFocus={() => {
-                              setGramsDraft(fmt(gramCtx.grams ?? 0));
-                              onNumFocus('grams');
-                            }}
-                            onBlur={() => {
-                              setGramsDraft(null);
-                              onNumBlur('grams');
-                            }}
-                            selectTextOnFocus
-                            keyboardType="decimal-pad"
-                            returnKeyType="done"
-                            maxLength={6}
-                            maxFontSizeMultiplier={1.4}
-                            accessibilityLabel={t('entry.gramsA11y')}
-                            keyboardAppearance={scheme}
-                            testID="entry-grams"
-                          />
-                          <Text style={styles.gramsUnit} importantForAccessibility="no" accessibilityElementsHidden>
-                            g
-                          </Text>
+                    <View onLayout={(e) => (fieldBoxes.current.scale = e.nativeEvent.layout)} style={styles.portionWrap}>
+                      <View style={styles.portionRow}>
+                        <Text style={styles.fieldLabel} maxFontSizeMultiplier={2.2}>{t('entry.portion')}</Text>
+                        <View style={styles.portionCtl}>
+                          <Tappable
+                            style={styles.portionStep}
+                            onPress={() => stepPortionBy(-1)}
+                            disabled={!canLess}
+                            accessibilityState={{ disabled: !canLess }}
+                            accessibilityRole="button"
+                            accessibilityLabel={t('entry.portionLessA11y')}
+                            testID="entry-portion-less"
+                          >
+                            <Ionicons name="remove" size={20} color={canLess ? colors.ink : colors.faint} />
+                          </Tappable>
+                          {gramCtx ? (
+                            <View style={styles.gramsBox}>
+                              <SheetTextInput
+                                style={[styles.portionInput, styles.gramsInput]}
+                                value={gramsDraft ?? fmt(gramCtx.grams ?? 0)}
+                                onChangeText={onGramsChange}
+                                {...doneKeyProps}
+                                onFocus={() => {
+                                  setGramsDraft(fmt(gramCtx.grams ?? 0));
+                                  onNumFocus('grams');
+                                }}
+                                onBlur={() => {
+                                  setGramsDraft(null);
+                                  onNumBlur('grams');
+                                }}
+                                selectTextOnFocus
+                                keyboardType="decimal-pad"
+                                returnKeyType="done"
+                                maxLength={6}
+                                maxFontSizeMultiplier={1.4}
+                                accessibilityLabel={t('entry.gramsA11y')}
+                                keyboardAppearance={scheme}
+                                testID="entry-grams"
+                              />
+                              <Text style={styles.gramsUnit} importantForAccessibility="no" accessibilityElementsHidden>
+                                g
+                              </Text>
+                            </View>
+                          ) : (
+                            <View style={styles.gramsBox}>
+                              <SheetTextInput
+                                style={styles.portionInput}
+                                value={countDraft ?? formatNumber(portionCount, locale)}
+                                onChangeText={onCountChange}
+                                {...doneKeyProps}
+                                onFocus={() => {
+                                  setCountDraft(formatNumber(portionCount, locale));
+                                  onNumFocus('scale');
+                                }}
+                                onBlur={() => {
+                                  onNumBlur('scale');
+                                  commitCount();
+                                }}
+                                selectTextOnFocus
+                                keyboardType="decimal-pad"
+                                returnKeyType="done"
+                                maxLength={5}
+                                maxFontSizeMultiplier={1.4}
+                                accessibilityLabel={t('entry.portionCountA11y')}
+                                keyboardAppearance={scheme}
+                                testID="entry-portion-count"
+                              />
+                              <Text style={styles.gramsUnit} importantForAccessibility="no" accessibilityElementsHidden>
+                                ×
+                              </Text>
+                            </View>
+                          )}
+                          <Tappable
+                            style={styles.portionStep}
+                            onPress={() => stepPortionBy(1)}
+                            accessibilityRole="button"
+                            accessibilityLabel={t('entry.portionMoreA11y')}
+                            testID="entry-portion-more"
+                          >
+                            <Ionicons name="add" size={20} color={colors.ink} />
+                          </Tappable>
                         </View>
+                      </View>
+                      {/* How many of the picked portion that weight is — "1.5 ×
+                          118 g" — so the stepper's unit is never a guess. */}
+                      {gramCtx?.basis && gramCtx.grams != null && Math.abs(gramCtx.grams - gramCtx.basis.grams) > 0.05 ? (
+                        <Text style={styles.portionOf} maxFontSizeMultiplier={2.2} testID="entry-portion-of">
+                          {t('entry.portionOf', {
+                            n: formatNumber(Math.round((gramCtx.grams / gramCtx.basis.grams) * 100) / 100, locale),
+                            g: formatNumber(gramCtx.basis.grams, locale),
+                          })}
+                        </Text>
                       ) : null}
                       {usual ? (
                         <Tappable
-                          style={styles.scaleChip}
+                          style={styles.usualChip}
                           onPress={applyUsual}
                           accessibilityRole="button"
                           accessibilityLabel={t('entry.usualPortionA11y', {
@@ -2669,20 +2769,37 @@ export function EntrySheet({
                       covers first: it rides `revealField` like the numbers
                       (Android QA, UX_AUDIT S22 — "Check and add" left it
                       under the keyboard). */}
-                  <Field label={t('entry.note')} labelled onLayout={(e) => (fieldBoxes.current.note = e.nativeEvent.layout)}>
-                    <TextInputBase
-                      style={[styles.input, styles.noteInput]}
-                      accessibilityLabel={t('entry.note')}
-                      placeholder={t('entry.notePlaceholder')}
-                      value={note}
-                      onChangeText={setNote}
-                      onFocus={() => onNumFocus('note')}
-                      onBlur={() => onNumBlur('note')}
-                      multiline
-                      maxLength={LOG_NOTE_MAX}
-                      testID="entry-note"
-                    />
-                  </Field>
+                  {/* Behind one link until it is wanted (S25 r3 FD-1: nine
+                      fields on a matched food). Open from the start when the
+                      entry already has a note. */}
+                  {noteOpen || note !== '' ? (
+                    <Field label={t('entry.note')} labelled onLayout={(e) => (fieldBoxes.current.note = e.nativeEvent.layout)}>
+                      <TextInputBase
+                        style={[styles.input, styles.noteInput]}
+                        accessibilityLabel={t('entry.note')}
+                        placeholder={t('entry.notePlaceholder')}
+                        value={note}
+                        onChangeText={setNote}
+                        onFocus={() => onNumFocus('note')}
+                        onBlur={() => onNumBlur('note')}
+                        autoFocus={noteOpen && note === ''}
+                        multiline
+                        maxLength={LOG_NOTE_MAX}
+                        testID="entry-note"
+                      />
+                    </Field>
+                  ) : (
+                    <TouchableOpacity
+                      style={styles.addNote}
+                      onPress={() => setNoteOpen(true)}
+                      accessibilityRole="button"
+                      accessibilityLabel={t('entry.addNote')}
+                      testID="entry-add-note"
+                    >
+                      <Ionicons name="add" size={font.small + 2} color={colors.teal} />
+                      <Text style={styles.addNoteText} maxFontSizeMultiplier={2.2}>{t('entry.addNote')}</Text>
+                    </TouchableOpacity>
+                  )}
 
                   {canSavePreset ? (
                     <TouchableOpacity
@@ -2971,7 +3088,8 @@ const createStyles = ({ scheme, colors, shadow }: Theme) => StyleSheet.create({
   // defaults are these values byte for byte, so the swap changes nothing here
   // except which file owns them.
   // browse
-  browseTitle: { fontSize: font.h2, fontWeight: '800', color: colors.ink, marginBottom: space.sm },
+  browseHead: { marginBottom: space.sm },
+  browseTitle: { flex: 1, fontSize: font.h2, fontWeight: '800', color: colors.ink },
   browse: { gap: space.lg, paddingTop: space.sm },
   group: { gap: space.xs },
   groupHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
@@ -3019,6 +3137,10 @@ const createStyles = ({ scheme, colors, shadow }: Theme) => StyleSheet.create({
   presetName: { fontSize: font.small, fontWeight: '600', color: colors.onSlab, flexShrink: 0, maxWidth: '72%' },
   presetKcal: { fontSize: font.tiny, color: colors.onSlab, opacity: 0.7, flexShrink: 1 },
   presetChipWrap: { flexWrap: 'wrap', borderRadius: radius.lg },
+  presetX: {
+    width: 28, height: 28, borderRadius: 14, marginLeft: space.xs,
+    alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: colors.slabLine,
+  },
   presetNameFree: { flexShrink: 1, maxWidth: '100%' },
   rowStacked: { flexDirection: 'column', alignItems: 'flex-start', gap: 2 },
   rowNameStacked: { flex: 0, marginRight: 0, alignSelf: 'stretch' },
@@ -3064,7 +3186,7 @@ const createStyles = ({ scheme, colors, shadow }: Theme) => StyleSheet.create({
   previewMacro: { gap: 2 },
   previewMacroValue: { fontSize: font.body, fontWeight: '700', color: colors.ink },
   previewMacroLabel: { fontSize: font.small, color: colors.muted },
-  keepOpen: { flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: 48, alignSelf: 'flex-start' },
+  keepOpen: { flexDirection: 'row', alignItems: 'center', gap: space.xs, minHeight: 44 },
   keepOpenText: { fontSize: font.small, color: colors.ink, fontWeight: '600' },
   // The multi-add tally: the form's Save colours, so Done reads as the way out.
   addedBar: {
@@ -3156,13 +3278,34 @@ const createStyles = ({ scheme, colors, shadow }: Theme) => StyleSheet.create({
   // While a library write is in flight only — the SAVED state stays at full
   // strength (B8).
   savePresetBusy: { opacity: 0.7 },
-  scaleRow: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: space.sm, marginTop: -space.xs },
-  scaleChip: {
-    minHeight: 48, minWidth: 48, paddingHorizontal: space.md, borderRadius: radius.md, borderWidth: 1,
+  // The fixed Name + Calories head (S25 r3 ADD-1): one row, name wider.
+  fixedHead: { flexDirection: 'row', gap: space.sm, marginBottom: space.md },
+  fixedHeadStacked: { flexDirection: 'column', gap: space.md },
+  headName: { flex: 2 },
+  headKcal: { flex: 1 },
+  headError: { marginTop: -space.sm, marginBottom: space.sm },
+  sourceLine: { fontSize: font.small, color: colors.muted, marginTop: -space.sm, marginBottom: space.sm },
+  // The one portion row (S25 r3 FD-1).
+  portionWrap: { gap: space.xs },
+  portionRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: space.sm },
+  portionCtl: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  portionStep: {
+    width: 48, height: 48, borderRadius: radius.md, borderWidth: 1,
+    borderColor: colors.lineStrong, backgroundColor: colors.inputBg, alignItems: 'center', justifyContent: 'center',
+  },
+  portionInput: {
+    minHeight: 48, minWidth: 64, paddingHorizontal: space.sm, borderRadius: radius.md, borderWidth: 1,
+    borderColor: colors.lineStrong, backgroundColor: colors.inputBg,
+    fontSize: font.body, fontWeight: '700', color: colors.ink, textAlign: 'center', paddingVertical: 0,
+  },
+  portionOf: { fontSize: font.small, color: colors.muted, alignSelf: 'flex-end' },
+  usualChip: {
+    alignSelf: 'flex-end', minHeight: 44, paddingHorizontal: space.md, borderRadius: radius.md, borderWidth: 1,
     borderColor: colors.lineStrong, backgroundColor: colors.inputBg, alignItems: 'center', justifyContent: 'center',
   },
   scaleChipText: { fontSize: font.small, fontWeight: '700', color: colors.ink },
-  scaleInput: { minWidth: 72, fontSize: font.body, color: colors.ink, textAlign: 'center', paddingVertical: 0 },
+  addNote: { alignSelf: 'flex-start', minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: space.xs },
+  addNoteText: { fontSize: font.small, color: colors.teal, fontWeight: '700' },
   gramsBox: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
   gramsInput: { minWidth: 80 },
   gramsUnit: { fontSize: font.small, fontWeight: '700', color: colors.muted },

@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
-import { Platform, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   addDays,
@@ -15,6 +15,7 @@ import {
   parseYmd,
   summarizeDay,
 } from '@macrolog/core';
+import { HeaderBack, useDetailHeaderOptions } from '@/components/DetailHeader';
 import { confirm } from '@/components/ConfirmSheet';
 import { SkeletonRows, SkeletonTotals } from '@/components/DaySkeleton';
 import { EntrySheet } from '@/components/EntrySheet';
@@ -113,6 +114,7 @@ function DayDetailScreen({ onRetry }: { onRetry: () => void }) {
   const { date } = useLocalSearchParams<{ date: string }>();
   const dateKey = String(date);
   const router = useRouter();
+  const detailHeader = useDetailHeaderOptions();
   // A deep link can carry anything here. `parseYmd('foo')` is an Invalid Date,
   // which titled the screen "Invalid Date" and stamped a new entry with a
   // timestamp Firestore rejects — so a malformed key goes back to the list.
@@ -176,10 +178,16 @@ function DayDetailScreen({ onRetry }: { onRetry: () => void }) {
    * screen.
    */
   const dayRecord = useDayTargetRecord(validKey ? dateKey : null);
-  const calorieTarget = useMemo(
-    () => dayRecord?.kcalTarget ?? (profile ? dailyTargetsOn(profile, logs, weights, dateKey, undefined, dayComplete).calorieTarget : null),
-    [dayRecord, profile, logs, weights, dateKey, dayComplete],
-  );
+  // Protein beside kcal, from the same source (S25 r3 DAY-1): "115 g" with no
+  // target said nothing about the day the hero had called "115 / 145 g".
+  const dayTargets = useMemo(() => {
+    if (dayRecord) return { kcal: dayRecord.kcalTarget, protein: dayRecord.proteinTarget };
+    if (!profile) return null;
+    const d = dailyTargetsOn(profile, logs, weights, dateKey, undefined, dayComplete);
+    return { kcal: d.calorieTarget, protein: d.proteinTarget };
+  }, [dayRecord, profile, logs, weights, dateKey, dayComplete]);
+  const calorieTarget = dayTargets?.kcal ?? null;
+  const proteinTarget = dayTargets?.protein ?? null;
 
   // A failed load is said, not drawn as an empty day (UX_AUDIT S21): the
   // diary below used to render its four empty meal slots under "0" totals
@@ -273,20 +281,12 @@ function DayDetailScreen({ onRetry }: { onRetry: () => void }) {
           calendar when the calendar is beneath, and bubbles to the root stack
           — back to Today — when it is not. The edge swipe and Android's
           hardware back are the navigator's and are unchanged. */}
+      {/* The shared pushed-screen header and back (S25 r3 SHELL-1,
+          `DetailHeader`), as the calendar under it and Settings wear. */}
       <Stack.Screen
         options={{
-          headerShown: true,
-          headerLeft: () => (
-            <TouchableOpacity
-              onPress={() => leaveDay(router)}
-              style={styles.dayArrow}
-              accessibilityRole="button"
-              accessibilityLabel={t('common.back')}
-              testID="day-back"
-            >
-              <Ionicons name={Platform.OS === 'android' ? 'arrow-back' : 'chevron-back'} size={26} color={colors.ink} />
-            </TouchableOpacity>
-          ),
+          ...detailHeader,
+          headerLeft: () => <HeaderBack testID="day-back" onPress={() => leaveDay(router)} />,
           // The day's + sits in the header (S25 r2 DAY-1). Floating over the
           // diary it covered whichever row's "+ Add" and ⋯ scrolled under it,
           // at every scroll position, not only the last row. Same coral disc
@@ -307,14 +307,6 @@ function DayDetailScreen({ onRetry }: { onRetry: () => void }) {
                 <Ionicons name="add" size={24} color={colors.heroPanel} />
               </PressScale>
             ) : null,
-          headerBackButtonDisplayMode: 'minimal',
-          // Hidden by `minimal`, but it is what VoiceOver reads: without it the
-          // back button took the calendar route's NAME and announced "index"
-          // (Maestro hierarchy, 2026-10-05).
-          headerBackTitle: t('common.back'),
-          headerShadowVisible: false,
-          headerStyle: { backgroundColor: colors.paper },
-          headerTintColor: colors.ink,
           title,
           headerTitle: () => (
             <View style={styles.headerTitleRow}>
@@ -402,7 +394,12 @@ function DayDetailScreen({ onRetry }: { onRetry: () => void }) {
               valueFirst
               labelTestID={calorieTarget ? 'day-calorie-target' : undefined}
             />
-            <Total label={t('history.protein')} value={g(summary.totalProtein)} />
+            <Total
+              label={proteinTarget ? t('history.ofProtein', { n: formatNumber(proteinTarget, locale) }) : t('history.protein')}
+              value={g(summary.totalProtein)}
+              valueFirst={!!proteinTarget}
+              labelTestID={proteinTarget ? 'day-protein-target' : undefined}
+            />
             <Total label={t('today.carbs')} value={g(summary.totalCarbs)} />
             <Total label={t('today.fat')} value={g(summary.totalFat)} />
           </View>

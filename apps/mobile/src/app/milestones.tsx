@@ -80,10 +80,14 @@ export default function MilestonesScreen() {
   // recorded the day they arrived, so several rows share that first date
   // (S25 LOG-4, "all dated today"). The date cannot be rewritten — the record
   // is write-once — so the screen says why they match instead.
+  // The first-run backfill: several milestones stamped the day Ignia began
+  // keeping the record. Each of those rows says so itself — "Earned on or
+  // before Nov 30, 2026" (S25 r3 MS-1) — where every row read "Recorded Nov
+  // 30" over a footnote explaining why.
   const firstDay = rows.length > 1 ? Math.min(...rows.map((k) => earned[k].getTime())) : null;
+  const firstLabel = firstDay != null ? formatDate(new Date(firstDay), locale, MILESTONE_DATE) : null;
   const backfilled =
-    firstDay != null &&
-    rows.filter((k) => formatDate(earned[k], locale, MILESTONE_DATE) === formatDate(new Date(firstDay), locale, MILESTONE_DATE)).length > 1;
+    firstLabel != null && rows.filter((k) => formatDate(earned[k], locale, MILESTONE_DATE) === firstLabel).length > 1;
 
   return (
     <SafeAreaView style={styles.screen} edges={['bottom']}>
@@ -108,9 +112,11 @@ export default function MilestonesScreen() {
         ) : (
           rows.map((key, i) => {
             const name = t(`milestones.${key}` as I18nKey);
-            const recorded = t('milestones.recorded', {
-              date: formatDate(earned[key], locale, MILESTONE_DATE),
-            });
+            const date = formatDate(earned[key], locale, MILESTONE_DATE);
+            const recorded =
+              backfilled && date === firstLabel
+                ? t('milestones.earnedBy', { date })
+                : t('milestones.recorded', { date });
             return (
             // One element per row for a screen reader — "A week of logging,
             // Recorded Oct 2, 2026" — rather than a title and a date as two
@@ -133,11 +139,6 @@ export default function MilestonesScreen() {
             );
           })
         )}
-        {backfilled ? (
-          <Text style={styles.footnote} testID="milestones-backfill-note">
-            {t('milestones.backfillNote', { date: formatDate(new Date(firstDay as number), locale, MILESTONE_DATE) })}
-          </Text>
-        ) : null}
       </ScrollView>
     </SafeAreaView>
   );
@@ -179,5 +180,4 @@ const makeStyles = ({ colors }: Theme) =>
     // Manrope — never paired with `fontWeight` (ADR-0014).
     streakValue: { fontSize: font.h3, fontFamily: type.heading, color: colors.ink },
     streakBody: { fontSize: font.small, color: colors.muted, lineHeight: 20 },
-    footnote: { fontSize: font.small, color: colors.muted, lineHeight: 20, marginTop: space.sm },
   });

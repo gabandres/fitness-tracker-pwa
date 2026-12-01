@@ -15,6 +15,7 @@ import { CONTEXT_MENUS, ContextMenu } from '@/components/ContextMenu';
 import { useT } from '@/i18n';
 import { encodeEntryPrefill, type EntryPrefill } from '@/lib/entry-prefill';
 import { FEATURES } from '@/lib/features';
+import { markPlusHintDone } from '@/components/PlusHint';
 import * as haptics from '@/lib/haptics';
 import { rippleClip } from '@/lib/motion';
 import { useTheme, useThemedStyles, type Theme } from '@/lib/theme-context';
@@ -188,6 +189,8 @@ export function LogSpeedDial() {
   function more() {
     if (openRef.current) return;
     haptics.tap();
+    // Found it: Today's "hold +" tip has nothing left to teach.
+    markPlusHintDone();
     setDial(true);
   }
 

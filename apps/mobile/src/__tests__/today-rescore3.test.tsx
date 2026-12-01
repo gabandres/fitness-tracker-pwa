@@ -153,15 +153,18 @@ describe('waterBase — a tap adds to the newest total written (B3)', () => {
 
 describe('History day — re-score 3', () => {
   it('holds the calorie total against the target, read in the same stop', async () => {
-    mockProfile = { targetMode: 'custom', manualCaloriesTarget: 2100, profileCompleted: true };
+    mockProfile = { targetMode: 'custom', manualCaloriesTarget: 2100, manualProteinTarget: 145, profileCompleted: true };
     const view = await render(<DayDetail />);
     expect(view.getByTestId('day-calorie-target')).toHaveTextContent('of 2,100 kcal');
     expect(view.getByLabelText('640 of 2,100 kcal')).toBeTruthy();
+    // Protein against its own target too (S25 r3 DAY-1).
+    expect(view.getByTestId('day-protein-target')).toHaveTextContent(/^of \d[\d,]* g protein$/);
   });
 
   it('shows no target before the profile is there — never the seed', async () => {
     const view = await render(<DayDetail />);
     expect(view.queryByTestId('day-calorie-target')).toBeNull();
+    expect(view.queryByTestId('day-protein-target')).toBeNull();
     expect(view.getByLabelText('640 kcal')).toBeTruthy();
   });
 

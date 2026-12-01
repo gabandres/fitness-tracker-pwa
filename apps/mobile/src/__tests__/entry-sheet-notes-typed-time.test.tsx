@@ -74,8 +74,9 @@ it('a today-add shows the Time row, and a typed 8:15 stamps 8:15 today', async (
   expect(screen.getByTestId('entry-time').props.children).toMatch(/8:15/);
   const saved = await save(screen, onSave);
   expect(saved.timestamp).toEqual(new Date(2026, 9, 3, 8, 15, 0));
-  // Slot is left to the write path's clock default, which reads THIS time.
-  expect(saved.mealType).toBeUndefined();
+  // The clock's slot, shown selected from the start (S25 r3 SLOT-1), follows
+  // the typed time: opened at 21:58 (snack), retimed to 8:15 (breakfast).
+  expect(saved.mealType).toBe('breakfast');
 });
 
 it('an untouched today-add still saves "now" (no timestamp), not the time the sheet opened', async () => {
@@ -113,6 +114,8 @@ it('typing a time on an edit re-files a clock-defaulted slot, like the steppers'
 
 it('saves a note, trimmed', async () => {
   const { screen, onSave } = await openAdd();
+  // Behind its link until wanted (S25 r3 FD-1).
+  await fireEvent.press(screen.getByTestId('entry-add-note'));
   await fireEvent.changeText(screen.getByTestId('entry-note'), '  1/4 of 12 eggs cooked in bacon fat  ');
   const saved = await save(screen, onSave);
   expect(saved.note).toBe('1/4 of 12 eggs cooked in bacon fat');

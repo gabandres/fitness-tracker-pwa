@@ -19,11 +19,12 @@ import { Glossary, type GlossarySection } from './Glossary';
 const SECTIONS: GlossarySection[] = [
   {
     title: 'numbers.glossary.sectionToday',
-    terms: ['kcal', 'target', 'maintenance', 'protein', 'streak'],
+    // `measured` here (S25 r3 TODAY-2): the badge is on Today's hero first.
+    terms: ['kcal', 'target', 'maintenance', 'measured', 'protein', 'streak'],
   },
   {
     title: 'numbers.glossary.sectionTrends',
-    terms: ['measured', 'estimate', 'range', 'formulaLine', 'completeness', 'trend', 'pace', 'targetRun', 'budget', 'atTarget', 'milestoneMark'],
+    terms: ['estimate', 'range', 'formulaLine', 'completeness', 'trend', 'pace', 'targetRun', 'budget', 'atTarget', 'milestoneMark'],
   },
 ];
 

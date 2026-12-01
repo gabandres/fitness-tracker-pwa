@@ -66,71 +66,42 @@ it('offers to create the food when a search finds nothing, keeping what was type
   expect(screen.getByTestId('entry-label').props.value).toBe("abuela's arroz");
 });
 
-it('brings the name field back into view when it takes the keyboard (owner, 2026-10-09)', async () => {
-  // The blank form focuses Calories once the sheet settles, and keeping
-  // Calories in view under the keyboard scrolls the form past the name field.
-  // Tapping Name then typed into a field above the sheet's top edge.
-  const { ScrollView } = require('react-native');
+it('holds Name and Calories in a fixed head ABOVE the scroll area, so no keyboard can scroll them away (S25 r3 ADD-1)', async () => {
+  // Two rounds of scroll fix-ups (owner 2026-10-09; S25 r2) passed here and
+  // still lost both fields in the Release build with the keyboard up. The fix
+  // is structural: neither field has a scrolling ancestor at all.
   const screen = await setup();
   await fireEvent.press(screen.getByTestId('open-manual'));
 
-  const name = screen.getByTestId('entry-label');
-  let form = name.parent;
-  while (form && !form.props.onScroll) form = form.parent;
-  // The jest ScrollView mock renders but has no scroll methods.
+  type El = ReturnType<typeof screen.getByTestId>;
+  const inScroll = (el: El) => {
+    let p = el.parent;
+    while (p && !p.props.onScroll) p = p.parent;
+    return p != null;
+  };
+  const head = screen.getByTestId('entry-fixed-head');
+  for (const id of ['entry-label', 'entry-calories']) {
+    const el = screen.getByTestId(id);
+    expect(inScroll(el)).toBe(false);
+    let p = el.parent;
+    while (p && p !== head) p = p.parent;
+    expect(p).toBe(head);
+  }
+  // The rest of the form still scrolls under them.
+  expect(inScroll(screen.getByTestId('entry-protein'))).toBe(true);
+
+  // Focusing either moves nothing: there is nothing to reveal.
+  const { ScrollView } = require('react-native');
   const scrollTo = jest.fn();
   ScrollView.prototype.scrollTo = scrollTo;
-
-  // Lay the form out: name at the top, the area shrunk by the keyboard, and
-  // the form scrolled to Calories, as in the owner's screenshot.
-  let field = name.parent;
-  while (field && !field.props.onLayout) field = field.parent;
-  if (!form || !field) throw new Error('form layout not found');
-  await fireEvent(field, 'layout', { nativeEvent: { layout: { x: 0, y: 0, width: 360, height: 80 } } });
-  await fireEvent(form, 'layout', { nativeEvent: { layout: { x: 0, y: 0, width: 360, height: 300 } } });
-  await fireEvent.scroll(form, { nativeEvent: { contentOffset: { x: 0, y: 96 } } });
-
-  await fireEvent(name, 'focus');
-  expect(scrollTo).toHaveBeenCalledWith({ y: 0, animated: true });
+  await fireEvent(screen.getByTestId('entry-label'), 'focus');
+  await fireEvent(screen.getByTestId('entry-calories'), 'focus');
+  expect(scrollTo).not.toHaveBeenCalled();
   delete ScrollView.prototype.scrollTo;
 });
 
-it('puts focused Calories, with Name above it, back in view once the keyboard has settled (S25 r2 ADD-1)', async () => {
-  // The reviewer's frame: Write it in, keyboard up, the focused kcal field
-  // and the name scrolled up under the header after the keyboard rose.
-  const { Keyboard, ScrollView } = require('react-native');
-  const listeners: Record<string, () => void> = {};
-  const spy = jest.spyOn(Keyboard, 'addListener').mockImplementation((...a: unknown[]) => {
-    listeners[a[0] as string] = a[1] as () => void;
-    return { remove: jest.fn() };
-  });
+it('calls the name optional only on the blank form (S25 r3 FD-1)', async () => {
   const screen = await setup();
   await fireEvent.press(screen.getByTestId('open-manual'));
-
-  const name = screen.getByTestId('entry-label');
-  const kcal = screen.getByTestId('entry-calories');
-  let form = name.parent;
-  while (form && !form.props.onScroll) form = form.parent;
-  const scrollTo = jest.fn();
-  ScrollView.prototype.scrollTo = scrollTo;
-  const boxOf = (el: typeof name) => {
-    let f = el.parent;
-    while (f && !f.props.onLayout) f = f.parent;
-    return f;
-  };
-  const nameBox = boxOf(name);
-  const kcalBox = boxOf(kcal);
-  if (!form || !nameBox || !kcalBox) throw new Error('form layout not found');
-  await fireEvent(nameBox, 'layout', { nativeEvent: { layout: { x: 0, y: 0, width: 360, height: 80 } } });
-  await fireEvent(kcalBox, 'layout', { nativeEvent: { layout: { x: 0, y: 92, width: 360, height: 80 } } });
-  await fireEvent(form, 'layout', { nativeEvent: { layout: { x: 0, y: 0, width: 360, height: 240 } } });
-  await fireEvent(kcal, 'focus');
-  scrollTo.mockClear();
-
-  // iOS scrolls the form on after the keyboard lands; nothing else fires.
-  await fireEvent.scroll(form, { nativeEvent: { contentOffset: { x: 0, y: 180 } } });
-  listeners.keyboardDidShow?.();
-  expect(scrollTo).toHaveBeenCalledWith({ y: 0, animated: true });
-  delete ScrollView.prototype.scrollTo;
-  spy.mockRestore();
+  expect(screen.getByText('Name (optional)', { includeHiddenElements: true })).toBeTruthy();
 });

@@ -166,7 +166,7 @@ it('types a quantity in the portion step instead of only stepping by halves', as
   expect(screen.getByTestId('entry-calories').props.value).toBe('26');
 });
 
-it('scales every macro in the form in place', async () => {
+it('scales every macro in the form in place, from one portion row (S25 r3 FD-1)', async () => {
   const screen = await render(
     <EntrySheet visible editing={null} onSave={jest.fn()} onClose={jest.fn()} />,
   );
@@ -175,11 +175,24 @@ it('scales every macro in the form in place', async () => {
   await fireEvent.changeText(screen.getByTestId('entry-protein'), '21');
   await fireEvent.changeText(screen.getByTestId('entry-fat'), '3');
 
-  await fireEvent.press(screen.getByTestId('entry-scale-0.5'));
+  // One portion row: − 1 +, the count showing (no chips, no second control).
+  expect(screen.getByTestId('entry-portion-count').props.value).toBe('1');
+  await fireEvent.press(screen.getByTestId('entry-portion-less'));
 
+  expect(screen.getByTestId('entry-portion-count').props.value).toBe('0.75');
+  await fireEvent.press(screen.getByTestId('entry-portion-less'));
+  expect(screen.getByTestId('entry-portion-count').props.value).toBe('0.5');
   expect(screen.getByTestId('entry-calories').props.value).toBe('125');
   expect(screen.getByTestId('entry-protein').props.value).toBe('11');
   expect(screen.getByTestId('entry-fat').props.value).toBe('1.5');
+
+  // Back up from the one portion it opened with — never compounding.
+  await fireEvent.press(screen.getByTestId('entry-portion-more'));
+  await fireEvent.press(screen.getByTestId('entry-portion-more'));
+  await fireEvent.press(screen.getByTestId('entry-portion-more'));
+  expect(screen.getByTestId('entry-portion-count').props.value).toBe('1.5');
+  expect(screen.getByTestId('entry-calories').props.value).toBe('375');
+  expect(screen.getByTestId('entry-protein').props.value).toBe('32');
 });
 
 it('confirms a My Foods save once, and a second tap does not write a duplicate', async () => {
@@ -287,11 +300,13 @@ describe('barcode from the search field', () => {
         serving: { grams: 40, source: 'barcode', barcode: '1' },
       }),
     );
-    // No picker: the form, at one 40 g serving, with the grams field and Scale.
+    // No picker: the form, at one 40 g serving — the grams field IS the
+    // portion control, with − / + beside it.
     expect(screen.queryByTestId('portion-0')).toBeNull();
     expect(screen.getByTestId('entry-calories').props.value).toBe('200');
     expect(screen.getByTestId('entry-grams').props.value).toBe('40');
-    expect(screen.getByTestId('entry-scale-2')).toBeTruthy();
+    expect(screen.getByTestId('entry-portion-more')).toBeTruthy();
+    expect(screen.queryByTestId('entry-portion-count')).toBeNull();
 
     // The per-100 g basis is one edit away, rescaled from the label.
     await fireEvent.changeText(screen.getByTestId('entry-grams'), '100');
@@ -320,6 +335,20 @@ describe('edit in grams', () => {
     return screen;
   }
 
+  it('opens a pick on the clock\'s meal, selected, and its name not "optional" (S25 r3 SLOT-1, FD-1)', async () => {
+    const { slotForTime } = require('@macrolog/core');
+    const screen = await pickBanana();
+    const slot = slotForTime(new Date());
+    expect(screen.getByTestId(`meal-type-${slot}`).props.accessibilityState).toEqual(
+      expect.objectContaining({ selected: true }),
+    );
+    expect(screen.getByText('Name', { includeHiddenElements: true })).toBeTruthy();
+    expect(screen.queryByText('Name (optional)', { includeHiddenElements: true })).toBeNull();
+    // The note waits behind its link.
+    expect(screen.queryByTestId('entry-note')).toBeNull();
+    expect(screen.getByTestId('entry-add-note')).toBeTruthy();
+  });
+
   it('rescales every macro from the picked basis as grams are typed', async () => {
     const screen = await pickBanana();
     expect(screen.getByTestId('entry-grams').props.value).toBe('118');
@@ -342,9 +371,23 @@ describe('edit in grams', () => {
     expect(screen.getByTestId('entry-protein').props.value).toBe('2.6');
   });
 
-  it('follows a Scale tap, and steps aside once kcal is edited by hand', async () => {
+  it('steps by half the picked portion, and steps aside once kcal is edited by hand', async () => {
     const screen = await pickBanana();
-    await fireEvent.press(screen.getByTestId('entry-scale-2'));
+    expect(screen.queryByTestId('entry-portion-of')).toBeNull();
+    await fireEvent.press(screen.getByTestId('entry-portion-more'));
+    expect(screen.getByTestId('entry-grams').props.value).toBe('177');
+    expect(screen.getByTestId('entry-portion-of').props.children).toBe('1.5 × 118 g');
+    await fireEvent.press(screen.getByTestId('entry-portion-more'));
+    expect(screen.getByTestId('entry-grams').props.value).toBe('236');
+    await fireEvent.press(screen.getByTestId('entry-portion-less'));
+    await fireEvent.press(screen.getByTestId('entry-portion-less'));
+    await fireEvent.press(screen.getByTestId('entry-portion-less'));
+    expect(screen.getByTestId('entry-grams').props.value).toBe('59');
+    // Half a portion is the floor.
+    expect(screen.getByTestId('entry-portion-less').props.accessibilityState).toEqual(expect.objectContaining({ disabled: true }));
+    await fireEvent.press(screen.getByTestId('entry-portion-more'));
+    await fireEvent.press(screen.getByTestId('entry-portion-more'));
+    await fireEvent.press(screen.getByTestId('entry-portion-more'));
     expect(screen.getByTestId('entry-grams').props.value).toBe('236');
 
     await fireEvent.changeText(screen.getByTestId('entry-calories'), '300');
@@ -539,13 +582,12 @@ describe('photo scan from the search field', () => {
 });
 
 describe('iOS keyboard bar on the number pads', () => {
-  it('gives each macro field its own ‹ › Done bar, and grams/Scale a localized Done', async () => {
+  it('gives each macro field its own ‹ › Done bar, and grams/the portion count a localized Done', async () => {
     mockSearchFoods.mockResolvedValue([bananaHit]);
     const screen = await render(<EntrySheet visible editing={null} onSave={jest.fn()} onClose={jest.fn()} />);
     await fireEvent.changeText(screen.getByTestId('food-search-input'), 'banana');
     await fireEvent.press(await waitFor(() => screen.getByText('Banana, raw')));
     await fireEvent.press(screen.getByTestId('portion-0'));
-    await fireEvent.press(screen.getByTestId('entry-scale-other'));
 
     // One bar PER input: on Fabric an accessory links to the first input with
     // its id and no other, so a shared id leaves three fields bare.
@@ -558,10 +600,9 @@ describe('iOS keyboard bar on the number pads', () => {
 
     // Grams and the typed factor keep RN's own toolbar, with its button in the
     // user's language (it was hardcoded English).
-    for (const f of ['entry-grams', 'entry-scale-input']) {
-      expect(screen.getByTestId(f).props.inputAccessoryViewID).toBeUndefined();
-      expect(screen.getByTestId(f).props.inputAccessoryViewButtonLabel).toBe('Done');
-    }
+    const grams = screen.getByTestId('entry-grams');
+    expect(grams.props.inputAccessoryViewID).toBeUndefined();
+    expect(grams.props.inputAccessoryViewButtonLabel).toBe('Done');
     // The name field has a Return key of its own.
     expect(screen.getByTestId('entry-label').props.inputAccessoryViewID).toBeUndefined();
   });
@@ -589,14 +630,16 @@ describe('iOS keyboard bar on the number pads', () => {
 });
 
 describe('typed values still open when Add is tapped', () => {
-  it('applies a typed Scale factor live, so Add saves what the form shows', async () => {
+  it('applies a typed portion count live, so Add saves what the form shows', async () => {
     const onSave = jest.fn();
     const screen = await render(<EntrySheet visible editing={null} onSave={onSave} onClose={jest.fn()} />);
     await fireEvent.press(screen.getByTestId('open-manual'));
     await fireEvent.changeText(screen.getByTestId('entry-calories'), '200');
     await fireEvent.changeText(screen.getByTestId('entry-protein'), '10');
-    await fireEvent.press(screen.getByTestId('entry-scale-other'));
-    for (const text of ['1', '1.', '1.5']) await fireEvent.changeText(screen.getByTestId('entry-scale-input'), text);
+    const count = screen.getByTestId('entry-portion-count');
+    expect(count.props.inputAccessoryViewID).toBeUndefined();
+    expect(count.props.inputAccessoryViewButtonLabel).toBe('Done');
+    for (const text of ['1', '1.', '1.5']) await fireEvent.changeText(screen.getByTestId('entry-portion-count'), text);
     expect(screen.getByTestId('entry-calories').props.value).toBe('300');
 
     // No blur: Add is tapped with the field still open.
@@ -604,15 +647,14 @@ describe('typed values still open when Add is tapped', () => {
     expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ calories: 300, protein: 15 }));
   });
 
-  it('puts the numbers back when the typed factor is not one', async () => {
+  it('puts the numbers back when the typed count is not one', async () => {
     const screen = await render(<EntrySheet visible editing={null} onSave={jest.fn()} onClose={jest.fn()} />);
     await fireEvent.press(screen.getByTestId('open-manual'));
     await fireEvent.changeText(screen.getByTestId('entry-calories'), '200');
-    await fireEvent.press(screen.getByTestId('entry-scale-other'));
-    await fireEvent.changeText(screen.getByTestId('entry-scale-input'), '2');
+    await fireEvent.changeText(screen.getByTestId('entry-portion-count'), '2');
     expect(screen.getByTestId('entry-calories').props.value).toBe('400');
-    await fireEvent.changeText(screen.getByTestId('entry-scale-input'), '200');
-    await fireEvent(screen.getByTestId('entry-scale-input'), 'blur');
+    await fireEvent.changeText(screen.getByTestId('entry-portion-count'), '200');
+    await fireEvent(screen.getByTestId('entry-portion-count'), 'blur');
     expect(screen.getByTestId('entry-calories').props.value).toBe('200');
   });
 

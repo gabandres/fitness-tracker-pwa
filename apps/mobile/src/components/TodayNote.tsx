@@ -53,22 +53,24 @@ function useDismissedForDay(dayKey: string): [boolean, () => void] {
  * What the maintenance recalibration says in one line, or null when the digest
  * has nothing fresh. Exported for test.
  *
- * ONE number: the new maintenance (S25 r2 TODAY-1 / TB-4). It used to name
- * what it replaced — "Profile estimate 2,691 → measured 2,731", or old → new
- * plus the target — which put a second maintenance figure on Today that
- * matched nothing else on screen (Trends' dashed formula line read ~2,760 for
- * the same account, from the weight back then). The figure it replaced lives
- * on Trends' chart, where it has a date; the target has its own notice
- * (`TargetChangeNotice`). Never says "recalibrated": a first disclosure is
- * not one (2026-09-04).
+ * A CHANGE, or nothing (S25 r3 TODAY-1): "Maintenance 2,691 → 2,731", the
+ * measured number the user last saw and the one it moved to. "Maintenance
+ * updated: 2,731 kcal/day" only repeated the hero's own line two rows up.
+ * Both figures are measured ones — never the formula estimate a first
+ * measurement replaced (S25 r2 TB-4 took that pairing out). So a first
+ * disclosure says nothing here: the hero already shows the number, marked
+ * Measured, and `TodayNote` takes it as seen so the next move has a "from".
  */
 export function recalibrationLine(
   digest: RecalibrationDigest,
   t: TFn,
   kcal: (n: number) => string,
 ): string | null {
-  if (!digest.shouldSurface) return null;
-  return t('recalibration.updated', { kcal: kcal(digest.trueTdee) });
+  if (!digest.shouldSurface || digest.deltaSinceAck == null) return null;
+  const from = Math.round(digest.trueTdee - digest.deltaSinceAck);
+  const to = Math.round(digest.trueTdee);
+  if (from === to) return null;
+  return t('recalibration.changed', { from: kcal(from), to: kcal(to) });
 }
 
 /** The milestone half of the line: the first title, and how many more. */
@@ -118,6 +120,14 @@ export function TodayNote({
   const styles = useThemedStyles(createStyles);
   const { colors } = useTheme();
   const [milestonesDismissed, dismissMilestones] = useDismissedForDay(dayKey);
+
+  // A first measured maintenance is on the hero already; take it as seen, so
+  // the line below has a measured "from" the next time the number moves.
+  const firstShowing = recalibration.digest.shouldSurface && recalibration.digest.deltaSinceAck == null;
+  const { acknowledge } = recalibration;
+  useEffect(() => {
+    if (firstShowing && !recalSuppressed) acknowledge();
+  }, [firstShowing, recalSuppressed, acknowledge]);
 
   const kcal = (n: number) => formatNumber(Math.round(n), locale);
   const recal = recalSuppressed ? null : recalibrationLine(recalibration.digest, t, kcal);

@@ -2266,6 +2266,16 @@ export function addPresetNow(
   return { id: ref.id, written: setDoc(ref, toPresetDoc(preset) as unknown as Record<string, unknown>) };
 }
 
+/**
+ * Rewrite a preset's numbers IN PLACE, at its own id — so a widget or tile
+ * slot that points at it keeps pointing at it (S25 r3 ADD-2: the diary said
+ * 312 kcal where the same name in Quick add still logged 280). The whole doc is
+ * set, as on create, so `isValidPreset` sees the same shape.
+ */
+export function setPresetNow(uid: string, id: string, preset: Omit<MealPreset, 'id'>): Promise<void> {
+  return setDoc(presetDoc(uid, id), toPresetDoc(preset) as unknown as Record<string, unknown>);
+}
+
 export async function deletePreset(uid: string, id: string): Promise<void> {
   await deleteDoc(presetDoc(uid, id));
 }

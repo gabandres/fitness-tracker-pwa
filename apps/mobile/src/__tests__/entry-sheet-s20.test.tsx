@@ -45,7 +45,8 @@ const mockConfirm = jest.fn();
 jest.mock('@/components/ConfirmSheet', () => ({ confirm: (...a: unknown[]) => mockConfirm(...a) }));
 
 import { EntrySheet } from '@/components/EntrySheet';
-import { shortServingLabel } from '@/components/FoodSearch';
+import { hitLines, shortServingLabel } from '@/components/FoodSearch';
+import { LOCALE_DEFS } from '@/i18n/registry';
 
 const bananaHit = {
   source: 'usda',
@@ -214,6 +215,30 @@ describe('S25 ADD-2 — a portion label that is a sentence', () => {
   });
 });
 
+describe('S25 r3 ADD-4 — every result row on one base', () => {
+  const dict = LOCALE_DEFS.en.dict as Record<string, string>;
+  const t = ((k: string, v: Record<string, string | number> = {}) =>
+    dict[k].replace(/\{(\w+)\}/g, (_, n) => String(v[n]))) as never;
+
+  it('leads with per 100 g, then the portion ⊕ logs', () => {
+    expect(hitLines({ label: '1 slice (12 g)', grams: 12, kcal: 12, protein: 2, kind: 'portion' }, 'en', t)).toEqual({
+      base: '100 kcal · 17 g protein per 100 g',
+      portion: 'Adds 1 slice (12 g) · 12 kcal',
+    });
+  });
+
+  it('says one line when the portion IS 100 g, and keeps a weightless portion as it was', () => {
+    expect(hitLines({ label: '100 g', grams: 100, kcal: 112, protein: 23, kind: 'per100g' }, 'en', t)).toEqual({
+      base: '112 kcal · 23 g protein per 100 g',
+      portion: null,
+    });
+    expect(hitLines({ label: '1 bar', grams: 0, kcal: 230, protein: 21, kind: 'portion' }, 'en', t)).toEqual({
+      base: '1 bar · 230 kcal · 21 g protein',
+      portion: null,
+    });
+  });
+});
+
 describe('S25 ADD-6 — a grey Add says why', () => {
   it('draws the reason under an empty form, not only for 0 kcal', async () => {
     const { screen } = await openForm();
@@ -318,7 +343,9 @@ describe('B6 — Manage, per section', () => {
       />,
     );
     expect(screen.getByTestId('manage-quick-add').props.accessibilityLabel).toBe('Manage Quick add');
-    expect(screen.getByTestId('manage-recents').props.accessibilityLabel).toBe('Manage recents');
+    // S25 r3 ADD-3: one "Manage" on the screen — Recent's toggle says Edit.
+    expect(screen.getByTestId('manage-recents').props.accessibilityLabel).toBe('Edit recents');
+    expect(screen.getByTestId('manage-recents')).toHaveTextContent('Edit');
 
     await fireEvent.press(screen.getByTestId('manage-quick-add'));
     expect(screen.getByTestId('preset-p1').props.accessibilityLabel).toBe('Remove: Oats');
@@ -328,7 +355,32 @@ describe('B6 — Manage, per section', () => {
     const { StyleSheet } = require('react-native');
     const textStyle = (text: string) => StyleSheet.flatten(screen.getByText(text).props.style);
     expect(textStyle('Done').textTransform).not.toBe('uppercase');
-    expect(textStyle('Manage').textTransform).toBe('uppercase');
+    expect(textStyle('Edit').textTransform).toBe('uppercase');
+  });
+
+  it('removes a preset at once and offers Undo, which puts it back at its own id (S25 r3 QA-1)', async () => {
+    const onDeletePreset = jest.fn();
+    const onSavePreset = jest.fn();
+    const screen = await render(
+      <EntrySheet
+        visible
+        editing={null}
+        onSave={jest.fn()}
+        onClose={jest.fn()}
+        presets={[{ ...preset, protein: 10 }]}
+        onDeletePreset={onDeletePreset}
+        onSavePreset={onSavePreset}
+      />,
+    );
+    await fireEvent.press(screen.getByTestId('manage-quick-add'));
+    mockShowToast.mockClear();
+    await fireEvent.press(screen.getByTestId('preset-p1'));
+    expect(onDeletePreset).toHaveBeenCalledWith('p1');
+    const [message, opts] = mockShowToast.mock.calls[0] as [string, { action: { label: string; onPress: () => void } }];
+    expect(message).toBe('“Oats” removed from Quick add.');
+    expect(opts.action.label).toBe('Undo');
+    opts.action.onPress();
+    expect(onSavePreset).toHaveBeenCalledWith(expect.objectContaining({ name: 'Oats', protein: 10 }), 'p1');
   });
 });
 
