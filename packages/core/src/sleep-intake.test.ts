@@ -8,6 +8,7 @@ import {
   sleepBarFraction,
   sleepContrastGate,
   sleepHoursParts,
+  formatSleepDuration,
   sleepIntakeContrast,
   sleepSteadiness,
   sleepWindow,
@@ -244,6 +245,13 @@ describe('presentation helpers', () => {
     expect(sleepHoursParts(6.999)).toEqual({ hours: 7, minutes: 0 });
     expect(sleepHoursParts(0)).toEqual({ hours: 0, minutes: 0 });
     expect(sleepHoursParts(Number.NaN)).toEqual({ hours: 0, minutes: 0 });
+  });
+
+  it('formats one duration for Today and Trends (S25 r3 TR-6)', () => {
+    expect(formatSleepDuration(7.7, '{h}h {m}m')).toBe('7h 42m');
+    expect(formatSleepDuration(7.15, '{h} h {m} min')).toBe('7 h 9 min');
+    expect(formatSleepDuration(6.999, '{h}h {m}m')).toBe('7h 0m');
+    expect(formatSleepDuration(12, '{h}h {m}m', (n) => `#${n}`)).toBe('#12h #0m');
   });
 
   it('scales bars against a FIXED ceiling, not the window’s own maximum', () => {

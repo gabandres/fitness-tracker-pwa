@@ -130,6 +130,31 @@ export function pointsInRange(
   return sorted.filter((p) => p.dateKey >= from && p.dateKey <= todayKey);
 }
 
+/**
+ * The chips worth offering for this history (S25 r3 BD-1): the shortest range,
+ * then each longer one only when it draws weigh-ins the last offered one does
+ * not. With four weeks of readings 3M, 6M, 1Y and All all drew the 1M
+ * weigh-ins — minus the projection the short ranges draw — so they are not
+ * offered. `hasOlderHistory` (rows past the loaded window) keeps "All".
+ */
+export function weightRangesWithData(
+  points: readonly DatedWeight[],
+  todayKey: string,
+  hasOlderHistory = false,
+): WeightRange[] {
+  const out: WeightRange[] = [WEIGHT_RANGES[0]];
+  let shown = pointsInRange(points, WEIGHT_RANGES[0], todayKey).length;
+  for (let i = 1; i < WEIGHT_RANGES.length; i++) {
+    const r = WEIGHT_RANGES[i];
+    const n = pointsInRange(points, r, todayKey).length;
+    if (n > shown || (r === 'All' && hasOlderHistory)) {
+      out.push(r);
+      shown = n;
+    }
+  }
+  return out;
+}
+
 // ─── Per-row facts ──────────────────────────────────────────────
 
 /**
