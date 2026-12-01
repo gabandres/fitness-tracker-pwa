@@ -318,7 +318,9 @@ describe('B6 — Manage, per section', () => {
       />,
     );
     expect(screen.getByTestId('manage-quick-add').props.accessibilityLabel).toBe('Manage Quick add');
-    expect(screen.getByTestId('manage-recents').props.accessibilityLabel).toBe('Manage recents');
+    // S25 r3 ADD-3: one "Manage" on the screen — Recent's toggle says Edit.
+    expect(screen.getByTestId('manage-recents').props.accessibilityLabel).toBe('Edit recents');
+    expect(screen.getByTestId('manage-recents')).toHaveTextContent('Edit');
 
     await fireEvent.press(screen.getByTestId('manage-quick-add'));
     expect(screen.getByTestId('preset-p1').props.accessibilityLabel).toBe('Remove: Oats');
@@ -328,7 +330,32 @@ describe('B6 — Manage, per section', () => {
     const { StyleSheet } = require('react-native');
     const textStyle = (text: string) => StyleSheet.flatten(screen.getByText(text).props.style);
     expect(textStyle('Done').textTransform).not.toBe('uppercase');
-    expect(textStyle('Manage').textTransform).toBe('uppercase');
+    expect(textStyle('Edit').textTransform).toBe('uppercase');
+  });
+
+  it('removes a preset at once and offers Undo, which puts it back at its own id (S25 r3 QA-1)', async () => {
+    const onDeletePreset = jest.fn();
+    const onSavePreset = jest.fn();
+    const screen = await render(
+      <EntrySheet
+        visible
+        editing={null}
+        onSave={jest.fn()}
+        onClose={jest.fn()}
+        presets={[{ ...preset, protein: 10 }]}
+        onDeletePreset={onDeletePreset}
+        onSavePreset={onSavePreset}
+      />,
+    );
+    await fireEvent.press(screen.getByTestId('manage-quick-add'));
+    mockShowToast.mockClear();
+    await fireEvent.press(screen.getByTestId('preset-p1'));
+    expect(onDeletePreset).toHaveBeenCalledWith('p1');
+    const [message, opts] = mockShowToast.mock.calls[0] as [string, { action: { label: string; onPress: () => void } }];
+    expect(message).toBe('“Oats” removed from Quick add.');
+    expect(opts.action.label).toBe('Undo');
+    opts.action.onPress();
+    expect(onSavePreset).toHaveBeenCalledWith(expect.objectContaining({ name: 'Oats', protein: 10 }), 'p1');
   });
 });
 

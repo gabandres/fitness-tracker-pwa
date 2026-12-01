@@ -43,6 +43,7 @@ import {
 import { BarcodeScanner, type BarcodeEstimate } from '@/components/BarcodeScanner';
 import { BottomSheet, type SheetCloseVia } from '@/components/BottomSheet';
 import { confirm } from '@/components/ConfirmSheet';
+import { AdaptiveRow } from '@/components/AdaptiveRow';
 import { CONTEXT_MENUS, ContextMenu, type ContextMenuAction } from '@/components/ContextMenu';
 import { MealSlotChips, TimeOfDayRow } from '@/components/EntryWhen';
 import { Glyph } from '@/components/Glyph';
@@ -120,7 +121,8 @@ interface Props {
   onClose: () => void;
   presets?: MealPreset[];
   recentEntries?: DailyLog[];
-  onSavePreset?: (preset: Omit<MealPreset, 'id'>) => Promise<void> | void;
+  /** `id` puts a removed preset back at its own id (Quick add's Undo). */
+  onSavePreset?: (preset: Omit<MealPreset, 'id'>, id?: string) => Promise<void> | void;
   onDeletePreset?: (id: string) => Promise<void> | void;
   onHideRecent?: (label: string) => Promise<void> | void;
   /** Saved food library (My Foods, ADR-0013). */
@@ -1744,21 +1746,37 @@ export function EntrySheet({
           tag: t('entry.quickAdd'),
           onLog: () => quickLogRef.current(entry),
           onEditFirst: () => prefill(entry),
+          // At once, with Undo in the receipt (S25 r3 QA-1) — a confirm in
+          // front of every × made clearing three presets six taps, and the
+          // receipt is the better guard: it can be taken back. Undo writes the
+          // preset back at its own id, so a widget slot still finds it.
           onRemove:
             p.id && onDeletePreset
-              ? () =>
-                  confirm({
-                    title: t('entry.presetDeleteConfirm'),
-                    body: p.name,
-                    confirmText: t('common.remove'),
-                    destructive: true,
-                    onConfirm: () => void onDeletePreset(p.id as string),
-                  })
+              ? () => {
+                  const id = p.id as string;
+                  haptics.removed();
+                  void Promise.resolve(onDeletePreset(id)).catch((e) => captureError(e, { where: 'entry.deletePreset' }));
+                  showToast(t('entry.presetRemoved', { name: p.name }), {
+                    action: onSavePreset
+                      ? {
+                          label: t('common.undo'),
+                          onPress: () =>
+                            void Promise.resolve(
+                              onSavePreset(
+                                buildMealPreset({ name: p.name, calories: p.calories, protein: p.protein, carbs: p.carbs, fat: p.fat }),
+                                id,
+                              ),
+                            ).catch((e) => captureError(e, { where: 'entry.undoDeletePreset' })),
+                        }
+                      : undefined,
+                    testID: 'toast-preset-removed',
+                  });
+                }
               : undefined,
           removeLabel: t('entry.removePreset'),
         };
       }),
-    [presets, onDeletePreset, prefill, t, quickLogRef],
+    [presets, onDeletePreset, onSavePreset, prefill, t, quickLogRef],
   );
 
   /**
@@ -1912,7 +1930,14 @@ export function EntrySheet({
                       {formatNumber(p.calories, locale)} {t('today.kcal')}
                       {p.protein != null ? ` · ${t('entry.proteinAmount', { n: formatNumber(p.protein, locale) })}` : ''}
                     </Text>
-                    {manageQuick ? <Ionicons name="close" size={font.tiny + 2} color={colors.onSlab} /> : null}
+                    {/* The × drawn as a button (S25 r3 QA-1: a ~12 pt glyph).
+                        The whole chip is the target — at least 44 pt tall —
+                        and this is what says so. */}
+                    {manageQuick ? (
+                      <View style={styles.presetX}>
+                        <Ionicons name="close" size={font.body} color={colors.onSlab} />
+                      </View>
+                    ) : null}
                   </Tappable>
                 </ContextMenu>
               );
@@ -1939,8 +1964,10 @@ export function EntrySheet({
                 accessibilityState={{ selected: manageRecent }}
                 testID="manage-recents"
               >
+                {/* "Edit", not a second "Manage" (S25 r3 ADD-3): two
+                    identical labels on one screen for two different lists. */}
                 <Text style={[styles.manageText, manageRecent && styles.manageOn]} maxFontSizeMultiplier={2.2}>
-                  {manageRecent ? t('common.done') : t('common.manage')}
+                  {manageRecent ? t('common.done') : t('common.edit')}
                 </Text>
               </TouchableOpacity>
             ) : null}
@@ -2060,22 +2087,6 @@ export function EntrySheet({
         </View>
       ) : null}
 
-      {/* Multi-add's switch (see `keepOpen`). At the foot of the list: it is
-          a habit set once, not a step in logging. */}
-      <TouchableOpacity
-        style={styles.keepOpen}
-        onPress={toggleKeepOpen}
-        accessibilityRole="switch"
-        accessibilityState={{ checked: keepOpen }}
-        testID="entry-keep-open"
-      >
-        <Ionicons
-          name={keepOpen ? 'checkmark-circle' : 'ellipse-outline'}
-          size={font.body + 2}
-          color={keepOpen ? colors.teal : colors.muted}
-        />
-        <Text style={styles.keepOpenText} maxFontSizeMultiplier={2.2}>{t('entry.keepOpen')}</Text>
-      </TouchableOpacity>
     </View>
   );
 
@@ -2249,9 +2260,30 @@ export function EntrySheet({
               {/* Which meal a one-tap add files into, in the title (S25 r2
                   ADD-5): the slot the sheet was opened for, else the one the
                   clock gives — exactly what the write will use. No extra row. */}
-              <Text ref={modeTitleRef} style={styles.browseTitle} accessibilityRole="header" maxFontSizeMultiplier={1.6} testID="entry-browse-title">
-                {t('entry.browseTitleSlot', { slot: t(`meal.${mealType ?? slotForTime(entryDate)}` as I18nKey) })}
-              </Text>
+              <AdaptiveRow style={styles.browseHead} gap={space.sm}>
+                <Text ref={modeTitleRef} style={styles.browseTitle} accessibilityRole="header" maxFontSizeMultiplier={1.6} testID="entry-browse-title">
+                  {t('entry.browseTitleSlot', { slot: t(`meal.${mealType ?? slotForTime(entryDate)}` as I18nKey) })}
+                </Text>
+                {/* Multi-add's switch (see `keepOpen`), beside the title it
+                    governs (S25 r3 ADD-3) — at the foot of the list it was
+                    found by nobody. Short on screen; the spoken name says
+                    the whole of it. */}
+                <TouchableOpacity
+                  style={styles.keepOpen}
+                  onPress={toggleKeepOpen}
+                  accessibilityRole="switch"
+                  accessibilityLabel={t('entry.keepOpen')}
+                  accessibilityState={{ checked: keepOpen }}
+                  testID="entry-keep-open"
+                >
+                  <Ionicons
+                    name={keepOpen ? 'checkmark-circle' : 'ellipse-outline'}
+                    size={font.body + 2}
+                    color={keepOpen ? colors.teal : colors.muted}
+                  />
+                  <Text style={styles.keepOpenText} maxFontSizeMultiplier={2.2}>{t('entry.keepOpenShort')}</Text>
+                </TouchableOpacity>
+              </AdaptiveRow>
               <FoodSearch
                 unitSystem={unitSystem}
                 seedQuery={searchSeed}
@@ -3055,7 +3087,8 @@ const createStyles = ({ scheme, colors, shadow }: Theme) => StyleSheet.create({
   // defaults are these values byte for byte, so the swap changes nothing here
   // except which file owns them.
   // browse
-  browseTitle: { fontSize: font.h2, fontWeight: '800', color: colors.ink, marginBottom: space.sm },
+  browseHead: { marginBottom: space.sm },
+  browseTitle: { flex: 1, fontSize: font.h2, fontWeight: '800', color: colors.ink },
   browse: { gap: space.lg, paddingTop: space.sm },
   group: { gap: space.xs },
   groupHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
@@ -3103,6 +3136,10 @@ const createStyles = ({ scheme, colors, shadow }: Theme) => StyleSheet.create({
   presetName: { fontSize: font.small, fontWeight: '600', color: colors.onSlab, flexShrink: 0, maxWidth: '72%' },
   presetKcal: { fontSize: font.tiny, color: colors.onSlab, opacity: 0.7, flexShrink: 1 },
   presetChipWrap: { flexWrap: 'wrap', borderRadius: radius.lg },
+  presetX: {
+    width: 28, height: 28, borderRadius: 14, marginLeft: space.xs,
+    alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: colors.slabLine,
+  },
   presetNameFree: { flexShrink: 1, maxWidth: '100%' },
   rowStacked: { flexDirection: 'column', alignItems: 'flex-start', gap: 2 },
   rowNameStacked: { flex: 0, marginRight: 0, alignSelf: 'stretch' },
@@ -3148,7 +3185,7 @@ const createStyles = ({ scheme, colors, shadow }: Theme) => StyleSheet.create({
   previewMacro: { gap: 2 },
   previewMacroValue: { fontSize: font.body, fontWeight: '700', color: colors.ink },
   previewMacroLabel: { fontSize: font.small, color: colors.muted },
-  keepOpen: { flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: 48, alignSelf: 'flex-start' },
+  keepOpen: { flexDirection: 'row', alignItems: 'center', gap: space.xs, minHeight: 44 },
   keepOpenText: { fontSize: font.small, color: colors.ink, fontWeight: '600' },
   // The multi-add tally: the form's Save colours, so Done reads as the way out.
   addedBar: {

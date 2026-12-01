@@ -20,6 +20,7 @@ import {
   deleteCustomFood as deleteCustomFoodDoc,
   deleteLog as deleteLogDoc,
   deletePreset as deletePresetDoc,
+  setPresetNow,
   updateLog as updateLogDoc,
 } from '@/lib/ledger';
 
@@ -56,7 +57,9 @@ export interface LogWrites {
   addEntry: (entry: LogEntry, id?: string) => Promise<AddReceipt | undefined>;
   updateEntry: (id: string, entry: LogEntry) => Promise<void>;
   deleteEntry: (id: string) => Promise<void>;
-  addPreset: (preset: Omit<MealPreset, 'id'>) => Promise<void>;
+  /** `id`: write at that id — an Undo putting a removed preset back where a
+   *  widget slot can still find it. */
+  addPreset: (preset: Omit<MealPreset, 'id'>, id?: string) => Promise<void>;
   deletePreset: (id: string) => Promise<void>;
   /** Save a food to the library. Barcode-sourced foods de-dup at their barcode
    *  doc id via `customFoodDocId`; others auto-id. */
@@ -196,8 +199,10 @@ export function useLogWrites(): LogWrites {
   );
 
   const addPreset = useCallback(
-    async (preset: Omit<MealPreset, 'id'>) => {
-      if (uid) await addPresetDoc(uid, preset);
+    async (preset: Omit<MealPreset, 'id'>, id?: string) => {
+      if (!uid) return;
+      if (id) await setPresetNow(uid, id, preset);
+      else await addPresetDoc(uid, preset);
     },
     [uid],
   );
