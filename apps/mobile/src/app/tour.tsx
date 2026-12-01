@@ -93,7 +93,8 @@ const STEPS: Step[] = [
     rows: [
       { icon: 'today-outline', labelKey: 'tour.map.today', subKey: 'tour.map.todaySub' },
       { icon: 'barbell-outline', labelKey: 'tour.map.train', subKey: 'tour.map.trainSub' },
-      { icon: 'trending-up-outline', labelKey: 'tour.map.trends', subKey: 'tour.map.trendsSub' },
+      // The tab bar's own Trends glyph (r6 SHELL-2).
+      { icon: 'stats-chart-outline', labelKey: 'tour.map.trends', subKey: 'tour.map.trendsSub' },
       { icon: 'body-outline', labelKey: 'tour.map.bodyTab', subKey: 'tour.map.bodySub' },
       { icon: 'add-circle', labelKey: 'tour.map.add', subKey: 'tour.map.addSub' },
       // The avatar is the only door to Settings, and later cards say

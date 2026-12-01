@@ -39,7 +39,9 @@ const GlassBackground = GLASS_TAB_BAR
 const TAB_ICONS: Record<string, { outline: keyof typeof Ionicons.glyphMap; filled: keyof typeof Ionicons.glyphMap }> = {
   index: { outline: 'today-outline', filled: 'today' },
   train: { outline: 'barbell-outline', filled: 'barbell' },
-  trends: { outline: 'trending-up-outline', filled: 'trending-up' },
+  // A pair whose filled face differs (S25 r6 SHELL-2): 'trending-up' is a
+  // stroke either way, so a selected Trends looked unselected.
+  trends: { outline: 'stats-chart-outline', filled: 'stats-chart' },
   body: { outline: 'body-outline', filled: 'body' },
 };
 const LEFT_TABS = ['index', 'train'];
@@ -70,9 +72,10 @@ const TAB_FADE_ABOVE = 48;
  *  proportional ramp, a line of text ("Used this week …") still read in full
  *  beside the + , where the ramp had barely begun. */
 const TAB_FAB_PROUD = 26;
-/** The fade's opacity at the + 's top, and at the bottom of the screen. */
+/** The fade's opacity at the + 's top. From the capsule's top down it is
+ *  solid (S25 r6 SHELL-1): at 0.96 a row under the bar ("Greek yogurt…",
+ *  "9,775 lb") still read in the strip beneath it. */
 const TAB_FADE_AT_FAB = 0.9;
-const TAB_FADE_FLOOR = 0.96;
 
 /**
  * The soft backing under the floating glass capsule (S25 R4 SHELL-1): the
@@ -101,23 +104,26 @@ function TabBarFade({ color }: { color: string }) {
           <Rect x="0" y="0" width="100%" height="100%" fill="url(#tabBarFadeRamp)" />
         </Svg>
       </View>
-      <View style={fadeBodyStyle}>
+      <View style={fadeProudStyle}>
         <Svg width="100%" height="100%" preserveAspectRatio="none">
           <Defs>
-            <LinearGradient id="tabBarFadeBody" x1="0" y1="0" x2="0" y2="1">
+            <LinearGradient id="tabBarFadeProud" x1="0" y1="0" x2="0" y2="1">
               <Stop offset="0" stopColor={color} stopOpacity={TAB_FADE_AT_FAB} />
-              <Stop offset="1" stopColor={color} stopOpacity={TAB_FADE_FLOOR} />
+              <Stop offset="1" stopColor={color} stopOpacity={1} />
             </LinearGradient>
           </Defs>
-          <Rect x="0" y="0" width="100%" height="100%" fill="url(#tabBarFadeBody)" />
+          <Rect x="0" y="0" width="100%" height="100%" fill="url(#tabBarFadeProud)" />
         </Svg>
       </View>
+      {/* The capsule's top down: the canvas itself, nothing reads through. */}
+      <View style={[fadeBodyStyle, { backgroundColor: color }]} testID="tab-bar-fade-solid" />
     </View>
   );
 }
 const TAB_FADE_RAMP = TAB_FADE_ABOVE - TAB_FAB_PROUD;
 const fadeStyle = { position: 'absolute', left: 0, right: 0, bottom: 0, top: -TAB_FADE_ABOVE } as const;
 const fadeRampStyle = { height: TAB_FADE_RAMP } as const;
+const fadeProudStyle = { height: TAB_FAB_PROUD } as const;
 const fadeBodyStyle = { flex: 1 } as const;
 
 /** Material 3's active indicator — the pill behind the focused tab's icon —
