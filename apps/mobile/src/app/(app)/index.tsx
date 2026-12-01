@@ -1215,28 +1215,6 @@ function TodayScreen({ onRetry }: { onRetry: () => void }) {
             onOpenMaintenance={() => router.navigate('/trends' as Href)}
           />
 
-          {/* The reminders ask, after a first log — LOWEST in the Nudge queue. */}
-          <ReminderAskCard
-            ask={reminderAsk}
-            // One onboarding card at a time: the tour offer first (S25 FR-5).
-            suppressed={nudge !== 'reminderAsk' || offerTour}
-            onEnabled={() =>
-              // Re-plan now: `useReminderSync` only re-plans when its inputs
-              // move, and the master switch is not one of them. The same call
-              // Settings makes after its switch, with what this screen knows;
-              // the next snapshot re-plans with the full live state.
-              void syncReminders(
-                {
-                  loggedToday: todayLogs.length > 0,
-                  streak,
-                  daysSinceWeighIn: null,
-                  daysSinceLastLog: todayLogs.length > 0 ? 0 : null,
-                },
-                t,
-              )
-            }
-          />
-
           <Animated.Text
             style={styles.sectionTitle}
             entering={enterUp(2)}
@@ -1310,6 +1288,30 @@ function TodayScreen({ onRetry }: { onRetry: () => void }) {
               onMove={diary.moveToSlot}
             />
           </Animated.View>
+
+          {/* The reminders ask, after a first log — LOWEST in the Nudge queue,
+              and BELOW the diary (S25 r4 TODAY-1): between the hero and Meals it
+              pushed the day's own rows down for an offer. */}
+          <ReminderAskCard
+            ask={reminderAsk}
+            // One onboarding card at a time: the tour offer first (S25 FR-5).
+            suppressed={nudge !== 'reminderAsk' || offerTour}
+            onEnabled={() =>
+              // Re-plan now: `useReminderSync` only re-plans when its inputs
+              // move, and the master switch is not one of them. The same call
+              // Settings makes after its switch, with what this screen knows;
+              // the next snapshot re-plans with the full live state.
+              void syncReminders(
+                {
+                  loggedToday: todayLogs.length > 0,
+                  streak,
+                  daysSinceWeighIn: null,
+                  daysSinceLastLog: todayLogs.length > 0 ? 0 : null,
+                },
+                t,
+              )
+            }
+          />
 
           {/* After the diary (S25 TODAY-2): the meals are what Today is for, and
               the trackers used to push the first meal row to the third screen.

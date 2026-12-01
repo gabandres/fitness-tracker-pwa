@@ -1737,8 +1737,15 @@ export function EntrySheet({
     () =>
       presets.map((p) => {
         const entry = { calories: p.calories, protein: p.protein, carbs: p.carbs, fat: p.fat, mealLabel: p.name };
+        // The newest logged row under this name (S25 r4 ADD-2). When it was
+        // logged at a different amount — "Whey shake + banana" 280 here, 312
+        // in today's diary — the chip calls its number "usual", so the two
+        // read as intentional. The preset itself is never rewritten.
+        const latest = recentEntries.find((r) => r.mealLabel && normalizeName(r.mealLabel) === normalizeName(p.name));
+        const usual = latest != null && Math.round(latest.calories) !== Math.round(p.calories);
         return {
           preset: p,
+          usual,
           name: p.name,
           kcal: p.calories,
           protein: p.protein,
@@ -1777,7 +1784,7 @@ export function EntrySheet({
           removeLabel: t('entry.removePreset'),
         };
       }),
-    [presets, onDeletePreset, onSavePreset, prefill, t, quickLogRef],
+    [presets, recentEntries, onDeletePreset, onSavePreset, prefill, t, quickLogRef],
   );
 
   /**
@@ -1894,7 +1901,7 @@ export function EntrySheet({
                   onPreviewPress={row.onEditFirst}
                 >
                   <Tappable
-                    style={[styles.presetChip, (manageQuick || stackedRows) && styles.presetChipWrap]}
+                    style={[styles.presetChip, stackedRows && styles.presetChipWrap]}
                     testID={`preset-${p.id}`}
                     accessibilityRole="button"
                     accessibilityLabel={
@@ -1902,7 +1909,7 @@ export function EntrySheet({
                         ? `${t('common.remove')}: ${p.name}`
                         : [
                             p.name,
-                            t('entry.caloriesA11y', { n: formatNumber(p.calories, locale) }),
+                            t(row.usual ? 'entry.presetUsualA11y' : 'entry.caloriesA11y', { n: formatNumber(p.calories, locale) }),
                             p.protein != null ? spokenGrams(t, 'protein', formatNumber(p.protein, locale)) : null,
                           ]
                             .filter(Boolean)
@@ -1912,13 +1919,14 @@ export function EntrySheet({
                     onLongPress={manageQuick ? undefined : cmd.onLongPress}
                     onPress={() => (manageQuick ? row.onRemove?.() : row.onLog())}
                   >
-                    {/* Whole while managing and at large text (S25 ADD-4, AX-4):
-                        "Chicken + rice (me…" beside its × left two presets that
-                        begin alike indistinguishable at the one moment the user
-                        picks which to remove. */}
+                    {/* Whole at large text (S25 AX-4). While managing it is ONE
+                        line again with the × fixed at the end (S25 r4 QA-2): a
+                        wrapped chip dropped its × onto a second line. Two
+                        presets that begin alike are told apart by their
+                        numbers, which stay. */}
                     <Text
-                      style={[styles.presetName, (manageQuick || stackedRows) && styles.presetNameFree]}
-                      numberOfLines={manageQuick || stackedRows ? undefined : 1}
+                      style={[styles.presetName, manageQuick && styles.presetNameManage, stackedRows && styles.presetNameFree]}
+                      numberOfLines={stackedRows ? undefined : 1}
                       maxFontSizeMultiplier={2.2}
                     >
                       {p.name}
@@ -1927,8 +1935,10 @@ export function EntrySheet({
                         chip that showed one left the user guessing the other.
                         Kept while managing (S25 r2 QA-1): two presets with one
                         name were told apart only by their numbers. */}
-                    <Text style={styles.presetKcal} numberOfLines={stackedRows || manageQuick ? undefined : 1} maxFontSizeMultiplier={2.2}>
-                      {formatNumber(p.calories, locale)} {t('today.kcal')}
+                    <Text style={styles.presetKcal} numberOfLines={stackedRows ? undefined : 1} maxFontSizeMultiplier={2.2}>
+                      {row.usual
+                        ? t('entry.presetUsualKcal', { n: formatNumber(p.calories, locale) })
+                        : `${formatNumber(p.calories, locale)} ${t('today.kcal')}`}
                       {p.protein != null ? ` · ${t('entry.proteinAmount', { n: formatNumber(p.protein, locale) })}` : ''}
                     </Text>
                     {/* The × drawn as a button (S25 r3 QA-1: a ~12 pt glyph).
@@ -1936,7 +1946,7 @@ export function EntrySheet({
                         and this is what says so. */}
                     {manageQuick ? (
                       <View style={styles.presetX}>
-                        <Ionicons name="close" size={font.body} color={colors.onSlab} />
+                        <Ionicons name="close" size={font.body} color={colors.ink} />
                       </View>
                     ) : null}
                   </Tappable>
@@ -3098,7 +3108,9 @@ const createStyles = ({ scheme, colors, shadow }: Theme) => StyleSheet.create({
   // Ink, not red (S25 TODAY-5): "Done" ends a mode, it destroys nothing.
   // And not a twin of MANAGE (S25 r2 QA-1): sentence case at body size in the
   // action colour, so the mode's way out reads as a button, not a label.
-  manageOn: { color: colors.teal, fontSize: font.small, textTransform: 'none', letterSpacing: 0 },
+  // One action style for both lists' Manage/Edit ⇄ Done (S25 r4 QA-2): the
+  // open state inks the same caps rather than switching to teal sentence case.
+  manageOn: { color: colors.ink },
   // A 44-tall target around tiny caps text; the negative margin keeps the
   // section header the height it was (hitSlop alone left a ~38pt target).
   manageBtn: { minHeight: 48, justifyContent: 'center', marginVertical: -space.md },
@@ -3127,19 +3139,24 @@ const createStyles = ({ scheme, colors, shadow }: Theme) => StyleSheet.create({
   moreRowText: { fontSize: font.body, color: colors.ink },
   presetStrip: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
   // TARGET tall (was ~33): a one-tap log is the last control to make small.
-  presetChip: { flexDirection: 'row', alignItems: 'center', gap: space.xs, paddingVertical: space.sm, paddingHorizontal: space.md, minHeight: TARGET, maxWidth: '100%', borderRadius: radius.pill, backgroundColor: colors.slab, borderWidth: 1, borderColor: colors.slabLine }, // the slab (S25 DK-3)
+  // Tinted, not the black slab (S25 r4 ADD-6): four black pills outweighed
+  // the search field, the sheet's primary way in. The teal wash keeps them a
+  // distinct one-tap group; `lineStrong` draws the control edge (A8).
+  presetChip: { flexDirection: 'row', alignItems: 'center', gap: space.xs, paddingVertical: space.sm, paddingHorizontal: space.md, minHeight: TARGET, maxWidth: '100%', borderRadius: radius.pill, backgroundColor: colors.tealSoft, borderWidth: 1, borderColor: colors.lineStrong },
   // No fixed `maxWidth` (A1): 150pt cut a name to "Chi…" at a large text
   // size. The chip caps at the row, and the name gives way to the numbers.
   // The NAME keeps its room and the numbers give way: in Spanish ("g de
   // proteína") the macro line was long enough to cut the meal's own name to
   // "Chicken + rice (meal pr…" (Maestro 09). Capped so a very long name still
   // leaves the kcal visible.
-  presetName: { fontSize: font.small, fontWeight: '600', color: colors.onSlab, flexShrink: 0, maxWidth: '72%' },
-  presetKcal: { fontSize: font.tiny, color: colors.onSlab, opacity: 0.7, flexShrink: 1 },
+  presetName: { fontSize: font.small, fontWeight: '600', color: colors.ink, flexShrink: 0, maxWidth: '72%' },
+  presetKcal: { fontSize: font.tiny, color: colors.ink, flexShrink: 1 },
+  presetNameManage: { flexShrink: 1, maxWidth: '55%' },
   presetChipWrap: { flexWrap: 'wrap', borderRadius: radius.lg },
   presetX: {
-    width: 28, height: 28, borderRadius: 14, marginLeft: space.xs,
-    alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: colors.slabLine,
+    width: 28, height: 28, borderRadius: 14,
+    alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: colors.lineStrong,
+    flexShrink: 0, marginLeft: 'auto', // fixed at the chip's end (QA-2)
   },
   presetNameFree: { flexShrink: 1, maxWidth: '100%' },
   rowStacked: { flexDirection: 'column', alignItems: 'flex-start', gap: 2 },

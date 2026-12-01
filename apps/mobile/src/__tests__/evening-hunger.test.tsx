@@ -32,8 +32,10 @@ describe('Today: evening hunger row', () => {
     const view = await today(null);
     expect(view.getByText('Evening hunger')).toBeTruthy();
     expect(view.getByTestId('hunger-value').props.accessibilityLabel).toBe('Evening hunger, not logged');
-    // One control (S25 r2 TODAY-2): the value itself says Log, no second button.
-    expect(view.getByTestId('hunger-value')).toHaveTextContent(/Log/);
+    // S25 r4 TODAY-3: the value says "Not logged" (not the verb "Log"), and
+    // the action is a Log button whose name carries its visible text.
+    expect(view.getByTestId('hunger-value')).toHaveTextContent(/Not logged/);
+    expect(view.getByTestId('hunger-log').props.accessibilityLabel).toBe('Log, Evening hunger');
     expect(view.queryByTestId('hunger-open')).toBeNull();
   });
 

@@ -231,6 +231,12 @@ function HabitShortcut({ metric }: { metric: HabitMetric }) {
       <View style={styles.trendFace} testID={`metric-trends-${metric}-face`}>
         <Ionicons name="stats-chart-outline" size={18} color={colors.muted} />
       </View>
+      {/* Captioned (S25 r4 TODAY-3): three bare chart glyphs down the card
+          read as decoration. The caption is in the spoken name ("Sleep
+          trend"), so voice control can say what it sees. */}
+      <Text style={styles.trendCaption} maxFontSizeMultiplier={1.3} numberOfLines={1}>
+        {t('metrics.trendCaption')}
+      </Text>
     </PressScale>
   );
 }
@@ -568,6 +574,7 @@ export function DailyMetrics({ water, sleep, sleepTimes, hunger = null, onSetHun
             testID="water-minus"
           >
             <Text style={styles.pillText}>−{step}</Text>
+            <Text style={styles.pillUnit}>{waterUnit}</Text>
           </PressScale>
           {WATER_PILLS[unitSystem].map((n, i) => (
             <PressScale
@@ -581,6 +588,10 @@ export function DailyMetrics({ water, sleep, sleepTimes, hunger = null, onSetHun
               testID={`water-plus-${WATER_PILLS.us[i]}`}
             >
               <Text style={styles.pillText}>+{n}</Text>
+              {/* The unit on every pill (S25 r4 TODAY-3): "+8" alone did not
+                  say ounces or millilitres. Under the number, so four pills
+                  still fit a 360 dp row. */}
+              <Text style={styles.pillUnit}>{waterUnit}</Text>
             </PressScale>
           ))}
         </View>
@@ -617,12 +628,28 @@ export function DailyMetrics({ water, sleep, sleepTimes, hunger = null, onSetHun
                   <Ionicons name="pencil" size={12} color={colors.faint} />
                 </>
               ) : (
-                <Text style={[styles.value, styles.valueLog]}>{t('metrics.log')}</Text>
+                <Text style={[styles.value, styles.valueMuted]}>{t('metrics.notLoggedValue')}</Text>
               )}
             </View>
           </PressScale>
         </View>
         <View style={styles.trailGroup}>
+          {sleepValue == null ? (
+            // Unlogged: the value says so, and the one action is a Log button
+            // (S25 r4 TODAY-3) — "Log" as the VALUE read as a verb in a noun's
+            // slot.
+            <PressScale
+              scaleTo={0.92}
+              style={styles.action}
+              hitSlop={PILL_SLOP}
+              onPress={() => { haptics.tap(); setSleepOpen(true); }}
+              accessibilityRole="button"
+              accessibilityLabel={`${t('metrics.log')}, ${t('metrics.sleep')}`}
+              testID="sleep-log"
+            >
+              <Text style={styles.actionText}>{t('metrics.log')}</Text>
+            </PressScale>
+          ) : null}
           <HabitShortcut metric="sleep" />
         </View>
       </View>
@@ -658,10 +685,28 @@ export function DailyMetrics({ water, sleep, sleepTimes, hunger = null, onSetHun
                       <Ionicons name="pencil" size={12} color={colors.faint} />
                     </>
                   ) : (
-                    <Text style={[styles.value, styles.valueLog]}>{t('metrics.log')}</Text>
+                    <Text style={[styles.value, styles.valueMuted]}>{t('metrics.notLoggedValue')}</Text>
                   )}
                 </View>
               </PressScale>
+            </View>
+            <View style={styles.trailGroup}>
+            {hungerValue == null ? (
+              // Unlogged: the value says so, and the one action is a Log button
+              // (S25 r4 TODAY-3) — "Log" as the VALUE read as a verb in a noun's
+              // slot.
+              <PressScale
+                scaleTo={0.92}
+                style={styles.action}
+                hitSlop={PILL_SLOP}
+                onPress={() => { haptics.tap(); setHungerOpen(true); }}
+                accessibilityRole="button"
+                accessibilityLabel={`${t('metrics.log')}, ${t('metrics.hunger')}`}
+                testID="hunger-log"
+              >
+                <Text style={styles.actionText}>{t('metrics.log')}</Text>
+              </PressScale>
+            ) : null}
             </View>
           </View>
         </>
@@ -1175,14 +1220,15 @@ const createStyles = ({ colors, shadow }: Theme) => StyleSheet.create({
   // The Trends shortcut, trailing: a full platform target, a muted chart
   // glyph — secondary to the row's action beside it.
   trendBtn: {
-    width: TARGET,
-    height: TARGET,
-    marginVertical: -(TARGET - 36) / 2,
+    minWidth: TARGET,
+    minHeight: TARGET,
     marginRight: -space.xs,
-    borderRadius: radius.pill,
+    borderRadius: radius.md,
     alignItems: 'center',
     justifyContent: 'center',
+    gap: 2,
   },
+  trendCaption: { fontSize: font.tiny, color: colors.muted, fontWeight: '600' },
   trendFace: {
     width: 36,
     height: 36,
@@ -1197,6 +1243,7 @@ const createStyles = ({ colors, shadow }: Theme) => StyleSheet.create({
   // An unlogged Sleep/Hunger value: the word that opens the sheet, in the
   // action colour, where a dash and a separate Log button were (TODAY-2).
   valueLog: { color: colors.teal },
+  valueMuted: { color: colors.muted, fontWeight: '600' },
   divider: { height: 1, backgroundColor: colors.line },
   action: {
     minHeight: 36,
@@ -1218,7 +1265,8 @@ const createStyles = ({ colors, shadow }: Theme) => StyleSheet.create({
   // Indented by the habit icon (32) + the lead group's gap, so the tray
   // lines up under the label; each pill takes an equal share of the rest.
   waterBtns: { flexDirection: 'row', alignItems: 'center', gap: space.xs, marginLeft: 32 + space.md },
-  trayPill: { flexGrow: 1, flexBasis: 0 },
+  trayPill: { flexGrow: 1, flexBasis: 0, paddingVertical: space.xs },
+  pillUnit: { fontSize: font.tiny, color: colors.teal, fontWeight: '600' },
   // Large text (S25 AX-3): four pills in a row broke "+16" one digit per line.
   // Two columns, and the row gives up its icon indent to the full card width.
   waterBtnsStacked: { flexWrap: 'wrap', marginLeft: 0, rowGap: space.sm },

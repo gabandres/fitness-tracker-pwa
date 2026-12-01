@@ -36,9 +36,10 @@ describe('Water row, metric profile', () => {
     const { getByText, getByTestId } = await view;
     // 16 fl oz × 29.5735 = 473 ml.
     expect(getByText('473 ml')).toBeTruthy();
-    expect(getByTestId('water-plus-8')).toHaveTextContent('+250');
-    expect(getByTestId('water-plus-16')).toHaveTextContent('+500');
-    expect(getByTestId('water-plus-24')).toHaveTextContent('+750');
+    // The unit on every pill, under the number (S25 r4 TODAY-3).
+    expect(getByTestId('water-plus-8')).toHaveTextContent(/^\+250\s?ml$/);
+    expect(getByTestId('water-plus-16')).toHaveTextContent(/^\+500\s?ml$/);
+    expect(getByTestId('water-plus-24')).toHaveTextContent(/^\+750\s?ml$/);
     expect(getByTestId('water-plus-8').props.accessibilityLabel).toBe('Add 250\u00a0ml of water');
   });
 
