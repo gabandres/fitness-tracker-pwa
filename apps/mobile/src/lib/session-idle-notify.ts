@@ -19,18 +19,20 @@ import type { TFn } from '@/i18n';
  *  open — the Train screen asks in-app at the same moment. */
 export const SESSION_IDLE_ID_PREFIX = 'ignia.sessionIdle.';
 export const SESSION_IDLE_CATEGORY = 'ignia.sessionIdle';
-export const IDLE_ACTION_CONTINUE = 'continue';
 export const IDLE_ACTION_END = 'end';
 
 let categoryReady: Promise<void> | null = null;
 
-/** Register the notification's "Keep going" / "End session" buttons, once per
- *  run. Both open the app: the session lives in the app's state, and ending it
- *  from a background action would race the screen's own copy. */
+/** Register the notification's one button, "End workout", once per run. It
+ *  opens the app: the session lives in the app's state, and ending it from a
+ *  background action would race the screen's own copy. There is no "Keep
+ *  going" button (S25 STORE-1, A87): it could only open the app, which a tap
+ *  on the notification already does (`idleTapOf` reads that as "continue").
+ *  The category is registered here from JS, so this ships over the air; the
+ *  call replaces the category's earlier two-button set. */
 export function ensureIdleCategory(t: TFn): Promise<void> {
   if (Platform.OS === 'web') return Promise.resolve();
   categoryReady ??= Notifications.setNotificationCategoryAsync(SESSION_IDLE_CATEGORY, [
-    { identifier: IDLE_ACTION_CONTINUE, buttonTitle: t('train.idle.actionContinue'), options: { opensAppToForeground: true } },
     { identifier: IDLE_ACTION_END, buttonTitle: t('train.idle.actionEnd'), options: { opensAppToForeground: true } },
   ]).then(() => undefined, () => undefined);
   return categoryReady;
