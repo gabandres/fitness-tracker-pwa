@@ -105,6 +105,8 @@ export const createStyles = ({ colors, scheme, shadow }: Theme) => StyleSheet.cr
   histDate: { fontSize: font.body, fontWeight: '700', color: colors.ink },
   histSub: { fontSize: font.small, color: colors.muted },
   histVol: { fontSize: font.small, fontWeight: '700', color: colors.ink, marginLeft: space.sm },
+  histVolCol: { alignItems: 'flex-end', marginLeft: space.sm },
+  histVolCaption: { fontSize: font.tiny, color: colors.muted },
   // active
   activeBanner: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   activeText: { fontSize: font.small, color: colors.accent, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.5 },
@@ -1247,7 +1249,9 @@ export const createStyles = ({ colors, scheme, shadow }: Theme) => StyleSheet.cr
   // "Upper A next time: [Start at 175 lb] [Keep 170 lb]" — a choice, not a
   // switch plus a line explaining Off (S25 r4 TR-4). `kindChip`'s shape at
   // the body text's size: the two answers are the row's content.
-  callChoice: { gap: space.xs, marginTop: space.xs },
+  callChoice: { marginTop: space.xs },
+  // The check sits before the label inside the picked chip (S25 r5 TR-1).
+  callChoiceChip: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
   callChoiceText: { fontSize: font.small, color: colors.ink, fontWeight: '600' },
   // The finish footer's second row: Keep training · Discard (Train-5).
   finishSecondaryRow: { justifyContent: 'space-between' },

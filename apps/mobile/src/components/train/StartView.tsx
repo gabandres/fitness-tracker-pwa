@@ -1407,9 +1407,21 @@ const SessionRow = memo(function SessionRow({
       <View style={styles.histMain}>
         <Text style={styles.histDate}>{title}</Text>
         <Text style={styles.histSub}>{sub}</Text>
-        {vol && stacked ? <Text style={[styles.histVol, { marginLeft: 0 }]}>{vol}</Text> : null}
+        {/* Named (S25 r5 TR-5): a bare "10,680 lb" beside a workout read
+            as a load. Under the date at large text, one line; beside it, a
+            caption over the number, so the row stays as narrow as before. */}
+        {vol && stacked ? (
+          <Text style={[styles.histVol, { marginLeft: 0 }]} testID={`session-${s.id}-volume`}>
+            {t('train.histVolumeA11y', { load: vol })}
+          </Text>
+        ) : null}
       </View>
-      {vol && !stacked ? <Text style={styles.histVol}>{vol}</Text> : null}
+      {vol && !stacked ? (
+        <View style={styles.histVolCol} testID={`session-${s.id}-volume`}>
+          <Text style={styles.histVolCaption}>{t('train.weekVolume')}</Text>
+          <Text style={[styles.histVol, { marginLeft: 0 }]}>{vol}</Text>
+        </View>
+      ) : null}
       {/* It opens the workout (S25 r3 TR-15), like the Exercises rows above. */}
       <Ionicons name="chevron-forward" size={18} color={colors.muted} style={{ marginLeft: space.sm }} testID={`session-chevron-${s.id}`} />
     </Pressable>
