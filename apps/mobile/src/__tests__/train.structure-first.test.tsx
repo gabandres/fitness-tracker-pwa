@@ -89,6 +89,7 @@ beforeEach(() => {
 async function openCard() {
   const ui = await render(<TrainScreen />);
   await fireEvent.press(ui.getByTestId('edit-template-t1'));
+  await fireEvent.press(ui.getByTestId('template-preview-edit'));
   await waitFor(() => expect(ui.getByTestId('template-ex-toggle-0')).toBeTruthy());
   await fireEvent.press(ui.getByTestId('template-ex-toggle-0'));
   // A saved card opens on its sets; the structure is a row in the card's ⋯
@@ -220,6 +221,7 @@ describe('the template form itself', () => {
 async function addNewLift(name = 'Zqx Curl') {
   const ui = await render(<TrainScreen />);
   await fireEvent.press(ui.getByTestId('edit-template-t1'));
+  await fireEvent.press(ui.getByTestId('template-preview-edit'));
   await fireEvent.changeText(ui.getByTestId('template-add-exercise'), name);
   await fireEvent.press(ui.getByTestId('template-create-exercise'));
   await waitFor(() => expect(ui.getByTestId('template-ex-toggle-1')).toBeTruthy());

@@ -296,8 +296,8 @@ describe('read-only sheets (N6, N8)', () => {
     const info = ui.getByTestId('starter-info-push-day');
     expect(info.props.accessible).toBe(true);
     // The plain line (muscles, sets × reps) comes before the count (S24-13).
-    expect(info.props.accessibilityLabel).toMatch(/^Push Day, Chest, shoulders and triceps\. 3 sets of 8–12 reps on each lift\., \d+ exercises, .+/);
-    expect(ui.getByTestId('starter-desc-push-day')).toHaveTextContent('Chest, shoulders and triceps. 3 sets of 8–12 reps on each lift.');
+    expect(info.props.accessibilityLabel).toMatch(/^Push Day, Chest, shoulders and triceps. Mostly 3 sets of 8–12 reps., \d+ exercises, .+/);
+    expect(ui.getByTestId('starter-desc-push-day')).toHaveTextContent('Chest, shoulders and triceps. Mostly 3 sets of 8–12 reps.');
     const add = ui.getByTestId('use-starter-push-day');
     expect(add.props.accessibilityLabel).toBe('Add Push Day');
     expect(add.props.accessibilityHint).toBeUndefined();
@@ -310,7 +310,9 @@ describe('read-only sheets (N6, N8)', () => {
     expect(ui.getByTestId('starter-preview')).toBeTruthy();
     // Every lift, not three names and "+3".
     expect(ui.getAllByTestId(/^starter-preview-row-/).length).toBe(6);
-    expect(ui.getByTestId('starter-preview-row-0').props.accessibilityLabel).toMatch(/, 3 sets$/);
+    // Sets × reps, as the session will offer them (S25 r4 TR-11).
+    expect(ui.getByTestId('starter-preview-row-0').props.accessibilityLabel).toMatch(/, 3 × 8$/);
+    expect(ui.getByTestId('starter-preview-row-5').props.accessibilityLabel).toMatch(/, 2 × 12$/);
     await fireEvent.press(ui.getByTestId('starter-preview-back'));
     expect(ui.queryByTestId('starter-preview')).toBeNull();
     await fireEvent.press(ui.getByTestId('starter-info-push-day'));

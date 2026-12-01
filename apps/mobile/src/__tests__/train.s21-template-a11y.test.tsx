@@ -99,6 +99,7 @@ import TrainScreen from '@/app/(app)/train';
 it('names a cluster row by its shown label, and gives the number pads a Done', async () => {
   const { getByTestId } = await render(<TrainScreen />);
   await fireEvent.press(getByTestId('edit-template-t1'));
+  await fireEvent.press(getByTestId('template-preview-edit'));
   await fireEvent.press(getByTestId('template-ex-toggle-0'));
   const labels = setRowLabels(mockTemplate.exercises[0].plannedSets);
   for (let si = 0; si < labels.length; si++) {
@@ -114,6 +115,7 @@ it('names a cluster row by its shown label, and gives the number pads a Done', a
 it('labels the template and per-exercise fields, with the exercise named', async () => {
   const { getByTestId, getByText } = await render(<TrainScreen />);
   await fireEvent.press(getByTestId('edit-template-t1'));
+  await fireEvent.press(getByTestId('template-preview-edit'));
   expect(getByTestId('template-name').props.accessibilityLabel).toBe('Name');
   expect(getByTestId('template-add-exercise').props.accessibilityLabel).toBe('Add an exercise by name');
   await fireEvent.press(getByTestId('template-ex-toggle-0'));

@@ -375,8 +375,8 @@ describe('the home screen (bugs 6, 7, 9; items 8, 10, 14, 32)', () => {
     expect(edit.props.accessibilityRole).toBe('button');
     // Name first, then what is in it — the counts and lifts were a hint, lost
     // with hints off (train-ux H8).
-    expect(edit.props.accessibilityLabel).toMatch(/^Edit Push A, .*Bench · Row$/);
-    expect(edit.props.accessibilityHint).toBe('Opens the template editor.');
+    expect(edit.props.accessibilityLabel).toMatch(/^Push A, .*Bench · Row$/);
+    expect(edit.props.accessibilityHint).toBe('Shows its lifts, with Start and Edit.');
     expect(within(edit).queryByTestId('next-session-t1')).toBeNull();
     expect(ui.getByTestId('next-session-t1')).toBeTruthy();
     // Next up already offers Push A's Start (S25 Train-9); its spoken name
@@ -385,6 +385,29 @@ describe('the home screen (bugs 6, 7, 9; items 8, 10, 14, 32)', () => {
     expect(ui.getByTestId('next-up-start').props.accessibilityLabel).toBe('Start workout, Push A');
     // The row says what is in it.
     expect(ui.getByText('Bench · Row')).toBeTruthy();
+  });
+
+  // S25 r4 TR-2: a card's tap opened the editor straight away.
+  it('a template card opens a preview: Start first, Edit second', async () => {
+    const pushB = {
+      ...pushA,
+      id: 't2',
+      name: 'Push B',
+      exercises: [
+        { exerciseId: 'e1', name: 'Bench', logStyle: 'weight-reps', targetLoad: 170, progression: { targetReps: 8, holdSessions: 2, incrementLb: 5 }, plannedSets: [{ kind: 'working' }, { kind: 'working' }, { kind: 'working' }] },
+        { exerciseId: 'e2', name: 'Row', logStyle: 'weight-reps', plannedSets: [{ kind: 'warmup' }, { kind: 'working' }] },
+      ],
+    } as unknown as WorkoutTemplate;
+    mockTrain.templates = [pushA, pushB];
+    const ui = await render(<TrainScreen />);
+    await fireEvent.press(ui.getByTestId('edit-template-t2'));
+    expect(ui.getByTestId('template-preview-row-0').props.accessibilityLabel).toBe('Bench, 3 × 8 · 170 lb');
+    // Rows that do not share one prescription say their count instead.
+    expect(ui.getByTestId('template-preview-row-1').props.accessibilityLabel).toBe('Row, 2 sets');
+    expect(ui.getByTestId('template-preview-start')).toHaveTextContent('Start Push B');
+    expect(ui.queryByTestId('template-name')).toBeNull();
+    await fireEvent.press(ui.getByTestId('template-preview-start'));
+    expect(mockTrain.startFromTemplate).toHaveBeenCalledWith(pushB);
   });
 
   it('prints "no templates" once, not twice', async () => {
@@ -402,6 +425,7 @@ describe('the home screen (bugs 6, 7, 9; items 8, 10, 14, 32)', () => {
     mockTrain.templates = [pushA];
     const ui = await render(<TrainScreen />);
     await fireEvent.press(ui.getByTestId('edit-template-t1'));
+    await fireEvent.press(ui.getByTestId('template-preview-edit'));
     await fireEvent.press(await waitFor(() => ui.getByTestId('delete-template')));
     expect(mockTrain.deleteTemplate).not.toHaveBeenCalled();
     expect(mockConfirm).toHaveBeenCalledWith(expect.objectContaining({ title: 'Delete Push A?' }));
@@ -414,6 +438,7 @@ describe('the home screen (bugs 6, 7, 9; items 8, 10, 14, 32)', () => {
     mockTrain.deleteTemplate.mockRejectedValueOnce(new Error('denied'));
     const ui = await render(<TrainScreen />);
     await fireEvent.press(ui.getByTestId('edit-template-t1'));
+    await fireEvent.press(ui.getByTestId('template-preview-edit'));
     await fireEvent.press(await waitFor(() => ui.getByTestId('delete-template')));
     answerConfirm();
     await waitFor(() => expect(mockShowToast).toHaveBeenCalled());
@@ -424,6 +449,7 @@ describe('the home screen (bugs 6, 7, 9; items 8, 10, 14, 32)', () => {
     mockTrain.templates = [pushA];
     const ui = await render(<TrainScreen />);
     await fireEvent.press(ui.getByTestId('edit-template-t1'));
+    await fireEvent.press(ui.getByTestId('template-preview-edit'));
     await waitFor(() => expect(ui.getByTestId('template-name')).toBeTruthy());
 
     await fireEvent.changeText(ui.getByTestId('template-name'), 'Push B');

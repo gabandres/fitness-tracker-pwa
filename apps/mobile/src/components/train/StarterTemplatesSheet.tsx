@@ -16,7 +16,7 @@ import { useSheetHiddenBelow } from '@/lib/sheet-detent';
 import { useTheme, useThemedStyles } from '@/lib/theme-context';
 import type { WorkoutTemplate } from '@/lib/workout';
 import { createStyles } from './train-styles';
-import { isClusterSeed, orderStarters, setCountText, starterPreview, starterPreviewParts } from './template-draft';
+import { isClusterSeed, orderStarters, prescriptionText, starterPreview } from './template-draft';
 
 /** The shipped starter splits — the cold-start helper. */
 /** What a starter IS, in one plain line under its name (UX_AUDIT S24-13):
@@ -178,7 +178,9 @@ export function StarterTemplatesSheet({
           {previewSeed.exercises.map((ex, i) => {
             const lib = findSeedExercise(ex.key);
             const exName = lib ? seedExerciseName(lib, locale) : ex.key;
-            const sets = setCountText(t, locale, ex.plannedSets);
+            // "3 × 12", not "3 sets" (S25 r4 TR-11): what the session will
+            // offer, the template editor's own numbers once it is added.
+            const sets = prescriptionText(t, locale, { ...ex, logStyle: lib?.logStyle });
             return (
               <View key={`${ex.key}-${i}`} style={styles.starterPreviewRow} accessible accessibilityLabel={`${exName}, ${sets}`} testID={`starter-preview-row-${i}`}>
                 <Ionicons name="barbell-outline" size={16} color={colors.muted} />
@@ -273,7 +275,6 @@ export function StarterTemplatesSheet({
           const desc = descKey ? t(descKey) : null;
           const count = `${seed.exercises.length} ${seed.exercises.length === 1 ? t('train.exerciseOne') : t('train.exerciseMany')}`;
           const preview = starterPreview(seed, locale);
-          const parts = starterPreviewParts(seed, locale);
           const advanced = isClusterSeed(seed);
           return (
             <View key={seed.key} style={styles.tplRow} testID={`starter-row-${seed.key}`}>
@@ -295,16 +296,14 @@ export function StarterTemplatesSheet({
                   <Text style={[styles.histSub, { fontWeight: '600' }]} testID={`starter-advanced-${seed.key}`}>{t('train.starterAdvanced')}</Text>
                 ) : null}
                 {desc ? <Text style={styles.histSub} testID={`starter-desc-${seed.key}`}>{desc}</Text> : null}
-                {/* The names truncate; "+n" sits outside them, so it is never cut. */}
-                <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 4 }} testID={`starter-preview-${seed.key}`}>
-                  <Text style={[styles.histSub, { flexShrink: 1 }]} numberOfLines={2}>
-                    {parts.head ? `${count} · ${parts.head}` : count}
-                  </Text>
-                  {parts.more > 0 ? (
-                    <Text style={styles.histSub} testID={`starter-more-${seed.key}`}>{`+${parts.more}`}</Text>
-                  ) : null}
-                </View>
-                <Text style={[styles.histSub, { color: colors.teal, fontWeight: '600' }]}>{t('train.starterSeeAll')}</Text>
+                {/* ONE line, "6 exercises · See all" (S25 r4 TR-10): three
+                    names cut mid-word and a "+3" made the card five lines, and
+                    the lifts are one tap away in full. The names stay in the
+                    spoken label. */}
+                <Text style={styles.histSub} testID={`starter-preview-${seed.key}`}>
+                  {`${count} · `}
+                  <Text style={{ color: colors.teal, fontWeight: '600' }}>{t('train.starterSeeAll')}</Text>
+                </Text>
               </Touchable>
               <Touchable
                 style={styles.tplStart}

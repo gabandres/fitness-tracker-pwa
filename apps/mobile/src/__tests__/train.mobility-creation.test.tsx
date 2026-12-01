@@ -84,6 +84,7 @@ beforeEach(() => {
  *  folded (train-ux T1/L10): its first tap unfolds them. */
 async function createExercise(ui: any, name: string, chipLabel: string) {
   await fireEvent.press(ui.getByTestId('edit-template-t1'));
+  await fireEvent.press(ui.getByTestId('template-preview-edit'));
   await fireEvent.changeText(ui.getByTestId('template-add-exercise'), name);
   if (!ui.queryByText(chipLabel)) await fireEvent.press(ui.getByTestId('template-create-exercise'));
   await fireEvent.press(ui.getByText(chipLabel));
@@ -134,6 +135,7 @@ it('puts finding before creating: with matches, the create row follows them and 
   // "Couch" matches the library's Couch Stretch.
   const ui = await render(<TrainScreen />);
   await fireEvent.press(ui.getByTestId('edit-template-t1'));
+  await fireEvent.press(ui.getByTestId('template-preview-edit'));
   await fireEvent.changeText(ui.getByTestId('template-add-exercise'), 'Couch');
   expect(ui.getByTestId('template-match-lib-0')).toBeTruthy();
   expect(ui.queryByTestId('template-logstyle-mobility')).toBeNull();
@@ -146,6 +148,7 @@ it('puts finding before creating: with matches, the create row follows them and 
 it('with no match, the create row and its chips lead and one tap creates', async () => {
   const ui = await render(<TrainScreen />);
   await fireEvent.press(ui.getByTestId('edit-template-t1'));
+  await fireEvent.press(ui.getByTestId('template-preview-edit'));
   await fireEvent.changeText(ui.getByTestId('template-add-exercise'), 'Zqxv');
   expect(ui.getByTestId('template-logstyle-weight-reps')).toBeTruthy();
   await fireEvent.press(ui.getByTestId('template-create-exercise'));

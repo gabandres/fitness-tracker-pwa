@@ -421,6 +421,56 @@ export function templateCounts(template: Pick<WorkoutTemplate, 'exercises'>): Wo
   return { exercises: template.exercises.length, sets };
 }
 
+/**
+ * One planned lift as "sets × reps" — what a template preview and a starter
+ * preview print beside the lift's name (S25 r4 TR-2 / TR-11): "3 × 8–12",
+ * "3 × 12", "2 × 45 s". The parts, not the words: each frontend renders them.
+ *
+ * Honest or nothing: only for equal straight sets (every row `working`, or
+ * every row a `mobility` hold), and only when every row says the same count —
+ * the rows' own prescription first (`reps`–`repsMax`, `durationSec`), else
+ * the lift's progression target, which is what the live session offers on a
+ * row with none typed. A warm-up, a drop set, a cluster or rows that disagree
+ * return null, and the caller says "3 sets" instead of picking one row's
+ * number and implying it holds for all.
+ */
+export interface Prescription {
+  /** How many sets. */
+  sets: number;
+  /** The reps each set asks for, one number or a range. */
+  reps?: { min: number; max: number };
+  /** The hold each set asks for, seconds (a `time` lift). */
+  holdSec?: number;
+}
+
+export function prescriptionOf(ex: {
+  plannedSets: readonly Pick<TemplateExercise['plannedSets'][number], 'kind' | 'group' | 'reps' | 'repsMax' | 'durationSec'>[];
+  progression?: { targetReps?: number };
+  logStyle?: LogStyle;
+}): Prescription | null {
+  const rows = ex.plannedSets;
+  if (rows.length === 0) return null;
+  const kind = rows[0].kind;
+  if (kind !== 'working' && kind !== 'mobility') return null;
+  if (rows.some((r) => r.kind !== kind || r.group != null)) return null;
+  if (kind === 'mobility' || ex.logStyle === 'time') {
+    const hold = rows[0].durationSec;
+    if (hold == null || hold <= 0 || rows.some((r) => r.durationSec !== hold)) return null;
+    return { sets: rows.length, holdSec: hold };
+  }
+  const typed = rows.some((r) => r.reps != null);
+  if (typed) {
+    const min = rows[0].reps;
+    const max = rows[0].repsMax ?? min;
+    if (min == null || max == null || min <= 0) return null;
+    if (rows.some((r) => r.reps !== min || (r.repsMax ?? r.reps) !== max)) return null;
+    return { sets: rows.length, reps: { min, max: Math.max(min, max) } };
+  }
+  const target = ex.progression?.targetReps;
+  if (target == null || !Number.isFinite(target) || target <= 0) return null;
+  return { sets: rows.length, reps: { min: target, max: target } };
+}
+
 // ─── Finishing a session ────────────────────────────────────────
 
 /**

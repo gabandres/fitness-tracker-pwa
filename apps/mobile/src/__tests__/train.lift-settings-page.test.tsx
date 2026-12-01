@@ -104,6 +104,7 @@ const backPress = () => (editorSheet().onRequestClose as (via: string) => boolea
 async function openLiftPage() {
   const ui = await render(<TrainScreen />);
   await fireEvent.press(ui.getByTestId('edit-template-t1'));
+  await fireEvent.press(ui.getByTestId('template-preview-edit'));
   // Lift settings is a row in the card's ⋯ (S25 r3 TR-1).
   await fireEvent.press(ui.getByTestId('template-move-menu-0'));
   await fireEvent.press(ui.getByTestId('template-lift-settings-0'));
@@ -129,6 +130,7 @@ describe('Lift settings is a page of the template editor (X6/T26/J7)', () => {
   it('Back returns to the draft exactly as left', async () => {
     const ui = await render(<TrainScreen />);
     await fireEvent.press(ui.getByTestId('edit-template-t1'));
+    await fireEvent.press(ui.getByTestId('template-preview-edit'));
     await fireEvent.changeText(ui.getByTestId('template-name'), 'Push Day B');
     await fireEvent.press(ui.getByTestId('template-ex-toggle-0'));
     await fireEvent.press(ui.getByTestId('template-move-menu-0'));

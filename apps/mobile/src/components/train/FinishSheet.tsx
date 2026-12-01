@@ -1,6 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Platform, ScrollView, Switch, Text, View, useWindowDimensions } from 'react-native';
+import { Platform, ScrollView, Text, View, useWindowDimensions } from 'react-native';
 import { Touchable } from './Touchable';
 import Animated from 'react-native-reanimated';
 import { AdaptiveRow } from '@/components/AdaptiveRow';
@@ -1088,7 +1088,6 @@ function FinishCallRow({
   const t = useT();
   const unitSystem = useUnitSystem();
   const styles = useThemedStyles(createStyles);
-  const { colors } = useTheme();
   const text = recommendationText(call.rec, unitSystem, t);
   if (!text) return null;
   const fmt = (lb: number) => formatLoad(lb, unitSystem);
@@ -1102,8 +1101,14 @@ function FinishCallRow({
         ? t('train.rec.finish.nextSame', { load: fmt(load) })
         : t(load > today ? 'train.rec.finish.nextUp' : 'train.rec.finish.nextDown', { load: fmt(load), today: fmt(today) });
   const why = text.call !== 'hold' || next == null;
-  const switchLabel = change && templateName != null
-    ? t('train.rec.finish.updateTo', { template: templateName, load: fmt(change.to) })
+  const choice = change && templateName != null
+    ? {
+      prompt: t('train.rec.finish.choicePrompt', { template: templateName }),
+      update: t('train.rec.finish.choiceUpdate', { load: fmt(change.to) }),
+      keep: change.from != null
+        ? t('train.rec.finish.choiceKeep', { load: fmt(change.from) })
+        : t('train.rec.finish.choiceKeepAsIs'),
+    }
     : null;
   return (
     <View style={styles.callRow} testID={`finish-call-${call.exerciseId}`}>
@@ -1121,34 +1126,38 @@ function FinishCallRow({
             {t('train.rec.finish.partial', { done: call.logged, planned: call.planned })}
           </Text>
         ) : null}
-        {toggle && switchLabel ? (
-          <Touchable
-            style={styles.callSwitchRow}
-            onPress={onToggle}
-            accessibilityRole="switch"
-            accessibilityState={{ checked: on }}
-            accessibilityLabel={switchLabel}
-            testID={`finish-toggle-${call.exerciseId}`}
-          >
-            <Text style={[styles.recPlain, { flex: 1 }]} testID={`finish-change-${call.exerciseId}`}>{switchLabel}</Text>
-            <Switch
-              value={on}
-              onValueChange={onToggle}
-              trackColor={{ true: colors.tealSolid, false: colors.lineStrong }}
-              importantForAccessibility="no-hide-descendants"
-              accessibilityElementsHidden
-            />
-          </Touchable>
-        ) : null}
-        {/* Off, said (S25 r3 TR-3): the session read "175 lb today, up from
-            170" and this switch sat off with nothing saying what next time
-            would show. The template keeps its number; the call still stands. */}
-        {toggle && switchLabel && !on && change && templateName != null ? (
-          <Text style={styles.recNote} testID={`finish-toggle-off-${call.exerciseId}`}>
-            {change.from != null
-              ? t('train.rec.finish.updateOff', { template: templateName, from: fmt(change.from), load: fmt(load ?? change.to) })
-              : t('train.rec.finish.updateOffNoLoad', { template: templateName, load: fmt(load ?? change.to) })}
-          </Text>
+        {/* A CHOICE between the two numbers (S25 r4 TR-4): "Upper A next
+            time: [Start at 175 lb] [Keep 170 lb]". It was a switch labelled
+            "Update Upper A to 175 lb" plus, when off, a line explaining what
+            off meant — the answer and its explanation told separately. Both
+            options name their number, so neither needs a footnote. */}
+        {toggle && choice ? (
+          <View style={styles.callChoice} accessibilityRole="radiogroup">
+            <Text style={styles.recPlain} testID={`finish-change-${call.exerciseId}`}>{choice.prompt}</Text>
+            <View style={styles.kindChips}>
+              {([
+                [true, choice.update, `finish-toggle-${call.exerciseId}`],
+                [false, choice.keep, `finish-keep-${call.exerciseId}`],
+              ] as const).map(([value, label, testID]) => {
+                const picked = on === value;
+                return (
+                  <Touchable
+                    key={testID}
+                    style={[styles.kindChip, picked && styles.kindChipOn]}
+                    onPress={() => {
+                      if (!picked) onToggle();
+                    }}
+                    accessibilityRole="radio"
+                    accessibilityState={{ checked: picked, selected: picked }}
+                    accessibilityLabel={`${label}, ${templateName}`}
+                    testID={testID}
+                  >
+                    <Text style={[styles.callChoiceText, picked && styles.kindChipTextOn]}>{label}</Text>
+                  </Touchable>
+                );
+              })}
+            </View>
+          </View>
         ) : null}
       </View>
     </View>

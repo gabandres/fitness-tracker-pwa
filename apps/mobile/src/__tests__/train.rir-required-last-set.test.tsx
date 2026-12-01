@@ -112,7 +112,7 @@ describe('(a) ticking the last working set with no RIR opens the quick picker', 
     // Which lift, and one line for the question (S25 round 2, Train-8).
     expect(ui.getByText('Lat Pulldown · Set 3')).toBeTruthy();
     // The term AND its meaning (S25 r3 TR-10): the sheet never said "RIR".
-    expect(ui.getByText('RIR — reps left in the tank')).toBeTruthy();
+    expect(ui.getByText('RIR — reps in reserve')).toBeTruthy();
     expect(ui.queryByTestId('set-sheet-kind-working')).toBeNull();
     expect(ui.queryByTestId('set-sheet-rir-none')).toBeNull();
     expect(ui.queryByTestId('set-sheet-remove')).toBeNull();

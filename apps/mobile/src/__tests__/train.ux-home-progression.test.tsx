@@ -1,4 +1,5 @@
 import React from 'react';
+import { StyleSheet } from 'react-native';
 import { fireEvent, renderWithProviders as render, waitFor } from '@/test-utils';
 import type { Exercise, WorkoutSession } from '@/lib/workout';
 
@@ -74,6 +75,17 @@ describe('session detail', () => {
     expect(ui.getByTestId('detail-other-sets-0')).toHaveTextContent('Warm-up 95×8 · Drop 115×6');
     await fireEvent.press(ui.getByTestId('session-detail-done'));
     expect(onClose).toHaveBeenCalled();
+  });
+
+  // S25 r4 TR-13: no duration, and a filled "Edit workout" on a page to read.
+  it('shows how long it took, and Edit is the outlined button', async () => {
+    const ui = await render(
+      <SessionDetailSheet visible session={{ ...session, durationMin: 52 } as WorkoutSession} history={[session]} onClose={jest.fn()} onEdit={jest.fn()} onShare={jest.fn()} onDelete={jest.fn()} />,
+    );
+    expect(ui.getByTestId('session-detail-time').props.accessibilityLabel).toBe('Time: 52 min');
+    const style = StyleSheet.flatten(ui.getByTestId('session-detail-edit').props.style);
+    expect(style.borderWidth).toBe(1);
+    expect(style.backgroundColor).toBeUndefined();
   });
 });
 

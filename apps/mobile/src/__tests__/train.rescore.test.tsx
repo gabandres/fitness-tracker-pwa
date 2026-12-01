@@ -454,6 +454,14 @@ describe('the exercise chart says what it is (bug 5)', () => {
     const label = ui.getByTestId('exercise-chart').props.accessibilityLabel as string;
     expect(label).toMatch(/^Estimated 1RM trend, last 3 sessions, \d+\slb to \d+\slb, trending up$/);
     expect(label).not.toMatch(/Weight|days/);
+    // One term for one number (S25 r4 TR-7): the card says it too, and its
+    // ⓘ opens the definition in place.
+    expect(ui.getByText('Best estimated 1RM')).toBeTruthy();
+    expect(ui.queryByTestId('e1rm-info')).toBeNull();
+    const info = ui.getByTestId('e1rm-info-toggle');
+    expect(info.props.accessibilityLabel).toBe('What estimated 1RM means');
+    await fireEvent.press(info);
+    expect(ui.getByTestId('e1rm-info')).toHaveTextContent(/^Estimated one-rep max/);
   });
 });
 

@@ -3,13 +3,13 @@ import { useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { Touchable } from './Touchable';
 import { useRestCountdown } from '@/hooks/useRestTimer';
-import { useT } from '@/i18n';
+import { useLocale, useT } from '@/i18n';
 import { useActiveWorkout } from '@/lib/active-workout-signal';
 import { GLASS_BAR_HEIGHT, glassBarGap } from '@/lib/glass';
 import * as haptics from '@/lib/haptics';
 import { useThemedStyles, type Theme } from '@/lib/theme-context';
 import { font, radius, space } from '@/theme';
-import { clock } from './train-summary';
+import { elapsedText, spokenDuration } from './train-summary';
 import { TARGET } from './train-styles';
 
 /**
@@ -66,6 +66,7 @@ const PILL_TEXT_MAX_SCALE = 1.3;
 
 export function ActiveWorkoutPill({ onResume }: { onResume: () => void }) {
   const t = useT();
+  const locale = useLocale();
   const styles = useThemedStyles(createStyles);
   const workout = useActiveWorkout();
   const rest = useRestCountdown(workout.active ? workout.restEndsAt : null);
@@ -80,7 +81,11 @@ export function ActiveWorkoutPill({ onResume }: { onResume: () => void }) {
   if (!workout.active) return null;
   const name = workout.name || t('train.activePill');
   // Clamped: `now` can trail a just-started workout by up to one tick.
-  const time = workout.startedAt != null ? clock(Math.max(0, now - workout.startedAt) / 1000) : null;
+  const elapsedSec = workout.startedAt != null ? Math.max(0, now - workout.startedAt) / 1000 : null;
+  // "55 s" / "12 min", not "0:55" (S25 r4 TR-14): beside a name, m:ss read
+  // as a time of day. Said in words, as the session header says it.
+  const time = elapsedSec != null ? elapsedText(elapsedSec, t) : null;
+  const spokenTime = elapsedSec != null ? spokenDuration(elapsedSec, t, locale) : '';
 
   return (
     <Touchable
@@ -93,7 +98,7 @@ export function ActiveWorkoutPill({ onResume }: { onResume: () => void }) {
       accessibilityLabel={
         resting
           ? t('train.activePillRestA11y', { name, time: rest.label })
-          : t('train.activePillA11y', { name, time: time ?? '' })
+          : t('train.activePillA11y', { name, time: spokenTime })
       }
       accessibilityShowsLargeContentViewer
       accessibilityLargeContentTitle={name}

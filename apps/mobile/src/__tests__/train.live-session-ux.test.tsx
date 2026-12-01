@@ -398,8 +398,15 @@ describe('L18 — plates read as plates, not weight × reps', () => {
     mockTrain.active = live([{ kind: 'working', weight: 185, done: false }]);
     const ui = await render(<TrainScreen />);
     await fireEvent.press(ui.getByTestId('exercise-menu-0'));
-    await fireEvent.press(ui.getByTestId('ex-menu-plates'));
+    // In Lift settings now, not the ⋯ (S25 r4 TR-9).
+    expect(ui.queryByTestId('ex-menu-plates')).toBeNull();
+    await fireEvent.press(ui.getByTestId('ex-menu-lift'));
+    await waitFor(() => expect(ui.getByTestId('lift-action-plates')).toBeTruthy());
+    await fireEvent.press(ui.getByTestId('lift-action-plates'));
     await waitFor(() => expect(ui.getByTestId('plates-panel-0')).toHaveTextContent('45 + 25 per side', { exact: false }));
+    // Its "Hide" stays in the ⋯, where the open panel is closed.
+    await fireEvent.press(ui.getByTestId('exercise-menu-0'));
+    expect(ui.getByTestId('ex-menu-plates')).toBeTruthy();
   });
 });
 
