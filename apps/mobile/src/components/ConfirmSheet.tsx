@@ -68,6 +68,12 @@ export interface ConfirmOptions {
   onCancel?: () => void;
   /** Paints the affirmative button danger — for deletes and disconnects. */
   destructive?: boolean;
+  /** Draws the affirmative as an outline (danger-coloured when
+   *  `destructive`) rather than a fill — for the FIRST step of a two-step
+   *  destructive confirm, whose button only moves on ("Continue"); the
+   *  fill is kept for the step that acts (S25 R4 SET-7). The system
+   *  dialog (`native`) has no such style and ignores it. */
+  outlined?: boolean;
   onConfirm: () => void;
   /** A SECOND way forward, shown under the primary — "Only Push Day" beside
    *  "Switch both". Optional; most confirms have one action. */
@@ -204,7 +210,7 @@ export function ConfirmHost() {
 
   const goButton = opts ? (
     <TouchableOpacity
-      style={[styles.go, opts.destructive && styles.goDanger, stacked && styles.flat]}
+      style={[styles.go, opts.outlined ? [styles.goOutline, opts.destructive && styles.goOutlineDanger] : opts.destructive && styles.goDanger, stacked && styles.flat]}
       accessibilityRole="button"
       testID="confirm-go"
       onPress={() => {
@@ -213,7 +219,9 @@ export function ConfirmHost() {
         opts.onConfirm();
       }}
     >
-      <Text style={[styles.goText, opts.destructive && styles.goDangerText]}>{opts.confirmText}</Text>
+      <Text style={[styles.goText, opts.outlined ? [styles.goOutlineText, opts.destructive && styles.goOutlineDangerText] : opts.destructive && styles.goDangerText]}>
+        {opts.confirmText}
+      </Text>
     </TouchableOpacity>
   ) : null;
 
@@ -304,4 +312,10 @@ const createStyles = ({ colors }: Theme) => StyleSheet.create({
   // `onFill`: white on light's deep red, the dark canvas on dark's light red —
   // white there measured 3.37:1, under AA (it was white until 2026-10-05).
   goDangerText: { color: colors.onFill },
+  // `outlined`: the field fill and a 1.5 rule, as Cancel's box but marked —
+  // danger text and border when destructive, ink otherwise.
+  goOutline: { backgroundColor: colors.inputBg, borderWidth: 1.5, borderColor: colors.ink },
+  goOutlineDanger: { borderColor: colors.danger },
+  goOutlineText: { color: colors.ink },
+  goOutlineDangerText: { color: colors.danger },
 });

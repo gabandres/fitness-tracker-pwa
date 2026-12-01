@@ -359,8 +359,14 @@ export default function SettingsAdvanced() {
                 <Text style={styles.rowLabel}>{t('settings.trainingPhase')}</Text>
                 {/* What a phase IS (S25 R3 SET-5): the page named it and never
                     said; the chooser's explanation is behind the link. */}
-                <Text style={styles.rowSub} testID="settings-phase-what">{t('settings.trainingPhaseWhat')}</Text>
-                <Text style={styles.rowValue} testID="settings-phase-status">
+                {/* Explained in place (S25 R4 SET-2): what a phase does AND what
+                    each one does, at body size — the second line was behind
+                    "Choose a different phase", so the page asked for a choice
+                    it never explained. */}
+                <Text style={styles.rowValue} testID="settings-phase-what">
+                  {t('settings.trainingPhaseWhat')} {t('settings.trainingPhaseSub')}
+                </Text>
+                <Text style={[styles.rowValue, styles.phaseStatus]} testID="settings-phase-status">
                   {phaseOverridden
                     ? t('settings.trainingPhaseOwn', { goal: goalName })
                     : t('settings.trainingPhaseFollows', { goal: t(PHASE_LABEL[trainingPhase]) })}
@@ -377,7 +383,6 @@ export default function SettingsAdvanced() {
                     dimmed={offline}
                     stacked={stacked}
                   />
-                  <Text style={styles.rowSub}>{t('settings.trainingPhaseSub')}</Text>
                 </>
               ) : null}
               {phaseOverridden || !phaseChooserOpen ? (

@@ -92,18 +92,18 @@ describe('SET-1 — Quick add is one row', () => {
     mockSlots = ['p1', 'p2'];
     const ui = await renderPage(Settings);
     const row = ui.getByTestId('settings-quick-add');
-    expect(row.props.accessibilityLabel).toBe('Log without opening Ignia, 2 of 3 picked');
+    expect(row.props.accessibilityLabel).toBe('Home screen & Siri, 2 of your Quick add meals');
     await fireEvent.press(row);
     expect(mockPush).toHaveBeenCalledWith('/settings-quick-add');
   });
 
   it('follows an edit made on the picker page while Settings stays mounted under it', async () => {
     const ui = await renderPage(Settings);
-    expect(ui.getByText('0 of 3 picked')).toBeTruthy();
+    expect(ui.getByText('None picked yet')).toBeTruthy();
     await act(async () => {
       for (const l of mockSlotListeners) l(['p1']);
     });
-    expect(ui.getByText('1 of 3 picked')).toBeTruthy();
+    expect(ui.getByText('1 of your Quick add meals')).toBeTruthy();
   });
 
   it('the picker page is a registered detail route with the shared header', () => {

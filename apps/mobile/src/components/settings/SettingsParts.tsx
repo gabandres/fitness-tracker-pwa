@@ -270,6 +270,8 @@ export const createSettingsStyles = ({ colors }: Theme) => StyleSheet.create({
    *  palette's secondary-action colour, as the sign-in rows'. */
   linkText: { fontSize: font.body, color: colors.teal, fontWeight: '700' },
   phaseHead: { gap: 2 },
+  /** Which phase applies, under its explanation: the answer, so ink. */
+  phaseStatus: { color: colors.ink, marginTop: space.xs },
   /** A label that opens the second or later control of a group card
    *  (Preferences: Theme, Language): the rule above it, the card's gap
    *  below the control before it. */
@@ -277,6 +279,9 @@ export const createSettingsStyles = ({ colors }: Theme) => StyleSheet.create({
   selfStart: { alignSelf: 'flex-start' },
   rowLabel: { fontSize: font.body, color: colors.ink, fontWeight: '600' },
   legalNote: { fontSize: font.tiny, color: colors.muted, marginTop: space.sm, lineHeight: font.tiny * 1.5 },
+  /** The medical disclaimer (S25 R4 SET-5): a statement the store review
+   *  and the reader both need, at body size — not fine print. */
+  legalBody: { fontSize: font.body, color: colors.muted, marginTop: space.sm },
   rowValue: { fontSize: font.body, color: colors.muted, marginTop: 2 },
   rowSub: { fontSize: font.small, color: colors.faint, marginTop: 2 },
   exportBtn: {
@@ -378,7 +383,9 @@ export const createSettingsStyles = ({ colors }: Theme) => StyleSheet.create({
   accountHead: { gap: 2, marginBottom: space.md },
   accountEmail: { fontSize: font.small, color: colors.muted },
   signOut: { flexDirection: 'row', alignItems: 'center', gap: space.sm, justifyContent: 'flex-start', minHeight: TARGET },
-  signOutText: { color: colors.danger, fontWeight: '700', fontSize: font.body },
+  // Neutral (S25 R4 SET-5): signing out loses nothing, so it does not wear
+  // the danger colour that Delete account, below it, needs to own.
+  signOutText: { color: colors.ink, fontWeight: '700', fontSize: font.body },
   deleteRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: TARGET },
   deleteLabel: { fontSize: font.body, color: colors.danger, fontWeight: '600' },
 });

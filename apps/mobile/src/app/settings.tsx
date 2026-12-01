@@ -7,7 +7,6 @@ import * as Application from 'expo-application';
 import * as Updates from 'expo-updates';
 import {
   DEFAULT_MEAL_REMINDERS,
-  QUICK_ADD_MAX,
   type MealKey,
   type MealReminderSettings,
   type UnitSystem,
@@ -35,6 +34,7 @@ import {
   syncReminders,
 } from '@/lib/reminders';
 import { getQuickAddSlots, subscribeQuickAddSlots } from '@/lib/quick-add';
+import { SHORTCUTS_TITLE_KEY } from '@/lib/shortcuts-title';
 import { TRACKER_KEYS, type TrackerKey, useTrackerPrefs } from '@/lib/tracker-prefs';
 import { LOCALES, LOCALE_DEFS, type I18nKey, type Locale, useLocale, useT } from '@/i18n';
 import { formatNumber, formatTime } from '@/lib/date-format';
@@ -540,14 +540,17 @@ export default function Settings() {
             logging without navigating to it. Native-only — the picker feeds a
             home-screen widget, a Quick Settings tile (Android) and Siri
             (iOS) (ADR-0020). */}
-        <SettingsSection>{t('settings.quickAddSection')}</SettingsSection>
+        <SettingsSection>{t('settings.shortcutsSection')}</SettingsSection>
         <View style={styles.card}>
           {/* One row (S25 R3 SET-1): the picker was the longest block on the
               page. It opens its own page, and the row says how many of the
-              three are taken. */}
+              Quick add meals are picked. Named for WHERE they log from
+              (S25 R4 SET-1): "Quick add" also names the Add sheet's meals,
+              so a section and page called that read as the list itself.
+              The row and the page header share one title. */}
           <NavRow
-            label={t('settings.quickAdd')}
-            sub={t('settings.quickAddCount', { n: String(quickAddCount), max: String(QUICK_ADD_MAX) })}
+            label={t(SHORTCUTS_TITLE_KEY)}
+            sub={quickAddCount > 0 ? t('settings.shortcutsCount', { n: String(quickAddCount) }) : t('settings.shortcutsNone')}
             onPress={() => router.push('/settings-quick-add' as Href)}
             testID="settings-quick-add"
           />
@@ -726,20 +729,25 @@ export default function Settings() {
         {/* Which BUILD and which over-the-air BUNDLE this app is running (S25
             SET-14: in words, not "bundle built in"). Not vanity: an OTA lands
             on the launch after it downloads, so "is that bug fixed?" is
-            unanswerable without it. Five taps open the watch diagnostics. */}
+            unanswerable without it. Running the binary's own bundle, it is
+            the version alone (S25 R4 SET-4: "· no update yet" read as
+            something missing). Five taps open the watch diagnostics. */}
         <Text
           style={styles.legalNote}
           selectable
           testID="settings-build"
           onPress={watchDiagnosticsAvailable ? () => setBuildTaps((n) => n + 1) : undefined}
         >
-          {t('settings.buildLine', {
-            version: Application.nativeApplicationVersion ?? '?',
-            build: Application.nativeBuildVersion ?? '?',
-            bundle: Updates.isEmbeddedLaunch || !Updates.updateId
-              ? t('settings.bundleEmbedded')
-              : t('settings.bundleUpdate', { id: Updates.updateId.slice(0, 8) }),
-          })}
+          {Updates.isEmbeddedLaunch || !Updates.updateId
+            ? t('settings.buildLineEmbedded', {
+                version: Application.nativeApplicationVersion ?? '?',
+                build: Application.nativeBuildVersion ?? '?',
+              })
+            : t('settings.buildLine', {
+                version: Application.nativeApplicationVersion ?? '?',
+                build: Application.nativeBuildVersion ?? '?',
+                bundle: t('settings.bundleUpdate', { id: Updates.updateId.slice(0, 8) }),
+              })}
         </Text>
         {/* Why the watch face is or is not current. Header and card gate on
             the SAME exported condition. */}

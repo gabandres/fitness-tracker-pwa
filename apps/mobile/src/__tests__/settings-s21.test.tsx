@@ -96,7 +96,7 @@ describe('S21-4 / S25 SET-2 — Settings reads top to bottom in the order people
       "t('settings.preferencesSection')",
       "t('settings.trackersTitle')",
       "t('settings.reminders')",
-      "t('settings.quickAddSection')",
+      "t('settings.shortcutsSection')",
       "t('settings.recordsSection')",
       "t('settings.helpFeedbackSection')",
       'testID="settings-data-account"',
