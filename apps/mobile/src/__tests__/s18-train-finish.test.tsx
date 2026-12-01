@@ -249,13 +249,18 @@ describe('Finish sheet — sleep out of range (train-ux F3)', () => {
 });
 
 describe('Discard', () => {
-  it('asks before discarding — with no confirm host mounted, nothing is deleted', async () => {
+  it('asks before discarding — the question unanswered, nothing is deleted', async () => {
+    // The system's own dialog since S25 r5 TR-12 (an action sheet on iOS),
+    // left open here: the workout must still be there.
+    const sheet = jest.spyOn(require('react-native').ActionSheetIOS, 'showActionSheetWithOptions').mockImplementation(() => {});
     const screen = await render(<TrainScreen />);
     // Discard lives in the session's ⋯ menu since the sticky header (Train
     // review item 5) — a destructive action no longer sits beside Finish.
     await fireEvent.press(screen.getByTestId('session-menu'));
     await fireEvent.press(screen.getByTestId('session-menu-discard'));
+    expect(sheet).toHaveBeenCalled();
     expect(mockDiscardWorkout).not.toHaveBeenCalled();
+    sheet.mockRestore();
   });
 });
 
