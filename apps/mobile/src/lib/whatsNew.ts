@@ -239,10 +239,18 @@ export interface WhatsNewItem {
   bodyKeyFor?: Partial<Record<WhatsNewPlatform, I18nKey>>;
   /** The item is shown on these platforms only; absent, on both. */
   only?: WhatsNewPlatform;
+  /** Where the feature lives, as a link under the body (S25 r6 SET-10):
+   *  "Settings → Medication" was plain text a reader had to go and find. */
+  link?: { labelKey: I18nKey; href: '/medication' };
 }
 
 export const WHATS_NEW_ITEMS: readonly WhatsNewItem[] = [
-  { icon: 'medical-outline', titleKey: 'whatsNew.medication.title', bodyKey: 'whatsNew.medication.body' },
+  {
+    icon: 'medical-outline',
+    titleKey: 'whatsNew.medication.title',
+    bodyKey: 'whatsNew.medication.body',
+    link: { labelKey: 'whatsNew.medication.link', href: '/medication' },
+  },
   { icon: 'document-text-outline', titleKey: 'whatsNew.labelScan.title', bodyKey: 'whatsNew.labelScan.body' },
   {
     icon: 'fish-outline',
@@ -258,11 +266,16 @@ export const WHATS_NEW_ITEMS: readonly WhatsNewItem[] = [
 export function whatsNewItemsFor(
   os: string,
   items: readonly WhatsNewItem[] = WHATS_NEW_ITEMS,
-): { icon: WhatsNewItem['icon']; titleKey: I18nKey; bodyKey: I18nKey }[] {
+): { icon: WhatsNewItem['icon']; titleKey: I18nKey; bodyKey: I18nKey; link?: WhatsNewItem['link'] }[] {
   const platform: WhatsNewPlatform = os === 'ios' ? 'ios' : 'android';
   return items
     .filter((item) => !item.only || item.only === platform)
-    .map((item) => ({ icon: item.icon, titleKey: item.titleKey, bodyKey: item.bodyKeyFor?.[platform] ?? item.bodyKey }));
+    .map((item) => ({
+      icon: item.icon,
+      titleKey: item.titleKey,
+      bodyKey: item.bodyKeyFor?.[platform] ?? item.bodyKey,
+      ...(item.link ? { link: item.link } : {}),
+    }));
 }
 
 /**

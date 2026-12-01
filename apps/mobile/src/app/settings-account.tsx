@@ -135,8 +135,10 @@ export default function SettingsAccount() {
       body: t('settings.deleteConfirmBody'),
       confirmText: t('settings.deleteConfirmCta'),
       destructive: true,
-      // Step one only moves on (S25 R4 SET-7): "Continue", outlined red.
-      // The filled red is kept for "Delete forever", the step that acts.
+      // Step one only moves on (S25 R4 SET-7), outlined red; the filled red
+      // is kept for "Delete forever", the step that acts. Its label is the
+      // verb with an ellipsis, "Delete account…" (r6 SET-3, A32): a bare
+      // "Continue" said nothing about where it went.
       outlined: true,
       secondaryText: t('settings.deleteExportFirst'),
       onSecondary: () => {
@@ -240,7 +242,8 @@ export default function SettingsAccount() {
           : 'settings.signOutConfirm',
       ),
       confirmText: t('settings.signOut'),
-      destructive: true,
+      // Ink, not red (r6 SET-3): signing out loses nothing and is undone by
+      // signing in. Filled red here outranked step one of Delete account.
       onConfirm: () => {
         signOut().catch((e: unknown) => {
           // Said, not just logged: a sign-out that silently did nothing
@@ -276,7 +279,7 @@ export default function SettingsAccount() {
               accessibilityState={{ disabled: exporting, busy: exporting }}
               testID="settings-export"
             >
-              <Ionicons name="download-outline" size={16} color={colors.ink} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" />
+              <Ionicons name="download-outline" size={18} color={colors.ink} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" />
               <Text style={styles.secondaryBtnText}>
                 {exporting ? t('settings.exportPreparing') : t('settings.exportButton')}
               </Text>
@@ -296,7 +299,7 @@ export default function SettingsAccount() {
               accessibilityLabel={t('settings.importTitle')}
               testID="settings-import"
             >
-              <Ionicons name="cloud-upload-outline" size={16} color={colors.ink} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" />
+              <Ionicons name="cloud-upload-outline" size={18} color={colors.ink} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" />
               <Text style={styles.secondaryBtnText}>{t('settings.importButton')}</Text>
             </Touchable>
           </View>
@@ -415,15 +418,17 @@ export default function SettingsAccount() {
               {user?.email ?? '—'}
             </Text>
           </View>
+          {/* The page's one button size (r6 SET-9): an outlined button as
+              Export, Import and Connect are — it was bare text. */}
           <Touchable
-            style={styles.signOut}
+            style={[styles.secondaryBtn, styles.selfStart]}
             onPress={confirmSignOut}
             accessibilityRole="button"
             accessibilityLabel={t('settings.signOut')}
             testID="settings-signout"
           >
             <Ionicons name="log-out-outline" size={18} color={colors.ink} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" />
-            <Text style={styles.signOutText}>{t('settings.signOut')}</Text>
+            <Text style={styles.secondaryBtnText}>{t('settings.signOut')}</Text>
           </Touchable>
         </View>
 

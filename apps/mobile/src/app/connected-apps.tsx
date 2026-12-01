@@ -354,8 +354,12 @@ export default function ConnectedAppsScreen() {
             {/* The provider's NAME, its status and one button — the same row
                 as Oura's and the sign-in methods' (S25 R2 SET-4). It was a
                 Switch: three patterns for one act, two on this screen. */}
+            {/* Outlined (r6 SET-6): two equally heavy black Connect
+                buttons competed, and neither is the page's one primary
+                action — the reader picks either, or neither. */}
             <ConnectRow
               large
+              secondary
               name={store}
               connected={healthSync.connected}
               onPress={() => void toggleHealth(!healthSync.connected)}
@@ -484,6 +488,7 @@ export default function ConnectedAppsScreen() {
               says so on this button. */}
           <ConnectRow
             large
+            secondary
             name={t('oura.title')}
             connected={connected}
             onPress={connected ? confirmOuraDisconnect : oura.connect}

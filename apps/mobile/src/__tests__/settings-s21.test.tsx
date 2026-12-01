@@ -172,7 +172,8 @@ describe('S21-5 — Connected apps names the health store', () => {
   it.each(['en', 'es-PR', 'pt-BR'])('%s copy leads with {store}, and no card says "Connect Health Connect"', (loc) => {
     const dict = read(`i18n/${loc}.ts`);
     // S25 R3 SET-6: exactly the two it connects, not "and other services".
-    expect(dict).toMatch(/'settings\.connectedAppsSub': '\{store\} (and|y|e) Oura\.'/);
+    // r6 SET-7: a row subtitle closes with no period.
+    expect(dict).toMatch(/'settings\.connectedAppsSub': '\{store\} (and|y|e) Oura'/);
     expect(dict).not.toMatch(/Connect(ar)?( o)? Health Connect/);
   });
 });

@@ -1,5 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { useRouter } from 'expo-router';
+import { type Href, useRouter } from 'expo-router';
 import { Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeInDown, FadeInUp, ReduceMotion } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -61,6 +61,14 @@ export default function WhatsNew() {
     else router.replace('/(app)');
   }
 
+  /** An item's "where it lives" link: seen, then the screen itself in this
+   *  one's place, so back returns to what was under What's new. */
+  function openLink(href: '/medication') {
+    haptics.tap();
+    void markWhatsNewSeen();
+    router.replace(href as Href);
+  }
+
   const rowEnter = (i: number) =>
     FadeInUp.duration(motion.dur.slow).delay(180 + i * (motion.stagger + 15)).reduceMotion(ReduceMotion.System);
 
@@ -96,6 +104,17 @@ export default function WhatsNew() {
               <View style={styles.rowText}>
                 <Text style={styles.rowTitle}>{t(item.titleKey)}</Text>
                 <Text style={styles.rowBody}>{t(item.bodyKey)}</Text>
+                {item.link ? (
+                  <PressScale
+                    style={styles.link}
+                    scaleTo={0.96}
+                    onPress={() => openLink(item.link!.href)}
+                    accessibilityRole="link"
+                    testID={`whats-new-link-${i}`}
+                  >
+                    <Text style={styles.linkText}>{t(item.link.labelKey)}</Text>
+                  </PressScale>
+                ) : null}
               </View>
             </Animated.View>
           ))}
@@ -193,5 +212,9 @@ const createStyles = ({ colors, shadow }: Theme) =>
     },
     ctaText: { color: colors.onInk, fontSize: font.body, fontWeight: '700' },
     feedback: { alignItems: 'center', justifyContent: 'center', minHeight: TARGET, paddingVertical: space.sm },
+    // The item's link: teal, as the feedback line — a secondary action, a
+    // full target tall, flush with the body text it follows.
+    link: { alignSelf: 'flex-start', minHeight: TARGET, justifyContent: 'center' },
+    linkText: { fontSize: font.body - 1, color: colors.teal, fontWeight: '700' },
     feedbackText: { fontSize: font.small, color: colors.teal, fontWeight: '700' },
   });

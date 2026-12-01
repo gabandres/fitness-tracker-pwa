@@ -84,8 +84,8 @@ async function renderPage(Page: React.ComponentType) {
 describe('SET-6 — the Today trackers say what they are', () => {
   it('gives Evening hunger and the fully-logged check one sub-line each, and the rest none', async () => {
     const ui = await renderPage(Settings);
-    expect(ui.getByText('How hungry you are each evening, 0 (full) to 10 (starving).')).toBeTruthy();
-    expect(ui.getByText('Mark a day complete or not, so maintenance counts only full days.')).toBeTruthy();
+    expect(ui.getByText('How hungry you are each evening, 0 (full) to 10 (starving)')).toBeTruthy();
+    expect(ui.getByText('Mark a day complete or not, so maintenance counts only full days')).toBeTruthy();
     expect(ui.getByTestId('settings-tracker-hunger-row').props.accessibilityHint).toMatch(/0 \(full\)/);
     expect(ui.getByTestId('settings-tracker-water-row').props.accessibilityHint).toBeUndefined();
   });

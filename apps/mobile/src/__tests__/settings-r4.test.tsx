@@ -42,12 +42,19 @@ describe('SET-7 — delete step one is an outlined "Continue"', () => {
     expect(flat(ui.getByTestId('confirm-go').props.style).backgroundColor).toBe(palettes.light.colors.danger);
   });
 
-  it('Your data & account asks step one outlined, with "Continue" in every locale', () => {
+  it('Your data & account asks step one outlined, with the verb (r6 SET-3: "Delete account…") in every locale', () => {
     const src = read('app/settings-account.tsx');
-    expect(src).toMatch(/confirmText: t\('settings\.deleteConfirmCta'\),\s+destructive: true,[\s\S]{0,200}outlined: true/);
-    expect(read('i18n/en.ts')).toContain("'settings.deleteConfirmCta': 'Continue',");
-    expect(read('i18n/es-PR.ts')).toContain("'settings.deleteConfirmCta': 'Continuar',");
-    expect(read('i18n/pt-BR.ts')).toContain("'settings.deleteConfirmCta': 'Continuar',");
+    expect(src).toMatch(/confirmText: t\('settings\.deleteConfirmCta'\),\s+destructive: true,[\s\S]{0,400}outlined: true/);
+    expect(read('i18n/en.ts')).toContain("'settings.deleteConfirmCta': 'Delete account…',");
+    expect(read('i18n/es-PR.ts')).toContain("'settings.deleteConfirmCta': 'Eliminar cuenta…',");
+    expect(read('i18n/pt-BR.ts')).toContain("'settings.deleteConfirmCta': 'Excluir conta…',");
+  });
+
+  it('sign-out confirms in ink, not red: it can be undone (r6 SET-3)', () => {
+    const src = read('app/settings-account.tsx');
+    const block = src.slice(src.indexOf('function confirmSignOut'), src.indexOf('function confirmSignOut') + 1500);
+    expect(block).toContain("confirmText: t('settings.signOut')");
+    expect(block).not.toMatch(/destructive: true/);
   });
 });
 
@@ -97,7 +104,9 @@ describe('SET-1 / SET-2 / SET-4 / SET-5 / SET-6 / SET-8 / SHELL-1', () => {
   it('SET-5: the disclaimer is body size, and Sign out is neutral', () => {
     const parts = read('components/settings/SettingsParts.tsx');
     expect(parts).toContain('legalBody: { fontSize: font.body');
-    expect(parts).toContain("signOutText: { color: colors.ink");
+    // r6 SET-9: Sign out is the page's outlined button, ink on the field fill.
+    expect(parts).toContain("secondaryBtnText: { color: colors.ink");
+    expect(read('app/settings-account.tsx')).toMatch(/style=\{\[styles\.secondaryBtn, styles\.selfStart\]\}\s+onPress=\{confirmSignOut\}/);
     expect(read('app/settings-account.tsx')).toContain("<Text style={styles.legalBody}>{t('settings.medicalDisclaimer')}</Text>");
   });
 

@@ -86,6 +86,13 @@ export function refineDirty(initial: RefineForm, now: RefineForm): boolean {
 
 export default function RefineTargets() {
   const t = useT();
+  // The store by its name (r6 SET-4, A75): "Health" alone named neither
+  // Apple Health nor Health Connect.
+  const store = t(Platform.OS === 'ios' ? 'health.storeIos' : 'health.storeAndroid');
+  // "Connect Health Connect" is no label: Android's says "Turn on".
+  const connectCta = Platform.OS === 'ios'
+    ? t('refine.activityConnectCta', { store })
+    : t('refine.activityConnectCtaAndroid');
   const styles = useThemedStyles(createStyles);
   const stacked = useStacked();
   const { colors } = useTheme();
@@ -360,7 +367,7 @@ export default function RefineTargets() {
             </View>
             {showDisclosure ? (
               <Text style={styles.hint} testID="refine-activity-hint">
-                {t('refine.activityFromHealth')}
+                {t('refine.activityFromHealth', { store })}
               </Text>
             ) : null}
 
@@ -370,20 +377,20 @@ export default function RefineTargets() {
                 connected, so the field never carries two messages at once. */}
             {guidance.kind === 'connect' ? (
               <View style={styles.healthPrompt} testID="refine-activity-connect">
-                <Text style={styles.hint}>{t('refine.activityConnect')}</Text>
+                <Text style={styles.hint}>{t('refine.activityConnect', { store })}</Text>
                 <Touchable
                   style={styles.healthBtn}
                   onPress={async () => { haptics.tap(); await connect(); }}
                   disabled={connecting}
                   accessibilityRole="button"
-                  accessibilityLabel={t('refine.activityConnectCta')}
+                  accessibilityLabel={connectCta}
                   accessibilityState={{ disabled: connecting, busy: connecting }}
                   testID="refine-activity-connect-cta"
                 >
                   {connecting ? (
                     <ActivityIndicator color={colors.teal} />
                   ) : (
-                    <Text style={styles.healthBtnText}>{t('refine.activityConnectCta')}</Text>
+                    <Text style={styles.healthBtnText}>{connectCta}</Text>
                   )}
                 </Touchable>
               </View>

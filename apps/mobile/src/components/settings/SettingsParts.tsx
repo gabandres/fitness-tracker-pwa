@@ -213,6 +213,10 @@ export function ChoiceRow<K extends string>({
  * the negative margins keep the text exactly where it was, and iOS — whose
  * press feedback is an opacity dip on the contents — is untouched.
  */
+/** A card button's least width: `ConnectRow`'s, so every button on a
+ *  Settings page is one size. */
+const BUTTON_MIN_WIDTH = 112;
+
 const ROW_BLEED = Platform.select({
   android: { marginHorizontal: -space.lg, paddingHorizontal: space.lg, marginVertical: -space.sm, paddingVertical: space.sm },
 });
@@ -288,32 +292,39 @@ export const createSettingsStyles = ({ colors }: Theme) => StyleSheet.create({
   exportBtn: {
     flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'center',
     gap: space.xs,
     backgroundColor: colors.ink,
     borderRadius: radius.md,
     paddingVertical: space.sm,
-    paddingHorizontal: space.md,
+    paddingHorizontal: space.lg,
     // 44pt: these were ~33 (S21-2).
     minHeight: TARGET,
+    minWidth: BUTTON_MIN_WIDTH,
   },
   /** A secondary action in a card (Export, Import — S25 R3 SET-2): the same
    *  box as `exportBtn`, outlined on the field fill, ink text. Solid ink is
    *  for the one primary action on a screen; Your data & account had four. */
+  /** One button size on Your data & account (r6 SET-9): the Connect
+   *  buttons' (`ConnectRow`: a target tall, 112 wide, body text). Export and
+   *  Import were a size smaller and Sign out was bare text. */
   secondaryBtn: {
     flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'center',
     gap: space.xs,
     backgroundColor: colors.inputBg,
     borderWidth: 1,
     borderColor: colors.lineStrong,
     borderRadius: radius.md,
     paddingVertical: space.sm,
-    paddingHorizontal: space.md,
+    paddingHorizontal: space.lg,
     minHeight: TARGET,
+    minWidth: BUTTON_MIN_WIDTH,
   },
-  secondaryBtnText: { color: colors.ink, fontWeight: '700', fontSize: font.small },
+  secondaryBtnText: { color: colors.ink, fontWeight: '700', fontSize: font.body },
   exportBtnDisabled: { opacity: 0.5 },
-  exportBtnText: { color: colors.onInk, fontWeight: '700', fontSize: font.small },
+  exportBtnText: { color: colors.onInk, fontWeight: '700', fontSize: font.body },
   exportMsg: { fontSize: font.small, color: colors.muted, marginTop: space.sm },
   proActiveRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   proActive: { fontSize: font.body, color: colors.good, fontWeight: '700' },
@@ -373,10 +384,6 @@ export const createSettingsStyles = ({ colors }: Theme) => StyleSheet.create({
   gateErr: { fontSize: font.small, color: colors.danger },
   accountHead: { gap: 2, marginBottom: space.md },
   accountEmail: { fontSize: font.small, color: colors.muted },
-  signOut: { flexDirection: 'row', alignItems: 'center', gap: space.sm, justifyContent: 'flex-start', minHeight: TARGET },
-  // Neutral (S25 R4 SET-5): signing out loses nothing, so it does not wear
-  // the danger colour that Delete account, below it, needs to own.
-  signOutText: { color: colors.ink, fontWeight: '700', fontSize: font.body },
   deleteRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: TARGET },
   deleteLabel: { fontSize: font.body, color: colors.danger, fontWeight: '600' },
 });
