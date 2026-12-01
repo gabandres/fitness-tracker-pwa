@@ -82,7 +82,7 @@ describe('session detail', () => {
     const ui = await render(
       <SessionDetailSheet visible session={{ ...session, durationMin: 52 } as WorkoutSession} history={[session]} onClose={jest.fn()} onEdit={jest.fn()} onShare={jest.fn()} onDelete={jest.fn()} />,
     );
-    expect(ui.getByTestId('session-detail-time').props.accessibilityLabel).toBe('Time: 52 min');
+    expect(ui.getByTestId('session-detail-time').props.accessibilityLabel).toBe('Time: 52 min');
     const style = StyleSheet.flatten(ui.getByTestId('session-detail-edit').props.style);
     expect(style.borderWidth).toBe(1);
     expect(style.backgroundColor).toBeUndefined();
