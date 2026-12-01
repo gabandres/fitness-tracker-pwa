@@ -1964,6 +1964,13 @@ export function EntrySheet({
               );
             })}
           </View>
+          {/* What × takes away, and that it can be taken back (S25 r6 TL-18):
+              the shortcut only — the diary and My Foods keep the food. */}
+          {manageQuick ? (
+            <Text style={styles.manageNote} maxFontSizeMultiplier={2.2} testID="quick-manage-note">
+              {t('entry.manageQuickNote')}
+            </Text>
+          ) : null}
         </View>
       ) : null}
 
@@ -3251,6 +3258,7 @@ const createStyles = ({ scheme, colors, shadow }: Theme) => StyleSheet.create({
   // One action style for both lists' Manage/Edit ⇄ Done (S25 r4 QA-2): the
   // open state inks the same caps rather than switching to teal sentence case.
   manageOn: { color: colors.ink },
+  manageNote: { fontSize: font.small, color: colors.muted },
   // A 44-tall target around tiny caps text; the negative margin keeps the
   // section header the height it was (hitSlop alone left a ~38pt target).
   manageBtn: { minHeight: 48, justifyContent: 'center', marginVertical: -space.md },

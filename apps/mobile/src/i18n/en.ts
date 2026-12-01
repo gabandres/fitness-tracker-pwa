@@ -250,6 +250,8 @@ export const en = {
   'today.kcal': 'kcal',
   'today.protein': 'protein',
   'today.proteinLeftShort': '{n} g left',
+  'today.ofKcal': '{n} of {target} kcal',
+  'today.ofProtein': '{n} of {target} protein',
   'today.calories': 'Calories',
   'today.carbs': 'Carbs',
   'today.fat': 'Fat',
@@ -428,7 +430,6 @@ export const en = {
   'metrics.sleepEditA11y': 'Edit sleep',
   'metrics.hunger': 'Evening hunger',
   'metrics.hungerValue': '{n} / 10',
-  'metrics.hungerTitle': 'Evening hunger (0–10)',
   'metrics.hungerScale': '0 = full · 10 = starving',
   'metrics.hungerPick': 'Pick a number',
   'metrics.hungerWhy': 'How hungry are you tonight? It helps spot the days you ate too little.',
@@ -479,7 +480,7 @@ export const en = {
   // ── What the numbers mean (UX_AUDIT F6) ────────────────────────────
   // Opened from the "?" on Today and on Trends. Same component and same
   // affordance as the Train glossary — see components/Glossary.tsx.
-  'numbers.glossary.title': 'What these numbers mean',
+  'numbers.glossary.title': 'Numbers explained',
   'numbers.glossary.intro': 'Plain-language definitions for everything on Today and Trends.',
   'numbers.glossary.sectionToday': 'On Today',
   'numbers.glossary.sectionTrends': 'On Trends',
@@ -500,10 +501,10 @@ export const en = {
     'Consecutive days you logged something. It is a nudge, not a score — breaking one costs you nothing.',
   'numbers.glossary.measured': 'Measured',
   'numbers.glossary.measuredBody':
-    'The badge beside Maintenance means the number came from YOUR data — what you ate against how your weight actually moved. "Still settling" means part of it is still the formula estimate; that share shrinks as gaps roll off your record. Before there is enough of your data, we use the formula estimate, worked out from your weight, height, age, sex and activity, and say so.',
+    'The badge beside Maintenance means the number came from YOUR data — what you ate against how your weight actually moved. "Still settling" means part of it is still the formula estimate; that share shrinks as gaps roll off your record. Before there is enough of your data, Ignia uses the formula estimate, worked out from your weight, height, age, sex and activity, and says so.',
   'numbers.glossary.estimate': 'Maintenance estimate',
   'numbers.glossary.estimateBody':
-    'Our best current answer for what you burn. It moves as you log more, and it is an estimate: treat a change of 50 or 100 as noise, not news.',
+    'Ignia\'s best current answer for what you burn. It moves as you log more, and it is an estimate: treat a change of 50 or 100 as noise, not news.',
   'numbers.glossary.completeness': 'Logging completeness',
   'numbers.glossary.completenessBody':
     'How many of the last few weeks you actually logged. Above 70% we trust the measured number; below that we lean on the formula instead. Higher is better, and nobody hits 100%.',
@@ -643,7 +644,8 @@ export const en = {
   'entry.portionMoreA11y': 'Larger portion',
   'entry.portionCountA11y': 'Number of portions, like 1.5',
   'entry.portionOf': '{n} × {g} g',
-  'entry.numbersFor': 'For {g} g, the portion below.',
+  'entry.numbersFor': 'These numbers are for {g} g.',
+  'entry.per100Ref': 'Per 100 g: {kcal} kcal · {protein} g protein.',
   'entry.kbPrev': 'Previous field',
   'entry.kbNext': 'Next field',
   'entry.quickLogFailed': "Couldn't log that. Try again.",
@@ -656,6 +658,7 @@ export const en = {
   'entry.keepEditing': 'Keep editing',
   'entry.manageQuickAdd': 'Manage Quick add',
   'entry.manageQuickAddDone': 'Done managing Quick add',
+  'entry.manageQuickNote': '× takes the shortcut off Quick add. Your diary and My Foods keep the food, and Undo brings the shortcut back.',
   'entry.manageRecents': 'Edit recents',
   'entry.manageRecentsDone': 'Done editing recents',
   'entry.editFirst': 'Edit before logging',
@@ -663,7 +666,7 @@ export const en = {
   'entry.hideRecent': 'Hide from recents',
   'entry.removeMyFood': 'Remove from My Foods',
   'entry.removePreset': 'Remove from Quick add',
-  'entry.presetUsualKcal': '{n} kcal (usual)',
+  'entry.presetUsualKcal': '{n} kcal (last {last})',
   'entry.presetRemoved': '“{name}” removed from Quick add.',
   'entry.keepOpen': 'Keep open to add more',
   'entry.keepOpenShort': 'Keep open',
@@ -672,7 +675,7 @@ export const en = {
   'entry.datePrevA11y': 'Previous day',
   'entry.dateNextA11y': 'Next day',
   'entry.caloriesA11y': '{n} calories',
-  'entry.presetUsualA11y': '{n} calories (usual)',
+  'entry.presetUsualA11y': '{n} calories, last logged at {last}',
   'entry.reviewTitle': 'Check and add',
   'entry.kcalTooHigh': 'One entry can be up to {max} kcal. Split it into two.',
   'entry.macroTooHigh': '{macro} can be up to {max} g in one entry.',
@@ -697,8 +700,7 @@ export const en = {
   // beside the two in-field doors a 360 dp Android phone leaves ~139 dp, and
   // "Search or type kcal" (and its es-PR / pt-BR) did not fit (2026-10-05).
   'food.placeholderQuick': 'Food or kcal',
-  'food.per100': '{kcal} kcal · {protein} g protein per 100 g',
-  'food.logsPortion': 'Adds {portion} · {kcal} kcal',
+  'food.logsPortion': 'Adds {portion} · {kcal} kcal · {protein} g protein',
   'food.typeMore': 'Type at least 2 characters.',
   // A miss usually means the food is absent, not that the user searched
   // badly — so state the fact and offer the action, don't assign blame.
@@ -731,7 +733,7 @@ export const en = {
   // ── meal text (natural-language multi-add) ──
   'mealText.open': 'Type a meal',
   'mealText.placeholder': 'e.g. 2 eggs and a cup of white rice',
-  'mealText.hint': 'Plain language. We match each food and let you edit before adding.',
+  'mealText.hint': 'Write it as you would say it. Ignia finds each food, and you can edit them before adding.',
   'mealText.parse': 'Find foods',
   'mealText.resolving': 'Matching foods…',
   'mealText.reviewHint': 'Numbers come from the food database. Edit anything, then add.',
@@ -747,9 +749,6 @@ export const en = {
   // ── recipe ──
   'recipe.title': 'Build a recipe',
   'recipe.namePlaceholder': 'Recipe name (optional)',
-  'recipe.ingredient': 'Ingredient',
-  'recipe.kcal': 'kcal',
-  'recipe.proteinShort': 'Protein',
   'recipe.ingredientA11y': 'Ingredient {n}',
   'recipe.kcalA11y': 'Calories, ingredient {n}',
   'recipe.proteinA11y': 'Protein (g), ingredient {n}',
@@ -758,11 +757,14 @@ export const en = {
   'recipe.perServing': 'Per serving',
   'recipe.roundsToZero': 'One serving rounds to 0 kcal. Use fewer servings.',
   'recipe.useThis': 'Review and add',
-  'recipe.applyHint': 'Search an ingredient, or type its calories, to review and add.',
+  'recipe.applyHint': 'Search an ingredient, or type a name and its calories, to review and add.',
   'recipe.ingredientSearch': 'Search a food',
   'recipe.ingredientHint': 'Type a food to search, or any name and its calories.',
-  'recipe.portion': 'Portion',
   'recipe.gramsA11y': 'Portion in grams, ingredient {n}',
+  'recipe.lessA11y': 'Smaller portion, ingredient {n}',
+  'recipe.moreA11y': 'Larger portion, ingredient {n}',
+  'recipe.removeA11y': 'Remove ingredient {n}',
+  'recipe.gProtein': 'g protein',
   'recipe.useFoodA11y': 'Use {name}: {portion}, {kcal} calories',
 
   // ── barcode ──
@@ -2389,7 +2391,7 @@ export const en = {
   'history.entryMany': 'entries',
   'history.exercised': 'trained',
   'history.protein': 'Protein',
-  'history.weightLine': 'Weight: {w}',
+  'history.weightLine': 'Weight {w}',
   'history.prevDay': 'Previous day',
   'history.nextDay': 'Next day',
   // Under the History day's calorie total: the target it is held against.
@@ -2484,7 +2486,6 @@ export const en = {
   'water.enterAmount': 'Enter an amount',
   'water.unit': 'fl oz',
   'water.today': 'Today: {n} {unit}',
-  'water.amountPlaceholder': 'Amount in {unit}',
   'water.preview': '{from} → {to} {unit}',
   'water.setHint': 'This replaces the total, it does not add to it.',
   'water.switchToSet': 'Set total',
@@ -2516,9 +2517,9 @@ export const en = {
   'tour.map.settingsSub': 'Opens Settings: your targets, units, reminders and account.',
 
   'tour.numbers.title': 'What the numbers on Today mean',
-  'tour.numbers.calories': '760 / 2,000 kcal',
+  'tour.numbers.calories': '760 of 2,000 kcal',
   'tour.numbers.caloriesSub': 'Calories you have eaten, then your target for the day. "kcal" is just the normal food calorie — the one on every nutrition label.',
-  'tour.numbers.protein': '45 / 120 g protein',
+  'tour.numbers.protein': '45 of 120 g protein',
   'tour.numbers.proteinSub': 'Same idea for protein: eaten, then your target.',
   'tour.numbers.maintenance': 'Maintenance 2,400 kcal',
   'tour.numbers.maintenanceSub': 'An estimate of what your body burns in a day. Eat about this much and your weight stays steady; eat less and you lose, eat more and you gain.',
@@ -2685,7 +2686,7 @@ export const en = {
   // "Recorded", never "Achieved on" — for a derived milestone the date is when
   // Ignia noticed, not when it happened. See useMilestones.ts.
   'milestones.title': 'Milestones',
-  'milestones.settingsSub': 'What you have logged so far',
+  'milestones.settingsSub': 'What you have earned',
   'milestones.streakValue': '{n}-day logging streak',
   'milestones.streakBody': 'Days in a row with at least one entry logged — the number beside the flame on Today.',
   'milestones.recorded': 'Recorded {date}',
@@ -2914,6 +2915,8 @@ export const en = {
   'today.repeatedN': 'Copied {n} entries from yesterday',
   'today.copyFromYesterday': 'Log again from yesterday',
   'today.copySlotA11y': "Copy yesterday's {slot}",
+  'today.copySlotChip': 'Yesterday',
+  'today.copySlotChipA11y': 'Yesterday: log {slot} again',
   'today.copyOtherHint': "Copies yesterday's entries that had no meal; they file under the meal for their time.",
   'entry.deleteConfirm': 'Delete this entry?',
   'entry.foodDeleteConfirm': 'Remove this food?',
@@ -2953,6 +2956,7 @@ export const en = {
   'history.markOver': 'over target',
   'history.markUnder': 'under target',
   'history.markOn': 'on target',
+  'history.legendOn': 'on target (±{n} kcal)',
   'a11y.close': 'Close',
   'a11y.hero': '{kcal} of {kcalTarget} calories, {protein} of {proteinTarget} grams protein',
   'a11y.heroLeft': '{kcal} of {kcalTarget} calories, {n} left, {protein} of {proteinTarget} grams protein',

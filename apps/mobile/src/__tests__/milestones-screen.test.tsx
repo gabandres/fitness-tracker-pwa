@@ -102,3 +102,19 @@ it('rows with their own recorded dates ask the data for nothing', async () => {
   await render(<MilestonesScreen />);
   expect(mockAsked).toEqual([]);
 });
+
+// S25 r6 TL-11: from Settings (no param) the screen still explains the streak
+// Today last showed — the same screen from either door.
+it('from Settings, the streak Today last computed', async () => {
+  const { noteStreak } = jest.requireActual<typeof import('@/lib/known-streak')>('@/lib/known-streak');
+  noteStreak(21);
+  try {
+    mockParams = {};
+    mockEarned = { 'streak-7': backfill };
+    const view = await render(<MilestonesScreen />);
+    expect(view.getByTestId('milestones-streak')).toHaveTextContent(/21-day logging streak/);
+    expect(view.getByText('What you have earned')).toBeTruthy();
+  } finally {
+    noteStreak(0);
+  }
+});

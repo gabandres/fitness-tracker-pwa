@@ -434,12 +434,14 @@ function DayDetailScreen({ onRetry }: { onRetry: () => void }) {
             <Text style={styles.secondary} testID="day-carbs-fat">
               {`${t('today.carbs')} ${g(summary.totalCarbs)}  ·  ${t('today.fat')} ${g(summary.totalFat)}`}
             </Text>
+            {/* The day's weigh-in, inside the card with the day's other
+                numbers (S25 r6 TL-9): under it, it sat loose on the page. */}
+            {summary.weightLb != null ? (
+              <Text style={styles.secondary} testID="day-weight">
+                {t('history.weightLine', { w: formatBodyWeight(summary.weightLb, unitSystem) })}
+              </Text>
+            ) : null}
           </View>
-          {summary.weightLb != null ? (
-            <Text style={styles.weight}>
-              {t('history.weightLine', { w: formatBodyWeight(summary.weightLb, unitSystem) })}
-            </Text>
-          ) : null}
 
           <AdaptiveRow style={styles.entriesHead} gap={space.md}>
             <Text style={styles.sectionTitle} accessibilityRole="header">{t('today.entries')}</Text>
@@ -697,7 +699,6 @@ const createStyles = ({ colors }: Theme) => StyleSheet.create({
     borderTopColor: colors.line,
     paddingTop: space.sm,
   },
-  weight: { fontSize: font.body, color: colors.muted },
   sectionTitle: { fontSize: font.h3, fontWeight: '700', color: colors.ink },
   entriesHead: { justifyContent: 'space-between' },
   relogBtn: { minHeight: TARGET, justifyContent: 'center', paddingHorizontal: space.md, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.lineStrong },

@@ -3,7 +3,7 @@ import { Stack, useRouter } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { HeaderBack, useDetailHeaderOptions } from '@/components/DetailHeader';
-import { type DaySummary, balanceVerdict, dailyTargetsOn, formatBodyWeight, dayKeyAt, monthGrid, parseYmd, recentWeeksGrid } from '@macrolog/core';
+import { type DaySummary, ON_TARGET_BAND_KCAL, balanceVerdict, bindUnits, dailyTargetsOn, formatBodyWeight, dayKeyAt, monthGrid, parseYmd, recentWeeksGrid } from '@macrolog/core';
 import { OfflineBanner } from '@/components/OfflineBanner';
 import { useAuth } from '@/lib/auth';
 import { useLegendGlyphScale, useStacked } from '@/lib/font-scale';
@@ -44,10 +44,10 @@ const MARK_SIZE = 22;
 /** Weeks in the opening view (S25 r5 HIST-1). */
 const RECENT_WEEKS = 5;
 
-/** The weigh-in ring (`styles.dotWeight`, 12 dp, 2 dp stroke) at a legend
+/** The weigh-in ring (`styles.dotWeight`, 10 dp, 2 dp stroke) at a legend
  *  scale. */
 function scaledRing(s: number) {
-  const d = Math.round(14 * s);
+  const d = Math.round(10 * s);
   return { width: d, height: d, borderRadius: d / 2, borderWidth: Math.max(2, Math.round(2 * s)) };
 }
 
@@ -315,7 +315,8 @@ function HistoryCalendarScreen({ onRetry }: { onRetry: () => void }) {
             </View>
             <View style={styles.legendItem}>
               <Ionicons name="ellipse" size={legendMark} color={colors.ink} />
-              <Text style={styles.legendText}>{t('history.markOn')}</Text>
+              {/* With its band (S25 r6 TL-17): "on target" never said how near. */}
+              <Text style={styles.legendText}>{bindUnits(t('history.legendOn', { n: formatNumber(ON_TARGET_BAND_KCAL, locale) }))}</Text>
             </View>
             {/* Only when the month shows one — usually today, in progress. */}
             {[...marks.values()].includes('logged') ? (
@@ -442,7 +443,9 @@ const createStyles = ({ colors }: Theme) => StyleSheet.create({
   legendText: { fontSize: font.small, color: colors.muted },
   // A hollow ring one size up, so a weigh-in differs from a logged day by
   // SHAPE as well as colour (WCAG 1.4.1).
-  dotWeight: { width: 14, height: 14, borderRadius: 7, borderWidth: 2, borderColor: colors.teal, backgroundColor: 'transparent' },
+  // Smaller than the verdict marks (S25 r6 TL-17): on a daily weigher's month
+  // two same-weight glyphs per day read as noise; the verdict leads.
+  dotWeight: { width: 10, height: 10, borderRadius: 5, borderWidth: 2, borderColor: colors.teal, backgroundColor: 'transparent' },
   empty: { alignItems: 'center', gap: space.xs, paddingVertical: space.xl },
   emptyText: { fontSize: font.body, color: colors.muted, fontWeight: '600' },
   emptyHint: { fontSize: font.small, color: colors.faint },

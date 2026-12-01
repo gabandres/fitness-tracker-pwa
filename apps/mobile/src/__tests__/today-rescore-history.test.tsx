@@ -164,7 +164,8 @@ describe('History day — re-score', () => {
 
   it('prints the weight from one template, not a label and a hardcoded colon', async () => {
     const screen = await render(<DayDetail />);
-    expect(screen.getByText(/^Weight: 180/)).toBeTruthy();
+    // Inside the totals card, as "Carbs 213 g · Fat 60 g" is (S25 r6 TL-9).
+    expect(screen.getByTestId('day-weight')).toHaveTextContent(/^Weight 180/);
   });
 
   it("offers a past day's row as Copy to today", async () => {
