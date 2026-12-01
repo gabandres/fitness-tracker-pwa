@@ -64,15 +64,20 @@ export interface WeeklyBudget {
    *  {@link perDayInclToday}. */
   readonly daysLeftInclToday: number;
   /**
-   * Calories per day — today and each day after it — that land the week on
-   * budget. Signed: negative means the week is already overspent.
+   * The daily AVERAGE — today's whole day and each day after it — that lands
+   * the week on budget: (weekly budget − what the days BEFORE today used,
+   * assumed days included) ÷ {@link daysLeftInclToday}. On pace it equals
+   * the target. Signed: negative means the days before today already spent
+   * more than the whole week.
    *
-   * **Today is in the divisor because today's intake is already in
-   * `remaining`.** This was `remaining / daysAfterToday` until 2026-10-04,
-   * which divided what was left of TODAY's allowance across the other days
-   * too: at breakfast on a Wednesday it promised ~2,550 a day for four days
-   * when the honest answer was ~2,040 for five. On Sunday it is simply what
-   * is left today, where it used to be null.
+   * History. Until 2026-10-04 it was `remaining / daysAfterToday`, which
+   * spread what was left of TODAY's allowance over the other days too. The
+   * fix put today in the divisor but kept today's intake in the numerator,
+   * so today was counted twice — eaten AND still to come — and a user exactly
+   * on pace on a Monday was told 2,122 against a 2,331 target (S25 r4 TB-1).
+   * Today's intake now stays out: it is one day of the average, not a
+   * deduction from it. It is still in {@link remaining}, the "Remaining" row.
+   * On Sunday this is Sunday's whole allowance, not what is left of it.
    */
   readonly perDayInclToday: number;
   /**
@@ -81,8 +86,8 @@ export interface WeeklyBudget {
    * under the floor every remaining day. The floor is a medical constraint
    * for at least one user, not a preference, so the card must not present
    * the sub-floor figure as a plan (audit 2026-10-15). Always false when no
-   * floor was passed, and false once the week is over (negative): that state
-   * has its own copy.
+   * floor was passed, and false once the week is over ({@link remaining} or
+   * the figure negative): that state has its own copy.
    */
   readonly perDayBelowFloor: boolean;
   /** {@link perDayInclToday} raised to the floor when
@@ -129,11 +134,15 @@ export function computeWeeklyBudget(
   }
 
   const remaining = weeklyBudget - consumed - unloggedDays * dailyTarget;
+  const todayCalories = Math.max(0, weekDays[todayIdx].totalCalories);
   const daysRemaining = DAYS_IN_WEEK - elapsed;
   const daysLeftInclToday = daysRemaining + 1;
-  const perDayInclToday = Math.round(remaining / daysLeftInclToday);
+  // Today's WHOLE day is in the divisor, so today's intake so far must not
+  // also come off the top (S25 r4 TB-1): what is shared out is the budget
+  // left before today began.
+  const perDayInclToday = Math.round((remaining + todayCalories) / daysLeftInclToday);
   const floor = calorieFloor != null && Number.isFinite(calorieFloor) && calorieFloor > 0 ? calorieFloor : null;
-  const perDayBelowFloor = floor != null && perDayInclToday >= 0 && perDayInclToday < floor;
+  const perDayBelowFloor = floor != null && remaining >= 0 && perDayInclToday >= 0 && perDayInclToday < floor;
   const perDaySuggested = floor != null && perDayBelowFloor ? floor : perDayInclToday;
 
   const bars: DayBudgetBar[] = weekDays.map((d, i) => ({

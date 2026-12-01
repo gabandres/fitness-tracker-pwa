@@ -348,8 +348,10 @@ describe('the budget face', () => {
     mockTrends.mockReturnValue(state());
     const view = await render(<Trends />);
     expect(view.getByTestId('budget-assumed')).toHaveTextContent('1 unlogged day counted at your target');
-    // 12,950 − 4,500 logged − 1,850 assumed = 6,600 over Thu..Sun (4 days).
-    expect(view.getByTestId('budget-per-day')).toHaveTextContent('1,650 kcal');
+    // 12,950 − (1,900 + 2,000 before today) − 1,850 assumed = 7,200 over
+    // Thu..Sun (4 days). Today's 600 is one day of the average, not a
+    // deduction from it (S25 r4 TB-1).
+    expect(view.getByTestId('budget-per-day')).toHaveTextContent('1,800 kcal');
     // "Used" names the assumed day too, so it and "Remaining" add up (C1).
     expect(view.getByText('4,500 + 1,850 assumed of 12,950 kcal')).toBeTruthy();
     expect(view.getByTestId('budget-strip').props.accessibilityRole).toBe('adjustable');
@@ -360,22 +362,45 @@ describe('the budget face', () => {
     const view = await render(<Trends />);
     const card = view.getByTestId('budget-card');
     expect(within(card).getByText('Weekly budget')).toBeTruthy();
-    // 1,650 a day is under the 1,850 target: not "on track", and no check.
-    expect(view.getByTestId('budget-takeaway')).toHaveTextContent('1,650 kcal a day for the days left keeps the week on budget.');
+    // 1,800 a day is under the 1,850 target: not "on track", and no check.
+    expect(view.getByTestId('budget-takeaway')).toHaveTextContent('Averaging 1,800 kcal a day from today keeps the week on budget.');
     expect(view.queryByTestId('budget-on-track')).toBeNull();
-    expect(within(card).getByText('Average for each day left')).toBeTruthy();
-    expect(within(card).getByText('Today counts as one')).toBeTruthy();
+    // S25 r4 TB-2: one plain name, no "Today counts as one" footnote.
+    expect(within(card).getByText('Daily average to finish on budget')).toBeTruthy();
+    expect(within(card).queryByText('Today counts as one')).toBeNull();
     expect(within(card).queryByText(/Per day, incl\. today/)).toBeNull();
   });
 
-  it('says "On track" with a check when the days left can eat at least the target', async () => {
+  it('says "On track" with a check when the days left can average at least the target', async () => {
     const week = ['2026-09-29', '2026-09-30', '2026-10-01', '2026-10-02', '2026-10-03', '2026-10-04', '2026-10-05'];
     // Monday 1,500, Tuesday (today) nothing yet: 11,450 over six days.
     const budget = computeWeeklyBudget(week.map((k, i) => day(k, [1500, 0][i] ?? 0)), 2, 1850);
     mockTrends.mockReturnValue(state({ budget }));
     const view = await render(<Trends />);
-    expect(view.getByTestId('budget-takeaway')).toHaveTextContent(/^On track: 1,908 kcal a day keeps the week on budget\.$/);
+    expect(view.getByTestId('budget-takeaway')).toHaveTextContent(/^On track: averaging 1,908 kcal a day keeps the week on budget\.$/);
     expect(view.getByTestId('budget-on-track', { includeHiddenElements: true })).toBeTruthy();
+  });
+
+  // S25 r4 TB-1 + delight: a user exactly on pace on a Monday, mid-day, saw
+  // "2,122 a day for the days left" against a 2,331 target, so the On-track
+  // check could never fire for them. It does now.
+  it('on pace mid-Monday, reads the target and earns the On-track check', async () => {
+    const week = ['2026-11-30', '2026-12-01', '2026-12-02', '2026-12-03', '2026-12-04', '2026-12-05', '2026-12-06'];
+    const budget = computeWeeklyBudget(week.map((k, i) => day(k, [1464][i] ?? 0)), 1, 2331);
+    mockTrends.mockReturnValue(state({ budget }));
+    const view = await render(<Trends />);
+    expect(view.getByTestId('budget-per-day')).toHaveTextContent('2,331 kcal');
+    expect(view.getByTestId('budget-takeaway')).toHaveTextContent(/^On track: averaging 2,331 kcal a day/);
+    expect(view.getByTestId('budget-on-track', { includeHiddenElements: true })).toBeTruthy();
+  });
+
+  it('a day that overspends the whole week reads "Over budget", never a per-day figure', async () => {
+    const week = ['2026-11-30', '2026-12-01', '2026-12-02', '2026-12-03', '2026-12-04', '2026-12-05', '2026-12-06'];
+    const budget = computeWeeklyBudget(week.map((k, i) => day(k, [20_000][i] ?? 0)), 1, 2000);
+    mockTrends.mockReturnValue(state({ budget }));
+    const view = await render(<Trends />);
+    expect(view.getByTestId('budget-per-day')).toHaveTextContent('Over budget');
+    expect(view.getByTestId('budget-takeaway')).toHaveTextContent('The week is 6,000 kcal over budget.');
   });
 
   it('a TAP on a day opens it in History (it was long-press only)', async () => {
