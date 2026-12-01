@@ -1068,6 +1068,8 @@ export const ptBR: Record<I18nKey, string> = {
   'trends.chart.expUpTake': 'Sua manutenção subiu {n} kcal, para {kcal}.',
   'trends.chart.proteinHitTake': 'Na meta de proteína em {hit} de {days} dias, com média de {g} g.',
   'trends.chart.macroTake': 'Média de {g} g por dia.',
+  'trends.chart.macroTakeBand': 'Média de {g} g por dia; na maioria dos dias, {low}–{high} g.',
+  'trends.chart.proteinHitTakeBeforeToday': 'Na meta de proteína em {hit} de {days} dias antes de hoje, com média de {g} g.',
   'trends.chart.carbsName': 'carboidratos',
   'trends.chart.fatName': 'gordura',
   'trends.chart.macroPoint': '{date}: {g} g de {name}',

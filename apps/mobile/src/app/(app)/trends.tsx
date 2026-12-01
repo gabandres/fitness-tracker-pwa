@@ -25,6 +25,7 @@ import {
   type WeeklyBudget,
   type WeeklyInsights,
   MIN_INSIGHT_DAYS,
+  PACE_WINDOW_DAYS,
   maintenanceStatus,
   TARGET_STREAK_MIN_DAYS,
   TDEE_SERIES_MAX_DAYS,
@@ -751,7 +752,10 @@ function TrendsScreen({ onRetry }: { onRetry: () => void }) {
             <WeightTrendCard
               keys={chartKeys}
               series={weightSeries}
-              days={shownDays}
+              // At least the pace's own 4 weeks (S25 r4 TB-3): a young
+              // account's "All" drew 21 days under "Losing 1.4 lb a week
+              // (last 4 weeks)". Weigh-ins are not clipped by the food rows.
+              days={pace ? Math.min(chartKeys.length, Math.max(shownDays, PACE_WINDOW_DAYS)) : shownDays}
               unitSystem={compUnits}
               milestones={milestones}
               paceLbPerWeek={pace?.lbPerWeek ?? null}

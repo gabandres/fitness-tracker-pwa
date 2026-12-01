@@ -1199,6 +1199,8 @@ export const en = {
   'trends.chart.expUpTake': 'Your maintenance rose {n} kcal, to {kcal}.',
   'trends.chart.proteinHitTake': 'At your protein target on {hit} of {days} days, averaging {g} g.',
   'trends.chart.macroTake': 'Averaging {g} g a day.',
+  'trends.chart.macroTakeBand': 'Averaging {g} g a day; most days {low}–{high} g.',
+  'trends.chart.proteinHitTakeBeforeToday': 'At your protein target on {hit} of {days} days before today, averaging {g} g.',
   'trends.chart.carbsName': 'carbs',
   'trends.chart.fatName': 'fat',
   'trends.chart.macroPoint': '{date}: {g} g {name}',

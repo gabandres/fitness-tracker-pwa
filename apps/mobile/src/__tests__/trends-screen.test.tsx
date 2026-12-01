@@ -207,6 +207,14 @@ describe('the last-7-days tile', () => {
     expect(view.getByText('Where you stand')).toBeTruthy();
   });
 
+  it('a young account\'s weight chart still spans the pace\'s 4 weeks (S25 r4 TB-3)', async () => {
+    mockTrends.mockReturnValue(state({ historyDays: 21, pace: { lbPerWeek: -1.4 } }));
+    const view = await render(<Trends />);
+    expect(view.getByTestId('weight-trend-chart-plot').props.accessibilityLabel).toMatch(/^Weight, last 28 days,/);
+    // The food charts keep the account's 21 days.
+    expect(view.getByTestId('protein-trend-chart-plot').props.accessibilityLabel).toMatch(/last 21 days/);
+  });
+
   it('holds the sentence and two averages; logged days, the run and best/off day sit one tap down (S25 r3 TR-2)', async () => {
     mockTrends.mockReturnValue(state({ streak: 4 }));
     const view = await render(<Trends />);

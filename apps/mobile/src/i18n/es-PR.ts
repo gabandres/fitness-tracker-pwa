@@ -1075,6 +1075,8 @@ export const esPR: Record<I18nKey, string> = {
   'trends.chart.expUpTake': 'Tu mantenimiento subió {n} kcal, a {kcal}.',
   'trends.chart.proteinHitTake': 'Llegaste a tu meta de proteína {hit} de {days} días, con un promedio de {g} g.',
   'trends.chart.macroTake': 'Promedio de {g} g al día.',
+  'trends.chart.macroTakeBand': 'Promedio de {g} g al día; la mayoría de los días, {low}–{high} g.',
+  'trends.chart.proteinHitTakeBeforeToday': 'Llegaste a tu meta de proteína {hit} de {days} días antes de hoy, con un promedio de {g} g.',
   'trends.chart.carbsName': 'carbohidratos',
   'trends.chart.fatName': 'grasa',
   'trends.chart.macroPoint': '{date}: {g} g de {name}',
