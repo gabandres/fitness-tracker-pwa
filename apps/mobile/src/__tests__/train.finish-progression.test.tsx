@@ -129,7 +129,9 @@ describe('finish sheet — the engine calls, read with this session as the newes
   // a labelled switch — no "· HOLD", no "Template 100 → 105", no counter.
   it('says next time\'s weight against today\'s, once, with a labelled switch for the template', async () => {
     const ui = await open(makeTrain());
-    expect(ui.getByTestId('finish-call-press-headline').props.children).toBe('Next time: 105\u00a0lb (up from 100\u00a0lb)');
+    // S25 r5 TR-1: a lift the template can follow is ONE block — the name
+    // with "next time", then the two numbers. No separate headline.
+    expect(ui.queryByTestId('finish-call-press-headline')).toBeNull();
     // A change keeps its reason; the engine's vocabulary does not show.
     expect(ui.getByText('Every cluster at the top of the range (12; lowest 12). Next step 105\u00a0lb, +5%.')).toBeTruthy();
     expect(ui.queryByText(/INCREASE|HOLD/)).toBeNull();
@@ -137,9 +139,14 @@ describe('finish sheet — the engine calls, read with this session as the newes
     const toggle = ui.getByTestId('finish-toggle-press');
     // A choice between two named numbers (S25 r4 TR-4), not a switch.
     expect(toggle.props.accessibilityRole).toBe('radio');
-    expect(toggle.props.accessibilityLabel).toBe('Start at 105\u00a0lb, Push A');
-    expect(ui.getByTestId('finish-keep-press').props.accessibilityLabel).toBe('Keep 100\u00a0lb, Push A');
-    expect(ui.getByTestId('finish-change-press').props.children).toBe('Push A next time');
+    expect(toggle.props.accessibilityLabel).toBe('105\u00a0lb · suggested, Push A');
+    expect(ui.getByTestId('finish-keep-press').props.accessibilityLabel).toBe('100\u00a0lb · template, Push A');
+    expect(ui.getByTestId('finish-change-press').props.children).toBe('Press next time');
+    // The suggestion is the default, and its chip says so with a check as
+    // well as its fill (A17).
+    expect(toggle.props.accessibilityState).toMatchObject({ checked: true });
+    expect(ui.getByTestId('finish-toggle-press-check', { includeHiddenElements: true })).toBeTruthy();
+    expect(ui.queryByTestId('finish-keep-press-check', { includeHiddenElements: true })).toBeNull();
     // A hold says it is the same weight, and needs no reason.
     expect(ui.getByTestId('finish-call-row-headline').props.children).toBe('Next time: 80\u00a0lb (same as today)');
     expect(ui.queryByTestId('finish-call-row-reason')).toBeNull();
@@ -160,16 +167,20 @@ describe('a lift logged in part (S25 Train-2)', () => {
       ],
     } as unknown as WorkoutSession;
     const ui = await open(train);
-    expect(ui.getByTestId('finish-call-press-partial')).toHaveTextContent('Based on 3 of 6 sets.');
+    // Why the template is the default here is said beside the choice (r5 TR-1).
+    expect(ui.getByTestId('finish-call-press-partial')).toHaveTextContent(/^Only 3 of 6 sets done, so the template stays unless you pick 105\slb\.$/);
     expect(ui.getByTestId('finish-toggle-press').props.accessibilityState).toMatchObject({ checked: false });
     // A full lift says nothing of the kind.
     expect(ui.queryByTestId('finish-call-row-partial')).toBeNull();
     // Keeping is a named answer, picked (S25 r4 TR-4): no footnote to explain off.
-    expect(ui.getByTestId('finish-keep-press')).toHaveTextContent('Keep 100 lb');
+    expect(ui.getByTestId('finish-keep-press')).toHaveTextContent(/100\slb · template$/);
     expect(ui.getByTestId('finish-keep-press').props.accessibilityState).toMatchObject({ checked: true });
-    // Moving it is still one tap.
+    expect(ui.getByTestId('finish-keep-press-check', { includeHiddenElements: true })).toBeTruthy();
+    // Moving it is still one tap, and the check moves with it.
     await fireEvent.press(ui.getByTestId('finish-toggle-press'));
     expect(ui.getByTestId('finish-toggle-press').props.accessibilityState).toMatchObject({ checked: true });
+    expect(ui.getByTestId('finish-toggle-press-check', { includeHiddenElements: true })).toBeTruthy();
+    expect(ui.queryByTestId('finish-keep-press-check', { includeHiddenElements: true })).toBeNull();
     expect(ui.getByTestId('finish-keep-press').props.accessibilityState).toMatchObject({ checked: false });
   });
 });

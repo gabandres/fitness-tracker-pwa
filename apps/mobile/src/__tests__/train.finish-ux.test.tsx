@@ -235,10 +235,11 @@ describe('a HOLD that moves the template says why (F16)', () => {
       trainingPhase: 'cut' as const, finishWorkout: jest.fn().mockResolvedValue(true), saveTemplate: jest.fn(),
     };
     const ui = await render(<TrainFinishSheet train={train} visible onClose={() => {}} />);
-    await waitFor(() => expect(ui.getByTestId('finish-call-row-headline')).toBeTruthy());
-    expect(ui.getByTestId('finish-call-row-headline').props.children).toBe('Next time: 80\u00a0lb (same as today)');
-    expect(ui.getByTestId('finish-change-row').props.children).toBe('Pull A next time');
-    expect(ui.getByTestId('finish-toggle-row')).toHaveTextContent('Start at 80 lb');
+    await waitFor(() => expect(ui.getByTestId('finish-change-row')).toBeTruthy());
+    // One block (S25 r5 TR-1): no "Next time: 80 lb" over the same choice.
+    expect(ui.queryByTestId('finish-call-row-headline')).toBeNull();
+    expect(ui.getByTestId('finish-change-row').props.children).toBe('Row next time');
+    expect(ui.getByTestId('finish-toggle-row')).toHaveTextContent(/80\slb · suggested$/);
     expect(ui.queryByText(/HOLD|the weight you lifted/)).toBeNull();
   });
 });
