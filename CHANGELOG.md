@@ -20,7 +20,7 @@ Train (past session, the pill), one on Body (the weight sheet); grader-to-grader
   as Finish's RIR question (a round-5 regression caught by the re-score and fixed before shipping).
 - **Settings:** "End Workout" in title case on the iOS notification (A87); "Ignia", not "we"; "Your only sign-in";
   real earned dates on Milestones where the data has them; a header hairline on scroll.
-Tests: mobile 378 suites / 4,043, core 2,949. No native change.
+Tests: mobile 378 suites / 4,043, core 2,949. No native change. OTA groups iOS `0c24b707…`, Android `ca4075c3…` (`e1252300`).
 
 ## 2026-12-01 — S25: the whole app re-scored on rendered screens and rebuilt to ~86.5 (`34d28dcb`; OTAs on iOS build 75, Android vc 53)
 
