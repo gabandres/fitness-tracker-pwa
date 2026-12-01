@@ -20,6 +20,7 @@ import {
   sessionVolume,
   setBeatsBest,
   templateCounts,
+  prescriptionOf,
   trainHeroStats,
   undoRemoval,
   otherSetCells,
@@ -656,5 +657,32 @@ describe('engineHistory — an excluded read is skipped, and nothing around it i
   it('engineSessions keeps order and drops only the excluded day', () => {
     expect(engineSessions(sessions, skip14).map((s) => s.date.getDate())).toEqual([7, 30]);
     expect(engineSessions(sessions, null)).toEqual(sessions);
+  });
+});
+
+describe('prescriptionOf (S25 r4 TR-2 / TR-11)', () => {
+  const working = (n: number, extra: Record<string, unknown> = {}) =>
+    Array.from({ length: n }, () => ({ kind: 'working' as const, ...extra }));
+
+  it('reads typed reps, one number or a range', () => {
+    expect(prescriptionOf({ plannedSets: working(3, { reps: 8 }) })).toEqual({ sets: 3, reps: { min: 8, max: 8 } });
+    expect(prescriptionOf({ plannedSets: working(3, { reps: 8, repsMax: 12 }) })).toEqual({ sets: 3, reps: { min: 8, max: 12 } });
+  });
+
+  it('falls back to the progression target the session offers', () => {
+    expect(prescriptionOf({ plannedSets: working(2), progression: { targetReps: 12 } })).toEqual({ sets: 2, reps: { min: 12, max: 12 } });
+  });
+
+  it('reads a hold on a timed lift', () => {
+    expect(prescriptionOf({ plannedSets: [{ kind: 'mobility', durationSec: 45 }, { kind: 'mobility', durationSec: 45 }], logStyle: 'time' }))
+      .toEqual({ sets: 2, holdSec: 45 });
+  });
+
+  it('says nothing rather than pick one row', () => {
+    expect(prescriptionOf({ plannedSets: working(3) })).toBeNull();
+    expect(prescriptionOf({ plannedSets: [{ kind: 'working', reps: 8 }, { kind: 'working', reps: 10 }] })).toBeNull();
+    expect(prescriptionOf({ plannedSets: [{ kind: 'warmup' }, ...working(2)], progression: { targetReps: 8 } })).toBeNull();
+    expect(prescriptionOf({ plannedSets: [{ kind: 'activation', group: 1 }, { kind: 'mini', group: 1 }], progression: { targetReps: 12 } })).toBeNull();
+    expect(prescriptionOf({ plannedSets: [] })).toBeNull();
   });
 });
