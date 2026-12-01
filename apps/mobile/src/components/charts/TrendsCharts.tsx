@@ -1047,8 +1047,8 @@ const createStyles = ({ colors }: Theme) =>
     legend: { flexDirection: 'row', flexWrap: 'wrap', gap: space.md },
     legendItem: { flexDirection: 'row', alignItems: 'center', gap: 6 },
     legendDot: { width: 6, height: 6, borderRadius: 3 },
-    // The milestone mark as the chart draws it: a 6-pt square turned 45°.
-    legendDiamond: { width: 6, height: 6, transform: [{ rotate: '45deg' }] },
+    // The milestone mark as the chart draws it: an 8-pt square turned 45°.
+    legendDiamond: { width: 8, height: 8, transform: [{ rotate: '45deg' }] },
     legendText: { fontSize: font.small, color: colors.muted },
     link: { minHeight: TARGET, justifyContent: 'center', paddingHorizontal: space.xs },
     linkText: { fontSize: font.small, color: colors.teal, fontWeight: '700' },

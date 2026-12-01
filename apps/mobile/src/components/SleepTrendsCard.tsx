@@ -17,9 +17,8 @@ import { formatDate, formatNumber } from '@/lib/date-format';
 import { useLocale } from '@/i18n';
 import { useTheme, useThemedStyles, type Theme } from '@/lib/theme-context';
 import { useDismissedStub } from '@/hooks/useDismissedStub';
-import { StubLabel } from '@/components/StubLabel';
-import { font, radius, space, TARGET, type } from '@/theme';
-import { PressScale } from '@/lib/motion';
+import { TrendsStubRow } from '@/components/TrendsStubRow';
+import { font, radius, space, type } from '@/theme';
 import * as haptics from '@/lib/haptics';
 import { GapMarker, MedianLine, StripDates, useStripAudioGraph } from '@/components/charts/StripParts';
 import { AccessibleChart } from '@/components/charts/AccessibleChart';
@@ -160,21 +159,10 @@ export function SleepTrendsCard({
     return (
       <View testID="sleep-empty-row">
         <View style={styles.hairline} />
-        <View style={styles.stubRow}>
-        <PressScale
-          style={styles.linkRow}
-          accessibilityRole="link"
-          testID="sleep-empty-link"
-          onPress={() => {
-            haptics.tap();
-            // The chevron is a promise. It was inert in the first device build
-            // and that reads as a broken row rather than as a decoration —
-            // Connected apps is where both halves of this sentence live.
-            router.push('/connected-apps');
-          }}
-        >
-          <StubLabel
-            text={t(
+        {/* Sentence on its own line, actions under it (S25 r5 TR-8). */}
+        <TrendsStubRow
+          testIDPrefix="sleep"
+          label={t(
               sleep.connectedTo === 'oura'
                 ? 'trends.sleepEmptyOura'
                 : sleep.connectedTo === 'health'
@@ -184,29 +172,15 @@ export function SleepTrendsCard({
               // Android too until it was read on a OnePlus (2026-11-20).
               { store: t(Platform.OS === 'ios' ? 'health.storeIos' : 'health.storeAndroid') },
             )}
-          />
-          {/* The destination in words, not a chevron beside "Hide" (S25 r2 TB-12). */}
-          <Text style={styles.stubGo}>{t('trends.stubOpenConnect')}</Text>
-        </PressScale>
-        {/* Dismiss sits OUTSIDE the navigating pressable rather than inside
-            it — nesting one touchable in another makes which one fired
-            depend on a few pixels, and the two actions here are opposites.
-            The hit box is padded well past the glyph for the same reason. */}
-        <PressScale
-          style={styles.stubDismiss}
-          testID="sleep-stub-dismiss"
-          accessibilityRole="button"
-          accessibilityLabel={t('trends.stubDismiss')}
-          onPress={() => {
-            haptics.tap();
-            dismissStub();
+          goLabel={t('trends.stubOpenConnect')}
+          onGo={() => {
+            // The chevron is a promise. It was inert in the first device build
+            // and that reads as a broken row rather than as a decoration —
+            // Connected apps is where both halves of this sentence live.
+            router.push('/connected-apps');
           }}
-        >
-          {/* A word, not an ×, beside the row's › (S25 TB-14): the two
-              glyphs side by side read as one control with two ends. */}
-          <Text style={styles.stubHide}>{t('trends.stubHide')}</Text>
-        </PressScale>
-        </View>
+          onHide={dismissStub}
+        />
         <View style={styles.hairline} />
       </View>
     );
@@ -464,25 +438,4 @@ const createStyles = ({ colors }: Theme) =>
     foot: { fontSize: font.small, color: colors.muted },
     // The 0–2 nights row: one line, hairline-bounded, no card.
     hairline: { height: 1, backgroundColor: colors.line },
-    linkRow: {
-      // `flex: 1` because this row now shares a line with the dismiss.
-      // Without it the row takes its intrinsic width and shoves the X
-      // past the scroll body's padding, hard against the screen edge —
-      // caught on a device, invisible to RNTL, which runs no Yoga pass.
-      flex: 1,
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: space.sm,
-      paddingVertical: space.md,
-    },
-    // The stub row's label lives in `StubLabel` now — shared with the fasting
-    // card, which renders the identical shape.
-    stubRow: { flexDirection: 'row', alignItems: 'center' },
-    // Generous padding, small glyph: the target is 40dp tall against a
-    // 16dp icon, because this is a one-way action sitting a few pixels
-    // from a navigating one.
-    // A full TARGET box: padding around a 16 pt glyph came to 40 dp.
-    stubDismiss: { minWidth: TARGET, minHeight: TARGET, alignItems: 'center', justifyContent: 'center', paddingHorizontal: space.sm, borderLeftWidth: StyleSheet.hairlineWidth, borderLeftColor: colors.line },
-    stubHide: { fontSize: font.small, color: colors.muted, fontWeight: '600' },
-    stubGo: { fontSize: font.small, color: colors.teal, fontWeight: '700' },
   });

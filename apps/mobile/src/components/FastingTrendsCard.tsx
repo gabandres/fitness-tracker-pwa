@@ -14,9 +14,8 @@ import { useT, useLocale } from '@/i18n';
 import { formatDate, formatNumber } from '@/lib/date-format';
 import { useTheme, useThemedStyles, type Theme } from '@/lib/theme-context';
 import { useDismissedStub } from '@/hooks/useDismissedStub';
-import { StubLabel } from '@/components/StubLabel';
-import { font, radius, space, TARGET, type } from '@/theme';
-import { PressScale } from '@/lib/motion';
+import { TrendsStubRow } from '@/components/TrendsStubRow';
+import { font, radius, space, type } from '@/theme';
 import * as haptics from '@/lib/haptics';
 import { GapMarker, MedianLine, StripDates, useStripAudioGraph } from '@/components/charts/StripParts';
 import { AccessibleChart } from '@/components/charts/AccessibleChart';
@@ -141,13 +140,19 @@ export function FastingTrendsCard({
     return (
       <View testID="fasting-empty-row">
         <View style={styles.hairline} />
-        <View style={styles.stubRow}>
-        <PressScale
-          style={styles.linkRow}
-          accessibilityRole="link"
-          testID="fasting-empty-link"
-          onPress={() => {
-            haptics.tap();
+        {/* Sentence on its own line, actions under it (S25 r5 TR-8). */}
+        <TrendsStubRow
+          testIDPrefix="fasting"
+          label={fasting.fastRunning
+              ? t('trends.fastingEmptyRunning')
+              : fasting.recorded > 0
+                ? t('trends.fastingEmptyProgress', {
+                    n: formatNumber(fasting.recorded, locale),
+                    need: formatNumber(FASTING_CARD_MIN_FASTS, locale),
+                  })
+                : t('trends.fastingEmpty')}
+          goLabel={t('trends.stubOpenToday')}
+          onGo={() => {
             // The chevron is a promise. ADR-0033's Amendment 2 shipped one that
             // was inert and it read as a broken row — worse than not drawing it.
             //
@@ -158,40 +163,8 @@ export function FastingTrendsCard({
             // twice, `tour.tsx`, the auth gate — uses `replace`.
             router.replace('/(app)');
           }}
-        >
-          <StubLabel text={
-            fasting.fastRunning
-              ? t('trends.fastingEmptyRunning')
-              : fasting.recorded > 0
-                ? t('trends.fastingEmptyProgress', {
-                    n: formatNumber(fasting.recorded, locale),
-                    need: formatNumber(FASTING_CARD_MIN_FASTS, locale),
-                  })
-                : t('trends.fastingEmpty')
-          } />
-          {/* The destination in words, not a chevron beside "Hide" (S25 r2
-              TB-12): two trailing glyphs read as one control with two ends. */}
-          <Text style={styles.stubGo}>{t('trends.stubOpenToday')}</Text>
-        </PressScale>
-        {/* Dismiss sits OUTSIDE the navigating pressable rather than inside
-            it — nesting one touchable in another makes which one fired
-            depend on a few pixels, and the two actions here are opposites.
-            The hit box is padded well past the glyph for the same reason. */}
-        <PressScale
-          style={styles.stubDismiss}
-          testID="fasting-stub-dismiss"
-          accessibilityRole="button"
-          accessibilityLabel={t('trends.stubDismiss')}
-          onPress={() => {
-            haptics.tap();
-            dismissStub();
-          }}
-        >
-          {/* A word, not an ×, beside the row's › (S25 TB-14): the two
-              glyphs side by side read as one control with two ends. */}
-          <Text style={styles.stubHide}>{t('trends.stubHide')}</Text>
-        </PressScale>
-        </View>
+          onHide={dismissStub}
+        />
         <View style={styles.hairline} />
       </View>
     );
@@ -391,26 +364,4 @@ const createStyles = ({ colors }: Theme) =>
     foot: { fontSize: font.tiny, color: colors.muted },
     // The under-threshold row: one line, hairline-bounded, no card.
     hairline: { height: 1, backgroundColor: colors.line },
-    linkRow: {
-      // `flex: 1` because this row now shares a line with the dismiss.
-      // Without it the row takes its intrinsic width and shoves the X
-      // past the scroll body's padding, hard against the screen edge —
-      // caught on a device, invisible to RNTL, which runs no Yoga pass.
-      flex: 1,
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: space.sm,
-      paddingVertical: space.md,
-    },
-    // The stub row's label lives in `StubLabel` now — both this card and the
-    // sleep card render the identical shape, which is the "two want it, extract
-    // it" threshold rather than one.
-    stubRow: { flexDirection: 'row', alignItems: 'center' },
-    // Generous padding, small glyph: the target is 40dp tall against a
-    // 16dp icon, because this is a one-way action sitting a few pixels
-    // from a navigating one.
-    // A full TARGET box: padding around a 16 pt glyph came to 40 dp.
-    stubDismiss: { minWidth: TARGET, minHeight: TARGET, alignItems: 'center', justifyContent: 'center', paddingHorizontal: space.sm, borderLeftWidth: StyleSheet.hairlineWidth, borderLeftColor: colors.line },
-    stubHide: { fontSize: font.small, color: colors.muted, fontWeight: '600' },
-    stubGo: { fontSize: font.small, color: colors.teal, fontWeight: '700' },
   });

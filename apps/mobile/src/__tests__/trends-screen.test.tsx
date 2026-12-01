@@ -33,6 +33,7 @@ const mockAnnounce = jest.fn();
 jest.mock('@/lib/a11y', () => ({ ...jest.requireActual('@/lib/a11y'), announce: (m: string) => mockAnnounce(m) }));
 
 import React from 'react';
+import { StyleSheet } from 'react-native';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import {
@@ -224,11 +225,19 @@ describe('the last-7-days tile', () => {
     expect(at('tdee-target-chip')).toBeLessThan(at('tdee-method-toggle'));
   });
 
-  it('a young account\'s weight chart still spans the pace\'s 4 weeks (S25 r4 TB-3)', async () => {
+  it('a young account\'s three charts share the pace\'s 4 weeks (S25 r4 TB-3, r5 TR-6)', async () => {
     mockTrends.mockReturnValue(state({ historyDays: 21, pace: { lbPerWeek: -1.4 } }));
     const view = await render(<Trends />);
     expect(view.getByTestId('weight-trend-chart-plot').props.accessibilityLabel).toMatch(/^Weight, last 28 days,/);
-    // The food charts keep the account's 21 days.
+    // ONE window: maintenance and protein said "Last 21 days" beside it.
+    expect(view.getByTestId('protein-trend-chart-plot').props.accessibilityLabel).toMatch(/last 28 days/);
+    expect(view.queryByText('Last 21 days')).toBeNull();
+    expect(view.getAllByText('Last 28 days').length).toBeGreaterThanOrEqual(2);
+  });
+
+  it('without a pace a young account keeps its own window', async () => {
+    mockTrends.mockReturnValue(state({ historyDays: 21, pace: null }));
+    const view = await render(<Trends />);
     expect(view.getByTestId('protein-trend-chart-plot').props.accessibilityLabel).toMatch(/last 21 days/);
   });
 
@@ -402,8 +411,39 @@ describe('the budget face', () => {
     const budget = computeWeeklyBudget(week.map((k, i) => day(k, [1500, 0][i] ?? 0)), 2, 1850);
     mockTrends.mockReturnValue(state({ budget }));
     const view = await render(<Trends />);
-    expect(view.getByTestId('budget-takeaway')).toHaveTextContent(/^On track: averaging 1,908 kcal a day keeps the week on budget\.$/);
+    // One wording with the tighter variant: "from today" in both (S25 r5 TR-3).
+    expect(view.getByTestId('budget-takeaway')).toHaveTextContent(/^On track: averaging 1,908 kcal a day from today keeps the week on budget\.$/);
     expect(view.getByTestId('budget-on-track', { includeHiddenElements: true })).toBeTruthy();
+  });
+
+  it('says how the average is made, so Remaining and the average divide out (S25 r5 TR-2)', async () => {
+    const week = ['2026-09-29', '2026-09-30', '2026-10-01', '2026-10-02', '2026-10-03', '2026-10-04', '2026-10-05'];
+    // Monday 2,137; Tuesday (today) 1,464 so far; target 2,331.
+    const budget = computeWeeklyBudget(week.map((k, i) => day(k, [2137, 1464][i] ?? 0)), 2, 2331);
+    mockTrends.mockReturnValue(state({ budget }));
+    const view = await render(<Trends />);
+    // (12,716 remaining + 1,464 eaten today) ÷ 6 = 2,363.
+    expect(view.getByTestId('budget-per-day')).toHaveTextContent('2,363\u00a0kcal');
+    expect(view.getByTestId('budget-per-day-how')).toHaveTextContent('Today and 5 more days · counts the 1,464\u00a0kcal eaten today');
+  });
+
+  it('on Sunday, with nothing eaten yet, the line says only that today is the last day', async () => {
+    const week = ['2026-09-29', '2026-09-30', '2026-10-01', '2026-10-02', '2026-10-03', '2026-10-04', '2026-10-05'];
+    const budget = computeWeeklyBudget(week.map((k, i) => day(k, i < 6 ? 1800 : 0)), 7, 1850);
+    mockTrends.mockReturnValue(state({ budget }));
+    const view = await render(<Trends />);
+    expect(view.getByTestId('budget-per-day-how')).toHaveTextContent(/^Today is the week’s last day$/);
+  });
+
+  it('labels the target at its line\'s end and says the bars open a day (S25 r5 TR-4, TR-5)', async () => {
+    const week = ['2026-09-29', '2026-09-30', '2026-10-01', '2026-10-02', '2026-10-03', '2026-10-04', '2026-10-05'];
+    const budget = computeWeeklyBudget(week.map((k, i) => day(k, [1500, 0][i] ?? 0)), 2, 1850);
+    mockTrends.mockReturnValue(state({ budget }));
+    const view = await render(<Trends />);
+    expect(view.getByTestId('budget-target-label', { includeHiddenElements: true })).toHaveTextContent('Target');
+    expect(view.getByTestId('budget-tap-hint')).toHaveTextContent('Tap a day to open it in History.');
+    // The value never wraps away from its unit.
+    expect(StyleSheet.flatten(view.getByTestId('budget-per-day').props.style).flexShrink).toBe(0);
   });
 
   // S25 r4 TB-1 + delight: a user exactly on pace on a Monday, mid-day, saw

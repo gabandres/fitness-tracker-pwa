@@ -83,7 +83,9 @@ export function TrendsAnswerCard({
             style={[styles.link, styles.coachLink]}
             onPress={() => {
               haptics.tap();
-              coach(t('coach.prefillTrends', { answer: [answer.weight, answer.eating].filter(Boolean).join(' ') }));
+              // A question in the user's own words (S25 r5 CO-1), not the
+              // card's sentences quoted inside a frame.
+              coach(answer.coachQuestion ?? t('coach.q.ask'));
             }}
             accessibilityRole="button"
             accessibilityLabel={t('coach.askAbout')}

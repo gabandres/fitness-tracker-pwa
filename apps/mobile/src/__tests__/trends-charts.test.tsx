@@ -212,6 +212,29 @@ describe('TrendChart, sighted', () => {
     await fireEvent(view.getByTestId('chart-plot'), 'layout', { nativeEvent: { layout: { width: 300, height: 132 } } });
     expect(view.getByTestId('chart-tick-mid', { includeHiddenElements: true })).toHaveTextContent('2100');
   });
+
+  it('pins a milestone diamond ON the line, lifted only off the end dot (S25 r5 TR-7)', async () => {
+    const view = await render(
+      <TrendChart
+        dateKeys={keys}
+        // Flat, so every day's point is at one height.
+        lines={[{ key: 'tdee', values: [2000, 2000, 2000], color: '#f00' }]}
+        markers={[{ index: 1 }, { index: 2 }]}
+        summary="s"
+        pointLabels={['a', 'b', 'c']}
+        formatY={(v) => String(Math.round(v))}
+        testID="chart"
+      />,
+    );
+    await fireEvent(view.getByTestId('chart-plot'), 'layout', { nativeEvent: { layout: { width: 300, height: 132 } } });
+    const centre = (i: number) => {
+      const r = view.getByTestId(`chart-milestone-${i}`, { includeHiddenElements: true });
+      return Number(r.props.y) + Number(r.props.height) / 2;
+    };
+    // Day 1 sits on the line; day 2 (the end dot's) 10 pt above it — never
+    // floating at a value the line does not have, as it did at "~2,850".
+    expect(centre(2)).toBeCloseTo(centre(1) - 10, 5);
+  });
 });
 
 describe('the maintenance chart says what is actually drawn (review S20, bug 7)', () => {

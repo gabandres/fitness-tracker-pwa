@@ -266,14 +266,17 @@ function TrendChartImpl({
     const cursorYs = (lineYs[cursorLine] ?? []).map((y) => (y == null ? -1 : y));
     const lastIdx = lastIndexWithValue(lines[cursorLine]?.values ?? []);
     const refY = reference ? yAt(reference.value, domain, frame) : null;
-    // Milestone diamonds ride just above the line on their day (S25 r2 TB-5):
-    // pinned to the chart floor they sat under the target label and read as
-    // data at the axis minimum. A day the line does not reach keeps the floor.
+    // Milestone diamonds sit ON the line on their day (S25 r5 TR-7). Pinned to
+    // the chart floor they read as data at the axis minimum (r2 TB-5); lifted
+    // above the line they floated at a value nothing had ("~2,850" over a
+    // 2,731 line). Only on the day the line's end dot occupies is the diamond
+    // lifted clear of it. A day the line does not reach keeps the floor.
     const floorY = height - PAD.padB - 3;
     const markerPts = markers.map((m) => {
       const x = xs[m.index] ?? 0;
       const onLine = cursorYs[m.index] ?? -1;
-      const y = onLine < 0 ? floorY : onLine - MARKER_LIFT >= PAD.padT ? onLine - MARKER_LIFT : onLine + MARKER_LIFT;
+      const lift = m.index === lastIdx;
+      const y = onLine < 0 ? floorY : !lift ? onLine : onLine - MARKER_LIFT >= PAD.padT ? onLine - MARKER_LIFT : onLine + MARKER_LIFT;
       return { index: m.index, x, y };
     });
     let refBox = null;
@@ -519,15 +522,18 @@ function TrendChartImpl({
             {geometry.markerPts.map((m) => (
               <Rect
                 key={`m-${m.index}`}
-                x={m.x - 3}
-                y={m.y - 3}
-                width={6}
-                height={6}
+                x={m.x - 4}
+                y={m.y - 4}
+                width={8}
+                height={8}
                 rotation={45}
                 originX={m.x}
                 originY={m.y}
+                // A card-colour ring so the mark reads ON the line, not as
+                // a kink in it.
                 stroke={colors.card}
-                strokeWidth={1}
+                strokeWidth={1.5}
+                testID={`chart-milestone-${m.index}`}
                 // Neutral, and named in each card's legend (S25 TB-7): the
                 // accent diamond read as an alert beside the accent line.
                 fill={colors.muted}

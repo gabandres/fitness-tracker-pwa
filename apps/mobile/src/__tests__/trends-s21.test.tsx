@@ -106,6 +106,7 @@ function state(over: Record<string, unknown> = {}) {
     historyDays: 90,
     milestones: {},
     progress: null,
+    paceBalance: BALANCE,
     ...over,
   };
 }
@@ -121,19 +122,29 @@ beforeEach(() => {
   mockTrends.mockReset();
 });
 
+/** The 28-day balance `useTrends` hands the hero (core `paceBalance`). */
+const BALANCE = { windowDays: 28, intakeDays: 25, avgIntake: 1850, lbPerWeek: -0.34, burn: 1850 + 0.34 * 500 };
+
 describe('why the maintenance number is what it is', () => {
-  it('says the arithmetic in the user\'s unit — intake, trend, burn', () => {
-    const b = maintenanceBreakdown(MEASURED as unknown as TdeeResult, 'us', t, 'en');
-    expect(plain(b?.line)).toBe('You averaged 1,850 kcal/day while your trend moved −0.3 lb/wk — so you burn about 2,017 kcal/day.');
+  it('says the arithmetic over the headline\'s window and pace, in the user\'s unit (S25 r5 TR-1)', () => {
+    const b = maintenanceBreakdown(MEASURED as unknown as TdeeResult, BALANCE, 2017, 'us', t, 'en');
+    expect(plain(b?.line)).toBe('Over the last 28 days you ate about 1,850 kcal a day while losing 0.3 lb a week — so you burn about 2,020 kcal a day.');
+    // 2,020 and the hero's 2,017 are the same number to within 10.
     expect(b?.blended).toBeNull();
-    const kg = maintenanceBreakdown(MEASURED as unknown as TdeeResult, 'metric', t, 'en');
-    expect(plain(kg?.line)).toMatch(/moved −0\.2 kg\/wk/);
+    const kg = maintenanceBreakdown(MEASURED as unknown as TdeeResult, BALANCE, 2017, 'metric', t, 'en');
+    expect(plain(kg?.line)).toMatch(/losing 0\.2 kg a week/);
   });
 
-  it('cannot wrap inside "2,017 kcal/day" — no-break space and word joiners (S21 QA)', () => {
-    const b = maintenanceBreakdown(MEASURED as unknown as TdeeResult, 'us', t, 'en');
-    expect(b?.line).toContain('2,017\u00a0kcal\u2060/\u2060day.');
-    expect(b?.line).toContain('0.3\u00a0lb\u2060/\u2060wk');
+  it('takes the rate from the pace, not the estimator\'s own slope', () => {
+    // The estimator's slope says −0.34 lb/wk too here; move the pace alone.
+    const b = maintenanceBreakdown(MEASURED as unknown as TdeeResult, { ...BALANCE, lbPerWeek: -1.4, burn: 2550 }, 2017, 'us', t, 'en');
+    expect(plain(b?.line)).toMatch(/losing 1\.4 lb a week — so you burn about 2,550 kcal a day/);
+  });
+
+  it('cannot wrap inside "2,020 kcal" — no-break space (S21 QA)', () => {
+    const b = maintenanceBreakdown(MEASURED as unknown as TdeeResult, BALANCE, 2017, 'us', t, 'en');
+    expect(b?.line).toContain('2,020\u00a0kcal a day.');
+    expect(b?.line).toContain('0.3\u00a0lb a week');
     // Every locale's units: "kcal/día", "kg/sem", "kcal/dia".
     expect(keepUnitsTogether('2.641 kcal/dia e 0,5 kg/sem')).toBe('2.641\u00a0kcal\u2060/\u2060dia e 0,5\u00a0kg\u2060/\u2060sem');
     expect(keepUnitsTogether('2,641 kcal/día')).toBe('2,641\u00a0kcal\u2060/\u2060día');
@@ -141,13 +152,16 @@ describe('why the maintenance number is what it is', () => {
     expect(keepUnitsTogether('3 kgs, 2 grams')).toBe('3 kgs, 2 grams');
   });
 
-  it('says so when a thin record was blended toward the formula estimate', () => {
-    const b = maintenanceBreakdown({ ...MEASURED, trueTdee: 2100, confidence: 0.7 } as unknown as TdeeResult, 'us', t, 'en');
-    expect(plain(b?.blended)).toBe('While your record is still short, part of this is still the formula estimate. Together: 2,100 kcal/day.');
+  it('ends on the hero\'s number: blended with the formula while it settles, else weighed with the longer record', () => {
+    const thin = maintenanceBreakdown({ ...MEASURED, confidence: 0.7 } as unknown as TdeeResult, BALANCE, 2100, 'us', t, 'en');
+    expect(plain(thin?.blended)).toBe('Blended with your longer record and the formula estimate while it settles: 2,100 kcal a day.');
+    const long = maintenanceBreakdown({ ...MEASURED, windowUsedDays: 42 } as unknown as TdeeResult, BALANCE, 2100, 'us', t, 'en');
+    expect(plain(long?.blended)).toBe('Weighed with your longer record (42 logged days): 2,100 kcal a day.');
   });
 
-  it('is absent outside measured mode', () => {
-    expect(maintenanceBreakdown({ source: 'formula', trueTdee: 2200 } as unknown as TdeeResult, 'us', t, 'en')).toBeNull();
+  it('is absent outside measured mode, or without a balance', () => {
+    expect(maintenanceBreakdown({ source: 'formula', trueTdee: 2200 } as unknown as TdeeResult, BALANCE, 2200, 'us', t, 'en')).toBeNull();
+    expect(maintenanceBreakdown(MEASURED as unknown as TdeeResult, null, 2017, 'us', t, 'en')).toBeNull();
   });
 
   it('renders under the hero, with the unit from i18n', async () => {
@@ -155,7 +169,7 @@ describe('why the maintenance number is what it is', () => {
     const view = await render(<Trends />);
     // Behind the hero's one disclosure since S24-5.
     await fireEvent.press(view.getByTestId('tdee-method-toggle'));
-    expect(view.getByTestId('tdee-breakdown')).toHaveTextContent(/You averaged 1,850\skcal\u2060\/\u2060day/);
+    expect(view.getByTestId('tdee-breakdown')).toHaveTextContent(/Over the last 28 days you ate about 1,850\skcal a day/);
   });
 });
 

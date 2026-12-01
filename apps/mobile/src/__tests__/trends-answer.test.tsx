@@ -57,6 +57,22 @@ describe('trendsAnswer', () => {
     expect(a.eating).toBeNull();
   });
 
+  it('asks the Coach in the user\'s own voice, no windows quoted (S25 r5 CO-1)', () => {
+    const a = trendsAnswer({ ...base, insights: { avgUnderTarget: 238, weightSlopeLbPerWeek: -1.4 } });
+    if (a.kind !== 'sentence') throw new Error('expected a sentence');
+    expect(plain(a.coachQuestion!)).toBe('I’m losing 1.4 lb a week, about 240 kcal a day under my target. What should I focus on?');
+    expect(a.coachQuestion).not.toMatch(/last \d|About my trends|"/);
+    const steady = trendsAnswer({ ...base, insights: { avgUnderTarget: 5, weightSlopeLbPerWeek: 0.02 } });
+    if (steady.kind !== 'sentence') throw new Error('expected a sentence');
+    expect(steady.coachQuestion).toBe('My weight is holding steady, eating right at my target. What should I focus on?');
+    const noTarget = trendsAnswer({ ...base, hasTarget: false, insights: { avgUnderTarget: 0, weightSlopeLbPerWeek: 0.7 } });
+    if (noTarget.kind !== 'sentence') throw new Error('expected a sentence');
+    expect(plain(noTarget.coachQuestion!)).toBe('I’m gaining 0.7 lb a week. What should I focus on?');
+    const noWeight = trendsAnswer({ ...base, weighIns: 1, insights: { avgUnderTarget: -300, weightSlopeLbPerWeek: null } });
+    if (noWeight.kind !== 'sentence') throw new Error('expected a sentence');
+    expect(plain(noWeight.coachQuestion!)).toBe('I’m about 300 kcal a day over my target. What should I focus on?');
+  });
+
   it('is a checklist below the insight gate, with counts capped at what is needed', () => {
     expect(trendsAnswer({ ...base, insights: null, loggedThisWeek: 1, weighIns: 5 })).toEqual({
       kind: 'checklist',
@@ -136,7 +152,7 @@ describe('TrendsAnswerCard', () => {
     const onLogWeight = jest.fn();
     const ui = await render(
       <TrendsAnswerCard
-        answer={{ kind: 'sentence', weight: null, eating: "You're eating right at your target.", needsWeighIns: true }}
+        answer={{ kind: 'sentence', weight: null, eating: "You're eating right at your target.", needsWeighIns: true, coachQuestion: null }}
         onLogFood={jest.fn()}
         onLogWeight={onLogWeight}
       />,
@@ -149,7 +165,7 @@ describe('TrendsAnswerCard', () => {
     const onAskCoach = jest.fn();
     const ui = await render(
       <TrendsAnswerCard
-        answer={{ kind: 'sentence', weight: "You're losing about 1.4 lb a week.", eating: null, needsWeighIns: false }}
+        answer={{ kind: 'sentence', weight: "You're losing about 1.4 lb a week.", eating: null, needsWeighIns: false, coachQuestion: 'I’m losing 1.4 lb a week. What should I focus on?' }}
         onLogFood={jest.fn()}
         onLogWeight={jest.fn()}
         onAskCoach={onAskCoach}
@@ -158,13 +174,13 @@ describe('TrendsAnswerCard', () => {
     const link = ui.getByTestId('trends-answer-coach');
     expect(link.props.accessibilityLabel).toBe('Ask the Coach about this');
     await fireEvent.press(link);
-    expect(onAskCoach).toHaveBeenCalledWith(expect.stringContaining('"You\'re losing about 1.4\u00a0lb a week."'));
+    expect(onAskCoach).toHaveBeenCalledWith('I’m losing 1.4 lb a week. What should I focus on?');
   });
 
   it('carries the week inside it, under its window, with ONE action (S25 r2 structural)', async () => {
     const ui = await render(
       <TrendsAnswerCard
-        answer={{ kind: 'sentence', weight: 'Losing 1.4 lb a week (last 4 weeks).', eating: "You're eating about 240 kcal a day under your target.", needsWeighIns: false }}
+        answer={{ kind: 'sentence', weight: 'Losing 1.4 lb a week (last 4 weeks).', eating: "You're eating about 240 kcal a day under your target.", needsWeighIns: false, coachQuestion: null }}
         onLogFood={jest.fn()}
         onLogWeight={jest.fn()}
         onAskCoach={jest.fn()}
@@ -182,7 +198,7 @@ describe('TrendsAnswerCard', () => {
   it('while the direction is unknown the one action is the weigh-in, not the Coach', async () => {
     const ui = await render(
       <TrendsAnswerCard
-        answer={{ kind: 'sentence', weight: null, eating: "You're eating right at your target.", needsWeighIns: true }}
+        answer={{ kind: 'sentence', weight: null, eating: "You're eating right at your target.", needsWeighIns: true, coachQuestion: null }}
         onLogFood={jest.fn()}
         onLogWeight={jest.fn()}
         onAskCoach={jest.fn()}
@@ -195,7 +211,7 @@ describe('TrendsAnswerCard', () => {
   it('has no Coach entry when the Coach is not offered', async () => {
     const ui = await render(
       <TrendsAnswerCard
-        answer={{ kind: 'sentence', weight: "You're losing about 1.4 lb a week.", eating: null, needsWeighIns: false }}
+        answer={{ kind: 'sentence', weight: "You're losing about 1.4 lb a week.", eating: null, needsWeighIns: false, coachQuestion: null }}
         onLogFood={jest.fn()}
         onLogWeight={jest.fn()}
       />,

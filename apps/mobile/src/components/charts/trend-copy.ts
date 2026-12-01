@@ -1,4 +1,5 @@
 import {
+  type PaceBalance,
   type BalanceVerdict,
   type ProteinFirstView,
   type TdeeResult,
@@ -86,35 +87,46 @@ export function keepUnitsTogether(s: string): string {
 }
 
 /**
- * "You averaged 2,100 kcal/day while your trend moved −0.3 kg/wk — so you
- * burn about 2,450 kcal/day." The hero's arithmetic, in the user's unit and
- * locale (sim review 2026-10-06: the hero said only "From your logged intake +
- * weight trend", which names the inputs and shows neither).
+ * "Over the last 28 days you ate about 2,090 kcal a day while losing 1.4 lb a
+ * week — so you burn about 2,790 kcal a day." The hero's arithmetic, in the
+ * user's unit and locale.
  *
- * Display only — every number is a field `calculateTdee` already produced
- * (`avgDailyIntake`, `weightSlopeLbsPerDay`, `measuredTdee`); nothing is
- * recomputed here. When the estimate was damped toward the profile anchor
- * (`confidence` < 1) the raw sum and the hero differ, and a second sentence
- * says so rather than printing an equation that does not add up. Null outside
- * measured mode or without intake to quote.
+ * Since S25 r5 TR-1 the numbers are the screen's own: the rate is THE pace
+ * (the headline's "Losing 1.4 lb a week (last 4 weeks)"), the intake is the
+ * same 28 days (core `paceBalance`), and the window is named. It printed the
+ * estimator's 42-day diagnostics before — "averaged 2,081 … −1.3 lb/wk … burn
+ * about 2,724" under a 1.4 headline and a 2,090 week, with no window at all.
+ *
+ * The hero is still `calculateTdee`'s, over the longer record and — while
+ * `confidence` < 1 — blended with the formula. So a second sentence ends on
+ * the hero's number and says which of those it is, rather than printing a sum
+ * that does not land on the figure above it. Null outside measured mode or
+ * without a balance to state.
  */
 export function maintenanceBreakdown(
   tdee: TdeeResult,
+  balance: PaceBalance | null | undefined,
+  heroKcal: number,
   unitSystem: UnitSystem,
   t: TFn,
   locale: Locale,
 ): { line: string; blended: string | null } | null {
-  if (tdee.source !== 'measured' || !(tdee.avgDailyIntake > 0) || !(tdee.measuredTdee > 0)) return null;
-  const slopeLbPerWeek = tdee.weightSlopeLbsPerDay * 7;
-  const intake = formatNumber(Math.round(tdee.avgDailyIntake), locale);
-  const burn = formatNumber(Math.round(tdee.measuredTdee), locale);
+  if (tdee.source !== 'measured' || !balance || !(balance.avgIntake > 0) || !(balance.burn > 0)) return null;
+  const days = balance.windowDays;
+  const intake = formatNumber(Math.round(balance.avgIntake), locale);
+  const burn = formatNumber(Math.round(balance.burn), locale);
+  const direction = paceDirection(balance.lbPerWeek);
+  const rate = `${formatNumber(toDisplayWeight(Math.abs(balance.lbPerWeek), unitSystem), locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 })} ${bodyWeightUnit(unitSystem)}`;
   const line =
-    Math.abs(slopeLbPerWeek) < 0.1
-      ? t('trends.breakdownSteady', { intake, burn })
-      : t('trends.breakdown', { intake, rate: slopeLabel(slopeLbPerWeek, unitSystem, t, locale), burn });
+    direction === 'steady'
+      ? t('trends.breakdownSteady', { days, intake, burn })
+      : t(direction === 'down' ? 'trends.breakdownDown' : 'trends.breakdownUp', { days, intake, rate, burn });
+  const hero = Math.round(heroKcal);
   const blended =
-    Math.abs(Math.round(tdee.trueTdee) - Math.round(tdee.measuredTdee)) >= 10
-      ? t('trends.breakdownBlended', { kcal: formatNumber(Math.round(tdee.trueTdee), locale) })
+    Math.abs(hero - Math.round(balance.burn)) >= 10
+      ? tdee.confidence < 1
+        ? t('trends.breakdownBlendFormula', { kcal: formatNumber(hero, locale) })
+        : t('trends.breakdownBlendHistory', { kcal: formatNumber(hero, locale), n: tdee.windowUsedDays ?? tdee.windowDays })
       : null;
   return { line: keepUnitsTogether(line), blended: blended == null ? null : keepUnitsTogether(blended) };
 }
@@ -138,7 +150,17 @@ export const ANSWER_WEIGH_INS = 2;
  * {@link ANSWER_WEIGH_INS} weigh-ins.
  */
 export type TrendsAnswer =
-  | { kind: 'sentence'; weight: string | null; eating: string | null; needsWeighIns: boolean }
+  | {
+      kind: 'sentence';
+      weight: string | null;
+      eating: string | null;
+      needsWeighIns: boolean;
+      /** The Coach's prefill, in the user's own voice: "I'm losing 1.4 lb a
+       *  week, about 240 kcal a day under my target. What should I focus
+       *  on?" (S25 r5 CO-1). It quoted the card's sentences inside a
+       *  machine-made frame, windows and all. Null with nothing to ask. */
+      coachQuestion: string | null;
+    }
   | { kind: 'checklist'; foodDays: number; foodNeeded: number; weighIns: number; weighInsNeeded: number };
 
 /**
@@ -189,8 +211,20 @@ export function trendsAnswer(input: {
   const slope = insights.weightSlopeLbPerWeek;
   const weight = slope != null ? `${paceText(slope, unitSystem, t, locale)}.` : null;
   let eating: string | null = null;
+  // The same two facts as the Coach's question, first person (CO-1).
+  let qWeight: string | null = null;
+  let qEating: string | null = null;
+  if (slope != null) {
+    const dir = paceDirection(slope);
+    const rate = `${formatNumber(toDisplayWeight(Math.abs(slope), unitSystem), locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 })} ${bodyWeightUnit(unitSystem)}`;
+    qWeight = dir === 'steady' ? t('coach.q.steady') : t(dir === 'down' ? 'coach.q.down' : 'coach.q.up', { rate });
+  }
   const pf = input.proteinFirst;
   if (pf && insights.avgProtein != null && insights.avgCalories != null) {
+    qEating = t('coach.q.protein', {
+      n: formatNumber(Math.round(insights.avgProtein), locale),
+      target: formatNumber(pf.proteinTarget, locale),
+    });
     const protein = t('trends.answer.pfProtein', {
       n: formatNumber(Math.round(insights.avgProtein), locale),
       target: formatNumber(pf.proteinTarget, locale),
@@ -214,11 +248,24 @@ export function trendsAnswer(input: {
         : t(v.kind === 'under' ? 'trends.answer.eatUnder' : 'trends.answer.eatOver', {
             n: formatNumber(rounded, locale),
           });
+    qEating =
+      v.kind === 'on'
+        ? t('coach.q.on')
+        : t(v.kind === 'under' ? 'coach.q.under' : 'coach.q.over', { n: formatNumber(rounded, locale) });
   }
+  const said =
+    qWeight && qEating
+      ? t('coach.q.both', { weight: qWeight, eating: qEating })
+      : qWeight
+        ? t('coach.q.weightOnly', { weight: qWeight })
+        : qEating
+          ? t('coach.q.eatingOnly', { eating: qEating })
+          : null;
   return {
     kind: 'sentence',
     weight: weight == null ? null : keepUnitsTogether(weight),
     eating: eating == null ? null : keepUnitsTogether(eating),
     needsWeighIns: slope == null,
+    coachQuestion: said == null ? null : `${said} ${t('coach.q.ask')}`,
   };
 }

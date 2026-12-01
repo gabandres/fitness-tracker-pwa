@@ -113,6 +113,8 @@ const HERO_MAX_SCALE = 1.4;
 /** Axis numerals and day letters are glyphs in a fixed-size chart, not prose —
  *  they scale, but only this far, or they overrun the columns they name. */
 const CHART_TEXT_MAX_SCALE = 1.3;
+/** The weekly budget's bar track height; the target line sits 70% up it. */
+const BAR_TRACK_H = 64;
 
 // seed/formula both read as "Estimate" to the user; measured is "Adaptive".
 /** Bucket → the label the activity-correction card names it by (shared with
@@ -185,7 +187,7 @@ function TrendsScreen({ onRetry }: { onRetry: () => void }) {
     loading, error, insights, loggedThisWeek, proteinTarget, tdee, targetCalories, budget, basalKcal,
     activityLevel, sleep, fasting, water, composition, chartKeys, weightSeries, intakeSeries,
     proteinSeries, carbsSeries, fatSeries, todayKey, historyClip, insightWindow, streak, settledKey,
-    expenditure, historyDays, milestones, progress, zone2, hunger, travelCheck, display, travelPeriods, proteinFirst, pace,
+    expenditure, historyDays, milestones, progress, zone2, hunger, travelCheck, display, travelPeriods, proteinFirst, pace, paceBalance,
   } = useTrends(requestedDays, { maxDays: cap, refreshKey });
   // A new account opened on "1M" and saw 27 blank days of a 30-day axis (sim
   // review 2026-10-06). Under a month of history every fixed range is mostly
@@ -200,7 +202,12 @@ function TrendsScreen({ onRetry }: { onRetry: () => void }) {
   // not be fetched — "nothing logged" over logged days is worse than a
   // shorter chart that says why.
   const fullDays = rangeDays(range, historyDays, cap);
-  const shownDays = historyClip ? Math.min(fullDays, historyClip.days) : fullDays;
+  // ONE window for the three charts (S25 r5 TR-6): at least the pace's own 4
+  // weeks once there is a pace, so a young account's "All" reads "Last 28
+  // days" on maintenance, weight and protein alike — the weight card was
+  // already held there (r4 TB-3) while the other two said "Last 21 days".
+  const windowDays = pace && chartKeys.length > 0 ? Math.min(chartKeys.length, Math.max(fullDays, PACE_WINDOW_DAYS)) : fullDays;
+  const shownDays = historyClip ? Math.min(windowDays, historyClip.days) : windowDays;
   useEffect(() => {
     if (!pulling || settledKey !== refreshKey) return;
     setPulling(false);
@@ -293,7 +300,13 @@ function TrendsScreen({ onRetry }: { onRetry: () => void }) {
   // the target falls back to is not this user's maintenance, and printing it
   // in the hero's 52 pt numeral would read as one.
   const incomplete = tdee.source !== 'measured' ? (tdee.notEnoughCompleteDays ?? null) : null;
-  const breakdown = useMemo(() => maintenanceBreakdown(tdee, compUnits, t, locale), [tdee, compUnits, t, locale]);
+  // Ends on the hero's own figure (S25 r5 TR-1): the smoothed one when the
+  // hero shows it.
+  const heroKcal = display?.displayed ?? tdee.trueTdee;
+  const breakdown = useMemo(
+    () => maintenanceBreakdown(tdee, paceBalance ?? null, heroKcal, compUnits, t, locale),
+    [tdee, paceBalance, heroKcal, compUnits, t, locale],
+  );
 
   // The answer before the method (UX_AUDIT S24-5): which way the weight is
   // going and how the eating compares with the target, or — below the insight
@@ -388,7 +401,6 @@ function TrendsScreen({ onRetry }: { onRetry: () => void }) {
   // The 95% band as the two numbers it spans (S25 TB-10): "Likely 2,607–2,855
   // kcal", not "±124 kcal, 95% range" — a reader should not have to do the
   // arithmetic, or know what a 95% range is, to use it.
-  const heroKcal = display?.displayed ?? tdee.trueTdee;
   const likely =
     ci95 != null ? { low: formatNumber(Math.round(heroKcal - ci95), locale), high: formatNumber(Math.round(heroKcal + ci95), locale) } : null;
   const holding = tdee.source === 'measured' && tdee.estimateState === 'holding';
@@ -654,7 +666,7 @@ function TrendsScreen({ onRetry }: { onRetry: () => void }) {
               t={t}
               locale={locale}
             />
-            {historyClip && shownDays < fullDays ? (
+            {historyClip && shownDays < windowDays ? (
               <Text style={styles.clipNote} testID="trends-history-clip">
                 {t('trends.chart.clipped', { n: historyClip.days })}
               </Text>
@@ -755,10 +767,9 @@ function TrendsScreen({ onRetry }: { onRetry: () => void }) {
             <WeightTrendCard
               keys={chartKeys}
               series={weightSeries}
-              // At least the pace's own 4 weeks (S25 r4 TB-3): a young
-              // account's "All" drew 21 days under "Losing 1.4 lb a week
-              // (last 4 weeks)". Weigh-ins are not clipped by the food rows.
-              days={pace ? Math.min(chartKeys.length, Math.max(shownDays, PACE_WINDOW_DAYS)) : shownDays}
+              // The shared window (S25 r4 TB-3, r5 TR-6). Weigh-ins are not
+              // clipped by the food rows.
+              days={windowDays}
               unitSystem={compUnits}
               milestones={milestones}
               paceLbPerWeek={pace?.lbPerWeek ?? null}
@@ -1344,6 +1355,10 @@ function Budget({
     : budget.perDayBelowFloor
       ? t('trends.budgetBelowFloor', { kcal: formatNumber(budget.perDayInclToday, locale), floor: perDay })
       : t(onTrack ? 'trends.budgetTakeOnTrack' : 'trends.budgetTakeTighter', { kcal: perDay });
+  // "Today and 5 more days · counts the 1,464 kcal eaten today" (S25 r5 TR-2).
+  const days = budget.daysRemaining > 0 ? plural(t, locale, 'trends.budgetSpread', budget.daysRemaining) : t('trends.budgetSpreadLast');
+  const eatenToday = Math.round(budget.todayCalories ?? 0);
+  const spread = eatenToday > 0 ? `${days} · ${t('trends.budgetEatenToday', { kcal: formatNumber(eatenToday, locale) })}` : days;
   return (
     <View style={styles.card} testID="budget-card">
       {/* The title INSIDE its card (S25 r3 TR-3), like every other card on
@@ -1381,7 +1396,7 @@ function Budget({
           Tap a day to open it in History (it was long-press only, and nothing
           said so); long-press is the system context menu on iOS. */}
       <View style={styles.barArea}>
-        <AccessibleChart {...stepper.a11y} descriptor={descriptor} style={styles.barStrip} testID="budget-strip">
+        <AccessibleChart {...stepper.a11y} descriptor={descriptor} style={[styles.barStrip, styles.barStripFlex]} testID="budget-strip">
           {bars.map((b, i) => {
             const h = b.calories > 0 && budget.dailyTarget > 0 ? Math.max(6, Math.min(100, (b.calories / budget.dailyTarget) * 70)) : 0;
             const over = b.calories > budget.dailyTarget;
@@ -1445,10 +1460,28 @@ function Budget({
             );
           })}
         </AccessibleChart>
-        <Text style={styles.barTargetLabel} maxFontSizeMultiplier={CHART_TEXT_MAX_SCALE} accessibilityElementsHidden importantForAccessibility="no">
-          {t('trends.chart.targetLabel', { kcal: formatNumber(budget.dailyTarget, locale) })}
-        </Text>
+        {/* The target's value at the END of its line (S25 r5 TR-4), the way
+            the maintenance chart labels its dotted line: under the strip's
+            right edge it sat beneath Sunday's bar and read as Sunday's
+            number. A gutter column the height of a track; the label stands
+            on the line (70% up), never over a bar. */}
+        <View style={styles.barGutter} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+          <View style={styles.barGutterTrack}>
+            <View style={styles.barGutterLabel}>
+              <Text style={styles.barTargetLabel} maxFontSizeMultiplier={CHART_TEXT_MAX_SCALE} testID="budget-target-label">
+                {t('trends.chart.targetLabelShort')}
+              </Text>
+              <Text style={styles.barTargetValue} maxFontSizeMultiplier={CHART_TEXT_MAX_SCALE}>
+                {formatNumber(budget.dailyTarget, locale)}
+              </Text>
+            </View>
+            <View style={styles.barGutterTick} />
+          </View>
+        </View>
       </View>
+      {/* The bars open a day; nothing said so (S25 r5 TR-5) — the same line
+          the maintenance chart carries. */}
+      <Text style={styles.weekHint} testID="budget-tap-hint">{t('trends.chart.budgetTapHint')}</Text>
       {menuKey && !CONTEXT_MENUS ? (
         <View style={styles.menu}>
           <PressScale
@@ -1477,21 +1510,30 @@ function Budget({
         <Text style={styles.kvLabel}>{t('trends.budgetRemaining')}</Text>
         {/* Same pair as the insights tile: `good`, not `accent`, against
             `danger` — the sign glyph below is the non-colour cue. */}
-        <Text style={[styles.kvValue, { color: budget.remaining < 0 ? colors.danger : colors.good }]}>
+        <Text style={[styles.kvValue, styles.kvValueKeep, { color: budget.remaining < 0 ? colors.danger : colors.good }]}>
           {budget.remaining < 0 ? '−' : ''}
-          {formatNumber(Math.abs(Math.round(budget.remaining)), locale)} {t('trends.kcalUnit')}
+          {formatNumber(Math.abs(Math.round(budget.remaining)), locale)}{' '}{t('trends.kcalUnit')}
         </Text>
       </View>
       {/* The average each day left — today's WHOLE day included — needs to
           finish on budget (S25 r4 TB-1/TB-2). Named as an average so it
           cannot be read as Today's "left" (S25 r3 TR-1); the glossary's
           "Weekly budget" uses the same name. On pace it equals the target. */}
+      {/* "2,363 / kcal" wrapped under the long label (S25 r5 TR-4): the
+          value keeps its width and the label wraps instead. */}
       <AdaptiveRow style={styles.kv} testID="budget-per-day-row">
         <Text style={[styles.kvLabel, styles.kvLabelBlock]}>{t('trends.budgetPerDayInclToday')}</Text>
-        <Text style={styles.kvValue} testID="budget-per-day">
-          {over ? t('trends.budgetOver') : `${formatNumber(budget.perDaySuggested, locale)} ${t('trends.kcalUnit')}`}
+        <Text style={[styles.kvValue, styles.kvValueKeep]} testID="budget-per-day">
+          {over ? t('trends.budgetOver') : `${formatNumber(budget.perDaySuggested, locale)} ${t('trends.kcalUnit')}`}
         </Text>
       </AdaptiveRow>
+      {/* How the average is made (S25 r5 TR-2): "Remaining" ÷ the days left
+          did not give it, because today's whole day is one of those days and
+          what today already holds counts toward it. Said, so the two rows
+          divide out and the plan for today can be checked against Today. */}
+      {!over && spread ? (
+        <Text style={styles.weekHint} testID="budget-per-day-how">{keepUnitsTogether(spread)}</Text>
+      ) : null}
     </View>
   );
 }
@@ -1598,6 +1640,7 @@ const createStyles = ({ colors, shadow, scheme }: Theme) =>
     kvLabelBlock: { flexShrink: 1, gap: 1 },
     kvHint: { fontSize: font.small, color: colors.faint },
     kvValue: { fontSize: font.body, color: colors.ink, fontWeight: '700', flexShrink: 1, textAlign: 'right' },
+    kvValueKeep: { flexShrink: 0 },
     sub: { fontSize: font.small, color: colors.faint },
     // Pro row / cards
     proRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: TARGET },
@@ -1645,10 +1688,18 @@ const createStyles = ({ colors, shadow, scheme }: Theme) =>
     // Budget bars. The strip grows with its day letters (no fixed outer
     // height) so a larger text size cannot clip them; the TRACK stays fixed,
     // because the bar heights are fractions of it.
-    barArea: { marginVertical: space.xs },
+    barArea: { marginVertical: space.xs, paddingTop: space.sm, flexDirection: 'row', alignItems: 'flex-start' },
+    barStripFlex: { flex: 1 },
+    // The target label's column: a box the height of a bar track, so 70% up
+    // it is the target line's height.
+    barGutter: { width: 52 },
+    barGutterTrack: { height: BAR_TRACK_H },
+    barGutterLabel: { position: 'absolute', right: 0, bottom: BAR_TRACK_H * 0.7 + 3, alignItems: 'flex-end' },
+    barGutterTick: { position: 'absolute', left: 0, width: 10, height: 1.5, bottom: BAR_TRACK_H * 0.7, backgroundColor: colors.ink },
+    barTargetValue: { fontSize: font.tiny, color: colors.ink, fontWeight: '700' },
     barStrip: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between' },
     barCol: { flex: 1, alignItems: 'center', gap: 4 },
-    barTrack: { width: '55%', height: 64, borderRadius: radius.sm, backgroundColor: colors.line, justifyContent: 'flex-end', overflow: 'hidden' },
+    barTrack: { width: '55%', height: BAR_TRACK_H, borderRadius: radius.sm, backgroundColor: colors.line, justifyContent: 'flex-end', overflow: 'hidden' },
     barFill: { width: '100%', borderRadius: radius.sm },
     barTrackEmpty: { backgroundColor: 'transparent' },
     barPlaceholder: { width: '100%', borderRadius: radius.sm, borderWidth: 1.5, borderStyle: 'dashed', borderColor: colors.lineStrong },
@@ -1658,7 +1709,7 @@ const createStyles = ({ colors, shadow, scheme }: Theme) =>
     barAssumed: { width: '100%', height: '70%', borderRadius: radius.sm, borderWidth: 1.5, borderStyle: 'dashed', borderColor: colors.lineStrong },
     // A column's share of the row when it is wrapped in a native context menu.
     barSlot: { flex: 1 },
-    barTargetLabel: { alignSelf: 'flex-end', fontSize: font.tiny, color: colors.muted, fontWeight: '700', marginTop: 2 },
+    barTargetLabel: { fontSize: font.tiny, color: colors.muted, fontWeight: '700' },
     barDayOver: { textDecorationLine: 'underline', fontWeight: '800', color: colors.ink },
     barDay: { fontSize: font.tiny, color: colors.faint, textTransform: 'uppercase' },
     menu: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: space.xs },

@@ -37,6 +37,9 @@ import {
   tdeeSeries,
   trailingDateKeys,
   type WeightPace,
+  type PaceBalance,
+  PACE_WINDOW_DAYS,
+  paceBalance as paceBalanceOf,
   pacePoints,
   weightPace,
   weightTrendSeries,
@@ -172,6 +175,10 @@ export interface TrendsState {
   /** THE weight pace (core `weightPace`, the last 4 weeks), or null below its
    *  fit gate — every weight-change sentence on Trends reads this. */
   pace: WeightPace | null;
+  /** Intake against THE pace over its own window (core `paceBalance`) — the
+   *  hero's breakdown, so it states the headline's rate and window (S25 r5
+   *  TR-1). Null without a pace or a week of complete days. */
+  paceBalance: PaceBalance | null;
   /** Complete days in a row at or under target, ending yesterday
    *  (`targetStreak`). */
   streak: number;
@@ -305,6 +312,13 @@ export function useTrends(rangeDays: number = 30, opts: TrendsOptions = {}): Tre
   // is fitted over the SAME points, so it cannot drift from it.
   const paceDayKey = dayKeyAt(focusDay, boundary);
   const pace = useMemo(() => weightPace(weights, paceDayKey), [weights, paceDayKey]);
+  // The same 28 days' intake, for the hero's "how it is worked out" (S25 r5
+  // TR-1): the headline's rate over the headline's window, not the
+  // estimator's 42-day diagnostics.
+  const paceBalance = useMemo(() => {
+    const keys = trailingDateKeys(PACE_WINDOW_DAYS, focusDay, boundary);
+    return paceBalanceOf(summarizeDays(keys, logs, weights, boundary), dayComplete, pace, paceDayKey);
+  }, [focusDay, boundary, logs, weights, dayComplete, pace, paceDayKey]);
   const insights = useMemo(() => {
     const points = pacePoints(weights, paceDayKey);
     // The deficit is measured against the number the hero shows, and only
@@ -714,6 +728,7 @@ export function useTrends(rangeDays: number = 30, opts: TrendsOptions = {}): Tre
     historyClip,
     insightWindow: { from: weekKeys[0], to: weekKeys[weekKeys.length - 1] },
     pace,
+    paceBalance,
     streak,
     settledKey,
     expenditure,
