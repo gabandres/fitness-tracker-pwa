@@ -532,3 +532,4 @@ export * from './target-input';
 // Emits no runtime code; nothing needs to import it to be protected by it.
 export type { SourceAxes, SourceAxis, SharedLiterals } from './source-axes';
 export * from './typical-band';
+export * from './pace-balance';

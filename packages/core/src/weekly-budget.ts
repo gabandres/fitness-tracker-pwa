@@ -94,6 +94,10 @@ export interface WeeklyBudget {
    *  {@link perDayBelowFloor}; otherwise identical to it. The number to SHOW
    *  as a per-day suggestion. */
   readonly perDaySuggested: number;
+  /** What today holds so far. It is in {@link perDayInclToday}'s numerator
+   *  (today's share is a whole day), which is why "remaining ÷ days left"
+   *  does not give the average; the card says so (S25 r5 TR-2). */
+  readonly todayCalories: number;
   /** Full week, Monday→Sunday, for the bar strip. */
   readonly bars: readonly DayBudgetBar[];
 }
@@ -164,6 +168,7 @@ export function computeWeeklyBudget(
     perDayInclToday,
     perDayBelowFloor,
     perDaySuggested,
+    todayCalories,
     bars,
   };
 }

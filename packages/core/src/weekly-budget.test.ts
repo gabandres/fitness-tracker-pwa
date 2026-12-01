@@ -55,6 +55,16 @@ describe('computeWeeklyBudget', () => {
     expect(r.perDayInclToday).toBe(2060); // 10,300 / 5
   });
 
+  it('carries today\'s intake so the card can show how remaining and the average meet (S25 r5 TR-2)', () => {
+    // Tuesday: Mon 2,137 done, 1,464 eaten so far today, target 2,331.
+    const r = computeWeeklyBudget(week(2137, 1464), 2, 2331)!;
+    expect(r.todayCalories).toBe(1464);
+    expect(r.remaining).toBe(2331 * 7 - 2137 - 1464);
+    // remaining ÷ 6 is NOT the average; (remaining + today) ÷ 6 is.
+    expect(r.perDayInclToday).toBe(Math.round((r.remaining + r.todayCalories) / r.daysLeftInclToday));
+    expect(r.perDayInclToday).not.toBe(Math.round(r.remaining / r.daysLeftInclToday));
+  });
+
   it('reports a negative pace once the week is overspent', () => {
     // A huge Monday blows the budget before Tuesday begins.
     const r = computeWeeklyBudget(week(20_000), 2, TARGET)!;
