@@ -29,11 +29,16 @@ let categoryReady: Promise<void> | null = null;
  *  going" button (S25 STORE-1, A87): it could only open the app, which a tap
  *  on the notification already does (`idleTapOf` reads that as "continue").
  *  The category is registered here from JS, so this ships over the air; the
- *  call replaces the category's earlier two-button set. */
+ *  call replaces the category's earlier two-button set.
+ *
+ *  The label follows each platform's own case (S25 r5 STORE-1): iOS
+ *  notification actions are title case (HIG, A87), Android's Material buttons
+ *  sentence case. es-PR and pt-BR keep sentence case on both. */
 export function ensureIdleCategory(t: TFn): Promise<void> {
   if (Platform.OS === 'web') return Promise.resolve();
+  const title = Platform.OS === 'ios' ? t('train.idle.notifActionEnd') : t('train.idle.actionEnd');
   categoryReady ??= Notifications.setNotificationCategoryAsync(SESSION_IDLE_CATEGORY, [
-    { identifier: IDLE_ACTION_END, buttonTitle: t('train.idle.actionEnd'), options: { opensAppToForeground: true } },
+    { identifier: IDLE_ACTION_END, buttonTitle: title, options: { opensAppToForeground: true } },
   ]).then(() => undefined, () => undefined);
   return categoryReady;
 }
@@ -52,7 +57,9 @@ export async function scheduleIdleNotification(sessionId: string, at: Date, t: T
       identifier: `${SESSION_IDLE_ID_PREFIX}${sessionId}`,
       content: {
         title: t('train.idle.notifTitle'),
-        body: t('train.idle.notifBody'),
+        // A tap only continues; the action sits behind a hold on iOS and in
+        // plain view on Android (S25 r5 STORE-1).
+        body: Platform.OS === 'ios' ? t('train.idle.notifBody') : t('train.idle.notifBodyAndroid'),
         categoryIdentifier: SESSION_IDLE_CATEGORY,
         data: { sessionIdle: sessionId },
         interruptionLevel: 'timeSensitive',
@@ -134,7 +141,7 @@ let pendingTap: IdleTap | null = null;
 const handled = new Set<string>();
 
 /** Read an idle notification's tap, once. The body tap is "continue" ("Tap to
- *  continue or end session"). Null for any other notification, or one already
+ *  keep going"); only the End Workout action ends. Null for any other notification, or one already
  *  read. */
 export function idleTapOf(r: Notifications.NotificationResponse | null | undefined): IdleTap | null {
   if (!r) return null;
