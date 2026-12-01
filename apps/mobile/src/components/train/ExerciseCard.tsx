@@ -246,12 +246,13 @@ export const ExerciseCard = memo(function ExerciseCard({
   // because the lift asks for one — for the questions asked about it.
   const setStructure = templateRow?.setStructure ?? catalogEx?.setStructure;
   const tracksRir = rirRequiredAt != null || liftUsesRir(ex.sets, prevSets, setStructure);
-  // The COLUMN only once today's sets hold an RIR (or the lift is clustered,
-  // whose activation RIR the engine gates on) — S25 r5 TR-9: a "–" on every
-  // row from the first set was engine vocabulary before anything was logged.
-  // An RIR is still set from the set sheet, and a required one is asked for
-  // on the tick (`rirOnly`), which brings the column in with its value.
-  const rirColumn = liftUsesRir(ex.sets, [], setStructure);
+  // The COLUMN follows the same rule as the questions (`tracksRir`): shown for a
+  // lifter who logs RIR on this lift — today, last time, or because the lift
+  // asks for one. S25 r5 TR-9 hid it until TODAY's sets held one, so a lifter
+  // whose last session carried RIR met Finish's "RIR missing — tap the RIR on
+  // a set row" with no RIR on any row (r6 TR-1). A novice who never logs RIR
+  // still sees no column, which was TR-9's point.
+  const rirColumn = tracksRir;
   // The RIR-compliance hint's target (Program v2.2): none in a deload week,
   // where every lift is taken to RIR 3 on purpose.
   const targetRir = deload ? 0 : reentry ? reentryTargetRir(reentryRule, targetRirOf(catalogEx?.effortStandard)) : targetRirOf(catalogEx?.effortStandard);

@@ -182,15 +182,16 @@ describe('S23-5 / F8 — the RIR column only where the lift uses RIR', () => {
 
   // S25 r5 TR-9: the column waits for TODAY's first RIR — last session's
   // used to put a "–" on every row before anything was logged.
-  it('a lift that logged RIR last session shows the column only once today has one', async () => {
+  // r6 TR-1: the column follows the same rule as Finish's "RIR missing"
+  // question, so a lift that logged RIR last session shows it from the first
+  // set and Finish never asks for an RIR no row can take.
+  it('a lift that logged RIR last session shows the column from the first set', async () => {
     mockTrain.recentSessions = [{
       id: 'prev', date: day(4), status: 'completed', templateId: 'push', templateName: 'Push A',
       exercises: [bench([{ kind: 'working', weight: 100, reps: 8, rir: 1, done: true }])],
     } as unknown as WorkoutSession];
+    mockTrain.active = live([bench([{ kind: 'working', done: false }, { kind: 'working', done: false }])]);
     const ui = await render(<TrainScreen />);
-    expect(ui.queryByTestId('set-rir-0-0')).toBeNull();
-    mockTrain.active = live([bench([{ kind: 'working', rir: 1, done: true }, { kind: 'working', done: false }])]);
-    await ui.rerender(<TrainScreen />);
     expect(ui.getByTestId('set-rir-0-0')).toBeTruthy();
     expect(ui.getByTestId('set-rir-0-1')).toBeTruthy();
   });
