@@ -47,6 +47,17 @@ interface Props {
   fasts?: readonly Fast[];
   /** Where `add` mode anchors its prefill — the day the user is looking at. */
   anchorEnd?: Date;
+  /**
+   * `add` mode's interval read off the diary (core `pastFastPrefill`: the gap
+   * between meals, never across them). Wins over `anchorEnd`. A window taken
+   * from the user's own meals is probably right, so both rows open closed and
+   * read alike — "check it and save" — where the 16 h guess opens Started for
+   * editing (S25 LOG-1).
+   */
+  prefill?: { startedAt: Date; endedAt: Date } | null;
+  /** `add` mode on Today: a "Start a fast now" button above the past-fast
+   *  editor, so the sheet answers both things "Not fasting ›" can mean. */
+  onStartNow?: () => void;
   /** In `running` mode the caller re-starts the fast at `startedAt` and the
    *  end is meaningless; in the other two it writes the whole interval. */
   onSave: (startedAt: Date, endedAt: Date) => Promise<void> | void;
@@ -171,6 +182,8 @@ export function FastSheet({
   editing = null,
   fasts = [],
   anchorEnd,
+  prefill = null,
+  onStartNow,
   onSave,
   onDelete,
   onClose,
@@ -178,9 +191,10 @@ export function FastSheet({
   const t = useT();
   const locale = useLocale();
   const styles = useThemedStyles(createStyles);
+  const { colors } = useTheme();
   const [start, setStart] = useState(() => new Date());
   const [end, setEnd] = useState(() => new Date());
-  const [field, setField] = useState<'start' | 'end'>('start');
+  const [field, setField] = useState<'start' | 'end' | null>('start');
   const [saving, setSaving] = useState(false);
   const [now, setNow] = useState(() => Date.now());
   /** The instants the sheet opened with — "dirty" is any field off them, and
@@ -223,6 +237,8 @@ export function FastSheet({
   const startedMs = editing?.startedAt instanceof Date ? editing.startedAt.getTime() : null;
   const endedMs = editing?.endedAt instanceof Date ? editing.endedAt.getTime() : null;
   const anchorMs = anchorEnd instanceof Date ? anchorEnd.getTime() : null;
+  const prefillStartMs = prefill?.startedAt instanceof Date ? prefill.startedAt.getTime() : null;
+  const prefillEndMs = prefill?.endedAt instanceof Date ? prefill.endedAt.getTime() : null;
 
   useEffect(() => {
     if (!visible) return;
@@ -238,11 +254,20 @@ export function FastSheet({
       setSeedMs({ start: startedMs, end: mode === 'edit' && endedMs != null ? endedMs : 0 });
       return;
     }
+    if (prefillStartMs != null && prefillEndMs != null) {
+      // Meal times are real instants, so they are not rounded: the fast
+      // starts when the last meal did and ends when the next one did.
+      setField(null);
+      setStart(new Date(prefillStartMs));
+      setEnd(new Date(prefillEndMs));
+      setSeedMs({ start: prefillStartMs, end: prefillEndMs });
+      return;
+    }
     const anchor = floorTo5(anchorMs != null ? new Date(anchorMs) : new Date());
     setEnd(anchor);
     setStart(new Date(anchor.getTime() - PREFILL_MS));
     setSeedMs({ start: anchor.getTime() - PREFILL_MS, end: anchor.getTime() });
-  }, [visible, mode, startedMs, endedMs, anchorMs]);
+  }, [visible, mode, startedMs, endedMs, anchorMs, prefillStartMs, prefillEndMs]);
 
   const dirty =
     start.getTime() !== seedMs.start || (mode !== 'running' && seedMs.end !== 0 && end.getTime() !== seedMs.end);
@@ -413,6 +438,7 @@ export function FastSheet({
 
   const note = notice();
   const editingStart = mode === 'running' || field === 'start';
+  const startNow = mode === 'add' ? onStartNow : undefined;
 
   // The line under the fields is SPOKEN when it changes (A9) — a reader who
   // typed a start after the end otherwise hears nothing and finds Save dead.
@@ -442,9 +468,39 @@ export function FastSheet({
             ? 'fast.editTitle'
             : mode === 'running'
               ? 'fast.runningTitle'
-              : 'fast.addTitle',
+              : startNow
+                ? 'fast.sectionTitle'
+                : 'fast.addTitle',
         )}
       </Text>
+
+      {startNow ? (
+        <>
+          <PressScale
+            scaleTo={0.98}
+            style={styles.startNow}
+            onPress={() => {
+              haptics.tap();
+              onClose();
+              startNow();
+            }}
+            accessibilityRole="button"
+            testID="fast-start-now"
+          >
+            <Ionicons
+              importantForAccessibility="no-hide-descendants"
+              accessibilityElementsHidden
+              name="play"
+              size={16}
+              color={colors.onFill}
+            />
+            <Text style={styles.startNowText}>{t('fast.startNow')}</Text>
+          </PressScale>
+          <Text style={styles.orPast} accessibilityRole="header">
+            {t('fast.orLogPast')}
+          </Text>
+        </>
+      ) : null}
 
       {/* The duration is the number the user came here for — every field on
           this sheet exists to move it — so it is the biggest thing on the
@@ -463,7 +519,8 @@ export function FastSheet({
           selected={editingStart}
           // A single-field sheet has nothing to select BETWEEN, so the row is
           // inert rather than a header that looks tappable and does nothing.
-          onPress={mode === 'running' ? undefined : () => { haptics.tap(); setField('start'); }}
+          // A second tap folds it again, so the two rows read alike (LOG-1).
+          onPress={mode === 'running' ? undefined : () => { haptics.tap(); setField(field === 'start' ? null : 'start'); }}
           testID="fast-start-row"
         />
         {editingStart ? (
@@ -490,7 +547,7 @@ export function FastSheet({
               label={t('fast.ended')}
               value={stamp(end)}
               selected={field === 'end'}
-              onPress={() => { haptics.tap(); setField('end'); }}
+              onPress={() => { haptics.tap(); setField(field === 'end' ? null : 'end'); }}
               testID="fast-end-row"
             />
             {field === 'end' ? (
@@ -861,6 +918,7 @@ function FieldRow({
   testID: string;
 }) {
   const styles = useThemedStyles(createStyles);
+  const { colors } = useTheme();
   return (
     <PressScale
       scaleTo={onPress ? 0.98 : 1}
@@ -876,7 +934,20 @@ function FieldRow({
       {/* The open row's value is the editor right under it — date and time
           pills — so the row does not print it a second (and third) way
           (S25 r2 FAST-1). Still spoken, in the label above. */}
-      {selected ? null : <Text style={styles.rowValue} testID={`${testID}-value`}>{value}</Text>}
+      <View style={styles.rowRight}>
+        {selected ? null : <Text style={styles.rowValue} testID={`${testID}-value`}>{value}</Text>}
+        {/* Both rows carry the same open/closed mark, so the open one reads
+            as a header over its editor rather than an empty box (LOG-1). */}
+        {onPress ? (
+          <Ionicons
+            importantForAccessibility="no-hide-descendants"
+            accessibilityElementsHidden
+            name={selected ? 'chevron-up' : 'chevron-down'}
+            size={16}
+            color={selected ? colors.ink : colors.muted}
+          />
+        ) : null}
+      </View>
     </PressScale>
   );
 }
@@ -914,7 +985,28 @@ const createStyles = ({ colors }: Theme) => StyleSheet.create({
     letterSpacing: 0.5,
   },
   rowLabelSelected: { color: colors.ink },
-  rowValue: { fontSize: font.body, color: colors.ink, fontWeight: '700' },
+  rowValue: { fontSize: font.body, color: colors.ink, fontWeight: '700', flexShrink: 1, textAlign: 'right' },
+  rowRight: { flexDirection: 'row', alignItems: 'center', gap: space.sm, flexShrink: 1, marginLeft: space.md },
+  startNow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: space.sm,
+    minHeight: TARGET,
+    marginTop: space.md,
+    paddingVertical: space.md,
+    borderRadius: radius.md,
+    backgroundColor: colors.accent,
+  },
+  startNowText: { color: colors.onFill, fontWeight: '700', fontSize: font.body },
+  orPast: {
+    marginTop: space.lg,
+    fontSize: font.tiny,
+    fontWeight: '700',
+    color: colors.muted,
+    textTransform: 'uppercase',
+    letterSpacing: 0.5,
+  },
   runningNote: { fontSize: font.small, color: colors.muted, paddingHorizontal: space.xs },
   editor: { gap: space.sm, paddingHorizontal: space.xs },
   dayRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },

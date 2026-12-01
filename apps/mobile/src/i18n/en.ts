@@ -984,6 +984,8 @@ export const en = {
   // duration line each for a finished and a running fast, and the errors.
   'fast.editTitle': 'Edit fast',
   'fast.addTitle': 'Add a fast',
+  'fast.startNow': 'Start a fast now',
+  'fast.orLogPast': 'Or log a past fast',
   'fast.runningTitle': 'Fast start time',
   'fast.length': '{h}h {m}m',
   'fast.runningFor': 'fasting {h}h {m}m',

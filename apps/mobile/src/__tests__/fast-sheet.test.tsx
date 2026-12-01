@@ -485,3 +485,42 @@ describe('localeUses12Hour', () => {
     expect(localeUses12Hour('not-a-locale!!')).toBe(true);
   });
 });
+
+describe('FastSheet — "Not fasting ›" on Today (S25 LOG-1)', () => {
+  const prefill = { startedAt: at(2026, 8, 27, 20, 30), endedAt: at(2026, 8, 28, 7, 15) };
+
+  it('opens on the gap between meals, both rows closed and reading alike', async () => {
+    const { onSave, ui } = addSheet({ prefill });
+    const screen = await render(ui);
+    expect(screen.getByTestId('fast-duration')).toHaveTextContent('10h 45m');
+    expect(screen.getByTestId('fast-start-row-value')).toBeTruthy();
+    expect(screen.getByTestId('fast-end-row-value')).toBeTruthy();
+    expect(screen.queryByTestId('fast-start-hour')).toBeNull();
+    await tap(screen, 'fast-save');
+    await waitFor(() => expect(onSave).toHaveBeenCalledWith(prefill.startedAt, prefill.endedAt));
+  });
+
+  it('offers Start now, which starts the timer and closes', async () => {
+    const onStartNow = jest.fn();
+    const { onClose, onSave, ui } = addSheet({ prefill, onStartNow });
+    const screen = await render(ui);
+    await tap(screen, 'fast-start-now');
+    expect(onStartNow).toHaveBeenCalledTimes(1);
+    expect(onClose).toHaveBeenCalled();
+    expect(onSave).not.toHaveBeenCalled();
+  });
+
+  it('Start now is an add-mode offer only', async () => {
+    const screen = await render(
+      <FastSheet
+        visible
+        mode="edit"
+        editing={fastAt('f', prefill.startedAt, prefill.endedAt)}
+        onStartNow={jest.fn()}
+        onSave={jest.fn()}
+        onClose={jest.fn()}
+      />,
+    );
+    expect(screen.queryByTestId('fast-start-now')).toBeNull();
+  });
+});

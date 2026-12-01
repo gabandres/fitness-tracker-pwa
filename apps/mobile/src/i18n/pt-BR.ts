@@ -875,6 +875,8 @@ export const ptBR: Record<I18nKey, string> = {
   // ─── Editar um jejum (ADR-0032 decisão 3, #97) ───
   'fast.editTitle': 'Editar jejum',
   'fast.addTitle': 'Adicionar um jejum',
+  'fast.startNow': 'Começar um jejum agora',
+  'fast.orLogPast': 'Ou registre um jejum passado',
   'fast.runningTitle': 'Hora de início do jejum',
   'fast.length': '{h} h {m} min',
   'fast.runningFor': 'jejuando há {h}h {m}m',

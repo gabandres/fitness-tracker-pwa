@@ -882,6 +882,8 @@ export const esPR: Record<I18nKey, string> = {
   // ─── Editar un ayuno (ADR-0032 decisión 3, #97) ───
   'fast.editTitle': 'Editar ayuno',
   'fast.addTitle': 'Añadir un ayuno',
+  'fast.startNow': 'Empezar un ayuno ahora',
+  'fast.orLogPast': 'O registra un ayuno pasado',
   'fast.runningTitle': 'Hora de inicio del ayuno',
   'fast.length': '{h} h {m} min',
   'fast.runningFor': 'ayunando {h}h {m}m',

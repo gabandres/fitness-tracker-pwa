@@ -439,6 +439,49 @@ export function fastHoursParts(hours: number): { hours: number; minutes: number 
   return { hours: Math.floor(totalMinutes / 60), minutes: totalMinutes % 60 };
 }
 
+/** How far back {@link pastFastPrefill} looks for the gap between meals. */
+export const PAST_FAST_LOOKBACK_MS = 48 * HOUR_MS;
+/** The fallback length when no meals say where a fast was (the sheet's old
+ *  16 h prefill — a PREFILL, not a target; ADR-0032). */
+export const PAST_FAST_DEFAULT_MS = 16 * HOUR_MS;
+
+/**
+ * Where "Log a past fast" opens: the longest gap between meals in the last two
+ * days, the present counting as the end of the last gap — so the overnight
+ * fast ends at breakfast, and a morning with nothing logged yet runs from last
+ * night's last meal to now. Ties go to the most recent gap, and a gap that
+ * would collide with a stored fast is skipped (it is already logged).
+ *
+ * S25 LOG-1: the sheet prefilled now − 16 h → now, which on a day with three
+ * meals logged was a fast straight through all of them. With no meal in the
+ * window (or every gap already taken) it falls back to that — the one case
+ * where it cannot contradict the diary.
+ *
+ * @param mealTimes the instants of FOOD rows (no workout markers), any order.
+ */
+export function pastFastPrefill(
+  mealTimes: readonly Date[],
+  now: Date,
+  fasts: readonly Fast[] = [],
+): { startedAt: Date; endedAt: Date } {
+  const nowMs = ms(now);
+  const points = mealTimes
+    .map(ms)
+    .filter((t) => Number.isFinite(t) && t <= nowMs && t > nowMs - PAST_FAST_LOOKBACK_MS)
+    .sort((a, b) => a - b);
+  points.push(nowMs);
+  let best: { a: number; b: number } | null = null;
+  for (let i = 1; i < points.length; i++) {
+    const a = points[i - 1];
+    const b = points[i];
+    if (b - a <= 0) continue;
+    if (overlappingFasts(fasts, new Date(a), new Date(b)).length) continue;
+    if (!best || b - a >= best.b - best.a) best = { a, b };
+  }
+  if (best) return { startedAt: new Date(best.a), endedAt: new Date(best.b) };
+  return { startedAt: new Date(nowMs - PAST_FAST_DEFAULT_MS), endedAt: new Date(nowMs) };
+}
+
 function medianOf(xs: readonly number[]): number {
   if (!xs.length) return 0;
   const sorted = [...xs].sort((a, b) => a - b);
