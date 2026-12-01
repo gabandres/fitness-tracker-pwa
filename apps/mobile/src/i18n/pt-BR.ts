@@ -352,7 +352,7 @@ export const ptBR: Record<I18nKey, string> = {
 
   // ── recipe URL import ──
   'recipeImport.title': 'Importar de um link de receita',
-  'recipeImport.desc': 'Cole a URL de uma receita — buscamos a informação nutricional e preenchemos uma porção para você conferir.',
+  'recipeImport.desc': 'Cole o link de uma página de receita (por exemplo, uma do allrecipes.com). Buscamos a informação nutricional e preenchemos uma porção para você conferir.',
   'recipeImport.urlPlaceholder': 'https://…',
   'recipeImport.urlA11y': 'Link da receita',
   'recipeImport.fetch': 'Importar',
@@ -581,6 +581,7 @@ export const ptBR: Record<I18nKey, string> = {
   'entry.portionMoreA11y': 'Porção maior',
   'entry.portionCountA11y': 'Número de porções, como 1,5',
   'entry.portionOf': '{n} × {g} g',
+  'entry.numbersFor': 'Estes números são para {g} g; mudam com a porção.',
   'entry.kbPrev': 'Campo anterior',
   'entry.kbNext': 'Próximo campo',
   'entry.quickLogFailed': 'Não foi possível registrar. Tente de novo.',

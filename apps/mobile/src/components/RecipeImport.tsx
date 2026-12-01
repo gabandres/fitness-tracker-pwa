@@ -124,7 +124,11 @@ export function RecipeImport({ onApply, onCancel, onDirtyChange }: Props) {
   return (
     <View style={styles.wrap}>
       <SubSheetHeader title={t('recipeImport.title')} onBack={onCancel} backTestID="recipe-import-back" />
-      <Text style={styles.desc}>{t('recipeImport.desc')}</Text>
+      {/* ONE instruction, with its example (S25 r4 IMP-2): the sheet said
+          "paste a recipe URL" and then, under the field, "paste a link to a
+          recipe page" — the same sentence twice, the first in jargon. The
+          example is what tells a user what kind of page works. */}
+      <Text style={styles.desc} testID="recipe-import-desc">{t('recipeImport.desc')}</Text>
 
       {/* Large text (S25 AX-11): the link field full width, Import under it
           — beside it the field was ~30% of the sheet. */}
@@ -165,14 +169,10 @@ export function RecipeImport({ onApply, onCancel, onDirtyChange }: Props) {
         </TouchableOpacity>
       </View>
 
+      {/* Why Import is off is the line above (and Import's spoken hint). */}
       {error ? (
         <Text style={styles.error} accessibilityRole="alert" accessibilityLiveRegion="polite">
           {error}
-        </Text>
-      ) : noUrl ? (
-        // Why Import is off, and what a link looks like.
-        <Text style={styles.reason} testID="recipe-import-reason">
-          {t('recipeImport.emptyHint')}
         </Text>
       ) : null}
 
@@ -255,7 +255,6 @@ const createStyles = ({ colors }: Theme) => StyleSheet.create({
   btnDisabled: { opacity: 0.4 },
   fetchText: { fontSize: font.small, fontWeight: '800', color: colors.ink },
   error: { fontSize: font.small, color: colors.danger, lineHeight: 18 },
-  reason: { fontSize: font.small, color: colors.muted, lineHeight: 18 },
   resultScroll: { maxHeight: 180 },
   resultCard: {
     backgroundColor: colors.card,

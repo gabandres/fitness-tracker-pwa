@@ -1,5 +1,5 @@
 import React from 'react';
-import { act, fireEvent, renderWithProviders as render, waitFor } from '@/test-utils';
+import { act, fireEvent, renderWithProviders as render, waitFor, within } from '@/test-utils';
 import { LOG_LABEL_MAX, type CustomFood, type DailyLog, type MealPreset } from '@macrolog/core';
 
 /**
@@ -75,6 +75,23 @@ async function openForm(onSave = jest.fn().mockResolvedValue(undefined)) {
 
 const saveState = (screen: Awaited<ReturnType<typeof openForm>>['screen']) =>
   screen.getByTestId('entry-save').props.accessibilityState;
+
+describe('S25 r4 FD-2 — the check-and-add form', () => {
+  it('wraps a long name instead of truncating it, and never types a line break', async () => {
+    const { screen } = await openForm();
+    const name = screen.getByTestId('entry-label');
+    expect(name.props.multiline).toBe(true);
+    await fireEvent.changeText(name, 'Chicken breast,\nboneless');
+    expect(screen.getByTestId('entry-label').props.value).toBe('Chicken breast, boneless');
+  });
+
+  it('groups the "also" actions in one card', async () => {
+    const { screen } = await openForm();
+    await fireEvent.changeText(screen.getByTestId('entry-calories'), '300');
+    const group = screen.getByTestId('entry-links');
+    expect(within(group).getByTestId('entry-add-note')).toBeTruthy();
+  });
+});
 
 describe('B1 — the rules’ bounds, on the form', () => {
   it('caps the name field at the rules’ 100 characters', async () => {
@@ -227,10 +244,10 @@ describe('S25 r3 ADD-4 — every result row on one base', () => {
     });
   });
 
-  it('says one line when the portion IS 100 g, and keeps a weightless portion as it was', () => {
+  it('says what ⊕ adds on a 100 g row too (S25 r4 ADD-4), and keeps a weightless portion as it was', () => {
     expect(hitLines({ label: '100 g', grams: 100, kcal: 112, protein: 23, kind: 'per100g' }, 'en', t)).toEqual({
       base: '112 kcal · 23 g protein per 100 g',
-      portion: null,
+      portion: 'Adds 100 g · 112 kcal',
     });
     expect(hitLines({ label: '1 bar', grams: 0, kcal: 230, protein: 21, kind: 'portion' }, 'en', t)).toEqual({
       base: '1 bar · 230 kcal · 21 g protein',

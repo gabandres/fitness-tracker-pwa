@@ -53,8 +53,16 @@ it('Import with no link is off and says why, with an example', async () => {
   const btn = view.getByTestId('recipe-import-fetch');
   expect(btn.props.accessibilityState).toMatchObject({ disabled: true });
   expect(btn.props.accessibilityHint).toBe('Paste a recipe link first.');
-  expect(view.getByTestId('recipe-import-reason')).toHaveTextContent(/allrecipes\.com/);
+  // S25 r4 IMP-2: ONE instruction ("link", not "URL"), carrying the example.
+  expect(view.getByTestId('recipe-import-desc')).toHaveTextContent(/allrecipes\.com/);
+  expect(view.getByTestId('recipe-import-desc')).not.toHaveTextContent(/URL/);
   await fireEvent.changeText(view.getByTestId('recipe-import-url'), 'https://example.com/r');
   expect(view.getByTestId('recipe-import-fetch').props.accessibilityState).toMatchObject({ disabled: false });
   expect(view.queryByTestId('recipe-import-reason')).toBeNull();
+});
+
+// S25 r4 REC-1: the protein column says its unit, as KCAL does.
+it('labels the protein column with its unit', async () => {
+  const view = await render(<RecipeBuilder onApply={jest.fn()} onCancel={jest.fn()} />);
+  expect(view.getByTestId('recipe-col-protein')).toHaveTextContent('Protein (g)');
 });

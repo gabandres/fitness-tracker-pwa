@@ -353,7 +353,7 @@ export const esPR: Record<I18nKey, string> = {
 
   // ── recipe URL import ──
   'recipeImport.title': 'Importa desde un enlace de receta',
-  'recipeImport.desc': 'Pega el URL de una receta — sacamos su nutrición y te dejamos lista una porción para revisar.',
+  'recipeImport.desc': 'Pega el enlace de una página de recetas (por ejemplo, una de allrecipes.com). Sacamos su nutrición y te llenamos una porción para que la revises.',
   'recipeImport.urlPlaceholder': 'https://…',
   'recipeImport.urlA11y': 'Enlace de la receta',
   'recipeImport.fetch': 'Importar',
@@ -583,6 +583,7 @@ export const esPR: Record<I18nKey, string> = {
   'entry.portionMoreA11y': 'Porción más grande',
   'entry.portionCountA11y': 'Número de porciones, como 1,5',
   'entry.portionOf': '{n} × {g} g',
+  'entry.numbersFor': 'Estos números son para {g} g; cambian con la porción.',
   'entry.kbPrev': 'Campo anterior',
   'entry.kbNext': 'Campo siguiente',
   'entry.quickLogFailed': 'No se pudo registrar. Intenta otra vez.',

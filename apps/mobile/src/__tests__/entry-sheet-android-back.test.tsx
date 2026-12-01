@@ -61,10 +61,10 @@ it('tells the sheet back is a step while the portion picker is up, and not after
     <EntrySheet visible editing={null} onSave={jest.fn()} onClose={jest.fn()} />,
   );
   await fireEvent.changeText(screen.getByTestId('food-search-input'), 'chicken');
-  await waitFor(() => screen.getByText('Chicken, ground, raw'));
+  await waitFor(() => screen.getByText('Ground chicken, raw')); // shown as written (S25 r4 ADD-4)
   expect(backSteps()).toBe(false);
 
-  await fireEvent.press(screen.getByText('Chicken, ground, raw'));
+  await fireEvent.press(screen.getByText('Ground chicken, raw'));
   expect(screen.getByTestId('portion-back')).toBeTruthy();
   expect(backSteps()).toBe(true);
 
@@ -77,7 +77,7 @@ it('stays a step on the review form a portion leads to', async () => {
     <EntrySheet visible editing={null} onSave={jest.fn()} onClose={jest.fn()} />,
   );
   await fireEvent.changeText(screen.getByTestId('food-search-input'), 'chicken');
-  await fireEvent.press(await waitFor(() => screen.getByText('Chicken, ground, raw')));
+  await fireEvent.press(await waitFor(() => screen.getByText('Ground chicken, raw')));
   await fireEvent.press(screen.getByTestId('portion-0'));
   expect(backSteps()).toBe(true);
 

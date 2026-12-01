@@ -2449,7 +2449,14 @@ export function EntrySheet({
                       ref={nameRef}
                       placeholder={t('entry.namePlaceholder')}
                       value={label}
-                      onChangeText={setLabel}
+                      // Wraps rather than truncating (S25 r4 FD-2): a matched
+                      // food's name ("Chicken, breast, boneless, skinless,
+                      // raw") was cut to "Chicken, breast, boneles…". Return
+                      // still moves on, so no line break is ever typed; a
+                      // pasted one becomes a space.
+                      multiline
+                      scrollEnabled={false}
+                      onChangeText={(v) => setLabel(v.replace(/[\r\n]+/g, ' '))}
                       accessibilityLabel={t('entry.nameShort')}
                       // The rules' own cap (B1). Typing stops at it; a longer
                       // pick or query is cut to it on the way in.
@@ -2577,6 +2584,15 @@ export function EntrySheet({
                       );
                     })}
                   </View>
+                  {/* What the numbers above are FOR (S25 r4 FD-2): editable
+                      fields beside a portion stepper left it open whether they
+                      were per 100 g or per portion. A weighed food says the
+                      weight, and that the numbers follow the portion. */}
+                  {!editing && gramCtx?.grams != null ? (
+                    <Text style={styles.basisLine} maxFontSizeMultiplier={2.2} testID="entry-numbers-basis">
+                      {t('entry.numbersFor', { g: formatNumber(Math.round(gramCtx.grams * 10) / 10, locale) })}
+                    </Text>
+                  ) : null}
                   {macroRangeLines.length ? (
                     <Text style={styles.fieldError} accessibilityRole="alert" accessibilityLiveRegion="polite" testID="entry-macro-error">
                       {macroRangeLines.join('\n')}
@@ -2798,65 +2814,80 @@ export function EntrySheet({
                         testID="entry-note"
                       />
                     </Field>
-                  ) : (
-                    <TouchableOpacity
-                      style={styles.addNote}
-                      onPress={() => setNoteOpen(true)}
-                      accessibilityRole="button"
-                      accessibilityLabel={t('entry.addNote')}
-                      testID="entry-add-note"
-                    >
-                      <Ionicons name="add" size={font.small + 2} color={colors.teal} />
-                      <Text style={styles.addNoteText} maxFontSizeMultiplier={2.2}>{t('entry.addNote')}</Text>
-                    </TouchableOpacity>
-                  )}
-
-                  {canSavePreset ? (
-                    <TouchableOpacity
-                      style={[styles.savePreset, libBusy != null && libSaved.preset !== currentSig && styles.savePresetBusy]}
-                      onPress={saveAsPreset}
-                      disabled={libBusy != null || libSaved.preset === currentSig}
-                      accessibilityRole="button"
-                      accessibilityState={{ disabled: libBusy != null || libSaved.preset === currentSig, busy: libBusy === 'preset' }}
-                      // Named in words (S25 AND-8): the derived name carried
-                      // the icon font's glyph.
-                      accessibilityLabel={libSaved.preset === currentSig ? t('entry.presetSaved') : t('entry.savePreset')}
-                      testID="save-preset"
-                    >
-                      {/* The saved state is a check at full strength (B8) — at
-                          0.7 opacity the light theme's teal fell to 2.99:1.
-                          The flash is Quick add's glyph wherever it appears
-                          (the diary row's menu draws the same one). */}
-                      <Ionicons
-                        name={libSaved.preset === currentSig ? 'checkmark-circle' : 'flash-outline'}
-                        size={font.small + 2}
-                        color={colors.teal}
-                      />
-                      <Text style={styles.savePresetText} maxFontSizeMultiplier={2.2}>
-                        {libSaved.preset === currentSig ? t('entry.presetSaved') : t('entry.savePreset')}
-                      </Text>
-                    </TouchableOpacity>
                   ) : null}
 
-                  {canSaveCustomFood ? (
-                    <TouchableOpacity
-                      style={[styles.savePreset, libBusy != null && libSaved.food !== currentSig && styles.savePresetBusy]}
-                      onPress={saveAsCustomFood}
-                      disabled={libBusy != null || libSaved.food === currentSig}
-                      accessibilityRole="button"
-                      accessibilityState={{ disabled: libBusy != null || libSaved.food === currentSig, busy: libBusy === 'food' }}
-                      accessibilityLabel={libSaved.food === currentSig ? t('entry.myFoodSaved') : t('entry.saveMyFood')}
-                      testID="save-customfood"
-                    >
-                      <Ionicons
-                        name={libSaved.food === currentSig ? 'checkmark-circle' : 'add'}
-                        size={font.small + 2}
-                        color={colors.teal}
-                      />
-                      <Text style={styles.savePresetText} maxFontSizeMultiplier={2.2}>
-                        {libSaved.food === currentSig ? t('entry.myFoodSaved') : t('entry.saveMyFood')}
-                      </Text>
-                    </TouchableOpacity>
+                  {/* The three "also" actions as ONE group (S25 r4 FD-2): three
+                      loose teal links a screen apart read as three unrelated
+                      afterthoughts. One card, a row each, a hairline between. */}
+                  {!(noteOpen || note !== '') || canSavePreset || canSaveCustomFood ? (
+                    <View style={styles.linkGroup} testID="entry-links">
+                      {[
+                        !(noteOpen || note !== '') ? (
+                          <TouchableOpacity
+                            style={styles.addNote}
+                            onPress={() => setNoteOpen(true)}
+                            accessibilityRole="button"
+                            accessibilityLabel={t('entry.addNote')}
+                            testID="entry-add-note"
+                          >
+                            <Ionicons name="add" size={font.small + 2} color={colors.teal} />
+                            <Text style={styles.addNoteText} maxFontSizeMultiplier={2.2}>{t('entry.addNote')}</Text>
+                          </TouchableOpacity>
+                        ) : null,
+                        canSavePreset ? (
+                          <TouchableOpacity
+                            style={[styles.savePreset, libBusy != null && libSaved.preset !== currentSig && styles.savePresetBusy]}
+                            onPress={saveAsPreset}
+                            disabled={libBusy != null || libSaved.preset === currentSig}
+                            accessibilityRole="button"
+                            accessibilityState={{ disabled: libBusy != null || libSaved.preset === currentSig, busy: libBusy === 'preset' }}
+                            // Named in words (S25 AND-8): the derived name carried
+                            // the icon font's glyph.
+                            accessibilityLabel={libSaved.preset === currentSig ? t('entry.presetSaved') : t('entry.savePreset')}
+                            testID="save-preset"
+                          >
+                            {/* The saved state is a check at full strength (B8) — at
+                                0.7 opacity the light theme's teal fell to 2.99:1.
+                                The flash is Quick add's glyph wherever it appears
+                                (the diary row's menu draws the same one). */}
+                            <Ionicons
+                              name={libSaved.preset === currentSig ? 'checkmark-circle' : 'flash-outline'}
+                              size={font.small + 2}
+                              color={colors.teal}
+                            />
+                            <Text style={styles.savePresetText} maxFontSizeMultiplier={2.2}>
+                              {libSaved.preset === currentSig ? t('entry.presetSaved') : t('entry.savePreset')}
+                            </Text>
+                          </TouchableOpacity>
+                        ) : null,
+                        canSaveCustomFood ? (
+                          <TouchableOpacity
+                            style={[styles.savePreset, libBusy != null && libSaved.food !== currentSig && styles.savePresetBusy]}
+                            onPress={saveAsCustomFood}
+                            disabled={libBusy != null || libSaved.food === currentSig}
+                            accessibilityRole="button"
+                            accessibilityState={{ disabled: libBusy != null || libSaved.food === currentSig, busy: libBusy === 'food' }}
+                            accessibilityLabel={libSaved.food === currentSig ? t('entry.myFoodSaved') : t('entry.saveMyFood')}
+                            testID="save-customfood"
+                          >
+                            <Ionicons
+                              name={libSaved.food === currentSig ? 'checkmark-circle' : 'add'}
+                              size={font.small + 2}
+                              color={colors.teal}
+                            />
+                            <Text style={styles.savePresetText} maxFontSizeMultiplier={2.2}>
+                              {libSaved.food === currentSig ? t('entry.myFoodSaved') : t('entry.saveMyFood')}
+                            </Text>
+                          </TouchableOpacity>
+                        ) : null,
+                      ]
+                        .filter((el) => el != null)
+                        .map((el, i) => (
+                          <View key={i} style={i > 0 ? styles.linkDivided : undefined}>
+                            {el}
+                          </View>
+                        ))}
+                    </View>
                   ) : null}
                 </ScrollView>
 
@@ -3263,7 +3294,10 @@ const createStyles = ({ scheme, colors, shadow }: Theme) => StyleSheet.create({
   customWrap: { flexShrink: 1 },
   customHead: { marginBottom: space.sm },
   formScroll: { flexShrink: 1 },
-  form: { gap: space.md, paddingBottom: space.md },
+  // The last field scrolls fully clear of the pinned Add row (S25 r4 ADD-5:
+  // the Time chip sat half under it with the keyboard up). The padding is the
+  // pill's own height, so the scroll can always end with the chip whole.
+  form: { gap: space.md, paddingBottom: space.xl + space.lg },
   row3: { flexDirection: 'row', gap: space.sm },
   // Past STACK_FONT_SCALE: one field per line, full width (A1).
   row3Stacked: { flexDirection: 'column', gap: space.md },
@@ -3291,10 +3325,11 @@ const createStyles = ({ scheme, colors, shadow }: Theme) => StyleSheet.create({
     color: colors.ink,
     textAlignVertical: 'center',
   },
-  savePreset: { alignSelf: 'flex-start', minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: space.xs },
+  savePreset: { alignSelf: 'stretch', minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: space.xs, paddingHorizontal: space.md },
   // While a library write is in flight only — the SAVED state stays at full
   // strength (B8).
   savePresetBusy: { opacity: 0.7 },
+  basisLine: { fontSize: font.small, color: colors.muted, marginTop: -space.xs },
   // The fixed Name + Calories head (S25 r3 ADD-1): one row, name wider.
   fixedHead: { flexDirection: 'row', gap: space.sm, marginBottom: space.md },
   fixedHeadStacked: { flexDirection: 'column', gap: space.md },
@@ -3321,7 +3356,9 @@ const createStyles = ({ scheme, colors, shadow }: Theme) => StyleSheet.create({
     borderColor: colors.lineStrong, backgroundColor: colors.inputBg, alignItems: 'center', justifyContent: 'center',
   },
   scaleChipText: { fontSize: font.small, fontWeight: '700', color: colors.ink },
-  addNote: { alignSelf: 'flex-start', minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: space.xs },
+  addNote: { alignSelf: 'stretch', minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: space.xs, paddingHorizontal: space.md },
+  linkGroup: { borderRadius: radius.md, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.card, overflow: 'hidden' },
+  linkDivided: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line },
   addNoteText: { fontSize: font.small, color: colors.teal, fontWeight: '700' },
   gramsBox: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
   gramsInput: { minWidth: 80 },
@@ -3340,7 +3377,9 @@ const createStyles = ({ scheme, colors, shadow }: Theme) => StyleSheet.create({
   // The native date pill between the steppers, centred where the label was.
   dateNative: { flex: 1 },
   noteInput: { minHeight: 72, paddingTop: space.sm, paddingBottom: space.sm, textAlignVertical: 'top' },
-  actions: { flexDirection: 'row', gap: space.md, paddingTop: space.md, alignItems: 'center' },
+  // A hairline over the pinned row: a field scrolled under it reads as the
+  // edge of a scrolling list, not as a control cut off (ADD-5).
+  actions: { flexDirection: 'row', gap: space.md, paddingTop: space.md, alignItems: 'center', borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line },
   delete: { minHeight: 48, justifyContent: 'center', paddingHorizontal: space.lg, paddingVertical: space.md, borderRadius: radius.md, borderWidth: 1, borderColor: colors.danger },
   deleteText: { color: colors.danger, fontWeight: '700', fontSize: font.body },
   save: { flex: 1, minHeight: 56, backgroundColor: colors.ink, borderRadius: radius.md, paddingVertical: space.lg, alignItems: 'center', justifyContent: 'center' },

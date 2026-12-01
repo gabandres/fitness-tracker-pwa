@@ -178,6 +178,8 @@ export * from './body-weight-units';
 export * from './body-measure-units';
 // A number and its unit as one unbreakable word (S25 AX-13).
 export * from './unit-text';
+// A database food name as a person writes it — display only (S25 r4 ADD-4).
+export * from './food-display-name';
 // Per-field tape-measurement bands, in inches. One shared 0–200 range could
 // not tell a 15in chest from a 15in neck; these can.
 export * from './measurement-bounds';

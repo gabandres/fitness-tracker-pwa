@@ -389,7 +389,7 @@ export const en = {
 
   // ── recipe URL import ──
   'recipeImport.title': 'Import from a recipe link',
-  'recipeImport.desc': "Paste a recipe URL — we'll pull its nutrition and prefill one serving for you to review.",
+  'recipeImport.desc': 'Paste a link to a recipe page (one from allrecipes.com, say). We\'ll pull its nutrition and fill in one serving for you to check.',
   'recipeImport.urlPlaceholder': 'https://…',
   'recipeImport.urlA11y': 'Recipe link',
   'recipeImport.fetch': 'Import',
@@ -635,6 +635,7 @@ export const en = {
   'entry.portionMoreA11y': 'Larger portion',
   'entry.portionCountA11y': 'Number of portions, like 1.5',
   'entry.portionOf': '{n} × {g} g',
+  'entry.numbersFor': 'These numbers are for {g} g — they follow the portion.',
   'entry.kbPrev': 'Previous field',
   'entry.kbNext': 'Next field',
   'entry.quickLogFailed': "Couldn't log that. Try again.",
