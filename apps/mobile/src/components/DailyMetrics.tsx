@@ -1196,6 +1196,9 @@ function HungerModal({
   return (
     <BottomSheet native detents="fit" visible={visible} onClose={onClose}>
       <Text style={styles.sheetTitle} accessibilityRole="header">{t('metrics.hungerTitle')}</Text>
+      {/* Why rate it at all (S25 r4 HUN-1) — the sheet asked for a number and
+          never said what it was for. */}
+      <Text style={styles.hungerWhy} testID="hunger-why">{t('metrics.hungerWhy')}</Text>
       <View style={styles.hungerGrid} accessibilityRole="radiogroup">
         {levels.map((n) => {
           const on = picked === n;
@@ -1220,7 +1223,13 @@ function HungerModal({
           );
         })}
       </View>
-      <Text style={styles.sheetNote}>{t('metrics.hungerScale')}</Text>
+      {/* The two ends in readable words, under their ends of the scale
+          (HUN-1): "0 = full · 10 = starving" was a tiny caption. Each chip
+          speaks its own meaning already; these are for the eye. */}
+      <View style={styles.hungerEnds} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden testID="hunger-ends">
+        <Text style={styles.hungerEnd}>{t('metrics.hungerFull')}</Text>
+        <Text style={[styles.hungerEnd, styles.hungerEndRight]}>{t('metrics.hungerStarving')}</Text>
+      </View>
       <TouchableOpacity
         style={[styles.save, !valid && styles.saveDisabled]}
         onPress={() => valid && onSave(picked)}
@@ -1370,6 +1379,10 @@ const createStyles = ({ colors, shadow }: Theme) => StyleSheet.create({
   },
   inputUnit: { fontSize: font.h3, color: colors.muted },
   hungerGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, justifyContent: 'center' },
+  hungerWhy: { fontSize: font.body, color: colors.muted, marginTop: -space.sm, marginBottom: space.md },
+  hungerEnds: { flexDirection: 'row', justifyContent: 'space-between', gap: space.md, marginTop: space.sm },
+  hungerEnd: { fontSize: font.body, fontWeight: '600', color: colors.ink, flexShrink: 1 },
+  hungerEndRight: { textAlign: 'right' },
   hungerChip: {
     minWidth: TARGET,
     minHeight: TARGET,

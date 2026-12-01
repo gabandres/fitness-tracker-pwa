@@ -43,7 +43,9 @@ describe('Today: evening hunger row', () => {
     const onSetHunger = jest.fn();
     const view = await today(null, onSetHunger);
     await fireEvent.press(view.getByTestId('hunger-value'));
-    expect(view.getByText('0 = full · 10 = starving')).toBeTruthy();
+    // S25 r4 HUN-1: the ends in readable words, and why it is worth rating.
+    expect(view.getByTestId('hunger-ends', { includeHiddenElements: true })).toHaveTextContent('0 · Full10 · Starving');
+    expect(view.getByTestId('hunger-why')).toHaveTextContent(/ate too little/);
     await fireEvent.press(view.getByTestId('hunger-chip-7'));
     await act(async () => {
       await fireEvent.press(view.getByTestId('hunger-save'));

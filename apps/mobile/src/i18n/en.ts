@@ -431,6 +431,9 @@ export const en = {
   'metrics.hungerTitle': 'Evening hunger (0–10)',
   'metrics.hungerScale': '0 = full · 10 = starving',
   'metrics.hungerPick': 'Pick a number',
+  'metrics.hungerWhy': 'How hungry are you tonight? It helps spot the days you ate too little.',
+  'metrics.hungerFull': '0 · Full',
+  'metrics.hungerStarving': '10 · Starving',
   // "Day fully logged?" (2026-10-24, `complete-day.ts`): tri-state on Today.
   'metrics.dayLogged': 'Did you log everything today?',
   'metrics.dayLoggedYes': 'Yes',
