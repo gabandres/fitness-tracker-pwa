@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from 'react';
+import { type ComponentProps, useEffect, useMemo, useState } from 'react';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { Platform, ScrollView, Switch, Text, useWindowDimensions, View } from 'react-native';
 import { Touchable } from './Touchable';
 import { SheetTextInput } from '@/components/SheetTextInput';
@@ -37,6 +38,7 @@ import * as haptics from '@/lib/haptics';
 import { useAuth } from '@/lib/auth';
 import { useTheme, useThemedStyles } from '@/lib/theme-context';
 import { useUnitSystem } from '@/lib/use-unit-system';
+import { space } from '@/theme';
 import type {
   EffortStandard, Exercise, ExerciseCategory, ExercisePatch, ProgressionRule, SetStructure,
 } from '@/lib/workout';
@@ -639,12 +641,21 @@ export function LiftSettingsForm({ draft, mode }: { draft: LiftSettingsDraft; mo
  * it: there the same form is a page inside the editor's own sheet, so it never
  * stacks a second sheet over the first (train-ux X6/T26/J7).
  */
+/** A one-tap row for THIS workout at the top of the sheet (S25 r4 TR-9). */
+export interface LiftSheetAction {
+  key: string;
+  icon: ComponentProps<typeof Ionicons>['name'];
+  label: string;
+  onPress: () => void;
+}
+
 export function LiftSettingsSheet({
   visible,
   exercise,
   templateRow,
   onClose,
   onSave,
+  actions = [],
 }: {
   visible: boolean;
   exercise: Exercise | null;
@@ -656,9 +667,16 @@ export function LiftSettingsSheet({
   rec?: Recommendation | null;
   onClose: () => void;
   onSave: (patch: ExercisePatch) => Promise<void>;
+  /**
+   * The live workout's rows for this lift — "Plates & warm-up", "Log this
+   * lift in kg" — which left the exercise ⋯ (S25 r4 TR-9). Each closes the
+   * sheet first (asking, if settings were typed) and then runs.
+   */
+  actions?: readonly LiftSheetAction[];
 }) {
   const t = useT();
   const styles = useThemedStyles(createStyles);
+  const { colors } = useTheme();
   const draft = useLiftSettingsDraft({ active: visible, exercise, templateRow, onClose, onSave });
 
   return (
@@ -678,6 +696,27 @@ export function LiftSettingsSheet({
         trailing={{ label: t('common.save'), onPress: () => void draft.save(), disabled: !draft.canSave, testID: 'lift-save-header' }}
       />
       <ScrollView nestedScrollEnabled keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+        {actions.length > 0 ? (
+          <View style={{ marginBottom: space.md }} testID="lift-actions">
+            <Text style={styles.fieldLabel}>{t('train.lift.thisWorkout')}</Text>
+            {actions.map((a) => (
+              <Touchable
+                key={a.key}
+                style={styles.kindRow}
+                onPress={() => {
+                  if (draft.requestClose()) a.onPress();
+                }}
+                accessibilityRole="button"
+                testID={`lift-action-${a.key}`}
+              >
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
+                  <Ionicons name={a.icon} size={18} color={colors.muted} />
+                  <Text style={styles.recPlain}>{a.label}</Text>
+                </View>
+              </Touchable>
+            ))}
+          </View>
+        ) : null}
         <LiftSettingsForm draft={draft} />
       </ScrollView>
       </View>

@@ -1244,6 +1244,11 @@ export const createStyles = ({ colors, scheme, shadow }: Theme) => StyleSheet.cr
   callToggle: { minWidth: TARGET, minHeight: TARGET, alignItems: 'center', justifyContent: 'center' },
   // "Update Upper A to 175 lb" + its switch (S25 round 2, Train-1).
   callSwitchRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: TARGET, marginTop: space.xs },
+  // "Upper A next time: [Start at 175 lb] [Keep 170 lb]" — a choice, not a
+  // switch plus a line explaining Off (S25 r4 TR-4). `kindChip`'s shape at
+  // the body text's size: the two answers are the row's content.
+  callChoice: { gap: space.xs, marginTop: space.xs },
+  callChoiceText: { fontSize: font.small, color: colors.ink, fontWeight: '600' },
   // The finish footer's second row: Keep training · Discard (Train-5).
   finishSecondaryRow: { justifyContent: 'space-between' },
   keepTrainingText: { color: colors.teal, fontWeight: '700', fontSize: font.body },

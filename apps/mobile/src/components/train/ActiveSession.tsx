@@ -48,9 +48,10 @@ import { NATIVE_SHEETS } from '@/components/BottomSheet';
 import { confirm } from '@/components/ConfirmSheet';
 import { UNDO_TOAST_MS, showToast } from '@/components/Toast';
 import { CardioBlockCard } from '@/components/train/CardioBlockCard';
-import { LiftSettingsSheet } from '@/components/train/LiftSettingsSheet';
-import { RestNotifySheet } from '@/components/train/RestNotifySheet';
+import { type LiftSheetAction, LiftSettingsSheet } from '@/components/train/LiftSettingsSheet';
+import { RestNotifyPrompt } from '@/components/train/RestNotifyPrompt';
 import { decideRestNotifyPriming, markRestNotifyPrimed } from '@/components/train/rest-notify-priming';
+import { loadRestSpan, moveRestSpanEnd, recordRestSpan, restoredRestTotal } from '@/components/train/rest-span';
 import { SetRowSheet } from '@/components/train/SetRowSheet';
 import { ExerciseMenuSheet, type ExerciseMenuAction } from '@/components/train/ExerciseMenuSheet';
 import { type I18nKey, type TFn, useLocale, useT } from '@/i18n';
@@ -186,7 +187,10 @@ function exerciseMenuActions(shape: ExerciseMenuShape, run: (key: ExerciseMenuKe
     row('replace', 'swap-horizontal-outline', 'train.replaceExercise'),
     ...(shape.cluster ? [row('cluster', 'layers-outline', 'train.addCluster', { descKey: 'train.addClusterDesc' })] : []),
     ...(shape.block ? [row('block', 'layers-outline', 'train.addBlock', { descKey: 'train.addBlockDesc' })] : []),
-    ...(shape.platesOpen != null
+    // Plates & warm-up and "Log this lift in kg" live in Lift settings on a
+    // catalog lift (S25 r4 TR-9): seven rows and Remove was a long menu for a
+    // mid-set glance. The open panel's "Hide" stays here, where it is closed.
+    ...(shape.platesOpen === true || (shape.platesOpen === false && !shape.lift)
       ? [row('plates', 'barbell-outline', shape.platesOpen ? 'train.hidePanel' : 'train.platesWarmup')]
       : []),
     // ONE rest row (S25 Train-17): "Start rest now" and "Rest timer" were two
@@ -197,7 +201,7 @@ function exerciseMenuActions(shape: ExerciseMenuShape, run: (key: ExerciseMenuKe
     // template editor gives, actionable without editing the template.
     ...(shape.unpairToday ? [row('unpair-today', 'git-branch-outline', 'train.superset.unpairToday', { desc: shape.unpairToday })] : []),
     ...(shape.lift ? [row('lift', 'options-outline', 'train.lift.title')] : []),
-    ...(shape.unitSwitch ? [row('unit', 'scale-outline', 'train.unitSwitchMenu', { label: shape.unitSwitch.label })] : []),
+    ...(shape.unitSwitch && !shape.lift ? [row('unit', 'scale-outline', 'train.unitSwitchMenu', { label: shape.unitSwitch.label })] : []),
     row('remove', 'trash-outline', 'train.removeExercise', { destructive: true }),
   ];
 }
@@ -756,6 +760,9 @@ export function ActiveSession({
     const endsAt = lockScreen ? lockScreen.endsAt : restDeadline(secs);
     rest.start(lockScreen ? Math.round((lockScreen.endsAt - nowMs()) / 1000) : secs, nextLine);
     setRestTotal(secs);
+    // Its start, kept for a relaunch mid-rest (S25 r4 TR-5): native gives
+    // back only the deadline, and the fill restarted from empty.
+    if (session.id) recordRestSpan({ sessionId: session.id, startedAt: lockScreen ? lockScreen.atMs : endsAt - secs * 1000, endsAt });
     setRestNext(next);
     setRestHeading(heading);
     setRestTarget(target);
@@ -800,7 +807,7 @@ export function ActiveSession({
    *  does not report the title it is showing. */
   const [restoreTitle] = useState(() => {
     const ticked = [...session.exercises].reverse().find((ex) => ex.sets.some((x) => x.done));
-    return { name: ticked?.name ?? session.exercises[0]?.name ?? '', locale };
+    return { name: ticked?.name ?? session.exercises[0]?.name ?? '', locale, sessionId: session.id ?? '' };
   });
 
   // The Lock Screen's own "+30 s" / "Skip" (the rest Live Activity's buttons).
@@ -833,10 +840,14 @@ export function ActiveSession({
     // restored rest instead of being judged against nothing.
     const reconciled = restActivity
       .reconcileWithNative(restoreTitle.name, restoreTitle.locale)
-      .then((out) => {
+      .then(async (out) => {
         if (!alive || !out) return;
         restRef.current.start(out.seconds);
         setRestTotal(out.seconds);
+        // The whole rest, not the part left (S25 r4 TR-5): with the time
+        // left as its 100 %, the fill came back empty after a relaunch.
+        const span = await loadRestSpan();
+        if (alive) setRestTotal(restoredRestTotal(span, restoreTitle.sessionId, out.endsAt, Date.now()));
       });
     // Read, apply, THEN remove (review P2-11): a process reclaimed mid-drain
     // leaves the entries for the next one; the seam applies each entry once.
@@ -919,6 +930,8 @@ export function ActiveSession({
     rest.start(next, restNext ? t('train.superset.nextUp', { next: restNext }) : undefined);
     if (delta > 0) setRestTotal((total) => Math.max(total + delta, next));
     if (next > 0) restActivity.update(restDeadline(next));
+    // A ±30 s moves the deadline a relaunch restore must recognise (TR-5).
+    if (next > 0) moveRestSpanEnd(restDeadline(next));
   }
 
   async function answerRestNotify(allow: boolean) {
@@ -1507,6 +1520,16 @@ export function ActiveSession({
   const liftEx = liftFor != null ? session.exercises[liftFor] : undefined;
   const liftCatalogEx = liftEx ? train.catalog.find((e) => e.id === liftEx.exerciseId) ?? null : null;
   const restEx = restPickerFor != null ? session.exercises[restPickerFor] : undefined;
+  /** Lift settings' "This workout" rows (S25 r4 TR-9): what left the ⋯. */
+  const liftShape = liftFor != null ? exerciseMenuShape(liftFor) : null;
+  const liftActions: LiftSheetAction[] = liftFor == null || !liftShape ? [] : [
+    ...(liftShape.platesOpen === false
+      ? [{ key: 'plates', icon: 'barbell-outline' as const, label: t('train.platesWarmup'), onPress: () => setPlatesOpen(liftFor) }]
+      : []),
+    ...(liftShape.unitSwitch
+      ? [{ key: 'unit', icon: 'scale-outline' as const, label: liftShape.unitSwitch.label, onPress: () => onSwitchUnit(liftFor, liftShape.unitSwitch!.unit) }]
+      : []),
+  ];
   // VoiceOver / TalkBack go back to the control that opened each sheet once
   // it has gone (J10; `lib/return-focus.ts`).
   useReturnFocusOnClose(sheetSet != null);
@@ -1945,14 +1968,14 @@ export function ActiveSession({
             setRestPickerRunning(restRunning);
             setRestPickerFor(restFrom);
           } : undefined}
+          // The one-time notification ask rides on the bar it is about (S25
+          // r4 TR-1): as a sheet it rose over the rows at the first tick.
+          notify={restNotifyOpen ? {
+            onAllow: () => void answerRestNotify(true),
+            onNotNow: () => void answerRestNotify(false),
+          } : undefined}
         />
       ) : null}
-
-      <RestNotifySheet
-        visible={restNotifyOpen}
-        onAllow={() => void answerRestNotify(true)}
-        onNotNow={() => void answerRestNotify(false)}
-      />
 
       <SetRowSheet
         visible={sheetSet != null}
@@ -2006,6 +2029,8 @@ export function ActiveSession({
           : null}
         onClose={() => setLiftFor(null)}
         onSave={(patch) => (liftCatalogEx?.id ? train.editCatalogExercise(liftCatalogEx.id, patch) : Promise.resolve())}
+        // This workout's two lift-level switches, moved out of the ⋯ (TR-9).
+        actions={liftActions}
       />
 
       <RestPickerSheet
@@ -2172,6 +2197,7 @@ function RestBar({
   onAdjust,
   onSkip,
   onChangeRest,
+  notify,
 }: {
   endsAt: number;
   /** Length of the whole countdown, seconds — the progress track's 100%. */
@@ -2191,6 +2217,8 @@ function RestBar({
   /** Open the rest picker of the lift whose set started this rest — one tap
    *  on the countdown, as Strong does (L16). */
   onChangeRest?: () => void;
+  /** The one-time "buzz when rest is over" ask, drawn on top of the bar. */
+  notify?: { onAllow: () => void; onNotNow: () => void };
 }) {
   const t = useT();
   const styles = useThemedStyles(createStyles);
@@ -2224,6 +2252,7 @@ function RestBar({
       onLayout={(e) => onHeight?.(Math.ceil(e.nativeEvent.layout.height + space.xl + space.md + lift))}
       testID="rest-bar"
     >
+      {notify ? <RestNotifyPrompt onAllow={notify.onAllow} onNotNow={notify.onNotNow} /> : null}
       <View style={styles.restTrackWrap} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
         <View style={styles.restTrack} />
         <View style={[styles.restFill, { width: `${Math.round(progress * 100)}%` }]} testID="rest-progress" />

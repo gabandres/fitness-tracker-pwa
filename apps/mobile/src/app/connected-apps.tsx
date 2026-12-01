@@ -608,7 +608,7 @@ export default function ConnectedAppsScreen() {
         <Text style={styles.footnote}>{t('connected.footnote')}</Text>
       </ScrollView>
 
-      {/* Same idiom as the rest-timer priming sheet on Train (`RestNotifySheet`)
+      {/* Same idiom as the rest-timer priming on Train (`RestNotifyPrompt`)
           and `ConfirmSheet`: the app explains in its own voice, then the OS
           asks. Not now leaves Health not connected and nothing recorded — a
           user who wants to read the details first can tap Connect again. */}
