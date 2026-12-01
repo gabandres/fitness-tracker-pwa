@@ -69,6 +69,15 @@ describe('FAST-1: "Not fasting" looks like a way in', () => {
   });
 });
 
+describe('Pill (Train TR-7): Today\'s scroll clears the live-workout pill', () => {
+  // A source rule, as fab-band-clearance.test.ts explains: RNTL runs no layout.
+  it('adds the pill band to the foot of the list while a workout is live', () => {
+    const src = require('fs').readFileSync(require('path').join(__dirname, '..', 'app/(app)/index.tsx'), 'utf8') as string;
+    expect(src).toMatch(/useActiveWorkout\(\)\.active/);
+    expect(src).toMatch(/height: TAB_SCROLL_BAND \+ \(workoutLive \? PILL_BAND : 0\)/);
+  });
+});
+
 describe('MENU-1: the row ⋯ is the anchored system menu, not a centred alert', () => {
   it('hands the long-press commands to the native menu', async () => {
     const { MealEntries } = require('@/components/MealEntries');
