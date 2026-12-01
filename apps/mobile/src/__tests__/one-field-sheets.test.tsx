@@ -88,10 +88,18 @@ describe('the one-field sheets share their input rules', () => {
     expect(input.props.returnKeyType).toBeUndefined();
   });
 
-  it('sleep time placeholders are neutral, never an example that contradicts the hours (S25 r3 SLEEP-1)', async () => {
+  it('sleep times show an example marked as one, and say optional in the label (S25 r3 / r5 SLEEP-1)', async () => {
     const view = await openSleep();
-    expect(view.getByTestId('sleep-bedtime').props.placeholder).toBe('Optional');
-    expect(view.getByTestId('sleep-wake').props.placeholder).toBe('Optional');
+    // "e.g." — never a bare time that reads as a value beside the hours.
+    expect(view.getByTestId('sleep-bedtime').props.placeholder).toMatch(/^e\.g\. 11:00\s?PM$/);
+    expect(view.getByTestId('sleep-wake').props.placeholder).toMatch(/^e\.g\. 7:00\s?AM$/);
+    expect(view.getByText('Bedtime (optional)')).toBeTruthy();
+    expect(view.getByTestId('sleep-bedtime').props.accessibilityLabel).toBe('Bedtime (optional)');
+  });
+
+  it('each one-field sheet has a Cancel, top left (S25 r5 SHEET-1)', async () => {
+    const view = await openSleep();
+    expect(view.getByTestId('sleep-cancel')).toHaveTextContent('Cancel');
   });
 
   it('every one-field sheet says what it is about to change', async () => {

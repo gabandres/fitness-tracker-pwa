@@ -67,8 +67,25 @@ function rows(n: number, oldest: Date): DailyLog[] {
   }));
 }
 
+/** Yesterday: always in the opening five-week view (S25 r5 HIST-1), and past,
+ *  so its cell carries a mark — today's does not. */
+function yesterday(): Date {
+  const n = new Date();
+  return new Date(n.getFullYear(), n.getMonth(), n.getDate() - 1);
+}
+function yesterdayKey(): string {
+  const d = yesterday();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+const todayKey = () => {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+};
+
 beforeEach(() => {
   mockUseHistory.mockClear();
+  mockPush.mockClear();
+  mockNavigate.mockClear();
   mockEnsureMonthLoaded.mockClear();
   mockHistory.error = null;
   mockHistory.logs = [];
@@ -152,9 +169,8 @@ describe('History calendar', () => {
   });
 
   it('labels calendar cells with the date and what the dots mean', async () => {
-    const now = new Date();
-    const key = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-01`;
-    mockHistory.logs = rows(1, new Date(now.getFullYear(), now.getMonth(), 1));
+    const key = yesterdayKey();
+    mockHistory.logs = rows(1, yesterday());
     (mockHistory as { days: unknown[] }).days = [
       { dateKey: key, totalCalories: 500, totalProtein: 0, totalCarbs: 0, totalFat: 0, mealCount: 1, weightLb: 180, exercised: false },
     ];
@@ -167,8 +183,7 @@ describe('History calendar', () => {
 
   // Standards sweep, 2026-11-19.
   it('draws a weigh-in as a hollow ring, not a second filled dot (WCAG 1.4.1)', async () => {
-    const now = new Date();
-    const key = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-01`;
+    const key = yesterdayKey();
     (mockHistory as { days: unknown[] }).days = [
       { dateKey: key, totalCalories: 500, totalProtein: 0, totalCarbs: 0, totalFat: 0, mealCount: 1, weightLb: 180, exercised: false },
     ];
@@ -191,16 +206,15 @@ describe('History calendar', () => {
   });
 
   it('a logged day without a verdict has its own glyph, named in the legend, at 12pt', async () => {
-    const now = new Date();
-    const key = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-01`;
+    const key = yesterdayKey();
     (mockHistory as { days: unknown[] }).days = [
       { dateKey: key, totalCalories: 500, totalProtein: 0, totalCarbs: 0, totalFat: 0, mealCount: 1, weightLb: null, exercised: false },
     ];
     const screen = await render(<HistoryCalendar />);
     const mark = within(screen.getByTestId(`day-${key}`)).getByTestId('mark-logged', { includeHiddenElements: true });
-    // An Ionicons glyph fills ~60% of its box: an 18 box draws ≥12pt marks
-    // (S25 r3 HIST-1 — at 12 they were 7–9pt).
-    expect(StyleSheet.flatten(mark.props.style).fontSize).toBeGreaterThanOrEqual(18);
+    // An Ionicons glyph fills ~60% of its box: a 22 box draws ~13pt marks
+    // (S25 r3 HIST-1 — at 12 they were 7–9pt; r5 — at 18, ~10pt).
+    expect(StyleSheet.flatten(mark.props.style).fontSize).toBeGreaterThanOrEqual(22);
     // Its own glyph — the glyph map cannot give "logged" the "on target" dot.
     const src = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'app', 'history', 'index.tsx'), 'utf8') as string;
     const on = /\bon: '([\w-]+)'/.exec(src)?.[1];
@@ -212,8 +226,7 @@ describe('History calendar', () => {
   });
 
   it('a recent row shows its unit and says its calories in the name', async () => {
-    const now = new Date();
-    const key = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-01`;
+    const key = yesterdayKey();
     (mockHistory as { days: unknown[] }).days = [
       { dateKey: key, totalCalories: 1850, totalProtein: 0, totalCarbs: 0, totalFat: 0, mealCount: 2, weightLb: null, exercised: false },
     ];
@@ -228,5 +241,36 @@ describe('History calendar', () => {
     const screen = await render(<HistoryCalendar />);
     await fireEvent.press(screen.getByTestId('history-empty-log'));
     expect(mockNavigate).toHaveBeenCalledWith({ pathname: '/(app)', params: { openAdd: expect.any(String) } });
+  });
+
+  // S25 r5 HIST-1.
+  it('opens on the last five weeks, ending this week, with nothing after it', async () => {
+    const screen = await render(<HistoryCalendar />);
+    expect(screen.getByText('Last 5 weeks')).toBeTruthy();
+    expect(screen.getByTestId(`day-${todayKey()}`)).toBeTruthy();
+    expect(screen.getByTestId(`day-${yesterdayKey()}`)).toBeTruthy();
+    expect(screen.queryByTestId('month-next')).toBeNull();
+    // A month back, and forward again onto the recent view.
+    await fireEvent.press(screen.getByTestId('month-prev'));
+    expect(screen.queryByText('Last 5 weeks')).toBeNull();
+    await fireEvent.press(screen.getByTestId('month-next'));
+    expect(screen.getByText('Last 5 weeks')).toBeTruthy();
+  });
+
+  it('today opens Today, not a second layout of it; other days open the day screen', async () => {
+    (mockHistory as { days: unknown[] }).days = [
+      { dateKey: todayKey(), totalCalories: 900, totalProtein: 0, totalCarbs: 0, totalFat: 0, mealCount: 1, weightLb: null, exercised: false },
+    ];
+    const screen = await render(<HistoryCalendar />);
+    // Today is not over: no mark, so no fifth legend symbol for it.
+    expect(within(screen.getByTestId(`day-${todayKey()}`)).queryByTestId('mark-logged', { includeHiddenElements: true })).toBeNull();
+    expect(screen.queryByTestId('legend-logged')).toBeNull();
+    await fireEvent.press(screen.getByTestId(`day-${todayKey()}`));
+    expect(mockNavigate).toHaveBeenCalledWith('/(app)');
+    expect(mockPush).not.toHaveBeenCalled();
+    await fireEvent.press(screen.getByTestId(`recent-${todayKey()}`));
+    expect(mockPush).not.toHaveBeenCalled();
+    await fireEvent.press(screen.getByTestId(`day-${yesterdayKey()}`));
+    expect(mockPush).toHaveBeenCalledWith(`/history/${yesterdayKey()}`);
   });
 });

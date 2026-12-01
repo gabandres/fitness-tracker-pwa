@@ -68,8 +68,8 @@ describe('sleep: hours, and an optional bedtime / wake time', () => {
 
   it('labels bedtime and wake time with visible text, not only placeholders', async () => {
     const view = await openSleep(noop);
-    expect(view.getByText('Bedtime')).toBeTruthy();
-    expect(view.getByText('Wake time')).toBeTruthy();
+    expect(view.getByText('Bedtime (optional)')).toBeTruthy();
+    expect(view.getByText('Wake time (optional)')).toBeTruthy();
   });
 
   it('clearing a time it had clears it (null), hours alone leave the times blank', async () => {

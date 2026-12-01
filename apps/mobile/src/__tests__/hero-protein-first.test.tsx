@@ -39,6 +39,15 @@ describe('HeroRings — protein first', () => {
     expect(ui.getByTestId('hero-rings-open', hidden).props.accessibilityLabel).toContain('1,420 of 1,850 calories, 430 left');
     expect(ui.queryByTestId('hero-protein-first', hidden)).toBeNull();
     expect(ui.getByText('kcal left', hidden)).toBeTruthy();
+    // S25 r5 TODAY-1: what is left of protein, as the day screen says it.
+    expect(ui.getByTestId('hero-legend', hidden)).toHaveTextContent(/92 \/ 140 g protein · 48 g left/);
+  });
+
+  it('says nothing left once protein is met, nor in protein-first mode (its own floor line)', async () => {
+    const met = await render(<HeroRings {...base} protConsumed={150} />);
+    expect(met.queryByTestId('hero-protein-left', hidden)).toBeNull();
+    const pf = await render(<HeroRings {...base} proteinFirst={plan} />);
+    expect(pf.queryByTestId('hero-protein-left', hidden)).toBeNull();
   });
 
   it('counts protein in the centre and shows calories as a range', async () => {

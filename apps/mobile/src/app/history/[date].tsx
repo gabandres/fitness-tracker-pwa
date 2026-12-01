@@ -399,7 +399,14 @@ function DayDetailScreen({ onRetry }: { onRetry: () => void }) {
                   calorieTarget
                     ? summary.totalCalories > calorieTarget
                       ? { text: t('history.kcalOver', { n: formatNumber(summary.totalCalories - calorieTarget, locale) }), tone: 'over' }
-                      : { text: t('history.kcalLeft', { n: formatNumber(calorieTarget - summary.totalCalories, locale) }), tone: 'left' }
+                      : {
+                          // A closed day is under, not "left" (S25 r5 DAY-2):
+                          // nothing is left to eat on a day that is over.
+                          text: t(dateKey < todayKey ? 'history.kcalUnder' : 'history.kcalLeft', {
+                            n: formatNumber(calorieTarget - summary.totalCalories, locale),
+                          }),
+                          tone: 'left',
+                        }
                     : null
                 }
                 testID="day-kcal"
@@ -413,7 +420,12 @@ function DayDetailScreen({ onRetry }: { onRetry: () => void }) {
                   proteinTarget
                     ? summary.totalProtein >= proteinTarget
                       ? { text: t('history.proteinMet'), tone: 'met' }
-                      : { text: t('history.proteinLeft', { n: formatNumber(proteinTarget - summary.totalProtein, locale) }), tone: 'left' }
+                      : {
+                          text: t(dateKey < todayKey ? 'history.proteinUnder' : 'history.proteinLeft', {
+                            n: formatNumber(proteinTarget - summary.totalProtein, locale),
+                          }),
+                          tone: 'left',
+                        }
                     : null
                 }
                 testID="day-protein"
