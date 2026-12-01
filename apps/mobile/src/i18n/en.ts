@@ -2646,7 +2646,7 @@ export const en = {
   'milestones.streakValue': '{n}-day logging streak',
   'milestones.streakBody': 'Days in a row with at least one entry logged — the number beside the flame on Today.',
   'milestones.recorded': 'Recorded {date}',
-  'milestones.earnedBy': 'Earned on or before {date}',
+  'milestones.earnedUndated': 'Earned',
   'milestones.todayLine': 'Recorded today: {title}',
   'milestones.todayLineMore': 'Recorded today: {title} and {n} more',
   'milestones.empty': 'Nothing here yet. Milestones appear as you log.',
