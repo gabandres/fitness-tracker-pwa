@@ -1,5 +1,6 @@
 import type { DailyLog } from './types';
 import { MIDNIGHT, dayKeyAt, type DayBoundary } from './day-boundary';
+import { isWorkoutMarkerRow } from './cardio';
 
 /**
  * Single-day rollup of food + exercise + weight, keyed by a local
@@ -20,6 +21,9 @@ export interface DaySummary {
    *  are optional on `DailyLog` (added 2026-06; older rows lack them). */
   readonly totalCarbs: number;
   readonly totalFat: number;
+  /** FOOD rows only: a zero-calorie workout marker — stored, or synthesised
+   *  by `trainedDayRows` — sets `exercised` and is not an entry (S25 HIST-1:
+   *  "5 entries · trained" over a day of 4 meals). */
   readonly mealCount: number;
   /** True when ANY DailyLog on this day has `exerciseCompleted` (or the
    *  legacy `liftCompleted` / `cardioCompleted` flags) set. Matches the
@@ -73,7 +77,7 @@ export function summarizeDay(
     if (l.protein != null) proteinSum += l.protein;
     if (l.carbs != null) carbsSum += l.carbs;
     if (l.fat != null) fatSum += l.fat;
-    mealCount += 1;
+    if (!isWorkoutMarkerRow(l)) mealCount += 1;
     if (!exercised && exercisedFlag(l)) exercised = true;
   }
   return {
@@ -117,7 +121,7 @@ export function summarizeDays(
     if (l.protein != null) bucket.proteinSum += l.protein;
     if (l.carbs != null) bucket.carbsSum += l.carbs;
     if (l.fat != null) bucket.fatSum += l.fat;
-    bucket.mealCount += 1;
+    if (!isWorkoutMarkerRow(l)) bucket.mealCount += 1;
     if (!bucket.exercised && exercisedFlag(l)) bucket.exercised = true;
   }
   return dateKeys.map((dateKey) => {

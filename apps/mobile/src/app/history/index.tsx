@@ -339,9 +339,18 @@ function HistoryCalendarScreen({ onRetry }: { onRetry: () => void }) {
                     <View style={styles.recentLeft}>
                       <Text style={styles.recentDate}>{dayLabel(d.dateKey, locale)}</Text>
                       <Text style={styles.recentSub}>
-                        {d.mealCount} {d.mealCount === 1 ? t('history.entryOne') : t('history.entryMany')}
-                        {d.exercised ? `  ·  ${t('history.exercised')}` : ''}
-                        {d.weightLb != null ? `  ·  ${formatBodyWeight(d.weightLb, unitSystem)}` : ''}
+                        {/* A trained-only or weigh-in-only day has no food
+                            rows: say what it has, not "0 entries" (HIST-1). */}
+                        {[
+                          d.mealCount > 0
+                            ? `${d.mealCount} ${d.mealCount === 1 ? t('history.entryOne') : t('history.entryMany')}`
+                            : null,
+                          d.exercised ? t('history.exercised') : null,
+                          d.weightLb != null ? formatBodyWeight(d.weightLb, unitSystem) : null,
+                        ]
+                          .filter(Boolean)
+                          .join('  ·  ')
+                          .replace(/^[a-z]/, (c) => c.toLocaleUpperCase(locale))}
                       </Text>
                     </View>
                     <Text style={styles.recentKcal}>
