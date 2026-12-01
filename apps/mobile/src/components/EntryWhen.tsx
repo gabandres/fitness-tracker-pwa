@@ -141,7 +141,11 @@ export function TimeOfDayRow({
           value={at}
           onChange={onSet}
           minimumDate={dayStart}
-          maximumDate={new Date(Math.min(dayEnd.getTime(), Date.now()))}
+          // Capped at now for a new time, but never BELOW the time shown (S25
+          // r5 EDIT-2): the system picker draws a value past its maximum AS the
+          // maximum, so a 7:40 AM entry opened at 2:24 AM read "2:24 AM" —
+          // clamped on display, not on edit. The cap binds what can be picked.
+          maximumDate={new Date(Math.max(at.getTime(), Math.min(dayEnd.getTime(), Date.now())))}
           accessibilityLabel={t('entry.time')}
           testID="entry-time-native"
           style={styles.nativeField}

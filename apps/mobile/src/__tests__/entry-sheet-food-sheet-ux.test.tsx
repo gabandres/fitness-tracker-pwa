@@ -561,7 +561,7 @@ describe('photo scan from the search field', () => {
     const onClose = jest.fn();
     const screen = await render(<EntrySheet visible editing={null} onSave={jest.fn()} onClose={onClose} />);
     const cam = screen.getByTestId('search-scan-meal');
-    expect(cam.props.accessibilityLabel).toBe('Scan meal');
+    expect(cam.props.accessibilityLabel).toBe('Scan a meal');
 
     await fireEvent.changeText(screen.getByTestId('food-search-input'), 'ab');
     expect(screen.queryByTestId('search-scan-meal')).toBeNull();

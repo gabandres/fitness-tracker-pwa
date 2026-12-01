@@ -3,7 +3,7 @@ import { Stack, useRouter } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { HeaderBack, useDetailHeaderOptions } from '@/components/DetailHeader';
-import { type DaySummary, balanceVerdict, dailyTargetsOn, formatBodyWeight, dayKeyAt, monthGrid, parseYmd } from '@macrolog/core';
+import { type DaySummary, balanceVerdict, dailyTargetsOn, formatBodyWeight, dayKeyAt, monthGrid, parseYmd, recentWeeksGrid } from '@macrolog/core';
 import { OfflineBanner } from '@/components/OfflineBanner';
 import { useAuth } from '@/lib/auth';
 import { useLegendGlyphScale, useStacked } from '@/lib/font-scale';
@@ -38,13 +38,16 @@ const MARK_ICON: Record<DayMark, 'caret-up' | 'caret-down' | 'ellipse' | 'remove
   logged: 'remove',
 };
 /** The calendar glyphs' box. An Ionicons caret fills only ~60% of its box, so
- *  a 12 box drew 7–9pt marks (S25 r3 HIST-1); 18 draws them at ≥12pt. */
-const MARK_SIZE = 18;
+ *  a 12 box drew 7–9pt marks (S25 r3 HIST-1); 18 drew ~10pt ones, still a
+ *  speck beside the date (S25 r5 HIST-1); 22 draws them at ~13pt. */
+const MARK_SIZE = 22;
+/** Weeks in the opening view (S25 r5 HIST-1). */
+const RECENT_WEEKS = 5;
 
 /** The weigh-in ring (`styles.dotWeight`, 12 dp, 2 dp stroke) at a legend
  *  scale. */
 function scaledRing(s: number) {
-  const d = Math.round(12 * s);
+  const d = Math.round(14 * s);
   return { width: d, height: d, borderRadius: d / 2, borderWidth: Math.max(2, Math.round(2 * s)) };
 }
 
@@ -79,8 +82,11 @@ function HistoryCalendarScreen({ onRetry }: { onRetry: () => void }) {
   const stacked = useStacked();
   const unitSystem = useUnitSystem();
   const router = useRouter();
-  // A date within the viewed month; starts on the current month.
-  const [view, setView] = useState(() => new Date());
+  // A date within the viewed month — or null, the opening view: the last five
+  // weeks up to today (S25 r5 HIST-1). On the 1st the month grid was one row
+  // of past days over five rows of future ones; recent days are what History
+  // is opened for. The arrows page whole months behind it.
+  const [view, setView] = useState<Date | null>(null);
 
   const byDate = useMemo(() => {
     const m = new Map<string, DaySummary>();
@@ -88,7 +94,7 @@ function HistoryCalendarScreen({ onRetry }: { onRetry: () => void }) {
     return m;
   }, [days]);
 
-  const cells = useMemo(() => monthGrid(view), [view]);
+  const cells = useMemo(() => (view ? monthGrid(view) : recentWeeksGrid(new Date(), RECENT_WEEKS)), [view]);
   const weekdays = useMemo(() => weekdayLetters(locale), [locale]);
   const todayKey = dayKeyAt(new Date(), boundary);
   // Each logged day in the grid against the target in effect THAT day — the
@@ -101,7 +107,11 @@ function HistoryCalendarScreen({ onRetry }: { onRetry: () => void }) {
     for (const cell of cells) {
       const kcal = byDate.get(cell.key)?.totalCalories ?? 0;
       if (kcal <= 0) continue;
-      if (!profile || cell.key >= todayKey) {
+      // Today has no mark (S25 r5 HIST-1): it is not over, its cell is
+      // outlined, and a tap goes to Today itself — a fifth legend symbol
+      // explained a day that needs none.
+      if (cell.key >= todayKey) continue;
+      if (!profile) {
         m.set(cell.key, 'logged');
         continue;
       }
@@ -114,17 +124,34 @@ function HistoryCalendarScreen({ onRetry }: { onRetry: () => void }) {
     t(mark === 'over' ? 'history.markOver' : mark === 'under' ? 'history.markUnder' : mark === 'on' ? 'history.markOn' : 'history.logged');
   // Sentence case, not `textTransform: 'capitalize'`, which title-cased
   // pt-BR's "outubro de 2026" into "Outubro De 2026" (review #3).
-  const monthLabel = capitalizeFirst(formatDate(view, locale, { month: 'long', year: 'numeric' }), locale);
+  const monthLabel = view
+    ? capitalizeFirst(formatDate(view, locale, { month: 'long', year: 'numeric' }), locale)
+    : t('history.recentWeeks', { n: RECENT_WEEKS });
   // Page back past the 400-row window and the month is fetched once, on
   // demand (S18-13). The hook decides whether anything is needed; this effect
   // only says which month is on screen — and re-asks when the window itself
   // answers, since the first call lands before any row is loaded.
+  // The opening view is this month and the last: inside the loaded window.
   useEffect(() => {
-    ensureMonthLoaded(view);
+    ensureMonthLoaded(view ?? new Date());
   }, [view, ensureMonthLoaded]);
 
+  /** Back from the recent view is last month; forward onto the current month
+   *  is the recent view again. There is nothing after it. */
   function shiftMonth(delta: number) {
-    setView((v) => new Date(v.getFullYear(), v.getMonth() + delta, 1));
+    const now = new Date();
+    setView((v) => {
+      const base = v ?? new Date(now.getFullYear(), now.getMonth(), 1);
+      const next = new Date(base.getFullYear(), base.getMonth() + delta, 1);
+      const current = next.getFullYear() === now.getFullYear() && next.getMonth() === now.getMonth();
+      return current || next > now ? null : next;
+    });
+  }
+  /** Today's cell or row opens Today, where today is logged (S25 r5 HIST-1):
+   *  the day screen drew a second layout of the same day. */
+  function openDay(key: string) {
+    if (key === todayKey) router.navigate('/(app)');
+    else router.push(`/history/${key}`);
   }
 
   return (
@@ -187,15 +214,20 @@ function HistoryCalendarScreen({ onRetry }: { onRetry: () => void }) {
             <Text style={styles.monthLabel} maxFontSizeMultiplier={MONTH_MAX_SCALE} accessibilityRole="header">
               {monthLabel}
             </Text>
-            <Pressable
-              onPress={() => shiftMonth(1)}
-              style={[styles.monthArrow, styles.monthArrowEnd]}
-              testID="month-next"
-              accessibilityRole="button"
-              accessibilityLabel={t('history.nextMonthA11y')}
-            >
-              <Ionicons importantForAccessibility="no-hide-descendants" accessibilityElementsHidden name="chevron-forward" size={22} color={colors.ink} />
-            </Pressable>
+            {/* Nothing after the recent view: the slot keeps its width. */}
+            {view ? (
+              <Pressable
+                onPress={() => shiftMonth(1)}
+                style={[styles.monthArrow, styles.monthArrowEnd]}
+                testID="month-next"
+                accessibilityRole="button"
+                accessibilityLabel={t('history.nextMonthA11y')}
+              >
+                <Ionicons importantForAccessibility="no-hide-descendants" accessibilityElementsHidden name="chevron-forward" size={22} color={colors.ink} />
+              </Pressable>
+            ) : (
+              <View style={styles.monthArrow} />
+            )}
           </View>
 
           <View style={styles.weekHead}>
@@ -226,7 +258,7 @@ function HistoryCalendarScreen({ onRetry }: { onRetry: () => void }) {
                 <Pressable
                   key={cell.key}
                   style={styles.cell}
-                  onPress={() => router.push(`/history/${cell.key}`)}
+                  onPress={() => openDay(cell.key)}
                   accessibilityRole="button"
                   accessibilityLabel={a11y}
                   accessibilityState={{ selected: isToday }}
@@ -321,7 +353,7 @@ function HistoryCalendarScreen({ onRetry }: { onRetry: () => void }) {
                   <Pressable
                     key={d.dateKey}
                     style={[styles.recentRow, stacked && styles.recentRowStacked]}
-                    onPress={() => router.push(`/history/${d.dateKey}`)}
+                    onPress={() => openDay(d.dateKey)}
                     accessibilityRole="button"
                     // The value is in the name ("Tue, Nov 17, 1,850 calories
                     // logged"), the unit spoken as a word, not "kcal".
@@ -401,16 +433,16 @@ const createStyles = ({ colors }: Theme) => StyleSheet.create({
   // Ink, not the accent (S25 r2 HIST-1): red is for errors and over-target,
   // and today is neither.
   cellToday: { backgroundColor: colors.card, borderWidth: 1, borderColor: colors.ink },
-  cellNum: { fontSize: font.small, color: colors.ink, fontWeight: '600' },
+  cellNum: { fontSize: font.body, color: colors.ink, fontWeight: '600' },
   cellNumToday: { color: colors.ink, fontWeight: '800' },
   cellOut: { color: colors.faint }, // adjacent-month days: dimmer, still tappable
-  dotRow: { flexDirection: 'row', gap: 2, height: 18, alignItems: 'center' },
+  dotRow: { flexDirection: 'row', gap: 2, height: MARK_SIZE, alignItems: 'center' },
   legendRow: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', columnGap: space.lg, rowGap: space.xs, marginTop: space.sm },
   legendItem: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
-  legendText: { fontSize: font.tiny, color: colors.muted },
+  legendText: { fontSize: font.small, color: colors.muted },
   // A hollow ring one size up, so a weigh-in differs from a logged day by
   // SHAPE as well as colour (WCAG 1.4.1).
-  dotWeight: { width: 12, height: 12, borderRadius: 6, borderWidth: 2, borderColor: colors.teal, backgroundColor: 'transparent' },
+  dotWeight: { width: 14, height: 14, borderRadius: 7, borderWidth: 2, borderColor: colors.teal, backgroundColor: 'transparent' },
   empty: { alignItems: 'center', gap: space.xs, paddingVertical: space.xl },
   emptyText: { fontSize: font.body, color: colors.muted, fontWeight: '600' },
   emptyHint: { fontSize: font.small, color: colors.faint },

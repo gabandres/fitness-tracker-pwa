@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { foodDisplayName } from './food-display-name';
+import { foodDisplayName, foodNameParts } from './food-display-name';
 
 describe('foodDisplayName (S25 r4 ADD-4)', () => {
   it.each([
@@ -38,5 +38,30 @@ describe('foodDisplayName (S25 r4 ADD-4)', () => {
   it('collapses whitespace and survives an empty name', () => {
     expect(foodDisplayName('  Chicken,   breast ,raw ')).toBe('Chicken breast, raw');
     expect(foodDisplayName('')).toBe('');
+  });
+});
+
+describe('foodNameParts (S25 r5 SRCH-1)', () => {
+  it.each([
+    ['Chicken breast, fried, coated, skin / coating eaten, from raw', 'Chicken breast, fried, coated', 'skin / coating eaten, from raw'],
+    ['Chicken, breast, boneless, skinless, raw', 'Chicken breast, boneless', 'skinless, raw'],
+    ['Chicken breast, deli, rotisserie seasoned, sliced, prepackaged', 'Chicken breast, deli', 'rotisserie seasoned, sliced, prepackaged'],
+    ['Beef, ground, 85% lean meat / 15% fat, raw', 'Ground beef', '85% lean meat / 15% fat, raw'],
+  ])('%s -> title + detail', (raw, title, detail) => {
+    expect(foodNameParts(raw)).toEqual({ title, detail });
+  });
+
+  it('a name with no clauses is all title', () => {
+    expect(foodNameParts('Greek yogurt bowl')).toEqual({ title: 'Greek yogurt bowl', detail: null });
+    expect(foodNameParts('Cheese, cheddar')).toEqual({ title: 'Cheddar cheese', detail: null });
+    // Short enough for one line: whole, even with a clause.
+    expect(foodNameParts('Bananas, raw')).toEqual({ title: 'Bananas, raw', detail: null });
+  });
+
+  it('never splits inside parentheses, and loses no text', () => {
+    const raw = 'Bread, whole-wheat, commercially prepared (includes toasted), sliced';
+    const { title, detail } = foodNameParts(raw);
+    expect([title, detail].filter(Boolean).join(', ')).toBe(foodDisplayName(raw));
+    expect(detail).toContain('(includes toasted)');
   });
 });

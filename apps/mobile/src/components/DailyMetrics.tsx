@@ -11,6 +11,8 @@ import {
 import { SheetTextInput } from '@/components/SheetTextInput';
 import { HUNGER_MAX, HUNGER_MIN, clampWaterFlOz, fastHoursParts, formatSleepDuration, normalizeClockTime, type UnitSystem } from '@macrolog/core';
 import { BottomSheet } from '@/components/BottomSheet';
+import { SheetHeader } from '@/components/SheetHeader';
+import { AdaptiveRow } from '@/components/AdaptiveRow';
 import { useDoneKeyProps } from '@/components/KeyboardBar';
 import { type I18nKey, type Locale, type TFn, useLocale, useT } from '@/i18n';
 import { formatNumber, formatTime } from '@/lib/date-format';
@@ -906,21 +908,13 @@ function WaterModal({
 
   return (
     <BottomSheet native detents="fit" visible={visible} onClose={onClose}>
-            {/* The mode switch lives in the TITLE ROW and not under Save,
-                because the keyboard opens with the sheet: anything below the
-                primary button is behind it, and a rare path nobody can see is
-                a rare path nobody uses. Costs no height. */}
-            <View style={styles.sheetTitleRow}>
-              <Text style={styles.sheetTitle} accessibilityRole="header">
-                {t(mode === 'add' ? 'water.addTitle' : 'water.setTitle')}
-              </Text>
-              {/* A real TARGET box (`sheetLinkBtn`), not a hitSlop TalkBack
-                  ignores; the negative margin keeps the title row's height. */}
-              <TouchableOpacity onPress={toggleMode} style={styles.sheetLinkBtn} accessibilityRole="button" testID="water-mode-toggle">
-                <Text style={styles.sheetLink}>
-                  {t(mode === 'add' ? 'water.switchToSet' : 'water.switchToAdd')}
-                </Text>
-              </TouchableOpacity>
+            {/* Cancel, top left, as on every sheet (S25 r5 SHEET-1): the
+                grabber was the only way out drawn. */}
+            <View style={styles.sheetHead}>
+              <SheetHeader
+                title={t(mode === 'add' ? 'water.addTitle' : 'water.setTitle')}
+                leading={{ label: t('common.cancel'), onPress: onClose, testID: 'water-cancel' }}
+              />
             </View>
 
             <View style={styles.inputRow}>
@@ -945,18 +939,30 @@ function WaterModal({
 
             {/* The total is what is actually being changed, so the total is
                 what this line shows — which is why nobody has to do the sum. */}
-            <Text
-              style={[styles.sheetNote, over && styles.sheetNoteBad]}
-              testID="water-preview"
-            >
-              {over
-                ? t('water.tooMuch', { n: maxShown, unit })
-                : mode === 'set'
-                  ? t('water.setHint')
-                  : parsed
-                    ? t('water.preview', { from: currentShown, to: nextShown, unit })
-                    : t('water.today', { n: currentShown, unit })}
-            </Text>
+            {/* The mode switch sits beside this line, ABOVE Save, because the
+                keyboard opens with the sheet: anything below the primary
+                button is behind it. (It shared the title row until Cancel
+                took the header's lead, S25 r5 SHEET-1.) */}
+            <AdaptiveRow style={styles.waterNoteRow} gap={space.sm}>
+              <Text
+                style={[styles.sheetNote, styles.waterNote, over && styles.sheetNoteBad]}
+                testID="water-preview"
+              >
+                {over
+                  ? t('water.tooMuch', { n: maxShown, unit })
+                  : mode === 'set'
+                    ? t('water.setHint')
+                    : parsed
+                      ? t('water.preview', { from: currentShown, to: nextShown, unit })
+                      : t('water.today', { n: currentShown, unit })}
+              </Text>
+              {/* A real TARGET box (`sheetLinkBtn`), not a hitSlop TalkBack ignores. */}
+              <TouchableOpacity onPress={toggleMode} style={styles.sheetLinkBtn} accessibilityRole="button" testID="water-mode-toggle">
+                <Text style={styles.sheetLink}>
+                  {t(mode === 'add' ? 'water.switchToSet' : 'water.switchToAdd')}
+                </Text>
+              </TouchableOpacity>
+            </AdaptiveRow>
 
             <TouchableOpacity
               style={[styles.save, !valid && styles.saveDisabled]}
@@ -1037,7 +1043,12 @@ function SleepModal({
 
   return (
     <BottomSheet native detents="fit" visible={visible} onClose={onClose}>
-      <Text style={styles.sheetTitle} accessibilityRole="header">{t('metrics.hoursSlept')}</Text>
+      <View style={styles.sheetHead}>
+        <SheetHeader
+          title={t('metrics.hoursSlept')}
+          leading={{ label: t('common.cancel'), onPress: onClose, testID: 'sleep-cancel' }}
+        />
+      </View>
       {/* Hours and minutes side by side; stacked at large text, where four
           items in one row would squeeze both fields to a digit. */}
       <View style={[styles.inputRow, stackedHM && styles.hmStacked]}>
@@ -1103,33 +1114,34 @@ function SleepModal({
           and they went the moment a time was typed. */}
       <View style={styles.inputRow}>
         <View style={styles.timeField}>
-          <Text style={styles.fieldLabel}>{t('metrics.bedtime')}</Text>
+          <Text style={styles.fieldLabel}>{t('metrics.bedtimeOptional')}</Text>
           <SheetTextInput
             style={styles.input}
-            // "Optional", not an example time (S25 r3 SLEEP-1): 11:30 PM →
-            // 6:45 AM is 7.25 h, and it sat under a typed 7.7 h as if the
-            // two disagreed.
-            placeholder={t('metrics.timeOptional')}
+            // An example, marked as one (S25 r5 SLEEP-1): "Optional" alone
+            // said nothing of what to type. "e.g." keeps it from reading as a
+            // value (S25 r3: a bare 11:30 PM sat under a typed 7.7 h as if the
+            // two disagreed); optional is said in the label.
+            placeholder={t('metrics.timeExample', { time: clockExample('23:00', locale) })}
             placeholderTextColor={colors.faint}
             keyboardType="numbers-and-punctuation"
             value={bed}
             onChangeText={setBed}
             {...doneKeyProps}
-            accessibilityLabel={t('metrics.bedtime')}
+            accessibilityLabel={t('metrics.bedtimeOptional')}
             testID="sleep-bedtime"
           />
         </View>
         <View style={styles.timeField}>
-          <Text style={styles.fieldLabel}>{t('metrics.wakeTime')}</Text>
+          <Text style={styles.fieldLabel}>{t('metrics.wakeTimeOptional')}</Text>
           <SheetTextInput
             style={styles.input}
-            placeholder={t('metrics.timeOptional')}
+            placeholder={t('metrics.timeExample', { time: clockExample('07:00', locale) })}
             placeholderTextColor={colors.faint}
             keyboardType="numbers-and-punctuation"
             value={wake}
             onChangeText={setWake}
             {...doneKeyProps}
-            accessibilityLabel={t('metrics.wakeTime')}
+            accessibilityLabel={t('metrics.wakeTimeOptional')}
             testID="sleep-wake"
           />
         </View>
@@ -1195,7 +1207,12 @@ function HungerModal({
   const valid = picked != null;
   return (
     <BottomSheet native detents="fit" visible={visible} onClose={onClose}>
-      <Text style={styles.sheetTitle} accessibilityRole="header">{t('metrics.hungerTitle')}</Text>
+      <View style={styles.sheetHead}>
+        <SheetHeader
+          title={t('metrics.hungerTitle')}
+          leading={{ label: t('common.cancel'), onPress: onClose, testID: 'hunger-cancel' }}
+        />
+      </View>
       {/* Why rate it at all (S25 r4 HUN-1) — the sheet asked for a number and
           never said what it was for. */}
       <Text style={styles.hungerWhy} testID="hunger-why">{t('metrics.hungerWhy')}</Text>
@@ -1334,9 +1351,13 @@ const createStyles = ({ colors, shadow }: Theme) => StyleSheet.create({
   sheetNote: { fontSize: font.small, color: colors.muted, marginTop: space.xs, textAlign: 'center' },
   sheetNoteBad: { color: colors.danger },
   sheetTitleRow: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' },
+  // The shared sheet header (S25 r5 SHEET-1), spaced as the old title was.
+  sheetHead: { marginBottom: space.sm },
   // Muted and small on purpose: it is a way out, not a second primary action.
   sheetLink: { fontSize: font.small, color: colors.muted, textDecorationLine: 'underline' },
-  sheetLinkBtn: { minHeight: TARGET, minWidth: TARGET, justifyContent: 'center', alignItems: 'flex-end', marginVertical: -space.sm },
+  sheetLinkBtn: { minHeight: TARGET, minWidth: TARGET, justifyContent: 'center', alignItems: 'flex-end' },
+  waterNoteRow: { justifyContent: 'space-between', marginTop: space.xs },
+  waterNote: { flex: 1, textAlign: 'left', marginTop: 0 },
   timeField: { flex: 1, gap: space.xs },
   fieldLabel: { fontSize: font.small, color: colors.muted, fontWeight: '600' },
   waterValue: { color: colors.teal },

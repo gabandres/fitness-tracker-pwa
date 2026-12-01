@@ -180,6 +180,8 @@ export * from './body-measure-units';
 export * from './unit-text';
 // A database food name as a person writes it — display only (S25 r4 ADD-4).
 export * from './food-display-name';
+// The portion a one-tap add logs: meal-sized for a meat or main (S25 r5 SRCH-1).
+export * from './default-portion';
 // Per-field tape-measurement bands, in inches. One shared 0–200 range could
 // not tell a 15in chest from a 15in neck; these can.
 export * from './measurement-bounds';

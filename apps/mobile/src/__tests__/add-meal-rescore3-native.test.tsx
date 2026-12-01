@@ -134,8 +134,8 @@ it('a browse row lifts a preview with every macro, and its tap reviews the food 
   // The test renderer reports a font scale of 2; the box grows with the text
   // only to its 1.3 cap (176 × 1.3), the same cap the preview's text carries.
   expect(JSON.parse(preview.props.accessibilityHint)).toEqual({ width: 320, height: 229 });
-  expect(screen.getByText('68 g')).toBeTruthy();
-  expect(screen.getByText('18 g')).toBeTruthy();
+  // One macro line, the diary's words (S25 r5 MENU-1).
+  expect(screen.getByTestId('entry-food-preview-macros')).toHaveTextContent('45 g protein · 68 g carbs · 18 g fat');
   await fireEvent.press(screen.getByTestId('menu-preview-tap-Chicken bowl'));
   expect(screen.getByTestId('entry-label').props.value).toBe('Chicken bowl');
 });
@@ -153,5 +153,5 @@ it('a Quick add chip lifts one too, captioned as Quick add', async () => {
   );
   expect(screen.getByTestId('menu-preview-Protein shake')).toBeTruthy();
   expect(screen.getAllByText('Quick add').length).toBeGreaterThan(1);
-  expect(screen.getByText('4 g')).toBeTruthy();
+  expect(screen.getByTestId('entry-food-preview-macros')).toHaveTextContent('30 g protein · 4 g carbs · 2 g fat');
 });

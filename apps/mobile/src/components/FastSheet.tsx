@@ -11,6 +11,7 @@ import {
 } from '@macrolog/core';
 import { BottomSheet, type SheetCloseVia } from '@/components/BottomSheet';
 import { confirmNative } from '@/components/ConfirmSheet';
+import { SheetHeader } from '@/components/SheetHeader';
 import { showToast, UNDO_TOAST_MS } from '@/components/Toast';
 import { type Locale, useLocale, useT } from '@/i18n';
 import { announce } from '@/lib/a11y';
@@ -462,8 +463,10 @@ export function FastSheet({
       detents={[0.6, 1]}
       guarded={dirty}
     >
-      <Text style={styles.title} accessibilityRole="header">
-        {t(
+      {/* Cancel, top left (S25 r5 SHEET-1): the grabber was the only way out
+          drawn. It closes as a swipe does, asking first over an edit. */}
+      <SheetHeader
+        title={t(
           mode === 'edit'
             ? 'fast.editTitle'
             : mode === 'running'
@@ -472,7 +475,8 @@ export function FastSheet({
                 ? 'fast.sectionTitle'
                 : 'fast.addTitle',
         )}
-      </Text>
+        leading={{ label: t('common.cancel'), onPress: () => requestClose('backdrop'), testID: 'fast-cancel' }}
+      />
 
       {startNow ? (
         <>
@@ -492,7 +496,7 @@ export function FastSheet({
               accessibilityElementsHidden
               name="play"
               size={16}
-              color={colors.onFill}
+              color={colors.onInk}
             />
             <Text style={styles.startNowText}>{t('fast.startNow')}</Text>
           </PressScale>
@@ -572,15 +576,21 @@ export function FastSheet({
         </Text>
       ) : null}
 
+      {/* Under "Start a fast now" the past fast's Save is the SECOND action
+          (S25 r5 FAST-1), outlined and named for what it saves: two equal
+          black buttons read as one choice made twice. */}
       <PressScale
         scaleTo={0.98}
-        style={[styles.save, !valid && styles.saveDisabled]}
+        style={[styles.save, startNow && styles.saveSecondary, !valid && styles.saveDisabled]}
         onPress={save}
         disabled={!valid}
         accessibilityRole="button"
+        accessibilityState={{ disabled: !valid }}
         testID="fast-save"
       >
-        <Text style={styles.saveText}>{t('common.save')}</Text>
+        <Text style={[styles.saveText, startNow && styles.saveSecondaryText]}>
+          {t(startNow ? 'fast.savePast' : 'common.save')}
+        </Text>
       </PressScale>
 
       {mode === 'edit' && onDelete ? (
@@ -996,9 +1006,11 @@ const createStyles = ({ colors }: Theme) => StyleSheet.create({
     marginTop: space.md,
     paddingVertical: space.md,
     borderRadius: radius.md,
-    backgroundColor: colors.accent,
+    // Ink, the app's primary (S25 r5 FAST-1): the accent fill is the colour
+    // of over-target and Delete, and starting a fast is neither.
+    backgroundColor: colors.ink,
   },
-  startNowText: { color: colors.onFill, fontWeight: '700', fontSize: font.body },
+  startNowText: { color: colors.onInk, fontWeight: '700', fontSize: font.body },
   orPast: {
     marginTop: space.lg,
     fontSize: font.tiny,
@@ -1069,6 +1081,8 @@ const createStyles = ({ colors }: Theme) => StyleSheet.create({
   },
   saveDisabled: { opacity: 0.4 },
   saveText: { color: colors.onInk, fontWeight: '700', fontSize: font.h3 },
+  saveSecondary: { backgroundColor: 'transparent', borderWidth: 1.5, borderColor: colors.ink },
+  saveSecondaryText: { color: colors.ink },
   delete: { alignItems: 'center', paddingVertical: space.md, marginTop: space.xs },
   deleteText: { color: colors.danger, fontWeight: '700', fontSize: font.small },
 });

@@ -69,3 +69,64 @@ export function foodDisplayName(raw: string): string {
   }
   return raiseFirst(name);
 }
+
+/** Longest a name's title line runs before its remaining clauses move to the
+ *  subtitle — about one line of a result row on a 360 dp phone. */
+const TITLE_MAX = 30;
+/** Most comma segments the title keeps ("Chicken breast, fried, coated"). */
+const TITLE_SEGMENTS = 3;
+
+/** A preparation clause, not a short qualifier: it reads as detail. */
+function isClause(seg: string): boolean {
+  return (
+    /[/%(]/.test(seg) ||
+    /\b(eaten|from|with|without|prepared|includes?|added|made|ready|enriched|fortified|unenriched|cooked|raw)\b/i.test(seg) ||
+    seg.split(/\s+/).length >= 3
+  );
+}
+
+/** Split on commas that are not inside parentheses. */
+function splitSegments(name: string): string[] {
+  const out: string[] = [];
+  let depth = 0;
+  let cur = '';
+  for (const ch of name) {
+    if (ch === '(') depth++;
+    else if (ch === ')') depth = Math.max(0, depth - 1);
+    if (ch === ',' && depth === 0) {
+      out.push(cur.trim());
+      cur = '';
+    } else cur += ch;
+  }
+  out.push(cur.trim());
+  return out.filter(Boolean);
+}
+
+/**
+ * A database food name as a result row draws it (S25 r5 SRCH-1): a short
+ * `title` — the food and its first short qualifiers — and the USDA preparation
+ * clauses ("skin / coating eaten, from raw") as a `detail` subtitle, instead of
+ * one bold two-line run cut off mid-clause.
+ *
+ * DISPLAY ONLY, like {@link foodDisplayName}: the full name is still what is
+ * spoken and what a pick logs; ranking never sees this.
+ */
+export function foodNameParts(raw: string): { title: string; detail: string | null } {
+  const name = foodDisplayName(raw);
+  const segs = splitSegments(name);
+  // A name that fits a line is drawn whole: "Banana, raw" has nothing to move.
+  if (segs.length <= 1 || name.length <= TITLE_MAX) return { title: name, detail: null };
+  let title = segs[0];
+  let i = 1;
+  while (
+    i < segs.length &&
+    i < TITLE_SEGMENTS &&
+    !isClause(segs[i]) &&
+    `${title}, ${segs[i]}`.length <= TITLE_MAX
+  ) {
+    title = `${title}, ${segs[i]}`;
+    i++;
+  }
+  const rest = segs.slice(i).join(', ');
+  return { title, detail: rest || null };
+}

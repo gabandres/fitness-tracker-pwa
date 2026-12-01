@@ -42,6 +42,21 @@ describe('pastFastPrefill', () => {
     expect(now.getTime() - w.startedAt.getTime()).toBe(PAST_FAST_DEFAULT_MS);
   });
 
+  // S25 r5 FAST-1: the longest gap of two days was two nights ago.
+  it('prefers last night over a longer fast two nights ago', () => {
+    const meals = [at(28, 19, 40), at(29, 7, 15), at(29, 13), at(29, 21), at(30, 6, 30), at(30, 12)];
+    const w = pastFastPrefill(meals, at(30, 14));
+    expect(w.startedAt).toEqual(at(29, 21));
+    expect(w.endedAt).toEqual(at(30, 6, 30));
+  });
+
+  it('a short gap across midnight is not last night’s fast', () => {
+    const meals = [at(29, 13), at(29, 23, 30), at(30, 0, 30)];
+    const w = pastFastPrefill(meals, at(30, 1));
+    expect(w.startedAt).toEqual(at(29, 13));
+    expect(w.endedAt).toEqual(at(29, 23, 30));
+  });
+
   it('ignores a meal timestamped in the future', () => {
     const w = pastFastPrefill([at(30, 20), at(31, 9)], now);
     expect(w.startedAt).toEqual(at(30, 20));

@@ -447,7 +447,10 @@ export function HeroRings({
         pulseCenter();
         calFlare.set(
           withSequence(
-            withTiming(0.7, { duration: motion.dur.fast, easing: Easing.out(Easing.cubic) }),
+            // Full strength and HELD a beat (S25 r5 #16): at 0.7 for 140 ms
+            // it was over before a capture (or a glance) caught it.
+            withTiming(1, { duration: motion.dur.fast, easing: Easing.out(Easing.cubic) }),
+            withTiming(1, { duration: motion.dur.slow }),
             withTiming(0, { duration: motion.dur.slow, easing: Easing.out(Easing.cubic) }),
           ),
         );
@@ -653,6 +656,13 @@ export function HeroRings({
           >
             {formatNumber(protConsumed, locale)} / {g(protGoal)} {t('today.protein').toLowerCase()}
             {pf?.proteinFloor != null ? t('today.pf.floor', { floor: formatNumber(pf.proteinFloor, locale) }) : ''}
+            {/* What is left, as the day screen says it (S25 r5 TODAY-1):
+                "115 / 145 g" left the subtraction to the reader. */}
+            {!pf && !protMet && protGoal > 0 ? (
+              <Text style={styles.legendLeft} testID="hero-protein-left">
+                {` · ${t('today.proteinLeftShort', { n: formatNumber(Math.round(protGoal - protConsumed), locale) })}`}
+              </Text>
+            ) : null}
           </Text>
           {protMet ? (
             <Animated.View style={protCheckStyle} testID="hero-protein-met">
@@ -941,6 +951,7 @@ function createStyles({ colors, shadow, scheme }: Theme) {
     legendItem: { flexDirection: 'row', alignItems: 'center', gap: space.xs, maxWidth: '100%' },
     dot: { width: 8, height: 8, borderRadius: 4 },
     legendText: { fontSize: font.small, color: colors.heroText, fontFamily: type.heading, flexShrink: 1 },
+    legendLeft: { color: colors.heroMuted },
     macroRow: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', columnGap: space.lg, rowGap: space.xs },
     macroChip: { fontSize: font.tiny, color: colors.heroMuted },
     pfNote: { fontSize: font.tiny, color: colors.heroMuted, textAlign: 'center' },

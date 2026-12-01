@@ -533,10 +533,15 @@ const PREVIEW_WIDTH = 320;
  * and at a large Dynamic Type the h1 calories and the macro row clipped off
  * the bottom of the card. Exported for test.
  */
-export function previewHeight(log: Pick<DailyLog, 'note'>, fontScale = 1): number {
+export function previewHeight(log: Pick<DailyLog, 'note' | 'mealLabel'>, fontScale = 1): number {
   const scale = Math.min(Math.max(fontScale, 1), PREVIEW_MAX_SCALE);
-  return Math.round((176 + (log.note ? 44 : 0)) * scale);
+  // A name past one line of the card grows it by that line (S25 r5 MENU-1):
+  // "Greek yogurt, berries, granola" took two and the macros clipped.
+  const twoLineName = (log.mealLabel ?? '').length > PREVIEW_LINE_CHARS;
+  return Math.round((176 + (log.note ? 44 : 0) + (twoLineName ? 28 : 0)) * scale);
 }
+/** About one line of the preview's h3 name in its 320 pt card. */
+const PREVIEW_LINE_CHARS = 22;
 
 /**
  * The context-menu preview: the row, opened up — the full name, the calories
@@ -547,11 +552,17 @@ function EntryPreview({ log }: { log: DailyLog }) {
   const t = useT();
   const locale = useLocale();
   const styles = useThemedStyles(createStyles);
-  const macros: { key: string; label: string; value: number | undefined | null }[] = [
-    { key: 'p', label: t('history.protein'), value: log.protein },
-    { key: 'c', label: t('today.carbs'), value: log.carbs },
-    { key: 'f', label: t('today.fat'), value: log.fat },
-  ];
+  // ONE line in the diary row's words (S25 r5 MENU-1): a figure over a
+  // caption per macro was two lines, and the captions clipped at the card's
+  // foot. Localized grams, as everywhere; absent macros left out.
+  const n = (v: number) => formatNumber(v, locale);
+  const macroLine = [
+    log.protein != null ? t('entry.proteinAmount', { n: n(log.protein) }) : null,
+    log.carbs != null ? t('entry.carbsAmount', { n: n(log.carbs) }) : null,
+    log.fat != null ? t('entry.fatAmount', { n: n(log.fat) }) : null,
+  ]
+    .filter(Boolean)
+    .join(' · ');
   return (
     <View style={styles.preview}>
       <Text style={styles.previewTime} maxFontSizeMultiplier={PREVIEW_MAX_SCALE}>{timeOf(log.date, locale)}</Text>
@@ -562,18 +573,11 @@ function EntryPreview({ log }: { log: DailyLog }) {
         {formatNumber(log.calories, locale)}
         <Text style={styles.previewUnit}> {t('today.kcal')}</Text>
       </Text>
-      <View style={styles.previewMacros}>
-        {macros.map((m) => (
-          <View key={m.key} style={styles.previewMacro}>
-            {/* The localized gram figure, like every other one in the app —
-                a literal "g" here was the one hardcoded unit left. */}
-            <Text style={styles.previewMacroValue} maxFontSizeMultiplier={PREVIEW_MAX_SCALE}>
-              {m.value != null ? t('unit.grams', { n: formatNumber(m.value, locale) }) : '—'}
-            </Text>
-            <Text style={styles.previewMacroLabel} maxFontSizeMultiplier={PREVIEW_MAX_SCALE}>{m.label}</Text>
-          </View>
-        ))}
-      </View>
+      {macroLine ? (
+        <Text style={styles.previewMacroLine} numberOfLines={2} maxFontSizeMultiplier={PREVIEW_MAX_SCALE} testID="entry-preview-macros">
+          {macroLine}
+        </Text>
+      ) : null}
       {log.note ? (
         <Text style={styles.previewNote} numberOfLines={2} maxFontSizeMultiplier={PREVIEW_MAX_SCALE}>
           {log.note}
@@ -908,10 +912,7 @@ const createStyles = ({ colors, shadow }: Theme) => StyleSheet.create({
   previewLabel: { fontSize: font.h3, fontWeight: '800', color: colors.ink },
   previewKcal: { fontSize: font.h1, fontWeight: '800', color: colors.ink, marginTop: space.xs },
   previewUnit: { fontSize: font.body, fontWeight: '600', color: colors.muted },
-  previewMacros: { flexDirection: 'row', gap: space.lg, marginTop: space.sm },
-  previewMacro: { gap: 2 },
-  previewMacroValue: { fontSize: font.body, fontWeight: '700', color: colors.ink },
-  previewMacroLabel: { fontSize: font.small, color: colors.muted },
+  previewMacroLine: { fontSize: font.body, fontWeight: '600', color: colors.ink, marginTop: space.sm },
   previewNote: { fontSize: font.small, color: colors.faint, fontStyle: 'italic', marginTop: space.sm },
   menu: { gap: space.xs, paddingBottom: space.sm },
   menuTitle: { fontSize: font.h3, fontWeight: '800', color: colors.ink, marginBottom: space.xs },
