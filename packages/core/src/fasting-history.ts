@@ -444,9 +444,14 @@ export const PAST_FAST_LOOKBACK_MS = 48 * HOUR_MS;
 /** The fallback length when no meals say where a fast was (the sheet's old
  *  16 h prefill — a PREFILL, not a target; ADR-0032). */
 export const PAST_FAST_DEFAULT_MS = 16 * HOUR_MS;
+/** Shortest gap across midnight that {@link pastFastPrefill} takes as last
+ *  night's fast. */
+export const LAST_NIGHT_MIN_MS = 6 * HOUR_MS;
 
 /**
- * Where "Log a past fast" opens: the longest gap between meals in the last two
+ * Where "Log a past fast" opens: last night's gap (the one across the latest
+ * midnight, when it is at least {@link LAST_NIGHT_MIN_MS} and not logged), else
+ * the longest gap between meals in the last two
  * days, the present counting as the end of the last gap — so the overnight
  * fast ends at breakfast, and a morning with nothing logged yet runs from last
  * night's last meal to now. Ties go to the most recent gap, and a gap that
@@ -470,6 +475,24 @@ export function pastFastPrefill(
     .filter((t) => Number.isFinite(t) && t <= nowMs && t > nowMs - PAST_FAST_LOOKBACK_MS)
     .sort((a, b) => a - b);
   points.push(nowMs);
+  // LAST NIGHT first (S25 r5 FAST-1): the gap across the most recent midnight —
+  // yesterday's last meal to today's first, or to now when nothing is eaten
+  // yet. The longest gap of two days opened on a fast from two nights ago,
+  // with Save live on it. Only a real overnight gap counts; a 1 a.m. snack
+  // after an 11 p.m. one falls through to the longest gap.
+  const midnight = new Date(nowMs);
+  midnight.setHours(0, 0, 0, 0);
+  const m = midnight.getTime();
+  for (let i = 1; i < points.length; i++) {
+    const a = points[i - 1];
+    const b = points[i];
+    if (a < m && b >= m) {
+      if (b - a >= LAST_NIGHT_MIN_MS && !overlappingFasts(fasts, new Date(a), new Date(b)).length) {
+        return { startedAt: new Date(a), endedAt: new Date(b) };
+      }
+      break;
+    }
+  }
   let best: { a: number; b: number } | null = null;
   for (let i = 1; i < points.length; i++) {
     const a = points[i - 1];

@@ -80,3 +80,21 @@ export function monthGrid(d: Date): { date: Date; inMonth: boolean; key: DateKey
   }
   return cells;
 }
+
+/**
+ * The last `weeks` Sunday-first weeks ending with the week that holds `today`
+ * (S25 r5 HIST-1) — History's opening view. On the 1st of a month the month
+ * grid was a row of past days over five rows of future ones; this is the
+ * recent past, always. Same cell shape as {@link monthGrid}; `inMonth` here
+ * means "not after today", so the trailing days of this week draw dimmed.
+ */
+export function recentWeeksGrid(today: Date, weeks = 5): { date: Date; inMonth: boolean; key: DateKey }[] {
+  const day = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+  const start = addDays(day, -day.getDay() - 7 * (weeks - 1));
+  const cells: { date: Date; inMonth: boolean; key: DateKey }[] = [];
+  for (let i = 0; i < weeks * 7; i++) {
+    const date = addDays(start, i);
+    cells.push({ date, inMonth: date.getTime() <= day.getTime(), key: calendarDateKey(date) });
+  }
+  return cells;
+}
