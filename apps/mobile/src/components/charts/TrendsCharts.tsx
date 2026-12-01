@@ -7,6 +7,7 @@ import {
   bodyWeightUnit,
   sortMilestones,
   toDisplayWeight,
+  typicalBand,
 } from '@macrolog/core';
 import { type I18nKey, type Locale, type TFn } from '@/i18n';
 import { useDismissedStub } from '@/hooks/useDismissedStub';
@@ -881,14 +882,25 @@ function ProteinTrendCardImpl({ keys, protein, carbs, fat, days, target, milesto
     // computed both and only VoiceOver heard them.
     // One sentence (S25 TB-5): the days at target lead when there is a
     // target, because that is the number the target is kept by.
+    // Today is out of the count (above), and the sentence says so (S25 r4
+    // TB-4): "Last 21 days" over "19 of 20 days" read as a day gone missing.
+    // Carbs and fat have no target, so their average is set against the band
+    // most days fell in (TB-7) — a bare "Averaging 210 g" said nothing.
+    const band = goal > 0 ? null : typicalBand(g);
     const readout = logged.length
       ? goal > 0
-        ? t('trends.chart.proteinHitTake', {
+        ? t(live >= 0 ? 'trends.chart.proteinHitTakeBeforeToday' : 'trends.chart.proteinHitTake', {
             hit: formatNumber(hit, locale),
             days: formatNumber(logged.length, locale),
             g: formatNumber(mean, locale),
           })
-        : t('trends.chart.macroTake', { g: formatNumber(mean, locale) })
+        : band && band.high > band.low
+          ? t('trends.chart.macroTakeBand', {
+              g: formatNumber(mean, locale),
+              low: formatNumber(Math.round(band.low), locale),
+              high: formatNumber(Math.round(band.high), locale),
+            })
+          : t('trends.chart.macroTake', { g: formatNumber(mean, locale) })
       : null;
     return { k, g, avg, labels, bubbles, summary, readout, marks, logged: logged.length, title };
   }, [keys, protein, carbs, fat, macro, isProtein, days, goal, milestones, todayKey, t, locale]);

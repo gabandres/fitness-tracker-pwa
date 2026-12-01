@@ -54,11 +54,15 @@ export function KeyboardBar({
   nativeID,
   onPrev,
   onNext,
+  done = true,
 }: {
   nativeID: string;
   /** Focus the previous / next field; undefined greys the arrow out. */
   onPrev?: () => void;
   onNext?: () => void;
+  /** False drops Done, for a sheet whose header Save is the one commit (the
+   *  weigh-in pattern, S25 r4 BD-3): beside Save, Done read as a second. */
+  done?: boolean;
 }) {
   const t = useT();
   const styles = useThemedStyles(createStyles);
@@ -93,15 +97,17 @@ export function KeyboardBar({
         {arrow('prev', onPrev)}
         {arrow('next', onNext)}
         <View style={styles.fill} />
-        <TouchableOpacity
-          style={[styles.btn, styles.done]}
-          onPress={() => Keyboard.dismiss()}
-          accessibilityRole="button"
-          accessibilityLabel={t('common.done')}
-          testID={`${testBase}-done`}
-        >
-          <Text style={styles.doneText} maxFontSizeMultiplier={1.4}>{t('common.done')}</Text>
-        </TouchableOpacity>
+        {done ? (
+          <TouchableOpacity
+            style={[styles.btn, styles.done]}
+            onPress={() => Keyboard.dismiss()}
+            accessibilityRole="button"
+            accessibilityLabel={t('common.done')}
+            testID={`${testBase}-done`}
+          >
+            <Text style={styles.doneText} maxFontSizeMultiplier={1.4}>{t('common.done')}</Text>
+          </TouchableOpacity>
+        ) : null}
       </View>
     </InputAccessoryView>
   );

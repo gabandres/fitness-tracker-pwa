@@ -261,8 +261,11 @@ describe('the macro card (U3)', () => {
         locale="en"
       />,
     );
-    expect(view.getByTestId('protein-trend-readout', { includeHiddenElements: true })).toHaveTextContent('At your protein target on 1 of 2 days, averaging 120 g.');
+    // S25 r4 TB-4: today is out of the count, and the sentence says so.
+    expect(view.getByTestId('protein-trend-readout', { includeHiddenElements: true })).toHaveTextContent('At your protein target on 1 of 2 days before today, averaging 120 g.');
     await fireEvent.press(view.getByTestId('macro-tab-carbs'));
+    // Two logged days: too few for a band, the bare average.
+    expect(view.getByTestId('protein-trend-readout', { includeHiddenElements: true })).toHaveTextContent(/^Averaging 190 g a day\.$/);
     const plot = view.getByTestId('protein-trend-chart-plot');
     // Then the chart type and axis span (standards sweep 2026-11-19).
     expect(plot.props.accessibilityLabel).toMatch(/^Carbs over the last 4 days, 190 g a day on average on logged days\. Line chart, from \d+ to \d+ g\.$/);
@@ -273,8 +276,31 @@ describe('the macro card (U3)', () => {
     await fireEvent.press(view.getByTestId('macro-tab-protein'));
   });
 
+  it('sets a carbs average against the band most days fell in (S25 r4 TB-7)', async () => {
+    const k = keysEnding('2026-10-04', 8);
+    const view = await render(
+      <ProteinTrendCard
+        keys={k}
+        protein={[150, 150, 150, 150, 150, 150, 150, 20]}
+        carbs={[180, 200, 210, 220, 190, 205, 240, 50]}
+        fat={[70, 70, 70, 70, 70, 70, 70, 10]}
+        days={8}
+        target={120}
+        milestones={{}}
+        onOpenDay={jest.fn()}
+        t={t}
+        locale="en"
+      />,
+    );
+    await fireEvent.press(view.getByTestId('macro-tab-carbs'));
+    // Today (50) is out; seven days, nearest-rank p10 = 180, p90 = 240.
+    expect(view.getByTestId('protein-trend-readout', { includeHiddenElements: true })).toHaveTextContent('Averaging 206 g a day; most days 180–240 g.');
+    await fireEvent.press(view.getByTestId('macro-tab-protein'));
+  });
+
   it('has the new copy in every locale', () => {
     const keysUsed = [
+      'trends.chart.macroTakeBand', 'trends.chart.proteinHitTakeBeforeToday',
       'trends.chart.expDownTake', 'trends.chart.expUpTake', 'trends.chart.expSteadyTake', 'trends.chart.ateSoFar', 'trends.chart.measuredMark', 'trends.chart.measuredFrom',
       'pace.down', 'pace.up', 'pace.steady', 'trends.chart.proteinHitTake', 'trends.chart.macroTake',
       'trends.chart.carbsName', 'trends.chart.fatName', 'trends.chart.macroPoint', 'trends.chart.bubbleMacro',

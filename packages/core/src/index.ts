@@ -529,3 +529,4 @@ export * from './target-input';
 // make "these eight stay disjoint" a build failure rather than a doc comment.
 // Emits no runtime code; nothing needs to import it to be protected by it.
 export type { SourceAxes, SourceAxis, SharedLiterals } from './source-axes';
+export * from './typical-band';

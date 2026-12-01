@@ -861,6 +861,51 @@ function BodyScreen({ onRetry }: { onRetry: () => void }) {
                 </Text>
               ) : null}
 
+              {/* Above the button and the chart since S25 r4 (TB-6): at the
+                  hero's foot it was the line a running workout's pill cut
+                  off at rest, and under "Trend" it reads as what it is,
+                  the distance left from that trend (BD-1). */}
+              {/* One line and the bar (S25 TB-4): start and goal weights were
+                  two more numbers either side of the percentage, and the goal
+                  is already drawn on the chart and named in the sentence. The
+                  weigh-in count moved to the "?" sheet. */}
+              {goalProgress ? (
+                <View style={styles.goalWrap} testID="goal-card">
+                  <Text style={styles.goalPct} testID="goal-line">
+                    {/* "To go" is measured from the TREND (useBody), so when
+                        the trend and the big weigh-in differ the line says
+                        which one it counts from (S25 r4 BD-1): 178.5 above
+                        and "7.2 lb to go" to a 172 goal did not add up. The
+                        trend's number is the line just above. */}
+                    {goalProgress.remaining > 0
+                      ? trendWeight != null && weightPoints.length >= 2 && !trendSame
+                        ? t('body.goalLineTrend', {
+                            pct: formatNumber(goalProgress.pct, locale),
+                            n: wt(goalProgress.remaining, unitSystem, locale),
+                            unit,
+                          })
+                        : t('body.goalLine', {
+                            pct: formatNumber(goalProgress.pct, locale),
+                            n: wt(goalProgress.remaining, unitSystem, locale),
+                            unit,
+                          })
+                      : t('body.goalReached')}
+                  </Text>
+                  {/* A real progress bar to assistive tech (A10), not two
+                      unlabelled boxes. */}
+                  <View
+                    style={styles.goalTrack}
+                    accessible
+                    accessibilityRole="progressbar"
+                    accessibilityLabel={t('body.goalProgressA11y')}
+                    accessibilityValue={{ min: 0, max: 100, now: goalProgress.pct, text: `${formatNumber(goalProgress.pct, locale)}%` }}
+                    testID="goal-progress"
+                  >
+                    <View style={[styles.goalFill, { width: `${goalProgress.pct}%` }]} />
+                  </View>
+                </View>
+              ) : null}
+
               {/* In the first screen (S25 TB-4): it sat under a 700-pt hero,
                   behind the tab bar. Inside the hero it takes the hero's own
                   surface — a track-toned button with a hairline, never the
@@ -898,35 +943,6 @@ function BodyScreen({ onRetry }: { onRetry: () => void }) {
                 <Text style={styles.consistency} testID="week-sleep-flag">{t('body.sleepFlag')}</Text>
               ) : null}
 
-              {/* One line and the bar (S25 TB-4): start and goal weights were
-                  two more numbers either side of the percentage, and the goal
-                  is already drawn on the chart and named in the sentence. The
-                  weigh-in count moved to the "?" sheet. */}
-              {goalProgress ? (
-                <View style={styles.goalWrap} testID="goal-card">
-                  <Text style={styles.goalPct} testID="goal-line">
-                    {goalProgress.remaining > 0
-                      ? t('body.goalLine', {
-                          pct: formatNumber(goalProgress.pct, locale),
-                          n: wt(goalProgress.remaining, unitSystem, locale),
-                          unit,
-                        })
-                      : t('body.goalReached')}
-                  </Text>
-                  {/* A real progress bar to assistive tech (A10), not two
-                      unlabelled boxes. */}
-                  <View
-                    style={styles.goalTrack}
-                    accessible
-                    accessibilityRole="progressbar"
-                    accessibilityLabel={t('body.goalProgressA11y')}
-                    accessibilityValue={{ min: 0, max: 100, now: goalProgress.pct, text: `${formatNumber(goalProgress.pct, locale)}%` }}
-                    testID="goal-progress"
-                  >
-                    <View style={[styles.goalFill, { width: `${goalProgress.pct}%` }]} />
-                  </View>
-                </View>
-              ) : null}
             </Animated.View>
           </Animated.View>
 

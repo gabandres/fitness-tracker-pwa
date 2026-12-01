@@ -25,6 +25,7 @@ import {
   type WeeklyBudget,
   type WeeklyInsights,
   MIN_INSIGHT_DAYS,
+  PACE_WINDOW_DAYS,
   maintenanceStatus,
   TARGET_STREAK_MIN_DAYS,
   TDEE_SERIES_MAX_DAYS,
@@ -525,6 +526,28 @@ function TrendsScreen({ onRetry }: { onRetry: () => void }) {
                 <Text style={styles.heroCi} testID="tdee-ci">{t('trends.likelyRange', likely)}</Text>
               ) : null}
             </PressScale>
+            {/* The target right under the range (S25 r4 TB-6): at the
+                hero's foot, under the method link, it was what a running
+                workout's pill cut off at rest. */}
+            <View style={styles.heroChips}>
+              {/* Label and value are two Texts in a row, not one string with
+                  two spaces glued between them; the row reads as one sentence
+                  to a screen reader. */}
+              {/* Never wider than the screen (S25 AX-8): at the largest
+                  sizes label and value stack inside the chip instead of
+                  running one line off both edges. */}
+              <View
+                style={[styles.trendChip, stacked && styles.trendChipStacked]}
+                accessible
+                accessibilityLabel={targetCalories > 0 ? t('trends.dailyTargetA11y', { kcal: formatNumber(targetCalories, locale) }) : t('trends.dailyTarget')}
+                testID="tdee-target-chip"
+              >
+                <Text style={styles.trendChipLabel}>{t('trends.dailyTarget')}</Text>
+                <Text style={styles.trendChipValue}>
+                  {targetCalories > 0 ? `${formatNumber(targetCalories, locale)} ${t('trends.kcalUnit')}` : '—'}
+                </Text>
+              </View>
+            </View>
             {/* Why the number is what it is — the arithmetic, from fields the
                 estimator already produced (sim review 2026-10-06: the hint
                 named the inputs and showed neither). Formula/seed keep the
@@ -598,25 +621,6 @@ function TrendsScreen({ onRetry }: { onRetry: () => void }) {
             {composition.enabled && composition.composition ? (
               <CompositionLine result={composition.composition} unitSystem={compUnits} female={composition.female} />
             ) : null}
-            <View style={styles.heroChips}>
-              {/* Label and value are two Texts in a row, not one string with
-                  two spaces glued between them; the row reads as one sentence
-                  to a screen reader. */}
-              {/* Never wider than the screen (S25 AX-8): at the largest
-                  sizes label and value stack inside the chip instead of
-                  running one line off both edges. */}
-              <View
-                style={[styles.trendChip, stacked && styles.trendChipStacked]}
-                accessible
-                accessibilityLabel={targetCalories > 0 ? t('trends.dailyTargetA11y', { kcal: formatNumber(targetCalories, locale) }) : t('trends.dailyTarget')}
-                testID="tdee-target-chip"
-              >
-                <Text style={styles.trendChipLabel}>{t('trends.dailyTarget')}</Text>
-                <Text style={styles.trendChipValue}>
-                  {targetCalories > 0 ? `${formatNumber(targetCalories, locale)} ${t('trends.kcalUnit')}` : '—'}
-                </Text>
-              </View>
-            </View>
           </Animated.View>
 
           {/* 1a. The hero's HISTORY — what the estimate said each day, with
@@ -751,7 +755,10 @@ function TrendsScreen({ onRetry }: { onRetry: () => void }) {
             <WeightTrendCard
               keys={chartKeys}
               series={weightSeries}
-              days={shownDays}
+              // At least the pace's own 4 weeks (S25 r4 TB-3): a young
+              // account's "All" drew 21 days under "Losing 1.4 lb a week
+              // (last 4 weeks)". Weigh-ins are not clipped by the food rows.
+              days={pace ? Math.min(chartKeys.length, Math.max(shownDays, PACE_WINDOW_DAYS)) : shownDays}
               unitSystem={compUnits}
               milestones={milestones}
               paceLbPerWeek={pace?.lbPerWeek ?? null}
@@ -1326,7 +1333,10 @@ function Budget({
   // sentence, from the same per-day figure the last row prints. Below the
   // calorie floor the figure is the floor, and the arithmetic is said rather
   // than offered as a plan (audit 2026-10-15) — that note IS the takeaway.
-  const over = budget.perDayInclToday < 0;
+  // Over once the week's whole allowance is gone, TODAY's intake included —
+  // the average leaves today's intake out (S25 r4 TB-1), so it can still be
+  // positive on a day that overspent the week.
+  const over = budget.remaining < 0 || budget.perDayInclToday < 0;
   const perDay = formatNumber(budget.perDaySuggested, locale);
   const onTrack = !over && !budget.perDayBelowFloor && budget.perDaySuggested >= budget.dailyTarget;
   const takeaway = over
@@ -1472,18 +1482,14 @@ function Budget({
           {formatNumber(Math.abs(Math.round(budget.remaining)), locale)} {t('trends.kcalUnit')}
         </Text>
       </View>
-      {/* Today is IN the divisor (its intake is already in "remaining"), and
-          the label says so — in words that cannot be read as Today's "left"
-          (S25 r3 TR-1): "Per day, incl. today 2,122" sat beside Today's
-          "867 kcal left" and read as one number that disagreed with itself.
-          The glossary's "Weekly budget" uses the same name. */}
+      {/* The average each day left — today's WHOLE day included — needs to
+          finish on budget (S25 r4 TB-1/TB-2). Named as an average so it
+          cannot be read as Today's "left" (S25 r3 TR-1); the glossary's
+          "Weekly budget" uses the same name. On pace it equals the target. */}
       <AdaptiveRow style={styles.kv} testID="budget-per-day-row">
-        <View style={styles.kvLabelBlock}>
-          <Text style={styles.kvLabel}>{t('trends.budgetPerDayInclToday')}</Text>
-          <Text style={styles.kvHint}>{t('trends.budgetPerDayHint')}</Text>
-        </View>
+        <Text style={[styles.kvLabel, styles.kvLabelBlock]}>{t('trends.budgetPerDayInclToday')}</Text>
         <Text style={styles.kvValue} testID="budget-per-day">
-          {budget.perDayInclToday < 0 ? t('trends.budgetOver') : `${formatNumber(budget.perDaySuggested, locale)} ${t('trends.kcalUnit')}`}
+          {over ? t('trends.budgetOver') : `${formatNumber(budget.perDaySuggested, locale)} ${t('trends.kcalUnit')}`}
         </Text>
       </AdaptiveRow>
     </View>

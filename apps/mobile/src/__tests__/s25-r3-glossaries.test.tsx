@@ -32,7 +32,9 @@ describe('S25 r3 glossaries', () => {
     expect(all).toMatch(/formula estimate, worked out from your weight, height, age, sex and activity/);
     expect(all).toMatch(/dashed line is the formula estimate \(weight, height, age, sex and activity\)/);
     expect(all).not.toMatch(/estimate from your profile/);
-    expect(all).toMatch(/"Average for each day left" spreads what remains over the days left, today counting as one/);
+    // S25 r4 TB-1/TB-2: the row's new name, and what it means on pace.
+    expect(all).toMatch(/"Daily average to finish on budget" is what today and each day after it can average/);
+    expect(all).toMatch(/On pace, it is your daily target/);
   });
 
   it('Today\'s sleep chip uses the Trends format, "7h 42m" not "7.7 h" (TR-6, core formatSleepDuration)', async () => {

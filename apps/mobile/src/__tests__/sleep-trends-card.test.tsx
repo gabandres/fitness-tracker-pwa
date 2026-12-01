@@ -12,8 +12,10 @@ jest.mock('expo-router', () => ({
 
 import { fireEvent, renderWithProviders as render } from '@/test-utils';
 import React from 'react';
+import { StyleSheet } from 'react-native';
 import { SLEEP_MIN_NIGHTS, SLEEP_STRIP_CEILING_HOURS, SLEEP_WINDOW_DAYS, sleepWindow, type SleepEntry } from '@macrolog/core';
 import { SleepTrendsCard } from '@/components/SleepTrendsCard';
+import { palettes } from '@/theme';
 import type { SleepTrends } from '@/hooks/useSleepTrends';
 
 /**
@@ -197,6 +199,34 @@ describe('state 1 — the sentence', () => {
     // `dailySleep` has no `provider` field, so this claim is unsupportable and
     // must not appear even by accident.
     expect(queryByText(/via Oura/)).toBeNull();
+  });
+});
+
+describe('the strip wears sleep\'s own colour (S25 r4 TB-5)', () => {
+  it('draws every night violet; the short nights add an ink outline, not a different fill', async () => {
+    const ui = await render(<SleepTrendsCard sleep={cardState(14, CONTRAST)} />);
+    const barOf = (k: string) => {
+      const col = ui.getByTestId(`sleep-col-${k}`, { includeHiddenElements: true });
+      // The bar is the one node under the column with a percentage height.
+      type N = { props?: { style?: unknown }; children?: unknown[] | null };
+      const found: Record<string, unknown>[] = [];
+      const walk = (n: unknown) => {
+        if (n == null || typeof n !== 'object') return;
+        const node = n as N;
+        const st = node.props?.style ? (StyleSheet.flatten(node.props.style as never) as Record<string, unknown>) : null;
+        if (st && typeof st.height === 'string') found.push(st);
+        (node.children ?? []).forEach(walk);
+      };
+      walk(col);
+      return found[0] as { backgroundColor?: string; borderWidth?: number };
+    };
+    const habit = [palettes.light.colors.habitSleep, palettes.dark.colors.habitSleep];
+    const short = barOf(key(0));
+    const other = barOf(key(10));
+    expect(habit).toContain(short.backgroundColor);
+    expect(other.backgroundColor).toBe(short.backgroundColor);
+    expect(short.borderWidth).toBeGreaterThan(0);
+    expect(other.borderWidth ?? 0).toBe(0);
   });
 });
 

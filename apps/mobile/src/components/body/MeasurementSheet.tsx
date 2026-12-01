@@ -58,12 +58,14 @@ function noonOf(key: string): Date {
  *
  * The Body review's additions (U9, U10, A3, P1, P4):
  *
- * - **Last value as placeholder** ("Last: 33.3") — the number you measured
- *   last time is the one you are checking against, and it was nowhere on the
- *   sheet.
+ * - **Last value under each label** ("Last 33.3 in") — the number you
+ *   measured last time is the one you are checking against. It was a
+ *   placeholder until S25 r4 BD-2, gone at the first keystroke.
  * - **Autofocus + a field chain**: waist opens focused, Return moves to the
- *   next field, and on iOS a ‹ › Done bar rides above the decimal pad
- *   (`KeyboardBar`), because the decimal pad has no Return key at all.
+ *   next field, and on iOS a ‹ › bar rides above the decimal pad
+ *   (`KeyboardBar`), because the decimal pad has no Return key at all. No
+ *   Done on it (S25 r4 BD-3): the header's Save is the one commit, as on the
+ *   weigh-in sheet; Android's last action key saves.
  * - **A date** (the day stepper): a measurement taken yesterday can say so.
  * - **Labelled fields**: "Waist, centimeters", not a bare "text field, 84";
  *   the method chips are radio buttons in a named group.
@@ -313,6 +315,9 @@ export function MeasurementSheet({
           <Text style={styles.howLine}>{t('body.howHip')}</Text>
         </View>
       ) : null}
+      {/* Which sites feed the estimate, in sight (S25 r4 BD-2): it was only
+          inside "How to measure". */}
+      <Text style={styles.bfSitesLine} testID="measure-bf-sites">{t('body.measureBfSites')}</Text>
       <MeasureFields
         vals={vals}
         setVals={setVals}
@@ -323,6 +328,7 @@ export function MeasurementSheet({
         styles={styles}
         placeholderColor={colors.faint}
         hasBodyFat={showBodyFat}
+        onSubmitLast={() => void save()}
       />
       {showBodyFat ? (
         <View style={styles.bfBlock} testID="measure-bodyfat-block">
@@ -400,7 +406,9 @@ function MeasureFields({
   styles,
   placeholderColor,
   hasBodyFat,
+  onSubmitLast,
 }: {
+  onSubmitLast: () => void;
   vals: Record<string, string>;
   setVals: (fn: (v: Record<string, string>) => Record<string, string>) => void;
   refs: React.MutableRefObject<Record<string, TextInput | null>>;
@@ -430,6 +438,7 @@ function MeasureFields({
                 ? () => refs.current.bodyFat?.focus()
                 : undefined
           }
+          onSubmitLast={onSubmitLast}
           last={lastFor(f.key)}
           unitName={unitName}
           unitShort={unitShort}
@@ -448,6 +457,7 @@ function MeasureField({
   inputRef,
   onPrev,
   onNext,
+  onSubmitLast,
   last,
   unitName,
   unitShort,
@@ -460,6 +470,8 @@ function MeasureField({
   inputRef: (r: TextInput | null) => void;
   onPrev?: () => void;
   onNext?: () => void;
+  /** Android's action key on the chain's last field: save. */
+  onSubmitLast?: () => void;
   last: string | null;
   unitName: string;
   unitShort: string;
@@ -473,6 +485,20 @@ function MeasureField({
   return (
     <View style={styles.measureField}>
       <Text style={styles.fieldLabel}>{label}</Text>
+      {/* The last value as a permanent line under the label (S25 r4 BD-2):
+          as a placeholder it vanished on the first keystroke — exactly when
+          it was the number to check against. Every field has the line, so
+          the two-column grid stays aligned. */}
+      <Text
+        style={styles.lastLine}
+        numberOfLines={1}
+        // The field's own name carries it for a screen reader.
+        accessibilityElementsHidden
+        importantForAccessibility="no"
+        testID={`measure-${field.key}-last`}
+      >
+        {last ? t('body.measureLast', { n: last, unit: unitShort }) : t('body.measureNoLast')}
+      </Text>
       {/* The unit INSIDE the field (S25 r3 BD-5): "33.3" with no unit sat
           under a paragraph that was the only place inches were named. Drawn
           over the field's right padding, not a sibling, so the input keeps
@@ -487,15 +513,22 @@ function MeasureField({
         style={[styles.measureInput, styles.measureInputUnit]}
         // "Optional", not "0" (S25 TB-9): a grey 0 read as a value already
         // entered, and every site but the body-fat ones is optional.
-        placeholder={last ? t('body.measureLast', { n: last }) : t('body.measureOptionalPh')}
+        placeholder={t('body.measureOptionalPh')}
         placeholderTextColor={placeholderColor}
         keyboardType="decimal-pad"
         value={value}
         onChangeText={onChange}
+        // One commit, as on the weigh-in sheet (S25 r4 BD-3): Android's
+        // action key moves on, and on the last field it SAVES; iOS's bar has
+        // ‹ › and no Done, so the header's Save is the only commit there.
         returnKeyType={onNext ? 'next' : 'done'}
-        onSubmitEditing={onNext}
+        onSubmitEditing={onNext ?? onSubmitLast}
         blurOnSubmit={!onNext}
-        accessibilityLabel={t('body.measureInputA11y', { field: label, unit: unitName })}
+        accessibilityLabel={
+          last
+            ? `${t('body.measureInputA11y', { field: label, unit: unitName })}, ${t('body.measureLast', { n: last, unit: unitShort })}`
+            : t('body.measureInputA11y', { field: label, unit: unitName })
+        }
         testID={`measure-${field.key}`}
         {...barProps}
       />
@@ -503,7 +536,7 @@ function MeasureField({
         <Text style={styles.unitInFieldText} testID={`measure-${field.key}-unit`}>{unitShort}</Text>
       </View>
       </View>
-      <KeyboardBar nativeID={barId} onPrev={onPrev} onNext={onNext} />
+      <KeyboardBar nativeID={barId} onPrev={onPrev} onNext={onNext} done={false} />
     </View>
   );
 }
@@ -516,6 +549,8 @@ const createStyles = ({ colors }: Theme) =>
     measureGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: space.md },
     measureField: { width: '47%', gap: space.xs },
     fieldLabel: { fontSize: font.small, color: colors.muted, fontWeight: '600' },
+    lastLine: { fontSize: font.small, color: colors.muted },
+    bfSitesLine: { fontSize: font.small, color: colors.muted, marginBottom: space.md },
     // Same visual language as the weigh-in field minus its `flex: 1`.
     measureInput: {
       alignSelf: 'stretch',

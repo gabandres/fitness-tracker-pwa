@@ -45,9 +45,9 @@ const AXIS_MAX_SCALE = 1.3;
  * ## Two details that carry the design
  *
  * **The highlighted bars ARE the sentence.** The short group's nights are drawn
- * in `colors.habitSleep` (sleep's identity violet — it was `info` until the
- * habit hues landed, 2026-08-30) AND outlined in `ink` — the hue alone measured
- * 1.22:1 against its neighbours — and every other night in `lineStrong`, over the same
+ * outlined in `ink`; every night is `colors.habitSleep` (sleep's identity
+ * violet; the others were `lineStrong` grey until S25 r4 TB-5, and the hue
+ * change alone measured 1.22:1, so the outline was always the cue), over the same
  * fourteen days the sentence is computed from — so the chart is the claim drawn
  * rather than decoration beside it. That property is why the window is 14 for
  * both (see `sleep-intake.ts`).
@@ -294,15 +294,15 @@ export function SleepTrendsCard({
                     <View
                       style={[
                         styles.bar,
-                        // The highlighted nights carry an OUTLINE as well as
-                        // the violet: violet against the other nights' grey
-                        // measured 1.22:1 light / 1.29:1 dark, so the
-                        // highlight was a hue change most eyes could not see.
-                        // The others are `lineStrong`, which clears 3:1 on the
-                        // card where `faint` sat next to the violet.
-                        short.has(night.dateKey)
-                          ? [styles.barShort, { backgroundColor: colors.habitSleep }]
-                          : { backgroundColor: colors.lineStrong },
+                        // Every night in sleep's violet (S25 r4 TB-5), as the
+                        // fasting and water strips wear their own hue: grey
+                        // bars here beside the violet dot on the tab read as
+                        // another metric. The highlighted nights are told
+                        // apart by an ink OUTLINE — the violet-vs-grey hue
+                        // change measured 1.22:1, so the outline always did
+                        // that work. Violet clears 3:1 on the card both ways.
+                        { backgroundColor: colors.habitSleep },
+                        short.has(night.dateKey) ? styles.barShort : null,
                         { height: `${Math.max(4, fraction * 100)}%` },
                       ]}
                     />
