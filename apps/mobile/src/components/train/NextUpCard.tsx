@@ -52,6 +52,9 @@ export function NextUpCard({
 
   // The one "last done" formatter (S25 round 2, Train-11).
   const when = lastDoneText(next.daysAgo, next.lastPerformed, t, locale);
+  // Done under 48 h ago (S25 r6 TR-15): a novice with one template was told
+  // to repeat yesterday's workout. Not a block — a nudge to rest or choose.
+  const recent = next.daysAgo != null && next.daysAgo <= 1;
 
   return (
     <View style={styles.nextCard} testID="next-up">
@@ -62,7 +65,7 @@ export function NextUpCard({
       <Touchable
         onPress={onEdit}
         accessibilityRole="button"
-        accessibilityLabel={[t('train.nextEditA11y', { name: next.template.name }), tag, when]
+        accessibilityLabel={[t('train.nextEditA11y', { name: next.template.name }), tag, when, recent ? t('train.nextRestHint') : null]
           .filter(Boolean)
           .join(', ')}
         accessibilityHint={t('train.tplEditHint')}
@@ -71,6 +74,7 @@ export function NextUpCard({
         <Text style={styles.nextName}>{next.template.name}</Text>
         {tag ? <Text style={styles.supersetTag} testID="next-up-tag">{tag}</Text> : null}
         <Text style={styles.nextMeta}>{when}</Text>
+        {recent ? <Text style={styles.nextMeta} testID="next-up-rest-hint">{t('train.nextRestHint')}</Text> : null}
       </Touchable>
       {/* Short label, named only to a screen reader. The template name is the
           card's heading two lines above, so repeating it inside the button said

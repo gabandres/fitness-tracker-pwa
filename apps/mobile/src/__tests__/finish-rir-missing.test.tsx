@@ -74,15 +74,31 @@ const rirPatches = (train: ReturnType<typeof makeTrain>) =>
     .map((a) => [a.exerciseIndex, a.setIndex, a.patch.rir]);
 
 describe('Finish with blank RIRs', () => {
-  it('names the lift and how many sets, with a Set to 0 for a failure lift', async () => {
+  it('names the lift and how many sets, as optional; Add RIR opens 0–5 and a pick fills the cluster', async () => {
     const train = makeTrain(undefined);
     const ui = await open(train);
     expect(ui.getByTestId('finish-rir-missing')).toHaveTextContent('Incline DB Curl 45°', { exact: false });
-    expect(ui.getByTestId('finish-rir-missing')).toHaveTextContent('3 sets without RIR', { exact: false });
+    expect(ui.getByTestId('finish-rir-missing')).toHaveTextContent('3 sets have no RIR (optional)', { exact: false });
     expect(ui.getByTestId('finish-rir-missing')).not.toHaveTextContent('Rear delt', { exact: false });
-    expect(ui.getByTestId('finish-rir-zero-1')).toHaveTextContent('Set to 0');
-    await fireEvent.press(ui.getByTestId('finish-rir-zero-1'));
-    expect(rirPatches(train)).toEqual([[1, 0, 0], [1, 1, 0], [1, 2, 0]]);
+    // S25 r6 TR-2: no engine words, and no one-tap 0 ("taken to failure").
+    expect(ui.getByTestId('finish-rir-missing')).not.toHaveTextContent('read as 0', { exact: false });
+    expect(ui.queryByTestId('finish-rir-pick-1-0')).toBeNull();
+    await fireEvent.press(ui.getByTestId('finish-rir-add-1'));
+    // A clustered lift is told where its RIR goes.
+    expect(ui.getByTestId('finish-rir-missing')).toHaveTextContent('mini-sets get 0', { exact: false });
+    await fireEvent.press(ui.getByTestId('finish-rir-pick-1-2'));
+    expect(rirPatches(train)).toEqual([[1, 0, 2], [1, 1, 0], [1, 2, 0]]);
+  });
+
+  it('"Leave blank" in the section keeps the blanks and is not asked again at Complete', async () => {
+    const train = makeTrain(undefined);
+    const ui = await open(train);
+    await fireEvent.press(ui.getByTestId('finish-rir-blank-1'));
+    expect(ui.queryByTestId('finish-rir-missing')).toBeNull();
+    await fireEvent.press(ui.getByTestId('finish-confirm'));
+    await waitFor(() => expect(train.finishWorkout).toHaveBeenCalled());
+    expect(asked).toBeNull();
+    expect(rirPatches(train)).toEqual([]);
   });
 
   it('Complete asks first; "Set to 0 and finish" writes the zeros BEFORE the workout is saved', async () => {
@@ -100,11 +116,12 @@ describe('Finish with blank RIRs', () => {
 
   // Program v2.1: the offer is the lift's TARGET RIR, not always 0 — on the
   // first set of each cluster; a mini-set stays 0 (Lift settings' rule).
-  it('a RIR 1 lift is offered "Set to 1": its activation gets 1, its mini-sets 0', async () => {
+  it('a RIR 1 lift outlines 1 on the scale: its activation gets the pick, its mini-sets 0', async () => {
     const train = makeTrain(undefined, [{ id: 'curl', name: 'Incline DB Curl 45°', muscles: ['biceps'], effortStandard: 'rir1' }]);
     const ui = await open(train);
-    expect(ui.getByTestId('finish-rir-zero-1')).toHaveTextContent('Set to 1');
-    await fireEvent.press(ui.getByTestId('finish-rir-zero-1'));
+    await fireEvent.press(ui.getByTestId('finish-rir-add-1'));
+    expect(ui.getByTestId('finish-rir-pick-1-1')).toHaveStyle({ borderWidth: 2 });
+    await fireEvent.press(ui.getByTestId('finish-rir-pick-1-1'));
     expect(rirPatches(train)).toEqual([[1, 0, 1], [1, 1, 0], [1, 2, 0]]);
   });
 
@@ -146,6 +163,35 @@ describe('Finish with blank RIRs', () => {
     await fireEvent.press(ui.getByTestId('finish-confirm'));
     await waitFor(() => expect(train.finishWorkout).toHaveBeenCalled());
     expect(asked).toBeNull();
+  });
+});
+
+/** S25 r6 TR-1: Finish lists a straight lift only where the live card draws
+ *  its RIR column — "logged RIR last time" read from the row the card's LAST
+ *  column shows (`rirLoggedLastTime`), not the newest session with the lift. */
+describe('Finish lists blank RIRs only where the card shows the column', () => {
+  const straight = (rir?: number) => [0, 1, 2].map(() => ({ kind: 'working', weight: 170, reps: 8, done: true, ...(rir != null ? { rir } : {}) }));
+  function trainWithLast(last: Partial<WorkoutSession>) {
+    const session = {
+      id: 'live', status: 'active', date: day, templateName: 'Upper A',
+      exercises: [{ exerciseId: 'bench', name: 'Bench Press', logStyle: 'weight-reps', cues: [], sets: straight() }],
+    } as unknown as WorkoutSession;
+    const prior = {
+      id: 'old', status: 'completed', date: new Date(2026, 9, 12, 7, 0), templateName: 'Upper A',
+      exercises: [{ exerciseId: 'bench', name: 'Bench Press', logStyle: 'weight-reps', cues: [], sets: straight(2) }],
+      ...last,
+    } as unknown as WorkoutSession;
+    return { ...makeTrain(0), active: session, recentSessions: [prior] };
+  }
+
+  it('last comparable session logged RIR: listed', async () => {
+    const ui = await open(trainWithLast({}));
+    expect(ui.getByTestId('finish-rir-missing')).toHaveTextContent('Bench Press', { exact: false });
+  });
+
+  it('the only RIR was on a not-comparable day: the card hides the column, so Finish says nothing', async () => {
+    const ui = await open(trainWithLast({ notComparable: true }));
+    expect(ui.queryByTestId('finish-rir-missing')).toBeNull();
   });
 });
 

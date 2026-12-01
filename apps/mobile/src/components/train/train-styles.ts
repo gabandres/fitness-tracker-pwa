@@ -815,6 +815,9 @@ export const createStyles = ({ colors, scheme, shadow }: Theme) => StyleSheet.cr
   rirMissingRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   rirMissingBtn: { minHeight: 44, minWidth: 44, paddingHorizontal: space.md, borderRadius: radius.md, borderWidth: 1, borderColor: colors.lineStrong, alignItems: 'center', justifyContent: 'center' },
   rirMissingBtnText: { fontSize: font.small, fontWeight: '700', color: colors.ink },
+  // "Leave blank" beside "Add RIR" (S25 r6 TR-2): a text button, the quieter choice.
+  rirMissingBtnQuiet: { minHeight: 44, minWidth: 44, paddingHorizontal: space.sm, alignItems: 'center', justifyContent: 'center' },
+  rirMissingBtnQuietText: { fontSize: font.small, fontWeight: '700', color: colors.teal },
   // Finish sheet: the required Zone 2 RPE, 1–10, wrapping at narrow widths.
   rpeChipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: space.xs },
   rpeChip: { minHeight: 44, minWidth: 44, borderRadius: radius.md, borderWidth: 1, borderColor: colors.lineStrong, alignItems: 'center', justifyContent: 'center' },
@@ -950,11 +953,19 @@ export const createStyles = ({ colors, scheme, shadow }: Theme) => StyleSheet.cr
   // Square floor too: "Edit" was a ~30 pt-wide target (train-ux X13).
   manageBtn: { minHeight: TARGET, minWidth: TARGET, justifyContent: 'center', alignItems: 'center' },
   manageDanger: { color: colors.danger },
-  // The exercise sheet's actions (S25 r5 TR-10): Edit · Delete, Merge under.
-  manageBlock: { marginTop: space.lg },
-  manageRowSplit: { justifyContent: 'space-between', marginTop: 0 },
-  manageBtnStart: { alignItems: 'flex-start', alignSelf: 'flex-start' },
-  manageQuiet: { color: colors.muted, fontWeight: '600' },
+  // The exercise sheet's actions (S25 r6 TR-8): rows — Edit ›, Merge ›, Delete.
+  manageList: { marginTop: space.lg, borderTopWidth: 1, borderTopColor: colors.line },
+  manageListRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.sm,
+    minHeight: 48,
+    paddingVertical: space.sm,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.line,
+  },
+  manageListLast: { borderBottomWidth: 0 },
+  manageListText: { fontSize: font.body, color: colors.ink, fontWeight: '600' },
   confirmRow: { marginTop: space.md, gap: space.sm },
   confirmBtns: { flexDirection: 'row', gap: space.xl },
 

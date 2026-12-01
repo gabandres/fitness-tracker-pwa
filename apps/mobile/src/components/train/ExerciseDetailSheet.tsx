@@ -500,24 +500,23 @@ export const ExerciseDetailSheet = memo(function ExerciseDetailSheet({
             ) : null}
 
             {readOnly ? null : (
-              // Edit leads, Delete trails, and Merge — the rare one — sits
-              // under Edit, quieter (S25 r5 TR-10): three equal links in a
-              // row gave a once-a-year tidy-up the weight of Edit. Wraps at
-              // large text: in one row "Delete" ran off the sheet as "Del"
-              // and could not be tapped (QA R2 iOS, AX5).
-              <View style={styles.manageBlock}>
-                <View style={[styles.manageRow, styles.manageRowSplit, { flexWrap: 'wrap', rowGap: 0 }]}>
-                  <TouchableOpacity style={styles.manageBtn} onPress={() => setMode('edit')} accessibilityRole="button" testID="exercise-edit">
-                    <Text style={styles.manageLink}>{t('train.edit')}</Text>
-                  </TouchableOpacity>
-                  <TouchableOpacity style={styles.manageBtn} onPress={askDelete} disabled={busy} accessibilityRole="button" testID="exercise-delete">
-                    <Text style={[styles.manageLink, styles.manageDanger]}>{t('train.delete')}</Text>
-                  </TouchableOpacity>
-                </View>
-                <TouchableOpacity style={[styles.manageBtn, styles.manageBtnStart]} onPress={() => setMode('merge')} accessibilityRole="button" testID="exercise-merge">
-                  {/* Says what it merges with (S25 r3 TR-13): a bare "Merge" sat
-                      beside Delete with no object. */}
-                  <Text style={[styles.manageLink, styles.manageQuiet]}>{t('train.mergeWith')}</Text>
+              // A list of rows (S25 r6 TR-8): Edit ›, Merge ›, then Delete
+              // last in red. Edit and Delete sat at the two ends of one row
+              // and Merge was grey text with no sign it could be tapped. Full-
+              // width rows also wrap at large text, where one row ran
+              // "Delete" off the sheet (QA R2 iOS, AX5).
+              <View style={styles.manageList}>
+                <TouchableOpacity style={styles.manageListRow} onPress={() => setMode('edit')} accessibilityRole="button" testID="exercise-edit">
+                  <Text style={[styles.manageListText, { flex: 1 }]}>{t('train.edit')}</Text>
+                  <Ionicons name="chevron-forward" size={18} color={colors.muted} />
+                </TouchableOpacity>
+                <TouchableOpacity style={styles.manageListRow} onPress={() => setMode('merge')} accessibilityRole="button" testID="exercise-merge">
+                  {/* Says what it merges with (S25 r3 TR-13). */}
+                  <Text style={[styles.manageListText, { flex: 1 }]}>{t('train.mergeWith')}</Text>
+                  <Ionicons name="chevron-forward" size={18} color={colors.muted} />
+                </TouchableOpacity>
+                <TouchableOpacity style={[styles.manageListRow, styles.manageListLast]} onPress={askDelete} disabled={busy} accessibilityRole="button" accessibilityState={{ disabled: busy }} testID="exercise-delete">
+                  <Text style={[styles.manageListText, styles.manageDanger]}>{t('train.delete')}</Text>
                 </TouchableOpacity>
               </View>
             )}

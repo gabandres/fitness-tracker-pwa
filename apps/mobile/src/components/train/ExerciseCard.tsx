@@ -703,7 +703,11 @@ export const ExerciseCard = memo(function ExerciseCard({
                 {t('train.rirShort')}
               </Text>
             ) : null}
-            <View style={styles.setDoneCell} />
+            {/* A ✓ over the done boxes (S25 r6 TR-11): a first-timer met an
+                unlabelled empty square at the end of every row. */}
+            <View style={styles.setDoneCell} testID={`set-head-done-${exerciseIndex}`}>
+              <Ionicons name="checkmark" size={14} color={colors.muted} />
+            </View>
           </View>
 
           {ex.sets.map((set, setIdx) => (

@@ -192,7 +192,7 @@ describe('(b) Finish: the last set\'s RIR is required', () => {
     const train = makeTrain(2, null);
     const ui = await open(train);
     expect(ui.queryByTestId('finish-rir-required')).toBeNull();
-    expect(ui.getByTestId('finish-rir-missing')).toHaveTextContent('1 set without RIR', { exact: false });
+    expect(ui.getByTestId('finish-rir-missing')).toHaveTextContent('1 set has no RIR (optional)', { exact: false });
     await fireEvent.press(ui.getByTestId('finish-confirm'));
     await waitFor(() => expect(asked).not.toBeNull());
     expect(asked!.title).toBe('1 set has no RIR');

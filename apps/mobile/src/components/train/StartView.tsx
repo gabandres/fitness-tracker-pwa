@@ -828,14 +828,22 @@ const TemplateCard = memo(function TemplateCard({
   // three sessions (core `recentTemplateMinutes`, S25 r5 TR-11: the card said
   // "≈ 18 min" for an Upper A that last ran 59) — else its stated length
   // (`expectedMin`, 2026-11-18), else the app's set-and-rest estimate.
+  // A measured figure says so — "usually 59 min" (S25 r6 TR-7): "≈ 61 min"
+  // for 9 sets sat beside a starter's formula "≈ 32 min" for 17 and read as
+  // the same kind of number.
+  const usual = useMemo(
+    () => (tpl.id ? recentTemplateMinutes(tpl.id, train.recentSessions) : null),
+    [tpl.id, train.recentSessions],
+  );
   const minutes = useMemo(
-    () => (tpl.id ? recentTemplateMinutes(tpl.id, train.recentSessions) : null)
+    () => usual
       ?? tpl.expectedMin
       ?? estimateTemplateDuration(tpl, (id) => train.catalog.find((e) => e.id === id)?.muscles).minutes,
-    [tpl, train.catalog, train.recentSessions],
+    [usual, tpl, train.catalog],
   );
+  const minutesText = usual != null ? t('train.tplMinutesUsual', { n: usual }) : t('train.tplMinutes', { n: minutes });
   // "last done yesterday", in the Next up card's words (S25 round 2, Train-11).
-  const sub = `${templateSummary(tpl, t)} · ${minutes > 0 ? `${t('train.tplMinutes', { n: minutes })} · ` : ''}${
+  const sub = `${templateSummary(tpl, t)} · ${minutes > 0 ? `${minutesText} · ` : ''}${
     lastDoneText(daysAgo, last, t, locale)
   }`;
   const start = () => {
