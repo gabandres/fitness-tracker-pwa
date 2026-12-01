@@ -298,7 +298,7 @@ export const en = {
   'today.maintenanceAboutA11y': 'About this number',
   'today.maintenanceAboutTitle': 'About your maintenance',
   'today.maintenanceStatus.measured': 'Measured',
-  'today.maintenanceStatus.settling': 'Measured · firming up',
+  'today.maintenanceStatus.settling': 'Measured · still settling',
   'today.maintenanceStatus.holding': 'Measured · holding steady',
   'today.maintenanceStatus.estimate': 'Formula estimate',
   'today.emptyTitle': 'No entries yet.',
@@ -493,7 +493,7 @@ export const en = {
     'Consecutive days you logged something. It is a nudge, not a score — breaking one costs you nothing.',
   'numbers.glossary.measured': 'Measured',
   'numbers.glossary.measuredBody':
-    'The badge means the number came from YOUR data — what you ate against how your weight actually moved. Before there is enough of that, we use a formula based on your height, age, sex and activity, and say so.',
+    'The badge beside Maintenance means the number came from YOUR data — what you ate against how your weight actually moved. "Still settling" means part of it is still the formula estimate; that share shrinks as gaps roll off your record. Before there is enough of your data, we use a formula based on your height, age, sex and activity, and say so.',
   'numbers.glossary.estimate': 'Maintenance estimate',
   'numbers.glossary.estimateBody':
     'Our best current answer for what you burn. It moves as you log more, and it is an estimate: treat a change of 50 or 100 as noise, not news.',
@@ -1097,7 +1097,7 @@ export const en = {
   'body.glossary.chartBody': 'On the chart the dots are your weigh-ins and the line is the trend. On 1M and 3M a dash continues the line four weeks ahead at your current pace — a projection, not a promise.',
   'body.glossary.consistency': 'Weigh-ins',
   'body.glossary.consistencyBody': 'You weighed in on {n} of the last {days} days. The trend needs readings, not a streak: a missed morning costs nothing.',
-  'recalibration.updated': 'Maintenance updated: {kcal} kcal/day',
+  'recalibration.changed': 'Maintenance {from} → {to} kcal',
   'trends.underMaintenance': '{n} kcal/day under maintenance',
   'trends.overMaintenance': '{n} kcal/day over maintenance',
   'trends.atMaintenance': 'At maintenance',

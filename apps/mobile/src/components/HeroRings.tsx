@@ -792,7 +792,7 @@ function createStyles({ colors, shadow, scheme }: Theme) {
       alignSelf: 'stretch',
       borderTopWidth: StyleSheet.hairlineWidth,
       borderTopColor: colors.heroTrack,
-      paddingTop: space.md,
+      paddingTop: space.sm,
       alignItems: 'center',
       gap: 2,
     },
@@ -836,10 +836,13 @@ function createStyles({ colors, shadow, scheme }: Theme) {
     panel: {
       backgroundColor: heroPanelFill({ colors, scheme }),
       borderRadius: radius.xl,
-      paddingVertical: space.xl,
+      // Tighter by ~28pt (S25 r3 TODAY-1): the first meal row sat under the
+      // tab bar on a 6.1" phone.
+      paddingTop: space.lg,
+      paddingBottom: space.md,
       paddingHorizontal: space.lg,
       alignItems: 'center',
-      gap: space.lg,
+      gap: space.md,
       ...shadow.e2,
       // The panel is the same near-black in both themes, which on the dark
       // canvas measured 1.02:1 — the hero had no edge at all, and the shadow

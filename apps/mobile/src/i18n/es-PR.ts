@@ -262,7 +262,7 @@ export const esPR: Record<I18nKey, string> = {
   'today.maintenanceAboutA11y': 'Sobre este número',
   'today.maintenanceAboutTitle': 'Sobre tu mantenimiento',
   'today.maintenanceStatus.measured': 'Medido',
-  'today.maintenanceStatus.settling': 'Medido · ganando precisión',
+  'today.maintenanceStatus.settling': 'Medido · aún ajustándose',
   'today.maintenanceStatus.holding': 'Medido · se mantiene estable',
   'today.maintenanceStatus.estimate': 'Estimado por fórmula',
   'today.emptyTitle': 'Aún no hay registros.',
@@ -450,7 +450,7 @@ export const esPR: Record<I18nKey, string> = {
     'Días seguidos que registraste algo. Es un empujón, no una nota — romperla no te cuesta nada.',
   'numbers.glossary.measured': 'Medido',
   'numbers.glossary.measuredBody':
-    'La etiqueta quiere decir que el número salió de TUS datos — lo que comiste contra cómo se movió tu peso de verdad. Antes de tener suficiente, usamos una fórmula con tu estatura, edad, sexo y actividad, y lo decimos.',
+    'La etiqueta junto a Mantenimiento quiere decir que el número salió de TUS datos — lo que comiste contra cómo se movió tu peso de verdad. "Aún ajustándose" quiere decir que una parte todavía es el estimado por fórmula; esa parte se achica a medida que los huecos salen de tu historial. Antes de tener suficientes datos tuyos, usamos una fórmula con tu estatura, edad, sexo y actividad, y lo decimos.',
   'numbers.glossary.estimate': 'Estimado de mantenimiento',
   'numbers.glossary.estimateBody':
     'Nuestra mejor respuesta por ahora de lo que quemas. Se mueve mientras registras más, y es un estimado: un cambio de 50 o 100 es ruido, no noticia.',
@@ -973,7 +973,7 @@ export const esPR: Record<I18nKey, string> = {
   'body.glossary.chartBody': 'En la gráfica los puntos son tus pesajes y la línea es la tendencia. En 1M y 3M una línea punteada sigue cuatro semanas adelante a tu ritmo actual — una proyección, no una promesa.',
   'body.glossary.consistency': 'Pesajes',
   'body.glossary.consistencyBody': 'Te pesaste {n} de los últimos {days} días. La tendencia necesita lecturas, no una racha: saltarte una mañana no cuesta nada.',
-  'recalibration.updated': 'Mantenimiento actualizado: {kcal} kcal/día',
+  'recalibration.changed': 'Mantenimiento {from} → {to} kcal',
   'trends.underMaintenance': '{n} kcal/día por debajo de mantenimiento',
   'trends.overMaintenance': '{n} kcal/día por encima de mantenimiento',
   'trends.atMaintenance': 'En mantenimiento',

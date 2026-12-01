@@ -44,18 +44,16 @@ const t: TFn = (key, params) =>
 const kcal = (n: number) => n.toLocaleString('en-US');
 
 describe('recalibrationLine', () => {
-  // S25 r2 TODAY-1 / TB-4: one maintenance number on Today, never a second
-  // "profile estimate" figure that matches nothing else in the app.
-  it('a drift: the new maintenance, one number', () => {
+  // S25 r3 TODAY-1: a change line, measured to measured — never a repeat of
+  // the hero's number, never the "profile estimate" it replaced (r2 TB-4).
+  it('a drift: the change, measured to measured', () => {
     const line = recalibrationLine(digest(), t, kcal)!;
-    expect(line).toBe('Maintenance updated: 2,380 kcal/day');
-    expect(line.match(/\d[\d,]*/g)).toEqual(['2,380']);
+    expect(line).toBe('Maintenance 2,450 → 2,380 kcal');
+    expect(line).not.toMatch(/estimate|recalibrat/i);
   });
 
-  it('a first showing: the same line — no estimate it replaced, never "recalibrated"', () => {
-    const line = recalibrationLine(digest({ deltaSinceAck: null }), t, kcal)!;
-    expect(line).toBe('Maintenance updated: 2,380 kcal/day');
-    expect(line).not.toMatch(/estimate|recalibrat/i);
+  it('a first showing says nothing: the hero already shows the number, marked Measured', () => {
+    expect(recalibrationLine(digest({ deltaSinceAck: null }), t, kcal)).toBeNull();
   });
 
   it('says nothing when the digest has nothing fresh', () => {
@@ -91,7 +89,7 @@ describe('TodayNote', () => {
     );
     expect(view.getAllByTestId('today-note')).toHaveLength(1);
     expect(view.getByTestId('today-note-open')).toHaveTextContent(
-      'Recorded today: A week of logging · Maintenance updated: 2,380 kcal/day',
+      'Recorded today: A week of logging · Maintenance 2,450 → 2,380 kcal',
     );
   });
 
@@ -112,9 +110,18 @@ describe('TodayNote', () => {
     expect(openM).toHaveBeenCalledTimes(1);
   });
 
+  it('takes a first measured maintenance as seen, and says nothing (S25 r3 TODAY-1)', async () => {
+    const recal = { digest: digest({ deltaSinceAck: null }), acknowledge: jest.fn(), previous: null };
+    const view = await render(
+      <TodayNote milestones={[]} dayKey="2026-11-30" onOpenMilestones={noop} recalibration={recal} onOpenMaintenance={noop} />,
+    );
+    expect(view.queryByTestId('today-note')).toBeNull();
+    expect(recal.acknowledge).toHaveBeenCalledTimes(1);
+  });
+
   it('opens the maintenance detail for a recalibration alone', async () => {
     const openT = jest.fn();
-    const recal = { digest: digest({ deltaSinceAck: null }), acknowledge: jest.fn(), previous: null };
+    const recal = { digest: digest(), acknowledge: jest.fn(), previous: null };
     const view = await render(
       <TodayNote milestones={[]} dayKey="2026-11-30" onOpenMilestones={noop} recalibration={recal} onOpenMaintenance={openT} />,
     );

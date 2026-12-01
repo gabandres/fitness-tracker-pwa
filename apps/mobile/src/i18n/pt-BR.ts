@@ -261,7 +261,7 @@ export const ptBR: Record<I18nKey, string> = {
   'today.maintenanceAboutA11y': 'Sobre este número',
   'today.maintenanceAboutTitle': 'Sobre a sua manutenção',
   'today.maintenanceStatus.measured': 'Medido',
-  'today.maintenanceStatus.settling': 'Medido · ganhando precisão',
+  'today.maintenanceStatus.settling': 'Medido · ainda se ajustando',
   'today.maintenanceStatus.holding': 'Medido · mantendo-se estável',
   'today.maintenanceStatus.estimate': 'Estimativa por fórmula',
   'today.emptyTitle': 'Nada registrado ainda.',
@@ -448,7 +448,7 @@ export const ptBR: Record<I18nKey, string> = {
     'Dias seguidos em que você registrou algo. É um empurrãozinho, não uma nota — quebrar uma não custa nada.',
   'numbers.glossary.measured': 'Medido',
   'numbers.glossary.measuredBody':
-    'O selo significa que o número veio dos SEUS dados — o que você comeu contra como o seu peso realmente se moveu. Antes de haver dados suficientes, usamos uma fórmula com altura, idade, sexo e atividade, e dizemos isso.',
+    'O selo ao lado de Manutenção significa que o número veio dos SEUS dados — o que você comeu contra como o seu peso realmente se moveu. "Ainda se ajustando" significa que uma parte ainda é a estimativa por fórmula; essa parte diminui conforme as lacunas saem do seu histórico. Antes de haver dados seus suficientes, usamos uma fórmula com altura, idade, sexo e atividade, e dizemos isso.',
   'numbers.glossary.estimate': 'Estimativa de manutenção',
   'numbers.glossary.estimateBody':
     'Nossa melhor resposta atual para o quanto você gasta. Ela muda conforme você registra mais, e é uma estimativa: trate uma variação de 50 ou 100 como ruído, não como notícia.',
@@ -966,7 +966,7 @@ export const ptBR: Record<I18nKey, string> = {
   'body.glossary.chartBody': 'No gráfico os pontos são suas pesagens e a linha é a tendência. Em 1M e 3M um tracejado continua a linha quatro semanas à frente no seu ritmo atual — uma projeção, não uma promessa.',
   'body.glossary.consistency': 'Pesagens',
   'body.glossary.consistencyBody': 'Você se pesou em {n} dos últimos {days} dias. A tendência precisa de leituras, não de uma sequência: pular uma manhã não custa nada.',
-  'recalibration.updated': 'Manutenção atualizada: {kcal} kcal/dia',
+  'recalibration.changed': 'Manutenção {from} → {to} kcal',
   'trends.underMaintenance': '{n} kcal/dia abaixo da manutenção',
   'trends.overMaintenance': '{n} kcal/dia acima da manutenção',
   'trends.atMaintenance': 'Na manutenção',
