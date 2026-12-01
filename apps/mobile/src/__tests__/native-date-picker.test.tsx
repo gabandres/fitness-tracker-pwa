@@ -31,7 +31,7 @@ jest.mock('../../modules/native-date-picker', () => {
 
 import { Text } from 'react-native';
 import { act, fireEvent, renderWithProviders as render } from '@/test-utils';
-import { NativeDateField, clampDate, dateFieldLabel } from '@/components/NativeDatePicker';
+import { NativeDateField, clampDate, dateFieldLabel, pickerLocaleTag } from '@/components/NativeDatePicker';
 
 const bridge = jest.requireMock('../../modules/native-date-picker').__state as { view: unknown; canShow: boolean };
 
@@ -61,6 +61,17 @@ describe('dateFieldLabel', () => {
     const both = dateFieldLabel(AT, 'dateAndTime', 'en');
     expect(both).toMatch(/Oct/);
     expect(both).toMatch(/1:05/);
+  });
+});
+
+describe('pickerLocaleTag (S25 ES-7)', () => {
+  it('draws the es-PR pill in es-US, whose medium date is worded, not "11/30/2026"', () => {
+    expect(pickerLocaleTag('es-PR')).toBe('es-US');
+  });
+
+  it('passes every other locale through', () => {
+    expect(pickerLocaleTag('en')).not.toBe('es-US');
+    expect(pickerLocaleTag('pt-BR')).toMatch(/^pt/);
   });
 });
 

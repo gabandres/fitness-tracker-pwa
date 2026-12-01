@@ -7,12 +7,12 @@ import {
   type UnitSystem,
   MIDNIGHT,
   dayKeyAt,
-  measureUnit,
   parseYmd,
   toDisplayMeasure,
   withUnit,
 } from '@macrolog/core';
 import { useLocale, useT } from '@/i18n';
+import { measureUnitLabel } from '@/lib/unit-labels';
 import { useStacked } from '@/lib/font-scale';
 import { formatDate, formatNumber } from '@/lib/date-format';
 import { useTheme, useThemedStyles, type Theme } from '@/lib/theme-context';
@@ -80,7 +80,7 @@ export function MeasurementTrends({
     (s) => s.series.length >= 2,
   );
   if (sites.length === 0) return null;
-  const unit = measureUnit(unitSystem);
+  const unit = measureUnitLabel(unitSystem, t);
   return (
     <View style={styles.grid} testID="measure-trends">
       {sites.map(({ field, series }) => {

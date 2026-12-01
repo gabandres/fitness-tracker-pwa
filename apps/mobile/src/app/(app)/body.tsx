@@ -15,7 +15,6 @@ import {
   type WeightPace,
   bodyWeightUnit,
   extremeSince,
-  measureUnit,
   parseYmd,
   toDisplayMeasure,
   toDisplayWeight,
@@ -58,6 +57,7 @@ import { isAnySheetActive, onSheetsIdle } from '@/lib/sheet-portal';
 import { announce } from '@/lib/a11y';
 import { track } from '@/lib/analytics';
 import { useUnitSystem } from '@/lib/use-unit-system';
+import { measureUnitLabel } from '@/lib/unit-labels';
 import { useSetParamsWhenReady } from '@/lib/route-params';
 import { CountUpText, enterUp, usePulse } from '@/lib/motion';
 import { useTheme, useThemedStyles, type Theme } from '@/lib/theme-context';
@@ -165,7 +165,7 @@ export function measurementSummary(
   if (measurements.length === 0) return null;
   const newest = measurements.reduce((a, b) => (b.date.getTime() > a.date.getTime() ? b : a));
   const date = shortDateKeep(newest.date, locale);
-  const unit = measureUnit(unitSystem);
+  const unit = measureUnitLabel(unitSystem, t);
   for (const f of MEASURE_FIELDS) {
     const series = measurementSeries(measurements, f.key);
     if (series.length < 2) continue;
@@ -684,7 +684,7 @@ function BodyScreen({ onRetry }: { onRetry: () => void }) {
   function measurePreviewLines(m: Measurement): string[] {
     const lines = MEASURE_FIELDS.flatMap((f) => {
       const v = m[f.key];
-      return v == null ? [] : [`${t(f.labelKey)}  ${formatNumber(toDisplayMeasure(v, unitSystem), locale, ONE_DECIMAL)} ${measureUnit(unitSystem)}`];
+      return v == null ? [] : [`${t(f.labelKey)}  ${formatNumber(toDisplayMeasure(v, unitSystem), locale, ONE_DECIMAL)} ${measureUnitLabel(unitSystem, t)}`];
     });
     if (showBodyFat && m.bodyFatPct != null) lines.push(`${t('measure.bodyFat')}  ${formatNumber(m.bodyFatPct, locale)}%`);
     return lines.length ? lines : ['—'];

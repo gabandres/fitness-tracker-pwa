@@ -2,6 +2,7 @@ import { en } from './en';
 import { capitalizeFirst, plural, pluralCategory, pluralKeyFor } from './grammar';
 import type { TFn } from './index';
 import { LOCALE_DEFS, type Locale } from './registry';
+import { measureUnitLabel } from '@/lib/unit-labels';
 
 /**
  * The plural engine and sentence-case helper (UX_AUDIT Today review, Copy and
@@ -74,5 +75,93 @@ describe('capitalizeFirst', () => {
     expect(capitalizeFirst('desayuno', 'es-PR')).toBe('Desayuno');
     expect(capitalizeFirst('ébano', 'es-PR')).toBe('Ébano');
     expect(capitalizeFirst('', 'en')).toBe('');
+  });
+});
+
+/**
+ * The es-PR term table (S25 cross-variant review, ES-1..ES-10), held as
+ * key-pattern checks so a later string cannot drift back. One concept, one
+ * word:
+ *
+ * | concept                                 | es-PR            | pt-BR            |
+ * |-----------------------------------------|------------------|------------------|
+ * | goal (lose / maintain / build, weight)  | objetivo         | objetivo         |
+ * | target (the daily numbers, a rep goal)  | meta             | meta / alvo      |
+ * | workout                                 | entrenamiento    | treino           |
+ * | carbs                                   | Carbohidratos    | Carboidratos     |
+ * | the iOS health app                      | Salud            | Saúde            |
+ * | inches                                  | pulg             | pol              |
+ * | estimate                                | estimado         | estimativa       |
+ * | "log again"                             | Registrar otra vez | Registrar de novo |
+ *
+ * "Meta" was both the daily target and the goal ("Sale de tu mantenimiento y
+ * de tu meta"), so the reader could not tell which number moved. The checks
+ * read the English string to know which concept a key carries.
+ */
+describe('es-PR term table (S25 ES)', () => {
+  const en = LOCALE_DEFS.en.dict as Record<string, string>;
+  const es = LOCALE_DEFS['es-PR'].dict as Record<string, string>;
+  const pt = LOCALE_DEFS['pt-BR'].dict as Record<string, string>;
+  const keys = Object.keys(en);
+  const offenders = (pred: (k: string) => boolean) => keys.filter(pred);
+
+  it('a goal is "objetivo", never "meta" (es and pt)', () => {
+    const goalOnly = (k: string) => /\bgoals?\b/i.test(en[k]) && !/\btargets?\b/i.test(en[k]);
+    expect(offenders((k) => goalOnly(k) && /\bmetas?\b/i.test(es[k]))).toEqual([]);
+    expect(offenders((k) => goalOnly(k) && /\bmetas?\b/i.test(pt[k]))).toEqual([]);
+    expect(es['onboarding.goal']).toBe('Objetivo');
+    expect(es['targets.goalWeight']).toBe('Peso objetivo');
+  });
+
+  it('a target is "meta", never "objetivo" (es and pt)', () => {
+    const targetOnly = (k: string) => /\btargets?\b/i.test(en[k]) && !/\bgoals?\b/i.test(en[k]);
+    expect(offenders((k) => targetOnly(k) && /\bobjetivos?\b/i.test(es[k]))).toEqual([]);
+    expect(offenders((k) => targetOnly(k) && /\bobjetivos?\b/i.test(pt[k]))).toEqual([]);
+    expect(es['settings.dailyTargets']).toBe('Metas diarias');
+  });
+
+  it('one word each for workout, carbs, the health app and the estimate', () => {
+    expect(offenders((k) => /\bentrenos?\b/i.test(es[k]))).toEqual([]);
+    expect(offenders((k) => /\bcarbos?\b/i.test(es[k]))).toEqual([]);
+    expect(offenders((k) => /\bcarbo\b/i.test(pt[k]))).toEqual([]);
+    // "Health Connect" and "Samsung Health" are product names; bare "Health"
+    // and "Apple Health" are the iOS app, which Spanish iOS calls "Salud".
+    const bareHealth = /(?<!Samsung )\bHealth\b(?! Connect)|Apple Sa[uú]de?/;
+    expect(offenders((k) => bareHealth.test(es[k]))).toEqual([]);
+    expect(offenders((k) => bareHealth.test(pt[k]))).toEqual([]);
+    expect(offenders((k) => /estimaci[oó]n/i.test(es[k]))).toEqual([]);
+  });
+
+  it('inches read in the reader’s language (the unit is code, so it is checked through the helper)', () => {
+    expect(measureUnitLabel('us', tFor('es-PR'))).toBe('pulg');
+    expect(measureUnitLabel('us', tFor('pt-BR'))).toBe('pol');
+    expect(measureUnitLabel('us', tFor('en'))).toBe('in');
+    expect(measureUnitLabel('metric', tFor('es-PR'))).toBe('cm');
+  });
+
+  it('an action label is an imperative in es, never an infinitive with an object', () => {
+    // A bare one-word button ("Buscar", "Importar") is the platform's own
+    // convention and stays; "Escanear comida" beside "Escanea un código"
+    // was two moods in one menu (ES-3).
+    const infinitive = /^(Escanear|Buscar|Tomar|Elegir|Escribir|Crear|Importar) \S/;
+    expect(offenders((k) => infinitive.test(es[k]))).toEqual([]);
+  });
+
+  it('"Registrar otra vez", never "Registrar de nuevo" (truncated in the sheet title, ES-4)', () => {
+    expect(offenders((k) => /Registrar de nuevo/.test(es[k]))).toEqual([]);
+  });
+
+  it('no shaming words and no English left in es (ES-6, ES-8)', () => {
+    expect(offenders((k) => /\bpeor\b/i.test(es[k]))).toEqual([]);
+    expect(offenders((k) => /\bpior\b/i.test(pt[k]))).toEqual([]);
+    expect(offenders((k) => /\bworst\b/i.test(en[k]))).toEqual([]);
+    expect(offenders((k) => /\b(Coach|coach|coaching|Train)\b/.test(es[k]))).toEqual([]);
+    expect(offenders((k) => /\bTrain\b/.test(pt[k]))).toEqual([]);
+    // Puerto Rico writes the clock as "a.m." / "p.m." (ES-7).
+    expect(offenders((k) => /\b(AM|PM)\b/.test(es[k]))).toEqual([]);
+  });
+
+  it('one hunger scale (ES-9)', () => {
+    expect(offenders((k) => /muerto de hambre/.test(es[k]))).toEqual([]);
   });
 });

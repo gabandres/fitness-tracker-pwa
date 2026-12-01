@@ -599,7 +599,18 @@ function Total({ label, value, valueFirst, labelTestID }: { label: string; value
   return (
     <View style={[styles.total, stacked && styles.totalStacked]} accessible accessibilityLabel={a11y}>
       <Text style={styles.totalValue}>{value}</Text>
-      <Text style={styles.totalLabel} testID={labelTestID}>{label}</Text>
+      {/* Four to a row, a long locale word ("Carbohidratos") split as
+          "Carbohidrato / s" (S25 ES); the label shrinks to its quarter
+          instead. Two to a row and one to a row it wraps freely. */}
+      <Text
+        style={styles.totalLabel}
+        numberOfLines={stacked ? undefined : 1}
+        adjustsFontSizeToFit={!stacked}
+        minimumFontScale={0.7}
+        testID={labelTestID}
+      >
+        {label}
+      </Text>
     </View>
   );
 }

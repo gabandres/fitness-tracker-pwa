@@ -51,6 +51,18 @@ export function clampDate(value: Date, min?: Date | null, max?: Date | null): Da
   return ms === value.getTime() ? value : new Date(ms);
 }
 
+/**
+ * The locale the iOS compact picker formats its pill in (S25 ES-7). UIKit
+ * draws the pill in the locale's MEDIUM date style, and CLDR's es_PR medium
+ * style is all digits ("11/30/2026") — beside our own "lun, 30 nov" labels.
+ * es_US is the same Spanish with the same US conventions (month-first short
+ * dates, 12-hour clock) and a worded medium style ("30 nov 2026"). Every
+ * other locale is passed through. Pure — tested.
+ */
+export function pickerLocaleTag(locale: Locale): string {
+  return locale === 'es-PR' ? 'es-US' : localeTag(locale);
+}
+
 /** The Android chip's text for `mode`. Pure — tested. */
 export function dateFieldLabel(value: Date, mode: NativeDateMode, locale: Locale): string {
   const day = formatDate(value, locale, { weekday: 'short', month: 'short', day: 'numeric' });
@@ -104,7 +116,7 @@ export function NativeDateField({
           minimumDate={minimumDate ? minimumDate.getTime() : null}
           maximumDate={maximumDate ? maximumDate.getTime() : null}
           minuteInterval={minuteInterval}
-          locale={localeTag(locale)}
+          locale={pickerLocaleTag(locale)}
           tintColor={colors.accent}
           pickerAccessibilityLabel={accessibilityLabel}
           pickerTestID={testID}

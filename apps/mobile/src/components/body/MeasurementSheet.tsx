@@ -20,6 +20,7 @@ import { confirm } from '@/components/ConfirmSheet';
 import { SheetHeader } from '@/components/SheetHeader';
 import { KeyboardBar, useKeyboardBarId, useKeyboardBarProps } from '@/components/KeyboardBar';
 import { type I18nKey, type Locale, useLocale, useT } from '@/i18n';
+import { measureUnitLabel } from '@/lib/unit-labels';
 import { announce } from '@/lib/a11y';
 import { formatNumber } from '@/lib/date-format';
 import { useTheme, useThemedStyles, type Theme } from '@/lib/theme-context';
@@ -191,7 +192,7 @@ export function MeasurementSheet({
               field: t(MEASURE_FIELDS.find((f) => f.key === implausible[0])!.labelKey),
               min: measureBoundsFor(implausible[0], unitSystem).min,
               max: measureBoundsFor(implausible[0], unitSystem).max,
-              unit: measureUnit(unitSystem),
+              unit: measureUnitLabel(unitSystem, t),
             })
           : null;
   // The method chips count too (re-score, bug 9): a swipe-down dropped a
@@ -318,7 +319,7 @@ export function MeasurementSheet({
         refs={refs}
         lastFor={lastFor}
         unitName={unitName}
-        unitShort={measureUnit(unitSystem)}
+        unitShort={measureUnitLabel(unitSystem, t)}
         styles={styles}
         placeholderColor={colors.faint}
         hasBodyFat={showBodyFat}
@@ -566,7 +567,7 @@ export function measureLine(
     const v = m[f.key];
     if (v == null) return [];
     // One fixed decimal (S25 TB-13): "Chest 41 in" beside "Chest 41.2 in".
-    return [`${t(f.labelKey)} ${formatNumber(toDisplayMeasure(v, unitSystem), locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 })} ${measureUnit(unitSystem)}`];
+    return [`${t(f.labelKey)} ${formatNumber(toDisplayMeasure(v, unitSystem), locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 })} ${measureUnitLabel(unitSystem, t)}`];
   });
   if (showBodyFat && m.bodyFatPct != null) {
     const method = m.bodyFatMethod === 'dxa' ? t('measure.methodDxa') : t('measure.methodOther');

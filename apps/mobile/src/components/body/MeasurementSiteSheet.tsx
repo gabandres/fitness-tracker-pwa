@@ -5,12 +5,12 @@ import {
   type DatedWeight,
   type Measurement,
   type UnitSystem,
-  measureUnit,
   parseYmd,
   toDisplayMeasure,
 } from '@macrolog/core';
 import { BottomSheet, NATIVE_SHEETS } from '@/components/BottomSheet';
 import { useLocale, useT } from '@/i18n';
+import { measureUnitLabel } from '@/lib/unit-labels';
 import { formatDate, formatNumber } from '@/lib/date-format';
 import { useTheme, useThemedStyles, type Theme } from '@/lib/theme-context';
 import { font, space, TARGET, type } from '@/theme';
@@ -69,7 +69,7 @@ export function MeasurementSiteSheet({
 
   const field = MEASURE_FIELDS.find((f) => f.key === shownSite) ?? null;
   const series = shownSite ? measurementSeries(measurements, shownSite) : [];
-  const unit = measureUnit(unitSystem);
+  const unit = measureUnitLabel(unitSystem, t);
   const num = (v: number) =>
     formatNumber(toDisplayMeasure(v, unitSystem), locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
   const day = (key: string, year = false) =>
