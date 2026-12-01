@@ -142,7 +142,7 @@ it('deletes through the auth layer after both confirms, and shows no error when 
   const ui = await renderSettings(SettingsAccount);
   await fireEvent.press(ui.getByTestId('settings-delete-account'));
   await waitFor(() => expect(mockDeleteAccount).toHaveBeenCalledTimes(1));
-  expect(mockConfirmCalls.map((o) => o.title)).toEqual(['Delete account', 'Are you sure?']);
+  expect(mockConfirmCalls.map((o) => o.title)).toEqual(['Delete account', 'Delete your account forever?']);
   expect(mockConfirmCalls.every((o) => o.destructive)).toBe(true);
   expect(Alert.alert).not.toHaveBeenCalled();
 });
@@ -153,7 +153,7 @@ it('shows the failure when the account is still intact', async () => {
   const ui = await renderSettings(SettingsAccount);
   await fireEvent.press(ui.getByTestId('settings-delete-account'));
   await waitFor(() => expect(Alert.alert).toHaveBeenCalledTimes(1));
-  expect((Alert.alert as jest.Mock).mock.calls[0][1]).toMatch(/couldn't delete your account/i);
+  expect((Alert.alert as jest.Mock).mock.calls[0][1]).toMatch(/account wasn't deleted/i);
 });
 
 it('offers the export on the first delete step, and that path deletes nothing', async () => {

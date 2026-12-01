@@ -372,12 +372,18 @@ export const createSettingsStyles = ({ colors }: Theme) => StyleSheet.create({
   },
   stepText: { fontSize: font.h3, color: colors.ink, fontWeight: '700' },
   hourValue: { fontSize: font.body, color: colors.ink, fontWeight: '700', minWidth: 56, textAlign: 'center' },
-  // The volume gate: a short weight field, the stepper's footprint.
-  gateInput: {
-    minWidth: 88, minHeight: TARGET, paddingHorizontal: space.md, borderRadius: radius.md,
+  // The volume gate: a short weight field with its unit inside the box
+  // (S25 r5 SET-1), the stepper's footprint.
+  gateField: {
+    flexDirection: 'row', alignItems: 'center', gap: space.xs,
+    minWidth: 120, minHeight: TARGET, paddingHorizontal: space.md, borderRadius: radius.md,
     borderWidth: 1, borderColor: colors.lineStrong, backgroundColor: colors.inputBg,
-    fontSize: font.body, color: colors.ink, textAlign: 'center',
   },
+  gateInput: {
+    flexGrow: 1, minWidth: 64, minHeight: TARGET, paddingVertical: 0,
+    fontSize: font.body, color: colors.ink, textAlign: 'right',
+  },
+  gateUnit: { fontSize: font.body, color: colors.muted },
   gateInputErr: { borderColor: colors.danger },
   gateErr: { fontSize: font.small, color: colors.danger },
   accountHead: { gap: 2, marginBottom: space.md },

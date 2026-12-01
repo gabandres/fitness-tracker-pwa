@@ -83,6 +83,23 @@ it('reads an untouched profile as cut, auto-apply off and no gate', async () => 
   expect(ui.getByTestId('settings-volume-gate')).toHaveProp('value', '');
 });
 
+// S25 r5 SET-1: the row names body weight, and the unit sits inside the
+// field's box rather than beside it as a second value.
+it('the volume gate names body weight and keeps its unit inside the field', async () => {
+  const ui = await renderSettings();
+  expect(ui.getByTestId('settings-volume-gate-row')).toHaveTextContent(/Add a set once my weight's 7-day average reaches…/);
+  const field = ui.getByTestId('settings-volume-gate-field');
+  expect(field).toContainElement(ui.getByTestId('settings-volume-gate'));
+  // The unit is not a stop of its own: the field's spoken name says it.
+  const unitText = ui.getByTestId('settings-volume-gate-unit', { includeHiddenElements: true });
+  expect(field).toContainElement(unitText);
+  expect(unitText).toHaveTextContent('lb');
+  // The input's spoken name carries the visible label (WCAG 2.5.3) and the unit.
+  expect(ui.getByTestId('settings-volume-gate').props.accessibilityLabel).toBe(
+    "Add a set once my weight's 7-day average reaches this many lb",
+  );
+});
+
 // UX_AUDIT S24-10 (2026-11-19): the group is for someone who trains here.
 it('shows no Training group to an account without a template', async () => {
   mockHasTemplates = false;

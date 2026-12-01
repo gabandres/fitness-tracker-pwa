@@ -1,6 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useState } from 'react';
-import { ActivityIndicator, Alert, Platform, ScrollView, Text, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Alert, Platform, Text, TouchableOpacity, View } from 'react-native';
+import { DetailScrollView } from '@/components/DetailHeader';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import * as DocumentPicker from 'expo-document-picker';
 import {
@@ -256,7 +257,7 @@ export default function SettingsAccount() {
       <View style={styles.bannerSlot}>
         <OfflineBanner />
       </View>
-      <ScrollView contentContainerStyle={styles.body}>
+      <DetailScrollView contentContainerStyle={styles.body}>
         {/* ── Your data ── the file, both ways. The action is the whole row
             (S25): the label, what it does, and the button that does it. */}
         <SettingsSection>{t('settings.yourDataSection')}</SettingsSection>
@@ -474,7 +475,7 @@ export default function SettingsAccount() {
             )}
           </Touchable>
         </View>
-      </ScrollView>
+      </DetailScrollView>
       {/* A root-stack screen over the tabs: Sign out's and Sign-in methods'
           confirms are drawn by this host (as on Settings). */}
       <ConfirmHost />

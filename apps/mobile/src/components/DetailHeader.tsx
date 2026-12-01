@@ -1,6 +1,13 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { useMemo } from 'react';
-import { Platform, StyleSheet, TouchableOpacity } from 'react-native';
+import { type ComponentProps, useMemo } from 'react';
+import { Platform, StyleSheet, TouchableOpacity, View } from 'react-native';
+import Animated, {
+  Extrapolation,
+  interpolate,
+  useAnimatedScrollHandler,
+  useAnimatedStyle,
+  useSharedValue,
+} from 'react-native-reanimated';
 import { useT } from '@/i18n';
 import { useTheme } from '@/lib/theme-context';
 import { TARGET, type } from '@/theme';
@@ -80,6 +87,38 @@ export function needsDrawnBack(canGoBack: boolean): boolean {
   return !canGoBack || Platform.OS === 'android';
 }
 
+/** Scroll distance over which the edge fades in — Today's `HEADER_EDGE_FADE`. */
+const EDGE_FADE = 12;
+
+/**
+ * A pushed screen's scrolling body with the header's scroll-edge cue (S25 r5
+ * SET-7): a hairline under the header that fades in once content passes
+ * under it, as Today's does. The header itself keeps
+ * `headerShadowVisible: false`, so at rest the page and the bar are one
+ * surface; scrolled, the line says where the bar ends. Driven on the UI
+ * thread; opacity only, so Reduce Motion has nothing to stop.
+ */
+export function DetailScrollView({ children, ...props }: ComponentProps<typeof Animated.ScrollView>) {
+  const { colors } = useTheme();
+  const scrollY = useSharedValue(0);
+  const onScroll = useAnimatedScrollHandler((e) => {
+    scrollY.value = e.contentOffset.y;
+  });
+  const edge = useAnimatedStyle(() => ({
+    opacity: interpolate(scrollY.value, [0, EDGE_FADE], [0, 1], Extrapolation.CLAMP),
+  }));
+  return (
+    <View style={styles.scrollFrame}>
+      <Animated.ScrollView {...props} onScroll={onScroll} scrollEventThrottle={16}>
+        {children}
+      </Animated.ScrollView>
+      <Animated.View pointerEvents="none" style={[styles.edge, { backgroundColor: colors.line }, edge]} testID="detail-scroll-edge" />
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
   back: { minWidth: TARGET, minHeight: TARGET, justifyContent: 'center' },
+  scrollFrame: { flex: 1 },
+  edge: { position: 'absolute', left: 0, right: 0, top: 0, height: 1 },
 });

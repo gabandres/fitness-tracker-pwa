@@ -63,8 +63,16 @@ const TAB_ICON_SIZE = 23;
 const TAB_ICON_SIZE_LARGE = 28;
 
 /** How far above the floating capsule its backing fade starts (S25 R4
- *  SHELL-1). */
-const TAB_FADE_ABOVE = 28;
+ *  SHELL-1; 28 until r5). */
+const TAB_FADE_ABOVE = 48;
+/** How far the raised + stands above the capsule (`pillSlot`'s note). The
+ *  fade is near-opaque from here down (S25 r5 SHELL-1): at 28 with a
+ *  proportional ramp, a line of text ("Used this week …") still read in full
+ *  beside the + , where the ramp had barely begun. */
+const TAB_FAB_PROUD = 26;
+/** The fade's opacity at the + 's top, and at the bottom of the screen. */
+const TAB_FADE_AT_FAB = 0.9;
+const TAB_FADE_FLOOR = 0.96;
 
 /**
  * The soft backing under the floating glass capsule (S25 R4 SHELL-1): the
@@ -76,22 +84,41 @@ const TAB_FADE_ABOVE = 28;
  * there is nothing for Reduce Motion to stop. It takes no touches.
  */
 function TabBarFade({ color }: { color: string }) {
+  // Two pieces with fixed heights, not one gradient in fractions of the
+  // stack: the stack is taller with the workout pill in it, and a fraction
+  // put the ramp's end somewhere different each time. The ramp ends at the
+  // + 's top whatever is below it.
   return (
     <View pointerEvents="none" style={fadeStyle} testID="tab-bar-fade">
-      <Svg width="100%" height="100%" preserveAspectRatio="none">
-        <Defs>
-          <LinearGradient id="tabBarFade" x1="0" y1="0" x2="0" y2="1">
-            <Stop offset="0" stopColor={color} stopOpacity={0} />
-            <Stop offset="0.4" stopColor={color} stopOpacity={0.85} />
-            <Stop offset="1" stopColor={color} stopOpacity={0.96} />
-          </LinearGradient>
-        </Defs>
-        <Rect x="0" y="0" width="100%" height="100%" fill="url(#tabBarFade)" />
-      </Svg>
+      <View style={fadeRampStyle}>
+        <Svg width="100%" height="100%" preserveAspectRatio="none">
+          <Defs>
+            <LinearGradient id="tabBarFadeRamp" x1="0" y1="0" x2="0" y2="1">
+              <Stop offset="0" stopColor={color} stopOpacity={0} />
+              <Stop offset="1" stopColor={color} stopOpacity={TAB_FADE_AT_FAB} />
+            </LinearGradient>
+          </Defs>
+          <Rect x="0" y="0" width="100%" height="100%" fill="url(#tabBarFadeRamp)" />
+        </Svg>
+      </View>
+      <View style={fadeBodyStyle}>
+        <Svg width="100%" height="100%" preserveAspectRatio="none">
+          <Defs>
+            <LinearGradient id="tabBarFadeBody" x1="0" y1="0" x2="0" y2="1">
+              <Stop offset="0" stopColor={color} stopOpacity={TAB_FADE_AT_FAB} />
+              <Stop offset="1" stopColor={color} stopOpacity={TAB_FADE_FLOOR} />
+            </LinearGradient>
+          </Defs>
+          <Rect x="0" y="0" width="100%" height="100%" fill="url(#tabBarFadeBody)" />
+        </Svg>
+      </View>
     </View>
   );
 }
+const TAB_FADE_RAMP = TAB_FADE_ABOVE - TAB_FAB_PROUD;
 const fadeStyle = { position: 'absolute', left: 0, right: 0, bottom: 0, top: -TAB_FADE_ABOVE } as const;
+const fadeRampStyle = { height: TAB_FADE_RAMP } as const;
+const fadeBodyStyle = { flex: 1 } as const;
 
 /** Material 3's active indicator — the pill behind the focused tab's icon —
  *  on Android only. iOS's tab bar marks the focused tab by tint and a filled

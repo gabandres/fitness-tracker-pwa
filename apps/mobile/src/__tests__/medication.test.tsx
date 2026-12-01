@@ -186,7 +186,7 @@ describe('the Medication screen', () => {
     const ui = await render(<MedicationScreen />);
     await settle();
     expect(ui.getByTestId('medication-intro')).toHaveTextContent(/does not give medical advice/);
-    expect(ui.getByTestId('medication-privacy')).toHaveTextContent(/Kept on this phone only.*signing out removes it/);
+    expect(ui.getByTestId('medication-privacy')).toHaveTextContent(/^Never leaves this phone\. Signing out removes it\.$/);
     expect(ui.getByTestId('medication-empty')).toBeTruthy();
     expect(ui.queryByTestId('medication-share')).toBeNull();
   });

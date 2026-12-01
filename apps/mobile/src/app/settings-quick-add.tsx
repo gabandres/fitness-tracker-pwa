@@ -1,6 +1,6 @@
-import { ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { QuickAddCard } from '@/components/QuickAddCard';
+import { DetailScrollView } from '@/components/DetailHeader';
 import { useThemedStyles } from '@/lib/theme-context';
 import { createSettingsStyles } from '@/components/settings/SettingsParts';
 
@@ -17,9 +17,9 @@ export default function SettingsQuickAdd() {
   const styles = useThemedStyles(createSettingsStyles);
   return (
     <SafeAreaView style={styles.screen} edges={['bottom']}>
-      <ScrollView contentContainerStyle={[styles.body, styles.subPageBody]} testID="settings-quick-add-page">
+      <DetailScrollView contentContainerStyle={[styles.body, styles.subPageBody]} testID="settings-quick-add-page">
         <QuickAddCard />
-      </ScrollView>
+      </DetailScrollView>
     </SafeAreaView>
   );
 }

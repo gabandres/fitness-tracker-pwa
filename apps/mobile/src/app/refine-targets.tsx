@@ -5,7 +5,6 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Platform,
-  ScrollView,
   StyleSheet,
   Text,
   TextInput,
@@ -24,6 +23,7 @@ import {
   isPlausibleAge,
   isPlausibleHeightIn,
 } from '@macrolog/core';
+import { DetailScrollView } from '@/components/DetailHeader';
 import { heightBandFor, inchesOutOfRange, parseHeightInput } from '@/app/onboarding';
 import { useUnitSystem } from '@/lib/use-unit-system';
 import { useActivitySuggestion } from '@/lib/activity-suggestion';
@@ -277,7 +277,7 @@ export default function RefineTargets() {
       {/* `automaticOffset`: the view now sits under a native header, and the
           library measures where it is on screen rather than assuming the top. */}
       <KeyboardAvoidingView behavior="padding" automaticOffset style={styles.fill}>
-        <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
+        <DetailScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
           <Text style={styles.subtitle}>{t('refine.subtitle')}</Text>
           {/* Refine changes the INPUTS to the automatic number. Saying so
               matters for a user on their own targets, who would otherwise read
@@ -419,7 +419,7 @@ export default function RefineTargets() {
               {error}
             </Text>
           ) : null}
-        </ScrollView>
+        </DetailScrollView>
 
         <View style={styles.footer}>
           <Touchable
