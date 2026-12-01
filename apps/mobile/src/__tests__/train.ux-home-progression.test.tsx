@@ -248,7 +248,7 @@ describe('glossary', () => {
     const onClose = jest.fn();
     const ui = await render(<TrainGlossary visible onClose={onClose} />);
     // S25 Train-13: basics first; the advanced words open from their heading.
-    expect(ui.getByLabelText(/^LAST\. /)).toBeTruthy();
+    expect(ui.getByLabelText(/^Last\. /)).toBeTruthy();
     expect(ui.queryByLabelText(/^Myo-rep cluster\. /)).toBeNull();
     const advanced = ui.getByTestId('glossary-section-train.glossary.sectionAdvanced');
     expect(advanced.props.accessibilityState).toEqual({ expanded: false });

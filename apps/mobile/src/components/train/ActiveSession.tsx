@@ -505,6 +505,15 @@ export function ActiveSession({
       ? [plural(t, locale, 'train.progressSets', setTotals.total, { done: setTotals.done })]
       : []),
   ];
+  // What the header SHOWS (S25 r6 TR-6): "1/9 sets", so the line stays one
+  // line — at 1 min it wrapped to "1 of 9 / sets" and the header jumped.
+  // The label above still says "1 of 9 sets" in words.
+  const metaShort = [
+    ...metaParts.slice(0, volume > 0 ? 1 : 0),
+    ...(setTotals.total > 0
+      ? [plural(t, locale, 'train.progressSetsShort', setTotals.total, { done: setTotals.done })]
+      : []),
+  ];
 
   // Weight → reps → the next row, across the open card (`input-chain.ts`).
   const chain = useInputChain(() => chainOrder(train.active?.exercises ?? [], (i) => i === expanded));
@@ -1649,11 +1658,18 @@ export function ActiveSession({
             {title}
           </Text>
           {train.editingExisting ? (
-            <Text style={styles.sessionMeta} numberOfLines={largeText ? 1 : 2} adjustsFontSizeToFit={largeText} maxFontSizeMultiplier={HEADER_FONT_CAP}>
-              {[formatDate(session.date, locale, { weekday: 'short', month: 'short', day: 'numeric' }), ...metaParts].join(' · ')}
+            <Text
+              style={styles.sessionMeta}
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.8}
+              maxFontSizeMultiplier={HEADER_FONT_CAP}
+              accessibilityLabel={[formatDate(session.date, locale, { weekday: 'long', month: 'long', day: 'numeric' }), ...metaParts].join(', ')}
+            >
+              {[formatDate(session.date, locale, { weekday: 'short', month: 'short', day: 'numeric' }), ...metaShort].join(' · ')}
             </Text>
           ) : (
-            <ElapsedClock startedAt={clockStart(session)} parts={metaParts} compact={largeText} />
+            <ElapsedClock startedAt={clockStart(session)} parts={metaShort} spokenParts={metaParts} />
           )}
           {/* Offline is said ONCE, in the note at the top of the list below.
               It was said three times — here, in that note, and in the app's
@@ -2341,11 +2357,12 @@ const REST_WARN_SEC = 10;
  * (Train re-score 3). One Text with one composed label says "Elapsed time:
  * 12 minutes 34 seconds, 2,450 lb, 2 of 5 done".
  */
-function ElapsedClock({ startedAt, parts, compact }: {
+function ElapsedClock({ startedAt, parts, spokenParts }: {
   startedAt: Date;
+  /** What the line shows ("1/9 sets"). */
   parts: readonly string[];
-  /** Large text: one line that shrinks to fit, not two (L-N8). */
-  compact?: boolean;
+  /** What it says ("1 of 9 sets"). */
+  spokenParts: readonly string[];
 }) {
   const t = useT();
   const locale = useLocale();
@@ -2360,12 +2377,14 @@ function ElapsedClock({ startedAt, parts, compact }: {
   return (
     <Text
       style={styles.sessionMeta}
-      // Two lines: in es-PR the progress at the end was cut ("0 de 5 hec…").
-      // At large text one line that shrinks instead — the header is chrome.
-      numberOfLines={compact ? 1 : 2}
-      adjustsFontSizeToFit={compact}
+      // One line at every size (S25 r6 TR-6): two lines made the header
+      // jump when "1 of 9 sets" wrapped. The short "1/9 sets" fits; a long
+      // locale or large text shrinks a little rather than cut ("0 de 5 hec…").
+      numberOfLines={1}
+      adjustsFontSizeToFit
+      minimumFontScale={0.8}
       maxFontSizeMultiplier={HEADER_FONT_CAP}
-      accessibilityLabel={[spoken, ...parts].join(', ')}
+      accessibilityLabel={[spoken, ...spokenParts].join(', ')}
       testID="session-elapsed"
     >
       {/* The pill's words, not a stopwatch (S25 r5 TR-6): the pill said

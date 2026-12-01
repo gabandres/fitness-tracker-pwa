@@ -105,7 +105,7 @@ import {
   seedTargetLoad,
   setCountText,
 } from './template-draft';
-import { DEFAULT_REST_CLUSTER_SEC, DEFAULT_REST_MINI_SEC } from './train-summary';
+import { DEFAULT_REST_CLUSTER_SEC, DEFAULT_REST_MINI_SEC, clock } from './train-summary';
 import { LiftSettingsForm, useLiftSettingsDraft } from './LiftSettingsSheet';
 import { mobilityDoseWarnings } from '@macrolog/core';
 import { BottomSheet, type SheetCloseVia } from '@/components/BottomSheet';
@@ -752,20 +752,22 @@ export function TemplateEditorModal({
   const { width: windowWidth, fontScale } = useWindowDimensions();
   const [listWidth, setListWidth] = useState<number | null>(null);
   const cardWidth = listWidth ?? windowWidth - space.xl * 2;
-  /** The folded options row's one line: what the template uses, or what the
-   *  row holds when it uses none of it (S25 r3 TR-1). */
+  /** The folded options row's one line: what the template holds (S25 r3
+   *  TR-1). The rests are always said, defaults included, in the timer's own
+   *  m:ss, and notes read as a fact ("Notes added") — a bare "Notes" under
+   *  "Template options" read as the option's value (S25 r6 TR-13). */
   const optionParts: string[] = [];
   if (notes.trim()) optionParts.push(t('train.templateOptionsNotes'));
-  const restSets = restMini.trim();
-  const restEx = restCluster.trim();
-  if (restSets !== '' || restEx !== '') {
-    optionParts.push(t('train.templateOptionsRest', {
-      sets: restSets !== '' ? restSets : String(DEFAULT_REST_MINI_SEC),
-      ex: restEx !== '' ? restEx : String(DEFAULT_REST_CLUSTER_SEC),
-    }));
-  }
+  const restSecs = (raw: string, fallback: number) => {
+    const n = Number(raw.trim());
+    return raw.trim() !== '' && Number.isFinite(n) && n >= 0 ? n : fallback;
+  };
+  optionParts.push(t('train.templateOptionsRest', {
+    sets: clock(restSecs(restMini, DEFAULT_REST_MINI_SEC)),
+    ex: clock(restSecs(restCluster, DEFAULT_REST_CLUSTER_SEC)),
+  }));
   if (cardioBlocks.length > 0) optionParts.push(plural(t, locale, 'train.templateOptionsCardio', cardioBlocks.length));
-  const optionsSummary = optionParts.length > 0 ? optionParts.join(' · ') : t('train.templateOptionsNone');
+  const optionsSummary = optionParts.join(' · ');
   /** The card (by uid) whose ⋯ list is open, where there is no system menu
    *  (an older binary, Expo Go): drawn in the card, never a sheet on the
    *  editor's sheet (R30). */

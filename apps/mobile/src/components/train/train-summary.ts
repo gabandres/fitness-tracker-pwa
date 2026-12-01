@@ -1,6 +1,7 @@
 import type {
   ActivationIssue,
   CalibrationRaise,
+  Equipment,
   Recommendation,
   ProgressionSuggestion,
   StallContext,
@@ -18,7 +19,10 @@ import {
   honourLifterLoad,
   isWorkingSet,
   lastPerformed,
+  inferEquipment,
   muscleSignals,
+  previousHistory,
+  previousSets,
   recommend,
   recommendOptionsFor,
   sideRecKey,
@@ -124,6 +128,44 @@ export function liftUsesRir(
   if (sets.some((s) => s.rir != null || CLUSTER_KINDS.has(s.kind))) return true;
   if (structure != null && CLUSTER_STRUCTURES.has(structure)) return true;
   return previous.some((s) => s?.rir != null);
+}
+
+const EQUIPMENT_KEY: Partial<Record<Equipment, I18nKey>> = {
+  barbell: 'train.equip.barbell',
+  dumbbell: 'train.equip.dumbbell',
+  smith: 'train.equip.smith',
+  stack: 'train.equip.stack',
+  plate: 'train.equip.plate',
+};
+
+/**
+ * What a starter template needs, from its lifts' names (core
+ * `inferEquipment`), in a fixed order: "barbell, dumbbells, cable or
+ * machine". Bodyweight and unknown kit are not listed. Empty when nothing is
+ * known. The starter preview said nothing of it and stood half empty (S25 r6
+ * TR-10).
+ */
+export function equipmentNeeded(names: readonly string[], t: TFn): string {
+  const have = new Set(names.map((n) => inferEquipment(n)));
+  const order: Equipment[] = ['barbell', 'dumbbell', 'smith', 'stack', 'plate'];
+  const words = order.filter((e) => have.has(e)).map((e) => t(EQUIPMENT_KEY[e]!));
+  return words.join(', ');
+}
+
+/**
+ * Whether the lift's LAST session logged an RIR — the "last time" half of
+ * {@link liftUsesRir}, read from the same row the card's LAST column shows
+ * (`previousHistory` → `previousSets`: this gym's comparable row with numbers
+ * in it). Finish asks about blank RIRs only where the card draws the RIR
+ * column; it read "the newest session with the lift" instead, so a row from
+ * another gym or a not-comparable day put "RIR missing" on a lift whose card
+ * showed no RIR anywhere (S25 r6 TR-1).
+ */
+export function rirLoggedLastTime(
+  recentSessions: readonly WorkoutSession[],
+  ex: Pick<SessionExercise, 'exerciseId' | 'awayGym' | 'linkedHome'>,
+): boolean {
+  return previousSets(previousHistory(recentSessions as WorkoutSession[], ex)).some((s) => s.rir != null);
 }
 
 /**
@@ -234,7 +276,8 @@ export function setLine(ex: SessionExercise, style: LogStyle, unitSystem: UnitSy
   const topSet = ex.sets.reduce<WorkoutSet | null>((m, x) => ((x.weight ?? 0) > (m?.weight ?? 0) ? x : m), null);
   const typed = topSet?.unit ?? ex.loadUnit;
   const rowUnits = rowUnitSystem(typed, unitSystem) ?? unitSystem;
-  const line = workingSetCells(ex, style, rowUnits).join('   ');
+  // A logged RIR reads back after its set, "170×8 @2" (S25 r6 TR-4).
+  const line = workingSetCells(ex, style, rowUnits, { rir: true }).join('   ');
   if (!line || style !== 'weight-reps' || !topSet?.weight) return line;
   // The unit, once, after the loads (S25 round 2, Train-9): "170×8" alone
   // did not say lb or kg.

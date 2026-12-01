@@ -17,7 +17,7 @@ import { useTheme, useThemedStyles } from '@/lib/theme-context';
 import type { WorkoutTemplate } from '@/lib/workout';
 import { createStyles } from './train-styles';
 import { isClusterSeed, orderStarters, prescriptionText, starterExerciseName, starterPreview } from './template-draft';
-import { countsLine } from './train-summary';
+import { countsLine, equipmentNeeded } from './train-summary';
 
 /** The shipped starter splits — the cold-start helper. */
 /** What a starter IS, in one plain line under its name (UX_AUDIT S24-13):
@@ -182,6 +182,8 @@ export function StarterTemplatesSheet({
       countsLine({ exercises: previewSeed.exercises.length, sets: setTotal }, t),
       minutes > 0 ? t('train.tplMinutes', { n: minutes }) : null,
     ].filter(Boolean).join(' · ');
+    // The kit, from the library's English names (`inferEquipment` reads those).
+    const needs = equipmentNeeded(previewSeed.exercises.map((ex) => findSeedExercise(ex.key)?.name ?? ex.key), t);
     return (
       <BottomSheet native visible={visible} onClose={onClose} contentStyle={styles.sheetBody} maxHeight="80%">
         <SheetHeader
@@ -226,6 +228,15 @@ export function StarterTemplatesSheet({
             <Ionicons name="time-outline" size={16} color={colors.muted} />
             <Text style={[styles.histSub, { flex: 1 }]}>{totals}</Text>
           </View>
+          {/* What it takes (S25 r6 TR-10): the lower part of the sheet stood
+              empty, and a beginner choosing a starter wants to know whether
+              their gym has the kit. */}
+          {needs ? (
+            <View style={styles.starterTotals} accessible testID="starter-preview-needs">
+              <Ionicons name="barbell-outline" size={16} color={colors.muted} />
+              <Text style={[styles.histSub, { flex: 1 }]}>{t('train.starterNeeds', { list: needs })}</Text>
+            </View>
+          ) : null}
         </ScrollView>
         {/* Pinned under the list, full width and centred, and named (S25 r3
             TR-5): a left-aligned "Add" ended the list with half the sheet
