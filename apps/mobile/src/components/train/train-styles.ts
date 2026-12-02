@@ -31,7 +31,11 @@ export const createStyles = ({ colors, scheme, shadow }: Theme) => StyleSheet.cr
   // The top padding is the ROW's, not the title's: on the title it pushed the
   // text's centre 6 pt below the icons' (`alignItems: 'center'`), where
   // Today's sit on the title line (S21 simulator QA).
-  headerRow: { ...contentColumn, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingRight: space.xl, paddingTop: space.md },
+  // Bottom padding and a scroll-edge hairline, as Trends (S25 r7 SHELL-4):
+  // the list ran straight into the title.
+  headerRow: { ...contentColumn, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingRight: space.xl, paddingTop: space.md, paddingBottom: space.xs },
+  // Pinned to the header's foot; its opacity follows the scroll (train.tsx).
+  headerEdge: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 1, backgroundColor: colors.line, pointerEvents: 'none' },
   // Pushed right so the title keeps the left edge and the help sits beside the avatar.
   headerHelp: { marginLeft: 'auto', marginRight: space.xs, minWidth: TARGET, minHeight: TARGET, alignItems: 'center', justifyContent: 'center' },
   fill: { flex: 1, alignItems: 'center', justifyContent: 'center' },

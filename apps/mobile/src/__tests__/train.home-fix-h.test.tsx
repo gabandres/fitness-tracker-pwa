@@ -195,6 +195,21 @@ describe('the template preview opens at the session\'s load (S25 r7 TRN-1)', () 
   });
 });
 
+describe('the pinned title row (S25 r7 SHELL-4)', () => {
+  it('has bottom padding and the scroll-edge hairline Trends draws; scrolled away at large text, it has none', async () => {
+    atFontScale(1);
+    const ui = await render(<TrainScreen />);
+    const row = ui.getByTestId('train-header');
+    expect(flat(row.props.style).paddingBottom).toBeGreaterThan(0);
+    expect(within(row).getByTestId('train-header-edge')).toBeTruthy();
+    expect(ui.getByTestId('train-start-scroll').props.onScroll).toBeTruthy();
+    spy?.mockRestore();
+    atFontScale(3);
+    const big = await render(<TrainScreen />);
+    expect(big.queryByTestId('train-header-edge')).toBeNull();
+  });
+});
+
 describe('history preview (N1)', () => {
   it('lists each lift by name, not only its sets', async () => {
     mockTrain.recentSessions = [done('s1', 3, [{ id: 'e1', name: 'Bench', weight: 135 }, { id: 'e2', name: 'Row', weight: 115 }], 't1')];

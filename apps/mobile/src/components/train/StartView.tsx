@@ -1,8 +1,8 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { memo, type ReactNode, useEffect, useMemo, useState } from 'react';
-import { FlatList, Pressable, ScrollView, Text, View, useWindowDimensions } from 'react-native';
+import { FlatList, Pressable, Text, View, useWindowDimensions } from 'react-native';
 import { TRAIN_RIPPLE, Touchable } from './Touchable';
-import Animated from 'react-native-reanimated';
+import Animated, { type useAnimatedScrollHandler } from 'react-native-reanimated';
 import {
   archivedByTag,
   dayBoundaryOf,
@@ -136,9 +136,13 @@ export function StartView({
   onRetry,
   onShare,
   header,
+  onScroll,
 }: {
   train: TrainState;
   heroPulse: ReturnType<typeof usePulse>[0];
+  /** The screen's UI-thread scroll handler: it fades the pinned title's
+   *  hairline in (S25 r7 SHELL-4). */
+  onScroll?: ReturnType<typeof useAnimatedScrollHandler>;
   onRetry: () => void;
   /** Share one logged workout as an image (the screen owns the capture). */
   onShare: (s: WorkoutSession) => void;
@@ -317,7 +321,7 @@ export function StartView({
     [s.templateName || t('train.workout'), formatDate(s.date, locale, { weekday: 'short', month: 'short', day: 'numeric' })].join(' · ');
 
   return (
-    <ScrollView contentContainerStyle={styles.body} testID="train-start-scroll">
+    <Animated.ScrollView contentContainerStyle={styles.body} onScroll={onScroll} scrollEventThrottle={16} testID="train-start-scroll">
       {/* Outside the body's padding, so the row sits where the pinned one did. */}
       {header ? <View style={{ marginHorizontal: -space.xl, marginTop: -space.xl }}>{header}</View> : null}
       {/* Paused workouts (core `session-pause.ts`) come before anything new:
@@ -771,7 +775,7 @@ export function StartView({
           afterSheet(() => confirmDeleteSession(id, s));
         }}
       />
-    </ScrollView>
+    </Animated.ScrollView>
   );
 }
 
