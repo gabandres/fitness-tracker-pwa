@@ -643,7 +643,8 @@ function BodyScreen({ onRetry }: { onRetry: () => void }) {
       : todayWeight != null
         ? t('body.todayWeighIn')
         : latestKey
-          ? t('body.recentWeightOn', { date: formatDate(parseYmd(latestKey), locale, { month: 'short', day: 'numeric' }) })
+          ? // The date never splits (S25 r8 BD-7: "Most recent · Dec" / "1").
+            t('body.recentWeightOn', { date: formatDate(parseYmd(latestKey), locale, { month: 'short', day: 'numeric' }).replace(/ /g, '\u00a0') })
           : t('body.recentWeight');
 
   const weighInSections = useMemo(

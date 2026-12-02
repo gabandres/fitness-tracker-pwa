@@ -153,8 +153,12 @@ export function maintenanceBreakdown(
         ),
         value: `${delta < 0 ? '−' : '+'} ${kcal(Math.abs(delta))}`,
       },
-      { key: 'burned', label: t('trends.breakdownBurned'), value: `= ${kcal(burnR)}`, total: true },
+      { key: 'burned', label: t('trends.breakdownBurned'), value: `= ${kcal(burnR)}`, total: blended == null },
     ],
+    // The sum ends on the headline's own number when a blend moved it off
+    // 'burned': a bold '= 2,754' read as THE answer beside a 2,728 headline
+    // (S25 r8 TR-13).
+    final: blended == null ? null : { label: t('trends.breakdownMaintenance'), value: kcal(hero) },
   };
   return { line: keepUnitsTogether(line), blended: blended == null ? null : keepUnitsTogether(blended), working };
 }
@@ -164,6 +168,9 @@ export function maintenanceBreakdown(
 export interface BreakdownWorking {
   intro: string;
   rows: { key: string; label: string; value: string; total?: boolean }[];
+  /** The headline's own number, after the blend sentence, when the blend moved
+   *  it off "burned" — so the working ends where the headline is. */
+  final: { label: string; value: string } | null;
 }
 
 /** Weigh-ins a weight direction needs before it can be stated at all. */

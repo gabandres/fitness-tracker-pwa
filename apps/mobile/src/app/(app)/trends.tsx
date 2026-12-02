@@ -609,6 +609,12 @@ function TrendsScreen({ onRetry }: { onRetry: () => void }) {
                     </AdaptiveRow>
                   ))}
                   {breakdown.blended ? <Text style={styles.workBlend}>{breakdown.blended}</Text> : null}
+                  {breakdown.working.final ? (
+                    <AdaptiveRow style={[styles.workRow, styles.workRowTotal]} gap={space.sm} testID="tdee-work-maintenance">
+                      <Text style={[styles.workLabel, styles.workStrong]}>{breakdown.working.final.label}</Text>
+                      <Text style={[styles.workValue, styles.workStrong]}>{breakdown.working.final.value}</Text>
+                    </AdaptiveRow>
+                  ) : null}
                 </View>
               ) : null
             ) : (

@@ -360,7 +360,16 @@ export function CountUpText({
   // number itself was tapped, which is exactly where a thumb lands. The number
   // is display-only, so nothing needs its touches.
   return (
-    <View style={styles.countUpWrap} pointerEvents="none">
+    // Keyed on the ghost's LENGTH (S25 r8 TRN-9): the hero read "2,32" after the
+    // day rolled over while Today was a frozen tab (`freezeOnBlur`) — 867 left
+    // the night before, 2,328 after midnight. The ghost's text changed while the
+    // screen was frozen, and Fabric kept the box it had measured for "867" (the
+    // same stale-text-layout family as `RelayoutBoundary` and the r7 font fix).
+    // A new key gives the ghost a NEW text node whenever the number gains or
+    // loses a character, and a new node is always measured. Same length means
+    // same box, so the common case never remounts; the animation's shared value
+    // lives above this view and carries on.
+    <View key={widest.length} style={styles.countUpWrap} pointerEvents="none">
       {/* Sizes the box and is never seen. `accessible={false}` keeps it out of
           the a11y tree, which would otherwise read every number twice. */}
       <Text

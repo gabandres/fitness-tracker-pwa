@@ -216,7 +216,7 @@ describe('the hero says what it is showing (bug 5, U3, D1, A10)', () => {
   it('latest not today: names its date', async () => {
     mockState = body({ weights: { '2026-09-20': 181.5 } });
     const s = await render(<BodyScreen />);
-    expect(s.getByTestId('hero-caption').props.children).toBe('Most recent · Sep 20');
+    expect(s.getByTestId('hero-caption').props.children).toBe('Most recent · Sep 20');
   });
 
   it('shows the trend weight beside the scale weight; the weigh-in count is in the glossary (S25 TB-4)', async () => {
