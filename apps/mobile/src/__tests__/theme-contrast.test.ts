@@ -208,3 +208,13 @@ describe('glass tab bar selected capsule', () => {
     expect(withAlpha('#faf9f6', 0.9)).toBe('rgba(250, 249, 246, 0.9)');
   });
 });
+
+describe('a lift\'s e1RM trend line (S25 r7 TRN-14)', () => {
+  it('is teal in both themes, 3:1 or better on the sheet\'s card and canvas', () => {
+    for (const scheme of ['light', 'dark'] as const) {
+      const c = palettes[scheme].colors;
+      expect(contrastRatio(c.teal, c.card)).toBeGreaterThanOrEqual(3);
+      expect(contrastRatio(c.teal, c.paper)).toBeGreaterThanOrEqual(3);
+    }
+  });
+});

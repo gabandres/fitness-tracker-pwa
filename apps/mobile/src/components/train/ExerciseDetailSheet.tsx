@@ -82,7 +82,7 @@ export const ExerciseDetailSheet = memo(function ExerciseDetailSheet({
   const locale = useLocale();
   const styles = useThemedStyles(createStyles);
   const unitSystem = useUnitSystem();
-  const { colors, scheme } = useTheme();
+  const { colors } = useTheme();
   const stackChips = useWindowDimensions().fontScale >= 1.3;
   const [mode, setMode] = useState<'view' | 'edit' | 'merge'>('view');
   const [editName, setEditName] = useState('');
@@ -427,9 +427,11 @@ export const ExerciseDetailSheet = memo(function ExerciseDetailSheet({
                           sheet it measured 2.54:1, under WCAG 1.4.11's 3:1 for a
                           graphic that carries meaning. Light uses teal (4.9:1 on
                           card) — it was `accent`, the brand red the PR trophy
-                          and the warnings also wore (train-ux J8); dark keeps
-                          `ring` (6.0:1). */}
-                      <Sparkline values={series} color={scheme === 'light' ? colors.teal : colors.ring} />
+                          and the warnings also wore (train-ux J8). Dark is teal
+                          too (S25 r7 TRN-14): it kept `ring`, an orange, so the
+                          one trend changed colour with the theme; dark `teal`
+                          is well over 3:1 on the dark card. */}
+                      <Sparkline values={series} color={colors.teal} />
                     </AccessibleChart>
                     {/* The numbers the line is drawn from, for sighted readers
                         too (train-ux X14); the chart's label already says them
