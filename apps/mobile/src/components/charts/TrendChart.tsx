@@ -118,6 +118,10 @@ export interface TrendChartProps {
   markers?: readonly { index: number }[];
   /** A labelled vertical mark on a day (the day the estimate turned measured). */
   annotations?: readonly { index: number; label: string }[];
+  /** A note along the baseline over the leading days that have no dots
+   *  ("Nothing logged", S25 r7 TR-8): a line drawn across an empty stretch
+   *  read as days the chart forgot. Starts at the first day. */
+  leadNote?: string;
   /** Index into `lines` the cursor dot rides (default 0). */
   cursorLine?: number;
   height?: number;
@@ -196,6 +200,7 @@ function TrendChartImpl({
   reference,
   markers = [],
   annotations = [],
+  leadNote,
   cursorLine = 0,
   height = 132,
   summary,
@@ -589,6 +594,18 @@ function TrendChartImpl({
                 </Text>
               );
             })}
+            {leadNote ? (
+              <Text
+                style={[styles.leadNote, { left: geometry.xs[0] ?? 0, top: height - PAD.padB - axisFont * 1.5 }]}
+                maxFontSizeMultiplier={AXIS_MAX_SCALE}
+                numberOfLines={1}
+                importantForAccessibility="no"
+                accessibilityElementsHidden
+                testID={testID ? `${testID}-lead-note` : undefined}
+              >
+                {leadNote}
+              </Text>
+            ) : null}
           </>
         ) : null}
         <Animated.View style={[styles.cursor, { height }, cursorStyle]} pointerEvents="none" />
@@ -679,6 +696,14 @@ const createStyles = ({ colors, shadow }: Theme) =>
       position: 'absolute',
       fontSize: font.tiny,
       fontWeight: '700',
+      color: colors.muted,
+      textShadowColor: colors.card,
+      textShadowRadius: 3,
+      textShadowOffset: { width: 0, height: 0 },
+    },
+    leadNote: {
+      position: 'absolute',
+      fontSize: font.tiny,
       color: colors.muted,
       textShadowColor: colors.card,
       textShadowRadius: 3,
