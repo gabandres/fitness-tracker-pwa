@@ -266,7 +266,15 @@ export function untouchedLoad(
 
 /** Working-set summary line for one logged exercise, by logStyle. The cells
  *  come from core; the separator is this app's spacing. */
-export function setLine(ex: SessionExercise, style: LogStyle, unitSystem: UnitSystem): string {
+export function setLine(
+  ex: SessionExercise,
+  style: LogStyle,
+  unitSystem: UnitSystem,
+  /** `keyed`: a {@link setsKeyText} line above the rows names the account's
+   *  unit (S25 r7 TRN-9), so a row in that unit drops its trailing "lb" —
+   *  it hung alone after every row. A row in another unit keeps its own. */
+  opts: { keyed?: boolean } = {},
+): string {
   // A row trained in its own unit (a kg gym, `loadUnit`) reads in THAT unit —
   // "12×8", not the pound value "26.5×8" (owner, 2026-11-04). The account's
   // unit follows as a secondary label on the heaviest load: "kg · 12 kg = 26 lb".
@@ -279,10 +287,30 @@ export function setLine(ex: SessionExercise, style: LogStyle, unitSystem: UnitSy
   // A logged RIR reads back after its set, "170×8 @2" (S25 r6 TR-4).
   const line = workingSetCells(ex, style, rowUnits, { rir: true }).join('   ');
   if (!line || style !== 'weight-reps' || !topSet?.weight) return line;
+  if (opts.keyed && rowUnits === unitSystem) return line;
   // The unit, once, after the loads (S25 round 2, Train-9): "170×8" alone
   // did not say lb or kg.
   if (!typed) return `${line}   ${loadUnit(rowUnits)}`;
   return `${line}   ${loadUnit(rowUnits)} · ${dualLoadText(topSet.weight, typed)}`;
+}
+
+/**
+ * The one key line over a list of {@link setLine} rows (S25 r7 TRN-9): "lb ×
+ * reps @RIR" — what "170×8 @2" means, said where it appears, with the unit
+ * the rows no longer repeat. "@RIR" only when a row carries one; null when no
+ * row is a weighted weight-reps line.
+ */
+export function setsKeyText(
+  exercises: readonly SessionExercise[],
+  unitSystem: UnitSystem,
+  t: TFn,
+): string | null {
+  const weighted = exercises.filter(
+    (e) => (e.logStyle ?? DEFAULT_LOG_STYLE) === 'weight-reps' && e.sets.some((s) => isWorkingSet(s) && (s.weight ?? 0) > 0 && s.reps != null),
+  );
+  if (weighted.length === 0) return null;
+  const rir = weighted.some((e) => e.sets.some((s) => isWorkingSet(s) && s.rir != null));
+  return t(rir ? 'train.setsKeyRir' : 'train.setsKey', { unit: loadUnit(unitSystem) });
 }
 
 /** "3 exercises · 12 sets" from the counts core derived. Pluralization is

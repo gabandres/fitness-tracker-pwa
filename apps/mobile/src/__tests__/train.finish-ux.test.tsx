@@ -6,6 +6,7 @@
  * share card counts what was saved and keeps a fixed layout (F10/F11/J13).
  */
 import React from 'react';
+import { StyleSheet } from 'react-native';
 import { fireEvent, renderWithProviders as render, waitFor, within } from '@/test-utils';
 import type { WorkoutSession, WorkoutTemplate } from '@/lib/workout';
 
@@ -80,6 +81,21 @@ describe('volume vs last time is like for like (F4)', () => {
     expect(ui.queryByTestId('finish-vs-last')).toBeNull();
     // One "Not done" list: the lift not started, then the set skipped.
     expect(ui.getByTestId('finish-not-saved')).toHaveTextContent('Not done: Curl, 1 set of Bench.');
+  });
+
+  it('with the moved lift said by its record, the workout is still compared with the last one of its template, in pounds (S25 r7 TRN-11)', async () => {
+    const last = {
+      id: 'prev', status: 'completed', date: day(1), templateId: 'push', templateName: 'Push A',
+      exercises: [ex('bench', [set(170, 8), set(170, 8)]), ex('row', [set(100, 10)])],
+    } as unknown as WorkoutSession;
+    const session = live([ex('bench', [set(175, 8), { kind: 'working' }]), ex('row', [set(100, 10)])], { templateId: 'push', templateName: 'Push A' });
+    const ui = await render(
+      <FinishSheet visible session={session} recentSessions={[last]} invalid={[]} onFinish={jest.fn()} onClose={jest.fn()} />,
+    );
+    // 1400 + 1000 against 1360 + 1000 over the sets done both times.
+    expect(ui.getByTestId('finish-vs-last')).toHaveTextContent(/^\+40\slb \(\+2%\) volume vs last Push A$/);
+    // Complete follows the content; the scroll no longer grows to push it down.
+    expect(StyleSheet.flatten(ui.getByTestId('finish-scroll').props.style).flexGrow).toBe(0);
   });
 
   it('a lift that moved without a record still says so, in pounds (S25 round 2, Train-6)', async () => {

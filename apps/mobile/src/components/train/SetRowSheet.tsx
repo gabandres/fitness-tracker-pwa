@@ -158,27 +158,6 @@ export function SetRowSheet({
           <Text style={styles.fieldLabel}>{t(rirOnly ? 'train.rirTank' : 'train.rirTankOptional')}</Text>
           {rirOnly ? <Text style={styles.sheetHint}>{t('train.rirRequiredHint')}</Text> : null}
           <View style={[styles.kindChips, { marginTop: 8 }]} accessibilityRole="radiogroup">
-            {/* Nothing preselected (S25 r4 TR-12): a blank RIR was drawn as
-                "Not tracking" already chosen, so the sheet opened on an
-                answer the lifter never gave. Not tracking is still one tap
-                (it clears a logged RIR and closes the sheet); it is never
-                drawn as picked, because a blank is not a choice. */}
-            {rirOnly ? null : (
-            <Touchable
-              style={styles.kindChip}
-              onPress={() => {
-                haptics.tap();
-                onRir(undefined);
-              }}
-              accessibilityRole="radio"
-              accessibilityState={{ selected: false, checked: false }}
-              testID="set-sheet-rir-none"
-            >
-              <Text style={styles.kindChipText}>
-                {t('train.rirClear')}
-              </Text>
-            </Touchable>
-            )}
             {RIR_CHOICES.map((v) => {
               const on = set.rir === v;
               return (
@@ -201,6 +180,29 @@ export function SetRowSheet({
                 </Touchable>
               );
             })}
+            {/* Nothing preselected (S25 r4 TR-12): a blank RIR was drawn as
+                "Not tracking" already chosen, so the sheet opened on an
+                answer the lifter never gave. It is never drawn as picked,
+                because a blank is not a choice. "No RIR", LAST (S25 r7
+                TRN-4): first in the row, "Not tracking" read as a setting to
+                switch on, not as "clear this one". One tap clears a logged
+                RIR and closes the sheet. */}
+            {rirOnly ? null : (
+            <Touchable
+              style={styles.kindChip}
+              onPress={() => {
+                haptics.tap();
+                onRir(undefined);
+              }}
+              accessibilityRole="radio"
+              accessibilityState={{ selected: false, checked: false }}
+              testID="set-sheet-rir-none"
+            >
+              <Text style={styles.kindChipText}>
+                {t('train.rirClear')}
+              </Text>
+            </Touchable>
+            )}
           </View>
         </>
       ) : null}

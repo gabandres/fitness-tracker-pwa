@@ -69,6 +69,11 @@ describe('TR-15 — Next up, done under 48 h ago', () => {
     const older = await render(<NextUpCard next={next(3)} onStart={() => {}} onEdit={() => {}} />);
     expect(older.queryByTestId('next-up-rest-hint')).toBeNull();
   });
+  it('with no other template below, offers rest or an empty workout instead (S25 r7 TRN-7)', async () => {
+    const ui = await render(<NextUpCard next={next(1)} othersBelow={false} onStart={() => {}} onEdit={() => {}} />);
+    expect(ui.getByTestId('next-up-rest-hint')).toHaveTextContent('Rest today, or start an empty workout.');
+    expect(ui.queryByText(/below/)).toBeNull();
+  });
 });
 
 describe('TR-9 — the rest-bar offer is shorter, its targets are not', () => {

@@ -120,7 +120,9 @@ describe('SET-1 / SET-2 / SET-4 / SET-5 / SET-6 / SET-8 / SHELL-1', () => {
 
   it('SHELL-1: the floating bar has a soft backing that takes no touches', () => {
     const layout = read('app/(app)/_layout.tsx');
-    expect(layout).toContain('{floating ? <TabBarFade color={colors.paper} /> : null}');
+    // Not while the workout pill insets the scene (S25 r7 TRN-13): the
+    // content already stops at the stack's top there.
+    expect(layout).toContain('{floating && !pillShown ? <TabBarFade color={colors.paper} /> : null}');
     expect(layout).toMatch(/<View pointerEvents="none" style=\{fadeStyle\}/);
   });
 });

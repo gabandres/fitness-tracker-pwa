@@ -28,6 +28,10 @@ import { font, radius, space } from '@/theme';
  * The body ("even with the screen locked. Nothing else.") is Continue's
  * spoken hint; Continue is outlined, Not now is text. At large text the two
  * buttons go under the question.
+ *
+ * Shorter still (S25 r7 TRN-3): "Buzz at 0:00?  Not now  [Yes]". "Buzz when
+ * rest ends?" wrapped to two lines beside the buttons, and the taller bar
+ * covered the next card's title. "Yes" is not the system dialog's "Allow".
  */
 export function RestNotifyPrompt({
   onAllow,

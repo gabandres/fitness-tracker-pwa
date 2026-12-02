@@ -63,6 +63,7 @@ import {
   moveInSession,
   canUndoMove,
   undoMoveRows,
+  seededLoad,
   sessionCall,
   recommendOptionsFor,
   activeTravel,
@@ -815,7 +816,7 @@ export function useTrain(): TrainState {
           for (const side of ['L', 'R'] as const) {
             const call = sides[side];
             if (!call) continue;
-            const load = call.rec.action !== 'none' && call.rec.load != null ? call.rec.load : (row.sideLoads?.[side] ?? row.targetLoad);
+            const load = seededLoad(call.rec, row.sideLoads?.[side] ?? row.targetLoad);
             if (load != null) loads[side] = load;
             if (call.rec.action !== 'none') snaps[side] = toRecommendationSnapshot(call.rec, call.basedOn);
           }

@@ -1,5 +1,5 @@
 import { ScrollView, Text, View } from 'react-native';
-import { loadUnit } from '@macrolog/core';
+import { formatLoad, isWorkingSet, loadUnit } from '@macrolog/core';
 import { Touchable } from './Touchable';
 import { BottomSheet } from '@/components/BottomSheet';
 import { SheetHeader } from '@/components/SheetHeader';
@@ -39,12 +39,17 @@ export function TemplatePreviewSheet({
   onStart,
   onEdit,
   lastSets,
+  startLoad,
 }: {
   visible: boolean;
   tpl: WorkoutTemplate | null;
   /** A lift's sets from its last session — what the editor's card reads its
    *  "3 × 8" from (S25 r5 TR-2). */
   lastSets?: (exerciseId: string) => readonly WorkoutSet[];
+  /** The load a session started now opens this lift at, and the template's
+   *  when the two differ (core `sessionStartLoad`, S25 r7 TRN-1): the preview
+   *  said 170 and the session opened at 175. */
+  startLoad?: (row: WorkoutTemplate['exercises'][number]) => { load: number | undefined; from?: number } | null;
   /** The card's own summary line ("3 exercises · 9 sets · ≈ 18 min · …"). */
   sub: string;
   onClose: () => void;
@@ -74,14 +79,23 @@ export function TemplatePreviewSheet({
           >
             {sub ? <Text style={styles.sheetHint}>{sub}</Text> : null}
             {tpl.exercises.map((ex, i) => {
-              // The editor card's own line (S25 r5 TR-2), not a second summary.
-              const line = templateExerciseSummary(ex, lastSets?.(ex.exerciseId) ?? [], t, locale, unitSystem, loadUnit(unitSystem));
+              // The editor card's own line (S25 r5 TR-2), not a second summary,
+              // at the load the session will open at (S25 r7 TRN-1): "175 lb ↑"
+              // where the template says 170, so Start shows what was previewed.
+              const start = startLoad?.(ex) ?? null;
+              const moved = start?.from != null && start.load != null ? { load: start.load, from: start.from } : null;
+              const shown = moved ? atLoad(ex, moved.load, moved.from) : ex;
+              const base = templateExerciseSummary(shown, lastSets?.(ex.exerciseId) ?? [], t, locale, unitSystem, loadUnit(unitSystem));
+              const line = moved ? `${base} ${moved.load > moved.from ? '↑' : '↓'}` : base;
+              const spoken = moved
+                ? `${base}, ${t(moved.load > moved.from ? 'train.preview.upFrom' : 'train.preview.downFrom', { from: formatLoad(moved.from, unitSystem) })}`
+                : base;
               return (
                 <View
                   key={`${ex.exerciseId}-${i}`}
                   style={styles.starterPreviewRow}
                   accessible
-                  accessibilityLabel={`${ex.name}, ${line}`}
+                  accessibilityLabel={`${ex.name}, ${spoken}`}
                   testID={`template-preview-row-${i}`}
                 >
                   {stacked ? (
@@ -121,4 +135,16 @@ export function TemplatePreviewSheet({
       ) : null}
     </BottomSheet>
   );
+}
+
+/** A template row with its working sets at `load` where they held the
+ *  template's `from` (or nothing) — what `seedCallLoad` does to a started
+ *  session's sets, so the line reads as the session will. */
+function atLoad<E extends WorkoutTemplate['exercises'][number]>(ex: E, load: number, from: number): E {
+  const same = (w: number | undefined) => w == null || Math.abs(w - from) < 0.01;
+  return {
+    ...ex,
+    targetLoad: load,
+    plannedSets: ex.plannedSets.map((p) => (isWorkingSet(p as WorkoutSet) && same(p.weight) ? { ...p, weight: load } : p)),
+  };
 }

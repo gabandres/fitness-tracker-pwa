@@ -36,6 +36,7 @@ import { createStyles } from './train-styles';
 export function NextUpCard({
   next,
   tag,
+  othersBelow = true,
   onStart,
   onEdit,
 }: {
@@ -43,6 +44,9 @@ export function NextUpCard({
   /** The template's tag — "Supersets since Oct 11", "Program v2" — the SAME
    *  text its card wears (StartView `templateTag`, train-ux H-N7). */
   tag?: string;
+  /** Whether the list below holds another template to pick (S25 r7 TRN-7):
+   *  with this one alone, "pick another workout below" pointed at nothing. */
+  othersBelow?: boolean;
   onStart: () => void;
   onEdit: () => void;
 }) {
@@ -55,6 +59,7 @@ export function NextUpCard({
   // Done under 48 h ago (S25 r6 TR-15): a novice with one template was told
   // to repeat yesterday's workout. Not a block — a nudge to rest or choose.
   const recent = next.daysAgo != null && next.daysAgo <= 1;
+  const restHint = t(othersBelow ? 'train.nextRestHint' : 'train.nextRestHintAlone');
 
   return (
     <View style={styles.nextCard} testID="next-up">
@@ -65,7 +70,7 @@ export function NextUpCard({
       <Touchable
         onPress={onEdit}
         accessibilityRole="button"
-        accessibilityLabel={[t('train.nextEditA11y', { name: next.template.name }), tag, when, recent ? t('train.nextRestHint') : null]
+        accessibilityLabel={[t('train.nextEditA11y', { name: next.template.name }), tag, when, recent ? restHint : null]
           .filter(Boolean)
           .join(', ')}
         accessibilityHint={t('train.tplEditHint')}
@@ -74,7 +79,7 @@ export function NextUpCard({
         <Text style={styles.nextName}>{next.template.name}</Text>
         {tag ? <Text style={styles.supersetTag} testID="next-up-tag">{tag}</Text> : null}
         <Text style={styles.nextMeta}>{when}</Text>
-        {recent ? <Text style={styles.nextMeta} testID="next-up-rest-hint">{t('train.nextRestHint')}</Text> : null}
+        {recent ? <Text style={styles.nextMeta} testID="next-up-rest-hint">{restHint}</Text> : null}
       </Touchable>
       {/* Short label, named only to a screen reader. The template name is the
           card's heading two lines above, so repeating it inside the button said

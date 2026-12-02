@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ScrollView, Text, View } from 'react-native';
 import { Touchable } from './Touchable';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { STARTER_TEMPLATES, type SeedTemplate, estimateTemplateDuration, findSeedExercise, seedTemplateName } from '@macrolog/core';
+import { STARTER_TEMPLATES, type SeedTemplate, atPace, estimateTemplateDuration, findSeedExercise, seedTemplateName } from '@macrolog/core';
 import { BottomSheet } from '@/components/BottomSheet';
 import { SheetHeader } from '@/components/SheetHeader';
 import { showToast } from '@/components/Toast';
@@ -47,8 +47,12 @@ export function StarterTemplatesSheet({
   train,
   onClose,
   onEditTemplate,
+  pace = null,
 }: {
   visible: boolean;
+  /** The lifter's own pace against the formula (core `personalPace`, S25 r7
+   *  TRN-8): "≈ 32 min" for 17 sets sat beside "usually 61 min" for 9. */
+  pace?: number | null;
   train: Pick<TrainState, 'templates' | 'cloneStarterTemplate'>;
   onClose: () => void;
   /** Open a just-added starter in the editor — the toast's "Edit". Without
@@ -171,13 +175,13 @@ export function StarterTemplatesSheet({
     // What the workout comes to (S25 r5 TR-8), under the list: the sheet
     // keeps its detent and the list ended half way down it.
     const setTotal = previewSeed.exercises.reduce((n, ex) => n + ex.plannedSets.length, 0);
-    const minutes = estimateTemplateDuration({
+    const minutes = atPace(estimateTemplateDuration({
       exercises: previewSeed.exercises.map((ex) => ({
         exerciseId: ex.key,
         name: findSeedExercise(ex.key)?.name ?? ex.key,
         plannedSets: ex.plannedSets,
       })),
-    } as unknown as Parameters<typeof estimateTemplateDuration>[0], (id) => findSeedExercise(id)?.muscles).minutes;
+    } as unknown as Parameters<typeof estimateTemplateDuration>[0], (id) => findSeedExercise(id)?.muscles).minutes, pace);
     const totals = [
       countsLine({ exercises: previewSeed.exercises.length, sets: setTotal }, t),
       minutes > 0 ? t('train.tplMinutes', { n: minutes }) : null,
@@ -191,7 +195,7 @@ export function StarterTemplatesSheet({
           leading={{ label: t('train.starterBack'), onPress: () => setPreviewKey(null), testID: 'starter-preview-back' }}
         />
         <ScrollView nestedScrollEnabled style={styles.finishScrollFill} showsVerticalScrollIndicator={false} contentContainerStyle={styles.starterList} testID="starter-preview">
-          {descKey ? <Text style={styles.sheetHint}>{t(descKey)}</Text> : null}
+          {descKey ? <Text style={styles.sheetHint}>{keepRangesWhole(t(descKey))}</Text> : null}
           {/* The numbers' key (S25 r5 TR-8): "3 × 8" with nothing saying
               which number is which. */}
           <View
@@ -261,6 +265,64 @@ export function StarterTemplatesSheet({
     );
   }
 
+  // One starter's row; the list draws two groups of them (TRN-12).
+  const starterRow = (seed: SeedTemplate) => {
+    const name = seedTemplateName(seed, locale);
+    const descKey = STARTER_DESC[seed.key];
+    // "8–12" never parts at its dash (TRN-12: "8–" / "12 reps").
+    // The label keeps the plain text: a joiner is nothing to a screen reader.
+    const spokenDesc = descKey ? t(descKey) : null;
+    const desc = spokenDesc ? keepRangesWhole(spokenDesc) : null;
+    const count = `${seed.exercises.length} ${seed.exercises.length === 1 ? t('train.exerciseOne') : t('train.exerciseMany')}`;
+    const preview = starterPreview(seed, locale);
+    const advanced = isClusterSeed(seed);
+    return (
+      <View key={seed.key} style={styles.tplRow} testID={`starter-row-${seed.key}`}>
+        {/* The row's content is its LABEL, one stop: it sat in the Add
+            button's hint, so with hints off a starter was only "Add
+            Push Day" — what H8 fixed on the template cards (H-N8). */}
+        <Touchable
+          style={styles.tplMain}
+          onPress={() => setPreviewKey(seed.key)}
+          accessibilityRole="button"
+          accessibilityLabel={[name, advanced ? t('train.starterAdvanced') : null, spokenDesc, count, preview].filter(Boolean).join(', ')}
+          accessibilityHint={t('train.starterPreviewHint')}
+          testID={`starter-info-${seed.key}`}
+        >
+          <Text style={styles.histDate}>{name}</Text>
+          {advanced ? (
+            // A sibling's line (S25 r3 TR-14): the teal capitals read
+            // as a badge none of the other starters had — and in the
+            // siblings' own weight (r5 TR-7), not a bolder one.
+            <Text style={styles.histSub} testID={`starter-advanced-${seed.key}`}>{t('train.starterAdvanced')}</Text>
+          ) : null}
+          {desc ? <Text style={styles.histSub} testID={`starter-desc-${seed.key}`}>{desc}</Text> : null}
+          {/* ONE line, "6 exercises · See all" (S25 r4 TR-10): three
+              names cut mid-word and a "+3" made the card five lines, and
+              the lifts are one tap away in full. The names stay in the
+              spoken label. */}
+          <Text style={styles.histSub} testID={`starter-preview-${seed.key}`}>
+            {`${count} · `}
+            <Text style={{ color: colors.teal, fontWeight: '600' }}>{t('train.starterSeeAll')}</Text>
+          </Text>
+        </Touchable>
+        {/* Outlined (S25 r5 TR-7): seven equal black "Add"s gave the
+            sheet no first choice. "Add all 3", the plan, is the one
+            filled button. */}
+        <Touchable
+          style={[styles.tplStart, styles.starterAddOutline]}
+          onPress={() => use(seed)}
+          disabled={busyKey != null}
+          accessibilityRole="button"
+          accessibilityLabel={`${t('train.starterAdd')} ${name}`}
+          testID={`use-starter-${seed.key}`}
+        >
+          <Text style={[styles.tplStartText, styles.starterAddOutlineText]}>{busyKey === seed.key ? t('common.saving') : t('train.starterAdd')}</Text>
+        </Touchable>
+      </View>
+    );
+  };
+
   return (
     <BottomSheet native visible={visible} onClose={onClose} contentStyle={styles.sheetBody} maxHeight="80%">
       {/* A visible way out, outside the scroll (H7): the sheet opens full
@@ -308,61 +370,24 @@ export function StarterTemplatesSheet({
             </Touchable>
           </View>
         ) : null}
-        {available.map((seed) => {
-          const name = seedTemplateName(seed, locale);
-          const descKey = STARTER_DESC[seed.key];
-          const desc = descKey ? t(descKey) : null;
-          const count = `${seed.exercises.length} ${seed.exercises.length === 1 ? t('train.exerciseOne') : t('train.exerciseMany')}`;
-          const preview = starterPreview(seed, locale);
-          const advanced = isClusterSeed(seed);
-          return (
-            <View key={seed.key} style={styles.tplRow} testID={`starter-row-${seed.key}`}>
-              {/* The row's content is its LABEL, one stop: it sat in the Add
-                  button's hint, so with hints off a starter was only "Add
-                  Push Day" — what H8 fixed on the template cards (H-N8). */}
-              <Touchable
-                style={styles.tplMain}
-                onPress={() => setPreviewKey(seed.key)}
-                accessibilityRole="button"
-                accessibilityLabel={[name, advanced ? t('train.starterAdvanced') : null, desc, count, preview].filter(Boolean).join(', ')}
-                accessibilityHint={t('train.starterPreviewHint')}
-                testID={`starter-info-${seed.key}`}
-              >
-                <Text style={styles.histDate}>{name}</Text>
-                {advanced ? (
-                  // A sibling's line (S25 r3 TR-14): the teal capitals read
-                  // as a badge none of the other starters had — and in the
-                  // siblings' own weight (r5 TR-7), not a bolder one.
-                  <Text style={styles.histSub} testID={`starter-advanced-${seed.key}`}>{t('train.starterAdvanced')}</Text>
-                ) : null}
-                {desc ? <Text style={styles.histSub} testID={`starter-desc-${seed.key}`}>{desc}</Text> : null}
-                {/* ONE line, "6 exercises · See all" (S25 r4 TR-10): three
-                    names cut mid-word and a "+3" made the card five lines, and
-                    the lifts are one tap away in full. The names stay in the
-                    spoken label. */}
-                <Text style={styles.histSub} testID={`starter-preview-${seed.key}`}>
-                  {`${count} · `}
-                  <Text style={{ color: colors.teal, fontWeight: '600' }}>{t('train.starterSeeAll')}</Text>
-                </Text>
-              </Touchable>
-              {/* Outlined (S25 r5 TR-7): seven equal black "Add"s gave the
-                  sheet no first choice. "Add all 3", the plan, is the one
-                  filled button. */}
-              <Touchable
-                style={[styles.tplStart, styles.starterAddOutline]}
-                onPress={() => use(seed)}
-                disabled={busyKey != null}
-                accessibilityRole="button"
-                accessibilityLabel={`${t('train.starterAdd')} ${name}`}
-                testID={`use-starter-${seed.key}`}
-              >
-                <Text style={[styles.tplStartText, styles.starterAddOutlineText]}>{busyKey === seed.key ? t('common.saving') : t('train.starterAdd')}</Text>
-              </Touchable>
-            </View>
-          );
-        })}
+        {/* The everyday splits first; the cluster split under its own
+            "Advanced" heading (S25 r7 TRN-12), where "(Cluster) / Advanced:
+            hard sets plus short mini-sets" sat among the beginner rows. */}
+        {available.filter((seed) => !isClusterSeed(seed)).map(starterRow)}
+        {available.some(isClusterSeed) ? (
+          <Text style={styles.starterGroup} accessibilityRole="header" testID="starter-group-advanced">
+            {t('train.starterAdvancedGroup')}
+          </Text>
+        ) : null}
+        {available.filter(isClusterSeed).map(starterRow)}
         <View style={{ height: 24 }} />
       </ScrollView>
     </BottomSheet>
   );
+}
+
+/** A number range ("8–12") joined at its dash, so a line never breaks
+ *  inside it: U+2060 WORD JOINER on both sides of the en dash. */
+export function keepRangesWhole(text: string): string {
+  return text.replace(/(\d)\s?–\s?(\d)/g, '$1\u2060–\u2060$2');
 }

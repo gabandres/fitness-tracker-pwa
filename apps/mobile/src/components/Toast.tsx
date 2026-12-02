@@ -75,6 +75,15 @@ import { FAB_BAND, font, motion, radius, space, TARGET } from '@/theme';
  * sheet is dismissed, and VoiceOver drops an announcement that lands while it
  * is moving focus back to the screen underneath.
  *
+ * On the four tabs the bottom toast has a reserved slot (S25 r7 TRN-2): the
+ * tab bar mounts {@link ToastTabSlot}, and the toast is laid out IN the bar's
+ * stack, above the capsule and the workout pill, on the bar's own canvas —
+ * never floating over a screen's content, where the discard receipt covered
+ * Train's "Templates · Starters · + New". A plain receipt there has no button:
+ * nothing sits under it to be uncovered, it goes by itself, and a swipe or a
+ * screen reader's dismiss action takes it sooner. Elsewhere (a pushed screen,
+ * a sheet) it keeps its Dismiss.
+ *
  * The bottom toast swipes away (sideways or down) — the Material snackbar
  * gesture and the one iOS users try on any banner. From 1.35× text the
  * actions take their own row under the message, so neither is squeezed into
@@ -129,6 +138,10 @@ interface ToastStateApi {
   /** Ids of mounted `ToastSheetHost`s, newest last — only the newest draws. */
   portals: readonly number[];
   register: (id: number) => () => void;
+  /** Ids of mounted, active `ToastTabSlot`s — while one is, it draws the
+   *  screen toast instead of the root host. */
+  slots: readonly number[];
+  registerSlot: (id: number) => () => void;
 }
 
 interface ActiveToast extends ToastOptions {
@@ -260,9 +273,14 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       setPortals((p) => p.filter((x) => x !== id));
     };
   }, []);
+  const [slots, setSlots] = useState<number[]>([]);
+  const registerSlot = useCallback((id: number) => {
+    setSlots((p) => [...p, id]);
+    return () => setSlots((p) => p.filter((x) => x !== id));
+  }, []);
   const state = useMemo<ToastStateApi>(
-    () => ({ current, hide, portals, register }),
-    [current, hide, portals, register],
+    () => ({ current, hide, portals, register, slots, registerSlot }),
+    [current, hide, portals, register, slots, registerSlot],
   );
 
   return (
@@ -272,7 +290,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
         {/* While a sheet is open its own host draws the toast: a native Modal
             sits above everything in this tree, so a receipt raised from inside
             a sheet ("Saved to My Foods") was spoken but never seen. */}
-        {portals.length === 0 ? <ToastHost toast={current} onHide={hide} /> : null}
+        {portals.length === 0 && slots.length === 0 ? <ToastHost toast={current} onHide={hide} /> : null}
       </ToastStateContext.Provider>
     </ToastContext.Provider>
   );
@@ -301,6 +319,22 @@ export function ToastSheetHost({ sheetId, at = 'top' }: { sheetId?: string; at?:
   if (!ctx || ctx.portals[ctx.portals.length - 1] !== id) return null;
   if (sheetId && isClosing(sheetId)) return null;
   return <ToastHost toast={ctx.current} onHide={ctx.hide} placement="sheet" sheetAt={at} />;
+}
+
+/**
+ * The tabs' reserved toast slot (S25 r7 TRN-2), mounted in the tab bar's
+ * stack above the capsule. `active` is whether the tabs are the screen on top:
+ * under a pushed route the bar stays mounted, and the toast must go back to
+ * the root host there. Draws in flow, so the bar grows to hold it; a sheet's
+ * host still wins while one is open.
+ */
+export function ToastTabSlot({ active }: { active: boolean }) {
+  const ctx = useContext(ToastStateContext);
+  const [id] = useState(nextPortalId);
+  const registerSlot = ctx?.registerSlot;
+  useEffect(() => (active ? registerSlot?.(id) : undefined), [registerSlot, id, active]);
+  if (!ctx || !active || ctx.portals.length > 0 || ctx.slots[ctx.slots.length - 1] !== id) return null;
+  return <ToastHost toast={ctx.current} onHide={ctx.hide} placement="slot" />;
 }
 
 export function useToast(): ToastApi {
@@ -341,8 +375,8 @@ function ToastHost({
   onHide: () => void;
   /** `sheet`: drawn at the top of an open sheet's panel — the bottom there is
    *  the keyboard and the sheet's own action row, and a toast over either is
-   *  covered or covering. */
-  placement?: 'bottom' | 'sheet';
+   *  covered or covering. `slot`: in flow, in the tab bar's reserved slot. */
+  placement?: 'bottom' | 'sheet' | 'slot';
   /** In a sheet: its top (default) or bottom — per host, `BottomSheet toastAt`. */
   sheetAt?: 'top' | 'bottom';
 }) {
@@ -350,6 +384,9 @@ function ToastHost({
   const inSheet = placement === 'sheet';
   const keyboard = useKeyboardHeight(inSheet && sheetAt === 'bottom');
   if (!toast) return null;
+  if (placement === 'slot') {
+    return <ToastCard key={toast.key} toast={toast} onHide={onHide} inSheet={false} slot at={SLOT_AT} />;
+  }
   // In a sheet the wrapper sits beside the panel (elevation 6 on Android); a
   // higher elevation keeps it drawn above the panel if Fabric keeps the node.
   const at = inSheet
@@ -369,15 +406,21 @@ function ToastHost({
   );
 }
 
+/** The slot's layer: in flow, full width, the card centred in it. */
+const SLOT_AT = { position: 'relative', left: 0, right: 0, paddingHorizontal: space.lg, paddingBottom: space.sm } as const;
+
 function ToastCard({
   toast,
   onHide,
   inSheet,
+  slot = false,
   at,
 }: {
   toast: ActiveToast;
   onHide: () => void;
   inSheet: boolean;
+  /** In the tabs' reserved slot: a plain receipt draws no Dismiss. */
+  slot?: boolean;
   at: object;
 }) {
   const t = useT();
@@ -419,7 +462,10 @@ function ToastCard({
     opacity: 1 - Math.min(0.6, Math.abs(tx.value) / 300),
   }));
 
-  const buttons = (
+  // In the reserved slot a plain receipt has no button (TRN-2): it covers
+  // nothing, and goes by itself. A screen reader dismisses it with an action.
+  const bare = slot && !toast.action;
+  const buttons = bare ? null : (
     <>
       {toast.action && secondary ? (
         <PressScale
@@ -476,6 +522,15 @@ function ToastCard({
           exiting={TOAST_EXIT}
           style={[styles.toast, stacked && styles.toastStacked, dragStyle]}
           accessibilityRole="alert"
+          {...(bare
+            ? {
+                accessible: true,
+                accessibilityLabel: toast.message,
+                accessibilityActions: [{ name: 'escape' }, { name: 'dismiss', label: t('common.dismiss') }],
+                onAccessibilityAction: onHide,
+                onAccessibilityEscape: onHide,
+              }
+            : {})}
           testID={toast.testID ?? 'toast'}
         >
           {/* Uncapped lines when stacked: the message has the full width then,
@@ -483,7 +538,7 @@ function ToastCard({
           <Text style={[styles.message, stacked && styles.messageStacked]} numberOfLines={stacked ? undefined : 2}>
             {toast.message}
           </Text>
-          {stacked ? <View style={styles.actionsRow}>{buttons}</View> : buttons}
+          {buttons == null ? null : stacked ? <View style={styles.actionsRow}>{buttons}</View> : buttons}
         </Animated.View>
       </GestureDetector>
     </View>
