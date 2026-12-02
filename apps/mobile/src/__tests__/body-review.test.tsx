@@ -338,7 +338,11 @@ describe('S25 Body (TB-4, TB-8, TB-9)', () => {
     mockState = body({
       trendPoints: trend,
       weightPoints: trend,
-      trendWeight: trend[27].weightLb,
+      // 179.2 on the trend, 7.2 lb above the goal: at 1.4 lb a week that is 36
+      // days after the last weigh-in (Dec 1), Jan 6. The fit's own date (Jan 3,
+      // from its lower current value) is not what the hero names: the date
+      // counts from the trend the "to go" line counts from (S25 r7 BD-5).
+      trendWeight: 179.2,
       goalWeight: 172,
       projection: { slopeLbPerWeek: -1.4, goalDateKey: '2027-01-03' },
       pace: {
@@ -346,13 +350,13 @@ describe('S25 Body (TB-4, TB-8, TB-9)', () => {
         direction: 'down',
         windowDays: 28,
         readings: 28,
-        projection: { slopeLbPerWeek: -1.4, currentFittedLb: 178.6, lastDateKey: '2026-09-28', goalDateKey: '2027-01-03' },
+        projection: { slopeLbPerWeek: -1.4, currentFittedLb: 178.6, lastDateKey: '2026-12-01', goalDateKey: '2027-01-03' },
       },
     });
     const s = await render(<BodyScreen />);
-    // THE pace, in the words Trends uses too (S25 r2 TB-1), and the goal date
-    // from the same fit.
-    expect(s.getByTestId('body-takeaway')).toHaveTextContent(/^Losing 1\.4.lb a week \(last 4 weeks\)\. At this pace: 172 lb around Jan 3\.$/);
+    // THE pace, in the words Trends uses too (S25 r2 TB-1), and a goal date that
+    // agrees with "7.2 lb to go" at that pace.
+    expect(s.getByTestId('body-takeaway')).toHaveTextContent(/^Losing 1\.4.lb a week \(last 4 weeks\)\. At this pace: 172 lb around Jan 6\.$/);
     expect(within(s.getByTestId('body-hero')).getByTestId('log-weight')).toBeTruthy();
     // The pace / goal-date chips are gone: the sentence says both.
     expect(s.queryByTestId('trend-card')).toBeNull();
