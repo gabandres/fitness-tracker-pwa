@@ -1,5 +1,6 @@
 import React from 'react';
-import { renderWithProviders as render } from '@/test-utils';
+import { fireEvent, renderWithProviders as render, within } from '@/test-utils';
+import { StarterTemplatesSheet } from '@/components/train/StarterTemplatesSheet';
 import { TrainGlossary } from '@/components/TrainGlossary';
 import { SessionDetailSheet } from '@/components/train/SessionDetailSheet';
 import { setLine, setsKeyText } from '@/components/train/train-summary';
@@ -25,7 +26,23 @@ jest.mock('@/components/BottomSheet', () => {
 
 jest.mock('@/lib/auth', () => ({ useAuth: () => ({ user: { uid: 'u1' }, profile: null }) }));
 
-describe('TRN-9 — one key line over the set rows, and no "lb" hanging after each', () => {
+describe('TRN-8 — a starter\'s minutes at the lifter\'s own pace', () => {
+  const minutesOf = async (pace: number | null) => {
+    const ui = await render(
+      <StarterTemplatesSheet visible pace={pace} train={{ templates: [], cloneStarterTemplate: jest.fn() } as never} onClose={() => {}} />,
+    );
+    await fireEvent.press(ui.getByTestId('starter-info-push-day'));
+    const text = within(ui.getByTestId('starter-preview-totals')).getByText(/min/).props.children as string;
+    return Number(/(\d+)\smin/.exec(text)?.[1]);
+  };
+  it('doubles the formula for a lifter whose templates take twice it', async () => {
+    const base = await minutesOf(null);
+    expect(base).toBeGreaterThan(0);
+    expect(await minutesOf(2)).toBe(base * 2);
+  });
+});
+
+describe('TRN-9— one key line over the set rows, and no "lb" hanging after each', () => {
   const ex = (rirs: (number | undefined)[], extra: Partial<SessionExercise> = {}): SessionExercise => ({
     exerciseId: 'bench', name: 'Bench Press', cues: [], logStyle: 'weight-reps',
     sets: rirs.map((rir) => ({ kind: 'working', weight: 170, reps: 8, done: true, ...(rir != null ? { rir } : {}) })),

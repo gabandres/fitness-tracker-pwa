@@ -74,3 +74,41 @@ export function estimateTemplateDuration(
   const total = clustersSec + restSec + warmupSec + cardioSec;
   return { minutes: Math.round(total / 60), clustersSec, restSec, warmupSec, cardioSec };
 }
+
+/** The bounds on a personal pace: a lifter who ran one template at a third of
+ *  the formula, or three times it, is more likely an outlier session (a
+ *  forgotten timer, a cut-short day) than a pace to scale every estimate by. */
+const PACE_MIN = 0.5;
+const PACE_MAX = 3;
+
+/**
+ * The lifter's own pace against the formula (S25 r7 TRN-8): the median, over
+ * their templates with a measured length (`recentTemplateMinutes`), of
+ * measured ÷ estimated minutes, clamped to [0.5, 3]. Null with nothing
+ * measured. The starter preview said "≈ 32 min" for 17 sets beside a card's
+ * "usually 61 min" for 9: the formula, unscaled, against the lifter's clock.
+ */
+export function personalPace(
+  templates: readonly Pick<WorkoutTemplate, 'id' | 'exercises' | 'restMiniSec' | 'restClusterSec' | 'cardioBlocks'>[],
+  measuredMinutes: (templateId: string) => number | null,
+  musclesOf: (exerciseId: string) => readonly MuscleGroup[] | undefined = () => undefined,
+): number | null {
+  const ratios = templates
+    .map((tpl) => {
+      const measured = tpl.id ? measuredMinutes(tpl.id) : null;
+      const est = estimateTemplateDuration(tpl, musclesOf).minutes;
+      return measured != null && measured > 0 && est > 0 ? measured / est : null;
+    })
+    .filter((r): r is number => r != null)
+    .sort((a, b) => a - b);
+  if (ratios.length === 0) return null;
+  const mid = Math.floor(ratios.length / 2);
+  const median = ratios.length % 2 ? ratios[mid] : (ratios[mid - 1] + ratios[mid]) / 2;
+  return Math.min(PACE_MAX, Math.max(PACE_MIN, median));
+}
+
+/** A formula estimate at the lifter's pace ({@link personalPace}); unchanged
+ *  with none. Whole minutes. */
+export function atPace(minutes: number, pace: number | null): number {
+  return pace == null ? minutes : Math.round(minutes * pace);
+}

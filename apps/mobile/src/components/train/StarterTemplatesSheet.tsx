@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ScrollView, Text, View } from 'react-native';
 import { Touchable } from './Touchable';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { STARTER_TEMPLATES, type SeedTemplate, estimateTemplateDuration, findSeedExercise, seedTemplateName } from '@macrolog/core';
+import { STARTER_TEMPLATES, type SeedTemplate, atPace, estimateTemplateDuration, findSeedExercise, seedTemplateName } from '@macrolog/core';
 import { BottomSheet } from '@/components/BottomSheet';
 import { SheetHeader } from '@/components/SheetHeader';
 import { showToast } from '@/components/Toast';
@@ -47,8 +47,12 @@ export function StarterTemplatesSheet({
   train,
   onClose,
   onEditTemplate,
+  pace = null,
 }: {
   visible: boolean;
+  /** The lifter's own pace against the formula (core `personalPace`, S25 r7
+   *  TRN-8): "≈ 32 min" for 17 sets sat beside "usually 61 min" for 9. */
+  pace?: number | null;
   train: Pick<TrainState, 'templates' | 'cloneStarterTemplate'>;
   onClose: () => void;
   /** Open a just-added starter in the editor — the toast's "Edit". Without
@@ -171,13 +175,13 @@ export function StarterTemplatesSheet({
     // What the workout comes to (S25 r5 TR-8), under the list: the sheet
     // keeps its detent and the list ended half way down it.
     const setTotal = previewSeed.exercises.reduce((n, ex) => n + ex.plannedSets.length, 0);
-    const minutes = estimateTemplateDuration({
+    const minutes = atPace(estimateTemplateDuration({
       exercises: previewSeed.exercises.map((ex) => ({
         exerciseId: ex.key,
         name: findSeedExercise(ex.key)?.name ?? ex.key,
         plannedSets: ex.plannedSets,
       })),
-    } as unknown as Parameters<typeof estimateTemplateDuration>[0], (id) => findSeedExercise(id)?.muscles).minutes;
+    } as unknown as Parameters<typeof estimateTemplateDuration>[0], (id) => findSeedExercise(id)?.muscles).minutes, pace);
     const totals = [
       countsLine({ exercises: previewSeed.exercises.length, sets: setTotal }, t),
       minutes > 0 ? t('train.tplMinutes', { n: minutes }) : null,

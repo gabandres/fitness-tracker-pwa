@@ -8,7 +8,9 @@ import {
   dayBoundaryOf,
   daysAgoIn,
   dayKeyAt,
+  atPace,
   estimateTemplateDuration,
+  personalPace,
   exerciseHistory,
   formatBodyWeight,
   formatLoad,
@@ -290,6 +292,14 @@ export function StartView({
   const activeTemplates = useMemo(
     () => train.templates.filter((tp) => !isArchivedTemplate(tp) && !isExpiredOneOff(tp, today)),
     [train.templates, today],
+  );
+  // The lifter's own pace against the set-and-rest formula (core
+  // `personalPace`, S25 r7 TRN-8): every formula estimate on the screen —
+  // a starter's, a template never run — is scaled by it, so "≈ 32 min" for
+  // 17 sets no longer sits beside "usually 61 min" for 9.
+  const pace = useMemo(
+    () => personalPace(train.templates, (id) => recentTemplateMinutes(id, train.recentSessions), (id) => train.catalog.find((e) => e.id === id)?.muscles),
+    [train.templates, train.recentSessions, train.catalog],
   );
   const archivedTemplates = useMemo(
     () => train.templates.filter((tp) => isArchivedTemplate(tp) || isExpiredOneOff(tp, today)),
@@ -590,6 +600,7 @@ export function StartView({
               last={tpl.id ? lastByTemplate[tpl.id] : undefined}
               daysAgo={tpl.id && lastByTemplate[tpl.id] ? daysAgoIn(lastByTemplate[tpl.id]!, now, dayBoundaryOf({ dayBoundary })) : null}
               isNextUp={nextUp != null && nextUp.template.id === tpl.id}
+              pace={pace}
               train={train}
               onEdit={setEditing}
               onPreview={openPreview}
@@ -691,6 +702,7 @@ export function StartView({
         visible={startersOpen}
         train={train}
         onClose={() => setStartersOpen(false)}
+        pace={pace}
         // The toast's "Edit" opens the clone straight in the editor (H9/T19).
         onEditTemplate={(tpl) => setEditing(tpl)}
       />
@@ -795,6 +807,7 @@ const TemplateCard = memo(function TemplateCard({
   last,
   daysAgo,
   isNextUp = false,
+  pace = null,
   train,
   onEdit,
   onPreview,
@@ -806,6 +819,8 @@ const TemplateCard = memo(function TemplateCard({
   /** Next up already offers this template's Start (S25 Train-9): the card
    *  drops its own, so the screen has one Start per template. */
   isNextUp?: boolean;
+  /** The lifter's pace against the formula (core `personalPace`). */
+  pace?: number | null;
   train: TrainState;
   onEdit: (tpl: WorkoutTemplate) => void;
   /** The card's tap: the read-only preview with Start and Edit (S25 r4 TR-2). */
@@ -844,8 +859,8 @@ const TemplateCard = memo(function TemplateCard({
   const minutes = useMemo(
     () => usual
       ?? tpl.expectedMin
-      ?? estimateTemplateDuration(tpl, (id) => train.catalog.find((e) => e.id === id)?.muscles).minutes,
-    [usual, tpl, train.catalog],
+      ?? atPace(estimateTemplateDuration(tpl, (id) => train.catalog.find((e) => e.id === id)?.muscles).minutes, pace),
+    [usual, tpl, train.catalog, pace],
   );
   const minutesText = usual != null ? t('train.tplMinutesUsual', { n: usual }) : t('train.tplMinutes', { n: minutes });
   // "last done yesterday", in the Next up card's words (S25 round 2, Train-11).
