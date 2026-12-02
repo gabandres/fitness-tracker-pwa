@@ -116,7 +116,9 @@ describe('SET-1 / SET-2 / SET-4 / SET-5 / SET-6 / SET-8 / SHELL-1', () => {
   });
 
   it('SET-8: the empty medication list shows an example', () => {
-    expect(en).toMatch(/'medication\.empty': 'Nothing here yet\. For example: /);
+    // r8 Visual: the title is its own line now; the example stays.
+    expect(en).toContain("'medication.emptyTitle': 'Nothing here yet',");
+    expect(en).toContain("'medication.empty': 'For example: ");
   });
 
   it('SHELL-1: the floating bar has a soft backing that takes no touches', () => {
