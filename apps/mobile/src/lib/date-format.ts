@@ -57,6 +57,41 @@ export function formatDate(
   return dateFormatter(localeTag(locale), options).format(date);
 }
 
+/**
+ * A span of days, written one way everywhere (S25 r7 TR-10): the same card
+ * pair printed "Nov 24–Nov 30" and "Nov 30 – Dec 6".
+ *
+ * - Same month: the month once — "Nov 24–30" (es "24–30 nov").
+ * - Single-word ends: closed up — "Wed–Sun".
+ * - Otherwise a spaced en dash — "Nov 30 – Dec 6".
+ *
+ * `options` defaults to month + day; pass `{ weekday: 'short' }` for days of
+ * a week.
+ */
+export function formatDayRange(
+  from: Date,
+  to: Date,
+  locale: Locale,
+  options: Intl.DateTimeFormatOptions = { month: 'short', day: 'numeric' },
+): string {
+  const a = formatDate(from, locale, options);
+  const b = formatDate(to, locale, options);
+  if (a === b) return a;
+  const sameMonth = from.getFullYear() === to.getFullYear() && from.getMonth() === to.getMonth();
+  if (sameMonth && options.day && options.month && !options.weekday) {
+    try {
+      const parts = dateFormatter(localeTag(locale), options).formatToParts(from);
+      if (parts.some((p) => p.type === 'day')) {
+        const toDay = formatDate(to, locale, { day: options.day });
+        return parts.map((p) => (p.type === 'day' ? `${p.value}–${toDay}` : p.value)).join('');
+      }
+    } catch {
+      // No formatToParts on this engine: the spaced form below still reads.
+    }
+  }
+  return /\s/.test(a) || /\s/.test(b) ? `${a} – ${b}` : `${a}–${b}`;
+}
+
 export function formatTime(
   date: Date,
   locale: Locale,

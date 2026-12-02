@@ -79,7 +79,7 @@ import { announce } from '@/lib/a11y';
 import { CountUpText, enterUp, PressScale, usePulse } from '@/lib/motion';
 import { useTheme, useThemedStyles, type Theme } from '@/lib/theme-context';
 import { contentColumn, font, radius, space, TARGET, type } from '@/theme';
-import { formatDate, formatNumber } from '@/lib/date-format';
+import { formatDate, formatDayRange, formatNumber } from '@/lib/date-format';
 import { CompositionLine, RecompCard } from '@/components/CompositionCards';
 import { StepsTrendCard } from '@/components/StepsTrendCard';
 import { useUnitSystem } from '@/lib/use-unit-system';
@@ -103,8 +103,11 @@ function weekdayShort(dateKey: string, locale: Locale): string {
   return formatDate(parseYmd(dateKey), locale, { weekday: 'short' });
 }
 
-function shortDay(dateKey: string, locale: Locale): string {
-  return formatDate(parseYmd(dateKey), locale, { month: 'short', day: 'numeric' });
+const WEEKDAY_SHORT: Intl.DateTimeFormatOptions = { weekday: 'short' };
+
+/** Every range on this screen through the one formatter (S25 r7 TR-10). */
+function dayRange(fromKey: string, toKey: string, locale: Locale, options?: Intl.DateTimeFormatOptions): string {
+  return formatDayRange(parseYmd(fromKey), parseYmd(toKey), locale, options);
 }
 
 /** Scroll distance over which the header's bottom hairline fades in. */
@@ -476,7 +479,7 @@ function TrendsScreen({ onRetry }: { onRetry: () => void }) {
             answer={answer}
             onLogFood={logFood}
             onLogWeight={logWeight}
-            windowLabel={insightWindow?.from ? t('trends.answer.titleWindow', { from: shortDay(insightWindow.from, locale), to: shortDay(insightWindow.to, locale) }) : undefined}
+            windowLabel={insightWindow?.from ? t('trends.answer.titleWindow', { range: dayRange(insightWindow.from, insightWindow.to, locale) }) : undefined}
             // The Coach from the answer it would be asked about (S25 TB-15 /
             // S24-11) — it was reachable only from the foot of this screen.
             // The question is prefilled, never sent: an ask costs a
@@ -589,9 +592,23 @@ function TrendsScreen({ onRetry }: { onRetry: () => void }) {
               </View>
             ) : breakdown ? (
               methodOpen ? (
-                <View style={styles.breakdown} accessible testID="tdee-breakdown">
-                  <Text style={styles.heroHint}>{breakdown.line}</Text>
-                  {breakdown.blended ? <Text style={styles.heroSub}>{breakdown.blended}</Text> : null}
+                // The working as an equation, left-aligned (S25 r7 TR-12):
+                // eaten + the weight's kcal = burned, then the blend that
+                // lands on the hero. A screen reader hears the one sentence.
+                <View
+                  style={styles.breakdown}
+                  accessible
+                  accessibilityLabel={breakdown.blended ? `${breakdown.line} ${breakdown.blended}` : breakdown.line}
+                  testID="tdee-breakdown"
+                >
+                  <Text style={styles.workIntro}>{breakdown.working.intro}</Text>
+                  {breakdown.working.rows.map((r) => (
+                    <AdaptiveRow key={r.key} style={[styles.workRow, r.total ? styles.workRowTotal : null]} gap={space.sm} testID={`tdee-work-${r.key}`}>
+                      <Text style={[styles.workLabel, r.total ? styles.workStrong : null]}>{r.label}</Text>
+                      <Text style={[styles.workValue, r.total ? styles.workStrong : null]}>{r.value}</Text>
+                    </AdaptiveRow>
+                  ))}
+                  {breakdown.blended ? <Text style={styles.workBlend}>{breakdown.blended}</Text> : null}
                 </View>
               ) : null
             ) : (
@@ -1385,7 +1402,7 @@ function Budget({
   const afterKeys = bars.slice(budget.daysElapsed).map((b) => b.dateKey);
   const thenLabel =
     afterKeys.length > 1
-      ? t('trends.budgetThenRange', { from: weekdayShort(afterKeys[0], locale), to: weekdayShort(afterKeys[afterKeys.length - 1], locale) })
+      ? t('trends.budgetThenRange', { range: dayRange(afterKeys[0], afterKeys[afterKeys.length - 1], locale, WEEKDAY_SHORT) })
       : afterKeys.length === 1
         ? t('trends.budgetThenOne', { day: weekdayShort(afterKeys[0], locale) })
         : '';
@@ -1410,8 +1427,7 @@ function Budget({
       <Text style={styles.sub} testID="budget-week">
         {keepUnitsTogether(
           t('trends.budgetWeek', {
-            from: shortDay(bars[0].dateKey, locale),
-            to: shortDay(bars[bars.length - 1].dateKey, locale),
+            range: dayRange(bars[0].dateKey, bars[bars.length - 1].dateKey, locale),
             target: formatNumber(budget.dailyTarget, locale),
           }),
         )}
@@ -1564,7 +1580,13 @@ function Budget({
         <AdaptiveRow style={styles.kv} testID="budget-per-day-row">
           <Text style={[styles.kvLabel, styles.kvLabelBlock]}>{thenLabel}</Text>
           <Text style={[styles.kvValue, styles.kvValueKeep]} testID="budget-per-day">
-            {over || short ? t('trends.budgetOver') : `${perDay} ${t('trends.kcalUnit')}`}
+            {/* "about" when the share is rounded (S25 r7 TR-11): 867 + 5 × 2,370
+                is 12,717 against Remaining's 12,716. */}
+            {over || short
+              ? t('trends.budgetOver')
+              : budget.perDayRounded
+                ? t('trends.budgetAbout', { value: `${perDay} ${t('trends.kcalUnit')}` })
+                : `${perDay} ${t('trends.kcalUnit')}`}
           </Text>
         </AdaptiveRow>
       ) : null}
@@ -1626,7 +1648,15 @@ const createStyles = ({ colors, shadow, scheme }: Theme) =>
     // sentences (sim review 2026-10-06). Full `heroMuted`, no extra fade: at
     // 0.8 it dropped under AA on the panel.
     heroSub: { textAlign: 'center', color: colors.heroMuted, fontSize: font.small },
-    breakdown: { alignSelf: 'stretch', gap: 2 },
+    breakdown: { alignSelf: 'stretch', gap: 2, marginTop: space.sm },
+    workIntro: { color: colors.heroMuted, fontSize: font.small, marginBottom: space.xs },
+    workRow: { justifyContent: 'space-between', paddingVertical: 2 },
+    // The "= burned" row sits under a rule, as a sum does.
+    workRowTotal: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.heroMuted, paddingTop: space.xs, marginTop: 2 },
+    workLabel: { color: colors.heroMuted, fontSize: font.small, flexShrink: 1 },
+    workValue: { color: colors.heroText, fontSize: font.small, fontVariant: ['tabular-nums'], textAlign: 'right', flexShrink: 0 },
+    workStrong: { color: colors.heroText, fontWeight: '700' },
+    workBlend: { color: colors.heroMuted, fontSize: font.small, marginTop: space.sm },
     methodToggle: { flexDirection: 'row', alignItems: 'center', gap: space.xs, minHeight: TARGET, paddingHorizontal: space.md },
     methodToggleText: { color: colors.heroText, fontSize: font.small, fontWeight: '700', textDecorationLine: 'underline' },
     heroChips: { flexDirection: 'row', gap: space.sm, flexWrap: 'wrap', justifyContent: 'center', marginTop: space.sm },

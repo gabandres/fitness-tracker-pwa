@@ -97,6 +97,12 @@ export interface WeeklyBudget {
    *  {@link perDayBelowFloor}; otherwise identical to it. The number to SHOW
    *  as a per-day suggestion. */
   readonly perDaySuggested: number | null;
+  /** True when {@link perDayAfterToday} is a rounded share — the days after
+   *  today do not split the rest evenly, so "left today + N × per day" is
+   *  off Remaining by a few kcal. The card then says "about" (S25 r7 TR-11).
+   *  False when it is exact, when there is no per-day figure, or when the
+   *  floor replaced it. */
+  readonly perDayRounded: boolean;
   /** What today holds so far ({@link leftToday}'s input). */
   readonly todayCalories: number;
   /** Full week, Monday→Sunday, for the bar strip. */
@@ -161,6 +167,8 @@ export function computeWeeklyBudget(
   const perDayBelowFloor =
     floor != null && perDayAfterToday != null && remaining >= 0 && perDayAfterToday >= 0 && perDayAfterToday < floor;
   const perDaySuggested = floor != null && perDayBelowFloor ? floor : perDayAfterToday;
+  const perDayRounded =
+    perDayAfterToday != null && !perDayBelowFloor && (remaining - Math.max(0, leftToday)) % daysRemaining !== 0;
 
   const bars: DayBudgetBar[] = weekDays.map((d, i) => ({
     dateKey: d.dateKey,
@@ -181,6 +189,7 @@ export function computeWeeklyBudget(
     perDayAfterToday,
     perDayBelowFloor,
     perDaySuggested,
+    perDayRounded,
     todayCalories,
     bars,
   };
