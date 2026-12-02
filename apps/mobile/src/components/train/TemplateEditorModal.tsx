@@ -1772,7 +1772,9 @@ export function TemplateEditorModal({
                   summary keeps them from becoming invisible. */}
               <View style={{ flex: 1, flexShrink: 1 }}>
                 <Text style={styles.tplOptionsText}>{t('train.templateOptions')}</Text>
-                <Text style={styles.tplExMeta} numberOfLines={fontScale > 1.3 ? undefined : 1} testID="template-options-summary">
+                {/* Two lines (S25 r8 TRN-5): at one, the rests read "Rest 1:00
+                    between sets · 2:00 bet…", cut mid-word. */}
+                <Text style={styles.tplExMeta} numberOfLines={fontScale > 1.3 ? undefined : 2} testID="template-options-summary">
                   {optionsSummary}
                 </Text>
               </View>
@@ -2209,11 +2211,9 @@ export function TemplateEditorModal({
                         <Ionicons name="reorder-two-outline" size={22} color={colors.faint} />
                       </Sortable.Handle>
                     </View>
-                    {/* The whole row — name, summary AND chevron — is one tap
-                        target. The chevron used to sit OUTSIDE this touchable,
-                        so the one element that looks most like the control did
-                        nothing when tapped, which is worse than having no
-                        affordance at all. Everything except the drag grip
+                    {/* The whole row — name and summary — is one tap target
+                        (its chevron went in S25 r8 TRN-8). Everything except
+                        the drag grip and the ⋯
                         toggles; the grip stays separate because it belongs to
                         the gesture. One open exercise at a time, so a
                         six-exercise template is six readable lines. */}
@@ -2268,12 +2268,10 @@ export function TemplateEditorModal({
                           </Text>
                         ) : null}
                       </View>
-                      <Ionicons
-                        name={open ? 'chevron-up' : 'chevron-down'}
-                        size={18}
-                        color={colors.muted}
-                        style={big ? { alignSelf: 'flex-end' } : undefined}
-                      />
+                      {/* No chevron (S25 r8 TRN-8): beside the ⋯ it was a
+                          second affordance on one row. The row itself opens;
+                          the open card's set rows say it is open, and the
+                          label carries `expanded`. */}
                     </TouchableOpacity>
                     {big ? null : menuBtn}
                   </View>
