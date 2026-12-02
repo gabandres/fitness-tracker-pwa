@@ -28,7 +28,7 @@ SPOKEN VoiceOver/TalkBack walk-through is done, which is what keeps most screens
 - **Caught before shipping:** the r6 ring left a 112 dp centre, so any day with 1,000+ kcal left read "2,32" — the hero
   number now shrinks to fit (`CountUpText fitWidth`), seen right on the simulator; a 3 kcal maintenance drift no longer
   puts a "Your target changed" card above the diary.
-Tests: mobile 387+ suites / 4,140+, core 2,960+. No native change.
+Tests: mobile 387+ suites / 4,140+, core 2,960+. No native change. OTA from `77d314bc` (gated `ota-release.sh`): iOS group `42dd0559-0e1e-4898-abe3-1762a26aea6f`, Android `a0d3fe06-bf55-41ca-9e9a-e0dbfb0fdf67` (vc 53); Android bundle +2.5% vs baseline, within budget.
 
 ## 2026-12-01 — S25 round 5: the follow-up UX OTA (Today 83–84, Trends+Body 88.9, Train 88.5, Settings 87.7)
 
