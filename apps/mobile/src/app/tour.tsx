@@ -10,7 +10,7 @@ import { Heading } from '@/components/Heading';
 import { PressScale } from '@/lib/motion';
 import { markTourSeen } from '@/lib/tour';
 import { useTheme, useThemedStyles, type Theme } from '@/lib/theme-context';
-import { font, motion, PROTEIN_ICON, radius, space, TARGET, type } from '@/theme';
+import { font, motion, radius, space, TARGET, type } from '@/theme';
 
 /**
  * The guided tour — F0 in `UX_AUDIT.md`, and the one thing a real user
@@ -59,7 +59,14 @@ interface Row {
   icon: keyof typeof Ionicons.glyphMap;
   labelKey: I18nKey;
   subKey: I18nKey;
+  /** Drawn in the hero ring's own colour instead of ink. */
+  tint?: Swatch;
+  /** Today's legend dot instead of a glyph: the same value, the same look. */
+  dot?: Swatch;
 }
+
+/** The hero's two colour keys: `colors.ring` (kcal) and `colors.protein`. */
+type Swatch = 'ring' | 'protein';
 
 interface Step {
   id: string;
@@ -80,9 +87,13 @@ const STEPS: Step[] = [
     id: 'numbers',
     titleKey: 'tour.numbers.title',
     rows: [
-      { icon: 'flame', labelKey: 'tour.numbers.left', subKey: 'tour.numbers.leftSub' },
-      { icon: 'flame-outline', labelKey: 'tour.numbers.calories', subKey: 'tour.numbers.caloriesSub' },
-      { icon: PROTEIN_ICON, labelKey: 'tour.numbers.protein', subKey: 'tour.numbers.proteinSub' },
+      // Today's own keys (S25 r8 SET-19): "kcal left" sits inside the orange
+      // ring, and the legend marks eaten kcal and protein with an orange and
+      // a green dot. A flame here read as the streak's flame beside Today's
+      // title, and a fish as a fourth symbol for protein.
+      { icon: 'ellipse-outline', tint: 'ring', labelKey: 'tour.numbers.left', subKey: 'tour.numbers.leftSub' },
+      { icon: 'ellipse', dot: 'ring', labelKey: 'tour.numbers.calories', subKey: 'tour.numbers.caloriesSub' },
+      { icon: 'ellipse', dot: 'protein', labelKey: 'tour.numbers.protein', subKey: 'tour.numbers.proteinSub' },
       { icon: 'speedometer-outline', labelKey: 'tour.numbers.maintenance', subKey: 'tour.numbers.maintenanceSub' },
     ],
   },
@@ -215,13 +226,22 @@ export default function Tour() {
               {step.rows.map((r) => (
                 <View key={r.labelKey} style={styles.row}>
                   <View style={styles.rowIcon}>
-                    <Ionicons
-                      name={r.icon}
-                      size={20}
-                      color={colors.ink}
-                      accessibilityElementsHidden
-                      importantForAccessibility="no"
-                    />
+                    {r.dot ? (
+                      <View
+                        style={[styles.rowDot, { backgroundColor: colors[r.dot] }]}
+                        accessibilityElementsHidden
+                        importantForAccessibility="no"
+                        testID={`tour-dot-${r.dot}`}
+                      />
+                    ) : (
+                      <Ionicons
+                        name={r.icon}
+                        size={20}
+                        color={r.tint ? colors[r.tint] : colors.ink}
+                        accessibilityElementsHidden
+                        importantForAccessibility="no"
+                      />
+                    )}
                   </View>
                   <View style={styles.rowText}>
                     <Text style={styles.rowLabel}>{t(r.labelKey)}</Text>
@@ -324,6 +344,8 @@ const createStyles = ({ colors, shadow }: Theme) =>
       alignItems: 'center',
       justifyContent: 'center',
     },
+    /** Today's legend dot (`HeroRings` dot), a touch larger in the 38 box. */
+    rowDot: { width: 10, height: 10, borderRadius: 5 },
     rowText: { flex: 1, gap: 2 },
     rowLabel: { fontFamily: type.heading, fontSize: font.body, color: colors.ink },
     rowSub: { fontSize: font.small, color: colors.muted, lineHeight: font.small * 1.4 },

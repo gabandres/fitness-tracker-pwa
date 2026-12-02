@@ -53,6 +53,17 @@ it('opens on the numbers card, and that card explains "kcal left" first', async 
   expect(screen.getByText(sub)).toBeTruthy();
 });
 
+// S25 r8 SET-19: Today marks eaten kcal and protein with the rings' orange and
+// green dots; the card that explains those numbers uses the same two dots.
+it("marks eaten kcal and protein with Today's ring-colour dots", async () => {
+  const screen = await render(<Tour />);
+  const { palettes } = jest.requireActual('@/theme') as { palettes: Record<string, { colors: { ring: string; protein: string } }> };
+  const bg = (id: string) => [screen.getByTestId(id, { includeHiddenElements: true }).props.style].flat()
+    .map((s: { backgroundColor?: string } | undefined) => s?.backgroundColor).filter(Boolean)[0];
+  expect(Object.values(palettes).map((p) => p.colors.ring)).toContain(bg('tour-dot-ring'));
+  expect(Object.values(palettes).map((p) => p.colors.protein)).toContain(bg('tour-dot-protein'));
+});
+
 it('keeps six cards or fewer, numbers first, ways-to-log after the map', async () => {
   const screen = await render(<Tour />);
   const ids = await cardOrder(screen);

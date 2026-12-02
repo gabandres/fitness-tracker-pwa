@@ -106,8 +106,9 @@ describe('SET-15 — Redo setup names its step as the tour does', () => {
 });
 
 describe('SET-16 — one protein glyph, and no third accent on What\'s new', () => {
-  it('the tour and What\'s new draw protein with the same token', () => {
-    expect(read('app/tour.tsx')).toMatch(/icon: PROTEIN_ICON, labelKey: 'tour\.numbers\.protein'/);
+  it('What\'s new draws protein with the token; the tour with Today\'s dot', () => {
+    // r8 SET-19: the tour's numbers card uses Today's legend dot for protein.
+    expect(read('app/tour.tsx')).toMatch(/dot: 'protein', labelKey: 'tour\.numbers\.protein'/);
     expect(WHATS_NEW_ITEMS.find((i) => i.titleKey === 'whatsNew.proteinSurfaces.title')?.icon).toBe(PROTEIN_ICON);
     expect(read('app/tour.tsx')).not.toMatch(/egg-outline/);
   });
