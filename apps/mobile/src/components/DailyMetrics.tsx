@@ -784,6 +784,7 @@ export function DailyMetrics({ water, sleep, sleepTimes, hunger = null, onSetHun
       {onSetHunger ? (
         <HungerModal
           title={hungerLabel}
+          lastNight={eveningIsYesterday}
           visible={hungerOpen}
           initial={hunger}
           onClose={() => setHungerOpen(false)}
@@ -1179,12 +1180,16 @@ export function sleepWindowMinutes(bedtime: string, wakeTime: string): number {
  *  whole numbers, and a keyboard for one digit is a detour. */
 function HungerModal({
   title,
+  lastNight = false,
   visible,
   initial,
   onSave,
   onClose,
 }: {
   title: string;
+  /** Before 4 AM the sheet is about last night (S25 r8 TODAY-3); its question
+   *  says so too (r9 HUNG-1: "Last night's hunger" over "…tonight?"). */
+  lastNight?: boolean;
   visible: boolean;
   initial: number | null;
   onSave: (level: number) => void;
@@ -1208,7 +1213,7 @@ function HungerModal({
       </View>
       {/* Why rate it at all (S25 r4 HUN-1) — the sheet asked for a number and
           never said what it was for. */}
-      <Text style={styles.hungerWhy} testID="hunger-why">{t('metrics.hungerWhy')}</Text>
+      <Text style={styles.hungerWhy} testID="hunger-why">{t(lastNight ? 'metrics.hungerWhyLastNight' : 'metrics.hungerWhy')}</Text>
       <View style={styles.hungerGrid} accessibilityRole="radiogroup">
         {levels.map((n) => {
           const on = picked === n;

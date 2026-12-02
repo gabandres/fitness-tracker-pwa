@@ -87,7 +87,7 @@ it('reads an untouched profile as cut, auto-apply off and no gate', async () => 
 // field's box rather than beside it as a second value.
 it('the volume gate names body weight and keeps its unit inside the field', async () => {
   const ui = await renderSettings();
-  expect(ui.getByTestId('settings-volume-gate-row')).toHaveTextContent(/Extra set at a goal weight/);
+  expect(ui.getByTestId('settings-volume-gate-row')).toHaveTextContent(/Extra set at a body weight/);
   const field = ui.getByTestId('settings-volume-gate-field');
   expect(field).toContainElement(ui.getByTestId('settings-volume-gate'));
   // r6 SET-2: empty, it shows an example, never "Not set lb". r7 SET-11: and
@@ -101,7 +101,7 @@ it('the volume gate names body weight and keeps its unit inside the field', asyn
   expect(unitText).toHaveTextContent('lb');
   // The input's spoken name carries the visible label (WCAG 2.5.3) and the unit.
   expect(ui.getByTestId('settings-volume-gate').props.accessibilityLabel).toBe(
-    'Extra set at a goal weight, in lb',
+    'Extra set at a body weight, in lb',
   );
 });
 

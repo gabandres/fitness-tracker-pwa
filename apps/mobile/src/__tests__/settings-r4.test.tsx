@@ -90,7 +90,7 @@ describe('SET-1 / SET-2 / SET-4 / SET-5 / SET-6 / SET-8 / SHELL-1', () => {
     expect(en).toContain("'settings.dumbbellHalfSteps': 'My gym has 2.5-lb dumbbell steps',");
     // r5 SET-1: it names body weight, and one set (r7 SET-11: in one line;
     // r8 SET-18: what it does, a goal weight).
-    expect(en).toContain(`'settings.volumeGate': 'Extra set at a goal weight',`);
+    expect(en).toContain(`'settings.volumeGate': 'Extra set at a body weight',`);
     const adv = read('app/settings-advanced.tsx');
     // The per-phase explanation sits beside "what a phase is", not behind the link.
     expect(adv).toMatch(/\{t\('settings\.trainingPhaseWhat'\)\} \{t\('settings\.trainingPhaseSub'\)\}/);

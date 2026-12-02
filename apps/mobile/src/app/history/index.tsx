@@ -478,7 +478,9 @@ const createStyles = ({ colors }: Theme) => StyleSheet.create({
     borderColor: colors.teal,
     backgroundColor: 'transparent',
   },
-  numBox: { alignItems: 'center' },
+  // Hugs the number (S25 r9 HIST-2): stretched to the cell it put the badge on
+  // the cell's right edge, where it read as the NEXT day's weigh-in.
+  numBox: { alignSelf: 'center', alignItems: 'center' },
   // Just past the number's top-right edge, whatever the label's width.
   dotWeightBadge: { position: 'absolute', left: '100%', top: 0, marginLeft: 1 },
   empty: { alignItems: 'center', gap: space.xs, paddingVertical: space.xl },
