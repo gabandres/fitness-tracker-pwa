@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState, type ComponentProps } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { Tabs, useRouter, useSegments } from 'expo-router';
+import { Tabs, useIsFocused, useRouter, useSegments } from 'expo-router';
 import { Platform, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { announce } from '@/lib/a11y';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ConfirmHost } from '@/components/ConfirmSheet';
 import { LogSpeedDial } from '@/components/LogSpeedDial';
+import { ToastTabSlot } from '@/components/Toast';
 import { ActiveWorkoutPill, PILL_TAB_CLEARANCE, pillSceneInset } from '@/components/train/ActiveWorkoutPill';
 import { useT } from '@/i18n';
 import { useAuth } from '@/lib/auth';
@@ -262,6 +263,9 @@ function AppTabBar({
   // and takes you back.
   const onTrain = current === 'train';
   const pillShown = !onTrain && workout.active;
+  // The toast's reserved slot is this stack's while the tabs are on top
+  // (S25 r7 TRN-2); under a pushed route the root host draws it.
+  const tabsFocused = useIsFocused();
   return (
     <View
       // The opaque bar's canvas still spans the window under the gutters.
@@ -271,9 +275,17 @@ function AppTabBar({
       // alone, and the other tabs keep the inset they will need on return.
       onLayout={floating && pillShown ? (e) => onPillBand(e.nativeEvent.layout.height) : undefined}
     >
-      {floating ? <TabBarFade color={colors.paper} /> : null}
+      {/* With the pill up the content already stops at the stack's top
+          (`pillSceneInset`): a fade above it only greyed out the row the pill
+          sits under — the first meal's kcal on Today (S25 r7 TRN-13). */}
+      {floating && !pillShown ? <TabBarFade color={colors.paper} /> : null}
+      {/* The toast's reserved slot (S25 r7 TRN-2): in the stack, above the
+          pill and the capsule, on the bar's canvas — never over content. */}
+      <View style={floating ? undefined : { backgroundColor: colors.paper }} pointerEvents="box-none">
+        <ToastTabSlot active={tabsFocused} />
+      </View>
       {pillShown ? (
-        <View style={styles.pillSlot}>
+        <View style={[styles.pillSlot, floating && styles.pillSlotFloating]}>
           <ActiveWorkoutPill onResume={() => navigation.navigate('train')} />
         </View>
       ) : null}
@@ -483,6 +495,9 @@ function createStyles({ colors }: Theme) {
     glassTint: { ...StyleSheet.absoluteFill, borderRadius: 32, backgroundColor: withAlpha(colors.paper, GLASS_BAR_TINT_ALPHA) },
     // Clears the raised Log button, which stands ~26dp proud of the bar.
     pillSlot: { paddingBottom: PILL_TAB_CLEARANCE },
+    // Under glass the content ends at the stack's top: a strip of canvas
+    // keeps the last row off the pill's edge (S25 r7 TRN-13).
+    pillSlotFloating: { paddingTop: space.sm },
     // `minHeight`: at accessibility sizes the labels go and the icons-only
     // cell measured 34 dp (Android QA, UX_AUDIT S22).
     tab: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingVertical: 2, minHeight: TARGET },

@@ -1,7 +1,7 @@
 import React from 'react';
-import { Text } from 'react-native';
-import { act, fireEvent, renderWithProviders as render } from '@/test-utils';
-import { ToastProvider, ToastSheetHost, hideToast, showToast, useToast } from '@/components/Toast';
+import { StyleSheet, Text, View } from 'react-native';
+import { act, fireEvent, renderWithProviders as render, within } from '@/test-utils';
+import { ToastProvider, ToastSheetHost, ToastTabSlot, hideToast, showToast, useToast } from '@/components/Toast';
 
 jest.mock('@/lib/auth', () => ({
   useAuth: () => ({ user: null, profile: null }),
@@ -243,6 +243,65 @@ describe('Toast — Edit beside Undo, and inside sheets (2026-10-04)', () => {
           <Fire onEdit={onEdit} onUndo={() => {}} />
         </ToastProvider>,
       );
+    });
+  });
+
+  describe('the tabs\' reserved slot (S25 r7 TRN-2)', () => {
+    const tree = (active: boolean, sheet = false) => (
+      <ToastProvider>
+        <Text>tab content</Text>
+        {sheet ? <ToastSheetHost /> : null}
+        <View testID="tab-stack">
+          <ToastTabSlot active={active} />
+        </View>
+      </ToastProvider>
+    );
+
+    it('draws the receipt in the tab bar\'s stack, in flow, with no button', async () => {
+      const { getByTestId, getAllByTestId, queryByTestId } = await render(tree(true));
+      await act(async () => {
+        showToast('Upper A discarded', { testID: 'train-toast' });
+      });
+      expect(getAllByTestId('train-toast')).toHaveLength(1);
+      const card = within(getByTestId('tab-stack')).getByTestId('train-toast');
+      expect(card).toHaveTextContent('Upper A discarded');
+      // Not floating over the screen: laid out in the stack.
+      let node = card.parent;
+      while (node && StyleSheet.flatten(node.props.style)?.position == null) node = node.parent;
+      expect(StyleSheet.flatten(node?.props.style).position).toBe('relative');
+      expect(queryByTestId('toast-dismiss')).toBeNull();
+      // A screen reader can still take it away.
+      await act(async () => {
+        card.props.onAccessibilityAction({ nativeEvent: { actionName: 'dismiss' } });
+      });
+      expect(queryByTestId('train-toast')).toBeNull();
+    });
+
+    it('keeps an Undo in the slot', async () => {
+      const { getByTestId } = await render(tree(true));
+      await act(async () => {
+        showToast('Set removed', { action: { label: 'Undo', onPress: () => {} } });
+      });
+      expect(within(getByTestId('tab-stack')).getByTestId('toast-action')).toBeTruthy();
+    });
+
+    it('an inactive slot (a route pushed over the tabs) leaves the toast to the root host, with Dismiss', async () => {
+      const { getByTestId } = await render(tree(false));
+      await act(async () => {
+        showToast('Saved', { testID: 'receipt' });
+      });
+      expect(within(getByTestId('tab-stack')).queryByTestId('receipt')).toBeNull();
+      expect(getByTestId('receipt')).toBeTruthy();
+      expect(getByTestId('toast-dismiss')).toBeTruthy();
+    });
+
+    it('an open sheet still draws it, not the slot', async () => {
+      const { getAllByTestId, getByTestId } = await render(tree(true, true));
+      await act(async () => {
+        showToast('Saved', { testID: 'receipt' });
+      });
+      expect(getAllByTestId('receipt')).toHaveLength(1);
+      expect(within(getByTestId('tab-stack')).queryByTestId('receipt')).toBeNull();
     });
   });
 });
