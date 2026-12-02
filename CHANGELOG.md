@@ -4,6 +4,32 @@ Entries below that cite "the row in `apps/mobile/AGENTS.md`" mean the OTA/build
 ledger, which moved verbatim to `apps/mobile/docs/fingerprint-ledger.md` on
 2026-09-14 (AGENTS.md keeps only the current-fingerprint table).
 
+## 2026-12-02 — S25 rounds 6–8: the third UX OTA (re-scored ~86–90 per surface; a device a11y pass; two Today bugs caught before shipping)
+
+Rounds 6–8 of the S25 work (`UX_AUDIT.md` §S25), each re-scored blind on the iOS 27.2 simulator (Release build, Maestro
+frames), plus an accessibility-tree pass on the OnePlus 8T. Per-surface averages moved within the graders' ±3 spread
+(round 8: Today 86.2, Trends+Body 87.6, Train 87.5, Settings 88.3); every grader holds Accessibility at 8.5–8.8 until a
+SPOKEN VoiceOver/TalkBack walk-through is done, which is what keeps most screens just under 90.
+- **Numbers that agree:** the weekly budget adds up on the card and shows Today's own "left" (one core helper,
+  `kcalLeft`); the maintenance breakdown names the days it used and ends on the headline's number; Body's goal date is
+  counted from the trend its "to go" line uses; Daily targets shows the weight's actual pace beside the target pace; a
+  template's preview shows the load the session will open at.
+- **Today/logging:** the first diary row sits above the tab bar (a smaller ring, the tip below the diary); one-line
+  search rows; organ meats no longer outrank breast and thigh for "chicken" (core and the server copy); Edit entry
+  scrolls as one form; recipe ingredients get a portion stepper; one "See trends" link; "Same as yesterday · 764 kcal";
+  History marks month starts and one mark per day; a target change is announced only from 25 kcal / 5 g.
+- **Train:** one-line RIR prompt at Finish that matches the set rows; "@2" in history; toasts in a reserved slot above
+  the tab bar; Finish compares with the last session; minutes scaled by the lifter's own pace; a header hairline.
+- **Settings/shell:** one selection style (accent outline + check; black only for the main action); Advanced explained
+  in place; "Delete account…"; one protein glyph; What's new has a back button; the display fonts load before any screen
+  draws (Today's title drew in the system face on a cold start).
+- **Accessibility (device pass):** every app control on the OnePlus is labelled with a 48 dp target; on Android the screen
+  under an open sheet is now hidden from TalkBack. Still native: the sheet's dimming view has no label.
+- **Caught before shipping:** the r6 ring left a 112 dp centre, so any day with 1,000+ kcal left read "2,32" — the hero
+  number now shrinks to fit (`CountUpText fitWidth`), seen right on the simulator; a 3 kcal maintenance drift no longer
+  puts a "Your target changed" card above the diary.
+Tests: mobile 387+ suites / 4,140+, core 2,960+. No native change.
+
 ## 2026-12-01 — S25 round 5: the follow-up UX OTA (Today 83–84, Trends+Body 88.9, Train 88.5, Settings 87.7)
 
 Round 5 of the S25 work (`UX_AUDIT.md` §S25), re-scored blind on the iOS 27.2 simulator. Two screens now reach 90 on
