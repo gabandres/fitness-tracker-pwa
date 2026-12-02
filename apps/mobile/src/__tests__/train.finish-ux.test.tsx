@@ -59,9 +59,9 @@ describe('volume vs last time is like for like (F4)', () => {
     const ui = await render(
       <FinishSheet visible session={session} recentSessions={[last]} invalid={[]} onFinish={jest.fn()} onClose={jest.fn()} />,
     );
-    // 1100 against Bench's 1000 — not against the 2500 of all three lifts.
-    // With lifts left out it names the one lift compared (S25 r8 TRN-1).
-    expect(ui.getByTestId('finish-vs-last')).toHaveTextContent(/^Bench: \+100\slb \(\+10%\) volume vs last time$/);
+    // Row and Curl left out: no comparison is printed at all (S25 r9 TRN-1).
+    // A partial one named Bench's +10% while the workout as a whole fell.
+    expect(ui.queryByTestId('finish-vs-last')).toBeNull();
   });
 
   it('with sets skipped, never words one lift as the whole workout (S25 r8 TRN-1)', async () => {
@@ -77,8 +77,9 @@ describe('volume vs last time is like for like (F4)', () => {
     const ui = await render(
       <FinishSheet visible session={session} recentSessions={[last]} invalid={[]} onFinish={jest.fn()} onClose={jest.fn()} />,
     );
-    expect(ui.getByTestId('finish-vs-last')).toHaveTextContent(/^Bench: \+40\slb \(\+3%\) volume vs last time$/);
-    expect(ui.getByTestId('finish-vs-last')).not.toHaveTextContent(/Upper A/);
+    // r9 TRN-1: "Bench Press: +40 lb vs last time" from 1 set of 3, while the
+    // lift's volume fell ~66%. With sets skipped there is no line.
+    expect(ui.queryByTestId('finish-vs-last')).toBeNull();
   });
 
   it('keeps the workout-level line when every planned set was done (S25 r8 TRN-1)', async () => {
@@ -120,9 +121,8 @@ describe('volume vs last time is like for like (F4)', () => {
     const ui = await render(
       <FinishSheet visible session={session} recentSessions={[last]} invalid={[]} onFinish={jest.fn()} onClose={jest.fn()} />,
     );
-    // 1400 + 1000 against 1360 + 1000 over the sets done both times — and,
-    // with a Bench set skipped, said so (S25 r8 TRN-1).
-    expect(ui.getByTestId('finish-vs-last')).toHaveTextContent(/^\+40\slb \(\+2%\) volume vs last time, counting only sets done both times$/);
+    // A Bench set skipped: no comparison line (S25 r9 TRN-1).
+    expect(ui.queryByTestId('finish-vs-last')).toBeNull();
     // Complete follows the content; the scroll no longer grows to push it down.
     expect(StyleSheet.flatten(ui.getByTestId('finish-scroll').props.style).flexGrow).toBe(0);
   });

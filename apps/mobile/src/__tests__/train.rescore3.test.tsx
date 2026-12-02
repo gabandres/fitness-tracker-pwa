@@ -182,10 +182,10 @@ describe('the header clock (a11y)', () => {
     const meta = ui.getByTestId('session-elapsed');
     // Progress counts SETS since round 2 (S23-6 / F9) — the unit the card's
     // "1/2" badge counts; it said "0 of 1 done" (lifts) beside it.
-    expect(meta.props.accessibilityLabel).toMatch(/^12 minutes 3\d seconds elapsed, 500\slb lifted, 1 of 2 sets$/);
+    expect(meta.props.accessibilityLabel).toMatch(/^12 minutes 3\d seconds elapsed, 500\slb volume, 1 of 2 sets$/);
     // The pill's words (S25 r5 TR-6) and a labelled volume (TR-5); "1/2
     // sets" keeps the line to one line (S25 r6 TR-6).
-    expect(meta).toHaveTextContent(/^12 min · 500\slb lifted · 1\/2 sets$/);
+    expect(meta).toHaveTextContent(/^12 min · 500\slb volume · 1\/2 sets$/);
     expect(meta.props.numberOfLines).toBe(1);
   });
 });

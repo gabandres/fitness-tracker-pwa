@@ -815,7 +815,7 @@ export function FinishSheet({
               <Text key={line} style={styles.summaryLine}>{line}</Text>
             ))}
           </View>
-        ) : vsLast != null && vsLast !== 0 && (summary.loadChanges.length === 0 || vsLastName) ? (
+        ) : vsLast != null && vsLast !== 0 && wholeWorkout && (summary.loadChanges.length === 0 || vsLastName) ? (
           // The session against the last one of its template, in the
           // lifter's unit (S25 r7 TRN-11): with the one lift that moved said
           // by its record, nothing compared the workout as a whole.
@@ -823,14 +823,12 @@ export function FinishSheet({
           // S25 r8 TRN-1: the workout-level line only when every planned set
           // was done. "+40 lb (+3%) volume vs last Upper A" under a 1,400 lb
           // tile, against last time's 10,680, read as the whole workout; with
-          // sets skipped it names the one lift compared, or says the count
-          // is of the sets done both times.
+          // sets skipped it named the one lift compared — and r9 TRN-1 read
+          // "Bench Press: +40 lb vs last time" from 1 set of 3 while the lift's
+          // volume fell ~66%. With anything skipped there is no honest
+          // comparison to print, so the line is not shown at all.
           <Text style={styles.summaryLine} testID="finish-vs-last">
-            {!wholeWorkout
-              ? summary.comparedLifts.length === 1
-                ? t('train.summaryLiftVolumeVsLast', { name: summary.comparedLifts[0], delta: volumeDelta })
-                : t('train.summaryVsLastMatched', { delta: volumeDelta })
-              : vsLastName
+            {vsLastName
                 ? t('train.summaryVsLastNamed', { delta: volumeDelta, name: vsLastName })
                 : t('train.summaryVsLast', { delta: `${vsLast > 0 ? '+' : '−'}${Math.abs(vsLast)}%` })}
           </Text>
