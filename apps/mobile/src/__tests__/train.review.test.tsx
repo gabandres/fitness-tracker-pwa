@@ -381,7 +381,7 @@ describe('the home screen (bugs 6, 7, 9; items 8, 10, 14, 32)', () => {
     // Next up already offers Push A's Start (S25 Train-9); its spoken name
     // begins with the visible one (S25 AND-18).
     expect(ui.queryByTestId('start-template-t1')).toBeNull();
-    expect(ui.getByTestId('next-up-start').props.accessibilityLabel).toBe('Start workout, Push A');
+    expect(ui.getByTestId('next-up-start').props.accessibilityLabel).toBe('Start Push A');
     // The row says what is in it.
     expect(ui.getByText('Bench · Row')).toBeTruthy();
   });

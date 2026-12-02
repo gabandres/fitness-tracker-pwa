@@ -49,7 +49,7 @@ import { confirm } from '@/components/ConfirmSheet';
 import { UNDO_TOAST_MS, showToast } from '@/components/Toast';
 import { CardioBlockCard } from '@/components/train/CardioBlockCard';
 import { type LiftSheetAction, LiftSettingsSheet } from '@/components/train/LiftSettingsSheet';
-import { RestNotifyPrompt } from '@/components/train/RestNotifyPrompt';
+import { RestNotifyActions, RestNotifyPrompt, RestNotifyQuestion } from '@/components/train/RestNotifyPrompt';
 import { decideRestNotifyPriming, markRestNotifyPrimed } from '@/components/train/rest-notify-priming';
 import { loadRestSpan, moveRestSpanEnd, recordRestSpan, restoredRestTotal } from '@/components/train/rest-span';
 import { SetRowSheet } from '@/components/train/SetRowSheet';
@@ -100,7 +100,7 @@ import {
   recommendationFor,
   spokenDuration,
 } from './train-summary';
-import { createStyles } from './train-styles';
+import { createStyles, TARGET } from './train-styles';
 import { space } from '@/theme';
 import { MenuButton, hasNativeMenuButton } from '@/components/MenuButton';
 import { toMenuButtonActions } from './exercise-menu-native';
@@ -2202,6 +2202,9 @@ export function ActiveSession({
  *  set being rested for sat under it (S23-3 / F7, R12, R27). */
 const REST_COMPACT_LABEL_CAP = 1.4;
 const REST_COMPACT_BUTTON_CAP = 1.3;
+/** The countdown button's slop while the rest ask shares its row (S25 r8
+ *  TRN-3): drawn 26 pt under the question, it still answers 44 pt. */
+const ASK_SLOP = 9;
 
 /**
  * The floating rest bar: progress, `Rest · 1:23`, −30 s / +30 s / Skip.
@@ -2242,7 +2245,7 @@ function RestBar({
   /** Open the rest picker of the lift whose set started this rest — one tap
    *  on the countdown, as Strong does (L16). */
   onChangeRest?: () => void;
-  /** The one-time "buzz when rest is over" ask, drawn on top of the bar. */
+  /** The one-time "buzz when rest is over" ask: in the bar's own row, or above it at large text. */
   notify?: { onAllow: () => void; onNotNow: () => void };
 }) {
   const t = useT();
@@ -2269,6 +2272,8 @@ function RestBar({
   ].join(', ');
   const labelCap = compact ? REST_COMPACT_LABEL_CAP : undefined;
   const buttonCap = compact ? REST_COMPACT_BUTTON_CAP : undefined;
+  // The one-time ask, in the bar's own row at normal sizes (S25 r8 TRN-3).
+  const inlineAsk = notify && !compact ? notify : null;
   return (
     <View
       style={[styles.restBarFloat, lift > 0 && { marginBottom: lift }, gutter > 0 && { left: space.xl + gutter, right: space.xl + gutter }]}
@@ -2277,7 +2282,9 @@ function RestBar({
       onLayout={(e) => onHeight?.(Math.ceil(e.nativeEvent.layout.height + space.xl + space.md + lift))}
       testID="rest-bar"
     >
-      {notify ? <RestNotifyPrompt onAllow={notify.onAllow} onNotNow={notify.onNotNow} /> : null}
+      {/* Large text: the ask stacks above the bar. Otherwise it takes the
+          bar's own row (S25 r8 TRN-3), so the first rest is no taller. */}
+      {notify && compact ? <RestNotifyPrompt onAllow={notify.onAllow} onNotNow={notify.onNotNow} /> : null}
       <View style={styles.restTrackWrap} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
         <View style={styles.restTrack} />
         <View style={[styles.restFill, { width: `${Math.round(progress * 100)}%` }]} testID="rest-progress" />
@@ -2288,26 +2295,37 @@ function RestBar({
         <Text style={styles.restNext} numberOfLines={2} testID="rest-next">{nextLine}</Text>
       ) : null}
       <View style={styles.restBarRow}>
-        {/* The countdown never wraps or truncates: the heading gives way first. */}
-        <Touchable
-          style={[styles.restLabelBtn, { flexDirection: 'row', flexShrink: 1 }]}
-          onPress={(e) => {
-            if (!onChangeRest) return;
-            haptics.tap();
-            noteFocusTrigger(e?.currentTarget);
-            onChangeRest();
-          }}
-          disabled={!onChangeRest}
-          accessibilityRole={onChangeRest ? 'button' : undefined}
-          accessibilityLabel={spoken}
-          accessibilityHint={onChangeRest ? t('train.restChangeHint') : undefined}
-          testID="rest-label"
-        >
-          <Text style={[styles.restLabel, { flexShrink: 1 }]} numberOfLines={1} maxFontSizeMultiplier={labelCap}>{`${heading ?? t('train.rest')} · `}</Text>
-          <Text style={styles.restLabel} numberOfLines={1} maxFontSizeMultiplier={labelCap} testID="rest-time">{label}</Text>
-        </Touchable>
-        {/* 4pt apart the three read as one string, "−30s+30sSKIP" (L-N9, R3):
-            compact, a little more air between them. */}
+        {/* The countdown never wraps or truncates: the heading gives way first.
+            While the one-time ask is open (S25 r8 TRN-3) the question sits over
+            it and Not now / Yes stand where −30s / +30s / Skip go, so the bar
+            keeps its usual height; the drawn button is shorter there and its
+            hitSlop keeps the 44 pt target. */}
+        <View style={{ flexShrink: 1 }}>
+          {inlineAsk ? <RestNotifyQuestion /> : null}
+          <Touchable
+            style={[styles.restLabelBtn, { flexDirection: 'row', flexShrink: 1 }, inlineAsk ? { minHeight: TARGET - 2 * ASK_SLOP } : null]}
+            hitSlop={inlineAsk ? { top: ASK_SLOP, bottom: ASK_SLOP } : undefined}
+            onPress={(e) => {
+              if (!onChangeRest) return;
+              haptics.tap();
+              noteFocusTrigger(e?.currentTarget);
+              onChangeRest();
+            }}
+            disabled={!onChangeRest}
+            accessibilityRole={onChangeRest ? 'button' : undefined}
+            accessibilityLabel={spoken}
+            accessibilityHint={onChangeRest ? t('train.restChangeHint') : undefined}
+            testID="rest-label"
+          >
+            <Text style={[styles.restLabel, { flexShrink: 1 }]} numberOfLines={1} maxFontSizeMultiplier={labelCap}>{`${heading ?? t('train.rest')} · `}</Text>
+            <Text style={styles.restLabel} numberOfLines={1} maxFontSizeMultiplier={labelCap} testID="rest-time">{label}</Text>
+          </Touchable>
+        </View>
+        {inlineAsk ? (
+          <RestNotifyActions onAllow={inlineAsk.onAllow} onNotNow={inlineAsk.onNotNow} />
+        ) : (
+        /* 4pt apart the three read as one string, "−30s+30sSKIP" (L-N9, R3):
+           compact, a little more air between them. */
         <View style={[styles.restActions, compact ? { gap: space.sm } : null]}>
           {/* 44-pt targets (UX_AUDIT S18-15): the text is small on purpose
               inside a floating bar, so the box around it does the work. */}
@@ -2338,6 +2356,7 @@ function RestBar({
             <Text style={styles.restSkip} numberOfLines={1} maxFontSizeMultiplier={buttonCap}>{t('train.skip')}</Text>
           </Touchable>
         </View>
+        )}
       </View>
     </View>
   );

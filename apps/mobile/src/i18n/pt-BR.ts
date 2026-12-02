@@ -1182,7 +1182,6 @@ export const ptBR: Record<I18nKey, string> = {
   'report.errUpdate': 'Esta versão do Ignia não consegue mais gerar relatórios. Atualize o app para receber um novo.',
 
   // ── train ──
-  'train.start': 'Iniciar treino',
   'train.history': 'Histórico',
   'train.setsKey': '{unit} × reps',
   'train.setsKeyRir': '{unit} × reps @RIR',
@@ -1307,7 +1306,7 @@ export const ptBR: Record<I18nKey, string> = {
   'train.nextToday': 'feito hoje',
   'train.nextYesterday': 'última vez ontem',
   'train.nextRestHint': "Descanse, ou escolha outro treino abaixo.",
-  'train.nextRestHintAlone': 'Descanse hoje, ou comece um treino vazio.',
+  'train.nextRestHintAlone': 'Descanse hoje, ou toque em Treino vazio abaixo.',
   'train.nextLast': 'última vez {day}',
   'train.nextDaysAgo': 'última vez há {n} dias',
   'train.nextEditA11y': 'Editar {name}',
@@ -2887,7 +2886,7 @@ export const ptBR: Record<I18nKey, string> = {
   'measure.bodyFatA11y': 'Gordura corporal medida, porcentagem',
   'measure.methodGroup': 'Como foi medida',
   // S18 train/motion (2026-09-28)
-  'train.restNotify.title': 'Vibrar em 0:00?',
+  'train.restNotify.title': 'Vibrar no fim do descanso?',
   'train.restNotify.body': 'Uma notificação quando o descanso acabar, mesmo com a tela bloqueada. Nada além disso.',
   'train.restNotify.allow': 'Sim',
   'train.restNotify.notNow': 'Agora não',

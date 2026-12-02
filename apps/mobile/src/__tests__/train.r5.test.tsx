@@ -22,7 +22,7 @@ describe('TR-13 — the rest-notification ask is one line', () => {
     const onAllow = jest.fn();
     const ui = await renderWithProviders(<RestNotifyPrompt onAllow={onAllow} onNotNow={() => {}} />);
     // One line beside its two buttons (S25 r7 TRN-3): "Buzz when rest ends?" wrapped.
-    expect(ui.getByText('Buzz at 0:00?')).toBeTruthy();
+    expect(ui.getByText('Buzz when rest ends?')).toBeTruthy();
     // The two-line body left the bar; Continue says it instead.
     expect(ui.queryByText(/Nothing else/)).toBeNull();
     const go = ui.getByTestId('rest-notify-allow');

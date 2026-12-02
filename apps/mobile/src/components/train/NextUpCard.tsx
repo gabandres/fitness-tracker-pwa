@@ -81,12 +81,12 @@ export function NextUpCard({
         <Text style={styles.nextMeta}>{when}</Text>
         {recent ? <Text style={styles.nextMeta} testID="next-up-rest-hint">{restHint}</Text> : null}
       </Touchable>
-      {/* Short label, named only to a screen reader. The template name is the
-          card's heading two lines above, so repeating it inside the button said
-          the same thing twice and wrapped to two lines at 360dp — measured on
-          the OnePlus 8T (360x800dp) 2026-09-17. `startNamed` still carries the
-          name where it is NOT redundant: an assistive user lands on the button
-          without having read the heading. */}
+      {/* The button names the template it starts, as the preview's does
+          (S25 r8 TRN-2): a bare "Start workout" under "Rest today, or start an
+          empty workout" read as the empty workout. It was shortened once
+          (2026-09-17) because the name repeats the heading; saying WHICH
+          workout outweighs the repeat. The visible text is the whole spoken
+          label (S25 AND-18, WCAG 2.5.3). */}
       <Touchable
         style={styles.startBtn}
         onPress={() => {
@@ -94,13 +94,10 @@ export function NextUpCard({
           onStart();
         }}
         accessibilityRole="button"
-        // The spoken name starts with the visible one (S25 AND-18, WCAG
-        // 2.5.3): "Start Upper A" did not contain "Start workout", so voice
-        // control could not find the button by what it says.
-        accessibilityLabel={`${t('train.start')}, ${next.template.name}`}
+        accessibilityLabel={t('train.startNamed', { name: next.template.name })}
         testID="next-up-start"
       >
-        <Text style={styles.startBtnText}>{t('train.start')}</Text>
+        <Text style={styles.startBtnText}>{t('train.startNamed', { name: next.template.name })}</Text>
       </Touchable>
     </View>
   );

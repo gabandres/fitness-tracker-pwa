@@ -1313,7 +1313,6 @@ export const en = {
   'report.errUpdate': 'This version of Ignia can no longer generate reports. Update the app to get a new one.',
 
   // ── train ──
-  'train.start': 'Start workout',
   'train.history': 'History',
   'train.setsKey': '{unit} × reps',
   'train.setsKeyRir': '{unit} × reps @RIR',
@@ -1450,7 +1449,7 @@ export const en = {
   'train.nextToday': 'done today',
   'train.nextYesterday': 'last done yesterday',
   'train.nextRestHint': "Rest, or pick another workout below.",
-  'train.nextRestHintAlone': 'Rest today, or start an empty workout.',
+  'train.nextRestHintAlone': 'Rest today, or tap Empty workout below.',
   'train.nextLast': 'last done {day}',
   'train.nextDaysAgo': 'last done {n} days ago',
   'train.nextEditA11y': 'Edit {name}',
@@ -3101,7 +3100,7 @@ export const en = {
   'measure.bodyFatA11y': 'Measured body fat, percent',
   'measure.methodGroup': 'How it was measured',
   // S18 train/motion (2026-09-28)
-  'train.restNotify.title': 'Buzz at 0:00?',
+  'train.restNotify.title': 'Buzz when rest ends?',
   'train.restNotify.body': 'One notification when your rest ends, even with the screen locked. Nothing else.',
   'train.restNotify.allow': 'Yes',
   'train.restNotify.notNow': 'Not now',

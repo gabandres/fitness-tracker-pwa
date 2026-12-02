@@ -71,8 +71,10 @@ describe('TR-15 — Next up, done under 48 h ago', () => {
   });
   it('with no other template below, offers rest or an empty workout instead (S25 r7 TRN-7)', async () => {
     const ui = await render(<NextUpCard next={next(1)} othersBelow={false} onStart={() => {}} onEdit={() => {}} />);
-    expect(ui.getByTestId('next-up-rest-hint')).toHaveTextContent('Rest today, or start an empty workout.');
-    expect(ui.queryByText(/below/)).toBeNull();
+    expect(ui.getByTestId('next-up-rest-hint')).toHaveTextContent('Rest today, or tap Empty workout below.');
+    // The button says which workout it starts (S25 r8 TRN-2).
+    expect(ui.getByTestId('next-up-start')).toHaveTextContent('Start Upper A');
+    expect(ui.queryByText(/another workout/)).toBeNull();
   });
 });
 

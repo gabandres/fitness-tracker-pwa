@@ -1189,7 +1189,6 @@ export const esPR: Record<I18nKey, string> = {
   'report.errUpdate': 'Esta versión de Ignia ya no puede generar reportes. Actualiza la app para obtener uno nuevo.',
 
   // ── train ──
-  'train.start': 'Empezar entrenamiento',
   'train.history': 'Historial',
   'train.setsKey': '{unit} × reps',
   'train.setsKeyRir': '{unit} × reps @RIR',
@@ -1314,7 +1313,7 @@ export const esPR: Record<I18nKey, string> = {
   'train.nextToday': 'hecha hoy',
   'train.nextYesterday': 'última vez ayer',
   'train.nextRestHint': "Descansa, o escoge otra rutina abajo.",
-  'train.nextRestHintAlone': 'Descansa hoy, o empieza un entrenamiento vacío.',
+  'train.nextRestHintAlone': 'Descansa hoy, o toca Entrenamiento vacío abajo.',
   'train.nextLast': 'última vez {day}',
   'train.nextDaysAgo': 'última vez hace {n} días',
   'train.nextEditA11y': 'Editar {name}',
@@ -2904,7 +2903,7 @@ export const esPR: Record<I18nKey, string> = {
   'measure.bodyFatA11y': 'Grasa corporal medida, por ciento',
   'measure.methodGroup': 'Cómo se midió',
   // S18 train/motion (2026-09-28)
-  'train.restNotify.title': '¿Vibrar en 0:00?',
+  'train.restNotify.title': '¿Vibrar al acabar el descanso?',
   'train.restNotify.body': 'Una notificación cuando termine el descanso, aunque la pantalla esté bloqueada. Nada más.',
   'train.restNotify.allow': 'Sí',
   'train.restNotify.notNow': 'Ahora no',
