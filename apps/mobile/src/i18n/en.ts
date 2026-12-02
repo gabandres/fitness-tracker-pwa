@@ -393,6 +393,10 @@ export const en = {
   // ── recipe URL import ──
   'recipeImport.title': 'Import from a link',
   'recipeImport.desc': 'Paste a link to a recipe page with a nutrition panel. Ignia reads its nutrition and fills in one serving for you to check.',
+  'recipeImport.howTitle': 'How to get the link',
+  'recipeImport.how1': 'Open the recipe in your browser.',
+  'recipeImport.how2': 'Tap Share, then Copy (or Copy link).',
+  'recipeImport.how3': 'Touch and hold the field above, then tap Paste.',
   'recipeImport.urlPlaceholder': 'https://…',
   'recipeImport.urlA11y': 'Recipe link',
   'recipeImport.fetch': 'Import',
@@ -429,6 +433,7 @@ export const en = {
   'metrics.sleepLogA11y': 'Log sleep',
   'metrics.sleepEditA11y': 'Edit sleep',
   'metrics.hunger': 'Evening hunger',
+  'metrics.hungerLastNight': "Last night's hunger",
   'metrics.hungerValue': '{n} / 10',
   'metrics.hungerScale': '0 = full · 10 = starving',
   'metrics.hungerPick': 'Pick a number',
@@ -437,6 +442,7 @@ export const en = {
   'metrics.hungerStarving': '10 · Starving',
   // "Day fully logged?" (2026-10-24, `complete-day.ts`): tri-state on Today.
   'metrics.dayLogged': 'Did you log everything today?',
+  'metrics.dayLoggedYesterday': 'Did you log everything yesterday?',
   'metrics.dayLoggedYes': 'Yes',
   'metrics.dayLoggedNo': 'No',
   'metrics.dayLoggedUnsetNote': 'Complete days make your maintenance more accurate.',

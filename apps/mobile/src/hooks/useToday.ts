@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useCachedState, useStableState } from '@/hooks/useCachedState';
 import { useTargetWeights } from '@/hooks/useTargetWeights';
-import { useCalendarToday, useDayKey } from '@/hooks/useDayKey';
+import { useCalendarToday, useDayKey, useEveningKey } from '@/hooks/useDayKey';
 import { feedChannel, useLedgerFeed } from '@/hooks/useLedgerFeed';
 import { onPendingLogsChanged, pendingLogsAsRows } from '@/lib/pending-logs';
 import { closeExpiredPauses, repeatYesterday as repeatYesterdayOp, writeDailyMetric } from '@/lib/ledger-ops';
@@ -128,6 +128,9 @@ export interface TodayState extends LogWrites {
   dayLogged: boolean | null;
   /** Answer it (true / false) or take the answer back (null). */
   setDayLogged: (complete: boolean | null) => Promise<void>;
+  /** The hunger rating and the "logged everything?" answer are YESTERDAY's
+   *  (the first hours after the day turns, S25 r8 TODAY-3): the rows say so. */
+  eveningIsYesterday: boolean;
   /** Fast start time (Date) or null when not fasting. */
   fastStartedAt: Date | null;
   /** Omit `startedAt` to begin now; pass one to correct a running fast. */
@@ -370,6 +373,9 @@ export function useToday(): TodayState {
   // re-rendered, so an app resumed the next morning kept showing yesterday as
   // "Today". `useDayKey` re-keys at the boundary instant and on foreground.
   const todayKey = useDayKey(boundary);
+  // The day the evening questions are about: yesterday for the first hours
+  // after the day turns (S25 r8 TODAY-3), today otherwise.
+  const eveningKey = useEveningKey(boundary, todayKey);
 
   // Daily weights, date-bounded to what the estimator can use: from the oldest
   // row of `logs` on, plus the first and newest readings before it — the same
@@ -417,16 +423,17 @@ export function useToday(): TodayState {
               open: (deliver) => subscribeDailyActivityDay(uid, todayKey, deliver),
               apply: setActivityMap,
             }),
-            // Today's evening hunger: one doc.
+            // The evening's hunger: one doc, `eveningKey`'s (yesterday's
+            // until 4 AM, S25 r8 TODAY-3).
             feedChannel({
               key: 'hunger',
               settles: 'none',
-              open: (deliver) => subscribeDailyHunger(uid, todayKey, deliver),
-              apply: (level: number | null) => setHungerRead({ dateKey: todayKey, level }),
+              open: (deliver) => subscribeDailyHunger(uid, eveningKey, deliver),
+              apply: (level: number | null) => setHungerRead({ dateKey: eveningKey, level }),
             }),
           ]
         : [],
-    deps: [uid, todayKey],
+    deps: [uid, todayKey, eveningKey],
   });
   // Finished workouts, as trained days (core `trainedDayRows`). A finish no
   // longer writes a marker row into `dailyLogs` (2026-10-15, owner bug C), so
@@ -627,19 +634,19 @@ export function useToday(): TodayState {
   const setHunger = useCallback(
     async (level: number) => {
       if (!uid) return;
-      await setDailyHunger(uid, todayKey, level);
+      await setDailyHunger(uid, eveningKey, level);
     },
-    [uid, todayKey],
+    [uid, eveningKey],
   );
   // Keyed by `todayKey`, the user's day under their boundary — the day the
   // diary on this screen is showing — like the hunger rating above.
   const setDayLogged = useCallback(
     async (complete: boolean | null) => {
       if (!uid) return;
-      if (complete == null) await clearDailyLogged(uid, todayKey);
-      else await setDailyLogged(uid, todayKey, complete);
+      if (complete == null) await clearDailyLogged(uid, eveningKey);
+      else await setDailyLogged(uid, eveningKey, complete);
     },
-    [uid, todayKey],
+    [uid, eveningKey],
   );
   /**
    * Start a fast, or CORRECT the start of the one already running.
@@ -692,9 +699,10 @@ export function useToday(): TodayState {
     water: water[todayKey] ?? 0,
     sleep: sleep[todayKey] ?? null,
     sleepTimes,
-    hunger: hungerRead?.dateKey === todayKey ? hungerRead.level : null,
+    hunger: hungerRead?.dateKey === eveningKey ? hungerRead.level : null,
     setHunger,
-    dayLogged: typeof dayComplete[todayKey] === 'boolean' ? dayComplete[todayKey] : null,
+    dayLogged: typeof dayComplete[eveningKey] === 'boolean' ? dayComplete[eveningKey] : null,
+    eveningIsYesterday: eveningKey !== todayKey,
     setDayLogged,
     activity: activity[todayKey],
     setWater,

@@ -6,6 +6,7 @@ import {
   boundaryHourOn,
   dayKeyAt,
   dayRange,
+  eveningDayKey,
   isValidDayStartHour,
   setDayStartHour,
 } from './day-boundary';
@@ -179,5 +180,24 @@ describe('dayRange', () => {
     expect(start.getHours()).toBe(4);
     expect(end.getHours()).toBe(4);
     expect(calendarDateKey(end)).toBe('2026-08-26');
+  });
+});
+
+describe('eveningDayKey (S25 r8 TODAY-3)', () => {
+  it('points at yesterday for the first four hours of a day, then at the day', () => {
+    expect(eveningDayKey(new Date(2026, 11, 2, 0, 5), MIDNIGHT)).toBe('2026-12-01');
+    expect(eveningDayKey(new Date(2026, 11, 2, 3, 59), MIDNIGHT)).toBe('2026-12-01');
+    expect(eveningDayKey(new Date(2026, 11, 2, 4, 0), MIDNIGHT)).toBe('2026-12-02');
+    expect(eveningDayKey(new Date(2026, 11, 2, 21, 0), MIDNIGHT)).toBe('2026-12-02');
+  });
+
+  it('counts from the user day start, not midnight', () => {
+    const three = [{ from: '2026-01-01' as DateKey, hour: 3 }];
+    // 2 AM is still Dec 1 under a 3 AM start: the same day as the diary.
+    expect(dayKeyAt(new Date(2026, 11, 2, 2, 0), three)).toBe('2026-12-01');
+    expect(eveningDayKey(new Date(2026, 11, 2, 2, 0), three)).toBe('2026-12-01');
+    // 5 AM: Dec 2 began two hours ago, so the evening is still Dec 1.
+    expect(eveningDayKey(new Date(2026, 11, 2, 5, 0), three)).toBe('2026-12-01');
+    expect(eveningDayKey(new Date(2026, 11, 2, 7, 0), three)).toBe('2026-12-02');
   });
 });
