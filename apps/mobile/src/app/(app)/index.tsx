@@ -282,6 +282,7 @@ function TodayScreen({ onRetry }: { onRetry: () => void }) {
     repeatYesterday,
     yesterdayCount,
     yesterdaySlots,
+    yesterdaySlotKcal,
     shareStats,
     hasWeighIn,
     hasPhotoScan,
@@ -1290,6 +1291,7 @@ function TodayScreen({ onRetry }: { onRetry: () => void }) {
               onAddToSlot={diary.openSlot}
               onMove={diary.moveToSlot}
               copySlots={todayLogs.length > 0 ? copySlots : undefined}
+              copySlotKcal={yesterdaySlotKcal}
               onCopySlot={onCopySlot}
               copyBusy={repeating}
             />
