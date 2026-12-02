@@ -145,6 +145,9 @@ describe('removals come back (T5)', () => {
     // Template options open folded to one line (S25 r3 TR-1) that says the
     // template has cardio.
     expect(ui.getByTestId('template-options-summary')).toHaveTextContent('1 cardio block', { exact: false });
+    // Both rests name what they are between (S25 r7 TRN-6): "Rest 1:00 ·
+    // 2:00 between exercises" read as a range.
+    expect(ui.getByTestId('template-options-summary')).toHaveTextContent(/Rest \d+:\d\d between sets · \d+:\d\d between exercises/);
     await fireEvent.press(ui.getByTestId('template-options'));
     expect(ui.getByTestId('template-cardio-remove-0').props.accessibilityLabel).toBe('Remove, Run');
     await fireEvent.press(ui.getByTestId('template-cardio-remove-0'));

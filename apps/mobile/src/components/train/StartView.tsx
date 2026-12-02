@@ -429,6 +429,7 @@ export function StartView({
           tag={nextUp.template.id && train.deload?.active && train.deload.remaining.includes(nextUp.template.id)
             ? t('train.deload.tag')
             : templateTag(nextUp.template, train.drafts, t, locale)?.text}
+          othersBelow={activeTemplates.some((tp) => tp.id !== nextUp.template.id)}
           onStart={() => train.startFromTemplate(nextUp.template)}
           onEdit={() => setEditing(nextUp.template)}
         />
