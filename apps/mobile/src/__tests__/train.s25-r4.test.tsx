@@ -36,7 +36,7 @@ describe('the rest-notification ask (TR-1)', () => {
     const onAllow = jest.fn();
     const onNotNow = jest.fn();
     const ui = await render(<RestNotifyPrompt onAllow={onAllow} onNotNow={onNotNow} />);
-    expect(ui.getByTestId('rest-notify-allow')).toHaveTextContent('Continue');
+    expect(ui.getByTestId('rest-notify-allow')).toHaveTextContent('Yes');
     expect(ui.getByTestId('rest-notify-not-now')).toHaveTextContent('Not now');
     expect(ui.queryByText('Allow')).toBeNull();
     await fireEvent.press(ui.getByTestId('rest-notify-allow'));

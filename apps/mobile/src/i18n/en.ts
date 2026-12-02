@@ -3086,9 +3086,9 @@ export const en = {
   'measure.bodyFatA11y': 'Measured body fat, percent',
   'measure.methodGroup': 'How it was measured',
   // S18 train/motion (2026-09-28)
-  'train.restNotify.title': 'Buzz when rest ends?',
+  'train.restNotify.title': 'Buzz at 0:00?',
   'train.restNotify.body': 'One notification when your rest ends, even with the screen locked. Nothing else.',
-  'train.restNotify.allow': 'Continue',
+  'train.restNotify.allow': 'Yes',
   'train.restNotify.notNow': 'Not now',
   'connected.healthPrime.title': 'Before your phone asks',
   'connected.healthPrime.body': 'The next screen is the system permission prompt. Here is exactly what Ignia does with it:',

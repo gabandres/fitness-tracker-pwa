@@ -2872,9 +2872,9 @@ export const ptBR: Record<I18nKey, string> = {
   'measure.bodyFatA11y': 'Gordura corporal medida, porcentagem',
   'measure.methodGroup': 'Como foi medida',
   // S18 train/motion (2026-09-28)
-  'train.restNotify.title': 'Aviso no fim do descanso?',
+  'train.restNotify.title': 'Vibrar em 0:00?',
   'train.restNotify.body': 'Uma notificação quando o descanso acabar, mesmo com a tela bloqueada. Nada além disso.',
-  'train.restNotify.allow': 'Continuar',
+  'train.restNotify.allow': 'Sim',
   'train.restNotify.notNow': 'Agora não',
   'connected.healthPrime.title': 'Antes de o seu celular perguntar',
   'connected.healthPrime.body': 'A próxima tela é a permissão do sistema. Isto é exatamente o que o Ignia faz com ela:',

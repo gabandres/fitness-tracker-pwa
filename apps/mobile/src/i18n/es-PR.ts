@@ -2889,9 +2889,9 @@ export const esPR: Record<I18nKey, string> = {
   'measure.bodyFatA11y': 'Grasa corporal medida, por ciento',
   'measure.methodGroup': 'Cómo se midió',
   // S18 train/motion (2026-09-28)
-  'train.restNotify.title': '¿Aviso al terminar el descanso?',
+  'train.restNotify.title': '¿Vibrar en 0:00?',
   'train.restNotify.body': 'Una notificación cuando termine el descanso, aunque la pantalla esté bloqueada. Nada más.',
-  'train.restNotify.allow': 'Continuar',
+  'train.restNotify.allow': 'Sí',
   'train.restNotify.notNow': 'Ahora no',
   'connected.healthPrime.title': 'Antes de que tu teléfono pregunte',
   'connected.healthPrime.body': 'La próxima pantalla es el permiso del sistema. Esto es exactamente lo que Ignia hace con él:',
