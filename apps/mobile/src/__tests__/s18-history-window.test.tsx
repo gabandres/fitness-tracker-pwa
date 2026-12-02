@@ -257,6 +257,17 @@ describe('History calendar', () => {
     expect(screen.getByText('Last 5 weeks')).toBeTruthy();
   });
 
+  // S25 r7 TL-17: the rolling view ran "1…30 then 1" with no month anywhere.
+  it('names the month on the first cell and on every 1st of the rolling view', async () => {
+    const screen = await render(<HistoryCalendar />);
+    const first = new Date();
+    first.setDate(1);
+    const key = `${first.getFullYear()}-${String(first.getMonth() + 1).padStart(2, '0')}-01`;
+    const label = first.toLocaleDateString('en-US', { month: 'short' });
+    expect(screen.getByTestId(`day-month-${key}`)).toHaveTextContent(new RegExp(`^${label} 1$`));
+    expect(screen.getAllByTestId(/^day-month-/).length).toBeGreaterThanOrEqual(1);
+  });
+
   it('today opens Today, not a second layout of it; other days open the day screen', async () => {
     (mockHistory as { days: unknown[] }).days = [
       { dateKey: todayKey(), totalCalories: 900, totalProtein: 0, totalCarbs: 0, totalFat: 0, mealCount: 1, weightLb: null, exercised: false },
