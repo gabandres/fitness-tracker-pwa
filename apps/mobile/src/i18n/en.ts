@@ -750,6 +750,7 @@ export const en = {
   'recipe.ingredientA11y': 'Ingredient {n}',
   'recipe.kcalA11y': 'Calories, ingredient {n}',
   'recipe.proteinA11y': 'Protein (g), ingredient {n}',
+  'recipe.ingredients': 'Ingredients',
   'recipe.addIngredient': '+ Add ingredient',
   'recipe.servings': 'Servings',
   'recipe.perServing': 'Per serving',

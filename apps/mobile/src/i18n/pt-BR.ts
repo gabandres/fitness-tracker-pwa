@@ -690,6 +690,7 @@ export const ptBR: Record<I18nKey, string> = {
   'recipe.ingredientA11y': 'Ingrediente {n}',
   'recipe.kcalA11y': 'Calorias, ingrediente {n}',
   'recipe.proteinA11y': 'Proteína (g), ingrediente {n}',
+  'recipe.ingredients': 'Ingredientes',
   'recipe.addIngredient': '+ Adicionar ingrediente',
   'recipe.servings': 'Porções',
   'recipe.perServing': 'Por porção',

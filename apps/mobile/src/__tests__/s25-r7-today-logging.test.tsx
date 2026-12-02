@@ -92,6 +92,17 @@ describe('TL-20 — a portion row is one tap to review, ⊕ to add', () => {
   });
 });
 
+describe('TL-25 — one way to start a recipe', () => {
+  it('an Ingredients heading over the search, and "+ Add ingredient" only once row 1 holds something', async () => {
+    const { RecipeBuilder } = require('@/components/RecipeBuilder');
+    const view = await render(<RecipeBuilder onApply={jest.fn()} onCancel={jest.fn()} />);
+    expect(view.getByTestId('recipe-ingredients-head')).toHaveTextContent('Ingredients');
+    expect(view.queryByTestId('recipe-add-ing')).toBeNull();
+    await fireEvent.changeText(view.getByTestId('recipe-ing-name-0'), 'Rice');
+    expect(view.getByTestId('recipe-add-ing')).toBeTruthy();
+  });
+});
+
 describe('TL-28 — "Adds 1 giblets" reads as the weight', () => {
   it('a count of one before a plural falls back to grams', () => {
     const { shortServingLabel } = require('@/components/FoodHitText');

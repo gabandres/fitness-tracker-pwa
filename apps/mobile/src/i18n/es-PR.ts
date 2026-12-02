@@ -694,6 +694,7 @@ export const esPR: Record<I18nKey, string> = {
   'recipe.ingredientA11y': 'Ingrediente {n}',
   'recipe.kcalA11y': 'Calorías, ingrediente {n}',
   'recipe.proteinA11y': 'Proteína (g), ingrediente {n}',
+  'recipe.ingredients': 'Ingredientes',
   'recipe.addIngredient': '+ Añadir ingrediente',
   'recipe.servings': 'Porciones',
   'recipe.perServing': 'Por porción',
