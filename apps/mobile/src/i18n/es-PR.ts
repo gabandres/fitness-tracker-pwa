@@ -446,7 +446,7 @@ export const esPR: Record<I18nKey, string> = {
     'El número al que apuntas hoy. Sale de tu mantenimiento y de tu objetivo, y puedes ponerlo tú en Ajustes, Metas diarias.',
   'numbers.glossary.maintenance': 'Mantenimiento',
   'numbers.glossary.maintenanceBody':
-    'Lo que quemas en un día promedio, todo incluido — durmiendo, caminando, entrenando. Come eso y tu peso se mantiene. Come por debajo y bajas.',
+    'Lo que quemas en un día promedio, todo incluido — durmiendo, caminando, entrenando. Come eso y tu peso se mantiene. Come por debajo y bajas. Tendencias lo llama tu estimado de mantenimiento: la mejor respuesta de Ignia por ahora, que se mueve mientras registras más. Un cambio de 50 o 100 es ruido, no noticia.',
   'numbers.glossary.protein': 'Meta de proteína',
   'numbers.glossary.proteinBody':
     'Gramos de proteína al día. Sigue tu peso corporal y no tus calorías, porque está ahí para proteger el músculo mientras bajas grasa.',
@@ -456,9 +456,6 @@ export const esPR: Record<I18nKey, string> = {
   'numbers.glossary.measured': 'Medido',
   'numbers.glossary.measuredBody':
     'La etiqueta junto a Mantenimiento quiere decir que el número salió de TUS datos — lo que comiste contra cómo se movió tu peso de verdad. "Aún ajustándose" quiere decir que una parte todavía es el estimado por fórmula; esa parte se achica a medida que los huecos salen de tu historial. Antes de tener suficientes datos tuyos, Ignia usa el estimado por fórmula, calculado con tu peso, estatura, edad, sexo y actividad, y lo dice.',
-  'numbers.glossary.estimate': 'Estimado de mantenimiento',
-  'numbers.glossary.estimateBody':
-    'La mejor respuesta de Ignia por ahora de lo que quemas. Se mueve mientras registras más, y es un estimado: un cambio de 50 o 100 es ruido, no noticia.',
   'numbers.glossary.completeness': 'Constancia del registro',
   'numbers.glossary.completenessBody':
     'Cuántos de los últimos días realmente registraste. Sobre 70% confiamos en el número medido; por debajo nos apoyamos en la fórmula. Mientras más alto, mejor.',

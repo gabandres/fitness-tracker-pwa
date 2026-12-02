@@ -1089,7 +1089,10 @@ function SleepModal({
           {t('metrics.sleepHoursRange')}
         </Text>
       ) : null}
-      <Text style={styles.sheetNote}>{t('metrics.sleepActualHint')}</Text>
+      {/* The hours' own caption: under them, at their left edge, with room
+          before the times (S25 r7 TL-29 — centred and tight above the
+          Bedtime / Wake labels it read as THEIR caption). */}
+      <Text style={[styles.sheetNote, styles.sleepHint]} testID="sleep-actual-hint">{t('metrics.sleepActualHint')}</Text>
       {/* Visible labels (WCAG 3.3.2): the placeholders were the only ones,
           and they went the moment a time was typed. */}
       <View style={styles.inputRow}>
@@ -1314,6 +1317,7 @@ const createStyles = ({ colors, shadow }: Theme) => StyleSheet.create({
   pillDisabled: { opacity: 0.4 },
   waterValueRow: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
   sheetNote: { fontSize: font.small, color: colors.muted, marginTop: space.xs, textAlign: 'center' },
+  sleepHint: { textAlign: 'left', marginBottom: space.md },
   sheetNoteBad: { color: colors.danger },
   sheetTitleRow: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' },
   // The shared sheet header (S25 r5 SHEET-1), spaced as the old title was.

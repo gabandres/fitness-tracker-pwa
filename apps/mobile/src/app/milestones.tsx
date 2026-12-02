@@ -1,3 +1,4 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { StyleSheet, Text, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 import { useLocalSearchParams } from 'expo-router';
@@ -12,7 +13,7 @@ import { useAuth } from '@/lib/auth';
 import { knownStreak } from '@/lib/known-streak';
 import { formatDate, formatNumber } from '@/lib/date-format';
 import { enterUp } from '@/lib/motion';
-import { useThemedStyles, type Theme } from '@/lib/theme-context';
+import { useTheme, useThemedStyles, type Theme } from '@/lib/theme-context';
 import { contentColumn, font, radius, space, type } from '@/theme';
 
 /**
@@ -62,6 +63,19 @@ import { contentColumn, font, radius, space, type } from '@/theme';
  * evaluated, so showing `2:14 PM` would dress an approximation up as an
  * observation. A date is as much as this record can honestly claim.
  */
+/** One mark per EARNED milestone (S25 r7 TL-11, Delight): what it was for,
+ *  at a glance. Never drawn for anything unearned — there is no ladder here. */
+const MILESTONE_ICON: Record<string, keyof typeof Ionicons.glyphMap> = {
+  'first-weigh-in': 'scale-outline',
+  'first-scan': 'scan-outline',
+  'first-workout': 'barbell-outline',
+  'first-fast': 'hourglass-outline',
+  'meals-100': 'restaurant-outline',
+  'goal-reached': 'trophy-outline',
+};
+const milestoneIcon = (key: string): keyof typeof Ionicons.glyphMap =>
+  MILESTONE_ICON[key] ?? (key.startsWith('streak-') ? 'flame-outline' : 'ribbon-outline');
+
 const MILESTONE_DATE: Intl.DateTimeFormatOptions = {
   year: 'numeric',
   month: 'short',
@@ -73,6 +87,7 @@ export default function MilestonesScreen() {
   const t = useT();
   const locale = useLocale();
   const styles = useThemedStyles(makeStyles);
+  const { colors } = useTheme();
 
   const { earned, ready } = useMilestoneRecord(user?.uid);
   const rows = sortMilestones(Object.keys(earned));
@@ -147,6 +162,9 @@ export default function MilestonesScreen() {
               testID={`milestone-${key}`}
             >
               <View style={styles.rule} />
+              <View style={styles.mark} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden testID={`milestone-icon-${key}`}>
+                <Ionicons name={milestoneIcon(key)} size={18} color={colors.teal} />
+              </View>
               <View style={styles.rowCol}>
                 <Text style={styles.rowTitle}>{name}</Text>
                 <Text style={styles.rowMeta}>{recorded}</Text>
@@ -188,7 +206,17 @@ const makeStyles = ({ colors }: Theme) =>
       borderTopRightRadius: radius.sm,
       borderBottomRightRadius: radius.sm,
     },
-    rowCol: { flex: 1, gap: 2, paddingLeft: space.sm },
+    // The milestone's mark: a soft teal circle, the accent rule's colour.
+    mark: {
+      width: 36,
+      height: 36,
+      borderRadius: radius.pill,
+      alignSelf: 'center',
+      alignItems: 'center',
+      justifyContent: 'center',
+      backgroundColor: colors.inputBg,
+    },
+    rowCol: { flex: 1, gap: 2 },
     // Manrope — never paired with `fontWeight` (ADR-0014).
     rowTitle: { fontSize: font.body, fontFamily: type.heading, color: colors.ink },
     rowMeta: { fontSize: font.small, color: colors.muted },

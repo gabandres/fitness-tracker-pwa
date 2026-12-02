@@ -489,7 +489,7 @@ export const en = {
     'The number to aim for today. It comes from your maintenance and your goal, and you can set it yourself in Settings, Daily targets.',
   'numbers.glossary.maintenance': 'Maintenance',
   'numbers.glossary.maintenanceBody':
-    'What you burn on an average day, all in — sleeping, walking around, training. Eat that and your weight holds steady. Eat under it and you lose.',
+    'What you burn on an average day, all in — sleeping, walking around, training. Eat that and your weight holds steady. Eat under it and you lose. Trends calls it your maintenance estimate: Ignia\'s best current answer, which moves as you log more. Treat a change of 50 or 100 as noise, not news.',
   'numbers.glossary.protein': 'Protein target',
   'numbers.glossary.proteinBody':
     'Grams of protein a day. It tracks your body weight rather than your calories, because it is there to protect muscle while you lose fat.',
@@ -499,9 +499,6 @@ export const en = {
   'numbers.glossary.measured': 'Measured',
   'numbers.glossary.measuredBody':
     'The badge beside Maintenance means the number came from YOUR data — what you ate against how your weight actually moved. "Still settling" means part of it is still the formula estimate; that share shrinks as gaps roll off your record. Before there is enough of your data, Ignia uses the formula estimate, worked out from your weight, height, age, sex and activity, and says so.',
-  'numbers.glossary.estimate': 'Maintenance estimate',
-  'numbers.glossary.estimateBody':
-    'Ignia\'s best current answer for what you burn. It moves as you log more, and it is an estimate: treat a change of 50 or 100 as noise, not news.',
   'numbers.glossary.completeness': 'Logging completeness',
   'numbers.glossary.completenessBody':
     'How many of the last few weeks you actually logged. Above 70% we trust the measured number; below that we lean on the formula instead. Higher is better.',

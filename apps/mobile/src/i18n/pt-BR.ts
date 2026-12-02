@@ -444,7 +444,7 @@ export const ptBR: Record<I18nKey, string> = {
     'O número a mirar hoje. Vem da sua manutenção e do seu objetivo, e você pode defini-lo em Ajustes, Metas diárias.',
   'numbers.glossary.maintenance': 'Manutenção',
   'numbers.glossary.maintenanceBody':
-    'O que você gasta num dia médio, tudo incluído — dormindo, andando, treinando. Coma isso e o peso fica estável. Coma abaixo e você emagrece.',
+    'O que você gasta num dia médio, tudo incluído — dormindo, andando, treinando. Coma isso e o peso fica estável. Coma abaixo e você emagrece. Tendências chama isso de sua estimativa de manutenção: a melhor resposta atual do Ignia, que muda conforme você registra mais. Trate uma variação de 50 ou 100 como ruído, não como notícia.',
   'numbers.glossary.protein': 'Meta de proteína',
   'numbers.glossary.proteinBody':
     'Gramas de proteína por dia. Acompanha o seu peso corporal, não as suas calorias, porque existe para proteger o músculo enquanto você perde gordura.',
@@ -454,9 +454,6 @@ export const ptBR: Record<I18nKey, string> = {
   'numbers.glossary.measured': 'Medido',
   'numbers.glossary.measuredBody':
     'O selo ao lado de Manutenção significa que o número veio dos SEUS dados — o que você comeu contra como o seu peso realmente se moveu. "Ainda se ajustando" significa que uma parte ainda é a estimativa por fórmula; essa parte diminui conforme as lacunas saem do seu histórico. Antes de haver dados seus suficientes, o Ignia usa a estimativa por fórmula, calculada com peso, altura, idade, sexo e atividade, e diz isso.',
-  'numbers.glossary.estimate': 'Estimativa de manutenção',
-  'numbers.glossary.estimateBody':
-    'A melhor resposta atual do Ignia para o quanto você gasta. Ela muda conforme você registra mais, e é uma estimativa: trate uma variação de 50 ou 100 como ruído, não como notícia.',
   'numbers.glossary.completeness': 'Completude do registro',
   'numbers.glossary.completenessBody':
     'Quantos dos últimos dias você realmente registrou. Acima de 70% confiamos no número medido; abaixo disso nos apoiamos na fórmula. Quanto mais alto, melhor.',
