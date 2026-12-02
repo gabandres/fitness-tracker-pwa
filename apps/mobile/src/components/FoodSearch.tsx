@@ -1142,9 +1142,12 @@ export function PortionPicker({
                     {kcal} {t('today.kcal')} · {protein}
                   </Text>
                 </View>
-                {/* "Review", not "Add": this tap opens the form, whose own button
-                    is the one that adds. Two "Add"s in a row read as a double log. */}
-                <Text style={styles.servingPick} maxFontSizeMultiplier={2.2}>{t('food.review')}</Text>
+                {/* The row itself opens the review form ("Review" stays its
+                    spoken name), ⊕ beside it adds now: two actions, not three
+                    words (S25 r7 TL-20 — a visible "Review" beside ⊕ under a
+                    "Quantity" stepper read as three ideas). A chevron says the
+                    row goes somewhere. */}
+                <Ionicons name="chevron-forward" size={18} color={colors.muted} style={styles.servingPick} />
               </Pressable>
               {onQuickLog ? (
                 <Pressable
@@ -1329,5 +1332,5 @@ const createStyles = ({ colors }: Theme) => StyleSheet.create({
   servingLabel: { fontSize: font.body, color: colors.ink, fontWeight: '600' },
   hitPortion: { fontSize: font.small, color: colors.muted, marginTop: 1 },
   servingMacros: { fontSize: font.small, color: colors.muted },
-  servingPick: { fontSize: font.small, color: colors.teal, fontWeight: '700', marginLeft: space.md },
+  servingPick: { marginLeft: space.md },
 });

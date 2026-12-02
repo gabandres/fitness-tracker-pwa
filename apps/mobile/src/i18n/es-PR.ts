@@ -654,7 +654,7 @@ export const esPR: Record<I18nKey, string> = {
   'food.detailFailed': 'No se pudo cargar ese alimento. Revisa tu conexión e intenta otra vez.',
   'food.notConfigured': 'La búsqueda de comidas no está configurada. Ingresa los macros manualmente.',
   'food.results': 'Resultados',
-  'food.quantity': 'Cantidad',
+  'food.quantity': 'Porciones',
   'food.fewerServings': 'Menos porciones',
   'food.moreServings': 'Más porciones',
   'food.review': 'Revisar',

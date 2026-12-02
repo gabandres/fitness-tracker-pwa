@@ -55,12 +55,17 @@ export function FoodHitText({
  * A portion's name as a result row prints it: the database's own label, or,
  * when that label is a sentence ("1 unit (yield from 1 lb ready-to-cook
  * chicken) (136 g)", S25 ADD-2, cut off mid-word), just its weight. The portion
- * picker still shows the full label. Exported for test.
+ * picker still shows the full label. So does a label that counts ONE of a
+ * plural ("1 giblets (115 g)", S25 r7 TL-28): the weight says it without the
+ * grammar slip. Exported for test.
  */
 export function shortServingLabel(s: Pick<ServingOption, 'label' | 'grams'>, locale: Locale): string {
-  if (s.label.length <= SERVING_LABEL_MAX || !(s.grams > 0)) return s.label;
+  if (!(s.grams > 0)) return s.label;
+  if (s.label.length <= SERVING_LABEL_MAX && !ONE_OF_PLURAL.test(s.label)) return s.label;
   return withUnit(formatNumber(Math.round(s.grams), locale), 'g');
 }
+/** "1 giblets", "1 wings": a count of one before a word ending in a plural s. */
+const ONE_OF_PLURAL = /^1\s+[a-z]+[^s\s]s\b/i;
 const SERVING_LABEL_MAX = 24;
 
 /**

@@ -650,7 +650,7 @@ export const ptBR: Record<I18nKey, string> = {
   'food.detailFailed': 'Não foi possível carregar esse alimento. Verifique a sua conexão e tente de novo.',
   'food.notConfigured': 'A busca de alimentos ainda não está configurada. Informe os macros manualmente.',
   'food.results': 'Resultados',
-  'food.quantity': 'Quantidade',
+  'food.quantity': 'Porções',
   'food.fewerServings': 'Menos porções',
   'food.moreServings': 'Mais porções',
   'food.review': 'Revisar',

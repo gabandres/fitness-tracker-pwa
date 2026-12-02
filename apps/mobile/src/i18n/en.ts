@@ -710,7 +710,7 @@ export const en = {
   'food.detailFailed': "Couldn't load that food. Check your connection and try again.",
   'food.notConfigured': "Food search isn't set up yet. Enter macros manually.",
   'food.results': 'Results',
-  'food.quantity': 'Quantity',
+  'food.quantity': 'Servings',
   'food.fewerServings': 'Fewer servings',
   'food.moreServings': 'More servings',
   'food.review': 'Review',

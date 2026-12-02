@@ -78,3 +78,25 @@ describe('TL-8 — one sheet header', () => {
     expect(screen.getByTestId('entry-cancel')).toBeTruthy();
   });
 });
+
+describe('TL-20 — a portion row is one tap to review, ⊕ to add', () => {
+  it('no visible "Review" word; the stepper says Servings; the row keeps "Review" as its spoken name', async () => {
+    mockSearchFoods.mockResolvedValue([chickenHit]);
+    const screen = await render(<EntrySheet visible editing={null} onSave={jest.fn()} onClose={jest.fn()} />);
+    await fireEvent.changeText(screen.getByTestId('food-search-input'), 'chicken');
+    await fireEvent.press(await waitFor(() => screen.getByText('Ground chicken')));
+    expect(screen.queryByText('Review')).toBeNull();
+    expect(screen.getByText('Servings', { includeHiddenElements: true })).toBeTruthy();
+    expect(screen.getByTestId('portion-0').props.accessibilityLabel).toMatch(/Review$/);
+    expect(screen.getByTestId('portion-add-0')).toBeTruthy();
+  });
+});
+
+describe('TL-28 — "Adds 1 giblets" reads as the weight', () => {
+  it('a count of one before a plural falls back to grams', () => {
+    const { shortServingLabel } = require('@/components/FoodHitText');
+    expect(nb(shortServingLabel({ label: '1 giblets (115 g)', grams: 115 }, 'en'))).toBe('115 g');
+    expect(shortServingLabel({ label: '1 glass (240 g)', grams: 240 }, 'en')).toBe('1 glass (240 g)');
+    expect(shortServingLabel({ label: '1 breast (118 g)', grams: 118 }, 'en')).toBe('1 breast (118 g)');
+  });
+});
