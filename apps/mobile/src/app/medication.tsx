@@ -21,6 +21,7 @@ import {
   newLedgerId,
 } from '@macrolog/core';
 import { ConfirmHost, confirm } from '@/components/ConfirmSheet';
+import { showToast } from '@/components/Toast';
 import { Touchable } from '@/components/Touchable';
 import { type I18nKey, useLocale, useT } from '@/i18n';
 import { useAuth } from '@/lib/auth';
@@ -158,6 +159,9 @@ export default function MedicationScreen() {
     if (!ok) return setNotice('medication.saveFailed');
     haptics.success();
     setForm(null);
+    // A quiet confirmation for a new one (S25 r8 Delight); an edit shows in
+    // place on its card.
+    if (!existing) showToast(t('medication.added', { name }));
   }
 
   async function saveDose() {
@@ -535,8 +539,22 @@ export default function MedicationScreen() {
               {t(notice)}
             </Text>
           ) : null}
+          {/* The empty state says what a record here holds (S25 r8 Visual):
+              one example line left the lower half of the screen bare. */}
           {store.ready && log.medications.length === 0 && !form ? (
-            <Text style={styles.line} testID="medication-empty">{t('medication.empty')}</Text>
+            <View style={styles.emptyCard} testID="medication-empty">
+              <View style={styles.emptyIcon}>
+                <Ionicons name="medkit-outline" size={22} color={colors.tealSolid} accessibilityElementsHidden importantForAccessibility="no" />
+              </View>
+              <Text style={styles.cardTitle} accessibilityRole="header">{t('medication.emptyTitle')}</Text>
+              {EMPTY_ROWS.map((r) => (
+                <View key={r.key} style={styles.emptyRow}>
+                  <Ionicons name={r.icon} size={18} color={colors.muted} accessibilityElementsHidden importantForAccessibility="no" />
+                  <Text style={styles.emptyText}>{t(r.key)}</Text>
+                </View>
+              ))}
+              <Text style={styles.line}>{t('medication.empty')}</Text>
+            </View>
           ) : null}
           {log.medications.map(renderMedication)}
           {form && form.id === null ? <View style={styles.card}>{renderForm(form)}</View> : null}
@@ -573,6 +591,13 @@ export default function MedicationScreen() {
   );
 }
 
+/** What one record holds, for the empty state: the form's three parts. */
+const EMPTY_ROWS: { key: I18nKey; icon: keyof typeof Ionicons.glyphMap }[] = [
+  { key: 'medication.emptySchedule', icon: 'calendar-outline' },
+  { key: 'medication.emptyReminder', icon: 'notifications-outline' },
+  { key: 'medication.emptyDoses', icon: 'create-outline' },
+];
+
 const createStyles = ({ colors }: Theme) =>
   StyleSheet.create({
     screen: { flex: 1, backgroundColor: colors.paper },
@@ -582,6 +607,13 @@ const createStyles = ({ colors }: Theme) =>
     line: { fontSize: font.small, color: colors.muted },
     notice: { fontSize: font.small, color: colors.danger },
     card: { backgroundColor: colors.card, borderRadius: radius.lg, padding: space.lg, gap: space.sm },
+    emptyCard: { backgroundColor: colors.card, borderRadius: radius.lg, padding: space.lg, gap: space.md },
+    emptyIcon: {
+      width: 44, height: 44, borderRadius: 22, backgroundColor: colors.tealSoft,
+      alignItems: 'center', justifyContent: 'center',
+    },
+    emptyRow: { flexDirection: 'row', alignItems: 'flex-start', gap: space.sm },
+    emptyText: { flex: 1, fontSize: font.body, color: colors.ink },
     cardHead: { flexDirection: 'row', alignItems: 'flex-start', gap: space.sm },
     cardTitleWrap: { flex: 1, gap: 2 },
     cardTitle: { fontSize: font.h3, color: colors.ink, fontWeight: '700' },

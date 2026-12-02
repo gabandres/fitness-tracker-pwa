@@ -114,3 +114,12 @@ it('a denied permission offers the way to fix it (U11)', async () => {
   await fireEvent.press(ui.getByTestId('health-open-settings'));
   expect(mockOpenPermissions).toHaveBeenCalledTimes(1);
 });
+
+// S25 r8 Visual: the page ends on what happens to the data and that leaving is
+// here, not on a bare lower half; it does not repeat the intro.
+it('ends on a privacy note that is not the intro', async () => {
+  const ui = await render(<ConnectedAppsScreen />);
+  const note = ui.getByTestId('connected-privacy');
+  expect(note).toHaveTextContent(/Your data stays yours.*never sells.*Disconnect here any time/);
+  expect(note).not.toHaveTextContent(/permission screen/);
+});
