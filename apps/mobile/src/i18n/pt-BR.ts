@@ -2657,6 +2657,8 @@ export const ptBR: Record<I18nKey, string> = {
   'train.untickedSets.other': '{n} séries têm números mas não foram marcadas — vão ser salvas como feitas.',
   'train.summaryVsLast': '{delta} de volume vs. a última vez',
   'train.summaryVsLastNamed': '{delta} de volume vs. {name} da última vez',
+  'train.summaryLiftVolumeVsLast': '{name}: {delta} de volume vs. a última vez',
+  'train.summaryVsLastMatched': '{delta} de volume vs. a última vez, contando só as séries feitas nas duas vezes',
   'train.summaryLoadVsLast': '{name}: {delta} vs. a última vez',
   'train.summaryLoadMoved.one': '{n} exercício com outro peso vs. a última vez',
   'train.summaryLoadMoved.other': '{n} exercícios com outro peso vs. a última vez',

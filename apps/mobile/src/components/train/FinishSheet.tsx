@@ -325,6 +325,7 @@ export function FinishSheet({
   // The matched sets' volume, against the last session of the same template.
   const vsLastName = session.templateName || templateName || null;
   const volumeDiff = summary.previousVolume != null ? summary.compareVolume - summary.previousVolume : 0;
+  const wholeWorkout = !summary.previousSameLiftsOnly && summary.skippedSets === 0 && summary.unstarted.length === 0;
   const volumeDelta = `${volumeDiff > 0 ? '+' : '−'}${formatLoad(Math.abs(volumeDiff), unitSystem, 0)} (${vsLast != null && vsLast > 0 ? '+' : '−'}${Math.abs(vsLast ?? 0)}%)`;
   // "Bench Press: +5 lb vs last time" — up to two lifts named, then a count.
   // A lift with a new best is said once, by the record (S25 r3 TR-16): "New
@@ -817,10 +818,20 @@ export function FinishSheet({
           // The session against the last one of its template, in the
           // lifter's unit (S25 r7 TRN-11): with the one lift that moved said
           // by its record, nothing compared the workout as a whole.
+          //
+          // S25 r8 TRN-1: the workout-level line only when every planned set
+          // was done. "+40 lb (+3%) volume vs last Upper A" under a 1,400 lb
+          // tile, against last time's 10,680, read as the whole workout; with
+          // sets skipped it names the one lift compared, or says the count
+          // is of the sets done both times.
           <Text style={styles.summaryLine} testID="finish-vs-last">
-            {vsLastName
-              ? t('train.summaryVsLastNamed', { delta: volumeDelta, name: vsLastName })
-              : t('train.summaryVsLast', { delta: `${vsLast > 0 ? '+' : '−'}${Math.abs(vsLast)}%` })}
+            {!wholeWorkout
+              ? summary.comparedLifts.length === 1
+                ? t('train.summaryLiftVolumeVsLast', { name: summary.comparedLifts[0], delta: volumeDelta })
+                : t('train.summaryVsLastMatched', { delta: volumeDelta })
+              : vsLastName
+                ? t('train.summaryVsLastNamed', { delta: volumeDelta, name: vsLastName })
+                : t('train.summaryVsLast', { delta: `${vsLast > 0 ? '+' : '−'}${Math.abs(vsLast)}%` })}
           </Text>
         ) : null}
 

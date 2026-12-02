@@ -2869,6 +2869,8 @@ export const en = {
   'train.untickedSets.other': '{n} sets have numbers but no tick — they will be saved as done.',
   'train.summaryVsLast': '{delta} volume vs last time',
   'train.summaryVsLastNamed': '{delta} volume vs last {name}',
+  'train.summaryLiftVolumeVsLast': '{name}: {delta} volume vs last time',
+  'train.summaryVsLastMatched': '{delta} volume vs last time, counting only sets done both times',
   'train.summaryLoadVsLast': '{name}: {delta} vs last time',
   'train.summaryLoadMoved.one': '{n} lift at a new weight vs last time',
   'train.summaryLoadMoved.other': '{n} lifts at a new weight vs last time',

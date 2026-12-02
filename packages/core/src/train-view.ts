@@ -742,6 +742,11 @@ export interface FinishSummary {
   /** How many sets the comparison matched (same lift, same position, loaded
    *  and logged both times). */
   matchedSets: number;
+  /** Names of the lifts with at least one matched set, in session order. One
+   *  name while sets were skipped lets the sheet say "Bench Press: +40 lb
+   *  (+3%) volume vs last time" rather than a workout-level line under a
+   *  VOLUME tile it does not add up to (S25 r8 TRN-1). */
+  comparedLifts: string[];
   /** The comparison left sets out — on either side — so the sheet says how
    *  many sets it compared rather than implying the whole workout. */
   previousSameLiftsOnly: boolean;
@@ -793,7 +798,7 @@ function volumeSet(s: WorkoutSet, style: LogStyle): boolean {
 function matchedVolumes(
   now: readonly SessionExercise[],
   before: readonly SessionExercise[],
-): { current: number; previous: number; sets: number; partial: boolean } {
+): { current: number; previous: number; sets: number; partial: boolean; lifts: string[] } {
   const firstOf = (list: readonly SessionExercise[]) => {
     const out = new Map<string, SessionExercise>();
     for (const e of list) if (!out.has(e.exerciseId)) out.set(e.exerciseId, e);
@@ -805,6 +810,7 @@ function matchedVolumes(
   let previous = 0;
   let sets = 0;
   let unmatched = 0;
+  const lifts: string[] = [];
   for (const id of new Set([...a.keys(), ...b.keys()])) {
     const x = a.get(id);
     const y = b.get(id);
@@ -819,10 +825,11 @@ function matchedVolumes(
         current += xs[i].weight! * xs[i].reps!;
         previous += ys[i].weight! * ys[i].reps!;
         sets += 1;
+        if (x && !lifts.includes(x.name)) lifts.push(x.name);
       } else if (p || q) unmatched += 1;
     }
   }
-  return { current: Math.round(current), previous: Math.round(previous), sets, partial: unmatched > 0 };
+  return { current: Math.round(current), previous: Math.round(previous), sets, partial: unmatched > 0, lifts };
 }
 
 /**
@@ -921,6 +928,7 @@ export function finishSummary(
     previousVolume: match && match.sets > 0 ? match.previous : null,
     compareVolume: match?.current ?? 0,
     matchedSets: match?.sets ?? 0,
+    comparedLifts: match && match.sets > 0 ? match.lifts : [],
     previousSameLiftsOnly: match != null && match.sets > 0 && match.partial,
     unstarted,
     topSet,
