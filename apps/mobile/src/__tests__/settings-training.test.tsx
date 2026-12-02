@@ -87,7 +87,7 @@ it('reads an untouched profile as cut, auto-apply off and no gate', async () => 
 // field's box rather than beside it as a second value.
 it('the volume gate names body weight and keeps its unit inside the field', async () => {
   const ui = await renderSettings();
-  expect(ui.getByTestId('settings-volume-gate-row')).toHaveTextContent(/Add a set at this body weight/);
+  expect(ui.getByTestId('settings-volume-gate-row')).toHaveTextContent(/Extra set at a goal weight/);
   const field = ui.getByTestId('settings-volume-gate-field');
   expect(field).toContainElement(ui.getByTestId('settings-volume-gate'));
   // r6 SET-2: empty, it shows an example, never "Not set lb". r7 SET-11: and
@@ -101,7 +101,7 @@ it('the volume gate names body weight and keeps its unit inside the field', asyn
   expect(unitText).toHaveTextContent('lb');
   // The input's spoken name carries the visible label (WCAG 2.5.3) and the unit.
   expect(ui.getByTestId('settings-volume-gate').props.accessibilityLabel).toBe(
-    'Add a set at this body weight, in lb',
+    'Extra set at a goal weight, in lb',
   );
 });
 
@@ -211,6 +211,30 @@ it('refuses a gate outside the band on screen, and writes nothing', async () => 
   await fireEvent(ui.getByTestId('settings-volume-gate'), 'endEditing');
   expect(ui.getByTestId('settings-volume-gate-error')).toHaveTextContent('Enter a weight from 50 to 1000 lb.');
   expect(mockSetTrainingSettings).not.toHaveBeenCalled();
+});
+
+// S25 r8 SET-18: the row says what it does, and says "Paused" (dimmed, still
+// editable: a goal weight is set during the cut it ends) while the phase is
+// Lose fat.
+describe('volume gate paused state', () => {
+  it('says it is paused while the goal is Lose fat, and keeps the field editable', async () => {
+    mockProfile = { profileCompleted: true, goalDirection: 'lose' };
+    const ui = await renderSettings();
+    expect(ui.getByTestId('settings-volume-gate-paused')).toHaveTextContent('Paused while your goal is Lose fat.');
+    expect(ui.getByTestId('settings-volume-gate')).toHaveProp('editable', true);
+  });
+
+  it('names the phase when Lose fat is the user\'s own choice', async () => {
+    mockProfile = { profileCompleted: true, goalDirection: 'gain', trainingPhase: 'cut' };
+    const ui = await renderSettings();
+    expect(ui.getByTestId('settings-volume-gate-paused')).toHaveTextContent('Paused while your training phase is Lose fat.');
+  });
+
+  it('is not paused outside Lose fat', async () => {
+    mockProfile = { profileCompleted: true, goalDirection: 'gain' };
+    const ui = await renderSettings();
+    expect(ui.queryByTestId('settings-volume-gate-paused')).toBeNull();
+  });
 });
 
 it('writes nothing when the gate text is unchanged', async () => {
