@@ -458,12 +458,29 @@ describe('the exercise chart says what it is (bug 5)', () => {
     // ⓘ opens the definition in place.
     expect(ui.getByText('Best estimated 1RM')).toBeTruthy();
     // The top set's tile says when, and for how many (S25 r5 TR-10).
-    expect(ui.getByTestId('exercise-top-set')).toHaveTextContent(/^110\slbTop set× \d+ on \w{3} \d+$/);
+    // And out of how many (S25 r8 TRN-7).
+    expect(ui.getByTestId('exercise-top-set')).toHaveTextContent(/^110\slbTop set× \d+ on \w{3} \d+ · best of 3 sessions$/);
     expect(ui.queryByTestId('e1rm-info')).toBeNull();
     const info = ui.getByTestId('e1rm-info-toggle');
     expect(info.props.accessibilityLabel).toBe('What estimated 1RM means');
     await fireEvent.press(info);
     expect(ui.getByTestId('e1rm-info')).toHaveTextContent(/^Estimated one-rep max/);
+  });
+
+  // S25 r8 TRN-7: two sessions drew a two-dot line with no dates or axis.
+  it('under three sessions, says the range in dated words and draws no line', async () => {
+    const train = {
+      recentSessions: [completed('s2', 8, 105), completed('s1', 3, 100)],
+      catalog: mockTrain.catalog,
+      editCatalogExercise: jest.fn(),
+      deleteCatalogExercise: jest.fn(),
+      mergeCatalogExercises: jest.fn(),
+    } as unknown as React.ComponentProps<typeof ExerciseDetailSheet>['train'];
+    const ui = await render(
+      <ExerciseDetailSheet visible exercise={mockTrain.catalog[0] as never} train={train} onClose={() => {}} />,
+    );
+    expect(ui.queryByTestId('exercise-chart')).toBeNull();
+    expect(ui.getByTestId('exercise-trend-range')).toHaveTextContent(/^\d+\slb on \w{3} \d+ → \d+\slb on \w{3} \d+$/);
   });
 });
 

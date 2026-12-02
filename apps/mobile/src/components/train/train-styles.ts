@@ -830,10 +830,10 @@ export const createStyles = ({ colors, scheme, shadow }: Theme) => StyleSheet.cr
     flexDirection: 'row',
     alignItems: 'flex-start',
     gap: space.sm,
-    backgroundColor: scheme === 'dark' ? colors.paper : colors.inputBg,
+    // The summary tiles' fill and edge (S25 r7 TRN-11, r8 TRN-6): white on
+    // cream, even with a line, the "Not done" card all but vanished in light.
+    backgroundColor: colors.card,
     borderRadius: radius.md,
-    // The summary tiles' edge (S25 r7 TRN-11): white on cream with no line,
-    // the "Not done" card all but vanished in light.
     borderWidth: 1,
     borderColor: colors.line,
     paddingHorizontal: space.lg,
