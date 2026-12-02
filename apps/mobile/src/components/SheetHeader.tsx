@@ -1,8 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { useState, type ReactNode, type Ref } from 'react';
+import type { ReactNode, Ref } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { Touchable } from './Touchable';
-import { ACCESSIBILITY_FONT_SCALE, useStacked } from '@/lib/font-scale';
 import { useTheme, useThemedStyles, type Theme } from '@/lib/theme-context';
 import { font, space, TARGET } from '@/theme';
 
@@ -33,10 +32,9 @@ interface Props {
   /** A trailing control that is not a text button (the add sheet's Keep open
    *  switch). Takes the trailing slot's place. */
   trailingNode?: ReactNode;
-  /** The title on its own line under the buttons, one size up — a sheet's
-   *  ROOT screen whose trailing control leaves the title no room beside it
-   *  (the add sheet: Cancel · Keep open). Same buttons, same title size. */
-  large?: boolean;
+  /** A control that belongs to the title and follows it on its line (the add
+   *  sheet's meal chip: "Add food  Snack ▾"). It wraps under a long title. */
+  titleAccessory?: ReactNode;
   testID?: string;
   /** testID on the title text itself (the glossaries' flows read it). */
   titleTestID?: string;
@@ -44,52 +42,39 @@ interface Props {
 }
 
 /**
- * The one header every Train sheet uses (train-ux review J6, 2026-10-11):
- * `[leading] [title] [trailing]`, both buttons text-only and at least
- * `TARGET` square, so every sheet has a visible way out (NN/g, HIG "provide a
- * visible close") and the confirming action sits in the same place everywhere.
+ * The one header every sheet uses — Today, logging, Body, Train, Settings: a
+ * row of text buttons, then the title on its own line under it, at the
+ * sheet's content edge, one size everywhere.
  *
- * Read-only sheets pass only `trailing` = Done. Editing sheets pass Cancel +
- * Save. With no leading button the title starts at the sheet's content edge:
- * an empty leading slot kept its 44pt, so a wrapping title ("Myo-rep
- * clusters by muscle") hung indented over the body text it heads (v3 QA). An
- * empty TRAILING slot keeps its width, so a title never runs to the edge.
+ * One shape in fact (S25 r8 TL-8). Until r8 this component drew four:
+ * `Cancel  Title` (water, fast), `‹  Title  Cancel` (pushed steps),
+ * `Cancel  Title  Select all` (Log again) and `Title  Done` (glossaries),
+ * while the add sheet stacked its title under `Cancel · Keep open` because
+ * the switch left the title no room. Graders counted them as separate layouts
+ * three rounds running. Every sheet now has the add sheet's shape: the way
+ * out top left, the confirming action (or Done) top right, the title under
+ * them. It was already the shape at accessibility text sizes and beside a
+ * phrase button ("Keep training"), so those special cases are gone: a title
+ * never shares a row with a button, so it never wraps against one, never
+ * clips mid-word ("Finish work…", Train UX v2 QA) and never pushes Cancel off
+ * the sheet at AX5 in Spanish (S25 AX-5).
  *
- * At accessibility text sizes (font scale ≥ `ACCESSIBILITY_FONT_SCALE`, 1.5 —
- * the app's one AX threshold, S25 AX-5) the buttons take their own row and
- * the title the full width under them, with no line cap: beside "Keep
- * training" a two-word title had a quarter of the row and clipped mid-word
- * ("Finish work…", Train UX v2 QA), and at AX5 in Spanish a title pushed
- * Cancel off the sheet. In that row each button may shrink (and ellipsize)
- * but never leaves the screen.
- *
- * A leading button that is a PHRASE ("Keep training") with nothing trailing
- * (the Finish sheet, owner 2026-11-21: "looks cramped"): the empty trailing
- * slot is dropped so the title has the row to its edge, and a title that
- * still wraps beside it stacks the same way — "Finish / workout" broken over
- * two lines against the button read as one run-on line. es-PR and pt-BR
- * always stack there ("Seguir entrenando" + "Terminar entrenamiento").
+ * Both buttons are text-only and at least `TARGET` square, so every sheet has
+ * a visible way out (NN/g, HIG "provide a visible close") and the confirming
+ * action sits in the same place everywhere. Read-only sheets pass only
+ * `trailing` = Done; editing sheets pass Cancel + Save. Each button may shrink
+ * (and ellipsize) but never leaves the screen. With no button at all the
+ * header is the title alone.
  */
-export function SheetHeader({ title, leading, trailing, trailingNode, large, testID, titleTestID, titleRef }: Props) {
+export function SheetHeader({ title, leading, trailing, trailingNode, titleAccessory, testID, titleTestID, titleRef }: Props) {
   const styles = useThemedStyles(createStyles);
   const { colors } = useTheme();
-  const phraseLeading =
-    !!leading && !leading.icon && !trailing && !trailingNode && leading.label.length > PHRASE_LABEL_CHARS;
-  // Set once the title is seen on two lines beside a phrase button, and kept:
-  // stacked, the title is on one line again and must not flip back.
-  const [wraps, setWraps] = useState(false);
-  const axText = useStacked(ACCESSIBILITY_FONT_SCALE);
-  const stacked = !!large || axText || (phraseLeading && wraps);
   const button = (a: SheetHeaderAction | undefined, side: 'leading' | 'trailing') => {
     if (side === 'trailing' && trailingNode) return <View style={[styles.slot, styles.slotTrailing]}>{trailingNode}</View>;
     if (!a) return <View style={styles.slot} />;
     return (
       <Touchable
-        style={[
-          styles.slot,
-          side === 'trailing' ? styles.slotTrailing : a.icon ? styles.slotIcon : styles.slotLeading,
-          stacked && styles.slotStacked,
-        ]}
+        style={[styles.slot, side === 'trailing' ? styles.slotTrailing : a.icon ? styles.slotIcon : styles.slotLeading]}
         onPress={a.onPress}
         disabled={a.disabled}
         accessibilityRole="button"
@@ -117,68 +102,47 @@ export function SheetHeader({ title, leading, trailing, trailingNode, large, tes
       </Touchable>
     );
   };
-  const hasTrailing = !!trailing || !!trailingNode;
-  if (stacked) {
-    return (
-      <View style={styles.stack} testID={testID}>
-        {leading || hasTrailing ? (
-          <View style={[styles.row, styles.stackButtons]}>
-            {button(leading, 'leading')}
-            {button(trailing, 'trailing')}
-          </View>
-        ) : null}
-        <Text
-          ref={titleRef}
-          style={[styles.title, styles.titleStacked]}
-          accessibilityRole="header"
-          maxFontSizeMultiplier={1.6}
-          testID={titleTestID}
-        >
-          {title}
-        </Text>
-      </View>
-    );
-  }
+  const hasButtons = !!leading || !!trailing || !!trailingNode;
+  const titleText = (
+    <Text ref={titleRef} style={styles.title} accessibilityRole="header" maxFontSizeMultiplier={1.6} testID={titleTestID}>
+      {title}
+    </Text>
+  );
   return (
-    <View style={styles.row} testID={testID}>
-      {leading ? button(leading, 'leading') : null}
-      <Text
-        ref={titleRef}
-        style={styles.title}
-        testID={titleTestID}
-        accessibilityRole="header"
-        maxFontSizeMultiplier={1.6}
-        numberOfLines={2}
-        onTextLayout={phraseLeading ? (e) => setWraps((w) => w || e.nativeEvent.lines.length > 1) : undefined}
-      >
-        {title}
-      </Text>
-      {phraseLeading ? null : button(trailing, 'trailing')}
+    <View style={styles.stack} testID={testID}>
+      {hasButtons ? (
+        <View style={styles.buttons}>
+          {button(leading, 'leading')}
+          {button(trailing, 'trailing')}
+        </View>
+      ) : null}
+      {titleAccessory ? (
+        <View style={styles.titleRow}>
+          {titleText}
+          {titleAccessory}
+        </View>
+      ) : (
+        titleText
+      )}
     </View>
   );
 }
 
-/** A leading label longer than this is a phrase, not Cancel / Close / Back
- *  ("Cancelar" is 8). */
-const PHRASE_LABEL_CHARS = 8;
-
 const createStyles = ({ colors }: Theme) =>
   StyleSheet.create({
-    row: { flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: TARGET },
     stack: { gap: space.xs },
-    stackButtons: { justifyContent: 'space-between' },
-    titleStacked: { flex: 0 },
-    title: { flex: 1, fontSize: font.h2, fontWeight: '800', color: colors.ink },
-    slot: { minWidth: TARGET, minHeight: TARGET, justifyContent: 'center' },
+    // Leading at the left edge, trailing at the right; a missing one keeps
+    // its empty slot so the other stays on its side.
+    buttons: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.sm, minHeight: TARGET },
+    title: { flexShrink: 1, fontSize: font.h2, fontWeight: '800', color: colors.ink },
+    titleRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: space.sm, rowGap: space.xs },
+    // Each button may shrink and ellipsize, so a long Spanish label never
+    // pushes the other one off the sheet.
+    slot: { minWidth: TARGET, minHeight: TARGET, justifyContent: 'center', flexShrink: 1 },
     // A ‹ chevron: a full target, the glyph at the sheet's text edge.
     slotIcon: { alignItems: 'flex-start', marginLeft: -space.xs },
-    // A second gap after Cancel: at 8pt the title read as its continuation
-    // ("Cancel Edit template", train-ux F11). Rows stay 8pt everywhere else.
-    slotLeading: { alignItems: 'flex-start', marginRight: space.sm },
+    slotLeading: { alignItems: 'flex-start' },
     slotTrailing: { alignItems: 'flex-end' },
-    // Stacked, the two buttons share a row: each may shrink and ellipsize, so
-    // a long Spanish label never pushes the other one off the sheet.
-    slotStacked: { flexShrink: 1 },
     btnText: { fontSize: font.body, color: colors.teal, fontWeight: '600' },
     btnTextStrong: { fontWeight: '800' },
     btnTextDanger: { color: colors.danger },

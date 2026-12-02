@@ -48,14 +48,16 @@ it('Reorder exercises has a Done that closes it', async () => {
   expect(onClose).toHaveBeenCalledTimes(1);
 });
 
-it('a header with no leading button starts with its title — no empty slot before it', async () => {
+it('a header with no leading button: Done on the button row, the title under it at the content edge', async () => {
   // Default text size (the jest window reports fontScale 2, the stacked form).
   const rn = jest.requireActual<typeof import('react-native')>('react-native');
   jest.spyOn(rn, 'useWindowDimensions').mockReturnValue({ width: 390, height: 844, scale: 3, fontScale: 1 });
   const ui = await render(<SheetHeader testID="hdr" title="Myo-rep clusters by muscle" trailing={{ label: 'Done', onPress: jest.fn() }} />);
   const row = ui.getByTestId('hdr');
-  // Title, then the trailing slot: two children, the title first.
+  // The one sheet shape (S25 r8 TL-8): the button row, then the title on its
+  // own line — never indented behind an empty leading slot.
   expect(row.children).toHaveLength(2);
-  expect(row.children[0]).toHaveTextContent('Myo-rep clusters by muscle');
+  expect(row.children[0]).toHaveTextContent('Done');
+  expect(row.children[1]).toHaveTextContent('Myo-rep clusters by muscle');
   jest.restoreAllMocks();
 });

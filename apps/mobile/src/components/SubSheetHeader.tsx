@@ -18,9 +18,9 @@ import { useT } from '@/i18n';
  * pushed-sheet shape: ‹ steps back to the search, Cancel closes the whole
  * sheet — a pushed step used to offer only ‹, so leaving took two taps.
  *
- * Drawn BY `SheetHeader` since S25 r7 TL-8: same row, same title size, same
- * button metrics as every other sheet's header — it had its own smaller title
- * and its own spacing, one of five header shapes the graders counted.
+ * Drawn BY `SheetHeader` since S25 r7 TL-8, and since r8 in its one shape:
+ * ‹ and Cancel on the button row, the title under them, exactly like the
+ * add sheet it was pushed from.
  */
 export function SubSheetHeader({
   title,

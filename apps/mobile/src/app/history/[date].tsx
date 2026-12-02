@@ -402,9 +402,12 @@ function DayDetailScreen({ onRetry }: { onRetry: () => void }) {
                     ? summary.totalCalories > calorieTarget
                       ? { text: t('history.kcalOver', { n: formatNumber(summary.totalCalories - calorieTarget, locale) }), tone: 'over' }
                       : {
-                          // A closed day is under, not "left" (S25 r5 DAY-2):
-                          // nothing is left to eat on a day that is over.
-                          text: t(dateKey < todayKey ? 'history.kcalUnder' : 'history.kcalLeft', {
+                          // A closed day says so (S25 r5 DAY-2: nothing is
+                          // left to eat on a day that is over), in Today's
+                          // word for the number (r8 NAME-1: "867 kcal left" on
+                          // Today read as a different figure from "867 kcal
+                          // under target" the next morning).
+                          text: t(dateKey < todayKey ? 'history.kcalLeftAtEnd' : 'history.kcalLeft', {
                             n: formatNumber(calorieTarget - summary.totalCalories, locale),
                           }),
                           tone: 'left',
@@ -423,7 +426,7 @@ function DayDetailScreen({ onRetry }: { onRetry: () => void }) {
                     ? summary.totalProtein >= proteinTarget
                       ? { text: t('history.proteinMet'), tone: 'met' }
                       : {
-                          text: t(dateKey < todayKey ? 'history.proteinUnder' : 'history.proteinLeft', {
+                          text: t(dateKey < todayKey ? 'history.proteinLeftAtEnd' : 'history.proteinLeft', {
                             n: formatNumber(proteinTarget - summary.totalProtein, locale),
                           }),
                           tone: 'left',

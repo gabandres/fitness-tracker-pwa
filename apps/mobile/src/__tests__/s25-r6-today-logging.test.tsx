@@ -106,7 +106,7 @@ describe('TL-4 — what the numbers on Check and add are for', () => {
 describe('TL-5 — "Log again" lives in the meal header', () => {
   const lunch: DailyLog = { id: 'l1', calories: 700, protein: 51, mealLabel: 'Chicken burrito bowl', mealType: 'lunch', date: new Date('2026-12-01T12:30:00') };
 
-  it('a "Same as yesterday" row in the empty meal, and only there (r7 TL-22)', async () => {
+  it('a "Log again from yesterday" row in the empty meal, and only there (r7 TL-22, r8 NAME-1)', async () => {
     const onCopySlot = jest.fn();
     const view = await render(
       <MealEntries
@@ -119,8 +119,8 @@ describe('TL-5 — "Log again" lives in the meal header', () => {
       />,
     );
     const chip = view.getByTestId('copy-slot-dinner');
-    expect(chip.props.accessibilityLabel).toBe('Log the same dinner as yesterday, 764 calories');
-    expect(chip).toHaveTextContent(/Same as yesterday\s·\s764\skcal$/);
+    expect(chip.props.accessibilityLabel).toBe('Log again from yesterday: dinner, 764 calories');
+    expect(chip).toHaveTextContent(/Log again from yesterday\s·\s764\skcal$/);
     expect(view.queryByTestId('copy-slot-lunch')).toBeNull();
     expect(view.queryByTestId('copy-slot-breakfast')).toBeNull();
     await fireEvent.press(chip);
