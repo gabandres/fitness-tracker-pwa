@@ -270,10 +270,19 @@ export function toDailyTargetRecord(id: string, data: Record<string, unknown>): 
 /** True when the record carries an AUTOMATIC change the user has not
  *  dismissed — the kind that owes a notice. A change the user made
  *  themselves is recorded with its reason, not announced back to them. */
+/** The smallest automatic moves worth a card on Today (S25 r8 TODAY-2): a
+ *  measured maintenance drifts a few kcal most days, and "2,331 → 2,328" put a
+ *  card above the diary to say nothing. Protein keeps the owner's 10/8 case
+ *  (135 → 130 g after a 0.2 lb weigh-in), which was worth telling. Smaller
+ *  changes are still RECORDED — only the card is skipped. */
+export const NOTICE_MIN_KCAL = 25;
+export const NOTICE_MIN_PROTEIN_G = 5;
+
 export function owesNotice(r: DailyTargetRecord | null | undefined): boolean {
   if (!r?.change || r.noticeAckAt) return false;
-  const auto = (c?: FieldChange) => c != null && c.toSource === 'auto';
-  return auto(r.change.kcal) || auto(r.change.protein);
+  const auto = (c: FieldChange | undefined, min: number) =>
+    c != null && c.toSource === 'auto' && (c.fromSource !== 'auto' || Math.abs(c.to - c.from) >= min);
+  return auto(r.change.kcal, NOTICE_MIN_KCAL) || auto(r.change.protein, NOTICE_MIN_PROTEIN_G);
 }
 
 const num = (n: number) => (Number.isInteger(n) ? String(n) : String(+n.toFixed(2)));
