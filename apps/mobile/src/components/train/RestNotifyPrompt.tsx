@@ -1,4 +1,4 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View, type TextStyle } from 'react-native';
 import { Touchable } from './Touchable';
 import { TARGET } from './train-styles';
 import { useT } from '@/i18n';
@@ -32,6 +32,12 @@ import { font, radius, space } from '@/theme';
  * Shorter still (S25 r7 TRN-3): "Buzz at 0:00?  Not now  [Yes]". "Buzz when
  * rest ends?" wrapped to two lines beside the buttons, and the taller bar
  * covered the next card's title. "Yes" is not the system dialog's "Allow".
+ *
+ * In the bar's own row (S25 r8 TRN-3): stacked on the bar it still covered
+ * half the next card's title, and "Buzz at 0:00?" read as a clock time. At
+ * normal text sizes the rest bar now asks in place of its −30 s / +30 s / Skip
+ * row (`RestNotifyActions` + `RestNotifyQuestion`), so the bar is no taller
+ * than any other rest; at large text this stacked prompt sits above it.
  */
 export function RestNotifyPrompt({
   onAllow,
@@ -40,36 +46,55 @@ export function RestNotifyPrompt({
   onAllow: () => void;
   onNotNow: () => void;
 }) {
-  const t = useT();
   const styles = useThemedStyles(createStyles);
   const stacked = useStacked();
   return (
     <View style={[styles.wrap, stacked && styles.wrapStacked]} testID="rest-notify-prompt">
-      <Text style={[styles.title, !stacked && styles.titleInline]} accessibilityRole="header">{t('train.restNotify.title')}</Text>
-      <View style={styles.row}>
-        <Touchable
-          style={styles.quiet}
-          hitSlop={SLOP}
-          onPress={onNotNow}
-          accessibilityRole="button"
-          testID="rest-notify-not-now"
-        >
-          <Text style={styles.quietText}>{t('train.restNotify.notNow')}</Text>
-        </Touchable>
-        <Touchable
-          style={styles.go}
-          hitSlop={SLOP}
-          onPress={() => {
-            haptics.tap();
-            onAllow();
-          }}
-          accessibilityRole="button"
-          accessibilityHint={t('train.restNotify.body')}
-          testID="rest-notify-allow"
-        >
-          <Text style={styles.goText}>{t('train.restNotify.allow')}</Text>
-        </Touchable>
-      </View>
+      <RestNotifyQuestion style={!stacked ? styles.titleInline : undefined} />
+      <RestNotifyActions onAllow={onAllow} onNotNow={onNotNow} />
+    </View>
+  );
+}
+
+/** "Buzz when rest ends?" — the ask's one line. */
+export function RestNotifyQuestion({ style }: { style?: TextStyle }) {
+  const t = useT();
+  const styles = useThemedStyles(createStyles);
+  return (
+    <Text style={[styles.title, style]} accessibilityRole="header" testID="rest-notify-title">
+      {t('train.restNotify.title')}
+    </Text>
+  );
+}
+
+/** Not now and Yes, side by side: the ask's two answers. */
+export function RestNotifyActions({ onAllow, onNotNow }: { onAllow: () => void; onNotNow: () => void }) {
+  const t = useT();
+  const styles = useThemedStyles(createStyles);
+  return (
+    <View style={styles.row}>
+      <Touchable
+        style={styles.quiet}
+        hitSlop={SLOP}
+        onPress={onNotNow}
+        accessibilityRole="button"
+        testID="rest-notify-not-now"
+      >
+        <Text style={styles.quietText}>{t('train.restNotify.notNow')}</Text>
+      </Touchable>
+      <Touchable
+        style={styles.go}
+        hitSlop={SLOP}
+        onPress={() => {
+          haptics.tap();
+          onAllow();
+        }}
+        accessibilityRole="button"
+        accessibilityHint={t('train.restNotify.body')}
+        testID="rest-notify-allow"
+      >
+        <Text style={styles.goText}>{t('train.restNotify.allow')}</Text>
+      </Touchable>
     </View>
   );
 }

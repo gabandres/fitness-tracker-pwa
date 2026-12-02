@@ -22,6 +22,7 @@ const mockShowToast = jest.fn();
 const mockAnnounce = jest.fn();
 const mockRestStart = jest.fn();
 let mockRestRemaining = 0;
+let mockPrime = false;
 
 const pushTemplate = {
   id: 'push', name: 'Push A', restMiniSec: 60, restClusterSec: 90,
@@ -94,7 +95,7 @@ jest.mock('@/hooks/useTrain', () => ({ useTrain: () => ({ ...mockTrain }) }));
 jest.mock('@/lib/auth', () => ({ useAuth: () => ({ user: { uid: 'u1' }, profile: null }) }));
 jest.mock('@/lib/reviewPrompt', () => ({ recordPositiveMoment: jest.fn() }));
 jest.mock('@/components/train/rest-notify-priming', () => ({
-  decideRestNotifyPriming: async () => false,
+  decideRestNotifyPriming: async () => mockPrime,
   markRestNotifyPrimed: async () => undefined,
 }));
 jest.mock('../../modules/rest-timer-activity', () => ({
@@ -134,6 +135,7 @@ beforeEach(() => {
   jest.clearAllMocks();
   jest.restoreAllMocks();
   mockRestRemaining = 0;
+  mockPrime = false;
   mockTrain.recentSessions = [];
   mockTrain.active = live([bench([{ kind: 'working', done: false }, { kind: 'working', done: false }])]);
 });
@@ -296,6 +298,39 @@ describe('S23-3 / F7 — the rest bar', () => {
     // The bar's height AND its offset from the list's foot (S25 Train-15):
     // 67.4 + 24 + 12, plus the tab bar's overlap.
     expect(StyleSheet.flatten(ui.getByTestId('session-end-pad').props.style).height).toBeGreaterThanOrEqual(40 + 104);
+  });
+
+  // S25 r8 TRN-3: stacked on the bar, the ask covered half the next card's
+  // title. At default text it takes the bar's own row instead.
+  it('the one-time buzz ask takes the countdown row, not a row on top of the bar', async () => {
+    mockPrime = true;
+    atFontScale(1);
+    const ui = await render(<TrainScreen />);
+    await tickFirst(ui);
+    await waitFor(() => expect(ui.getByTestId('rest-notify-allow')).toBeTruthy());
+    expect(ui.queryByTestId('rest-notify-prompt')).toBeNull();
+    expect(ui.getByTestId('rest-notify-title')).toHaveTextContent('Buzz when rest ends?');
+    // Not now / Yes stand where −30s / +30s / Skip go, in the countdown's row.
+    expect(ui.queryByTestId('rest-skip')).toBeNull();
+    let row = ui.getByTestId('rest-label').parent;
+    while (row && !within(row).queryByTestId('rest-notify-allow')) row = row.parent;
+    expect(StyleSheet.flatten(row?.props.style)).toEqual(expect.objectContaining({ flexDirection: 'row' }));
+    // The countdown is drawn shorter there; its slop keeps the 44 pt target.
+    const label = ui.getByTestId('rest-label');
+    const slop = label.props.hitSlop as { top: number; bottom: number };
+    expect(StyleSheet.flatten(label.props.style).minHeight + slop.top + slop.bottom).toBeGreaterThanOrEqual(44);
+    // Answered, the bar's own buttons return.
+    await fireEvent.press(ui.getByTestId('rest-notify-not-now'));
+    await waitFor(() => expect(ui.getByTestId('rest-skip')).toBeTruthy());
+  });
+
+  it('large text: the ask stacks above the one-line bar', async () => {
+    mockPrime = true;
+    atFontScale(2);
+    const ui = await render(<TrainScreen />);
+    await tickFirst(ui);
+    await waitFor(() => expect(ui.getByTestId('rest-notify-prompt')).toBeTruthy());
+    expect(ui.getByTestId('rest-skip')).toBeTruthy();
   });
 });
 

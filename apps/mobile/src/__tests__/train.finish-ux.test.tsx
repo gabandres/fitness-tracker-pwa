@@ -60,9 +60,37 @@ describe('volume vs last time is like for like (F4)', () => {
       <FinishSheet visible session={session} recentSessions={[last]} invalid={[]} onFinish={jest.fn()} onClose={jest.fn()} />,
     );
     // 1100 against Bench's 1000 — not against the 2500 of all three lifts.
-    // No qualifier (S25 round 2, Train-6): the comparison is like for like.
-    expect(ui.getByTestId('finish-vs-last')).toHaveTextContent('+10% volume vs last time');
-    expect(ui.getByTestId('finish-vs-last')).not.toHaveTextContent(/both times/);
+    // With lifts left out it names the one lift compared (S25 r8 TRN-1).
+    expect(ui.getByTestId('finish-vs-last')).toHaveTextContent(/^Bench: \+100\slb \(\+10%\) volume vs last time$/);
+  });
+
+  it('with sets skipped, never words one lift as the whole workout (S25 r8 TRN-1)', async () => {
+    const last = {
+      id: 'prev', status: 'completed', date: day(1), templateId: 'upper', templateName: 'Upper A',
+      exercises: [ex('bench', [set(170, 8), set(170, 8), set(170, 8)]), ex('row', [set(150, 10)]), ex('press', [set(100, 8)])],
+    } as unknown as WorkoutSession;
+    // r-finish: one Bench set done, two skipped, Row and Press not started.
+    const session = live(
+      [ex('bench', [set(175, 8), { kind: 'working' }, { kind: 'working' }]), ex('row', []), ex('press', [])],
+      { templateId: 'upper', templateName: 'Upper A' },
+    );
+    const ui = await render(
+      <FinishSheet visible session={session} recentSessions={[last]} invalid={[]} onFinish={jest.fn()} onClose={jest.fn()} />,
+    );
+    expect(ui.getByTestId('finish-vs-last')).toHaveTextContent(/^Bench: \+40\slb \(\+3%\) volume vs last time$/);
+    expect(ui.getByTestId('finish-vs-last')).not.toHaveTextContent(/Upper A/);
+  });
+
+  it('keeps the workout-level line when every planned set was done (S25 r8 TRN-1)', async () => {
+    const last = {
+      id: 'prev', status: 'completed', date: day(1), templateId: 'upper', templateName: 'Upper A',
+      exercises: [ex('bench', [set(170, 8)]), ex('row', [set(100, 10)])],
+    } as unknown as WorkoutSession;
+    const session = live([ex('bench', [set(175, 8)]), ex('row', [set(100, 10)])], { templateId: 'upper', templateName: 'Upper A' });
+    const ui = await render(
+      <FinishSheet visible session={session} recentSessions={[last]} invalid={[]} onFinish={jest.fn()} onClose={jest.fn()} />,
+    );
+    expect(ui.getByTestId('finish-vs-last')).toHaveTextContent(/^\+40\slb \(\+2%\) volume vs last Upper A$/);
   });
 
   it('says which lift moved, in pounds, when one did (S25 round 2, Train-6)', async () => {
@@ -92,8 +120,9 @@ describe('volume vs last time is like for like (F4)', () => {
     const ui = await render(
       <FinishSheet visible session={session} recentSessions={[last]} invalid={[]} onFinish={jest.fn()} onClose={jest.fn()} />,
     );
-    // 1400 + 1000 against 1360 + 1000 over the sets done both times.
-    expect(ui.getByTestId('finish-vs-last')).toHaveTextContent(/^\+40\slb \(\+2%\) volume vs last Push A$/);
+    // 1400 + 1000 against 1360 + 1000 over the sets done both times — and,
+    // with a Bench set skipped, said so (S25 r8 TRN-1).
+    expect(ui.getByTestId('finish-vs-last')).toHaveTextContent(/^\+40\slb \(\+2%\) volume vs last time, counting only sets done both times$/);
     // Complete follows the content; the scroll no longer grows to push it down.
     expect(StyleSheet.flatten(ui.getByTestId('finish-scroll').props.style).flexGrow).toBe(0);
   });

@@ -1323,7 +1323,6 @@ export const en = {
   'report.errUpdate': 'This version of Ignia can no longer generate reports. Update the app to get a new one.',
 
   // ── train ──
-  'train.start': 'Start workout',
   'train.history': 'History',
   'train.setsKey': '{unit} × reps',
   'train.setsKeyRir': '{unit} × reps @RIR',
@@ -1460,7 +1459,7 @@ export const en = {
   'train.nextToday': 'done today',
   'train.nextYesterday': 'last done yesterday',
   'train.nextRestHint': "Rest, or pick another workout below.",
-  'train.nextRestHintAlone': 'Rest today, or start an empty workout.',
+  'train.nextRestHintAlone': 'Rest today, or tap Empty workout below.',
   'train.nextLast': 'last done {day}',
   'train.nextDaysAgo': 'last done {n} days ago',
   'train.nextEditA11y': 'Edit {name}',
@@ -1980,6 +1979,7 @@ export const en = {
   'train.noExHistory': 'No history yet. Log this exercise to see progress.',
   'train.prWeight': 'Top set',
   'train.prTopSetHint': '× {reps} on {date}',
+  'train.prTopSetBestOf': 'best of {n} sessions',
   'train.prE1rm': 'Best estimated 1RM',
   'train.prReps': 'Most reps',
   'train.prHold': 'Best hold',
@@ -1987,6 +1987,7 @@ export const en = {
   'train.trendReps': 'Reps trend',
   'train.trendHold': 'Hold trend',
   'train.trendRange': '{from} → {to} over {n} sessions',
+  'train.trendRangeDated': '{from} on {fromDate} → {to} on {toDate}',
   'train.edit': 'Edit',
   'train.merge': 'Merge',
   'train.mergeInto': 'Merge into…',
@@ -2778,8 +2779,8 @@ export const en = {
   'train.discardConfirm': 'Discard this workout? Sets logged so far will be lost.',
   'train.discardedToast': '{name} discarded',
   'train.discardWorkoutNamedTitle': 'Discard {name}?',
-  'train.discardWorkoutLost.one': "{n} logged set will be lost. This can't be undone.",
-  'train.discardWorkoutLost.other': "{n} logged sets will be lost. This can't be undone.",
+  'train.discardWorkoutLost.one': "{n} logged set will be lost.",
+  'train.discardWorkoutLost.other': "{n} logged sets will be lost.",
   // ── Train review (2026-10-04): offline-first session, sticky session
   // header, finish summary, a11y labels. Flat keys, `{var}` interpolation. ──
   'train.workout': 'Workout',
@@ -2883,6 +2884,8 @@ export const en = {
   'train.untickedSets.other': '{n} sets have numbers but no tick — they will be saved as done.',
   'train.summaryVsLast': '{delta} volume vs last time',
   'train.summaryVsLastNamed': '{delta} volume vs last {name}',
+  'train.summaryLiftVolumeVsLast': '{name}: {delta} volume vs last time',
+  'train.summaryVsLastMatched': '{delta} volume vs last time, counting only sets done both times',
   'train.summaryLoadVsLast': '{name}: {delta} vs last time',
   'train.summaryLoadMoved.one': '{n} lift at a new weight vs last time',
   'train.summaryLoadMoved.other': '{n} lifts at a new weight vs last time',
@@ -3113,7 +3116,7 @@ export const en = {
   'measure.bodyFatA11y': 'Measured body fat, percent',
   'measure.methodGroup': 'How it was measured',
   // S18 train/motion (2026-09-28)
-  'train.restNotify.title': 'Buzz at 0:00?',
+  'train.restNotify.title': 'Buzz when rest ends?',
   'train.restNotify.body': 'One notification when your rest ends, even with the screen locked. Nothing else.',
   'train.restNotify.allow': 'Yes',
   'train.restNotify.notNow': 'Not now',

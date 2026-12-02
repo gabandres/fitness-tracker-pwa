@@ -530,6 +530,21 @@ describe('finishSummary', () => {
     expect(out.previousSameLiftsOnly).toBe(true);
     // The tile still says everything lifted.
     expect(out.volume).toBe(1400);
+    // The one lift compared, so the sheet can name it (S25 r8 TRN-1).
+    expect(out.comparedLifts).toEqual(['bench']);
+  });
+
+  it('names every lift with a matched set, in session order (S25 r8 TRN-1)', () => {
+    const last = {
+      ...session(4, [ex('row', [set({ weight: 100, reps: 8 })]), ex('bench', [set({ weight: 170, reps: 8 })]), ex('curl', [set({ weight: 30, reps: 8 })])]),
+      templateId: 'push',
+    };
+    const out = finishSummary(
+      live([ex('bench', [set({ weight: 175, reps: 8 })]), ex('row', [set({ weight: 100, reps: 8 })]), ex('curl', [set({})])], { templateId: 'push' }),
+      [last],
+      NOW,
+    );
+    expect(out.comparedLifts).toEqual(['bench', 'row']);
   });
 
   it('has nothing to compare when no set lines up (S25 Train-1)', () => {

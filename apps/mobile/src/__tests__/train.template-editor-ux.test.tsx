@@ -1,5 +1,5 @@
 import React from 'react';
-import { act, fireEvent, renderWithProviders as render, waitFor } from '@/test-utils';
+import { act, fireEvent, renderWithProviders as render, waitFor, within } from '@/test-utils';
 import type { WorkoutTemplate } from '@/lib/workout';
 
 /**
@@ -140,6 +140,15 @@ describe('removals come back (T5)', () => {
     await waitFor(() => expect(ui.getByTestId('template-set-reps-0-1')).toBeTruthy());
   });
 
+  it('the folded options line has room for both rests at default text (S25 r8 TRN-5)', async () => {
+    const rn = jest.requireActual('react-native');
+    const spy = jest.spyOn(rn, 'useWindowDimensions').mockReturnValue({ width: 390, height: 844, scale: 3, fontScale: 1 });
+    const ui = await openEditor();
+    // Two lines, not one cut "Rest 1:00 between sets · 2:00 bet…".
+    expect(ui.getByTestId('template-options-summary').props.numberOfLines).toBe(2);
+    spy.mockRestore();
+  });
+
   it('removing a cardio block names it and offers Undo', async () => {
     const ui = await openEditor();
     // Template options open folded to one line (S25 r3 TR-1) that says the
@@ -148,6 +157,12 @@ describe('removals come back (T5)', () => {
     // Both rests name what they are between (S25 r7 TRN-6): "Rest 1:00 ·
     // 2:00 between exercises" read as a range.
     expect(ui.getByTestId('template-options-summary')).toHaveTextContent(/Rest \d+:\d\d between sets · \d+:\d\d between exercises/);
+    // One affordance per exercise row (S25 r8 TRN-8): the row opens, the ⋯
+    // is its menu, and no chevron sits beside the ⋯.
+    const toggle = ui.getByTestId('template-ex-toggle-0');
+    expect(toggle.props.accessibilityState).toEqual(expect.objectContaining({ expanded: false }));
+    // Its name and its summary, and no icon glyph after them.
+    expect(within(toggle).queryAllByText(/[\s\S]*/).map((n) => n.props.testID ?? 'name')).toEqual(['name', 'template-ex-meta-0']);
     await fireEvent.press(ui.getByTestId('template-options'));
     expect(ui.getByTestId('template-cardio-remove-0').props.accessibilityLabel).toBe('Remove, Run');
     await fireEvent.press(ui.getByTestId('template-cardio-remove-0'));

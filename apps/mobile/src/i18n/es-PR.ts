@@ -1199,7 +1199,6 @@ export const esPR: Record<I18nKey, string> = {
   'report.errUpdate': 'Esta versión de Ignia ya no puede generar reportes. Actualiza la app para obtener uno nuevo.',
 
   // ── train ──
-  'train.start': 'Empezar entrenamiento',
   'train.history': 'Historial',
   'train.setsKey': '{unit} × reps',
   'train.setsKeyRir': '{unit} × reps @RIR',
@@ -1324,7 +1323,7 @@ export const esPR: Record<I18nKey, string> = {
   'train.nextToday': 'hecha hoy',
   'train.nextYesterday': 'última vez ayer',
   'train.nextRestHint': "Descansa, o escoge otra rutina abajo.",
-  'train.nextRestHintAlone': 'Descansa hoy, o empieza un entrenamiento vacío.',
+  'train.nextRestHintAlone': 'Descansa hoy, o toca Entrenamiento vacío abajo.',
   'train.nextLast': 'última vez {day}',
   'train.nextDaysAgo': 'última vez hace {n} días',
   'train.nextEditA11y': 'Editar {name}',
@@ -1826,6 +1825,7 @@ export const esPR: Record<I18nKey, string> = {
   'train.noExHistory': 'Aún no hay historial. Registra este ejercicio para ver tu progreso.',
   'train.prWeight': 'Mejor serie',
   'train.prTopSetHint': '× {reps} el {date}',
+  'train.prTopSetBestOf': 'la mejor de {n} sesiones',
   'train.prE1rm': 'Mejor 1RM estimado',
   'train.prReps': 'Más reps',
   'train.prHold': 'Mejor aguante',
@@ -1833,6 +1833,7 @@ export const esPR: Record<I18nKey, string> = {
   'train.trendReps': 'Tendencia de reps',
   'train.trendHold': 'Tendencia de aguante',
   'train.trendRange': '{from} → {to} en {n} sesiones',
+  'train.trendRangeDated': '{from} el {fromDate} → {to} el {toDate}',
   'train.edit': 'Editar',
   'train.merge': 'Combinar',
   'train.mergeInto': 'Combinar con…',
@@ -2583,8 +2584,8 @@ export const esPR: Record<I18nKey, string> = {
   'train.discardConfirm': '¿Descartar este entrenamiento? Se perderán las series registradas hasta ahora.',
   'train.discardedToast': 'Se descartó {name}',
   'train.discardWorkoutNamedTitle': '¿Descartar {name}?',
-  'train.discardWorkoutLost.one': 'Se perderá {n} serie registrada. No se puede deshacer.',
-  'train.discardWorkoutLost.other': 'Se perderán {n} series registradas. No se puede deshacer.',
+  'train.discardWorkoutLost.one': 'Se perderá {n} serie registrada.',
+  'train.discardWorkoutLost.other': 'Se perderán {n} series registradas.',
   // ── Train review (2026-10-04): offline-first session, sticky session
   // header, finish summary, a11y labels. Flat keys, `{var}` interpolation. ──
   'train.workout': 'Entrenamiento',
@@ -2688,6 +2689,8 @@ export const esPR: Record<I18nKey, string> = {
   'train.untickedSets.other': '{n} series tienen números pero no están marcadas — se guardarán como hechas.',
   'train.summaryVsLast': '{delta} de volumen vs. la última vez',
   'train.summaryVsLastNamed': '{delta} de volumen vs. {name} la última vez',
+  'train.summaryLiftVolumeVsLast': '{name}: {delta} de volumen vs. la última vez',
+  'train.summaryVsLastMatched': '{delta} de volumen vs. la última vez, contando solo las series hechas ambas veces',
   'train.summaryLoadVsLast': '{name}: {delta} vs. la última vez',
   'train.summaryLoadMoved.one': '{n} ejercicio con otro peso vs. la última vez',
   'train.summaryLoadMoved.other': '{n} ejercicios con otro peso vs. la última vez',
@@ -2916,7 +2919,7 @@ export const esPR: Record<I18nKey, string> = {
   'measure.bodyFatA11y': 'Grasa corporal medida, por ciento',
   'measure.methodGroup': 'Cómo se midió',
   // S18 train/motion (2026-09-28)
-  'train.restNotify.title': '¿Vibrar en 0:00?',
+  'train.restNotify.title': '¿Vibrar al acabar el descanso?',
   'train.restNotify.body': 'Una notificación cuando termine el descanso, aunque la pantalla esté bloqueada. Nada más.',
   'train.restNotify.allow': 'Sí',
   'train.restNotify.notNow': 'Ahora no',

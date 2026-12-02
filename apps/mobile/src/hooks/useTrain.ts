@@ -343,8 +343,19 @@ export interface TrainState {
   finishWorkout: (extras: FinishInput) => Promise<boolean>;
   /** Abandon the active session (delete the doc). False when the delete
    *  failed (the tab's error says so) — the caller's "discarded" receipt
-   *  waits for true (S25 r3 TR-12). */
-  discardWorkout: () => Promise<boolean>;
+   *  waits for true (S25 r3 TR-12).
+   *
+   *  `hold` (S25 r8 SHELL-6): take it off the screen now but keep the doc,
+   *  for the receipt's Undo — `undoDiscard` puts it back, `commitDiscard`
+   *  deletes it (when the toast leaves). A held discard also commits when the
+   *  app backgrounds, the tab unmounts, or another workout starts, so a kill
+   *  inside the undo window cannot bring it back. */
+  discardWorkout: (opts?: { hold?: boolean }) => Promise<boolean>;
+  /** Put a held discard back on screen. False when there is none, or a
+   *  workout is already live. */
+  undoDiscard: () => boolean;
+  /** Delete a held discard. True when there was none. */
+  commitDiscard: () => Promise<boolean>;
   /**
    * Paused sessions (2026-11-04, core `session-pause.ts`), newest first —
    * stopped partway, resumable in the same record until the end of their day.
@@ -537,17 +548,39 @@ export function useTrain(): TrainState {
     [uid, activeSession],
   );
 
+  /** A discard held for its receipt's Undo (S25 r8 SHELL-6): off the screen,
+   *  its doc not yet deleted. */
+  const heldDiscard = useRef<{ uid: string; session: WorkoutSession } | null>(null);
+  const commitDiscard = useCallback(async () => {
+    const held = heldDiscard.current;
+    if (!held?.session.id) return true;
+    heldDiscard.current = null;
+    try {
+      await deleteSessionDoc(held.uid, held.session.id);
+      return true;
+    } catch (e) {
+      setError(asError(e, 'Discard failed'));
+      return false;
+    }
+  }, [setError]);
+
   // Flush the journal whenever the app leaves the foreground or the tab
-  // blurs — the two moments a debounced write could otherwise be lost.
+  // blurs — the two moments a debounced write could otherwise be lost. A
+  // held discard is deleted then too: a kill inside the undo window must not
+  // bring the workout back on the next launch.
   useEffect(() => {
     const sub = AppState.addEventListener('change', (state) => {
-      if (state !== 'active') void activeSession.flush();
+      if (state !== 'active') {
+        void activeSession.flush();
+        void commitDiscard();
+      }
     });
     return () => {
       sub.remove();
       void activeSession.flush();
+      void commitDiscard();
     };
-  }, [activeSession]);
+  }, [activeSession, commitDiscard]);
   useFocusEffect(
     useCallback(() => () => void activeSession.flush(), [activeSession]),
   );
@@ -664,6 +697,8 @@ export function useTrain(): TrainState {
   const begin = useCallback(
     (draft: SessionDraft) => {
       if (!uid || activeSession.peek() || starting.current) return;
+      // A new workout ends the last one's undo window.
+      void commitDiscard();
       starting.current = true;
       withFinallySync(
         () => activeSession.begin(uid, draft),
@@ -672,7 +707,7 @@ export function useTrain(): TrainState {
         },
       );
     },
-    [uid, activeSession],
+    [uid, activeSession, commitDiscard],
   );
 
   const startWorkout = useCallback(async () => {
@@ -1525,9 +1560,17 @@ export function useTrain(): TrainState {
     [uid, setError, activeSession, runFinish],
   );
 
-  const discardWorkout = useCallback(async () => {
+  const discardWorkout = useCallback(async (opts?: { hold?: boolean }) => {
     const active = activeSession.peek();
     if (!uid || !active?.id) return false;
+    if (opts?.hold) {
+      // Off the screen and out of the journal now; the doc waits for the
+      // receipt's Undo (S25 r8 SHELL-6). An older held one goes first.
+      activeSession.close(uid);
+      if (heldDiscard.current) void commitDiscard();
+      heldDiscard.current = { uid, session: active };
+      return true;
+    }
     // Clear the ref BEFORE the delete round-trip, not after. Discard has no
     // confirmation, so the tap can land while a set input still has focus;
     // its blur-commit (and any deferred dispatch) reads `activeRef` and would
@@ -1545,7 +1588,17 @@ export function useTrain(): TrainState {
       setError(asError(e, 'Discard failed'));
       return false;
     }
-  }, [uid, activeSession, setError]);
+  }, [uid, activeSession, setError, commitDiscard]);
+
+  const undoDiscard = useCallback(() => {
+    const held = heldDiscard.current;
+    if (!held || held.uid !== uid || activeSession.peek()) return false;
+    heldDiscard.current = null;
+    setActive(held.session);
+    // Edits deferred before the discard reach the server with it back.
+    void persist(held.session);
+    return true;
+  }, [uid, activeSession, setActive, persist]);
 
   /**
    * Pause (2026-11-04). Cleared from the screen first, written behind — the
@@ -1735,6 +1788,8 @@ export function useTrain(): TrainState {
       commitActive,
       finishWorkout,
       discardWorkout,
+      undoDiscard,
+      commitDiscard,
       paused,
       pauseWorkout,
       resumeSession,
@@ -1753,7 +1808,7 @@ export function useTrain(): TrainState {
       startWorkout, startFromTemplate, startCardioWorkout, saveTemplate, deleteTemplate, archiveTemplate, unarchiveTemplate,
       cloneStarterTemplate, addCatalogExercise, addLibraryExercise, addLibraryExerciseToActive, addManyToActive,
       editCatalogExercise, deleteCatalogExercise, mergeCatalogExercises, addExerciseToActive,
-      moveExerciseInActive, undoMove, undoRemoval, dispatch, commitActive, finishWorkout, discardWorkout, paused, pauseWorkout, resumeSession, deleteSession,
+      moveExerciseInActive, undoMove, undoRemoval, dispatch, commitActive, finishWorkout, discardWorkout, undoDiscard, commitDiscard, paused, pauseWorkout, resumeSession, deleteSession,
       editingExisting, reopenSession, finishEdit, cancelEdit, saveUnitByGym, settleUnitAsk,
     ],
   );

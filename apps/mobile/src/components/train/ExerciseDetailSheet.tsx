@@ -177,10 +177,18 @@ export const ExerciseDetailSheet = memo(function ExerciseDetailSheet({
     if (!(prs.maxWeight > 0)) return undefined;
     for (const r of rows) {
       const hit = r.ex.sets.find((s) => s.done && s.weight != null && Math.abs(s.weight - prs.maxWeight) < 0.01 && s.reps != null);
-      if (hit) return t('train.prTopSetHint', { reps: hit.reps as number, date: formatDate(r.date, locale, { month: 'short', day: 'numeric' }) });
+      if (!hit) continue;
+      const when = t('train.prTopSetHint', { reps: hit.reps as number, date: formatDate(r.date, locale, { month: 'short', day: 'numeric' }) });
+      // Out of how many (S25 r8 TRN-7): the tile stood half empty beside
+      // the 1RM tile's two-line definition.
+      return rows.length >= 2 ? `${when} · ${t('train.prTopSetBestOf', { n: rows.length })}` : when;
     }
     return undefined;
   })();
+  /** Under three sessions a line is two dots and says nothing a sentence
+   *  does not (S25 r8 TRN-7): the range in words, dated, and no chart. */
+  const chartDrawn = series.length >= 3;
+  const dateOf = (i: number) => formatDate(points[i]!.date, locale, { month: 'short', day: 'numeric' });
   /**
    * Every move of this lift's template load, newest first: when it moved,
    * from what to what, whether the engine or the lifter moved it, why, and in
@@ -413,7 +421,20 @@ export const ExerciseDetailSheet = memo(function ExerciseDetailSheet({
                   <Text style={styles.progRule} testID="e1rm-info">{t('train.glossary.e1rmBody')}</Text>
                 ) : null}
 
-                {chart ? (
+                {chart && !chartDrawn ? (
+                  <View style={styles.chartWrap}>
+                    <Text style={styles.panelLabel}>{metric}</Text>
+                    <Text style={styles.liftHint} testID="exercise-trend-range">
+                      {t('train.trendRangeDated', {
+                        from: fmtPoint(series[0] as number),
+                        fromDate: dateOf(0),
+                        to: fmtPoint(series[series.length - 1] as number),
+                        toDate: dateOf(series.length - 1),
+                      })}
+                    </Text>
+                  </View>
+                ) : null}
+                {chart && chartDrawn ? (
                   <View style={styles.chartWrap}>
                     <Text style={styles.panelLabel}>{metric}</Text>
                     <AccessibleChart

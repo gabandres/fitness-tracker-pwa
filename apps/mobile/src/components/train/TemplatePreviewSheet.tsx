@@ -86,10 +86,13 @@ export function TemplatePreviewSheet({
               const moved = start?.from != null && start.load != null ? { load: start.load, from: start.from } : null;
               const shown = moved ? atLoad(ex, moved.load, moved.from) : ex;
               const base = templateExerciseSummary(shown, lastSets?.(ex.exerciseId) ?? [], t, locale, unitSystem, loadUnit(unitSystem));
-              const line = moved ? `${base} ${moved.load > moved.from ? '↑' : '↓'}` : base;
-              const spoken = moved
-                ? `${base}, ${t(moved.load > moved.from ? 'train.preview.upFrom' : 'train.preview.downFrom', { from: formatLoad(moved.from, unitSystem) })}`
-                : base;
+              // Said in words (S25 r8 TRN-4): a bare ↑ beside 175 did not say
+              // why the editor shows 170 — "175 lb · up from 170 lb".
+              const why = moved
+                ? t(moved.load > moved.from ? 'train.preview.upFrom' : 'train.preview.downFrom', { from: formatLoad(moved.from, unitSystem) })
+                : null;
+              const line = why ? `${base} · ${why}` : base;
+              const spoken = why ? `${base}, ${why}` : base;
               return (
                 <View
                   key={`${ex.exerciseId}-${i}`}
@@ -106,7 +109,7 @@ export function TemplatePreviewSheet({
                   ) : (
                     <>
                       <Text style={[styles.histDate, { flex: 1 }]}>{ex.name}</Text>
-                      <Text style={[styles.histSub, { fontVariant: ['tabular-nums'] }]}>{line}</Text>
+                      <Text style={[styles.histSub, { fontVariant: ['tabular-nums'], flexShrink: 1, textAlign: 'right' }]}>{line}</Text>
                     </>
                   )}
                 </View>
