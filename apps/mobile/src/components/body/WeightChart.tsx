@@ -337,6 +337,7 @@ function WeightChartImpl({
     formatNumber(v, locale, { minimumFractionDigits: tickDecimals, maximumFractionDigits: tickDecimals });
 
   const num = (lb: number) => weightNum(lb, unitSystem, locale);
+  const goalNum = (lb: number) => formatNumber(toDisplayWeight(lb, unitSystem), locale, { maximumFractionDigits: 1 });
   const day = (key: string) => formatDate(parseYmd(key), locale, { month: 'short', day: 'numeric' });
   const lastKey = shown.length > 0 ? shown[shown.length - 1].dateKey : null;
   const xLabels =
@@ -589,13 +590,21 @@ function WeightChartImpl({
               ))}
               {geometry.goalY != null && goalLb != null ? (
                 <Text
-                  style={[styles.axis, styles.goalLabel, { top: Math.max(0, geometry.goalY - 16) }]}
+                  style={[
+                    styles.axis,
+                    // When the dash ends ON the goal at the right edge, the label
+                    // moves to the left end of the line so the dash never runs
+                    // through it (S25 r7 BD-4).
+                    forecastTo ? [styles.goalLabelLeft, { left: gutter + 4 }] : styles.goalLabel,
+                    { top: Math.max(0, geometry.goalY - 16) },
+                  ]}
                   numberOfLines={1}
                   maxFontSizeMultiplier={AXIS_MAX_SCALE}
                   importantForAccessibility="no"
                   accessibilityElementsHidden
                 >
-                  {t('body.chartGoal', { n: num(goalLb), unit })}
+                  {/* A goal reads round ("172 lb"), as the hero's sentence says it. */}
+                  {t('body.chartGoal', { n: goalNum(goalLb), unit })}
                 </Text>
               ) : geometry.goalOff && goalLb != null ? (
                 // Too far to draw on this range: named at the edge it lies
@@ -681,6 +690,7 @@ const createStyles = ({ colors }: Theme) =>
     // Right-aligned in the gutter, clear of the plot; width set per render.
     axisY: { position: 'absolute', left: 0, textAlign: 'right' },
     goalLabel: { position: 'absolute', right: PAD.padR },
+    goalLabelLeft: { position: 'absolute' },
     xRow: { alignSelf: 'stretch' },
     xLabel: { position: 'absolute', top: 0 },
     // Today is the one label that names a point, not an edge: centred under

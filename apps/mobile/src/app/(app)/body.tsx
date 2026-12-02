@@ -14,6 +14,8 @@ import {
   type UnitSystem,
   type WeightPace,
   bodyWeightUnit,
+  addDays,
+  calendarDateKey,
   extremeSince,
   parseYmd,
   toDisplayMeasure,
@@ -128,21 +130,38 @@ export function trendKey(series: readonly (number | null | undefined)[]): I18nKe
  * same fit, and is named only when the pace heads toward the goal.
  */
 /** The day the pace reaches the goal, only when it heads toward it: the
- *  hero's sentence names it, and the chart's dash ends there (S25 r6 BD-1). */
-export function goalEtaKey(pace: WeightPace | null | undefined, goalLb: number | null): string | null {
+ *  hero's sentence names it, and the chart's dash ends there (S25 r6 BD-1).
+ *
+ *  Counted from `fromLb` — the trend weight the "N lb to go from your trend"
+ *  line counts from — when the caller has one, so "7.2 lb to go" at 1.4 lb a
+ *  week and the date agree on screen (S25 r7 BD-5: the fit's own current value
+ *  sat lower than the trend shown, and the date came two days early). The fit
+ *  still gates it: no date when the fit itself names none (too far, diverging). */
+export function goalEtaKey(
+  pace: WeightPace | null | undefined,
+  goalLb: number | null,
+  fromLb?: number | null,
+): string | null {
   const goalKey = pace?.projection.goalDateKey ?? null;
-  const toward =
-    pace != null &&
-    goalLb != null &&
-    goalKey != null &&
-    ((pace.direction === 'down' && goalLb < pace.projection.currentFittedLb) ||
-      (pace.direction === 'up' && goalLb > pace.projection.currentFittedLb));
-  return toward ? goalKey : null;
+  if (pace == null || goalLb == null || goalKey == null) return null;
+  const from = fromLb ?? pace.projection.currentFittedLb;
+  const toward = (pace.direction === 'down' && goalLb < from) || (pace.direction === 'up' && goalLb > from);
+  if (!toward) return null;
+  if (fromLb == null || pace.lbPerWeek === 0) return goalKey;
+  const days = Math.ceil((Math.abs(from - goalLb) / Math.abs(pace.lbPerWeek)) * 7);
+  return calendarDateKey(addDays(parseYmd(pace.projection.lastDateKey), days));
 }
 
-function takeawayText(pace: WeightPace, goalLb: number | null, unitSystem: UnitSystem, t: TFn, locale: Locale): string {
+function takeawayText(
+  pace: WeightPace,
+  goalLb: number | null,
+  fromLb: number | null,
+  unitSystem: UnitSystem,
+  t: TFn,
+  locale: Locale,
+): string {
   const lead = `${paceText(pace.lbPerWeek, unitSystem, t, locale)}.`;
-  const goalKey = goalEtaKey(pace, goalLb);
+  const goalKey = goalEtaKey(pace, goalLb, fromLb);
   if (goalLb == null || goalKey == null) return lead;
   return `${lead} ${t('pace.goal', {
     // A goal reads as a round target ("172 lb"), not "172.0".
@@ -310,7 +329,7 @@ function BodyScreen({ onRetry }: { onRetry: () => void }) {
   // The hero's lead sentence: THE pace (S25 r2 TB-1), the one Trends states.
   const goalLb = body.goalWeight ?? null;
   const pace = body.pace ?? null;
-  const lead = pace ? takeawayText(pace, goalLb, unitSystem, t, locale) : null;
+  const lead = pace ? takeawayText(pace, goalLb, body.trendWeight ?? null, unitSystem, t, locale) : null;
   // When the trend and the scale print the same number, the trend line says
   // so in words instead of repeating it (review 2026-10-06).
   const trendSame =
@@ -943,7 +962,7 @@ function BodyScreen({ onRetry }: { onRetry: () => void }) {
                     todayKey={todayKey}
                     goalLb={body.goalWeight ?? null}
                     slopeLbPerWeek={projection?.slopeLbPerWeek ?? null}
-                    goalDateKey={goalEtaKey(body.pace ?? null, body.goalWeight ?? null)}
+                    goalDateKey={goalEtaKey(body.pace ?? null, body.goalWeight ?? null, body.trendWeight ?? null)}
                     unitSystem={unitSystem}
                     hasOlderHistory={body.hasOlderHistory ?? false}
                     onNeedAll={loadAllHistory}
