@@ -58,6 +58,7 @@ import {
   type SearchSnapshot,
 } from '@/components/FoodSearch';
 import { KeyboardBar, useDoneKeyProps, useKeyboardBarId, useKeyboardBarProps } from '@/components/KeyboardBar';
+import { SheetHeader } from '@/components/SheetHeader';
 import { SubSheetHeader } from '@/components/SubSheetHeader';
 import { showToast } from '@/components/Toast';
 import { MealText } from '@/components/MealText';
@@ -181,6 +182,8 @@ type ServingCtx = {
   /** The food at its picked weight, unscaled — what the grams field rescales
    *  FROM (`lib/grams-rescale.ts`). Never rewritten after the pick. */
   basis?: GramBasis;
+  /** The list's own 100 g row, when it had one (S25 r7 TL-21). */
+  per100?: GramBasis;
 };
 
 /** The serving context as the form holds it (see `pendingServing`). */
@@ -1258,8 +1261,15 @@ export function EntrySheet({
     pendingServing && pendingServing.ctx.basis && pendingServing.ctx.grams != null && pendingServing.appliedCalories === calNum
       ? pendingServing.ctx
       : null;
-  /** The picked food per 100 g, from its basis (S25 r6 TL-3/TL-4). */
-  const per100 = gramCtx?.basis ? rescaleFromBasis(gramCtx.basis, 100) : null;
+  /** The picked food per 100 g (S25 r6 TL-3/TL-4): the list's own 100 g row
+   *  where it had one, so the number agrees with the row the user just saw
+   *  (r7 TL-21: rescaling the rounded 4 oz pick said 18 g protein beside the
+   *  list's 17 g); else from the basis. */
+  const per100 = gramCtx?.per100
+    ? rescaleFromBasis(gramCtx.per100, 100)
+    : gramCtx?.basis
+      ? rescaleFromBasis(gramCtx.basis, 100)
+      : null;
 
   /**
    * Typed grams → all four numbers, rescaled on every keystroke FROM THE
@@ -2321,37 +2331,34 @@ export function EntrySheet({
               {/* A visible way out, top left (S25 r5 SHEET-1), as every sheet
                   now has: the grabber alone was the only one, and it says
                   nothing to someone who does not know to drag it. Keep open
-                  shares its row, so the title keeps the full width. */}
-              <View style={styles.sheetBar}>
-                <TouchableOpacity
-                  style={styles.sheetCancel}
-                  onPress={cancelSheet}
-                  accessibilityRole="button"
-                  testID="entry-cancel"
-                >
-                  <Text style={styles.sheetCancelText} maxFontSizeMultiplier={1.6} numberOfLines={1}>{t('common.cancel')}</Text>
-                </TouchableOpacity>
-                <TouchableOpacity
-                  style={styles.keepOpen}
-                  onPress={toggleKeepOpen}
-                  accessibilityRole="switch"
-                  accessibilityLabel={t('entry.keepOpen')}
-                  accessibilityState={{ checked: keepOpen }}
-                  testID="entry-keep-open"
-                >
-                  <Ionicons
-                    name={keepOpen ? 'checkmark-circle' : 'ellipse-outline'}
-                    size={font.body + 2}
-                    color={keepOpen ? colors.teal : colors.muted}
-                  />
-                  <Text style={styles.keepOpenText} maxFontSizeMultiplier={2.2}>{t('entry.keepOpenShort')}</Text>
-                </TouchableOpacity>
+                  shares its row, so the title keeps the full width. The one
+                  sheet header (S25 r7 TL-8), its title on its own line. */}
+              <View style={styles.browseHead}>
+                <SheetHeader
+                  large
+                  title={t('entry.browseTitleSlot', { slot: t(`meal.${mealType ?? slotForTime(entryDate)}` as I18nKey) })}
+                  titleRef={modeTitleRef}
+                  titleTestID="entry-browse-title"
+                  leading={{ label: t('common.cancel'), onPress: cancelSheet, testID: 'entry-cancel' }}
+                  trailingNode={
+                    <TouchableOpacity
+                      style={styles.keepOpen}
+                      onPress={toggleKeepOpen}
+                      accessibilityRole="switch"
+                      accessibilityLabel={t('entry.keepOpen')}
+                      accessibilityState={{ checked: keepOpen }}
+                      testID="entry-keep-open"
+                    >
+                      <Ionicons
+                        name={keepOpen ? 'checkmark-circle' : 'ellipse-outline'}
+                        size={font.body + 2}
+                        color={keepOpen ? colors.teal : colors.muted}
+                      />
+                      <Text style={styles.keepOpenText} maxFontSizeMultiplier={2.2}>{t('entry.keepOpenShort')}</Text>
+                    </TouchableOpacity>
+                  }
+                />
               </View>
-              <AdaptiveRow style={styles.browseHead} gap={space.sm}>
-                <Text ref={modeTitleRef} style={styles.browseTitle} accessibilityRole="header" maxFontSizeMultiplier={1.6} testID="entry-browse-title">
-                  {t('entry.browseTitleSlot', { slot: t(`meal.${mealType ?? slotForTime(entryDate)}` as I18nKey) })}
-                </Text>
-              </AdaptiveRow>
               <FoodSearch
                 unitSystem={unitSystem}
                 seedQuery={searchSeed}
@@ -3285,8 +3292,7 @@ const createStyles = ({ scheme, colors, shadow }: Theme) => StyleSheet.create({
   // defaults are these values byte for byte, so the swap changes nothing here
   // except which file owns them.
   // browse
-  browseHead: { marginBottom: space.sm },
-  browseTitle: { flex: 1, fontSize: font.h2, fontWeight: '800', color: colors.ink },
+  browseHead: { marginTop: -space.sm, marginBottom: space.sm },
   browse: { gap: space.lg, paddingTop: space.sm },
   group: { gap: space.xs },
   groupHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
@@ -3391,9 +3397,6 @@ const createStyles = ({ scheme, colors, shadow }: Theme) => StyleSheet.create({
   keepOpen: { flexDirection: 'row', alignItems: 'center', gap: space.xs, minHeight: TARGET },
   // Cancel and Keep open, one row over the title (S25 r5 SHEET-1); the
   // negative margin keeps the targets full without a taller header.
-  sheetBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: -space.sm },
-  sheetCancel: { minWidth: TARGET, minHeight: TARGET, justifyContent: 'center', flexShrink: 1 },
-  sheetCancelText: { fontSize: font.body, color: colors.teal, fontWeight: '600' },
   keepOpenText: { fontSize: font.small, color: colors.ink, fontWeight: '600' },
   // The multi-add tally: the form's Save colours, so Done reads as the way out.
   addedBar: {
