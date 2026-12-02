@@ -64,6 +64,14 @@ describe('#20 the first-week "hold +" tip', () => {
     expect(await AsyncStorage.getItem(PLUS_HINT_KEY)).toBe('1');
   });
 
+  it('waits while another prompt holds the slot under the diary (S25 r7 TL-23)', async () => {
+    await AsyncStorage.removeItem(PLUS_HINT_KEY);
+    mockCreated = new Date(Date.now() - DAY).toUTCString();
+    const ui = await render(<PlusHint suppressed />);
+    await act(async () => {});
+    expect(ui.queryByTestId('plus-hint')).toBeNull();
+  });
+
   it('stays away for an established account', async () => {
     mockCreated = new Date(Date.now() - 30 * DAY).toUTCString();
     const ui = await render(<PlusHint />);

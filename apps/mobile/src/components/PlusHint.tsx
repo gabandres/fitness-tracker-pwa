@@ -39,7 +39,7 @@ export function markPlusHintDone(): void {
  * line in the diary's flow, not a coach mark over the screen. Its entrance is
  * `enterUp`, which honours Reduce Motion.
  */
-export function PlusHint() {
+export function PlusHint({ suppressed = false }: { suppressed?: boolean } = {}) {
   const t = useT();
   const styles = useThemedStyles(createStyles);
   const { colors } = useTheme();
@@ -56,7 +56,9 @@ export function PlusHint() {
       .catch(() => setDone(true));
   }, [due]);
 
-  if (!due || done !== false) return null;
+  // One prompt under the diary at a time (S25 r7 TL-23): while another card
+  // has the slot (the reminders ask, the tour offer) the tip waits its turn.
+  if (suppressed || !due || done !== false) return null;
   const text = t('today.plusHint');
   return (
     <Animated.View entering={enterUp(0)} style={styles.card} testID="plus-hint">
