@@ -169,7 +169,11 @@ describe('why the maintenance number is what it is', () => {
     const view = await render(<Trends />);
     // Behind the hero's one disclosure since S24-5.
     await fireEvent.press(view.getByTestId('tdee-method-toggle'));
-    expect(view.getByTestId('tdee-breakdown')).toHaveTextContent(/Over the 25 days you logged in the last 28, you ate about 1,850\skcal a day/);
+    // Heard as one sentence, seen as an equation (S25 r7 TR-12).
+    expect(view.getByTestId('tdee-breakdown').props.accessibilityLabel).toMatch(/^Over the 25 days you logged in the last 28, you ate about 1,850\skcal a day/);
+    expect(view.getByTestId('tdee-breakdown')).toHaveTextContent(/^Per day, over the 25 days you logged in the last 28:/);
+    expect(view.getByTestId('tdee-work-eaten')).toHaveTextContent(/^Eaten1,850\skcal$/);
+    expect(view.getByTestId('tdee-work-burned')).toHaveTextContent(/^Burned=\s[\d,]+\skcal$/);
     // S25 r6 TR-2: no percentage from another window beside it.
     expect(view.queryByText(/logging completeness/)).toBeNull();
   });

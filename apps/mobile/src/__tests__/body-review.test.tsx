@@ -415,7 +415,7 @@ describe('S25 Body (TB-4, TB-8, TB-9)', () => {
     await fireEvent.press(s.getByTestId('add-measurement'));
     expect(within(s.getByTestId('measure-title')).getByTestId('measure-save')).toBeTruthy();
     // S25 r5 BD-2: no "Optional" four times over; the hint above says it once.
-    expect(s.getByTestId('measure-hip').props.placeholder).toBeUndefined();
+    expect(s.getByTestId('measure-chest').props.placeholder).toBeUndefined();
     // S25 r4 BD-2: the last value is a line under the label, not a
     // placeholder that a keystroke erases; the field's name carries it too.
     expect(s.getByTestId('measure-waist').props.placeholder).toBeUndefined();
@@ -423,7 +423,7 @@ describe('S25 Body (TB-4, TB-8, TB-9)', () => {
     // field for good.
     expect(within(s.getByTestId('measure-scroll')).getByTestId('measure-chest')).toBeTruthy();
     expect(s.getByTestId('measure-waist-last', { includeHiddenElements: true })).toHaveTextContent('Last 33 in');
-    expect(s.getByTestId('measure-hip-last', { includeHiddenElements: true })).toHaveTextContent('No reading yet');
+    expect(s.getByTestId('measure-chest-last', { includeHiddenElements: true })).toHaveTextContent('No reading yet');
     expect(s.getByTestId('measure-waist').props.accessibilityLabel).toMatch(/^Waist, inches, Last 33\sin$/);
     expect(s.getByTestId('measure-bf-sites')).toHaveTextContent(/^Waist and neck .*body-fat estimate\.$/);
     expect(s.getByTestId('measure-waist-unit', { includeHiddenElements: true })).toHaveTextContent('in');
@@ -444,7 +444,43 @@ describe('S25 Body (TB-4, TB-8, TB-9)', () => {
     // The bar is there (‹ › still move between fields) — only Done went.
     expect(s.getByTestId('measure-waist-bar-next', { includeHiddenElements: true })).toBeTruthy();
     expect(s.queryByTestId('measure-waist-bar-done', { includeHiddenElements: true })).toBeNull();
+    expect(s.getByTestId('measure-chest').props.returnKeyType).toBe('done');
+    expect(typeof s.getByTestId('measure-chest').props.onSubmitEditing).toBe('function');
+  });
+
+  it('Add measurement: the sites the estimate reads in sight, the rest behind "More: hip, bicep" (S25 r7 BD-6)', async () => {
+    mockState = body({ measurements: [{ id: 'a', date: new Date(2026, 8, 20, 12), waist: 33, neck: 15 }] });
+    const s = await render(<BodyScreen />);
+    await fireEvent.press(s.getByTestId('add-measurement'));
+    // A man's estimate never reads hip: no "Hip · No reading yet", and no
+    // fifth field under the keypad with nothing saying it is there.
+    expect(s.queryByTestId('measure-hip')).toBeNull();
+    expect(s.queryByTestId('measure-bicep')).toBeNull();
+    expect(s.getByTestId('measure-bf-sites')).toHaveTextContent('Waist and neck give your body-fat estimate.');
+    expect(s.getByTestId('measure-more')).toHaveTextContent('More: hip, bicep');
+    await fireEvent.press(s.getByTestId('measure-more'));
+    expect(s.queryByTestId('measure-more')).toBeNull();
+    expect(s.getByTestId('measure-hip')).toBeTruthy();
+    // The chain now runs to bicep, which saves.
+    expect(s.getByTestId('measure-chest').props.returnKeyType).toBe('next');
     expect(s.getByTestId('measure-bicep').props.returnKeyType).toBe('done');
-    expect(typeof s.getByTestId('measure-bicep').props.onSubmitEditing).toBe('function');
+  });
+
+  it('Add measurement: a woman sees hip in sight (S25 r7 BD-6)', async () => {
+    mockProfile = { sex: 'female', heightIn: 64 };
+    mockState = body({ measurements: [{ id: 'a', date: new Date(2026, 8, 20, 12), waist: 30, neck: 13, hip: 38 }] });
+    const s = await render(<BodyScreen />);
+    await fireEvent.press(s.getByTestId('add-measurement'));
+    expect(s.getByTestId('measure-hip')).toBeTruthy();
+    expect(s.getByTestId('measure-bf-sites')).toHaveTextContent('Waist, neck and hip give your body-fat estimate.');
+    expect(s.getByTestId('measure-more')).toHaveTextContent('More: bicep');
+  });
+
+  it('Add measurement: a site already taped keeps "More" open by itself (S25 r7 BD-6)', async () => {
+    mockState = body({ measurements: [{ id: 'a', date: new Date(2026, 8, 20, 12), waist: 33, neck: 15, bicep: 14 }] });
+    const s = await render(<BodyScreen />);
+    await fireEvent.press(s.getByTestId('add-measurement'));
+    expect(s.queryByTestId('measure-more')).toBeNull();
+    expect(s.getByTestId('measure-bicep')).toBeTruthy();
   });
 });

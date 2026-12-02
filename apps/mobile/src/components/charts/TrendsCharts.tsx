@@ -312,10 +312,26 @@ function LegendItem({ color, label, dashed, dotted, dot, diamond }: { color: str
   );
 }
 
+/**
+ * The milestone diamond's key, on its own line under the legend and saying
+ * how to read one (S25 r7 TR-9): as a fourth legend entry it wrapped onto a
+ * row by itself, and what a diamond was for lived only in the glossary.
+ */
+function MilestoneKey({ t, testID }: { t: TFn; testID: string }) {
+  const { colors } = useTheme();
+  return (
+    <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" testID={testID}>
+      <LegendItem color={colors.muted} label={t('trends.chart.milestoneKey')} diamond />
+    </View>
+  );
+}
+
 // ─── Expenditure ─────────────────────────────────────────────────────────────
 
 /** Under this change over the range, the maintenance line "held steady". */
 const EXP_STEADY_KCAL = 50;
+/** A leading stretch with no logged dots at least this long gets its note. */
+const LEAD_NOTE_MIN_DAYS = 3;
 
 export interface ExpenditureCardProps {
   /** Aligned per-day arrays; the card shows the last `days` of each. */
@@ -436,7 +452,13 @@ function ExpenditureCardImpl({ keys, intake, series, days, target, milestones, o
     // Nothing to draw: no estimate on any day and nothing eaten.
     const empty = kcal.every((v) => v == null) && dots.every((v) => v == null);
     const annotations = flip > 0 ? [{ index: flip, label: t('trends.chart.measuredMark') }] : [];
-    return { k, kcal, isFormula, dots, labels, bubbles, summary, readout, readoutIsChange: from != null, empty, marks, hasFormula, annotations };
+    // The line runs from the first day, the dots from the first logged one
+    // (S25 r7 TR-8): the empty stretch between said nothing about itself.
+    const firstDot = dots.findIndex((v) => v != null);
+    const leadEmpty = firstDot < 0 ? dots.length : firstDot;
+    const leadNote =
+      leadEmpty >= LEAD_NOTE_MIN_DAYS && kcal.slice(0, leadEmpty).some((v) => v != null) ? t('trends.chart.leadNothingLogged') : undefined;
+    return { k, kcal, isFormula, dots, labels, bubbles, summary, readout, readoutIsChange: from != null, empty, marks, hasFormula, annotations, leadNote };
   }, [keys, intake, series, days, milestones, target, todayKey, t, locale]);
 
   const lines = useMemo(
@@ -513,6 +535,7 @@ function ExpenditureCardImpl({ keys, intake, series, days, target, milestones, o
           reference={reference}
           markers={view.marks}
           annotations={view.annotations}
+          leadNote={view.leadNote}
           summary={view.summary}
           pointLabels={view.labels}
           bubbleLabels={view.bubbles}
@@ -528,13 +551,17 @@ function ExpenditureCardImpl({ keys, intake, series, days, target, milestones, o
         <View style={styles.legend} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
           <LegendItem color={colors.accent} label={t('trends.legendMaintenance')} />
           {view.hasFormula ? <LegendItem color={colors.accent} label={t('trends.legendFormula')} dashed /> : null}
-          <LegendItem color={colors.lineStrong} label={t('trends.legendIntake')} dot />
+          {/* Short names, one row (S25 r7 TR-8): "Formula estimate" and
+              "Calories logged" beside "Maintenance" wrapped to two rows. The
+              audio graph keeps the long names. */}
+          <LegendItem color={colors.lineStrong} label={t('trends.legendIntakeShort')} dot />
           {/* No "Target" entry (S25 r6 TR-5): the dotted line carries its
               own "Target 2,331" label in the plot, as "Measured" does —
-              five entries wrapped to two lines. */}
-          {view.marks.length ? <LegendItem color={colors.muted} label={t('trends.legendMilestone')} diamond /> : null}
+              five entries wrapped to two lines. The milestone has its own
+              line, which says how to read one (r7 TR-9). */}
         </View>
       )}
+      {!view.empty && series != null && view.marks.length ? <MilestoneKey t={t} testID="expenditure-milestone-key" /> : null}
       {/* Sighted-only: VoiceOver and TalkBack users have "Open this day in
           History" as an action on the chart itself. */}
       {series != null && !view.empty && !hintSeen ? (
@@ -728,8 +755,8 @@ function WeightTrendCardImpl({ keys, series, days, unitSystem, milestones, paceL
           <View style={styles.legend} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
             <LegendItem color={colors.teal} label={t('trends.legendTrend')} />
             <LegendItem color={colors.lineStrong} label={t('trends.legendScale')} dot />
-            {view.marks.length ? <LegendItem color={colors.muted} label={t('trends.legendMilestone')} diamond /> : null}
           </View>
+          {view.marks.length ? <MilestoneKey t={t} testID="weight-milestone-key" /> : null}
         </>
       )}
     </View>
@@ -1008,8 +1035,8 @@ function ProteinTrendCardImpl({ keys, protein, carbs, fat, days, target, milesto
         <LegendItem color={lineColor} label={t('trends.legendProteinAvg')} />
         <LegendItem color={colors.lineStrong} label={dailyLegend} dot />
         {goal > 0 ? <LegendItem color={colors.muted} label={t('trends.legendTarget')} dotted /> : null}
-        {view.marks.length ? <LegendItem color={colors.muted} label={t('trends.legendMilestone')} diamond /> : null}
       </View>
+      {view.marks.length ? <MilestoneKey t={t} testID="protein-milestone-key" /> : null}
     </View>
   );
 }
@@ -1051,7 +1078,7 @@ const createStyles = ({ colors }: Theme) =>
     legendDot: { width: 6, height: 6, borderRadius: 3 },
     // The milestone mark as the chart draws it: an 8-pt square turned 45°.
     legendDiamond: { width: 8, height: 8, transform: [{ rotate: '45deg' }] },
-    legendText: { fontSize: font.small, color: colors.muted },
+    legendText: { fontSize: font.small, color: colors.muted, flexShrink: 1 },
     link: { minHeight: TARGET, justifyContent: 'center', paddingHorizontal: space.xs },
     linkText: { fontSize: font.small, color: colors.teal, fontWeight: '700' },
   });

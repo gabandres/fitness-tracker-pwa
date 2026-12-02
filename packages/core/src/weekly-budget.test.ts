@@ -69,6 +69,15 @@ describe('computeWeeklyBudget', () => {
     expect(r.perDayAfterToday).toBe(2370); // (12,716 − 867) ÷ 5
     // Adds up to within the rounding of one per-day figure.
     expect(Math.abs(r.leftToday + r.daysRemaining * r.perDayAfterToday! - r.remaining)).toBeLessThanOrEqual(r.daysRemaining);
+    // 11,849 ÷ 5 does not split evenly, so the card says "about" (S25 r7 TR-11).
+    expect(r.perDayRounded).toBe(true);
+  });
+
+  it('perDayRounded is false when the days after today split the rest evenly (S25 r7 TR-11)', () => {
+    // Mon 2,331 done, today 1,331 eaten → left 1,000; remaining 16,317 − 3,662 = 12,655; 11,655 ÷ 5 = 2,331.
+    const r = computeWeeklyBudget(week(2331, 1331), 2, 2331)!;
+    expect(r.perDayAfterToday).toBe(2331);
+    expect(r.perDayRounded).toBe(false);
   });
 
   it('kcalLeft is target minus eaten, signed', () => {

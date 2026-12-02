@@ -184,12 +184,12 @@ describe('TrendsAnswerCard', () => {
         onLogFood={jest.fn()}
         onLogWeight={jest.fn()}
         onAskCoach={jest.fn()}
-        windowLabel="Last 7 days · Nov 23–Nov 29"
+        windowLabel="Last 7 days · Nov 23–29"
       >
         <Text testID="week-stats">stats</Text>
       </TrendsAnswerCard>,
     );
-    expect(ui.getByText('Last 7 days · Nov 23–Nov 29')).toBeTruthy();
+    expect(ui.getByText('Last 7 days · Nov 23–29')).toBeTruthy();
     expect(ui.getByTestId('week-stats')).toBeTruthy();
     expect(ui.getByTestId('trends-answer-coach')).toBeTruthy();
     expect(ui.queryByTestId('trends-answer-weigh')).toBeNull();

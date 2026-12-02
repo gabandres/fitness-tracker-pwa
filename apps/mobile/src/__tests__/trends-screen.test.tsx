@@ -208,7 +208,7 @@ describe('the last-7-days tile', () => {
   it('names its window once, over the numbers it reads — not beside the pace\'s 4 weeks (S25 r3 TR-5)', async () => {
     mockTrends.mockReturnValue(state());
     const view = await render(<Trends />);
-    expect(view.getByTestId('trends-answer-window')).toHaveTextContent('Last 7 days · Sep 27–Oct 3');
+    expect(view.getByTestId('trends-answer-window')).toHaveTextContent('Last 7 days · Sep 27 – Oct 3');
     expect(view.getByText('Where you stand')).toBeTruthy();
   });
 
@@ -393,7 +393,7 @@ describe('the budget face', () => {
     // 12,950 − 4,500 used − 1,850 assumed = 6,600 remaining. Today keeps the
     // 1,250 Today shows (1,850 − 600), and Fri..Sun share 5,350.
     expect(view.getByTestId('budget-left-today')).toHaveTextContent('1,250 kcal');
-    expect(view.getByTestId('budget-per-day')).toHaveTextContent('1,783 kcal');
+    expect(view.getByTestId('budget-per-day')).toHaveTextContent('about 1,783 kcal');
     // "Used" names the assumed day too, so it and "Remaining" add up (C1).
     expect(view.getByText('4,500 + 1,850 assumed of 12,950 kcal')).toBeTruthy();
     expect(view.getByTestId('budget-strip').props.accessibilityRole).toBe('adjustable');
@@ -429,11 +429,12 @@ describe('the budget face', () => {
     expect(view.getByText('3,601 of 16,317 kcal')).toBeTruthy();
     expect(view.getByText('12,716 kcal')).toBeTruthy();
     // Exactly Today's figure: 2,331 − 1,464.
-    expect(view.getByText('Left today, as on Today')).toBeTruthy();
+    expect(view.getByText('Left today (same as Today)')).toBeTruthy();
     expect(view.getByTestId('budget-left-today')).toHaveTextContent('867 kcal');
-    // (12,716 − 867) ÷ 5 = 2,370; 867 + 5 × 2,370 = 12,717 (rounding).
-    expect(view.getByText('Then a day, Wed – Sun')).toBeTruthy();
-    expect(view.getByTestId('budget-per-day')).toHaveTextContent('2,370 kcal');
+    // (12,716 − 867) ÷ 5 = 2,370; 867 + 5 × 2,370 = 12,717 (rounding), so
+    // the share says "about" (S25 r7 TR-11), and the range is closed up (TR-10).
+    expect(view.getByText('Then a day, Wed–Sun')).toBeTruthy();
+    expect(view.getByTestId('budget-per-day')).toHaveTextContent('about 2,370 kcal');
     expect(view.getByTestId('budget-takeaway')).toHaveTextContent(/^On track: 2,370 kcal a day after today/);
     expect(view.queryByTestId('budget-per-day-how')).toBeNull();
   });
@@ -441,7 +442,7 @@ describe('the budget face', () => {
   it('an over-target today shows how far over, as Today does, and keeps nothing for today', async () => {
     mockTrends.mockReturnValue(state({ budget: budgetOf([2000, 2300], 2, 2000) }));
     const view = await render(<Trends />);
-    expect(view.getByText('Over today, as on Today')).toBeTruthy();
+    expect(view.getByText('Over today (same as Today)')).toBeTruthy();
     expect(view.getByTestId('budget-left-today')).toHaveTextContent('300 kcal');
     // 14,000 − 4,300 = 9,700 over Wed..Sun.
     expect(view.getByTestId('budget-per-day')).toHaveTextContent('1,940 kcal');
@@ -477,7 +478,7 @@ describe('the budget face', () => {
     mockTrends.mockReturnValue(state({ budget: budgetOf([1464], 1, 2331) }));
     const view = await render(<Trends />);
     expect(view.getByTestId('budget-per-day')).toHaveTextContent('2,331 kcal');
-    expect(view.getByText('Then a day, Tue – Sun')).toBeTruthy();
+    expect(view.getByText('Then a day, Tue–Sun')).toBeTruthy();
     expect(view.getByTestId('budget-takeaway')).toHaveTextContent(/^On track: 2,331 kcal a day/);
     expect(view.getByTestId('budget-on-track', { includeHiddenElements: true })).toBeTruthy();
   });

@@ -262,6 +262,24 @@ describe('the maintenance chart says what is actually drawn (review S20, bug 7)'
     expect(label).not.toMatch(/daily target/);
   });
 
+  const k6 = ['2026-10-01', '2026-10-02', '2026-10-03', '2026-10-04', '2026-10-05', '2026-10-06'];
+  const drawLead = async (intake: (number | null)[]) => {
+    const series = k6.map((k) => pt(k, 2400, 'formula'));
+    const v = await render(<ExpenditureCard {...base} keys={k6} days={6} intake={intake} series={series} target={0} />);
+    await fireEvent(v.getByTestId('expenditure-chart-plot'), 'layout', { nativeEvent: { layout: { width: 300, height: 132 } } });
+    return v;
+  };
+
+  it('names a leading stretch with a line and no logged dots (S25 r7 TR-8)', async () => {
+    const v = await drawLead([null, null, null, 1800, 1900, 2000]);
+    expect(v.getByTestId('expenditure-chart-lead-note', { includeHiddenElements: true })).toHaveTextContent('Nothing logged');
+  });
+
+  it('says nothing when the dots start with the line (S25 r7 TR-8)', async () => {
+    const v = await drawLead([1700, 1800, null, 1800, 1900, 2000]);
+    expect(v.queryByTestId('expenditure-chart-lead-note', { includeHiddenElements: true })).toBeNull();
+  });
+
   it('a seed-only account hears "no estimate yet", not "formula estimate"', async () => {
     const series = keys.map((k) => pt(k, null, 'seed'));
     const view = await render(<ExpenditureCard {...base} series={series} target={1850} />);
@@ -321,11 +339,12 @@ describe('the protein chart', () => {
         locale="en"
       />
     );
-    // Earned today: the line leaves today out, so no diamond and no legend entry.
+    // Earned today: the line leaves today out, so no diamond and no key.
     const today = await render(card(new Date(2026, 9, 4, 9)));
-    expect(today.queryByText('Milestone', { includeHiddenElements: true })).toBeNull();
+    expect(today.queryByTestId('protein-milestone-key', { includeHiddenElements: true })).toBeNull();
     const earlier = await render(card(new Date(2026, 9, 2, 9)));
-    expect(earlier.getByText('Milestone', { includeHiddenElements: true })).toBeTruthy();
+    // Its own line, saying how to read one (S25 r7 TR-9).
+    expect(earlier.getByTestId('protein-milestone-key', { includeHiddenElements: true })).toHaveTextContent('Milestone: hold and drag to it to see which');
   });
 });
 

@@ -110,7 +110,7 @@ export function maintenanceBreakdown(
   unitSystem: UnitSystem,
   t: TFn,
   locale: Locale,
-): { line: string; blended: string | null } | null {
+): { line: string; blended: string | null; working: BreakdownWorking } | null {
   if (tdee.source !== 'measured' || !balance || !(balance.avgIntake > 0) || !(balance.burn > 0)) return null;
   const days = balance.windowDays;
   // The days that carry the intake, named (S25 r6 TR-2): "over the last 28
@@ -132,7 +132,38 @@ export function maintenanceBreakdown(
         ? t('trends.breakdownBlendFormula', { kcal: formatNumber(hero, locale) })
         : t('trends.breakdownBlendHistory', { kcal: formatNumber(hero, locale), n: tdee.windowUsedDays ?? tdee.windowDays })
       : null;
-  return { line: keepUnitsTogether(line), blended: blended == null ? null : keepUnitsTogether(blended) };
+  // The same sum as an equation (S25 r7 TR-12): a centred five-line
+  // paragraph was slow to check. Eaten + the weight's kcal = burned, the
+  // middle term taken as burned − eaten after rounding, so the rows add up
+  // to the kcal they print.
+  const intakeR = Math.round(balance.avgIntake);
+  const burnR = Math.round(balance.burn);
+  const delta = burnR - intakeR;
+  const kcal = (v: number) => keepUnitsTogether(`${formatNumber(v, locale)} ${t('trends.kcalUnit')}`);
+  const working: BreakdownWorking = {
+    intro: t('trends.breakdownIntro', { n, days }),
+    rows: [
+      { key: 'eaten', label: t('trends.breakdownEaten'), value: kcal(intakeR) },
+      {
+        key: 'weight',
+        label: keepUnitsTogether(
+          direction === 'steady'
+            ? t('trends.breakdownRowSteady')
+            : t(direction === 'down' ? 'trends.breakdownRowLost' : 'trends.breakdownRowGained', { rate }),
+        ),
+        value: `${delta < 0 ? '−' : '+'} ${kcal(Math.abs(delta))}`,
+      },
+      { key: 'burned', label: t('trends.breakdownBurned'), value: `= ${kcal(burnR)}`, total: true },
+    ],
+  };
+  return { line: keepUnitsTogether(line), blended: blended == null ? null : keepUnitsTogether(blended), working };
+}
+
+/** {@link maintenanceBreakdown}'s sum as rows: eaten, ± the weight's kcal,
+ *  = burned. `line` stays the sentence a screen reader hears. */
+export interface BreakdownWorking {
+  intro: string;
+  rows: { key: string; label: string; value: string; total?: boolean }[];
 }
 
 /** Weigh-ins a weight direction needs before it can be stated at all. */

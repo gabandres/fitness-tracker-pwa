@@ -1182,6 +1182,7 @@ function BodyScreen({ onRetry }: { onRetry: () => void }) {
         visible={measureOpen}
         unitSystem={unitSystem}
         showBodyFat={showBodyFat}
+        sex={profile?.sex === 'male' || profile?.sex === 'female' ? profile.sex : null}
         initial={editing}
         latest={measurements}
         todayKey={todayKey}
