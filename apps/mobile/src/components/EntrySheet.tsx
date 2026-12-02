@@ -1777,21 +1777,28 @@ export function EntrySheet({
   const presetRows = useMemo(
     () =>
       presets.map((p) => {
-        const entry = { calories: p.calories, protein: p.protein, carbs: p.carbs, fat: p.fat, mealLabel: p.name };
-        // The newest logged row under this name (S25 r4 ADD-2). When it was
-        // logged at a different amount — "Whey shake + banana" 280 here, 312
-        // in today's diary — the chip says both (S25 r6 TL-7: "280 kcal (last 312)"),
-        // so the two numbers read as intentional; "(usual)" explained nothing.
+        // The newest logged row under this name (S25 r4 ADD-2) is what the
+        // chip shows AND logs (S25 r7 TL-7): "280 kcal (last 312) · 28 g prot…"
+        // was two numbers, a cut-off protein, and neither matched the diary's
+        // 312 kcal · 31 g. The amount you last ate is the one you mean.
         const latest = recentEntries.find((r) => r.mealLabel && normalizeName(r.mealLabel) === normalizeName(p.name));
-        const usual = latest != null && Math.round(latest.calories) !== Math.round(p.calories) ? Math.round(latest.calories) : null;
+        const entry = latest
+          ? {
+              calories: latest.calories,
+              protein: latest.protein ?? undefined,
+              carbs: latest.carbs ?? undefined,
+              fat: latest.fat ?? undefined,
+              mealLabel: p.name,
+            }
+          : { calories: p.calories, protein: p.protein, carbs: p.carbs, fat: p.fat, mealLabel: p.name };
         return {
           preset: p,
-          usual,
+          entry,
           name: p.name,
-          kcal: p.calories,
-          protein: p.protein,
-          carbs: p.carbs,
-          fat: p.fat,
+          kcal: entry.calories,
+          protein: entry.protein,
+          carbs: entry.carbs,
+          fat: entry.fat,
           tag: t('entry.quickAdd'),
           onLog: () => quickLogRef.current(entry),
           onEditFirst: () => prefill(entry),
@@ -1951,10 +1958,10 @@ export function EntrySheet({
                         ? `${t('common.remove')}: ${p.name}`
                         : [
                             p.name,
-                            row.usual != null
-                              ? t('entry.presetUsualA11y', { n: formatNumber(p.calories, locale), last: formatNumber(row.usual, locale) })
-                              : t('entry.caloriesA11y', { n: formatNumber(p.calories, locale) }),
-                            p.protein != null ? spokenGrams(t, 'protein', formatNumber(p.protein, locale)) : null,
+                            t('entry.caloriesA11y', { n: formatNumber(Math.round(row.entry.calories), locale) }),
+                            row.entry.protein != null
+                              ? spokenGrams(t, 'protein', formatNumber(Math.round(row.entry.protein), locale))
+                              : null,
                           ]
                             .filter(Boolean)
                             .join(', ')
@@ -1985,10 +1992,10 @@ export function EntrySheet({
                         ("28 g prot…"); removing is chosen by name. */}
                     {manageQuick ? null : (
                       <Text style={styles.presetKcal} numberOfLines={stackedRows ? undefined : 1} maxFontSizeMultiplier={2.2}>
-                        {row.usual != null
-                          ? t('entry.presetUsualKcal', { n: formatNumber(p.calories, locale), last: formatNumber(row.usual, locale) })
-                          : `${formatNumber(p.calories, locale)} ${t('today.kcal')}`}
-                        {p.protein != null ? ` · ${t('entry.proteinAmount', { n: formatNumber(p.protein, locale) })}` : ''}
+                        {`${formatNumber(Math.round(row.entry.calories), locale)} ${t('today.kcal')}`}
+                        {row.entry.protein != null
+                          ? ` · ${t('entry.proteinAmount', { n: formatNumber(Math.round(row.entry.protein), locale) })}`
+                          : ''}
                       </Text>
                     )}
                     {/* The × drawn as a button (S25 r3 QA-1: a ~12 pt glyph).
