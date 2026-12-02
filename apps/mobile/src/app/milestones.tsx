@@ -1,8 +1,9 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { StyleSheet, Text, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 import { useLocalSearchParams } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { sortMilestones } from '@macrolog/core';
+import { type MilestoneKey, sortMilestones } from '@macrolog/core';
 import { DetailScrollView } from '@/components/DetailHeader';
 import { type I18nKey, useLocale, useT } from '@/i18n';
 import { useMilestoneRecord } from '@/hooks/useMilestones';
@@ -12,8 +13,31 @@ import { useAuth } from '@/lib/auth';
 import { knownStreak } from '@/lib/known-streak';
 import { formatDate, formatNumber } from '@/lib/date-format';
 import { enterUp } from '@/lib/motion';
-import { useThemedStyles, type Theme } from '@/lib/theme-context';
+import { useTheme, useThemedStyles, type Theme } from '@/lib/theme-context';
 import { contentColumn, font, radius, space, type } from '@/theme';
+
+/**
+ * One glyph per EARNED milestone (S25 r7 SET-8): four identical "Earned" cards
+ * read as one row repeated. An icon says what kind of thing was done — the
+ * scale, the barbell, the streak's flame — and nothing about what is not done
+ * yet: only earned rows are ever drawn (the module note below).
+ */
+const MILESTONE_ICON: Record<MilestoneKey, keyof typeof Ionicons.glyphMap> = {
+  'first-weigh-in': 'scale-outline',
+  'first-scan': 'scan-outline',
+  'first-workout': 'barbell-outline',
+  'first-fast': 'timer-outline',
+  'streak-7': 'flame-outline',
+  'streak-14': 'flame-outline',
+  'streak-30': 'flame-outline',
+  'streak-60': 'flame-outline',
+  'streak-100': 'flame-outline',
+  'meals-100': 'restaurant-outline',
+  'goal-reached': 'flag-outline',
+};
+
+/** The icon well beside each row. */
+const WELL = 40;
 
 /**
  * The milestone archive — everything this account has on record.
@@ -73,6 +97,7 @@ export default function MilestonesScreen() {
   const t = useT();
   const locale = useLocale();
   const styles = useThemedStyles(makeStyles);
+  const { colors } = useTheme();
 
   const { earned, ready } = useMilestoneRecord(user?.uid);
   const rows = sortMilestones(Object.keys(earned));
@@ -136,8 +161,8 @@ export default function MilestonesScreen() {
             return (
             // One element per row for a screen reader — "A week of logging,
             // Recorded Oct 2, 2026" — rather than a title and a date as two
-            // stops with nothing tying them together. The accent rule is
-            // decoration and has nothing to say.
+            // stops with nothing tying them together. The icon is decoration
+            // and has nothing to say.
             <Animated.View
               key={key}
               entering={enterUp(i)}
@@ -146,7 +171,15 @@ export default function MilestonesScreen() {
               accessibilityLabel={t('milestones.rowA11y', { name, recorded })}
               testID={`milestone-${key}`}
             >
-              <View style={styles.rule} />
+              <View style={styles.well} testID={`milestone-${key}-icon`}>
+                <Ionicons
+                  name={MILESTONE_ICON[key]}
+                  size={20}
+                  color={colors.teal}
+                  accessibilityElementsHidden
+                  importantForAccessibility="no"
+                />
+              </View>
               <View style={styles.rowCol}>
                 <Text style={styles.rowTitle}>{name}</Text>
                 <Text style={styles.rowMeta}>{recorded}</Text>
@@ -171,24 +204,25 @@ const makeStyles = ({ colors }: Theme) =>
     empty: { fontSize: font.body, color: colors.muted, lineHeight: 24 },
     row: {
       flexDirection: 'row',
-      alignItems: 'stretch',
+      alignItems: 'center',
       gap: space.md,
       backgroundColor: colors.card,
       borderRadius: radius.lg,
       paddingVertical: space.md,
-      paddingRight: space.lg,
-      overflow: 'hidden',
+      paddingHorizontal: space.lg,
     },
     // Teal, not the brand red (S25 TODAY-5): red is for errors and destructive
-    // actions; a record of something done is neither.
-    rule: {
-      width: 3,
-      alignSelf: 'stretch',
-      backgroundColor: colors.teal,
-      borderTopRightRadius: radius.sm,
-      borderBottomRightRadius: radius.sm,
+    // actions; a record of something done is neither. The well replaces the
+    // r6 accent rule (r7 SET-8).
+    well: {
+      width: WELL,
+      height: WELL,
+      borderRadius: WELL / 2,
+      alignItems: 'center',
+      justifyContent: 'center',
+      backgroundColor: colors.tealSoft,
     },
-    rowCol: { flex: 1, gap: 2, paddingLeft: space.sm },
+    rowCol: { flex: 1, gap: 2 },
     // Manrope — never paired with `fontWeight` (ADR-0014).
     rowTitle: { fontSize: font.body, fontFamily: type.heading, color: colors.ink },
     rowMeta: { fontSize: font.small, color: colors.muted },

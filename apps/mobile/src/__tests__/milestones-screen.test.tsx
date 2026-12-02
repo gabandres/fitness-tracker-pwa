@@ -23,6 +23,12 @@ jest.mock('@/hooks/useMilestoneEvidenceDates', () => ({
     return mockDates;
   },
 }));
+// Each glyph as its name, so a row's icon can be read (S25 r7 SET-8).
+jest.mock('@expo/vector-icons/Ionicons', () => {
+  const { Text } = jest.requireActual('react-native');
+  const { createElement } = jest.requireActual('react');
+  return { __esModule: true, default: ({ name }: { name: string }) => createElement(Text, null, name) };
+});
 jest.mock('@/hooks/useMilestones', () => ({
   useMilestoneRecord: () => ({ earned: mockEarned, ready: true }),
 }));
@@ -65,6 +71,22 @@ it('a backfilled row says "Earned", no date — the backfill day was never when 
   // One earned after the backfill keeps its own date, as recorded.
   expect(view.getByTestId('milestone-streak-14')).toHaveTextContent(/Recorded Dec 3, 2026/);
   expect(view.queryByTestId('milestones-backfill-note')).toBeNull();
+});
+
+// S25 r7 SET-8: an icon per EARNED row, hidden from the screen reader; still
+// only earned rows — nothing locked, nothing "next".
+it('each earned row carries its own icon, and only earned rows are drawn', async () => {
+  mockParams = {};
+  mockEarned = { 'first-weigh-in': new Date(2026, 9, 2), 'first-workout': new Date(2026, 9, 4), 'streak-7': new Date(2026, 9, 9) };
+  const view = await render(<MilestonesScreen />);
+  const well = (key: string) => view.getByTestId(`milestone-${key}-icon`, { includeHiddenElements: true });
+  // The Ionicons stub below prints the glyph's name.
+  expect(well('first-weigh-in')).toHaveTextContent('scale-outline');
+  expect(well('first-workout')).toHaveTextContent('barbell-outline');
+  expect(well('streak-7')).toHaveTextContent('flame-outline');
+  expect(view.getByTestId('milestone-streak-7').props.accessibilityLabel).not.toMatch(/flame/i);
+  expect(view.queryByTestId('milestone-streak-14')).toBeNull();
+  expect(view.queryByTestId('milestone-streak-14-icon', { includeHiddenElements: true })).toBeNull();
 });
 
 it('every row is "Recorded" when each milestone has its own date', async () => {

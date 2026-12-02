@@ -228,6 +228,14 @@ export const FAB_BAND = 96;
 export const TARGET = Platform.OS === 'android' ? 48 : 44;
 
 /**
+ * Protein's one glyph (Ionicons), wherever protein is drawn as an icon rather
+ * than a ring's colour key (S25 r7 SET-16): What's new drew a fish and the
+ * tour an egg that read as a drop, for the same macro. The rings' legend keeps
+ * its green dot — that is the ring's colour, not an icon.
+ */
+export const PROTEIN_ICON = 'fish-outline' as const;
+
+/**
  * The widest a screen's content grows. A phone never reaches it; the inner
  * display of an iPhone Duo (regular width, and it ignores the portrait lock)
  * and an Android foldable do, and without it every row, chart and card spans

@@ -1,9 +1,11 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { type Href, useRouter } from 'expo-router';
+import { type Href, Stack, useLocalSearchParams, useRouter } from 'expo-router';
+import { useEffect } from 'react';
 import { Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeInDown, FadeInUp, ReduceMotion } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { BrandMark } from '@/components/BrandMark';
+import { HeaderBack, needsDrawnBack, useDetailHeaderOptions } from '@/components/DetailHeader';
 import { useT } from '@/i18n';
 import * as haptics from '@/lib/haptics';
 import { PressScale } from '@/lib/motion';
@@ -43,11 +45,26 @@ import { font, motion, radius, space, TARGET, type } from '@/theme';
  *  it, it only has to hold one symbol at a size that reads at arm's length. */
 const WELL = 44;
 
+/** The `from` param Settings' row opens this with (S25 r7 SET-12):
+ *  `/whats-new?from=settings` in `app/settings.tsx`. */
+const WHATS_NEW_FROM_SETTINGS = 'settings';
+
 export default function WhatsNew() {
   const t = useT();
   const styles = useThemedStyles(createStyles);
   const { colors } = useTheme();
   const router = useRouter();
+  // Opened from its Settings row (S25 r7 SET-12) it is a sub-screen like the
+  // rest, so it wears the shared detail header: the back circle, the swipe.
+  // The once-per-release open stays full screen with Continue alone.
+  const { from } = useLocalSearchParams<{ from?: string }>();
+  const fromSettings = from === WHATS_NEW_FROM_SETTINGS;
+  const detailHeader = useDetailHeaderOptions();
+  // Opening it on purpose is reading it: a swipe back must not leave the
+  // automatic open still owed.
+  useEffect(() => {
+    if (fromSettings) void markWhatsNewSeen();
+  }, [fromSettings]);
 
   /** Back to what is underneath: Today after the once-per-release open, and
    *  Settings when it was opened from there (S25 SET-2, a row of its own) —
@@ -73,7 +90,19 @@ export default function WhatsNew() {
     FadeInUp.duration(motion.dur.slow).delay(180 + i * (motion.stagger + 15)).reduceMotion(ReduceMotion.System);
 
   return (
-    <SafeAreaView style={styles.screen} edges={['top', 'bottom']} testID="whats-new">
+    <SafeAreaView style={styles.screen} edges={fromSettings ? ['bottom'] : ['top', 'bottom']} testID="whats-new">
+      {fromSettings ? (
+        <Stack.Screen
+          options={{
+            ...detailHeader,
+            // The page's own heading under the mark is its title.
+            title: '',
+            headerLeft: needsDrawnBack(router.canGoBack())
+              ? () => <HeaderBack testID="whats-new-back" onPress={leave} />
+              : undefined,
+          }}
+        />
+      ) : null}
       <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
         <Animated.View
           entering={FadeInDown.duration(motion.dur.slow).reduceMotion(ReduceMotion.System)}
@@ -96,7 +125,9 @@ export default function WhatsNew() {
                 <Ionicons
                   name={item.icon}
                   size={22}
-                  color={colors.accent}
+                  // Teal, the page's secondary accent (S25 r7 SET-16): coral
+                  // icons beside the flame and the teal links were a third.
+                  color={colors.teal}
                   accessibilityElementsHidden
                   importantForAccessibility="no"
                 />
@@ -187,7 +218,7 @@ const createStyles = ({ colors, shadow }: Theme) =>
       borderRadius: WELL / 2,
       alignItems: 'center',
       justifyContent: 'center',
-      backgroundColor: colors.accentSoft,
+      backgroundColor: colors.tealSoft,
       marginTop: -space.xs,
     },
     rowText: { flex: 1, gap: 2 },

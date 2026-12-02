@@ -10,7 +10,7 @@ import { Heading } from '@/components/Heading';
 import { PressScale } from '@/lib/motion';
 import { markTourSeen } from '@/lib/tour';
 import { useTheme, useThemedStyles, type Theme } from '@/lib/theme-context';
-import { font, motion, radius, space, TARGET, type } from '@/theme';
+import { font, motion, PROTEIN_ICON, radius, space, TARGET, type } from '@/theme';
 
 /**
  * The guided tour — F0 in `UX_AUDIT.md`, and the one thing a real user
@@ -82,7 +82,7 @@ const STEPS: Step[] = [
     rows: [
       { icon: 'flame', labelKey: 'tour.numbers.left', subKey: 'tour.numbers.leftSub' },
       { icon: 'flame-outline', labelKey: 'tour.numbers.calories', subKey: 'tour.numbers.caloriesSub' },
-      { icon: 'egg-outline', labelKey: 'tour.numbers.protein', subKey: 'tour.numbers.proteinSub' },
+      { icon: PROTEIN_ICON, labelKey: 'tour.numbers.protein', subKey: 'tour.numbers.proteinSub' },
       { icon: 'speedometer-outline', labelKey: 'tour.numbers.maintenance', subKey: 'tour.numbers.maintenanceSub' },
     ],
   },

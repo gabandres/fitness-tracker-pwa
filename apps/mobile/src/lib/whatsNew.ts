@@ -1,6 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import type Ionicons from '@expo/vector-icons/Ionicons';
 import type { I18nKey } from '@/i18n';
+import { PROTEIN_ICON } from '@/theme';
 
 // Bump this when there's something new worth a one-time banner on Today.
 // Mirrors the PWA's WHATS_NEW_VERSION pattern: the banner shows until the
@@ -253,7 +254,7 @@ export const WHATS_NEW_ITEMS: readonly WhatsNewItem[] = [
   },
   { icon: 'document-text-outline', titleKey: 'whatsNew.labelScan.title', bodyKey: 'whatsNew.labelScan.body' },
   {
-    icon: 'fish-outline',
+    icon: PROTEIN_ICON,
     titleKey: 'whatsNew.proteinSurfaces.title',
     bodyKey: 'whatsNew.proteinSurfaces.body',
     bodyKeyFor: { ios: 'whatsNew.proteinSurfaces.bodyIos' },
