@@ -29,13 +29,28 @@ import { font, radius, space, TARGET } from '@/theme';
 import { DayStepper } from './DayStepper';
 
 export type MeasureKey = 'waist' | 'neck' | 'hip' | 'chest' | 'bicep';
-export const MEASURE_FIELDS: { key: MeasureKey; labelKey: I18nKey }[] = [
+type MeasureFieldDef = { key: MeasureKey; labelKey: I18nKey };
+export const MEASURE_FIELDS: MeasureFieldDef[] = [
   { key: 'waist', labelKey: 'measure.waist' },
   { key: 'neck', labelKey: 'measure.neck' },
   { key: 'hip', labelKey: 'measure.hip' },
   { key: 'chest', labelKey: 'measure.chest' },
   { key: 'bicep', labelKey: 'measure.bicep' },
 ];
+
+/** In sight vs behind "More" (S25 r7 BD-6). Hip is in sight only for a woman,
+ *  whose Navy estimate reads it; bicep never feeds an estimate. Both lists
+ *  keep `MEASURE_FIELDS` order. */
+export function splitMeasureFields(sex: 'male' | 'female' | null | undefined): {
+  primary: MeasureFieldDef[];
+  extra: MeasureFieldDef[];
+} {
+  const inSight = (k: MeasureKey) => k !== 'bicep' && (k !== 'hip' || sex === 'female');
+  return {
+    primary: MEASURE_FIELDS.filter((f) => inSight(f.key)),
+    extra: MEASURE_FIELDS.filter((f) => !inSight(f.key)),
+  };
+}
 
 /** A stored number as the field shows it — the locale's decimal mark, no
  *  grouping, at most one decimal. */
@@ -85,7 +100,12 @@ export function MeasurementSheet({
   onClose,
   unitSystem,
   showBodyFat = false,
+  sex,
 }: {
+  /** The profile's sex: it decides which sites the Navy estimate reads, so
+   *  which fields are in sight and which wait behind "More" (S25 r7 BD-6).
+   *  Unset = the estimate cannot run yet; the generic sites line explains. */
+  sex?: 'male' | 'female' | null;
   /** The measured body-fat % field (ADR-0043, flag-gated). When false the
    *  sheet is exactly what it was, and an edit never names the field — so a
    *  stored DXA value on the row survives (`toMeasurementPatch`). */
@@ -117,6 +137,7 @@ export function MeasurementSheet({
   const [busy, setBusy] = useState(false);
   const [saveErr, setSaveErr] = useState(false);
   const [howOpen, setHowOpen] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
   const refs = useRef<Record<string, TextInput | null>>({});
   // Everything under the header scrolls (S25 r5 BD-2): the decimal pad and
   // its bar covered the fifth field and the body-fat row, and nothing could
@@ -148,6 +169,7 @@ export function MeasurementSheet({
     setDateKey(initial ? dayKeyAt(initial.date, MIDNIGHT) : todayKey);
     setBusy(false);
     setSaveErr(false);
+    setMoreOpen(false);
     // Autofocus the first field on ADD (U9). Deferred past the sheet's spring,
     // like `useDeferredFocus`; an edit opens unfocused because it starts from
     // values the user is reviewing, not typing.
@@ -227,6 +249,19 @@ export function MeasurementSheet({
     const v = row?.[key];
     return v != null ? formatNumber(toDisplayMeasure(v, unitSystem), locale) : null;
   }
+
+  // The sites the estimate reads stay in sight; the rest wait behind one
+  // "More: hip, bicep" row (S25 r7 BD-6): a fifth field sat under the keypad
+  // with nothing saying it was there, and "Hip · No reading yet" was asked of
+  // a man whose estimate never reads it. A site this user already tapes (a
+  // value on the row being edited, or a last reading) opens them, so nobody
+  // taps "More" on every check.
+  const { primary, extra } = splitMeasureFields(sex);
+  const extraInUse = extra.some((f) => initial?.[f.key] != null || lastFor(f.key) != null);
+  const showExtra = moreOpen || extraInUse;
+  const shownFields = showExtra ? MEASURE_FIELDS : primary;
+  const sitesLine =
+    sex === 'female' ? t('body.measureBfSitesFemale') : sex === 'male' ? t('body.measureBfSitesMale') : t('body.measureBfSites');
 
   async function save() {
     if (!valid || busy) return;
@@ -334,8 +369,9 @@ export function MeasurementSheet({
       ) : null}
       {/* Which sites feed the estimate, in sight (S25 r4 BD-2): it was only
           inside "How to measure". */}
-      <Text style={styles.bfSitesLine} testID="measure-bf-sites">{t('body.measureBfSites')}</Text>
+      <Text style={styles.bfSitesLine} testID="measure-bf-sites">{sitesLine}</Text>
       <MeasureFields
+        fields={shownFields}
         vals={vals}
         setVals={setVals}
         refs={refs}
@@ -347,6 +383,26 @@ export function MeasurementSheet({
         onSubmitLast={() => void save()}
         onFocusField={revealFocused}
       />
+      {!showExtra && extra.length ? (
+        // One-way: once open the fields stay, so a typed value is never
+        // hidden behind a collapsed row.
+        <TouchableOpacity
+          onPress={() => {
+            setMoreOpen(true);
+            // Into the first new field, once it has mounted.
+            const first = extra[0].key;
+            setTimeout(() => refs.current[first]?.focus(), 50);
+          }}
+          style={styles.moreRow}
+          accessibilityRole="button"
+          accessibilityState={{ expanded: false }}
+          testID="measure-more"
+        >
+          <Text style={styles.howText}>
+            {t('body.measureMore', { fields: extra.map((f) => t(f.labelKey).toLowerCase()).join(', ') })}
+          </Text>
+        </TouchableOpacity>
+      ) : null}
       {showBodyFat ? (
         <View style={styles.bfBlock} testID="measure-bodyfat-block">
           <Text style={styles.fieldLabel}>{t('measure.bodyFat')}</Text>
@@ -414,6 +470,7 @@ export function MeasurementSheet({
  * the first with no bar).
  */
 function MeasureFields({
+  fields,
   vals,
   setVals,
   refs,
@@ -425,6 +482,8 @@ function MeasureFields({
   onSubmitLast,
   onFocusField,
 }: {
+  /** The fields in sight, in order — the ‹ › / Next chain walks these only. */
+  fields: readonly MeasureFieldDef[];
   onSubmitLast: () => void;
   onFocusField: () => void;
   vals: Record<string, string>;
@@ -438,7 +497,7 @@ function MeasureFields({
 }) {
   return (
     <View style={styles.measureGrid}>
-      {MEASURE_FIELDS.map((f, i) => (
+      {fields.map((f, i) => (
         <MeasureField
           key={f.key}
           field={f}
@@ -447,10 +506,10 @@ function MeasureFields({
           inputRef={(r) => {
             refs.current[f.key] = r;
           }}
-          onPrev={i > 0 ? () => refs.current[MEASURE_FIELDS[i - 1].key]?.focus() : undefined}
+          onPrev={i > 0 ? () => refs.current[fields[i - 1].key]?.focus() : undefined}
           onNext={
-            i < MEASURE_FIELDS.length - 1
-              ? () => refs.current[MEASURE_FIELDS[i + 1].key]?.focus()
+            i < fields.length - 1
+              ? () => refs.current[fields[i + 1].key]?.focus()
               : hasBodyFat
                 ? () => refs.current.bodyFat?.focus()
                 : undefined
@@ -593,6 +652,7 @@ const createStyles = ({ colors }: Theme) =>
     unitInFieldText: { fontSize: font.body, color: colors.muted },
     howToggle: { alignSelf: 'flex-start', minHeight: TARGET, justifyContent: 'center', marginBottom: space.xs },
     howText: { fontSize: font.small, color: colors.teal, fontWeight: '700' },
+    moreRow: { alignSelf: 'stretch', minHeight: TARGET, justifyContent: 'center', marginTop: space.sm },
     howBox: { gap: space.xs, marginBottom: space.md },
     howLine: { fontSize: font.small, color: colors.muted },
     bfBlock: { gap: space.xs, marginTop: space.md },

@@ -14,34 +14,34 @@ appId: fit.ignia.app
 # ── Today habit rows with the OTA 95 identity chips ──
 - scrollUntilVisible:
     element:
-      id: 'metric-trends-sleep'
+      id: 'metric-trends'
     direction: DOWN
     timeout: 20000
     centerElement: true
 - takeScreenshot: .maestro/capture/shots/g1-today-habits
 # ── the three Trends habit faces, via the new chips ──
 - tapOn:
-    id: 'metric-trends-sleep'
+    id: 'metric-trends'
 - takeScreenshot: .maestro/capture/shots/g2-trends-sleep
 - tapOn: 'Today'
 - scrollUntilVisible:
     element:
-      id: 'metric-trends-fasting'
+      id: 'metric-trends'
     direction: DOWN
     timeout: 20000
     centerElement: true
 - tapOn:
-    id: 'metric-trends-fasting'
+    id: 'metric-trends'
 - takeScreenshot: .maestro/capture/shots/g3-trends-fasting
 - tapOn: 'Today'
 - scrollUntilVisible:
     element:
-      id: 'metric-trends-water'
+      id: 'metric-trends'
     direction: DOWN
     timeout: 20000
     centerElement: true
 - tapOn:
-    id: 'metric-trends-water'
+    id: 'metric-trends'
 - takeScreenshot: .maestro/capture/shots/g4-trends-water
 - tapOn: 'Today'
 # ── FastSheet (tap the fasting row) ──

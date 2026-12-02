@@ -216,7 +216,7 @@ describe('the hero says what it is showing (bug 5, U3, D1, A10)', () => {
   it('latest not today: names its date', async () => {
     mockState = body({ weights: { '2026-09-20': 181.5 } });
     const s = await render(<BodyScreen />);
-    expect(s.getByTestId('hero-caption').props.children).toBe('Most recent · Sep 20');
+    expect(s.getByTestId('hero-caption').props.children).toBe('Most recent · Sep 20');
   });
 
   it('shows the trend weight beside the scale weight; the weigh-in count is in the glossary (S25 TB-4)', async () => {
@@ -338,7 +338,11 @@ describe('S25 Body (TB-4, TB-8, TB-9)', () => {
     mockState = body({
       trendPoints: trend,
       weightPoints: trend,
-      trendWeight: trend[27].weightLb,
+      // 179.2 on the trend, 7.2 lb above the goal: at 1.4 lb a week that is 36
+      // days after the last weigh-in (Dec 1), Jan 6. The fit's own date (Jan 3,
+      // from its lower current value) is not what the hero names: the date
+      // counts from the trend the "to go" line counts from (S25 r7 BD-5).
+      trendWeight: 179.2,
       goalWeight: 172,
       projection: { slopeLbPerWeek: -1.4, goalDateKey: '2027-01-03' },
       pace: {
@@ -346,13 +350,13 @@ describe('S25 Body (TB-4, TB-8, TB-9)', () => {
         direction: 'down',
         windowDays: 28,
         readings: 28,
-        projection: { slopeLbPerWeek: -1.4, currentFittedLb: 178.6, lastDateKey: '2026-09-28', goalDateKey: '2027-01-03' },
+        projection: { slopeLbPerWeek: -1.4, currentFittedLb: 178.6, lastDateKey: '2026-12-01', goalDateKey: '2027-01-03' },
       },
     });
     const s = await render(<BodyScreen />);
-    // THE pace, in the words Trends uses too (S25 r2 TB-1), and the goal date
-    // from the same fit.
-    expect(s.getByTestId('body-takeaway')).toHaveTextContent(/^Losing 1\.4.lb a week \(last 4 weeks\)\. At this pace: 172 lb around Jan 3\.$/);
+    // THE pace, in the words Trends uses too (S25 r2 TB-1), and a goal date that
+    // agrees with "7.2 lb to go" at that pace.
+    expect(s.getByTestId('body-takeaway')).toHaveTextContent(/^Losing 1\.4.lb a week \(last 4 weeks\)\. At this pace: 172 lb around Jan 6\.$/);
     expect(within(s.getByTestId('body-hero')).getByTestId('log-weight')).toBeTruthy();
     // The pace / goal-date chips are gone: the sentence says both.
     expect(s.queryByTestId('trend-card')).toBeNull();
@@ -415,7 +419,7 @@ describe('S25 Body (TB-4, TB-8, TB-9)', () => {
     await fireEvent.press(s.getByTestId('add-measurement'));
     expect(within(s.getByTestId('measure-title')).getByTestId('measure-save')).toBeTruthy();
     // S25 r5 BD-2: no "Optional" four times over; the hint above says it once.
-    expect(s.getByTestId('measure-hip').props.placeholder).toBeUndefined();
+    expect(s.getByTestId('measure-chest').props.placeholder).toBeUndefined();
     // S25 r4 BD-2: the last value is a line under the label, not a
     // placeholder that a keystroke erases; the field's name carries it too.
     expect(s.getByTestId('measure-waist').props.placeholder).toBeUndefined();
@@ -423,7 +427,7 @@ describe('S25 Body (TB-4, TB-8, TB-9)', () => {
     // field for good.
     expect(within(s.getByTestId('measure-scroll')).getByTestId('measure-chest')).toBeTruthy();
     expect(s.getByTestId('measure-waist-last', { includeHiddenElements: true })).toHaveTextContent('Last 33 in');
-    expect(s.getByTestId('measure-hip-last', { includeHiddenElements: true })).toHaveTextContent('No reading yet');
+    expect(s.getByTestId('measure-chest-last', { includeHiddenElements: true })).toHaveTextContent('No reading yet');
     expect(s.getByTestId('measure-waist').props.accessibilityLabel).toMatch(/^Waist, inches, Last 33\sin$/);
     expect(s.getByTestId('measure-bf-sites')).toHaveTextContent(/^Waist and neck .*body-fat estimate\.$/);
     expect(s.getByTestId('measure-waist-unit', { includeHiddenElements: true })).toHaveTextContent('in');
@@ -444,7 +448,43 @@ describe('S25 Body (TB-4, TB-8, TB-9)', () => {
     // The bar is there (‹ › still move between fields) — only Done went.
     expect(s.getByTestId('measure-waist-bar-next', { includeHiddenElements: true })).toBeTruthy();
     expect(s.queryByTestId('measure-waist-bar-done', { includeHiddenElements: true })).toBeNull();
+    expect(s.getByTestId('measure-chest').props.returnKeyType).toBe('done');
+    expect(typeof s.getByTestId('measure-chest').props.onSubmitEditing).toBe('function');
+  });
+
+  it('Add measurement: the sites the estimate reads in sight, the rest behind "More: hip, bicep" (S25 r7 BD-6)', async () => {
+    mockState = body({ measurements: [{ id: 'a', date: new Date(2026, 8, 20, 12), waist: 33, neck: 15 }] });
+    const s = await render(<BodyScreen />);
+    await fireEvent.press(s.getByTestId('add-measurement'));
+    // A man's estimate never reads hip: no "Hip · No reading yet", and no
+    // fifth field under the keypad with nothing saying it is there.
+    expect(s.queryByTestId('measure-hip')).toBeNull();
+    expect(s.queryByTestId('measure-bicep')).toBeNull();
+    expect(s.getByTestId('measure-bf-sites')).toHaveTextContent('Waist and neck give your body-fat estimate.');
+    expect(s.getByTestId('measure-more')).toHaveTextContent('More: hip, bicep');
+    await fireEvent.press(s.getByTestId('measure-more'));
+    expect(s.queryByTestId('measure-more')).toBeNull();
+    expect(s.getByTestId('measure-hip')).toBeTruthy();
+    // The chain now runs to bicep, which saves.
+    expect(s.getByTestId('measure-chest').props.returnKeyType).toBe('next');
     expect(s.getByTestId('measure-bicep').props.returnKeyType).toBe('done');
-    expect(typeof s.getByTestId('measure-bicep').props.onSubmitEditing).toBe('function');
+  });
+
+  it('Add measurement: a woman sees hip in sight (S25 r7 BD-6)', async () => {
+    mockProfile = { sex: 'female', heightIn: 64 };
+    mockState = body({ measurements: [{ id: 'a', date: new Date(2026, 8, 20, 12), waist: 30, neck: 13, hip: 38 }] });
+    const s = await render(<BodyScreen />);
+    await fireEvent.press(s.getByTestId('add-measurement'));
+    expect(s.getByTestId('measure-hip')).toBeTruthy();
+    expect(s.getByTestId('measure-bf-sites')).toHaveTextContent('Waist, neck and hip give your body-fat estimate.');
+    expect(s.getByTestId('measure-more')).toHaveTextContent('More: bicep');
+  });
+
+  it('Add measurement: a site already taped keeps "More" open by itself (S25 r7 BD-6)', async () => {
+    mockState = body({ measurements: [{ id: 'a', date: new Date(2026, 8, 20, 12), waist: 33, neck: 15, bicep: 14 }] });
+    const s = await render(<BodyScreen />);
+    await fireEvent.press(s.getByTestId('add-measurement'));
+    expect(s.queryByTestId('measure-more')).toBeNull();
+    expect(s.getByTestId('measure-bicep')).toBeTruthy();
   });
 });

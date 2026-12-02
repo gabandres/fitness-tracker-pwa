@@ -28,10 +28,18 @@ import { CONTENT_MAX_WIDTH } from '@/theme';
  * already applied, and `useSafeAreaFrame()` the width content actually has.
  * The padding is painted `paper`, so the canvas still runs to the glass.
  */
-export function HorizontalSafeArea({ children }: { children: ReactNode }) {
+export function HorizontalSafeArea({ children, covered = false }: { children: ReactNode; covered?: boolean }) {
   const { colors } = useTheme();
   return (
-    <SafeAreaView edges={['left', 'right']} style={[styles.fill, { backgroundColor: colors.paper }]}>
+    <SafeAreaView
+      edges={['left', 'right']}
+      style={[styles.fill, { backgroundColor: colors.paper }]}
+      // A route under another one — the native sheet above all (S25 device pass):
+      // Android keeps a formSheet in the SAME window, so TalkBack could swipe from
+      // the sheet onto the screen dimmed behind it. iOS confines VoiceOver to the
+      // presented controller itself.
+      importantForAccessibility={covered ? 'no-hide-descendants' : 'auto'}
+    >
       <SafeAreaProvider style={styles.fill}>{children}</SafeAreaProvider>
     </SafeAreaView>
   );

@@ -114,6 +114,28 @@ const PROCESSED =
   /\b(dried|dehydrated|powder|powdered|concentrate|canned|frozen|fried|breaded|sweetened|jerky|chips|candied|salad|sandwich|burrito|casserole|soup|dip|pie|cake|patty|roll)\b/g;
 const COMPOSITE = /\b(with|and|or)\b/g;
 
+/**
+ * BYPRODUCT — organs, by-products and old-bird classes. A bare "chicken" listed
+ * capon and stewing giblets, liver and heart straight after ground chicken, with
+ * breast and thigh off the first screen (S25 r7 TL-19). Waived for any word the
+ * query names (a query stem that prefixes the word's stem, so typing "chicken liv"
+ * is not penalised). COMMON_CUT — the cuts a bare meat query usually means.
+ * Mirrored in `packages/core/src/usda-search.ts`; the golden fixture holds both.
+ */
+const BYPRODUCT =
+  /\b(giblets|giblet|liver|livers|heart|hearts|gizzard|gizzards|neck|necks|feet|capon|capons|stewing|kidney|kidneys|tongue|tripe|spleen|lung|lungs|brain|brains|back|backs|backfat|tail|tails|testes|sweetbread|sweetbreads)\b/g;
+const COMMON_CUT = /\b(breast|breasts|thigh|thighs|drumstick|drumsticks|wing|wings|fillet|fillets)\b/;
+const BYPRODUCT_PENALTY = 30;
+const COMMON_CUT_BONUS = 5;
+
+function unnamedByproduct(found: string[], queryStems: string[]): boolean {
+  for (const w of found) {
+    const s = stem(w);
+    if (!queryStems.some((q) => s.startsWith(q))) return true;
+  }
+  return false;
+}
+
 const MAX_DESCRIPTION = 140;
 const MAX_SERVINGS = 12;
 
@@ -234,6 +256,8 @@ export function scoreFood(
   score -= 25 * countMatches(food.norm, COMPOSITE, opts.waiveProcessed);
   score += DATA_TYPE_BONUS[food.dataType] ?? 0;
   if (VAGUE_MARKERS.test(food.norm)) score -= 25;
+  if (unnamedByproduct(food.norm.match(BYPRODUCT) ?? [], stems(tokens))) score -= BYPRODUCT_PENALTY;
+  if (COMMON_CUT.test(food.norm)) score += COMMON_CUT_BONUS;
 
   return score;
 }

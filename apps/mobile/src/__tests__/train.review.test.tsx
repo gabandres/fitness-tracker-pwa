@@ -368,7 +368,7 @@ describe('the live session (bugs 3, 5; items 5, 18)', () => {
 });
 
 describe('the home screen (bugs 6, 7, 9; items 8, 10, 14, 32)', () => {
-  it('"Next session" is a sibling of the edit button, which is labelled', async () => {
+  it('the card is one labelled button, with no "See next weights" toggle (S25 r7 TRN-1)', async () => {
     mockTrain.templates = [pushA];
     const ui = await render(<TrainScreen />);
     const edit = ui.getByTestId('edit-template-t1');
@@ -377,8 +377,7 @@ describe('the home screen (bugs 6, 7, 9; items 8, 10, 14, 32)', () => {
     // with hints off (train-ux H8).
     expect(edit.props.accessibilityLabel).toMatch(/^Push A, .*Bench · Row$/);
     expect(edit.props.accessibilityHint).toBe('Shows its lifts, with Start and Edit.');
-    expect(within(edit).queryByTestId('next-session-t1')).toBeNull();
-    expect(ui.getByTestId('next-session-t1')).toBeTruthy();
+    expect(ui.queryByTestId('next-session-t1')).toBeNull();
     // Next up already offers Push A's Start (S25 Train-9); its spoken name
     // begins with the visible one (S25 AND-18).
     expect(ui.queryByTestId('start-template-t1')).toBeNull();
@@ -491,11 +490,12 @@ describe('the home screen (bugs 6, 7, 9; items 8, 10, 14, 32)', () => {
   it('merging an exercise asks first — and refuses offline', async () => {
     const ui = await render(<TrainScreen />);
     await fireEvent.press(ui.getByTestId('exercise-e1'));
-    // Edit and Delete share a row; Merge, the rare one, sits under it
-    // (S25 r5 TR-10).
+    // One list of rows (S25 r6 TR-8): Edit ›, Merge ›, then Delete last.
     const merge = await waitFor(() => ui.getByTestId('exercise-merge'));
-    expect(ui.getByTestId('exercise-edit').parent?.parent).toBe(ui.getByTestId('exercise-delete').parent?.parent);
-    expect(ui.getByTestId('exercise-edit').parent?.parent).not.toBe(merge.parent?.parent);
+    const tree = JSON.stringify(ui.toJSON());
+    const at = ['exercise-edit', 'exercise-merge', 'exercise-delete'].map((id) => tree.indexOf(`"testID":"${id}"`));
+    expect(at.every((i) => i >= 0)).toBe(true);
+    expect([...at].sort((a, b) => a - b)).toEqual(at);
     await fireEvent.press(merge);
     await fireEvent.press(ui.getByTestId('merge-into-e2'));
     expect(mockTrain.mergeCatalogExercises).not.toHaveBeenCalled();

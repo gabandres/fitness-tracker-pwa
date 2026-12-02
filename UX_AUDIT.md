@@ -141,6 +141,8 @@ OnePlus cold start to first frame 0.92–1.16 s, sim cold start to the first dia
 | Train | ~74 | 82.5 | 82.1 | 86.2 | 86.1 |
 | Settings + shell | 69 | 81.6 | 84.7 | 88.1 | 88.7 |
 | *Round 5 (second OTA)* | | | | | Today 83.1 · Trends+Body 88.9 · Train 88.5 · Settings 87.7 |
+| *Re-score 7 (round-6 build)* | | | | | Today 85.7 · Trends+Body 90.3 · Train 87.2 · Settings 87.4 |
+| *Re-score 8 (round-7 build; third OTA adds the r8 fixes)* | | | | | Today 86.2 · Trends+Body 87.6 · Train 87.5 · Settings 88.3 |
 
 \* the final Today grader scored Accessibility at 8 (not 8.5) and four screens captured for the first time.
 Shipped as one OTA — `CHANGELOG.md` 2026-12-01. Screens ≥90 at the end: Sign-out sheet, Send feedback; 89–90: Body and
@@ -149,6 +151,12 @@ Trends glossaries, weight sheet, Tour, Redo setup, What's new, Delete step 1.
 **What still caps 90 (open):**
 - [ ] **S25-A11y · device screen-reader pass.** Every grader held Accessibility at 8–8.5 without one. VoiceOver on an
   iPhone and TalkBack on the OnePlus over the set row, rest timer, Finish, Today hero, add sheet. (Same as S23-9.)
+  *2026-12-01, OnePlus, round-5 OTA, accessibility-tree pass (not yet a spoken one):* every app-owned clickable node has a
+  label; no icon glyph sits outside a labelled control on any tab; sub-48 dp visuals (+, previous day, streak, History)
+  carry hitSlop to 48; Settings switches are full-row controls. Two Android-only gaps, both native: the formSheet's
+  dimming view (react-native-screens `DimmingView`) is a full-screen clickable node with no label, and the screen under
+  an open sheet stays in the TalkBack tree. The label needs a binary (patch-package on `DimmingView`); hiding the
+  underlying screen may be JS (`importantForAccessibility="no-hide-descendants"` on the tabs root while `app/sheet.tsx` is up).
 - [ ] **S25-R5 Today/logging:** Recipe ingredient search (M); one-tap "+" meal-sized defaults and USDA clause clean-up (M);
   fast sheet primary not red and a last-night default; food detail "Add · 112 kcal · 23 g protein" on the button;
   Cancel/✕ on every sheet; edit-entry labels when scrolled and the display-time clamp (`EntryWhen.tsx:144`);

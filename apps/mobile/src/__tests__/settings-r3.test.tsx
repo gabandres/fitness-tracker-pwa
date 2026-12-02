@@ -156,10 +156,11 @@ describe('SET-3 / SET-5 / SET-8 — the other Settings pages', () => {
     expect(src).not.toMatch(/healthBtn: \{ backgroundColor/);
   });
 
-  it('Advanced: Phase says what it is, and an empty weight field says "Not set", not "Off"', () => {
+  it('Advanced: Phase says what it is, and an empty weight field shows an example, not "Not set lb" (r6 SET-2)', () => {
     const src = read('app/settings-advanced.tsx');
     expect(src).toContain("t('settings.trainingPhaseWhat')");
-    expect(src).toContain("placeholder={t('settings.volumeGateNotSet')}");
+    expect(src).toContain("placeholder={t('settings.volumeGatePlaceholder'");
+    expect(src).not.toContain('volumeGateNotSet');
   });
 
   it("What's new: icons by the title, and one phrase — the latest update — for what it shows", () => {

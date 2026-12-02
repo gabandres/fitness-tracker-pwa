@@ -1,9 +1,11 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { useRouter } from 'expo-router';
+import { type Href, Stack, useLocalSearchParams, useRouter } from 'expo-router';
+import { useEffect } from 'react';
 import { Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeInDown, FadeInUp, ReduceMotion } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { BrandMark } from '@/components/BrandMark';
+import { HeaderBack, needsDrawnBack, useDetailHeaderOptions } from '@/components/DetailHeader';
 import { useT } from '@/i18n';
 import * as haptics from '@/lib/haptics';
 import { PressScale } from '@/lib/motion';
@@ -43,11 +45,26 @@ import { font, motion, radius, space, TARGET, type } from '@/theme';
  *  it, it only has to hold one symbol at a size that reads at arm's length. */
 const WELL = 44;
 
+/** The `from` param Settings' row opens this with (S25 r7 SET-12):
+ *  `/whats-new?from=settings` in `app/settings.tsx`. */
+const WHATS_NEW_FROM_SETTINGS = 'settings';
+
 export default function WhatsNew() {
   const t = useT();
   const styles = useThemedStyles(createStyles);
   const { colors } = useTheme();
   const router = useRouter();
+  // Opened from its Settings row (S25 r7 SET-12) it is a sub-screen like the
+  // rest, so it wears the shared detail header: the back circle, the swipe.
+  // The once-per-release open stays full screen with Continue alone.
+  const { from } = useLocalSearchParams<{ from?: string }>();
+  const fromSettings = from === WHATS_NEW_FROM_SETTINGS;
+  const detailHeader = useDetailHeaderOptions();
+  // Opening it on purpose is reading it: a swipe back must not leave the
+  // automatic open still owed.
+  useEffect(() => {
+    if (fromSettings) void markWhatsNewSeen();
+  }, [fromSettings]);
 
   /** Back to what is underneath: Today after the once-per-release open, and
    *  Settings when it was opened from there (S25 SET-2, a row of its own) —
@@ -61,11 +78,31 @@ export default function WhatsNew() {
     else router.replace('/(app)');
   }
 
+  /** An item's "where it lives" link: seen, then the screen itself in this
+   *  one's place, so back returns to what was under What's new. */
+  function openLink(href: '/medication') {
+    haptics.tap();
+    void markWhatsNewSeen();
+    router.replace(href as Href);
+  }
+
   const rowEnter = (i: number) =>
     FadeInUp.duration(motion.dur.slow).delay(180 + i * (motion.stagger + 15)).reduceMotion(ReduceMotion.System);
 
   return (
-    <SafeAreaView style={styles.screen} edges={['top', 'bottom']} testID="whats-new">
+    <SafeAreaView style={styles.screen} edges={fromSettings ? ['bottom'] : ['top', 'bottom']} testID="whats-new">
+      {fromSettings ? (
+        <Stack.Screen
+          options={{
+            ...detailHeader,
+            // The page's own heading under the mark is its title.
+            title: '',
+            headerLeft: needsDrawnBack(router.canGoBack())
+              ? () => <HeaderBack testID="whats-new-back" onPress={leave} />
+              : undefined,
+          }}
+        />
+      ) : null}
       <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
         <Animated.View
           entering={FadeInDown.duration(motion.dur.slow).reduceMotion(ReduceMotion.System)}
@@ -88,7 +125,9 @@ export default function WhatsNew() {
                 <Ionicons
                   name={item.icon}
                   size={22}
-                  color={colors.accent}
+                  // Teal, the page's secondary accent (S25 r7 SET-16): coral
+                  // icons beside the flame and the teal links were a third.
+                  color={colors.teal}
                   accessibilityElementsHidden
                   importantForAccessibility="no"
                 />
@@ -96,6 +135,17 @@ export default function WhatsNew() {
               <View style={styles.rowText}>
                 <Text style={styles.rowTitle}>{t(item.titleKey)}</Text>
                 <Text style={styles.rowBody}>{t(item.bodyKey)}</Text>
+                {item.link ? (
+                  <PressScale
+                    style={styles.link}
+                    scaleTo={0.96}
+                    onPress={() => openLink(item.link!.href)}
+                    accessibilityRole="link"
+                    testID={`whats-new-link-${i}`}
+                  >
+                    <Text style={styles.linkText}>{t(item.link.labelKey)}</Text>
+                  </PressScale>
+                ) : null}
               </View>
             </Animated.View>
           ))}
@@ -168,7 +218,7 @@ const createStyles = ({ colors, shadow }: Theme) =>
       borderRadius: WELL / 2,
       alignItems: 'center',
       justifyContent: 'center',
-      backgroundColor: colors.accentSoft,
+      backgroundColor: colors.tealSoft,
       marginTop: -space.xs,
     },
     rowText: { flex: 1, gap: 2 },
@@ -193,5 +243,9 @@ const createStyles = ({ colors, shadow }: Theme) =>
     },
     ctaText: { color: colors.onInk, fontSize: font.body, fontWeight: '700' },
     feedback: { alignItems: 'center', justifyContent: 'center', minHeight: TARGET, paddingVertical: space.sm },
+    // The item's link: teal, as the feedback line — a secondary action, a
+    // full target tall, flush with the body text it follows.
+    link: { alignSelf: 'flex-start', minHeight: TARGET, justifyContent: 'center' },
+    linkText: { fontSize: font.body - 1, color: colors.teal, fontWeight: '700' },
     feedbackText: { fontSize: font.small, color: colors.teal, fontWeight: '700' },
   });

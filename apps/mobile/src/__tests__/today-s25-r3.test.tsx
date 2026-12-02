@@ -51,16 +51,12 @@ describe('TODAY-3: every habit-card control is a drawn ≥36pt button with a ≥
     }
   });
 
-  it('the Trends shortcut draws a 36pt face inside a 44pt box', async () => {
+  it('the one Trends link is a full-height target whose spoken name is its words (r7 TL-15)', async () => {
     const view = await metrics();
-    const btn = view.getByTestId('metric-trends-water');
-    expect(flat(btn).minWidth).toBeGreaterThanOrEqual(44);
+    const btn = view.getByTestId('metric-trends');
     expect(flat(btn).minHeight).toBeGreaterThanOrEqual(44);
-    // S25 r4 TODAY-3: captioned, and the caption is inside the spoken name.
-    expect(btn).toHaveTextContent(/Trend$/); // after the icon glyph
-    expect(btn.props.accessibilityLabel).toMatch(/trend/i);
-    const face = view.getByTestId('metric-trends-water-face', { includeHiddenElements: true });
-    expect(flat(face)).toEqual(expect.objectContaining({ width: 36, height: 36 }));
+    expect(btn).toHaveTextContent(/See trends/);
+    expect(btn.props.accessibilityLabel).toBe('See trends');
   });
 });
 

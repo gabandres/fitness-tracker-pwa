@@ -191,7 +191,9 @@ describe('Body screen — measurements', () => {
       expect(screen.getByTestId('measure-waist').props.value).toBe('34');
     });
     expect(screen.getByTestId('measure-neck').props.value).toBe('15');
-    // A field the row does not carry stays empty rather than showing 0.
+    // A field the row does not carry stays empty rather than showing 0
+    // (behind "More" for a man since S25 r7 BD-6).
+    await fireEvent.press(screen.getByTestId('measure-more'));
     expect(screen.getByTestId('measure-hip').props.value).toBe('');
   });
 
@@ -227,6 +229,8 @@ describe('Body screen — measurements', () => {
     await fireEvent.press(screen.getByTestId('measurements-toggle'));
     await fireEvent.press(screen.getByTestId('measurement-m1'));
     await waitFor(() => expect(screen.getByTestId('measure-waist')).toBeTruthy());
+    // Hip and bicep one tap away for a man (S25 r7 BD-6).
+    await fireEvent.press(screen.getByTestId('measure-more'));
 
     for (const site of ['waist', 'neck', 'hip', 'chest', 'bicep']) {
       expect(screen.getByTestId(`measure-${site}`)).toBeTruthy();

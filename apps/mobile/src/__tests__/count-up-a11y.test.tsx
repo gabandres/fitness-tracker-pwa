@@ -36,3 +36,14 @@ it('honours an explicit multiplier', async () => {
   const ui = await render(<CountUpText value={1} maxFontSizeMultiplier={2} testID="n" />);
   expect(ui.getByTestId('n').props.maxFontSizeMultiplier).toBe(2);
 });
+
+it('gives the ghost a new text node when the number gains a character, and keeps it otherwise (S25 r8 TRN-9)', async () => {
+  // A frozen tab kept the box measured for "867" after the value became 2,328,
+  // and the hero read "2,32". A new node is always measured.
+  const ui = await render(<CountUpText value={867} testID="n" />);
+  const first = ui.getByTestId('n-ghost', { includeHiddenElements: true });
+  await ui.rerender(<CountUpText value={912} testID="n" />);
+  expect(ui.getByTestId('n-ghost', { includeHiddenElements: true })).toBe(first);
+  await ui.rerender(<CountUpText value={2328} testID="n" />);
+  expect(ui.getByTestId('n-ghost', { includeHiddenElements: true })).not.toBe(first);
+});

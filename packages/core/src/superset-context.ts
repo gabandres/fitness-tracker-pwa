@@ -50,6 +50,7 @@ import { normalizeSupersets, pendingLoadTest, supersetGroups } from './superset'
 import { calendarDateKey } from './date';
 import { readableHistory, sideLoad, sidesOf } from './side-tracks';
 import { isZone2 } from './cardio';
+import { isWorkingSet } from './workout-progression';
 
 export type ContextChange = 'superset' | 'day' | 'position';
 const CHANGE_ORDER: readonly ContextChange[] = ['superset', 'day', 'position'];
@@ -707,6 +708,33 @@ export function sessionCall(
   return { rec, ...(basedOn ? { basedOn } : {}), history, sides };
 }
 
+/** The load a call puts on a session's working sets: the call's own when it
+ *  makes one, else `fallback` (the template's). Starting a session seeds
+ *  exactly this. */
+export function seededLoad(rec: Recommendation, fallback: number | undefined): number | undefined {
+  return rec.action !== 'none' && rec.load != null ? rec.load : fallback;
+}
+
+/**
+ * The load a session started from this row today will open at (S25 r7
+ * TRN-1): the template preview said "3 × 8 · 170 lb" and the session opened
+ * at 175. One function, so the preview, the pending-load-test check and the
+ * session's seeded sets cannot disagree. `from` is the template's load when
+ * the two differ.
+ */
+export function sessionStartLoad(
+  row: TemplateExercise,
+  completed: readonly WorkoutSession[],
+  catalogExercise: (EngineCatalogFields & { setStructure?: SetStructure }) | null | undefined,
+): { load: number | undefined; from?: number } {
+  // The template's load as a started session reads it (`seedCallLoad`): the
+  // row's own, else its first working set's.
+  const from = row.targetLoad
+    ?? row.plannedSets.find((s) => isWorkingSet(s) && s.weight != null)?.weight;
+  const load = seededLoad(sessionCall(row, completed, catalogExercise).rec, from);
+  return load != null && from != null && Math.abs(load - from) >= 0.01 ? { load, from } : { load };
+}
+
 /** The pending load test for a row, judged on the load the session will
  *  actually seed — the call's, else the template's. */
 export function rowPendingLoadTest(
@@ -714,8 +742,7 @@ export function rowPendingLoadTest(
   completed: readonly WorkoutSession[],
   catalogExercise: (EngineCatalogFields & { setStructure?: SetStructure }) | null | undefined,
 ): { from: number; to: number } | null {
-  const { rec } = sessionCall(row, completed, catalogExercise);
-  const planned = rec.action !== 'none' && rec.load != null ? rec.load : row.targetLoad;
+  const planned = sessionStartLoad(row, completed, catalogExercise).load;
   // Every session, not only post-baseline ones: "the last time it was lifted".
   return pendingLoadTest(planned, exerciseHistory(completed, row.exerciseId, row.awayGym), catalogExercise?.assisted === true);
 }

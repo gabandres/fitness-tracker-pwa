@@ -1,3 +1,5 @@
+import { withUnit } from '@macrolog/core';
+import { useUnitSystem } from '@/lib/use-unit-system';
 import { Glossary, type GlossarySection } from './Glossary';
 
 /** Term keys under `train.glossary.*`; each has a matching `…Body` entry, so
@@ -48,6 +50,10 @@ const FULL_HEIGHT = [1];
  * all it ever should have been.
  */
 export function TrainGlossary({ visible, onClose }: { visible: boolean; onClose: () => void }) {
+  // "Last: 135 lb × 8" — with the unit, in the account's own, as the closed
+  // cards print it (S25 r6 TR-12: the example read "135 × 8").
+  const metric = useUnitSystem() === 'metric';
+  const termParams = { prev: { example: `${withUnit(metric ? 60 : 135, metric ? 'kg' : 'lb')} × 8` } };
   return (
     <Glossary
       visible={visible}
@@ -56,6 +62,7 @@ export function TrainGlossary({ visible, onClose }: { visible: boolean; onClose:
       introKey="train.glossary.intro"
       prefix="train.glossary"
       sections={SECTIONS}
+      termParams={termParams}
       testID="train-glossary-title"
       // Full height (S25 r4 TR-15): the longest glossary opened at half and
       // cut "Rest timer" off mid-list; nothing behind it needs to stay seen.

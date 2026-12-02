@@ -79,7 +79,7 @@ import { announce } from '@/lib/a11y';
 import { CountUpText, enterUp, PressScale, usePulse } from '@/lib/motion';
 import { useTheme, useThemedStyles, type Theme } from '@/lib/theme-context';
 import { contentColumn, font, radius, space, TARGET, type } from '@/theme';
-import { formatDate, formatNumber } from '@/lib/date-format';
+import { formatDate, formatDayRange, formatNumber } from '@/lib/date-format';
 import { CompositionLine, RecompCard } from '@/components/CompositionCards';
 import { StepsTrendCard } from '@/components/StepsTrendCard';
 import { useUnitSystem } from '@/lib/use-unit-system';
@@ -99,8 +99,15 @@ function weekdayNarrow(dateKey: string, locale: Locale): string {
   return formatDate(parseYmd(dateKey), locale, { weekday: 'narrow' });
 }
 
-function shortDay(dateKey: string, locale: Locale): string {
-  return formatDate(parseYmd(dateKey), locale, { month: 'short', day: 'numeric' });
+function weekdayShort(dateKey: string, locale: Locale): string {
+  return formatDate(parseYmd(dateKey), locale, { weekday: 'short' });
+}
+
+const WEEKDAY_SHORT: Intl.DateTimeFormatOptions = { weekday: 'short' };
+
+/** Every range on this screen through the one formatter (S25 r7 TR-10). */
+function dayRange(fromKey: string, toKey: string, locale: Locale, options?: Intl.DateTimeFormatOptions): string {
+  return formatDayRange(parseYmd(fromKey), parseYmd(toKey), locale, options);
 }
 
 /** Scroll distance over which the header's bottom hairline fades in. */
@@ -472,7 +479,7 @@ function TrendsScreen({ onRetry }: { onRetry: () => void }) {
             answer={answer}
             onLogFood={logFood}
             onLogWeight={logWeight}
-            windowLabel={insightWindow?.from ? t('trends.answer.titleWindow', { from: shortDay(insightWindow.from, locale), to: shortDay(insightWindow.to, locale) }) : undefined}
+            windowLabel={insightWindow?.from ? t('trends.answer.titleWindow', { range: dayRange(insightWindow.from, insightWindow.to, locale) }) : undefined}
             // The Coach from the answer it would be asked about (S25 TB-15 /
             // S24-11) — it was reachable only from the foot of this screen.
             // The question is prefilled, never sent: an ask costs a
@@ -585,9 +592,29 @@ function TrendsScreen({ onRetry }: { onRetry: () => void }) {
               </View>
             ) : breakdown ? (
               methodOpen ? (
-                <View style={styles.breakdown} accessible testID="tdee-breakdown">
-                  <Text style={styles.heroHint}>{breakdown.line}</Text>
-                  {breakdown.blended ? <Text style={styles.heroSub}>{breakdown.blended}</Text> : null}
+                // The working as an equation, left-aligned (S25 r7 TR-12):
+                // eaten + the weight's kcal = burned, then the blend that
+                // lands on the hero. A screen reader hears the one sentence.
+                <View
+                  style={styles.breakdown}
+                  accessible
+                  accessibilityLabel={breakdown.blended ? `${breakdown.line} ${breakdown.blended}` : breakdown.line}
+                  testID="tdee-breakdown"
+                >
+                  <Text style={styles.workIntro}>{breakdown.working.intro}</Text>
+                  {breakdown.working.rows.map((r) => (
+                    <AdaptiveRow key={r.key} style={[styles.workRow, r.total ? styles.workRowTotal : null]} gap={space.sm} testID={`tdee-work-${r.key}`}>
+                      <Text style={[styles.workLabel, r.total ? styles.workStrong : null]}>{r.label}</Text>
+                      <Text style={[styles.workValue, r.total ? styles.workStrong : null]}>{r.value}</Text>
+                    </AdaptiveRow>
+                  ))}
+                  {breakdown.blended ? <Text style={styles.workBlend}>{breakdown.blended}</Text> : null}
+                  {breakdown.working.final ? (
+                    <AdaptiveRow style={[styles.workRow, styles.workRowTotal]} gap={space.sm} testID="tdee-work-maintenance">
+                      <Text style={[styles.workLabel, styles.workStrong]}>{breakdown.working.final.label}</Text>
+                      <Text style={[styles.workValue, styles.workStrong]}>{breakdown.working.final.value}</Text>
+                    </AdaptiveRow>
+                  ) : null}
                 </View>
               ) : null
             ) : (
@@ -595,6 +622,14 @@ function TrendsScreen({ onRetry }: { onRetry: () => void }) {
             )}
             {holding ? (
               <Text style={styles.heroSub} testID="tdee-holding">{t('today.maintenanceHolding')}</Text>
+            ) : methodOpen && tdee.source === 'measured' && breakdown ? (
+              // The breakdown already names the logged days in ITS window
+              // ("the 20 days you logged in the last 28"); the estimator's
+              // percentage is over a different, longer span, and printed
+              // "100%" under it (S25 r6 TR-2). Only the advice stays.
+              !tdee.reliable ? (
+                <Text style={styles.heroSub} testID="tdee-completeness">{t('trends.completenessThinHint')}</Text>
+              ) : null
             ) : methodOpen && tdee.source === 'measured' && tdee.loggingCompletenessPct != null ? (
               <Text style={styles.heroSub} testID="tdee-completeness">
                 {tdee.reliable
@@ -1063,8 +1098,10 @@ function ThisWeek({
   const stacked = useStacked();
   // One level of disclosure (S25 r3 TR-2): the card printed about eleven
   // numbers — the sentence, two averages, the gap to maintenance, the logged
-  // days, the on-target run and the best and off day. The sentence and the
-  // two averages are the answer; the rest is behind "More about this week".
+  // days, the on-target run and the best and off day. The sentence is the
+  // answer; since S25 r6 TR-6 the two averages are behind "More about the
+  // last 7 days" too (about ten numbers sat above the fold, and the headline
+  // already says the gap to target).
   const [moreOpen, setMoreOpen] = useState(false);
 
   // The deficit is against the MEASURED maintenance (the hero's number) when
@@ -1106,12 +1143,6 @@ function ThisWeek({
   );
   return (
     <View style={styles.weekFace} testID="insights-card">
-      <View style={[styles.tileRow, stacked && styles.tileRowStacked]}>
-        {proteinFirst ? proteinTile : intakeTile}
-        <View style={stacked ? styles.divider : styles.tileDivider} />
-        {proteinFirst ? intakeTile : proteinTile}
-      </View>
-
       <TouchableOpacity
         onPress={() => { haptics.tap(); setMoreOpen((v) => !v); }}
         style={styles.weekMore}
@@ -1124,6 +1155,11 @@ function ThisWeek({
       </TouchableOpacity>
       {moreOpen ? (
         <View style={styles.weekFace} testID="insights-more-body">
+          <View style={[styles.tileRow, stacked && styles.tileRowStacked]}>
+            {proteinFirst ? proteinTile : intakeTile}
+            <View style={stacked ? styles.divider : styles.tileDivider} />
+            {proteinFirst ? intakeTile : proteinTile}
+          </View>
           {maintText ? <Text style={styles.weekLine} testID="insights-maintenance">{maintText}</Text> : null}
           <Text style={styles.sub}>{t('trends.daysLogged', { n: insights.loggedDays })}</Text>
           {/* Only when there is something to celebrate — a run that ended
@@ -1344,21 +1380,39 @@ function Budget({
   // sentence, from the same per-day figure the last row prints. Below the
   // calorie floor the figure is the floor, and the arithmetic is said rather
   // than offered as a plan (audit 2026-10-15) — that note IS the takeaway.
-  // Over once the week's whole allowance is gone, TODAY's intake included —
-  // the average leaves today's intake out (S25 r4 TB-1), so it can still be
-  // positive on a day that overspent the week.
-  const over = budget.remaining < 0 || budget.perDayInclToday < 0;
-  const perDay = formatNumber(budget.perDaySuggested, locale);
-  const onTrack = !over && !budget.perDayBelowFloor && budget.perDaySuggested >= budget.dailyTarget;
+  // The card's numbers add up and agree with Today (S25 r6 TR-1): today keeps
+  // exactly the "left" Today prints (one helper, `kcalLeft`), and the days
+  // after it share the rest — Remaining = Left today + days × Then. The old
+  // single "daily average from today" (2,363) left 899 for today beside
+  // Today's 867 and divided out of nothing on the card.
+  const over = budget.remaining < 0;
+  const remainingText = formatNumber(Math.abs(Math.round(budget.remaining)), locale);
+  const leftTodayText = formatNumber(Math.abs(Math.round(budget.leftToday)), locale);
+  const after = budget.perDayAfterToday;
+  // The week has less left than today does: eating to Today's target would
+  // put it over, so there is no per-day plan to offer after today.
+  const short = !over && after != null && after < 0;
+  const perDay = budget.perDaySuggested != null ? formatNumber(budget.perDaySuggested, locale) : '';
+  const onTrack =
+    !over && !short && !budget.perDayBelowFloor && (after == null ? budget.remaining >= budget.leftToday : after >= budget.dailyTarget);
   const takeaway = over
-    ? t('trends.budgetTakeOver', { kcal: formatNumber(Math.abs(Math.round(budget.remaining)), locale) })
-    : budget.perDayBelowFloor
-      ? t('trends.budgetBelowFloor', { kcal: formatNumber(budget.perDayInclToday, locale), floor: perDay })
-      : t(onTrack ? 'trends.budgetTakeOnTrack' : 'trends.budgetTakeTighter', { kcal: perDay });
-  // "Today and 5 more days · counts the 1,464 kcal eaten today" (S25 r5 TR-2).
-  const days = budget.daysRemaining > 0 ? plural(t, locale, 'trends.budgetSpread', budget.daysRemaining) : t('trends.budgetSpreadLast');
-  const eatenToday = Math.round(budget.todayCalories ?? 0);
-  const spread = eatenToday > 0 ? `${days} · ${t('trends.budgetEatenToday', { kcal: formatNumber(eatenToday, locale) })}` : days;
+    ? t('trends.budgetTakeOver', { kcal: remainingText })
+    : short
+      ? t('trends.budgetTakeShort', { kcal: remainingText, left: leftTodayText })
+      : after == null
+        ? t('trends.budgetTakeLast', { kcal: remainingText })
+        : budget.perDayBelowFloor
+          ? t('trends.budgetBelowFloor', { kcal: formatNumber(after, locale), floor: perDay })
+          : t(onTrack ? 'trends.budgetTakeOnTrack' : 'trends.budgetTakeTighter', { kcal: perDay });
+  // "Wed – Sun" (or "Sun"): the days the per-day figure covers.
+  const afterKeys = bars.slice(budget.daysElapsed).map((b) => b.dateKey);
+  const thenLabel =
+    afterKeys.length > 1
+      ? t('trends.budgetThenRange', { range: dayRange(afterKeys[0], afterKeys[afterKeys.length - 1], locale, WEEKDAY_SHORT) })
+      : afterKeys.length === 1
+        ? t('trends.budgetThenOne', { day: weekdayShort(afterKeys[0], locale) })
+        : '';
+  const leftTodayLabel = t(budget.leftToday < 0 ? 'trends.budgetOverToday' : 'trends.budgetLeftToday');
   return (
     <View style={styles.card} testID="budget-card">
       {/* The title INSIDE its card (S25 r3 TR-3), like every other card on
@@ -1374,12 +1428,15 @@ function Budget({
         </View>
       ) : null}
       {/* Names the window: the Mon–Sun week, not the trailing seven days the
-          card at the top reads. */}
+          card at the top reads — and where the week's total comes from
+          ("7 × 2,331 kcal", S25 r6 TR-1). */}
       <Text style={styles.sub} testID="budget-week">
-        {t('trends.budgetWeek', {
-          from: shortDay(bars[0].dateKey, locale),
-          to: shortDay(bars[bars.length - 1].dateKey, locale),
-        })}
+        {keepUnitsTogether(
+          t('trends.budgetWeek', {
+            range: dayRange(bars[0].dateKey, bars[bars.length - 1].dateKey, locale),
+            target: formatNumber(budget.dailyTarget, locale),
+          }),
+        )}
       </Text>
       <View style={styles.kv} accessible accessibilityLabel={`${t('trends.budgetUsed')}, ${used}`}>
         <Text style={styles.kvLabel}>{t('trends.budgetUsed')}</Text>
@@ -1515,24 +1572,29 @@ function Budget({
           {formatNumber(Math.abs(Math.round(budget.remaining)), locale)}{' '}{t('trends.kcalUnit')}
         </Text>
       </View>
-      {/* The average each day left — today's WHOLE day included — needs to
-          finish on budget (S25 r4 TB-1/TB-2). Named as an average so it
-          cannot be read as Today's "left" (S25 r3 TR-1); the glossary's
-          "Weekly budget" uses the same name. On pace it equals the target. */}
-      {/* "2,363 / kcal" wrapped under the long label (S25 r5 TR-4): the
-          value keeps its width and the label wraps instead. */}
-      <AdaptiveRow style={styles.kv} testID="budget-per-day-row">
-        <Text style={[styles.kvLabel, styles.kvLabelBlock]}>{t('trends.budgetPerDayInclToday')}</Text>
-        <Text style={[styles.kvValue, styles.kvValueKeep]} testID="budget-per-day">
-          {over ? t('trends.budgetOver') : `${formatNumber(budget.perDaySuggested, locale)} ${t('trends.kcalUnit')}`}
+      {/* Remaining splits into the two rows below, and they add back up
+          (S25 r6 TR-1): today's "left" exactly as Today prints it, then the
+          per-day figure for each day after today. The value keeps its width
+          and a long label wraps (S25 r5 TR-4). */}
+      <AdaptiveRow style={styles.kv} testID="budget-left-today-row">
+        <Text style={[styles.kvLabel, styles.kvLabelBlock]}>{leftTodayLabel}</Text>
+        <Text style={[styles.kvValue, styles.kvValueKeep]} testID="budget-left-today">
+          {`${leftTodayText} ${t('trends.kcalUnit')}`}
         </Text>
       </AdaptiveRow>
-      {/* How the average is made (S25 r5 TR-2): "Remaining" ÷ the days left
-          did not give it, because today's whole day is one of those days and
-          what today already holds counts toward it. Said, so the two rows
-          divide out and the plan for today can be checked against Today. */}
-      {!over && spread ? (
-        <Text style={styles.weekHint} testID="budget-per-day-how">{keepUnitsTogether(spread)}</Text>
+      {after != null ? (
+        <AdaptiveRow style={styles.kv} testID="budget-per-day-row">
+          <Text style={[styles.kvLabel, styles.kvLabelBlock]}>{thenLabel}</Text>
+          <Text style={[styles.kvValue, styles.kvValueKeep]} testID="budget-per-day">
+            {/* "about" when the share is rounded (S25 r7 TR-11): 867 + 5 × 2,370
+                is 12,717 against Remaining's 12,716. */}
+            {over || short
+              ? t('trends.budgetOver')
+              : budget.perDayRounded
+                ? t('trends.budgetAbout', { value: `${perDay} ${t('trends.kcalUnit')}` })
+                : `${perDay} ${t('trends.kcalUnit')}`}
+          </Text>
+        </AdaptiveRow>
       ) : null}
     </View>
   );
@@ -1592,7 +1654,15 @@ const createStyles = ({ colors, shadow, scheme }: Theme) =>
     // sentences (sim review 2026-10-06). Full `heroMuted`, no extra fade: at
     // 0.8 it dropped under AA on the panel.
     heroSub: { textAlign: 'center', color: colors.heroMuted, fontSize: font.small },
-    breakdown: { alignSelf: 'stretch', gap: 2 },
+    breakdown: { alignSelf: 'stretch', gap: 2, marginTop: space.sm },
+    workIntro: { color: colors.heroMuted, fontSize: font.small, marginBottom: space.xs },
+    workRow: { justifyContent: 'space-between', paddingVertical: 2 },
+    // The "= burned" row sits under a rule, as a sum does.
+    workRowTotal: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.heroMuted, paddingTop: space.xs, marginTop: 2 },
+    workLabel: { color: colors.heroMuted, fontSize: font.small, flexShrink: 1 },
+    workValue: { color: colors.heroText, fontSize: font.small, fontVariant: ['tabular-nums'], textAlign: 'right', flexShrink: 0 },
+    workStrong: { color: colors.heroText, fontWeight: '700' },
+    workBlend: { color: colors.heroMuted, fontSize: font.small, marginTop: space.sm },
     methodToggle: { flexDirection: 'row', alignItems: 'center', gap: space.xs, minHeight: TARGET, paddingHorizontal: space.md },
     methodToggleText: { color: colors.heroText, fontSize: font.small, fontWeight: '700', textDecorationLine: 'underline' },
     heroChips: { flexDirection: 'row', gap: space.sm, flexWrap: 'wrap', justifyContent: 'center', marginTop: space.sm },
@@ -1602,7 +1672,8 @@ const createStyles = ({ colors, shadow, scheme }: Theme) =>
     trendChipLabel: { fontSize: font.small, color: colors.heroMuted },
     trendChipValue: { fontSize: font.small, color: colors.heroText, fontFamily: type.heading },
     badge: { backgroundColor: colors.heroTrack, borderRadius: radius.pill, paddingHorizontal: space.md, paddingVertical: 3 },
-    badgeText: { color: colors.heroText, fontSize: font.tiny, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.5 },
+    // Sentence case, as Today writes the same status (S25 r6 TR-7).
+    badgeText: { color: colors.heroText, fontSize: font.small, fontWeight: '600' },
     section: { fontSize: font.small, color: colors.muted, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.5, marginTop: space.lg, marginBottom: space.xs },
     card: { backgroundColor: colors.card, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.line, padding: space.lg, gap: space.sm },
     // Stat tiles

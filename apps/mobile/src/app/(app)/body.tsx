@@ -14,6 +14,8 @@ import {
   type UnitSystem,
   type WeightPace,
   bodyWeightUnit,
+  addDays,
+  calendarDateKey,
   extremeSince,
   parseYmd,
   toDisplayMeasure,
@@ -127,15 +129,40 @@ export function trendKey(series: readonly (number | null | undefined)[]): I18nKe
  * weeks"), a fifth figure for the same question. The goal date comes from the
  * same fit, and is named only when the pace heads toward the goal.
  */
-function takeawayText(pace: WeightPace, goalLb: number | null, unitSystem: UnitSystem, t: TFn, locale: Locale): string {
+/** The day the pace reaches the goal, only when it heads toward it: the
+ *  hero's sentence names it, and the chart's dash ends there (S25 r6 BD-1).
+ *
+ *  Counted from `fromLb` — the trend weight the "N lb to go from your trend"
+ *  line counts from — when the caller has one, so "7.2 lb to go" at 1.4 lb a
+ *  week and the date agree on screen (S25 r7 BD-5: the fit's own current value
+ *  sat lower than the trend shown, and the date came two days early). The fit
+ *  still gates it: no date when the fit itself names none (too far, diverging). */
+export function goalEtaKey(
+  pace: WeightPace | null | undefined,
+  goalLb: number | null,
+  fromLb?: number | null,
+): string | null {
+  const goalKey = pace?.projection.goalDateKey ?? null;
+  if (pace == null || goalLb == null || goalKey == null) return null;
+  const from = fromLb ?? pace.projection.currentFittedLb;
+  const toward = (pace.direction === 'down' && goalLb < from) || (pace.direction === 'up' && goalLb > from);
+  if (!toward) return null;
+  if (fromLb == null || pace.lbPerWeek === 0) return goalKey;
+  const days = Math.ceil((Math.abs(from - goalLb) / Math.abs(pace.lbPerWeek)) * 7);
+  return calendarDateKey(addDays(parseYmd(pace.projection.lastDateKey), days));
+}
+
+function takeawayText(
+  pace: WeightPace,
+  goalLb: number | null,
+  fromLb: number | null,
+  unitSystem: UnitSystem,
+  t: TFn,
+  locale: Locale,
+): string {
   const lead = `${paceText(pace.lbPerWeek, unitSystem, t, locale)}.`;
-  const goalKey = pace.projection.goalDateKey;
-  const toward =
-    goalLb != null &&
-    goalKey != null &&
-    ((pace.direction === 'down' && goalLb < pace.projection.currentFittedLb) ||
-      (pace.direction === 'up' && goalLb > pace.projection.currentFittedLb));
-  if (!toward) return lead;
+  const goalKey = goalEtaKey(pace, goalLb, fromLb);
+  if (goalLb == null || goalKey == null) return lead;
   return `${lead} ${t('pace.goal', {
     // A goal reads as a round target ("172 lb"), not "172.0".
     goal: formatNumber(toDisplayWeight(goalLb, unitSystem), locale, { maximumFractionDigits: 1 }),
@@ -302,7 +329,7 @@ function BodyScreen({ onRetry }: { onRetry: () => void }) {
   // The hero's lead sentence: THE pace (S25 r2 TB-1), the one Trends states.
   const goalLb = body.goalWeight ?? null;
   const pace = body.pace ?? null;
-  const lead = pace ? takeawayText(pace, goalLb, unitSystem, t, locale) : null;
+  const lead = pace ? takeawayText(pace, goalLb, body.trendWeight ?? null, unitSystem, t, locale) : null;
   // When the trend and the scale print the same number, the trend line says
   // so in words instead of repeating it (review 2026-10-06).
   const trendSame =
@@ -616,7 +643,8 @@ function BodyScreen({ onRetry }: { onRetry: () => void }) {
       : todayWeight != null
         ? t('body.todayWeighIn')
         : latestKey
-          ? t('body.recentWeightOn', { date: formatDate(parseYmd(latestKey), locale, { month: 'short', day: 'numeric' }) })
+          ? // The date never splits (S25 r8 BD-7: "Most recent · Dec" / "1").
+            t('body.recentWeightOn', { date: formatDate(parseYmd(latestKey), locale, { month: 'short', day: 'numeric' }).replace(/ /g, '\u00a0') })
           : t('body.recentWeight');
 
   const weighInSections = useMemo(
@@ -935,6 +963,7 @@ function BodyScreen({ onRetry }: { onRetry: () => void }) {
                     todayKey={todayKey}
                     goalLb={body.goalWeight ?? null}
                     slopeLbPerWeek={projection?.slopeLbPerWeek ?? null}
+                    goalDateKey={goalEtaKey(body.pace ?? null, body.goalWeight ?? null, body.trendWeight ?? null)}
                     unitSystem={unitSystem}
                     hasOlderHistory={body.hasOlderHistory ?? false}
                     onNeedAll={loadAllHistory}
@@ -1010,30 +1039,12 @@ function BodyScreen({ onRetry }: { onRetry: () => void }) {
               that matters; a tap opens the tiles, the rows and the how-to.
               With nothing saved yet there is nothing to summarise, so it
               opens straight onto the empty state. */}
+          {/* One target per job (S25 r6 BD-3): the header line carries the
+              heading and Add; the summary under it is the whole expand
+              row, its chevron at the end. The chevron sat beside Add —
+              two controls side by side for one header. */}
           <AdaptiveRow style={styles.sectionHeader}>
-            {measurements.length > 0 ? (
-              <Touchable
-                style={styles.measureSummary}
-                onPress={() => {
-                  haptics.tap();
-                  setMeasuresOpen((v) => !v);
-                }}
-                accessibilityRole="button"
-                accessibilityState={{ expanded: measuresOpen }}
-                accessibilityLabel={measureSummary ? `${t('body.measurements')}, ${measureSummary}` : t('body.measurements')}
-                testID="measurements-toggle"
-              >
-                <View style={styles.optionalText}>
-                  <Heading level="h3" inset={MEASURE_HEAD_INSET} style={styles.sectionTitleInline}>{t('body.measurements')}</Heading>
-                  {measureSummary ? (
-                    <Text style={styles.sectionHint} testID="measurements-summary">{measureSummary}</Text>
-                  ) : null}
-                </View>
-                <BodyIcon sf={measuresOpen ? 'chevron.up' : 'chevron.down'} ion={measuresOpen ? 'chevron-up' : 'chevron-down'} size={16} color={colors.muted} />
-              </Touchable>
-            ) : (
-              <Heading level="h3" inset={MEASURE_HEAD_INSET} style={[styles.sectionTitleInline, styles.grow]}>{t('body.measurements')}</Heading>
-            )}
+            <Heading level="h3" inset={MEASURE_HEAD_INSET} style={[styles.sectionTitleInline, styles.grow]}>{t('body.measurements')}</Heading>
             {/* A real bordered button with a 44 pt target (V3 / A7), not a
                 teal word with an 8 pt slop. */}
             <Touchable
@@ -1047,6 +1058,24 @@ function BodyScreen({ onRetry }: { onRetry: () => void }) {
               <Text style={styles.addBtnText}>{t('body.add')}</Text>
             </Touchable>
           </AdaptiveRow>
+          {measurements.length > 0 ? (
+            <Touchable
+              style={styles.measureSummary}
+              onPress={() => {
+                haptics.tap();
+                setMeasuresOpen((v) => !v);
+              }}
+              accessibilityRole="button"
+              accessibilityState={{ expanded: measuresOpen }}
+              accessibilityLabel={measureSummary ? `${t('body.measurements')}, ${measureSummary}` : t('body.measurements')}
+              testID="measurements-toggle"
+            >
+              <Text style={[styles.sectionHint, styles.measureSummaryText]} testID="measurements-summary">
+                {measureSummary ?? t('body.measurements')}
+              </Text>
+              <BodyIcon sf={measuresOpen ? 'chevron.up' : 'chevron.down'} ion={measuresOpen ? 'chevron-up' : 'chevron-down'} size={16} color={colors.muted} />
+            </Touchable>
+          ) : null}
           {measuresOpen || measurements.length === 0 ? (
             <>
               {/* Per-site trends once a site has two readings (re-score). */}
@@ -1154,6 +1183,7 @@ function BodyScreen({ onRetry }: { onRetry: () => void }) {
         visible={measureOpen}
         unitSystem={unitSystem}
         showBodyFat={showBodyFat}
+        sex={profile?.sex === 'male' || profile?.sex === 'female' ? profile.sex : null}
         initial={editing}
         latest={measurements}
         todayKey={todayKey}
@@ -1286,7 +1316,8 @@ const createStyles = ({ colors, shadow }: Theme) => StyleSheet.create({
   sectionTitleInline: { fontFamily: type.heading, fontSize: font.h3, color: colors.ink },
   grow: { flex: 1, marginTop: space.md },
   // The collapsed Measurements line: title, summary and chevron as one target.
-  measureSummary: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: TARGET, marginTop: space.md },
+  measureSummary: { flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: TARGET },
+  measureSummaryText: { flex: 1 },
   // An `AdaptiveRow`: side by side, or the button under the title at large
   // text (S25 AX-9).
   sectionHeader: { justifyContent: 'space-between', marginTop: space.md },

@@ -119,14 +119,16 @@ const createStyles = ({ colors }: Theme) => StyleSheet.create({
   fromTo: { fontSize: font.small, color: colors.ink, fontWeight: '600', lineHeight: 20, fontVariant: ['tabular-nums'] },
   why: { fontSize: font.small, color: colors.muted, lineHeight: 20 },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, marginTop: space.sm },
+  // Ink, the app's main-action fill (S25 r6 SET-1), not the brand red: red is
+  // for errors and over-target, and a red 'Got it' read as an alarm (r8 TODAY-2).
   cta: {
-    backgroundColor: colors.accent,
+    backgroundColor: colors.ink,
     borderRadius: radius.pill,
     paddingHorizontal: space.lg,
     minHeight: TARGET,
     justifyContent: 'center',
   },
-  ctaText: { fontSize: font.small, fontWeight: '800', color: colors.onFill },
+  ctaText: { fontSize: font.small, fontWeight: '800', color: colors.onInk },
   secondary: {
     borderRadius: radius.pill,
     borderWidth: 1,

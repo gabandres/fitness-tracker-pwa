@@ -28,6 +28,10 @@ import { font, radius, space } from '@/theme';
  * The body ("even with the screen locked. Nothing else.") is Continue's
  * spoken hint; Continue is outlined, Not now is text. At large text the two
  * buttons go under the question.
+ *
+ * Shorter still (S25 r7 TRN-3): "Buzz at 0:00?  Not now  [Yes]". "Buzz when
+ * rest ends?" wrapped to two lines beside the buttons, and the taller bar
+ * covered the next card's title. "Yes" is not the system dialog's "Allow".
  */
 export function RestNotifyPrompt({
   onAllow,
@@ -45,6 +49,7 @@ export function RestNotifyPrompt({
       <View style={styles.row}>
         <Touchable
           style={styles.quiet}
+          hitSlop={SLOP}
           onPress={onNotNow}
           accessibilityRole="button"
           testID="rest-notify-not-now"
@@ -53,6 +58,7 @@ export function RestNotifyPrompt({
         </Touchable>
         <Touchable
           style={styles.go}
+          hitSlop={SLOP}
           onPress={() => {
             haptics.tap();
             onAllow();
@@ -67,6 +73,12 @@ export function RestNotifyPrompt({
     </View>
   );
 }
+
+/** The buttons are drawn 34 pt tall and reach 44 pt by hitSlop (S25 r6
+ *  TR-9): drawn at 44, the offer plus the bar stood ~127 pt and covered the
+ *  next card's title. The slop stays inside the bar's own padding. */
+const DRAWN = 34;
+const SLOP = { top: (TARGET - DRAWN) / 2, bottom: (TARGET - DRAWN) / 2, left: 4, right: 4 };
 
 const createStyles = ({ colors }: Theme) => StyleSheet.create({
   wrap: {
@@ -83,7 +95,8 @@ const createStyles = ({ colors }: Theme) => StyleSheet.create({
   titleInline: { flex: 1 },
   row: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
   quiet: {
-    minHeight: TARGET,
+    minHeight: DRAWN,
+    minWidth: TARGET,
     paddingHorizontal: space.sm,
     alignItems: 'center',
     justifyContent: 'center',
@@ -92,7 +105,8 @@ const createStyles = ({ colors }: Theme) => StyleSheet.create({
   // Outlined: the bar's own ±30 s buttons' edge (`faint` on `ink`, 3.3:1 or
   // better), so it is a control and not the screen's loudest one.
   go: {
-    minHeight: TARGET,
+    minHeight: DRAWN,
+    minWidth: TARGET,
     borderWidth: 1,
     borderColor: colors.onInk,
     borderRadius: radius.pill,

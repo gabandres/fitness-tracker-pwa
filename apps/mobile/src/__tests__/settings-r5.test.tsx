@@ -95,11 +95,12 @@ describe('copy', () => {
     }
   });
 
-  it('SET-10: About you and Protein first are one short line each', () => {
-    // ~33 characters is one line beside a switch at the default text size.
+  it('SET-10: About you is one short line; Protein first says what it does (r6 SET-5)', () => {
+    // ~33 characters is one line beside a chevron at the default text size.
     expect(en['settings.refineSub'].length).toBeLessThanOrEqual(33);
-    expect(en['settings.proteinFirstSub'].length).toBeLessThanOrEqual(33);
-    // Protein first still says the targets do not move.
+    // r6 SET-5: "Protein leads" defined nothing. It names where it shows and
+    // still says the targets do not move.
+    expect(en['settings.proteinFirstSub']).toMatch(/Today and Trends/);
     expect(en['settings.proteinFirstSub']).toMatch(/targets/);
   });
 
@@ -118,5 +119,11 @@ describe('SHELL-1 — the tab bar fade', () => {
     expect(num('TAB_FADE_AT_FAB')).toBeGreaterThanOrEqual(0.9);
     // The ramp ends at the + 's top, whatever height the stack has.
     expect(num('TAB_FADE_ABOVE') - num('TAB_FAB_PROUD')).toBeGreaterThan(0);
+  });
+
+  it('is solid from the capsule\'s top down (r6 SHELL-1)', () => {
+    const src = read('app/(app)/_layout.tsx');
+    expect(src).not.toMatch(/TAB_FADE_FLOOR/);
+    expect(src).toMatch(/<View style=\{\[fadeBodyStyle, \{ backgroundColor: color \}\]\}/);
   });
 });

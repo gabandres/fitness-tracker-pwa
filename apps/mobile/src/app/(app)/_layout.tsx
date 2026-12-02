@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState, type ComponentProps } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { Tabs, useRouter, useSegments } from 'expo-router';
+import { Tabs, useIsFocused, useRouter, useSegments } from 'expo-router';
 import { Platform, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { announce } from '@/lib/a11y';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ConfirmHost } from '@/components/ConfirmSheet';
 import { LogSpeedDial } from '@/components/LogSpeedDial';
+import { ToastTabSlot } from '@/components/Toast';
 import { ActiveWorkoutPill, PILL_TAB_CLEARANCE, pillSceneInset } from '@/components/train/ActiveWorkoutPill';
 import { useT } from '@/i18n';
 import { useAuth } from '@/lib/auth';
@@ -39,7 +40,9 @@ const GlassBackground = GLASS_TAB_BAR
 const TAB_ICONS: Record<string, { outline: keyof typeof Ionicons.glyphMap; filled: keyof typeof Ionicons.glyphMap }> = {
   index: { outline: 'today-outline', filled: 'today' },
   train: { outline: 'barbell-outline', filled: 'barbell' },
-  trends: { outline: 'trending-up-outline', filled: 'trending-up' },
+  // A pair whose filled face differs (S25 r6 SHELL-2): 'trending-up' is a
+  // stroke either way, so a selected Trends looked unselected.
+  trends: { outline: 'stats-chart-outline', filled: 'stats-chart' },
   body: { outline: 'body-outline', filled: 'body' },
 };
 const LEFT_TABS = ['index', 'train'];
@@ -70,9 +73,10 @@ const TAB_FADE_ABOVE = 48;
  *  proportional ramp, a line of text ("Used this week …") still read in full
  *  beside the + , where the ramp had barely begun. */
 const TAB_FAB_PROUD = 26;
-/** The fade's opacity at the + 's top, and at the bottom of the screen. */
+/** The fade's opacity at the + 's top. From the capsule's top down it is
+ *  solid (S25 r6 SHELL-1): at 0.96 a row under the bar ("Greek yogurt…",
+ *  "9,775 lb") still read in the strip beneath it. */
 const TAB_FADE_AT_FAB = 0.9;
-const TAB_FADE_FLOOR = 0.96;
 
 /**
  * The soft backing under the floating glass capsule (S25 R4 SHELL-1): the
@@ -101,23 +105,26 @@ function TabBarFade({ color }: { color: string }) {
           <Rect x="0" y="0" width="100%" height="100%" fill="url(#tabBarFadeRamp)" />
         </Svg>
       </View>
-      <View style={fadeBodyStyle}>
+      <View style={fadeProudStyle}>
         <Svg width="100%" height="100%" preserveAspectRatio="none">
           <Defs>
-            <LinearGradient id="tabBarFadeBody" x1="0" y1="0" x2="0" y2="1">
+            <LinearGradient id="tabBarFadeProud" x1="0" y1="0" x2="0" y2="1">
               <Stop offset="0" stopColor={color} stopOpacity={TAB_FADE_AT_FAB} />
-              <Stop offset="1" stopColor={color} stopOpacity={TAB_FADE_FLOOR} />
+              <Stop offset="1" stopColor={color} stopOpacity={1} />
             </LinearGradient>
           </Defs>
-          <Rect x="0" y="0" width="100%" height="100%" fill="url(#tabBarFadeBody)" />
+          <Rect x="0" y="0" width="100%" height="100%" fill="url(#tabBarFadeProud)" />
         </Svg>
       </View>
+      {/* The capsule's top down: the canvas itself, nothing reads through. */}
+      <View style={[fadeBodyStyle, { backgroundColor: color }]} testID="tab-bar-fade-solid" />
     </View>
   );
 }
 const TAB_FADE_RAMP = TAB_FADE_ABOVE - TAB_FAB_PROUD;
 const fadeStyle = { position: 'absolute', left: 0, right: 0, bottom: 0, top: -TAB_FADE_ABOVE } as const;
 const fadeRampStyle = { height: TAB_FADE_RAMP } as const;
+const fadeProudStyle = { height: TAB_FAB_PROUD } as const;
 const fadeBodyStyle = { flex: 1 } as const;
 
 /** Material 3's active indicator — the pill behind the focused tab's icon —
@@ -256,6 +263,9 @@ function AppTabBar({
   // and takes you back.
   const onTrain = current === 'train';
   const pillShown = !onTrain && workout.active;
+  // The toast's reserved slot is this stack's while the tabs are on top
+  // (S25 r7 TRN-2); under a pushed route the root host draws it.
+  const tabsFocused = useIsFocused();
   return (
     <View
       // The opaque bar's canvas still spans the window under the gutters.
@@ -265,9 +275,17 @@ function AppTabBar({
       // alone, and the other tabs keep the inset they will need on return.
       onLayout={floating && pillShown ? (e) => onPillBand(e.nativeEvent.layout.height) : undefined}
     >
-      {floating ? <TabBarFade color={colors.paper} /> : null}
+      {/* With the pill up the content already stops at the stack's top
+          (`pillSceneInset`): a fade above it only greyed out the row the pill
+          sits under — the first meal's kcal on Today (S25 r7 TRN-13). */}
+      {floating && !pillShown ? <TabBarFade color={colors.paper} /> : null}
+      {/* The toast's reserved slot (S25 r7 TRN-2): in the stack, above the
+          pill and the capsule, on the bar's canvas — never over content. */}
+      <View style={floating ? undefined : { backgroundColor: colors.paper }} pointerEvents="box-none">
+        <ToastTabSlot active={tabsFocused} />
+      </View>
       {pillShown ? (
-        <View style={styles.pillSlot}>
+        <View style={[styles.pillSlot, floating && styles.pillSlotFloating]}>
           <ActiveWorkoutPill onResume={() => navigation.navigate('train')} />
         </View>
       ) : null}
@@ -477,6 +495,9 @@ function createStyles({ colors }: Theme) {
     glassTint: { ...StyleSheet.absoluteFill, borderRadius: 32, backgroundColor: withAlpha(colors.paper, GLASS_BAR_TINT_ALPHA) },
     // Clears the raised Log button, which stands ~26dp proud of the bar.
     pillSlot: { paddingBottom: PILL_TAB_CLEARANCE },
+    // Under glass the content ends at the stack's top: a strip of canvas
+    // keeps the last row off the pill's edge (S25 r7 TRN-13).
+    pillSlotFloating: { paddingTop: space.sm },
     // `minHeight`: at accessibility sizes the labels go and the icons-only
     // cell measured 34 dp (Android QA, UX_AUDIT S22).
     tab: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingVertical: 2, minHeight: TARGET },

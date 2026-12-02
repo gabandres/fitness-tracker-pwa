@@ -262,7 +262,7 @@ describe('the macro card (U3)', () => {
       />,
     );
     // S25 r4 TB-4: today is out of the count, and the sentence says so.
-    expect(view.getByTestId('protein-trend-readout', { includeHiddenElements: true })).toHaveTextContent('At your protein target on 1 of 2 days before today, averaging 120 g.');
+    expect(view.getByTestId('protein-trend-readout', { includeHiddenElements: true })).toHaveTextContent('At your protein target on 1 of the 2 days you logged before today, averaging 120 g.');
     await fireEvent.press(view.getByTestId('macro-tab-carbs'));
     // Two logged days: too few for a band, the bare average.
     expect(view.getByTestId('protein-trend-readout', { includeHiddenElements: true })).toHaveTextContent(/^Averaging 190 g a day\.$/);

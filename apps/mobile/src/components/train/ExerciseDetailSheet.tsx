@@ -34,7 +34,7 @@ import {
 } from '@/lib/workout';
 import { space } from '@/theme';
 import { LOG_STYLES, logStyleKey } from './train-shared';
-import { setLine } from './train-summary';
+import { setLine, setsKeyText } from './train-summary';
 import { ExerciseSupersetReport } from './SupersetReport';
 import { MuscleChips, MuscleCreditLine } from './MuscleChips';
 import { liftPlansClusters } from './LiftSettingsSheet';
@@ -82,7 +82,7 @@ export const ExerciseDetailSheet = memo(function ExerciseDetailSheet({
   const locale = useLocale();
   const styles = useThemedStyles(createStyles);
   const unitSystem = useUnitSystem();
-  const { colors, scheme } = useTheme();
+  const { colors } = useTheme();
   const stackChips = useWindowDimensions().fontScale >= 1.3;
   const [mode, setMode] = useState<'view' | 'edit' | 'merge'>('view');
   const [editName, setEditName] = useState('');
@@ -117,6 +117,7 @@ export const ExerciseDetailSheet = memo(function ExerciseDetailSheet({
         .filter((r): r is { date: Date; ex: SessionExercise } => r.ex != null)
     : [];
   const history = rows.map((r) => r.ex);
+  const historyKey = setsKeyText(history, unitSystem, t);
   // Dated, so the chart's audio graph can name each session; the values alone
   // are `exerciseSeries`.
   const points = exerciseSeriesPoints(rows, style);
@@ -426,9 +427,11 @@ export const ExerciseDetailSheet = memo(function ExerciseDetailSheet({
                           sheet it measured 2.54:1, under WCAG 1.4.11's 3:1 for a
                           graphic that carries meaning. Light uses teal (4.9:1 on
                           card) — it was `accent`, the brand red the PR trophy
-                          and the warnings also wore (train-ux J8); dark keeps
-                          `ring` (6.0:1). */}
-                      <Sparkline values={series} color={scheme === 'light' ? colors.teal : colors.ring} />
+                          and the warnings also wore (train-ux J8). Dark is teal
+                          too (S25 r7 TRN-14): it kept `ring`, an orange, so the
+                          one trend changed colour with the theme; dark `teal`
+                          is well over 3:1 on the dark card. */}
+                      <Sparkline values={series} color={colors.teal} />
                     </AccessibleChart>
                     {/* The numbers the line is drawn from, for sighted readers
                         too (train-ux X14); the chart's label already says them
@@ -453,9 +456,12 @@ export const ExerciseDetailSheet = memo(function ExerciseDetailSheet({
                 {exercise?.id ? <ExerciseSupersetReport sessions={train.recentSessions} exerciseId={exercise.id} name={exercise.name} /> : null}
 
                 <Text style={[styles.panelLabel, { marginTop: space.md }]} accessibilityRole="header">{t('train.history')}</Text>
+                {/* One key over the rows (S25 r7 TRN-9): what "235×8 @2"
+                    means, and the unit each row no longer repeats. */}
+                {historyKey ? <Text style={styles.setsKey} testID="exercise-history-key">{historyKey}</Text> : null}
                 {rows.map((r, i) => {
                   const date = formatDate(r.date, locale, { month: 'short', day: 'numeric' });
-                  const sets = setLine(r.ex, style, unitSystem);
+                  const sets = setLine(r.ex, style, unitSystem, { keyed: historyKey != null });
                   // One screen-reader stop per session, date then sets
                   // (train-ux X15).
                   return (
@@ -500,24 +506,23 @@ export const ExerciseDetailSheet = memo(function ExerciseDetailSheet({
             ) : null}
 
             {readOnly ? null : (
-              // Edit leads, Delete trails, and Merge — the rare one — sits
-              // under Edit, quieter (S25 r5 TR-10): three equal links in a
-              // row gave a once-a-year tidy-up the weight of Edit. Wraps at
-              // large text: in one row "Delete" ran off the sheet as "Del"
-              // and could not be tapped (QA R2 iOS, AX5).
-              <View style={styles.manageBlock}>
-                <View style={[styles.manageRow, styles.manageRowSplit, { flexWrap: 'wrap', rowGap: 0 }]}>
-                  <TouchableOpacity style={styles.manageBtn} onPress={() => setMode('edit')} accessibilityRole="button" testID="exercise-edit">
-                    <Text style={styles.manageLink}>{t('train.edit')}</Text>
-                  </TouchableOpacity>
-                  <TouchableOpacity style={styles.manageBtn} onPress={askDelete} disabled={busy} accessibilityRole="button" testID="exercise-delete">
-                    <Text style={[styles.manageLink, styles.manageDanger]}>{t('train.delete')}</Text>
-                  </TouchableOpacity>
-                </View>
-                <TouchableOpacity style={[styles.manageBtn, styles.manageBtnStart]} onPress={() => setMode('merge')} accessibilityRole="button" testID="exercise-merge">
-                  {/* Says what it merges with (S25 r3 TR-13): a bare "Merge" sat
-                      beside Delete with no object. */}
-                  <Text style={[styles.manageLink, styles.manageQuiet]}>{t('train.mergeWith')}</Text>
+              // A list of rows (S25 r6 TR-8): Edit ›, Merge ›, then Delete
+              // last in red. Edit and Delete sat at the two ends of one row
+              // and Merge was grey text with no sign it could be tapped. Full-
+              // width rows also wrap at large text, where one row ran
+              // "Delete" off the sheet (QA R2 iOS, AX5).
+              <View style={styles.manageList}>
+                <TouchableOpacity style={styles.manageListRow} onPress={() => setMode('edit')} accessibilityRole="button" testID="exercise-edit">
+                  <Text style={[styles.manageListText, { flex: 1 }]}>{t('train.edit')}</Text>
+                  <Ionicons name="chevron-forward" size={18} color={colors.muted} />
+                </TouchableOpacity>
+                <TouchableOpacity style={styles.manageListRow} onPress={() => setMode('merge')} accessibilityRole="button" testID="exercise-merge">
+                  {/* Says what it merges with (S25 r3 TR-13). */}
+                  <Text style={[styles.manageListText, { flex: 1 }]}>{t('train.mergeWith')}</Text>
+                  <Ionicons name="chevron-forward" size={18} color={colors.muted} />
+                </TouchableOpacity>
+                <TouchableOpacity style={[styles.manageListRow, styles.manageListLast]} onPress={askDelete} disabled={busy} accessibilityRole="button" accessibilityState={{ disabled: busy }} testID="exercise-delete">
+                  <Text style={[styles.manageListText, styles.manageDanger]}>{t('train.delete')}</Text>
                 </TouchableOpacity>
               </View>
             )}

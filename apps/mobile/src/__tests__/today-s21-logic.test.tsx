@@ -209,15 +209,13 @@ describe('the metric rows', () => {
     onEditFast: jest.fn(),
   };
 
-  it('lead with their OWN identity icon, and keep a named Trends shortcut', async () => {
+  it('lead with their OWN identity icon, and the card keeps one named Trends link', async () => {
     const screen = await render(<DailyMetrics {...props} fastStartedAt={null} />);
     for (const m of ['fasting', 'water', 'sleep']) {
       // Decorative (hidden from the reader): the row's label names it.
       expect(screen.getByTestId(`metric-icon-${m}`, { includeHiddenElements: true })).toBeTruthy();
     }
-    expect(screen.getByTestId('metric-trends-fasting').props.accessibilityLabel).toBe('Fasting trend');
-    expect(screen.getByTestId('metric-trends-water').props.accessibilityLabel).toBe('Water trend');
-    expect(screen.getByTestId('metric-trends-sleep').props.accessibilityLabel).toBe('Sleep trend');
+    expect(screen.getByTestId('metric-trends').props.accessibilityLabel).toBe('See trends');
   });
 
   it('a fast past three days asks rather than just counting', () => {

@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { Glyph } from '@/components/charts/Glyph';
+import { HEADER_ICON_SIZE } from '@/components/HeaderIconButton';
 import { useT } from '@/i18n';
 import { ACCESSIBILITY_FONT_SCALE, useStacked } from '@/lib/font-scale';
 import { useTheme, useThemedStyles, type Theme } from '@/lib/theme-context';
@@ -13,8 +14,10 @@ import { font, TARGET } from '@/theme';
  * It was the account avatar — a provider photo or the initials ("DT") — with a
  * 12 pt gear badge on its corner (S25 SET-6). Graders and testers still read
  * the monogram as "who I am", not "where Settings is", and it was the only way
- * in (S25 R3 SHELL-2). It is a gear now, in the same ringed circle, so the
- * corner keeps its weight against the tab's "?" and says what it opens. The
+ * in (S25 R3 SHELL-2). It is a gear now. Since r6 SHELL-3 it is drawn as
+ * its neighbours are (`HeaderIconButton`: the "?", Today's calendar): the
+ * same glyph size and colour, no ringed circle — beside the plain "?", the
+ * filled disc read as a different kind of control. The
  * component keeps its name and `settings-open` testID because every tab and
  * test imports it; its spoken name is "Settings".
  *
@@ -37,13 +40,13 @@ export function HeaderAvatar() {
       accessibilityRole="button"
       accessibilityLabel={t('nav.settings')}
       accessibilityHint={t('nav.settingsHint')}
-      // A 34dp circle does not grow with Dynamic Type, so iOS's large-content
+      // The glyph does not grow with Dynamic Type, so iOS's large-content
       // viewer (long-press at accessibility sizes) is how it gets bigger.
       accessibilityShowsLargeContentViewer
       accessibilityLargeContentTitle={t('nav.settings')}
     >
       <View style={styles.face} testID="settings-open-gear">
-        <Glyph ios="gearshape" android="settings-outline" size={GEAR} color={colors.ink} />
+        <Glyph ios="gearshape" android="settings-outline" size={HEADER_ICON_SIZE} color={colors.muted} />
       </View>
       {showWord ? (
         <Text style={styles.word} maxFontSizeMultiplier={1.3} numberOfLines={1} testID="settings-open-word">
@@ -54,8 +57,6 @@ export function HeaderAvatar() {
   );
 }
 
-const SIZE = 34;
-const GEAR = 20;
 // `flexShrink: 0` is load-bearing, not defensive tidiness. This sits last in a
 // `space-between` header row, so when that row overflows it is this button that
 // gets squeezed — and it is the ONLY entry point to Settings on every primary
@@ -64,16 +65,6 @@ const GEAR = 20;
 // declared 102px. A control must never be what gives.
 const createStyles = ({ colors }: Theme) => StyleSheet.create({
   target: { minWidth: TARGET, minHeight: TARGET, alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
-  face: {
-    width: SIZE,
-    height: SIZE,
-    flexShrink: 0,
-    borderRadius: SIZE / 2,
-    borderWidth: 1,
-    borderColor: colors.line,
-    backgroundColor: colors.card,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
+  face: { flexShrink: 0, alignItems: 'center', justifyContent: 'center' },
   word: { fontSize: font.tiny, color: colors.ink, fontWeight: '700', marginTop: 6 },
 });

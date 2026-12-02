@@ -1,3 +1,4 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Text, TextInput, TouchableOpacity, View } from 'react-native';
@@ -23,6 +24,7 @@ import { useDoneKeyProps } from '@/components/KeyboardBar';
 import { ConfirmHost, confirm } from '@/components/ConfirmSheet';
 import { OfflineBanner } from '@/components/OfflineBanner';
 import { showToast } from '@/components/Toast';
+import { Touchable } from '@/components/Touchable';
 import { ChoiceRow, NavRow, SettingsSection, SwitchRow, createSettingsStyles } from '@/components/settings/SettingsParts';
 import { useIsOffline } from '@/lib/connectivity';
 import { formatNumber } from '@/lib/date-format';
@@ -231,20 +233,21 @@ export default function SettingsAdvanced() {
     haptics.tap();
     await setCalorieFloor(user.uid, next).catch(saveFailed('calorie floor'));
   }
-  // OPT-IN with no default: null is a real state. Enabling seeds from the
-  // user's own 1.6 g/kg minimum; stepping below the band minimum clears it.
+  // OPT-IN with no default: null is a real state, and it is the switch's
+  // (S25 r6 SET-2): the page said "turn it on" over a stepper reading "Off".
+  // Turning it on seeds from the user's own 1.6 g/kg minimum; the stepper
+  // then moves within the band and never turns it off.
   const proteinFloor = profile?.proteinFloor ?? null;
+  async function toggleProteinFloor(on: boolean) {
+    if (!user || on === (proteinFloor != null)) return;
+    const seed = targets?.proteinMinTarget || PROTEIN_FLOOR_MIN;
+    const next = on ? Math.min(PROTEIN_FLOOR_MAX, Math.max(PROTEIN_FLOOR_MIN, Math.round(seed))) : null;
+    haptics.tap();
+    await setProteinFloor(user.uid, next).catch(saveFailed('protein floor'));
+  }
   async function bumpProteinFloor(delta: number) {
-    if (!user) return;
-    let next: number | null;
-    if (proteinFloor == null) {
-      if (delta < 0) return;
-      const seed = targets?.proteinMinTarget || PROTEIN_FLOOR_MIN;
-      next = Math.min(PROTEIN_FLOOR_MAX, Math.max(PROTEIN_FLOOR_MIN, seed));
-    } else {
-      const stepped = proteinFloor + delta;
-      next = stepped < PROTEIN_FLOOR_MIN ? null : Math.min(PROTEIN_FLOOR_MAX, stepped);
-    }
+    if (!user || proteinFloor == null) return;
+    const next = Math.max(PROTEIN_FLOOR_MIN, Math.min(PROTEIN_FLOOR_MAX, proteinFloor + delta));
     if (next === proteinFloor) return;
     haptics.tap();
     await setProteinFloor(user.uid, next).catch(saveFailed('protein floor'));
@@ -285,6 +288,7 @@ export default function SettingsAdvanced() {
   const phaseOverridden = profile?.trainingPhase != null;
   const goalName = t(PHASE_LABEL[effectiveTrainingPhase({ goalDirection: profile?.goalDirection })]);
   const [phaseOpen, setPhaseOpen] = useState(false);
+  const [phaseInfoOpen, setPhaseInfoOpen] = useState(false);
   const phaseChooserOpen = phaseOverridden || phaseOpen;
 
   async function pickPhase(next: TrainingPhase) {
@@ -357,16 +361,32 @@ export default function SettingsAdvanced() {
                   follows; the chooser is behind a link, and an override has
                   its way back. */}
               <View style={styles.phaseHead} testID="settings-phase">
-                <Text style={styles.rowLabel}>{t('settings.trainingPhase')}</Text>
-                {/* What a phase IS (S25 R3 SET-5): the page named it and never
-                    said; the chooser's explanation is behind the link. */}
-                {/* Explained in place (S25 R4 SET-2): what a phase does AND what
-                    each one does, at body size — the second line was behind
-                    "Choose a different phase", so the page asked for a choice
-                    it never explained. */}
-                <Text style={styles.rowValue} testID="settings-phase-what">
-                  {t('settings.trainingPhaseWhat')} {t('settings.trainingPhaseSub')}
-                </Text>
+                {/* One plain line per control (S25 r7 SET-11): the label, the
+                    phase that applies, the link. What a phase IS and what each
+                    one does (R3 SET-5, R4 SET-2) opens in place from the ⓘ
+                    beside the word, rather than three ideas in one paragraph. */}
+                <View style={styles.phaseLabelRow}>
+                  <Text style={styles.rowLabel}>{t('settings.trainingPhase')}</Text>
+                  <Touchable
+                    onPress={() => setPhaseInfoOpen((o) => !o)}
+                    style={styles.infoBtn}
+                    accessibilityRole="button"
+                    accessibilityLabel={t('settings.trainingPhaseInfoA11y')}
+                    accessibilityState={{ expanded: phaseInfoOpen }}
+                    testID="settings-phase-info"
+                  >
+                    <Ionicons
+                      name={phaseInfoOpen ? 'information-circle' : 'information-circle-outline'}
+                      size={20}
+                      color={colors.muted}
+                    />
+                  </Touchable>
+                </View>
+                {phaseInfoOpen ? (
+                  <Text style={styles.rowValue} testID="settings-phase-what">
+                    {t('settings.trainingPhaseWhat')} {t('settings.trainingPhaseSub')}
+                  </Text>
+                ) : null}
                 <Text style={[styles.rowValue, styles.phaseStatus]} testID="settings-phase-status">
                   {phaseOverridden
                     ? t('settings.trainingPhaseOwn', { goal: goalName })
@@ -438,7 +458,9 @@ export default function SettingsAdvanced() {
                     onEndEditing={commitGate}
                     onSubmitEditing={commitGate}
                     keyboardType="decimal-pad"
-                    placeholder={t('settings.volumeGateNotSet')}
+                    // An example, not "Not set" — with the unit beside it
+                    // that read "Not set lb" (S25 r6 SET-2).
+                    placeholder={t('settings.volumeGatePlaceholder', { n: unit === 'metric' ? 80 : 175 })}
                     placeholderTextColor={colors.faint}
                     editable={!offline}
                     maxLength={6}
@@ -446,8 +468,11 @@ export default function SettingsAdvanced() {
                     accessibilityLabel={t('settings.volumeGateA11y', { unit: bodyWeightUnit(unit) })}
                     testID="settings-volume-gate"
                   />
+                  {/* The unit always (S25 r7 SET-11): the empty field said
+                      nothing about what to type until you typed. Dimmed beside
+                      the example, ink once it qualifies a number. */}
                   <Text
-                    style={styles.gateUnit}
+                    style={[styles.gateUnit, !gateText.trim() && styles.gateUnitEmpty]}
                     accessibilityElementsHidden
                     importantForAccessibility="no"
                     testID="settings-volume-gate-unit"
@@ -494,23 +519,29 @@ export default function SettingsAdvanced() {
               plusTestID="calorie-floor-plus"
             />
           </View>
-          <View style={styles.floorStackedDivided} testID="settings-protein-floor-row">
-            <View>
-              <Text style={styles.rowLabel}>{t('settings.proteinFloor')}</Text>
-              <Text style={styles.rowValue}>{t('settings.proteinFloorSub')}</Text>
-            </View>
-            <Stepper
+          <View style={styles.floorSwitchBlock} testID="settings-protein-floor-row">
+            <SwitchRow
               label={t('settings.proteinFloor')}
-              value={proteinFloor == null ? t('settings.proteinFloorOff') : `${formatNumber(proteinFloor, locale)} ${t('unit.g')}`}
-              valueA11y={proteinFloor == null ? undefined : t('settings.proteinFloorA11y', { n: formatNumber(proteinFloor, locale) })}
-              valueTestID="protein-floor"
-              canLower={!offline && proteinFloor != null}
-              canRaise={!offline && (proteinFloor ?? 0) < PROTEIN_FLOOR_MAX}
-              onLower={() => bumpProteinFloor(-5)}
-              onRaise={() => bumpProteinFloor(5)}
-              minusTestID="protein-floor-minus"
-              plusTestID="protein-floor-plus"
+              sub={t('settings.proteinFloorSub')}
+              value={proteinFloor != null}
+              onValueChange={toggleProteinFloor}
+              disabled={offline}
+              testID="protein-floor-switch"
             />
+            {proteinFloor != null ? (
+              <Stepper
+                label={t('settings.proteinFloor')}
+                value={`${formatNumber(proteinFloor, locale)} ${t('unit.g')}`}
+                valueA11y={t('settings.proteinFloorA11y', { n: formatNumber(proteinFloor, locale) })}
+                valueTestID="protein-floor"
+                canLower={!offline && proteinFloor > PROTEIN_FLOOR_MIN}
+                canRaise={!offline && proteinFloor < PROTEIN_FLOOR_MAX}
+                onLower={() => bumpProteinFloor(-5)}
+                onRaise={() => bumpProteinFloor(5)}
+                minusTestID="protein-floor-minus"
+                plusTestID="protein-floor-plus"
+              />
+            ) : null}
           </View>
         </View>
 

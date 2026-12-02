@@ -654,7 +654,8 @@ export default function Settings() {
             divided
             label={t('whatsNew.title')}
             sub={t('settings.whatsNewSub')}
-            onPress={() => router.push('/whats-new' as Href)}
+            // `from=settings`: a sub-screen with the back circle (r7 SET-12).
+            onPress={() => router.push('/whats-new?from=settings' as Href)}
             testID="settings-whats-new"
           />
           <NavRow

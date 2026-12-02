@@ -15,7 +15,6 @@
   "cardio.blocks",
   "cardio.logCardio",
   "cardio.sameTitle",
-  "common.add",
   "entry.addTitle",
   "entry.buildRecipe",
   "entry.saveFailed",

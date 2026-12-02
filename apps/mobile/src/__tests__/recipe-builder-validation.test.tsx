@@ -5,6 +5,14 @@ import { RecipeImport } from '@/components/RecipeImport';
 
 jest.mock('@/lib/auth', () => ({ useAuth: () => ({ user: { uid: 'u1' }, profile: null }) }));
 
+type View = Awaited<ReturnType<typeof render>>;
+/** Name ingredient `i` (adding its row past the first): its number fields
+ *  appear once the row has a name of its own (S25 r6 TL-2). */
+async function named(view: View, i: number, name = `Item ${i + 1}`) {
+  if (i > 0) await act(async () => { fireEvent.press(view.getByTestId('recipe-add-ing')); });
+  await act(async () => { fireEvent.changeText(view.getByTestId(`recipe-ing-name-${i}`), name); });
+}
+
 /**
  * Audit 2026-10-15 #19: the recipe builder dropped garbage and negative
  * numbers from its sum without a word, and enabled "Use this" on a per-serving
@@ -14,7 +22,9 @@ jest.mock('@/lib/auth', () => ({ useAuth: () => ({ user: { uid: 'u1' }, profile:
 it('marks a typo invalid and holds "Use this" rather than summing around it', async () => {
   const onApply = jest.fn();
   const view = await render(<RecipeBuilder onApply={onApply} onCancel={jest.fn()} />);
+  await named(view, 0);
   await act(async () => { fireEvent.changeText(view.getByTestId('recipe-ing-kcal-0'), '300'); });
+  await named(view, 1);
   await act(async () => { fireEvent.changeText(view.getByTestId('recipe-ing-kcal-1'), '-50'); });
   expect(view.getByTestId('recipe-invalid')).toBeTruthy();
   expect(view.getByTestId('recipe-apply').props.accessibilityState).toMatchObject({ disabled: true });
@@ -24,6 +34,8 @@ it('marks a typo invalid and holds "Use this" rather than summing around it', as
 
 it('names the row and the field that is wrong, on the field too', async () => {
   const view = await render(<RecipeBuilder onApply={jest.fn()} onCancel={jest.fn()} />);
+  await named(view, 0);
+  await named(view, 1);
   await act(async () => { fireEvent.changeText(view.getByTestId('recipe-ing-kcal-1'), 'abc'); });
   expect(view.getByTestId('recipe-invalid')).toHaveTextContent('Ingredient 2: calories must be a number.');
   expect(view.getByTestId('recipe-ing-kcal-1').props.accessibilityHint).toBe('Ingredient 2: calories must be a number.');
@@ -35,6 +47,7 @@ it('names the row and the field that is wrong, on the field too', async () => {
 
 it('does not enable "Use this" for a serving that rounds to 0 kcal', async () => {
   const view = await render(<RecipeBuilder onApply={jest.fn()} onCancel={jest.fn()} />);
+  await named(view, 0);
   await act(async () => { fireEvent.changeText(view.getByTestId('recipe-ing-kcal-0'), '1'); });
   await act(async () => { fireEvent.changeText(view.getByTestId('recipe-servings'), '4'); });
   expect(view.getByTestId('recipe-apply').props.accessibilityState).toMatchObject({ disabled: true });
@@ -62,8 +75,17 @@ it('Import with no link is off and says why, with an example', async () => {
   expect(view.queryByTestId('recipe-import-reason')).toBeNull();
 });
 
-// S25 r4 REC-1: the protein column says its unit, as KCAL does.
-it('labels the protein column with its unit', async () => {
+// S25 r6 TL-2: no column header to wrap; an empty row is one search field,
+// and a name of one's own gets its two number fields, each with its unit.
+it('an empty row is just a search; a typed name brings its numbers, units beside them', async () => {
   const view = await render(<RecipeBuilder onApply={jest.fn()} onCancel={jest.fn()} />);
-  expect(view.getByTestId('recipe-col-protein')).toHaveTextContent('Protein (g)');
+  expect(view.queryByTestId('recipe-col-protein')).toBeNull();
+  expect(view.queryByTestId('recipe-ing-kcal-0')).toBeNull();
+  expect(view.queryByTestId('recipe-ing-remove-0')).toBeNull();
+  expect(view.queryByTestId('recipe-ing-name-1')).toBeNull();
+  await named(view, 0, 'Grandma sauce');
+  expect(view.getByTestId('recipe-ing-kcal-0')).toBeTruthy();
+  expect(view.getByTestId('recipe-ing-protein-0')).toBeTruthy();
+  expect(view.getByText('g protein', { includeHiddenElements: true })).toBeTruthy();
+  expect(view.getByTestId('recipe-ing-remove-0').props.accessibilityLabel).toBe('Remove ingredient 1');
 });

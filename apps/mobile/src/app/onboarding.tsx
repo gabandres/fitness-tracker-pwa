@@ -60,6 +60,7 @@ import { captureError } from '@/lib/sentry';
 import { CountUpText, PressScale } from '@/lib/motion';
 import { deviceUnitSystem, useUnitSystem } from '@/lib/use-unit-system';
 import { useTheme, useThemedStyles, type Theme } from '@/lib/theme-context';
+import { selectionStyles } from '@/components/settings/OptionChip';
 import { font, motion, radius, space, TARGET, type } from '@/theme';
 
 /** No 'welcome' step since 2026-10-06 (UX review S21 #11): `WelcomeIntro`
@@ -219,6 +220,9 @@ export default function Onboarding() {
   const t = useT();
   const locale = useLocale();
   const styles = useThemedStyles(createStyles);
+  // A chosen option is the teal outline + check (S25 r6 SET-1): solid ink is
+  // the Continue button's, and only its.
+  const sel = useThemedStyles(selectionStyles);
   const { colors } = useTheme();
   const { user, profile, signOut } = useAuth();
   const insets = useSafeAreaInsets();
@@ -892,6 +896,19 @@ export default function Onboarding() {
           showsVerticalScrollIndicator={false}
         >
         <Animated.View key={step} entering={entering} style={styles.stepWrap}>
+          {/* "STEP 1 OF 5" over the question, as the tour says it (S25 r7
+              SET-15): dots alone here, the label there, for one kind of
+              progress. The dots already say it to a screen reader. */}
+          {dotIndex >= 0 ? (
+            <Text
+              style={styles.counter}
+              accessibilityElementsHidden
+              importantForAccessibility="no"
+              testID="onboarding-step-label"
+            >
+              {t('tour.progress', { n: dotIndex + 1, total: dotTotal })}
+            </Text>
+          ) : null}
           {step === 'goal' ? (
             <View style={styles.step}>
               <Text style={styles.question} accessibilityRole="header">{t('onboarding.goalQ')}</Text>
@@ -901,7 +918,7 @@ export default function Onboarding() {
                   return (
                     <PressScale
                       key={g.key}
-                      style={[styles.goalCard, on && styles.goalCardOn]}
+                      style={[styles.goalCard, on && sel.on]}
                       scaleTo={0.97}
                       onPress={() => {
                         haptics.tap();
@@ -914,25 +931,22 @@ export default function Onboarding() {
                       accessibilityLabel={`${t(g.labelKey)}, ${t(g.hintKey)}`}
                       testID={`onboarding-goal-${g.key}`}
                     >
-                      {/* The selected icon sits on `heroTrack`, which is dark in
-                          BOTH themes — so `heroText`, not `onInk` (near-black
-                          in dark mode: 1.31:1, UX review S21 #2). */}
                       <View
-                        style={[styles.goalIcon, on && styles.goalIconOn]}
+                        style={styles.goalIcon}
                         accessibilityElementsHidden
                         importantForAccessibility="no-hide-descendants"
                       >
-                        <Ionicons name={g.icon} size={24} color={on ? colors.heroText : colors.ink} />
+                        <Ionicons name={g.icon} size={24} color={colors.ink} />
                       </View>
                       <View style={styles.goalText}>
-                        <Text style={[styles.goalLabel, on && styles.goalLabelOn]}>{t(g.labelKey)}</Text>
-                        <Text style={[styles.goalHint, on && styles.goalHintOn]}>{t(g.hintKey)}</Text>
+                        <Text style={styles.goalLabel}>{t(g.labelKey)}</Text>
+                        <Text style={styles.goalHint}>{t(g.hintKey)}</Text>
                       </View>
                       {on ? (
                         <Ionicons
                           name="checkmark-circle"
                           size={22}
-                          color={colors.onInk}
+                          color={colors.tealSolid}
                           accessibilityElementsHidden
                           importantForAccessibility="no"
                         />
@@ -1024,16 +1038,29 @@ export default function Onboarding() {
                     return (
                       <PressScale
                         key={s}
-                        style={[styles.segBtn, on && styles.segBtnOn]}
+                        style={[styles.segBtn, on && sel.on]}
                         scaleTo={0.97}
                         onPress={() => { haptics.tap(); setSex(s); }}
                         accessibilityRole="radio"
                         accessibilityState={{ selected: on }}
+                        // Named outright: the check beside a chosen label is a glyph.
+                        accessibilityLabel={s === 'male' ? t('refine.male') : t('refine.female')}
                         testID={`onboarding-sex-${s}`}
                       >
-                        <Text style={[styles.segText, on && styles.segTextOn]}>
-                          {s === 'male' ? t('refine.male') : t('refine.female')}
-                        </Text>
+                        <View style={styles.segInline}>
+                          {on ? (
+                            <Ionicons
+                              name="checkmark"
+                              size={18}
+                              color={colors.tealSolid}
+                              accessibilityElementsHidden
+                              importantForAccessibility="no"
+                            />
+                          ) : null}
+                          <Text style={[styles.segText, on && sel.onText, on && styles.segTextOn]}>
+                            {s === 'male' ? t('refine.male') : t('refine.female')}
+                          </Text>
+                        </View>
                       </PressScale>
                     );
                   })}
@@ -1167,7 +1194,7 @@ export default function Onboarding() {
                   return (
                     <PressScale
                       key={a.value}
-                      style={[styles.activityRow, on && styles.activityRowOn]}
+                      style={[styles.activityRow, on && sel.on]}
                       scaleTo={0.98}
                       onPress={() => { haptics.tap(); setActivity(a.value); }}
                       accessibilityRole="radio"
@@ -1176,14 +1203,14 @@ export default function Onboarding() {
                       testID={`onboarding-activity-${a.value}`}
                     >
                       <View style={styles.activityTextCol}>
-                        <Text style={[styles.activityText, on && styles.activityTextOn]}>{t(a.labelKey)}</Text>
-                        <Text style={[styles.activityHint, on && styles.activityHintOn]} testID={`onboarding-activity-hint-${a.value}`}>{t(a.hintKey)}</Text>
+                        <Text style={styles.activityText}>{t(a.labelKey)}</Text>
+                        <Text style={styles.activityHint} testID={`onboarding-activity-hint-${a.value}`}>{t(a.hintKey)}</Text>
                       </View>
                       {on ? (
                         <Ionicons
-                          name="checkmark"
-                          size={18}
-                          color={colors.onInk}
+                          name="checkmark-circle"
+                          size={22}
+                          color={colors.tealSolid}
                           accessibilityElementsHidden
                           importantForAccessibility="no"
                         />
@@ -1586,6 +1613,7 @@ function UnitToggle({
   styles: ReturnType<typeof createStyles>;
   testID: string;
 }) {
+  const sel = useThemedStyles(selectionStyles);
   return (
     <View style={styles.unitToggle} accessibilityRole="radiogroup" accessibilityLabel={label} testID={testID}>
       {options.map((o) => {
@@ -1593,7 +1621,7 @@ function UnitToggle({
         return (
           <PressScale
             key={o.value}
-            style={[styles.unitSeg, on && styles.unitSegOn]}
+            style={[styles.unitSeg, on && sel.on]}
             scaleTo={0.96}
             onPress={() => onChange(o.value)}
             accessibilityRole="radio"
@@ -1603,7 +1631,7 @@ function UnitToggle({
             accessibilityLabel={`${o.text}, ${o.a11y}`}
             testID={`${testID}-${o.value}`}
           >
-            <Text style={[styles.unitSegText, on && styles.unitSegTextOn]}>{o.text}</Text>
+            <Text style={[styles.unitSegText, on && sel.onText]}>{o.text}</Text>
           </PressScale>
         );
       })}
@@ -1696,6 +1724,10 @@ const createStyles = ({ colors, shadow }: Theme) =>
     attestText: { flex: 1, fontSize: font.body, color: colors.ink, fontWeight: '600' },
     // A form step.
     step: { gap: space.xl },
+    // The tour's step counter, to the token (S25 r7 SET-15).
+    counter: {
+      fontSize: font.tiny, color: colors.faint, letterSpacing: 0.6, textTransform: 'uppercase', marginBottom: space.sm,
+    },
     question: { fontFamily: type.display, fontSize: 30, color: colors.ink, lineHeight: 36 },
     // Goal cards.
     goals: { gap: space.md },
@@ -1709,19 +1741,10 @@ const createStyles = ({ colors, shadow }: Theme) =>
       padding: space.lg,
       backgroundColor: colors.card,
     },
-    goalCardOn: { backgroundColor: colors.ink, borderColor: colors.ink, ...shadow.e2 },
     goalIcon: { width: 44, height: 44, borderRadius: radius.md, backgroundColor: colors.inputBg, alignItems: 'center', justifyContent: 'center' },
-    goalIconOn: { backgroundColor: colors.heroTrack },
     goalText: { flex: 1, gap: 2 },
     goalLabel: { fontFamily: type.heading, fontSize: font.h3, color: colors.ink },
-    goalLabelOn: { color: colors.onInk },
     goalHint: { fontSize: font.small, color: colors.muted },
-    // On the selected card's `ink` fill, so `onInk` — `heroMuted` was right
-    // only in light mode, where ink is dark; in dark mode ink is the light
-    // off-white and it measured 2.41:1 (UX review S21 #2). `onInk` is
-    // 17.5:1 (light) / 16.6:1 (dark); the label/hint hierarchy is carried by
-    // size and family, not by a dimmer colour.
-    goalHintOn: { color: colors.onInk },
     // Sub-line under a step question (why we are asking).
     stepSub: { fontSize: font.body, color: colors.muted, lineHeight: font.body * 1.4, marginTop: -space.md },
     // Labelled form fields, mirroring Settings → Refine targets so the two
@@ -1741,14 +1764,12 @@ const createStyles = ({ colors, shadow }: Theme) =>
       backgroundColor: colors.inputBg,
     },
     unitSeg: { minHeight: TARGET, minWidth: TARGET + space.md, paddingHorizontal: space.md, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
-    unitSegOn: { backgroundColor: colors.ink },
     unitSegText: { fontSize: font.small, color: colors.muted, fontWeight: '700' },
-    unitSegTextOn: { color: colors.onInk },
     segment: { flexDirection: 'row', gap: space.sm },
     segBtn: { flex: 1, minHeight: TARGET, justifyContent: 'center', borderWidth: 1, borderColor: colors.line, borderRadius: radius.md, paddingVertical: space.md, alignItems: 'center', backgroundColor: colors.inputBg },
-    segBtnOn: { backgroundColor: colors.ink, borderColor: colors.ink },
+    segInline: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
     segText: { fontSize: font.body, color: colors.muted, fontWeight: '600' },
-    segTextOn: { color: colors.onInk },
+    segTextOn: { fontWeight: '700' },
     row: { flexDirection: 'row', gap: space.sm },
     unitInput: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: space.xs },
     input: {
@@ -1781,14 +1802,11 @@ const createStyles = ({ colors, shadow }: Theme) =>
       paddingVertical: space.md,
       backgroundColor: colors.inputBg,
     },
-    activityRowOn: { backgroundColor: colors.ink, borderColor: colors.ink },
     activityText: { fontSize: font.body, color: colors.ink, fontWeight: '600' },
-    activityTextOn: { color: colors.onInk },
     // The example line under each level; the column flexes so a long line
     // wraps beside the checkmark instead of pushing it off the row.
     activityTextCol: { flex: 1, gap: 2, paddingRight: space.sm },
     activityHint: { fontSize: font.small, color: colors.muted },
-    activityHintOn: { color: colors.onInk },
     // minHeight TARGET on the small text buttons here (Skip, Not now, the
     // sex and activity choices): padding alone left them under 44/48.
     skip: { alignSelf: 'center', minHeight: TARGET, justifyContent: 'center', paddingVertical: space.sm, paddingHorizontal: space.md },

@@ -63,7 +63,7 @@ import { useTheme, useThemedStyles } from '@/lib/theme-context';
 import { useUnitSystem } from '@/lib/use-unit-system';
 import { space } from '@/theme';
 import { numOrUndef } from './train-shared';
-import { type FinishCall, activationIssueKey, finishCalls, unloggedCardioNames } from './train-summary';
+import { type FinishCall, activationIssueKey, finishCalls, rirLoggedLastTime, unloggedCardioNames } from './train-summary';
 import { createStyles } from './train-styles';
 import { reasonText, recommendationText } from './recommendation-text';
 
@@ -200,12 +200,15 @@ export function FinishSheet({
   templateName?: string | null;
   /** The lifter's "Auto-apply progression": applied at Complete, no question. */
   autoApply?: boolean;
-  /** Ticked effort sets with no RIR (core `setsMissingRir`). Shown with a
-   *  "Set to 0" per lift, and asked about once more at Complete, so a blank
-   *  is a choice rather than something that slipped through (2026-10-15). */
-  missingRir?: MissingRir[];
-  /** Fill those sets with each lift's target RIR. */
-  onFillRir?: (missing: MissingRir[]) => void;
+  /** Ticked effort sets with no RIR (core `setsMissingRir`). One line per
+   *  lift — "1 set has no RIR (optional) · Add RIR · Leave blank" (S25 r6
+   *  TR-2) — and asked about once more at Complete unless left blank here,
+   *  so a blank is a choice rather than something that slipped through
+   *  (2026-10-15). `clustered`: say where a cluster's RIR goes. */
+  missingRir?: (MissingRir & { clustered?: boolean })[];
+  /** Fill those sets: `value` on the working sets and each cluster's first
+   *  set (mini-sets 0); without one, each lift's target RIR. */
+  onFillRir?: (missing: MissingRir[], value?: number) => void;
   /** The LAST working set of a straight rir1/rir2 lift with no RIR (core
    *  `setsRequiringRir`, S-v2 2026-10-24). REQUIRED, like Zone 2's RPE:
    *  Complete refuses until each has one, picked here from 0–5 — there is no
@@ -268,9 +271,17 @@ export function FinishSheet({
   // The clock the summary is read at, taken when the sheet opens: a duration
   // that ticks while you decide whether to add your body weight is noise.
   const [openedAt, setOpenedAt] = useState(() => Date.now());
+  // Optional RIR (S25 r6 TR-2): the lifts whose blanks were kept on purpose
+  // ("Leave blank" — not asked again at Complete), and those whose 0–5 picker
+  // is open ("Add RIR"). By exercise index.
+  const [rirLeftBlank, setRirLeftBlank] = useState<ReadonlySet<number>>(() => new Set());
+  const [rirAdding, setRirAdding] = useState<ReadonlySet<number>>(() => new Set());
+  const pendingRir = useMemo(() => missingRir.filter((m) => !rirLeftBlank.has(m.exerciseIndex)), [missingRir, rirLeftBlank]);
 
   useEffect(() => {
     if (visible) {
+      setRirLeftBlank(new Set());
+      setRirAdding(new Set());
       setBodyweight('');
       setSleep('');
       setLength('');
@@ -311,6 +322,10 @@ export function FinishSheet({
   const vsLast = summary.previousVolume && summary.previousVolume > 0 && summary.compareVolume > 0
     ? Math.round(((summary.compareVolume - summary.previousVolume) / summary.previousVolume) * 100)
     : null;
+  // The matched sets' volume, against the last session of the same template.
+  const vsLastName = session.templateName || templateName || null;
+  const volumeDiff = summary.previousVolume != null ? summary.compareVolume - summary.previousVolume : 0;
+  const volumeDelta = `${volumeDiff > 0 ? '+' : '−'}${formatLoad(Math.abs(volumeDiff), unitSystem, 0)} (${vsLast != null && vsLast > 0 ? '+' : '−'}${Math.abs(vsLast ?? 0)}%)`;
   // "Bench Press: +5 lb vs last time" — up to two lifts named, then a count.
   // A lift with a new best is said once, by the record (S25 r3 TR-16): "New
   // best: Bench Press 175 lb × 8" over "Bench Press: +5 lb vs last time" was
@@ -486,20 +501,21 @@ export function FinishSheet({
     // Blank RIRs are asked about before anything else: every way a set gets
     // ticked can leave one (core `setsMissingRir`), and once saved it reads as
     // 0 without anyone having said so.
-    if (missingRir.length > 0 && onFillRir) {
-      const n = missingRir.reduce((a, m) => a + m.setIndexes.length, 0);
+    // A lift left blank in the section above was answered there.
+    if (pendingRir.length > 0 && onFillRir) {
+      const n = pendingRir.reduce((a, m) => a + m.setIndexes.length, 0);
       // One target for every lift reads "Set to 1"; a mix names each lift's.
-      const targets = new Set(missingRir.map((m) => m.targetRir ?? 0));
+      const targets = new Set(pendingRir.map((m) => m.targetRir ?? 0));
       const one = targets.size === 1 ? [...targets][0] : undefined;
       confirmNative({
         title: plural(t, locale, 'train.rirMissingFinishTitle', n),
-        body: `${missingRir
+        body: `${pendingRir
           .map((m) => `${m.name} · ${m.setIndexes.length}${one == null ? ` → ${t('train.rirMissingTargetShort', { n: m.targetRir ?? 0 })}` : ''}`)
           .join('\n')}\n\n${t('train.rirMissingFinishBody')}`,
         confirmText: one != null ? t('train.rirMissingFinishSetTo', { n: one }) : t('train.rirMissingFinishTargets'),
         secondaryText: t('train.rirMissingFinishLeave'),
         onConfirm: () => {
-          onFillRir(missingRir);
+          onFillRir(pendingRir);
           proceed(extras);
         },
         onSecondary: () => proceed(extras),
@@ -685,7 +701,7 @@ export function FinishSheet({
           rides above it). */}
       <ScrollView
         nestedScrollEnabled
-        style={styles.finishScrollFill}
+        style={styles.finishScrollHug}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.finishScroll}
@@ -797,9 +813,14 @@ export function FinishSheet({
               <Text key={line} style={styles.summaryLine}>{line}</Text>
             ))}
           </View>
-        ) : summary.loadChanges.length === 0 && vsLast != null && vsLast !== 0 ? (
+        ) : vsLast != null && vsLast !== 0 && (summary.loadChanges.length === 0 || vsLastName) ? (
+          // The session against the last one of its template, in the
+          // lifter's unit (S25 r7 TRN-11): with the one lift that moved said
+          // by its record, nothing compared the workout as a whole.
           <Text style={styles.summaryLine} testID="finish-vs-last">
-            {t('train.summaryVsLast', { delta: `${vsLast > 0 ? '+' : '−'}${Math.abs(vsLast)}%` })}
+            {vsLastName
+              ? t('train.summaryVsLastNamed', { delta: volumeDelta, name: vsLastName })
+              : t('train.summaryVsLast', { delta: `${vsLast > 0 ? '+' : '−'}${Math.abs(vsLast)}%` })}
           </Text>
         ) : null}
 
@@ -931,32 +952,77 @@ export function FinishSheet({
           </View>
         ) : null}
 
-        {missingRir.length > 0 && onFillRir ? (
+        {/* Optional RIR (S25 r6 TR-2): one plain line per lift and two
+            choices. It said "RIR missing — a blank is read as 0" over a
+            4-line paragraph of engine words, and its one tap wrote 0 ("taken
+            to failure") on a straight-set lift. "Add RIR" opens the 0–5
+            scale with the lift's target outlined; "Leave blank" keeps the
+            blanks and is not asked again at Complete. */}
+        {pendingRir.length > 0 && onFillRir ? (
           <View style={styles.invalidBox} testID="finish-rir-missing">
-            <Ionicons name="alert-circle-outline" size={18} color={colors.warn} />
-            <View style={{ flex: 1, gap: space.xs }}>
-              <Text style={styles.invalidHeading}>{t('train.rirMissingFinishHeading')}</Text>
-              {missingRir.map((m) => (
-                <View key={m.exerciseIndex} style={styles.rirMissingRow}>
-                  <Text style={[styles.invalidRow, { flex: 1 }]}>
-                    <Text style={styles.invalidName}>{m.name}</Text>
-                    {` · ${plural(t, locale, 'train.rirMissingFinishSets', m.setIndexes.length)}`}
-                  </Text>
-                  <Touchable
-                    style={styles.rirMissingBtn}
-                    onPress={() => {
-                      haptics.tap();
-                      onFillRir([m]);
-                    }}
-                    accessibilityRole="button"
-                    accessibilityLabel={`${t('train.rirMissingSetTo', { n: m.targetRir ?? 0 })}, ${m.name}`}
-                    testID={`finish-rir-zero-${m.exerciseIndex}`}
-                  >
-                    <Text style={styles.rirMissingBtnText}>{t('train.rirMissingSetTo', { n: m.targetRir ?? 0 })}</Text>
-                  </Touchable>
-                </View>
-              ))}
-              <Text style={styles.invalidHint}>{t('train.rirMissingFinishHint')}</Text>
+            <Ionicons name="information-circle-outline" size={18} color={colors.muted} />
+            <View style={{ flex: 1, gap: space.sm }}>
+              {pendingRir.map((m) => {
+                const open = rirAdding.has(m.exerciseIndex);
+                return (
+                  <View key={m.exerciseIndex} style={{ gap: space.xs }}>
+                    <Text style={styles.invalidRow}>
+                      <Text style={styles.invalidName}>{m.name}</Text>
+                      {` · ${plural(t, locale, 'train.rirMissingFinishSets', m.setIndexes.length)}`}
+                    </Text>
+                    {open ? (
+                      <>
+                        <View style={styles.rpeChipRow} accessibilityRole="radiogroup" accessibilityLabel={`${t('train.rirPrompt')}, ${m.name}`}>
+                          {RIR_PICKS.map((n) => (
+                            <Touchable
+                              key={n}
+                              style={[styles.rpeChip, n === (m.targetRir ?? 0) && styles.rirRequiredTarget]}
+                              onPress={() => {
+                                haptics.tap();
+                                onFillRir([m], n);
+                              }}
+                              accessibilityRole="radio"
+                              accessibilityLabel={`RIR ${n}, ${m.name}`}
+                              testID={`finish-rir-pick-${m.exerciseIndex}-${n}`}
+                            >
+                              <Text style={styles.rirMissingBtnText}>{n}</Text>
+                            </Touchable>
+                          ))}
+                        </View>
+                        {m.clustered ? <Text style={[styles.invalidHint, { marginTop: 0 }]}>{t('train.rirMissingClusterHint')}</Text> : null}
+                        <Text style={[styles.invalidHint, { marginTop: 0 }]}>{t('train.rirMissingFinishHint')}</Text>
+                      </>
+                    ) : (
+                      <View style={styles.rirMissingRow}>
+                        <Touchable
+                          style={styles.rirMissingBtn}
+                          onPress={() => {
+                            haptics.tap();
+                            setRirAdding((cur) => new Set(cur).add(m.exerciseIndex));
+                          }}
+                          accessibilityRole="button"
+                          accessibilityLabel={`${t('train.rirMissingAdd')}, ${m.name}`}
+                          testID={`finish-rir-add-${m.exerciseIndex}`}
+                        >
+                          <Text style={styles.rirMissingBtnText}>{t('train.rirMissingAdd')}</Text>
+                        </Touchable>
+                        <Touchable
+                          style={styles.rirMissingBtnQuiet}
+                          onPress={() => {
+                            haptics.tap();
+                            setRirLeftBlank((cur) => new Set(cur).add(m.exerciseIndex));
+                          }}
+                          accessibilityRole="button"
+                          accessibilityLabel={`${t('train.rirMissingFinishLeave')}, ${m.name}`}
+                          testID={`finish-rir-blank-${m.exerciseIndex}`}
+                        >
+                          <Text style={styles.rirMissingBtnQuietText}>{t('train.rirMissingFinishLeave')}</Text>
+                        </Touchable>
+                      </View>
+                    )}
+                  </View>
+                );
+              })}
             </View>
           </View>
         ) : null}
@@ -1344,13 +1410,13 @@ export function TrainFinishSheet({
   // Indices into the LIVE session, the one `dispatch` patches.
   const missingRir = useMemo(() => {
     if (!session) return [];
-    // "Logged RIR last time" — the newest earlier session with the lift.
+    // "Logged RIR last time", read the way the live card reads it for its RIR
+    // column (`rirLoggedLastTime`): a lift whose card shows no RIR is never
+    // listed here (S25 r6 TR-1).
+    const earlier = (recentSessions ?? []).filter((r) => r.id !== session.id);
     const lastRir = new Map<string, boolean>();
-    for (const r of [...(recentSessions ?? [])].sort((a, b) => b.date.getTime() - a.date.getTime())) {
-      if (r.id === session.id) continue;
-      for (const e of r.exercises) {
-        if (!lastRir.has(e.exerciseId)) lastRir.set(e.exerciseId, e.sets.some((x) => x.rir != null));
-      }
+    for (const e of session.exercises) {
+      if (!lastRir.has(e.exerciseId)) lastRir.set(e.exerciseId, rirLoggedLastTime(earlier, e));
     }
     // Each lift's own target, from its effort standard (Program v2.1): a
     // RIR 1 lift is offered 1, not 0.
@@ -1363,6 +1429,8 @@ export function TrainFinishSheet({
         setIndexes: m.setIndexes.filter((i) => required.get(m.exerciseIndex) !== i),
         // A deload session stops 3 short on every lift (core `DELOAD_RIR`).
         targetRir: session.deload ? DELOAD_RIR : targetRirOf(catalog?.find((e) => e.id === m.exerciseId)?.effortStandard),
+        // Only a clustered lift is told where its RIR goes (S25 r6 TR-2).
+        clustered: session.exercises[m.exerciseIndex].sets.some((s) => s.kind === 'activation' || s.kind === 'mini' || s.kind === 'continuation'),
       }))
       .filter((m) => m.setIndexes.length > 0);
   }, [session, recentSessions, catalog, requiredRir]);
@@ -1383,12 +1451,12 @@ export function TrainFinishSheet({
    *  standard being about the activation (Lift settings says so). `dispatch`
    *  updates the live session synchronously, so a Complete straight after
    *  this saves them. */
-  const fillRir = (list: MissingRir[]) => {
+  const fillRir = (list: MissingRir[], value?: number) => {
     for (const m of list) {
       const sets = session?.exercises[m.exerciseIndex]?.sets ?? [];
       for (const setIndex of m.setIndexes) {
         const kind = sets[setIndex]?.kind ?? 'working';
-        const rir = kind === 'activation' || kind === 'working' ? (m.targetRir ?? 0) : 0;
+        const rir = kind === 'activation' || kind === 'working' ? (value ?? m.targetRir ?? 0) : 0;
         void train.dispatch?.({ type: 'patchSet', exerciseIndex: m.exerciseIndex, setIndex, patch: { rir } }, { defer: true });
       }
     }

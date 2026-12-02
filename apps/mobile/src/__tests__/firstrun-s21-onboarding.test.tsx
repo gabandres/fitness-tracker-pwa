@@ -140,13 +140,14 @@ describe('#1 hero-panel rows are legible in DARK mode', () => {
   });
 });
 
+// S25 r6 SET-1: a selected card is the teal outline + wash + check, not the
+// ink fill (ink is Continue's). Its text keeps its own colours on the wash.
 describe('#2 the selected goal card', () => {
-  it('hint ≥ 4.5:1 and icon ≥ 3:1 in both palettes', () => {
+  it('label and hint ≥ 4.5:1, check ≥ 3:1 on the teal wash, both palettes', () => {
     for (const p of [light, dark]) {
-      // Hint: `onInk` text on the card's `ink` fill.
-      expect(contrast(p.onInk, p.ink)).toBeGreaterThanOrEqual(4.5);
-      // Icon: `heroText` glyph on the `heroTrack` tile.
-      expect(contrast(p.heroText, p.heroTrack)).toBeGreaterThanOrEqual(3);
+      expect(contrast(p.ink, p.tealSoft)).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(p.muted, p.tealSoft)).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(p.tealSolid, p.tealSoft)).toBeGreaterThanOrEqual(3);
     }
   });
 
@@ -154,7 +155,10 @@ describe('#2 the selected goal card', () => {
     const screen = await renderDark();
     await waitFor(() => expect(color(screen.getByText(en['goal.loseHint']))).toBe(dark.muted));
     await fireEvent.press(screen.getByTestId('onboarding-goal-lose'));
-    expect(color(screen.getByText(en['goal.loseHint']))).toBe(dark.onInk);
+    expect(color(screen.getByText(en['goal.loseHint']))).toBe(dark.muted);
+    const card = StyleSheet.flatten(screen.getByTestId('onboarding-goal-lose').props.style);
+    expect(card.borderColor).toBe(dark.tealSolid);
+    expect(card.backgroundColor).toBe(dark.tealSoft);
   });
 });
 

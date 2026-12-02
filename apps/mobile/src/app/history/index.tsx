@@ -3,7 +3,7 @@ import { Stack, useRouter } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { HeaderBack, useDetailHeaderOptions } from '@/components/DetailHeader';
-import { type DaySummary, balanceVerdict, dailyTargetsOn, formatBodyWeight, dayKeyAt, monthGrid, parseYmd, recentWeeksGrid } from '@macrolog/core';
+import { type DaySummary, ON_TARGET_BAND_KCAL, balanceVerdict, bindUnits, dailyTargetsOn, formatBodyWeight, dayKeyAt, monthGrid, parseYmd, recentWeeksGrid } from '@macrolog/core';
 import { OfflineBanner } from '@/components/OfflineBanner';
 import { useAuth } from '@/lib/auth';
 import { useLegendGlyphScale, useStacked } from '@/lib/font-scale';
@@ -44,10 +44,10 @@ const MARK_SIZE = 22;
 /** Weeks in the opening view (S25 r5 HIST-1). */
 const RECENT_WEEKS = 5;
 
-/** The weigh-in ring (`styles.dotWeight`, 12 dp, 2 dp stroke) at a legend
+/** The weigh-in ring (`styles.dotWeight`, 10 dp, 2 dp stroke) at a legend
  *  scale. */
 function scaledRing(s: number) {
-  const d = Math.round(14 * s);
+  const d = Math.round(10 * s);
   return { width: d, height: d, borderRadius: d / 2, borderWidth: Math.max(2, Math.round(2 * s)) };
 }
 
@@ -239,8 +239,13 @@ function HistoryCalendarScreen({ onRetry }: { onRetry: () => void }) {
           </View>
 
           <View style={styles.grid}>
-            {cells.map((cell) => {
+            {cells.map((cell, ci) => {
               const summary = byDate.get(cell.key);
+              // The rolling view crosses months with nothing to say which (S25
+              // r7 TL-17: "1…30 then 1"): its first cell and every 1st carry
+              // the month, "Nov 1", "Dec 1".
+              const dayNum = parseInt(cell.key.slice(8), 10);
+              const withMonth = !view && (ci === 0 || dayNum === 1);
               const mark = marks.get(cell.key) ?? null;
               const weighed = summary?.weightLb != null;
               const isToday = cell.key === todayKey;
@@ -266,11 +271,21 @@ function HistoryCalendarScreen({ onRetry }: { onRetry: () => void }) {
                 >
                   <View style={[styles.cellInner, isToday && styles.cellToday]}>
                     <Text
-                      style={[styles.cellNum, !cell.inMonth && styles.cellOut, isToday && styles.cellNumToday]}
+                      style={[
+                        styles.cellNum,
+                        withMonth && styles.cellNumMonth,
+                        !cell.inMonth && styles.cellOut,
+                        isToday && styles.cellNumToday,
+                      ]}
                       maxFontSizeMultiplier={CAL_MAX_SCALE}
+                      numberOfLines={1}
+                      testID={withMonth ? `day-month-${cell.key}` : undefined}
                     >
-                      {parseInt(cell.key.slice(8), 10)}
+                      {withMonth ? formatDate(parseYmd(cell.key), locale, { month: 'short', day: 'numeric' }) : dayNum}
                     </Text>
+                    {/* ONE mark under the number (S25 r7 TL-17): the verdict.
+                        A weigh-in is a small ring in the cell's corner, a
+                        badge rather than a second glyph in the row. */}
                     <View style={styles.dotRow}>
                       {mark ? (
                         <Ionicons
@@ -280,8 +295,8 @@ function HistoryCalendarScreen({ onRetry }: { onRetry: () => void }) {
                           testID={`mark-${mark}`}
                         />
                       ) : null}
-                      {weighed ? <View style={styles.dotWeight} testID="mark-weighed" /> : null}
                     </View>
+                    {weighed ? <View style={styles.dotWeight} testID="mark-weighed" /> : null}
                   </View>
                 </Pressable>
               );
@@ -315,7 +330,8 @@ function HistoryCalendarScreen({ onRetry }: { onRetry: () => void }) {
             </View>
             <View style={styles.legendItem}>
               <Ionicons name="ellipse" size={legendMark} color={colors.ink} />
-              <Text style={styles.legendText}>{t('history.markOn')}</Text>
+              {/* With its band (S25 r6 TL-17): "on target" never said how near. */}
+              <Text style={styles.legendText}>{bindUnits(t('history.legendOn', { n: formatNumber(ON_TARGET_BAND_KCAL, locale) }))}</Text>
             </View>
             {/* Only when the month shows one — usually today, in progress. */}
             {[...marks.values()].includes('logged') ? (
@@ -434,6 +450,8 @@ const createStyles = ({ colors }: Theme) => StyleSheet.create({
   // and today is neither.
   cellToday: { backgroundColor: colors.card, borderWidth: 1, borderColor: colors.ink },
   cellNum: { fontSize: font.body, color: colors.ink, fontWeight: '600' },
+  // "Nov 1" in a day cell (S25 r7 TL-17): a size down so it fits the cell.
+  cellNumMonth: { fontSize: font.tiny },
   cellNumToday: { color: colors.ink, fontWeight: '800' },
   cellOut: { color: colors.faint }, // adjacent-month days: dimmer, still tappable
   dotRow: { flexDirection: 'row', gap: 2, height: MARK_SIZE, alignItems: 'center' },
@@ -442,7 +460,20 @@ const createStyles = ({ colors }: Theme) => StyleSheet.create({
   legendText: { fontSize: font.small, color: colors.muted },
   // A hollow ring one size up, so a weigh-in differs from a logged day by
   // SHAPE as well as colour (WCAG 1.4.1).
-  dotWeight: { width: 14, height: 14, borderRadius: 7, borderWidth: 2, borderColor: colors.teal, backgroundColor: 'transparent' },
+  // Smaller than the verdict marks (S25 r6 TL-17): on a daily weigher's month
+  // two same-weight glyphs per day read as noise; the verdict leads.
+  // In the cell's top corner since S25 r7 TL-17, a badge on the day.
+  dotWeight: {
+    position: 'absolute',
+    top: 3,
+    right: 3,
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    borderWidth: 2,
+    borderColor: colors.teal,
+    backgroundColor: 'transparent',
+  },
   empty: { alignItems: 'center', gap: space.xs, paddingVertical: space.xl },
   emptyText: { fontSize: font.body, color: colors.muted, fontWeight: '600' },
   emptyHint: { fontSize: font.small, color: colors.faint },

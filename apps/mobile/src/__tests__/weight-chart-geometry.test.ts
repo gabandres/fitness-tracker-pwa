@@ -51,6 +51,26 @@ it('stretches the x axis to hold the forecast dash', () => {
   expect(g.xs[1]).toBeCloseTo(150, 5); // the last reading is now mid-axis
 });
 
+// S25 r6 BD-1: the hero said "172 lb around Jan 4" while the dash ended 28
+// days out at ~174, never touching the goal line.
+it('a dash to the goal date ends ON the goal line at that day, and the axis reaches it', () => {
+  const p = pts([['2026-11-04', 184], ['2026-12-01', 179.2]]);
+  const g = weightChartGeometry(p, p, frame, {
+    goalLb: 172,
+    slopeLbPerWeek: -1.4,
+    forecastDays: 28,
+    forecastTo: { dateKey: '2027-01-04', weightLb: 172 },
+  })!;
+  expect(g.endDateKey).toBe('2027-01-04');
+  expect(g.goalY).not.toBeNull();
+  // The path's last point is (right edge, goal line).
+  const end = g.forecastPath.split(' ').slice(-2).map(Number);
+  expect(end[0]).toBeCloseTo(300, 1);
+  expect(end[1]).toBeCloseTo(g.goalY as number, 1);
+  // Without a slope there is no dash, whatever the end.
+  expect(weightChartGeometry(p, p, frame, { forecastTo: { dateKey: '2027-01-04', weightLb: 172 } })!.forecastPath).toBe('');
+});
+
 it('nothing to draw → null', () => {
   expect(weightChartGeometry([], [], frame)).toBeNull();
   expect(weightChartGeometry(pts([['2026-09-01', 1]]), [], { ...frame, width: 0 })).toBeNull();

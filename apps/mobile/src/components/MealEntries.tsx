@@ -22,7 +22,7 @@ import Animated, {
   useAnimatedStyle,
 } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
-import { type DailyLog, type MealGroup, type MealSlot, type MealType, groupByMealSlot } from '@macrolog/core';
+import { type DailyLog, type MealGroup, type MealSlot, type MealType, bindUnits, groupByMealSlot } from '@macrolog/core';
 import { type I18nKey, type Locale, type TFn, useLocale, useT } from '@/i18n';
 import { capitalizeFirst, spokenGrams } from '@/i18n/grammar';
 import * as haptics from '@/lib/haptics';
@@ -607,8 +607,25 @@ export function MealEntries({
   onAddToSlot,
   onMove,
   onCopyToToday,
+  copySlots,
+  copySlotKcal,
+  onCopySlot,
+  copyBusy,
 }: {
   logs: DailyLog[];
+  /**
+   * Meals yesterday had and today has not (S25 r6 TL-5): each gets a "Same as
+   * yesterday · 764 kcal" row under its own header (S25 r7 TL-22 — a
+   * "↻ Yesterday" chip beside "+ Add" named a day, not an action, and read as
+   * "go to yesterday"). A row of chips above the diary pushed the first meal
+   * under the tab bar.
+   */
+  copySlots?: readonly MealSlot[];
+  /** What each offered slot came to yesterday — the number the copy adds. */
+  copySlotKcal?: Partial<Record<MealSlot, number>>;
+  onCopySlot?: (slot: MealSlot) => void;
+  /** A copy is in flight: the chips are off. */
+  copyBusy?: boolean;
   onPress: (log: DailyLog) => void;
   /** Start an add in this meal slot — turns on the always-present headers. */
   onAddToSlot?: (slot: MealType) => void;
@@ -759,6 +776,26 @@ export function MealEntries({
               ) : null}
             </View>
           ) : null}
+          {addable && onCopySlot && copySlots?.includes(g.slot) ? (
+            <PressScale
+              scaleTo={0.97}
+              style={[styles.copyRow, copyBusy && styles.slotBusy]}
+              onPress={() => onCopySlot(g.slot)}
+              disabled={copyBusy}
+              accessibilityRole="button"
+              accessibilityState={{ disabled: !!copyBusy, busy: !!copyBusy }}
+              accessibilityLabel={t('today.copySlotRowA11y', {
+                slot: t(SLOT_KEY[g.slot]),
+                kcal: formatNumber(copySlotKcal?.[g.slot] ?? 0, locale),
+              })}
+              testID={`copy-slot-${g.slot}`}
+            >
+              <Ionicons name="refresh" size={16} color={colors.ink} />
+              <Text style={styles.copyRowText} maxFontSizeMultiplier={2.2}>
+                {bindUnits(t('today.copySlotRow', { kcal: formatNumber(copySlotKcal?.[g.slot] ?? 0, locale) }))}
+              </Text>
+            </PressScale>
+          ) : null}
           {g.entries.map((log, i) => (
             <Animated.View
               key={log.id}
@@ -877,6 +914,22 @@ const createStyles = ({ colors, shadow }: Theme) => StyleSheet.create({
     borderColor: colors.lineStrong,
   },
   slotAddText: { fontSize: font.small, fontWeight: '700', color: colors.ink },
+  slotBusy: { opacity: 0.5 },
+  // An empty meal's one-tap copy of yesterday's (S25 r7 TL-22): a full row in
+  // the slot, outlined like the add pill, so it reads as an action on THIS meal.
+  copyRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.sm,
+    minHeight: TARGET,
+    paddingHorizontal: space.md,
+    paddingVertical: space.sm,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderStyle: 'dashed',
+    borderColor: colors.lineStrong,
+  },
+  copyRowText: { flex: 1, fontSize: font.small, fontWeight: '700', color: colors.ink },
   entry: {
     flexDirection: 'row',
     alignItems: 'center',

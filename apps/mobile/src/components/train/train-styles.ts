@@ -31,7 +31,11 @@ export const createStyles = ({ colors, scheme, shadow }: Theme) => StyleSheet.cr
   // The top padding is the ROW's, not the title's: on the title it pushed the
   // text's centre 6 pt below the icons' (`alignItems: 'center'`), where
   // Today's sit on the title line (S21 simulator QA).
-  headerRow: { ...contentColumn, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingRight: space.xl, paddingTop: space.md },
+  // Bottom padding and a scroll-edge hairline, as Trends (S25 r7 SHELL-4):
+  // the list ran straight into the title.
+  headerRow: { ...contentColumn, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingRight: space.xl, paddingTop: space.md, paddingBottom: space.xs },
+  // Pinned to the header's foot; its opacity follows the scroll (train.tsx).
+  headerEdge: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 1, backgroundColor: colors.line, pointerEvents: 'none' },
   // Pushed right so the title keeps the left edge and the help sits beside the avatar.
   headerHelp: { marginLeft: 'auto', marginRight: space.xs, minWidth: TARGET, minHeight: TARGET, alignItems: 'center', justifyContent: 'center' },
   fill: { flex: 1, alignItems: 'center', justifyContent: 'center' },
@@ -479,6 +483,9 @@ export const createStyles = ({ colors, scheme, shadow }: Theme) => StyleSheet.cr
   // hint are children of the same container, so they gain it too — which is
   // what they wanted anyway.
   starterList: { gap: space.sm },
+  // A group heading in the starter list, "Advanced" (S25 r7 TRN-12): the
+  // section titles' face, a step smaller.
+  starterGroup: { fontFamily: type.heading, fontSize: font.body, color: colors.ink, marginTop: space.md },
   // The same primary as Next up's Start, at row size: ink fill, onInk text,
   // the `md` radius, 44pt tall. It was a 33pt `sm` chip in a smaller type.
   tplStart: {
@@ -781,15 +788,11 @@ export const createStyles = ({ colors, scheme, shadow }: Theme) => StyleSheet.cr
   // ~2.4:1 on the light sheet.
   // A link, so teal like every other — the brand red is for PRs (train-ux J8).
   liftClearText: { fontSize: font.small, color: colors.teal, fontWeight: '700' },
-  // "Next session" under a template row — the engine's calls before the
-  // session starts. Collapsed by default so the template list stays a list.
+  // A text link under a template row or draft ("Switch back", "Show
+  // order"): a sibling of the row's button, not a control nested inside it,
+  // which VoiceOver could not reach.
   tplNextToggle: { fontSize: font.small, color: colors.teal, fontWeight: '700' },
-  /** "Next session" under a template row: a sibling of the row's edit button,
-   *  not a control nested inside it, which VoiceOver could not reach. */
   tplNextToggleBtn: { minHeight: TARGET, justifyContent: 'center', alignSelf: 'flex-start', paddingHorizontal: space.lg },
-  tplNext: { gap: space.sm, paddingTop: space.sm, paddingHorizontal: space.lg },
-  tplNextRow: { gap: 1 },
-  tplNextName: { fontSize: font.small, color: colors.ink, fontWeight: '700' },
   tplWrap: { gap: 0 },
   // Weekly cluster audit (layer 5) — one chip per muscle under the hero.
   auditWrap: { marginTop: space.sm, gap: space.xs },
@@ -815,6 +818,9 @@ export const createStyles = ({ colors, scheme, shadow }: Theme) => StyleSheet.cr
   rirMissingRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   rirMissingBtn: { minHeight: 44, minWidth: 44, paddingHorizontal: space.md, borderRadius: radius.md, borderWidth: 1, borderColor: colors.lineStrong, alignItems: 'center', justifyContent: 'center' },
   rirMissingBtnText: { fontSize: font.small, fontWeight: '700', color: colors.ink },
+  // "Leave blank" beside "Add RIR" (S25 r6 TR-2): a text button, the quieter choice.
+  rirMissingBtnQuiet: { minHeight: 44, minWidth: 44, paddingHorizontal: space.sm, alignItems: 'center', justifyContent: 'center' },
+  rirMissingBtnQuietText: { fontSize: font.small, fontWeight: '700', color: colors.teal },
   // Finish sheet: the required Zone 2 RPE, 1–10, wrapping at narrow widths.
   rpeChipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: space.xs },
   rpeChip: { minHeight: 44, minWidth: 44, borderRadius: radius.md, borderWidth: 1, borderColor: colors.lineStrong, alignItems: 'center', justifyContent: 'center' },
@@ -826,6 +832,10 @@ export const createStyles = ({ colors, scheme, shadow }: Theme) => StyleSheet.cr
     gap: space.sm,
     backgroundColor: scheme === 'dark' ? colors.paper : colors.inputBg,
     borderRadius: radius.md,
+    // The summary tiles' edge (S25 r7 TRN-11): white on cream with no line,
+    // the "Not done" card all but vanished in light.
+    borderWidth: 1,
+    borderColor: colors.line,
     paddingHorizontal: space.lg,
     paddingVertical: space.md,
     marginTop: space.xs,
@@ -941,6 +951,8 @@ export const createStyles = ({ colors, scheme, shadow }: Theme) => StyleSheet.cr
   // A floor, not a width: "Sept 30" at large text clipped in 56 pt (train-ux X15).
   detailDate: { minWidth: 56, fontSize: font.small, color: colors.muted, fontWeight: '700' },
   detailSets: { flex: 1, fontSize: font.small, color: colors.ink },
+  // The key over a list of set lines, "lb × reps @RIR" (S25 r7 TRN-9).
+  setsKey: { fontSize: font.small, color: colors.muted, marginBottom: space.xs },
   // A logged workout's exercise: the name on its own line (two at most), the
   // sets under it — not the 56pt date column `detailDate` is sized for.
   detailExRow: { gap: 2, paddingVertical: space.sm, borderBottomWidth: 1, borderBottomColor: colors.line },
@@ -950,11 +962,19 @@ export const createStyles = ({ colors, scheme, shadow }: Theme) => StyleSheet.cr
   // Square floor too: "Edit" was a ~30 pt-wide target (train-ux X13).
   manageBtn: { minHeight: TARGET, minWidth: TARGET, justifyContent: 'center', alignItems: 'center' },
   manageDanger: { color: colors.danger },
-  // The exercise sheet's actions (S25 r5 TR-10): Edit · Delete, Merge under.
-  manageBlock: { marginTop: space.lg },
-  manageRowSplit: { justifyContent: 'space-between', marginTop: 0 },
-  manageBtnStart: { alignItems: 'flex-start', alignSelf: 'flex-start' },
-  manageQuiet: { color: colors.muted, fontWeight: '600' },
+  // The exercise sheet's actions (S25 r6 TR-8): rows — Edit ›, Merge ›, Delete.
+  manageList: { marginTop: space.lg, borderTopWidth: 1, borderTopColor: colors.line },
+  manageListRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.sm,
+    minHeight: 48,
+    paddingVertical: space.sm,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.line,
+  },
+  manageListLast: { borderBottomWidth: 0 },
+  manageListText: { fontSize: font.body, color: colors.ink, fontWeight: '600' },
   confirmRow: { marginTop: space.md, gap: space.sm },
   confirmBtns: { flexDirection: 'row', gap: space.xl },
 
@@ -1206,6 +1226,10 @@ export const createStyles = ({ colors, scheme, shadow }: Theme) => StyleSheet.cr
   // template workout. `flexGrow` rather than `flex: 1` so the JS sheet, whose
   // panel has no definite height, still sizes the scroll to its content.
   finishScrollFill: { flexGrow: 1, flexShrink: 1 },
+  // The Finish sheet's scroll hugs its content (S25 r7 TRN-11), so Complete
+  // follows the last line instead of sitting under ~280 pt of blank at full
+  // height; `flexShrink` still clamps a long one and keeps Complete pinned.
+  finishScrollHug: { flexGrow: 0, flexShrink: 1 },
   finishFooter: {
     paddingTop: space.md,
     gap: space.xs,

@@ -44,13 +44,13 @@ env:
 # ── S16-6 the habit chip lands ON the strip ──
 - scrollUntilVisible:
     element:
-      id: 'metric-trends-sleep'
+      id: 'metric-trends'
     direction: DOWN
     timeout: 20000
     centerElement: true
 - takeScreenshot: .maestro/capture/shots/v3-today-chips
 - tapOn:
-    id: 'metric-trends-sleep'
+    id: 'metric-trends'
 # the landing scroll is ANIMATED and may wait on first layout — poll, don't
 # single-shot assert
 - extendedWaitUntil:

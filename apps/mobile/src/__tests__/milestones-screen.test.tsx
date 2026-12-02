@@ -23,6 +23,12 @@ jest.mock('@/hooks/useMilestoneEvidenceDates', () => ({
     return mockDates;
   },
 }));
+// Each glyph as its name, so a row's icon can be read (S25 r7 SET-8).
+jest.mock('@expo/vector-icons/Ionicons', () => {
+  const { Text } = jest.requireActual('react-native');
+  const { createElement } = jest.requireActual('react');
+  return { __esModule: true, default: ({ name }: { name: string }) => createElement(Text, null, name) };
+});
 jest.mock('@/hooks/useMilestones', () => ({
   useMilestoneRecord: () => ({ earned: mockEarned, ready: true }),
 }));
@@ -67,12 +73,39 @@ it('a backfilled row says "Earned", no date — the backfill day was never when 
   expect(view.queryByTestId('milestones-backfill-note')).toBeNull();
 });
 
+// S25 r7 SET-8: an icon per EARNED row, hidden from the screen reader; still
+// only earned rows — nothing locked, nothing "next".
+it('each earned row carries its own icon, and only earned rows are drawn', async () => {
+  mockParams = {};
+  mockEarned = { 'first-weigh-in': new Date(2026, 9, 2), 'first-workout': new Date(2026, 9, 4), 'streak-7': new Date(2026, 9, 9) };
+  const view = await render(<MilestonesScreen />);
+  const well = (key: string) => view.getByTestId(`milestone-${key}-icon`, { includeHiddenElements: true });
+  // The Ionicons stub below prints the glyph's name.
+  expect(well('first-weigh-in')).toHaveTextContent('scale-outline');
+  expect(well('first-workout')).toHaveTextContent('barbell-outline');
+  expect(well('streak-7')).toHaveTextContent('flame-outline');
+  expect(view.getByTestId('milestone-streak-7').props.accessibilityLabel).not.toMatch(/flame/i);
+  expect(view.queryByTestId('milestone-streak-14')).toBeNull();
+  expect(view.queryByTestId('milestone-streak-14-icon', { includeHiddenElements: true })).toBeNull();
+});
+
 it('every row is "Recorded" when each milestone has its own date', async () => {
   mockParams = {};
   mockEarned = { 'first-weigh-in': new Date(2026, 9, 2), 'streak-7': new Date(2026, 9, 9) };
   const view = await render(<MilestonesScreen />);
   expect(view.getByTestId('milestone-first-weigh-in')).toHaveTextContent(/Recorded Oct 2, 2026/);
   expect(view.queryByText(/on or before/)).toBeNull();
+});
+
+it('each earned row carries its own mark, and only earned rows exist (S25 r7 TL-11)', async () => {
+  mockParams = {};
+  mockEarned = { 'first-weigh-in': new Date(2026, 9, 2), 'streak-7': new Date(2026, 9, 9) };
+  const view = await render(<MilestonesScreen />);
+  expect(view.getByTestId('milestone-first-weigh-in-icon', { includeHiddenElements: true })).toBeTruthy();
+  expect(view.getByTestId('milestone-streak-7-icon', { includeHiddenElements: true })).toBeTruthy();
+  expect(view.queryByTestId('milestone-streak-14-icon', { includeHiddenElements: true })).toBeNull();
+  // The mark is decoration: the row's spoken name is unchanged.
+  expect(view.getByTestId('milestone-first-weigh-in').props.accessibilityLabel).toBe('First weigh-in, Recorded Oct 2, 2026');
 });
 
 // S25 r5: where the data holds the day it happened, a backfilled row shows it.
@@ -101,4 +134,20 @@ it('rows with their own recorded dates ask the data for nothing', async () => {
   mockEarned = { 'first-weigh-in': new Date(2026, 9, 2), 'streak-7': new Date(2026, 9, 9) };
   await render(<MilestonesScreen />);
   expect(mockAsked).toEqual([]);
+});
+
+// S25 r6 TL-11: from Settings (no param) the screen still explains the streak
+// Today last showed — the same screen from either door.
+it('from Settings, the streak Today last computed', async () => {
+  const { noteStreak } = jest.requireActual<typeof import('@/lib/known-streak')>('@/lib/known-streak');
+  noteStreak(21);
+  try {
+    mockParams = {};
+    mockEarned = { 'streak-7': backfill };
+    const view = await render(<MilestonesScreen />);
+    expect(view.getByTestId('milestones-streak')).toHaveTextContent(/21-day logging streak/);
+    expect(view.getByText('What you have earned')).toBeTruthy();
+  } finally {
+    noteStreak(0);
+  }
 });

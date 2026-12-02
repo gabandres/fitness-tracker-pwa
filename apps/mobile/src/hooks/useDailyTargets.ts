@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
-import { type DailyTargets, dailyTargets } from '@macrolog/core';
-import { useCalendarToday } from '@/hooks/useDayKey';
+import { type DailyTargets, type WeightPace, dailyTargets, dayBoundaryOf, weightPace } from '@macrolog/core';
+import { useCalendarToday, useDayKey } from '@/hooks/useDayKey';
 import { useCoreSnapshot } from '@/hooks/useCoreSnapshot';
 
 /**
@@ -17,7 +17,16 @@ import { useCoreSnapshot } from '@/hooks/useCoreSnapshot';
  */
 export type DailyTargetsView =
   | { loaded: false; error: Error | null }
-  | { loaded: true; error: null; targets: DailyTargets };
+  | {
+      loaded: true;
+      error: null;
+      targets: DailyTargets;
+      /** THE weight pace (core `weightPace`, last 4 weeks) — the number Body
+       *  and Trends state, so Daily targets can put what is happening beside
+       *  the pace the user asked for (S25 r7 SET-13). Null with too few
+       *  weigh-ins. */
+      pace: WeightPace | null;
+    };
 
 /** The EFFECTIVE daily targets (calorie + protein), computed through the full
  *  TDEE chain — measured → formula → manual heuristic. Use this anywhere that
@@ -33,8 +42,14 @@ export function useDailyTargets(): DailyTargetsView {
     [profile, logs, weights, calendarToday, dayComplete],
   );
 
+  // Keyed as Body keys it (`useDayKey` on the profile's boundary) and Trends
+  // keys today's: one day, one window, one number on every screen.
+  const boundary = useMemo(() => dayBoundaryOf(profile), [profile]);
+  const todayKey = useDayKey(boundary);
+  const pace = useMemo(() => weightPace(weights, todayKey), [weights, todayKey]);
+
   return useMemo(
-    () => (loaded ? { loaded: true, error: null, targets } : { loaded: false, error }),
-    [loaded, error, targets],
+    () => (loaded ? { loaded: true, error: null, targets, pace } : { loaded: false, error }),
+    [loaded, error, targets, pace],
   );
 }

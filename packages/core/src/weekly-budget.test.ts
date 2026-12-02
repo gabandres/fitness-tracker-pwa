@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { computeWeeklyBudget } from './weekly-budget';
+import { computeWeeklyBudget, kcalLeft } from './weekly-budget';
 import type { DaySummary } from './day-summary';
 
 function day(dateKey: string, totalCalories: number): DaySummary {
@@ -49,39 +49,60 @@ describe('computeWeeklyBudget', () => {
     expect(r.remaining).toBe(8200);
     expect(r.daysElapsed).toBe(3);
     expect(r.daysRemaining).toBe(4);
-    // Wednesday is still open, so it is one of the days the average covers:
-    // what Mon+Tue left (14,000 − 3,700) over Wed..Sun.
-    expect(r.daysLeftInclToday).toBe(5);
-    expect(r.perDayInclToday).toBe(2060); // 10,300 / 5
+    // Wednesday is over its target (2,100), so it keeps nothing: the four
+    // days after it share all 8,200.
+    expect(r.leftToday).toBe(-100);
+    expect(r.perDayAfterToday).toBe(2050); // 8,200 / 4
   });
 
-  it('carries today\'s intake so the card can show how remaining and the average meet (S25 r5 TR-2)', () => {
+  // S25 r6 TR-1: the card said 2,363 a day for "today and 5 more days" (that
+  // left 899 for today) while Today said 867 left, and 12,716 ÷ 6 gave
+  // neither. Today now keeps Today's own "left"; the days after it share the
+  // rest, so the card's rows add up and agree with Today.
+  it("leaves today exactly Today's \"left\", and the rows add up to Remaining (S25 r6 TR-1)", () => {
     // Tuesday: Mon 2,137 done, 1,464 eaten so far today, target 2,331.
     const r = computeWeeklyBudget(week(2137, 1464), 2, 2331)!;
     expect(r.todayCalories).toBe(1464);
-    expect(r.remaining).toBe(2331 * 7 - 2137 - 1464);
-    // remaining ÷ 6 is NOT the average; (remaining + today) ÷ 6 is.
-    expect(r.perDayInclToday).toBe(Math.round((r.remaining + r.todayCalories) / r.daysLeftInclToday));
-    expect(r.perDayInclToday).not.toBe(Math.round(r.remaining / r.daysLeftInclToday));
+    expect(r.remaining).toBe(12_716);
+    expect(r.leftToday).toBe(kcalLeft(2331, 1464));
+    expect(r.leftToday).toBe(867);
+    expect(r.perDayAfterToday).toBe(2370); // (12,716 − 867) ÷ 5
+    // Adds up to within the rounding of one per-day figure.
+    expect(Math.abs(r.leftToday + r.daysRemaining * r.perDayAfterToday! - r.remaining)).toBeLessThanOrEqual(r.daysRemaining);
+    // 11,849 ÷ 5 does not split evenly, so the card says "about" (S25 r7 TR-11).
+    expect(r.perDayRounded).toBe(true);
+  });
+
+  it('perDayRounded is false when the days after today split the rest evenly (S25 r7 TR-11)', () => {
+    // Mon 2,331 done, today 1,331 eaten → left 1,000; remaining 16,317 − 3,662 = 12,655; 11,655 ÷ 5 = 2,331.
+    const r = computeWeeklyBudget(week(2331, 1331), 2, 2331)!;
+    expect(r.perDayAfterToday).toBe(2331);
+    expect(r.perDayRounded).toBe(false);
+  });
+
+  it('kcalLeft is target minus eaten, signed', () => {
+    expect(kcalLeft(2331, 1464)).toBe(867);
+    expect(kcalLeft(2000, 2200)).toBe(-200);
   });
 
   it('reports a negative pace once the week is overspent', () => {
     // A huge Monday blows the budget before Tuesday begins.
     const r = computeWeeklyBudget(week(20_000), 2, TARGET)!;
     expect(r.remaining).toBe(14_000 - 20_000);
-    expect(r.perDayInclToday).toBe(-1000); // -6000 / 6 (Tuesday is open too)
-    // Overspent TODAY: the average can still be positive, but the week is
-    // over — no floor note then (that state has its own copy).
+    expect(r.perDayAfterToday).toBe(-1600); // (−6000 − 2000 kept for Tuesday) / 5
+    // Overspent TODAY: no floor note then (that state has its own copy).
     const today = computeWeeklyBudget(week(20_000), 1, TARGET, 1500)!;
     expect(today.remaining).toBeLessThan(0);
     expect(today.perDayBelowFloor).toBe(false);
   });
 
-  it("on the last day of the week, the average is Sunday's whole allowance", () => {
-    const r = computeWeeklyBudget(week(2000, 2000, 2000, 2000, 2000, 2000, 1500), 7, TARGET)!;
+  it('on the last day of the week there is no day after today', () => {
+    const r = computeWeeklyBudget(week(2000, 2000, 2000, 2000, 2000, 2000, 1500), 7, TARGET, 1500)!;
     expect(r.daysRemaining).toBe(0);
-    expect(r.daysLeftInclToday).toBe(1);
-    expect(r.perDayInclToday).toBe(2000);
+    expect(r.perDayAfterToday).toBeNull();
+    expect(r.perDaySuggested).toBeNull();
+    expect(r.perDayBelowFloor).toBe(false);
+    expect(r.leftToday).toBe(500);
     expect(r.consumed).toBe(13_500);
     expect(r.remaining).toBe(500);
   });
@@ -93,7 +114,8 @@ describe('computeWeeklyBudget', () => {
     expect(r.unloggedDays).toBe(1);
     expect(r.consumed).toBe(2500); // what was LOGGED — the "used" line
     expect(r.remaining).toBe(14_000 - 2500 - 2000);
-    expect(r.perDayInclToday).toBe(Math.round((14_000 - 1900 - 2000) / 5));
+    expect(r.leftToday).toBe(1400);
+    expect(r.perDayAfterToday).toBe(Math.round((14_000 - 2500 - 2000 - 1400) / 4));
     expect(r.bars.map((b) => b.assumed)).toEqual([true, false, false, false, false, false, false]);
   });
 
@@ -102,7 +124,7 @@ describe('computeWeeklyBudget', () => {
     expect(r.unloggedDays).toBe(0);
     expect(r.bars[2].assumed).toBe(false);
     expect(r.remaining).toBe(10_000);
-    expect(r.perDayInclToday).toBe(2000);
+    expect(r.perDayAfterToday).toBe(2000);
   });
 
   it('marks bars elapsed up to and including today, future days not', () => {
@@ -118,12 +140,12 @@ describe('computeWeeklyBudget', () => {
   // today was counted as a whole day, so a user exactly on pace was told to
   // eat 209 kcal a day less. The average covers today's WHOLE day, so only
   // the days before today come off the budget.
-  it('on pace, the daily average is the target, whatever today holds so far', () => {
+  it('on pace, the per-day figure after today is the target, whatever today holds so far', () => {
     const r = computeWeeklyBudget(week(1464), 1, 2331)!;
-    expect(r.perDayInclToday).toBe(2331);
+    expect(r.perDayAfterToday).toBe(2331);
     expect(r.remaining).toBe(2331 * 7 - 1464); // the "Remaining" row still counts today's intake
     const wed = computeWeeklyBudget(week(2000, 2000, 900), 3, TARGET)!;
-    expect(wed.perDayInclToday).toBe(TARGET);
+    expect(wed.perDayAfterToday).toBe(TARGET);
   });
 
   it('clamps daysElapsed into [1,7]', () => {

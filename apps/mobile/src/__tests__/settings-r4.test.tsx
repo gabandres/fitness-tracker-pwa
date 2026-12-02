@@ -42,12 +42,19 @@ describe('SET-7 — delete step one is an outlined "Continue"', () => {
     expect(flat(ui.getByTestId('confirm-go').props.style).backgroundColor).toBe(palettes.light.colors.danger);
   });
 
-  it('Your data & account asks step one outlined, with "Continue" in every locale', () => {
+  it('Your data & account asks step one outlined, with the verb (r6 SET-3: "Delete account…") in every locale', () => {
     const src = read('app/settings-account.tsx');
-    expect(src).toMatch(/confirmText: t\('settings\.deleteConfirmCta'\),\s+destructive: true,[\s\S]{0,200}outlined: true/);
-    expect(read('i18n/en.ts')).toContain("'settings.deleteConfirmCta': 'Continue',");
-    expect(read('i18n/es-PR.ts')).toContain("'settings.deleteConfirmCta': 'Continuar',");
-    expect(read('i18n/pt-BR.ts')).toContain("'settings.deleteConfirmCta': 'Continuar',");
+    expect(src).toMatch(/confirmText: t\('settings\.deleteConfirmCta'\),\s+destructive: true,[\s\S]{0,400}outlined: true/);
+    expect(read('i18n/en.ts')).toContain("'settings.deleteConfirmCta': 'Delete account…',");
+    expect(read('i18n/es-PR.ts')).toContain("'settings.deleteConfirmCta': 'Eliminar cuenta…',");
+    expect(read('i18n/pt-BR.ts')).toContain("'settings.deleteConfirmCta': 'Excluir conta…',");
+  });
+
+  it('sign-out confirms in ink, not red: it can be undone (r6 SET-3)', () => {
+    const src = read('app/settings-account.tsx');
+    const block = src.slice(src.indexOf('function confirmSignOut'), src.indexOf('function confirmSignOut') + 1500);
+    expect(block).toContain("confirmText: t('settings.signOut')");
+    expect(block).not.toMatch(/destructive: true/);
   });
 });
 
@@ -81,8 +88,8 @@ describe('SET-1 / SET-2 / SET-4 / SET-5 / SET-6 / SET-8 / SHELL-1', () => {
   it('SET-2: Advanced speaks plainly, and explains Phase in place', () => {
     expect(en).toContain("'settings.autoApply': 'Raise weights for me after each workout',");
     expect(en).toContain("'settings.dumbbellHalfSteps': 'My gym has 2.5-lb dumbbell steps',");
-    // r5 SET-1: it names body weight, and one set.
-    expect(en).toContain(`'settings.volumeGate': "Add a set once my weight's 7-day average reaches…",`);
+    // r5 SET-1: it names body weight, and one set (r7 SET-11: in one line).
+    expect(en).toContain(`'settings.volumeGate': 'Add a set at this body weight',`);
     const adv = read('app/settings-advanced.tsx');
     // The per-phase explanation sits beside "what a phase is", not behind the link.
     expect(adv).toMatch(/\{t\('settings\.trainingPhaseWhat'\)\} \{t\('settings\.trainingPhaseSub'\)\}/);
@@ -97,7 +104,9 @@ describe('SET-1 / SET-2 / SET-4 / SET-5 / SET-6 / SET-8 / SHELL-1', () => {
   it('SET-5: the disclaimer is body size, and Sign out is neutral', () => {
     const parts = read('components/settings/SettingsParts.tsx');
     expect(parts).toContain('legalBody: { fontSize: font.body');
-    expect(parts).toContain("signOutText: { color: colors.ink");
+    // r6 SET-9: Sign out is the page's outlined button, ink on the field fill.
+    expect(parts).toContain("secondaryBtnText: { color: colors.ink");
+    expect(read('app/settings-account.tsx')).toMatch(/style=\{\[styles\.secondaryBtn, styles\.selfStart\]\}\s+onPress=\{confirmSignOut\}/);
     expect(read('app/settings-account.tsx')).toContain("<Text style={styles.legalBody}>{t('settings.medicalDisclaimer')}</Text>");
   });
 
@@ -111,7 +120,9 @@ describe('SET-1 / SET-2 / SET-4 / SET-5 / SET-6 / SET-8 / SHELL-1', () => {
 
   it('SHELL-1: the floating bar has a soft backing that takes no touches', () => {
     const layout = read('app/(app)/_layout.tsx');
-    expect(layout).toContain('{floating ? <TabBarFade color={colors.paper} /> : null}');
+    // Not while the workout pill insets the scene (S25 r7 TRN-13): the
+    // content already stops at the stack's top there.
+    expect(layout).toContain('{floating && !pillShown ? <TabBarFade color={colors.paper} /> : null}');
     expect(layout).toMatch(/<View pointerEvents="none" style=\{fadeStyle\}/);
   });
 });

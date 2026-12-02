@@ -110,3 +110,19 @@ describe('targetSnapshot', () => {
     expect(s.basis).toEqual({ weightLb: 153.6, proteinPerKg: 1.9, paceLbPerWeek: 0.8, calorieFloor: 1850 });
   });
 });
+
+describe('owesNotice — a few kcal of drift is recorded, not announced (S25 r8 TODAY-2)', () => {
+  const kcalChange = (from: number, to: number, fromSource: 'auto' | 'user' = 'auto') => ({
+    ...rec('2026-12-02', snap(145, 179)),
+    change: { kcal: { from, to, fromSource, toSource: 'auto' as const }, reasons: [] },
+  });
+  it('2,331 → 2,328 owes no card', () => {
+    expect(owesNotice(kcalChange(2331, 2328))).toBe(false);
+  });
+  it('a move of 25 kcal or more owes one', () => {
+    expect(owesNotice(kcalChange(2331, 2306))).toBe(true);
+  });
+  it('returning a user-set target to automatic always owes one, however close', () => {
+    expect(owesNotice(kcalChange(2330, 2328, 'user'))).toBe(true);
+  });
+});

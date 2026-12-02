@@ -10,7 +10,7 @@ import { Heading } from '@/components/Heading';
 import { PressScale } from '@/lib/motion';
 import { markTourSeen } from '@/lib/tour';
 import { useTheme, useThemedStyles, type Theme } from '@/lib/theme-context';
-import { font, motion, radius, space, TARGET, type } from '@/theme';
+import { font, motion, PROTEIN_ICON, radius, space, TARGET, type } from '@/theme';
 
 /**
  * The guided tour — F0 in `UX_AUDIT.md`, and the one thing a real user
@@ -82,7 +82,7 @@ const STEPS: Step[] = [
     rows: [
       { icon: 'flame', labelKey: 'tour.numbers.left', subKey: 'tour.numbers.leftSub' },
       { icon: 'flame-outline', labelKey: 'tour.numbers.calories', subKey: 'tour.numbers.caloriesSub' },
-      { icon: 'egg-outline', labelKey: 'tour.numbers.protein', subKey: 'tour.numbers.proteinSub' },
+      { icon: PROTEIN_ICON, labelKey: 'tour.numbers.protein', subKey: 'tour.numbers.proteinSub' },
       { icon: 'speedometer-outline', labelKey: 'tour.numbers.maintenance', subKey: 'tour.numbers.maintenanceSub' },
     ],
   },
@@ -93,7 +93,8 @@ const STEPS: Step[] = [
     rows: [
       { icon: 'today-outline', labelKey: 'tour.map.today', subKey: 'tour.map.todaySub' },
       { icon: 'barbell-outline', labelKey: 'tour.map.train', subKey: 'tour.map.trainSub' },
-      { icon: 'trending-up-outline', labelKey: 'tour.map.trends', subKey: 'tour.map.trendsSub' },
+      // The tab bar's own Trends glyph (r6 SHELL-2).
+      { icon: 'stats-chart-outline', labelKey: 'tour.map.trends', subKey: 'tour.map.trendsSub' },
       { icon: 'body-outline', labelKey: 'tour.map.bodyTab', subKey: 'tour.map.bodySub' },
       { icon: 'add-circle', labelKey: 'tour.map.add', subKey: 'tour.map.addSub' },
       // The avatar is the only door to Settings, and later cards say

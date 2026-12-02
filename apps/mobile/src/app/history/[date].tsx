@@ -317,7 +317,9 @@ function DayDetailScreen({ onRetry }: { onRetry: () => void }) {
                 accessibilityLabel={t('history.prevDay')}
                 testID="day-prev"
               >
-                <Ionicons name="chevron-back" size={20} color={colors.muted} />
+                {/* Carets, not chevrons (S25 r7 TL-27): beside the Back ‹ a
+                    chevron pair read as two Backs. A day STEPPER's mark. */}
+                <Ionicons name="caret-back" size={16} color={colors.muted} />
               </TouchableOpacity>
               <Text style={styles.headerTitle} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} accessibilityRole="header">
                 {title}
@@ -331,7 +333,7 @@ function DayDetailScreen({ onRetry }: { onRetry: () => void }) {
                 accessibilityState={{ disabled: !days.next }}
                 testID="day-next"
               >
-                <Ionicons importantForAccessibility="no-hide-descendants" accessibilityElementsHidden name="chevron-forward" size={20} color={colors.muted} />
+                <Ionicons importantForAccessibility="no-hide-descendants" accessibilityElementsHidden name="caret-forward" size={16} color={colors.muted} />
               </TouchableOpacity>
             </View>
           ),
@@ -434,12 +436,14 @@ function DayDetailScreen({ onRetry }: { onRetry: () => void }) {
             <Text style={styles.secondary} testID="day-carbs-fat">
               {`${t('today.carbs')} ${g(summary.totalCarbs)}  ·  ${t('today.fat')} ${g(summary.totalFat)}`}
             </Text>
+            {/* The day's weigh-in, inside the card with the day's other
+                numbers (S25 r6 TL-9): under it, it sat loose on the page. */}
+            {summary.weightLb != null ? (
+              <Text style={styles.secondary} testID="day-weight">
+                {t('history.weightLine', { w: formatBodyWeight(summary.weightLb, unitSystem) })}
+              </Text>
+            ) : null}
           </View>
-          {summary.weightLb != null ? (
-            <Text style={styles.weight}>
-              {t('history.weightLine', { w: formatBodyWeight(summary.weightLb, unitSystem) })}
-            </Text>
-          ) : null}
 
           <AdaptiveRow style={styles.entriesHead} gap={space.md}>
             <Text style={styles.sectionTitle} accessibilityRole="header">{t('today.entries')}</Text>
@@ -697,7 +701,6 @@ const createStyles = ({ colors }: Theme) => StyleSheet.create({
     borderTopColor: colors.line,
     paddingTop: space.sm,
   },
-  weight: { fontSize: font.body, color: colors.muted },
   sectionTitle: { fontSize: font.h3, fontWeight: '700', color: colors.ink },
   entriesHead: { justifyContent: 'space-between' },
   relogBtn: { minHeight: TARGET, justifyContent: 'center', paddingHorizontal: space.md, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.lineStrong },

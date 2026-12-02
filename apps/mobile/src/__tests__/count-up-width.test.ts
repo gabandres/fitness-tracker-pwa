@@ -7,7 +7,7 @@
 // UI-thread formatting of the Today hero at risk to make an assertion easier.
 jest.mock('@/lib/auth', () => ({ useAuth: () => ({ user: null, profile: null }) }));
 
-import { widestCountUpText } from '@/lib/motion';
+import { fitCountUpFontSize, widestCountUpText } from '@/lib/motion';
 
 // `CountUpText` renders through an animated TextInput, and Yoga measures that
 // box ONCE, on the JS pass, from React-visible props. `animatedProps` then
@@ -81,5 +81,24 @@ describe('widestCountUpText', () => {
     // Math.abs(), but nothing stops another caller from not doing so.
     const w = widestCountUpText(-1200, 5, 0, en.group, en.decimal, '');
     expect(w).toHaveLength(6);
+  });
+});
+
+describe('fitCountUpFontSize (S25 r8 TODAY-1: the hero read "2,32" for 2,328)', () => {
+  // The Today hero: 44 pt display figures in a 112 dp clear centre.
+  it('keeps three digits at full size', () => {
+    expect(fitCountUpFontSize('867', 44, 112, 1)).toBe(44);
+  });
+  it('shrinks four digits and a separator until they fit', () => {
+    const fs = fitCountUpFontSize('2,328', 44, 112, 1);
+    expect(fs).toBeLessThan(44);
+    // 4 figures + 1 mark at the estimate's widths fit inside 112 dp.
+    expect(fs * (4 * 0.64 + 0.32)).toBeLessThanOrEqual(112);
+  });
+  it('accounts for the font scale the text renders at', () => {
+    expect(fitCountUpFontSize('2,328', 44, 112, 1.2)).toBeLessThan(fitCountUpFontSize('2,328', 44, 112, 1));
+  });
+  it('never grows past the style size', () => {
+    expect(fitCountUpFontSize('1', 44, 500, 1)).toBe(44);
   });
 });

@@ -70,8 +70,10 @@ describe('session detail', () => {
     const ui = await render(
       <SessionDetailSheet visible session={session} history={[session]} onClose={onClose} onEdit={jest.fn()} onShare={jest.fn()} onDelete={jest.fn()} />,
     );
-    // The unit once, after the loads (S25 round 2, Train-9).
-    expect(ui.getByText('135×8   135×7   lb')).toBeTruthy();
+    // The unit once, in the key over the lifts (S25 r7 TRN-9; after each
+    // row's loads since S25 round 2, Train-9).
+    expect(ui.getByTestId('session-detail-key')).toHaveTextContent('lb × reps');
+    expect(ui.getByText('135×8   135×7')).toBeTruthy();
     expect(ui.getByTestId('detail-other-sets-0')).toHaveTextContent('Warm-up 95×8 · Drop 115×6');
     await fireEvent.press(ui.getByTestId('session-detail-done'));
     expect(onClose).toHaveBeenCalled();
@@ -248,7 +250,7 @@ describe('glossary', () => {
     const onClose = jest.fn();
     const ui = await render(<TrainGlossary visible onClose={onClose} />);
     // S25 Train-13: basics first; the advanced words open from their heading.
-    expect(ui.getByLabelText(/^LAST\. /)).toBeTruthy();
+    expect(ui.getByLabelText(/^Last\. /)).toBeTruthy();
     expect(ui.queryByLabelText(/^Myo-rep cluster\. /)).toBeNull();
     const advanced = ui.getByTestId('glossary-section-train.glossary.sectionAdvanced');
     expect(advanced.props.accessibilityState).toEqual({ expanded: false });

@@ -1,9 +1,7 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
 import type { ReactNode, Ref } from 'react';
-import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Text } from 'react-native';
+import { SheetHeader } from '@/components/SheetHeader';
 import { useT } from '@/i18n';
-import { useTheme, useThemedStyles, type Theme } from '@/lib/theme-context';
-import { font, space, TARGET } from '@/theme';
 
 /**
  * The header of a screen INSIDE the add sheet — Write it in, Describe a meal,
@@ -11,12 +9,18 @@ import { font, space, TARGET } from '@/theme';
  * search it came from, and the four said it four ways: a back chevron over a
  * centred title on one, "Cancel" beside a left title on three. Cancel was the
  * wrong word too — nothing is cancelled, the search and its query are kept.
- * One shape now: ‹ then the title, which wraps rather than pushing the control
- * off the row at large text (S25 AX-5).
  *
  * A screen with nowhere to go back to (editing an entry) passes `onClose`
  * instead and draws Cancel in the same place (S25 r5 SHEET-1): that sheet had
  * only its grabber as a way out.
+ *
+ * A screen with both (S25 r6 TL-8) draws ‹ left and Cancel right, the iOS
+ * pushed-sheet shape: ‹ steps back to the search, Cancel closes the whole
+ * sheet — a pushed step used to offer only ‹, so leaving took two taps.
+ *
+ * Drawn BY `SheetHeader` since S25 r7 TL-8: same row, same title size, same
+ * button metrics as every other sheet's header — it had its own smaller title
+ * and its own spacing, one of five header shapes the graders counted.
  */
 export function SubSheetHeader({
   title,
@@ -30,7 +34,8 @@ export function SubSheetHeader({
   title: string;
   /** Back to the search. Absent: no control (editing an entry has nowhere to go back to). */
   onBack?: () => void;
-  /** Close the sheet — Cancel, top left — where there is no `onBack`. */
+  /** Close the sheet — Cancel: top left where there is no `onBack`, top
+   *  right beside one (unless a `trailing` action takes that place). */
   onClose?: () => void;
   titleRef?: Ref<Text>;
   backTestID?: string;
@@ -39,42 +44,14 @@ export function SubSheetHeader({
   trailing?: ReactNode;
 }) {
   const t = useT();
-  const styles = useThemedStyles(createStyles);
-  const { colors } = useTheme();
+  const cancel = onClose ? { label: t('common.cancel'), onPress: onClose, testID: closeTestID } : undefined;
   return (
-    <View style={styles.head}>
-      {onBack ? (
-        <TouchableOpacity
-          onPress={onBack}
-          style={styles.back}
-          accessibilityRole="button"
-          accessibilityLabel={t('common.back')}
-          testID={backTestID}
-        >
-          <Ionicons name="chevron-back" size={22} color={colors.ink} />
-        </TouchableOpacity>
-      ) : onClose ? (
-        <TouchableOpacity onPress={onClose} style={styles.close} accessibilityRole="button" testID={closeTestID}>
-          <Text style={styles.closeText} maxFontSizeMultiplier={1.6} numberOfLines={1}>
-            {t('common.cancel')}
-          </Text>
-        </TouchableOpacity>
-      ) : null}
-      <Text ref={titleRef} style={styles.title} accessibilityRole="header" maxFontSizeMultiplier={1.6}>
-        {title}
-      </Text>
-      {trailing}
-    </View>
+    <SheetHeader
+      title={title}
+      titleRef={titleRef}
+      leading={onBack ? { label: t('common.back'), icon: 'back', onPress: onBack, testID: backTestID } : cancel}
+      trailing={!trailing && onBack && cancel ? { ...cancel, quiet: true } : undefined}
+      trailingNode={trailing}
+    />
   );
 }
-
-const createStyles = ({ colors }: Theme) =>
-  StyleSheet.create({
-    head: { flexDirection: 'row', alignItems: 'center', gap: space.xs, minHeight: TARGET },
-    // A full platform target; the chevron sits at the sheet's text edge.
-    back: { width: TARGET, height: TARGET, alignItems: 'flex-start', justifyContent: 'center', marginLeft: -space.xs },
-    // Cancel as `SheetHeader` draws it, with its second gap before the title.
-    close: { minWidth: TARGET, minHeight: TARGET, justifyContent: 'center', marginRight: space.sm },
-    closeText: { fontSize: font.body, color: colors.teal, fontWeight: '600' },
-    title: { flex: 1, fontSize: font.h3, fontWeight: '800', color: colors.ink },
-  });

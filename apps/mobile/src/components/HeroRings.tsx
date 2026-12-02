@@ -19,7 +19,7 @@ import Animated, {
   withSequence,
   withTiming,
 } from 'react-native-reanimated';
-import { maintenanceStatus, parseYmd, type MaintenanceView, type MeasurementProgress, type ProteinFirstView, withUnit } from '@macrolog/core';
+import { kcalLeft, maintenanceStatus, parseYmd, type MaintenanceView, type MeasurementProgress, type ProteinFirstView, withUnit } from '@macrolog/core';
 import { BottomSheet } from '@/components/BottomSheet';
 import { type TFn, useLocale, useT } from '@/i18n';
 import { plural } from '@/i18n/grammar';
@@ -34,7 +34,9 @@ import { font, motion, radius, space, TARGET, type } from '@/theme';
 const AnimatedCircle = Animated.createAnimatedComponent(Circle);
 const RNAnimatedCircle = RNAnimated.createAnimatedComponent(Circle);
 
-const SIZE = 236;
+/** 204, from 236 (S25 r6 TL-5): the hero took most of the first screen and
+ *  the first diary row sat under the tab bar. Two rings still (recorded). */
+const SIZE = 204;
 const OUTER_STROKE = 15;
 const INNER_STROKE = 12;
 const OUTER_R = (SIZE - OUTER_STROKE) / 2;
@@ -43,13 +45,13 @@ const INNER_R = OUTER_R - OUTER_STROKE - 7;
  * How wide the centre text may be and still sit INSIDE the inner ring.
  *
  * The inner track's inside edge is a circle of radius `INNER_R - INNER_STROKE/2`
- * (82.5dp, a 165dp hole). A text block ~70dp tall fits a chord of
- * 2·√(82.5² − 35²) ≈ 149dp at its top and bottom edges, so 148 keeps every
- * corner of the block off the track. Before this the centre was the whole
- * 236dp square, and at large text sizes "kcal left" ran across the ring
- * (UX_AUDIT Today review #5).
+ * (66.5dp, a 133dp hole). A text block ~70dp tall fits a chord of
+ * 2·√(66.5² − 35²) ≈ 113dp at its top and bottom edges, so 112 keeps every
+ * corner of the block off the track (the number shrinks to fit it). Before
+ * this the centre was the whole square, and at large text sizes "kcal left"
+ * ran across the ring (UX_AUDIT Today review #5).
  */
-const CENTER_MAX_W = 148;
+const CENTER_MAX_W = 112;
 /** Text scale from which the legend stacks — the two entries no longer fit
  *  side by side in the panel at 360dp. */
 const STACK_AT_FONT_SCALE = 1.35;
@@ -365,7 +367,8 @@ export function HeroRings({
   const reduce = useReducedMotion();
   const { fontScale } = useWindowDimensions();
   const stackLegend = fontScale >= STACK_AT_FONT_SCALE;
-  const calRemaining = calTarget - calConsumed;
+  // The weekly budget's "Left today" reads the same helper (S25 r6 TR-1).
+  const calRemaining = kcalLeft(calTarget, calConsumed);
   const over = calRemaining < 0;
   const g = (n: number) => t('unit.grams', { n: formatNumber(n, locale) });
   // Protein first: its own protein target (a plan window may set one), and the
@@ -578,6 +581,8 @@ export function HeroRings({
             <CountUpText
               value={pf ? (protMet ? Math.round(protConsumed) : protRemaining) : Math.abs(calRemaining)}
               style={styles.centerValue}
+              // Fits the ring's clear width (S25 r8 TODAY-1: "2,32" for 2,328).
+              fitWidth={CENTER_MAX_W}
               testID="hero-kcal"
               maxFontSizeMultiplier={1.2}
             />
@@ -637,7 +642,8 @@ export function HeroRings({
           >
             {pf && !oneNumber
               ? t('today.pf.kcalRange', { kcal: formatNumber(calConsumed, locale), min: formatNumber(pf.kcalMin, locale), max: formatNumber(pf.kcalMax, locale) })
-              : `${formatNumber(calConsumed, locale)} / ${formatNumber(pf ? pf.kcalMax : calTarget, locale)} ${t('today.kcal')}`}
+              : // "of", as a past day writes the same fraction (S25 r6 TL-9).
+                t('today.ofKcal', { n: formatNumber(calConsumed, locale), target: formatNumber(pf ? pf.kcalMax : calTarget, locale) })}
           </Text>
           {calMet ? (
             <Animated.View style={calCheckStyle} testID="hero-kcal-met">
@@ -654,7 +660,7 @@ export function HeroRings({
             adjustsFontSizeToFit
             minimumFontScale={LEGEND_MIN_FIT}
           >
-            {formatNumber(protConsumed, locale)} / {g(protGoal)} {t('today.protein').toLowerCase()}
+            {t('today.ofProtein', { n: formatNumber(protConsumed, locale), target: g(protGoal) })}
             {pf?.proteinFloor != null ? t('today.pf.floor', { floor: formatNumber(pf.proteinFloor, locale) }) : ''}
             {/* What is left, as the day screen says it (S25 r5 TODAY-1):
                 "115 / 145 g" left the subtraction to the reader. */}

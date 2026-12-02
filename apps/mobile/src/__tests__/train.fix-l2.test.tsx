@@ -237,20 +237,21 @@ describe('S23-5 / F8 — plain set-type words, the engine term in the descriptio
 describe('S23-6 / F9 — the header counts SETS, the unit the cards count', () => {
   it('"0 of 2 sets" with nothing logged, "1 of 3 sets" once one is', async () => {
     const ui = await render(<TrainScreen />);
-    expect(ui.getByTestId('session-elapsed')).toHaveTextContent(/· 0 of 2 sets$/);
+    // Shown short, one line (S25 r6 TR-6); said in words.
+    expect(ui.getByTestId('session-elapsed')).toHaveTextContent(/· 0\/2 sets$/);
     mockTrain.active = live([
       bench([{ kind: 'working', weight: 100, reps: 8, done: true }, { kind: 'working' }]),
       { exerciseId: 'row', name: 'Row', logStyle: 'weight-reps', cues: [], sets: [{ kind: 'working' }] },
     ]);
     await ui.rerender(<TrainScreen />);
-    expect(ui.getByTestId('session-elapsed')).toHaveTextContent(/· 1 of 3 sets$/);
+    expect(ui.getByTestId('session-elapsed')).toHaveTextContent(/· 1\/3 sets$/);
     expect(ui.getByTestId('session-elapsed').props.accessibilityLabel).toMatch(/, 1 of 3 sets$/);
   });
 
   it('one set planned reads singular', async () => {
     mockTrain.active = live([bench([{ kind: 'working' }])]);
     const ui = await render(<TrainScreen />);
-    expect(ui.getByTestId('session-elapsed')).toHaveTextContent(/· 0 of 1 set$/);
+    expect(ui.getByTestId('session-elapsed')).toHaveTextContent(/· 0\/1 set$/);
   });
 });
 

@@ -87,17 +87,38 @@ it('reads an untouched profile as cut, auto-apply off and no gate', async () => 
 // field's box rather than beside it as a second value.
 it('the volume gate names body weight and keeps its unit inside the field', async () => {
   const ui = await renderSettings();
-  expect(ui.getByTestId('settings-volume-gate-row')).toHaveTextContent(/Add a set once my weight's 7-day average reaches…/);
+  expect(ui.getByTestId('settings-volume-gate-row')).toHaveTextContent(/Add a set at this body weight/);
   const field = ui.getByTestId('settings-volume-gate-field');
   expect(field).toContainElement(ui.getByTestId('settings-volume-gate'));
+  // r6 SET-2: empty, it shows an example, never "Not set lb". r7 SET-11: and
+  // the unit, dimmed — the empty field said nothing about what to type.
+  expect(ui.getByTestId('settings-volume-gate').props.placeholder).toBe('e.g. 175');
+  expect(ui.getByTestId('settings-volume-gate-unit', { includeHiddenElements: true })).toHaveTextContent('lb');
+  await fireEvent.changeText(ui.getByTestId('settings-volume-gate'), '180');
   // The unit is not a stop of its own: the field's spoken name says it.
   const unitText = ui.getByTestId('settings-volume-gate-unit', { includeHiddenElements: true });
   expect(field).toContainElement(unitText);
   expect(unitText).toHaveTextContent('lb');
   // The input's spoken name carries the visible label (WCAG 2.5.3) and the unit.
   expect(ui.getByTestId('settings-volume-gate').props.accessibilityLabel).toBe(
-    "Add a set once my weight's 7-day average reaches this many lb",
+    'Add a set at this body weight, in lb',
   );
+});
+
+// S25 r7 SET-11: one plain line per control. What a phase is sits behind an ⓘ
+// beside the word, opened in place — not a paragraph above the status.
+it('Training phase: label, status and link; the explanation opens from its ⓘ', async () => {
+  const ui = await renderSettings();
+  expect(ui.queryByTestId('settings-phase-what')).toBeNull();
+  const info = ui.getByTestId('settings-phase-info');
+  expect(info.props.accessibilityRole).toBe('button');
+  expect(info.props.accessibilityLabel).toBe('What a training phase does');
+  expect(info.props.accessibilityState).toMatchObject({ expanded: false });
+  await fireEvent.press(info);
+  expect(ui.getByTestId('settings-phase-what')).toHaveTextContent(/How many sets your program suggests each week\./);
+  expect(ui.getByTestId('settings-phase-info').props.accessibilityState).toMatchObject({ expanded: true });
+  await fireEvent.press(ui.getByTestId('settings-phase-info'));
+  expect(ui.queryByTestId('settings-phase-what')).toBeNull();
 });
 
 // UX_AUDIT S24-10 (2026-11-19): the group is for someone who trains here.
@@ -235,5 +256,29 @@ describe('Program version (Program v2, 2026-10-11)', () => {
     expect(mockProgram.switchTo).not.toHaveBeenCalled();
     await fireEvent.press(ui.getByTestId('confirm-go'));
     expect(mockProgram.switchTo).toHaveBeenCalledWith('v2');
+  });
+});
+
+// S25 r6 SET-2: the protein minimum is a switch that reveals its stepper; the
+// page no longer says "turn it on" over a stepper reading "Off".
+describe('protein minimum', () => {
+  const ledger = jest.requireMock('@/lib/ledger') as { setProteinFloor: jest.Mock };
+  beforeEach(() => ledger.setProteinFloor.mockReset().mockResolvedValue(undefined));
+
+  it('off: a switch and no stepper; turning it on seeds the band minimum', async () => {
+    const ui = await renderSettings();
+    expect(ui.getByTestId('protein-floor-switch')).toHaveProp('value', false);
+    expect(ui.queryByTestId('protein-floor-plus')).toBeNull();
+    await fireEvent.press(ui.getByTestId('protein-floor-switch-row'));
+    expect(ledger.setProteinFloor).toHaveBeenCalledWith('u1', 80);
+  });
+
+  it('on: the stepper stops at the band minimum, and the switch turns it off', async () => {
+    mockProfile = { profileCompleted: true, proteinFloor: 80 };
+    const ui = await renderSettings();
+    expect(ui.getByTestId('protein-floor')).toHaveTextContent('80 g');
+    expect(ui.getByTestId('protein-floor-minus')).toBeDisabled();
+    await fireEvent.press(ui.getByTestId('protein-floor-switch-row'));
+    expect(ledger.setProteinFloor).toHaveBeenCalledWith('u1', null);
   });
 });

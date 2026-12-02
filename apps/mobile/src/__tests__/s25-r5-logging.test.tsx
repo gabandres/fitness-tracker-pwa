@@ -66,19 +66,27 @@ describe('REC-1 — ingredients come from the food index', () => {
 
     await act(async () => { fireEvent.press(row); });
     expect(view.getByTestId('recipe-ing-name-0').props.value).toBe('Chicken breast, baked, coated, skin / coating eaten');
-    expect(view.getByTestId('recipe-ing-kcal-0').props.value).toBe('250');
-    expect(view.getByTestId('recipe-ing-protein-0').props.value).toBe('30');
+    // A picked food's numbers are text, not fields (S25 r6 TL-2).
+    expect(view.queryByTestId('recipe-ing-kcal-0')).toBeNull();
+    expect(view.getByTestId('recipe-ing-numbers-0')).toHaveTextContent(/^250\skcal · 30\sg protein$/);
     expect(view.getByTestId('recipe-ing-grams-0').props.value).toBe('120');
     expect(view.queryByTestId('recipe-suggest-0')).toBeNull();
 
     // The portion drives the numbers.
     await act(async () => { fireEvent.changeText(view.getByTestId('recipe-ing-grams-0'), '240'); });
-    expect(view.getByTestId('recipe-ing-kcal-0').props.value).toBe('500');
-    expect(view.getByTestId('recipe-ing-protein-0').props.value).toBe('60');
+    expect(view.getByTestId('recipe-ing-numbers-0')).toHaveTextContent(/^500\skcal · 60\sg protein$/);
+    // − / + step by half the picked portion, as Check and add's stepper does.
+    await act(async () => { fireEvent.press(view.getByTestId('recipe-ing-less-0')); });
+    expect(view.getByTestId('recipe-ing-grams-0').props.value).toBe('180');
+    expect(view.getByTestId('recipe-ing-numbers-0')).toHaveTextContent(/^375\skcal/);
+    await act(async () => { fireEvent.press(view.getByTestId('recipe-ing-more-0')); });
+    expect(view.getByTestId('recipe-ing-grams-0').props.value).toBe('240');
 
-    // A number typed by hand lets the food go: no portion line to undo it.
-    await act(async () => { fireEvent.changeText(view.getByTestId('recipe-ing-kcal-0'), '480'); });
+    // A changed name lets the food go: the numbers become the user's fields.
+    await act(async () => { fireEvent.changeText(view.getByTestId('recipe-ing-name-0'), 'My chicken'); });
     expect(view.queryByTestId('recipe-ing-portion-0')).toBeNull();
+    expect(view.getByTestId('recipe-ing-kcal-0').props.value).toBe('500');
+    await act(async () => { fireEvent.changeText(view.getByTestId('recipe-ing-kcal-0'), '480'); });
     expect(view.getByTestId('recipe-per-serving')).toHaveTextContent(/480/);
   });
 
@@ -90,12 +98,6 @@ describe('REC-1 — ingredients come from the food index', () => {
     expect(view.queryByTestId('recipe-suggest-0')).toBeNull();
   });
 
-  it('PROTEIN (g) is drawn at the size KCAL is — never shrunk to fit', async () => {
-    const view = await render(<RecipeBuilder onApply={jest.fn()} onCancel={jest.fn()} />);
-    const col = view.getByTestId('recipe-col-protein');
-    expect(col.props.adjustsFontSizeToFit).toBeFalsy();
-    expect(col.props.numberOfLines).toBe(2);
-  });
 });
 
 describe('SRCH-1 — result rows', () => {
@@ -106,7 +108,9 @@ describe('SRCH-1 — result rows', () => {
     await waitFor(() => expect(view.getByTestId('search-hit-title-fdc-c1')).toBeTruthy());
     expect(view.getByTestId('search-hit-title-fdc-c1')).toHaveTextContent('Chicken breast, baked, coated');
     expect(view.getByTestId('search-hit-detail-fdc-c1')).toHaveTextContent('skin / coating eaten');
-    expect(view.getByTestId('search-hit-portion-fdc-c1')).toHaveTextContent('Adds 1 medium breast (120 g) · 250 kcal');
+    expect(view.getByTestId('search-hit-portion-fdc-c1')).toHaveTextContent(/^Adds 1 medium breast \(120\sg\) · 250\skcal · 30\sg protein$/);
+    // One numbers line (S25 r6 TL-3): no per-100 g line on the row.
+    expect(view.queryByTestId('search-hit-base-fdc-c1')).toBeNull();
     // The row's spoken name is still the whole name.
     expect(view.getByTestId('search-hit-fdc-c1').props.accessibilityLabel).toMatch(/^Chicken breast, baked, coated, skin \/ coating eaten, /);
     await act(async () => { fireEvent.press(view.getByTestId('search-hit-add-fdc-c1')); });

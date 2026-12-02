@@ -6,6 +6,7 @@ import {
   Text,
   TextInput,
   View,
+  useWindowDimensions,
   type StyleProp,
   type TextStyle,
   type ViewStyle,
@@ -230,6 +231,14 @@ function formatNumber(n: number, decimals: number, group: string, decimal: strin
 
 type CountUpProps = {
   value: number;
+  /**
+   * The width the number must fit in, in dp. When the widest string the
+   * animation shows would overflow it at the style's font size, the font
+   * shrinks to fit ({@link fitCountUpFontSize}). The Today hero passes its
+   * ring's clear width: from r6 the ring is 204 dp and "2,328" at 44 pt
+   * needed ~118 dp of a 112 dp centre, and read "2,32" (S25 r8 TODAY-1).
+   */
+  fitWidth?: number;
   /** Fraction digits to render (default 0 — integers). */
   decimals?: number;
   /** Unit appended after the number (e.g. "g"). */
@@ -263,6 +272,27 @@ type CountUpProps = {
  * ghost can be a few points wider than strictly needed. Wider is the safe
  * direction — the text is centred inside it — while narrower is the bug.
  */
+/** Approximate advance of the display face's glyphs, in em: Manrope's
+ *  figures are ~0.6 em at 800, separators and signs about half that. An
+ *  estimate on purpose (no layout pass on the JS thread), and rounded UP so
+ *  the result errs small — a number a point smaller than it could be is
+ *  invisible; one a glyph too wide is clipped. */
+const DIGIT_EM = 0.64;
+const MARK_EM = 0.32;
+
+/**
+ * The font size at which `text` fits `width` dp, never above `fontSize`.
+ * `scale` is the font scale the text will actually render at (the system's,
+ * capped by the component's `maxFontSizeMultiplier`). Exported for test.
+ */
+export function fitCountUpFontSize(text: string, fontSize: number, width: number, scale: number): number {
+  let em = 0;
+  for (const ch of text) em += ch >= '0' && ch <= '9' ? DIGIT_EM : MARK_EM;
+  if (em <= 0 || width <= 0) return fontSize;
+  const fits = width / (em * Math.max(scale, 1));
+  return Math.min(fontSize, Math.floor(fits * 2) / 2);
+}
+
 export function widestCountUpText(
   from: number,
   to: number,
@@ -318,7 +348,9 @@ export function CountUpText({
   testID,
   accessibilityLabel,
   maxFontSizeMultiplier = 1.4,
+  fitWidth,
 }: CountUpProps) {
+  const { fontScale } = useWindowDimensions();
   const reduce = useReducedMotion();
   // Resolved on the JS thread; the worklet below only ever sees two strings.
   const { group, decimal } = numberSeparators(useLocale());
@@ -338,6 +370,14 @@ export function CountUpText({
     () => widestCountUpText(from, value, decimals, group, decimal, suffix),
     [from, value, decimals, group, decimal, suffix],
   );
+  // Shrink-to-fit, from the widest string the animation will show — the same
+  // string the ghost measures — so the font never changes mid-count.
+  const baseSize = StyleSheet.flatten(style)?.fontSize;
+  const fitted =
+    fitWidth != null && typeof baseSize === 'number'
+      ? fitCountUpFontSize(widest, baseSize, fitWidth, Math.min(fontScale, maxFontSizeMultiplier))
+      : null;
+  const fitStyle = fitted != null && fitted < (baseSize as number) ? { fontSize: fitted } : null;
   useEffect(() => {
     sv.set(
       reduce ? value : withTiming(value, { duration: motion.dur.slow, easing: Easing.out(Easing.cubic) }),
@@ -360,11 +400,20 @@ export function CountUpText({
   // number itself was tapped, which is exactly where a thumb lands. The number
   // is display-only, so nothing needs its touches.
   return (
-    <View style={styles.countUpWrap} pointerEvents="none">
+    // Keyed on the ghost's LENGTH (S25 r8 TRN-9): the hero read "2,32" after the
+    // day rolled over while Today was a frozen tab (`freezeOnBlur`) — 867 left
+    // the night before, 2,328 after midnight. The ghost's text changed while the
+    // screen was frozen, and Fabric kept the box it had measured for "867" (the
+    // same stale-text-layout family as `RelayoutBoundary` and the r7 font fix).
+    // A new key gives the ghost a NEW text node whenever the number gains or
+    // loses a character, and a new node is always measured. Same length means
+    // same box, so the common case never remounts; the animation's shared value
+    // lives above this view and carries on.
+    <View key={widest.length} style={styles.countUpWrap} pointerEvents="none">
       {/* Sizes the box and is never seen. `accessible={false}` keeps it out of
           the a11y tree, which would otherwise read every number twice. */}
       <Text
-        style={[style, styles.countUpGhost]}
+        style={[style, fitStyle, styles.countUpGhost]}
         accessible={false}
         importantForAccessibility="no-hide-descendants"
         numberOfLines={1}
@@ -376,7 +425,7 @@ export function CountUpText({
       <AnimatedTextInput
         editable={false}
         underlineColorAndroid="transparent"
-        style={[styles.countUp, style, styles.countUpOverlay]}
+        style={[styles.countUp, style, fitStyle, styles.countUpOverlay]}
         animatedProps={animatedProps}
         accessibilityRole="text"
         accessibilityLabel={a11yLabel}

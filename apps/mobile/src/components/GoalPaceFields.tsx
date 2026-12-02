@@ -10,11 +10,13 @@ import {
   paceReality,
   withUnit,
 } from '@macrolog/core';
+import { paceText as weightPaceText } from '@/components/charts/trend-copy';
 import { type I18nKey, useLocale, useT } from '@/i18n';
 import { formatNumber } from '@/lib/date-format';
 import { useStacked } from '@/lib/font-scale';
 import { useThemedStyles, type Theme } from '@/lib/theme-context';
-import { font, radius, space, TARGET } from '@/theme';
+import { ChoiceRow } from '@/components/settings/SettingsParts';
+import { font, space, TARGET } from '@/theme';
 
 const GOALS: GoalDirection[] = ['lose', 'maintain', 'gain'];
 
@@ -48,6 +50,7 @@ export function GoalPaceFields({
   unitSystem,
   tdee,
   profile,
+  actualLbPerWeek,
 }: {
   goal: GoalDirection;
   pace: number;
@@ -58,6 +61,9 @@ export function GoalPaceFields({
   tdee: TdeeResult | null;
   /** For the calorie minimum the pace note reads. */
   profile: { calorieFloor?: number } | null | undefined;
+  /** What the weight is actually doing (core `weightPace`), lb/week, or
+   *  null/absent with too few weigh-ins. */
+  actualLbPerWeek?: number | null;
 }) {
   const t = useT();
   const locale = useLocale();
@@ -82,23 +88,14 @@ export function GoalPaceFields({
     <>
       <View style={styles.field}>
         <Text style={styles.label} accessibilityRole="header">{t('refine.goal')}</Text>
-        <View style={[styles.segment, stacked && styles.segmentStacked]} accessibilityRole="radiogroup" accessibilityLabel={t('refine.goal')}>
-          {GOALS.map((g) => {
-            const on = goal === g;
-            return (
-              <TouchableOpacity
-                key={g}
-                style={[styles.segBtn, stacked && styles.segBtnStacked, on && styles.segBtnOn]}
-                onPress={() => onGoal(g)}
-                accessibilityRole="radio"
-                accessibilityState={{ selected: on }}
-                testID={`refine-goal-${g}`}
-              >
-                <Text style={[styles.segText, on && styles.segTextOn]}>{t(`goal.${g}` as I18nKey)}</Text>
-              </TouchableOpacity>
-            );
-          })}
-        </View>
+        {/* The Settings choice control (r6 SET-1), as Units and Theme. */}
+        <ChoiceRow
+          label={t('refine.goal')}
+          options={GOALS.map((g) => ({ key: g, label: t(`goal.${g}` as I18nKey), testID: `refine-goal-${g}` }))}
+          value={goal}
+          onPick={onGoal}
+          stacked={stacked}
+        />
       </View>
 
       <View style={styles.field}>
@@ -144,6 +141,15 @@ export function GoalPaceFields({
           </View>
           </>
         )}
+        {/* The pace asked for beside the pace happening (S25 r7 SET-13): the
+            stepper said −0.80 lb/wk while Body and Trends said "Losing 1.4 lb
+            a week", and nothing tied the two. Same words, same helper, same
+            number as those screens. */}
+        {actualLbPerWeek != null ? (
+          <Text style={styles.hint} testID="refine-pace-actual">
+            {t('refine.paceActual', { pace: weightPaceText(actualLbPerWeek, unitSystem, t, locale) })}
+          </Text>
+        ) : null}
         {paceLimit ? (
           <Text style={styles.paceNote} testID="refine-pace-floor">
             {paceLimit.effectivePace > 0
@@ -166,27 +172,6 @@ const createStyles = ({ colors }: Theme) =>
   StyleSheet.create({
     field: { gap: space.xs },
     label: { fontSize: font.small, color: colors.muted, fontWeight: '600' },
-    segment: { flexDirection: 'row', gap: space.sm },
-    segBtn: {
-      flex: 1,
-      minHeight: TARGET,
-      justifyContent: 'center',
-      borderWidth: 1,
-      borderColor: colors.lineStrong,
-      borderRadius: radius.md,
-      paddingVertical: space.md,
-      paddingHorizontal: space.xs,
-      alignItems: 'center',
-      backgroundColor: colors.inputBg,
-    },
-    // Large text (S25 AX-3/AX-10): side by side, a third of the width split
-    // "Lose fat" as "Los / e / fat" and clipped "Femal"; stacked, each option
-    // has the full width.
-    segmentStacked: { flexDirection: 'column' },
-    segBtnStacked: { flex: 0 },
-    segBtnOn: { backgroundColor: colors.ink, borderColor: colors.ink },
-    segText: { fontSize: font.body, color: colors.muted, fontWeight: '600', textAlign: 'center' },
-    segTextOn: { color: colors.onInk },
     hint: { fontSize: font.small, color: colors.muted, marginTop: space.xs },
     paceRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
     step: {

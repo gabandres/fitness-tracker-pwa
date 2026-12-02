@@ -1,14 +1,16 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { memo, type ReactNode, useEffect, useMemo, useState } from 'react';
-import { FlatList, Pressable, ScrollView, Text, View, useWindowDimensions } from 'react-native';
+import { FlatList, Pressable, Text, View, useWindowDimensions } from 'react-native';
 import { TRAIN_RIPPLE, Touchable } from './Touchable';
-import Animated from 'react-native-reanimated';
+import Animated, { type useAnimatedScrollHandler } from 'react-native-reanimated';
 import {
   archivedByTag,
   dayBoundaryOf,
   daysAgoIn,
   dayKeyAt,
+  atPace,
   estimateTemplateDuration,
+  personalPace,
   exerciseHistory,
   formatBodyWeight,
   formatLoad,
@@ -22,7 +24,9 @@ import {
   recentTemplateMinutes,
   suggestProgression,
   sessionCounts,
+  sessionStartLoad,
   sessionVolume,
+  sidesOf,
   templateLastPerformed,
   trailingAverageLb,
   travelPeriodsOf,
@@ -44,9 +48,7 @@ import { ExerciseLibrarySheet } from '@/components/train/ExerciseLibrarySheet';
 import { lastDoneText } from '@/components/train/last-done';
 import { ExerciseMenuSheet, type ExerciseMenuAction } from '@/components/train/ExerciseMenuSheet';
 import { MenuButton } from '@/components/MenuButton';
-import { LiftSettingsSheet } from '@/components/train/LiftSettingsSheet';
 import { NextUpCard } from '@/components/train/NextUpCard';
-import { RecommendationNote } from '@/components/train/RecommendationNote';
 import { TemplateEditorModal } from '@/components/train/TemplateEditorModal';
 import type { TrainState } from '@/hooks/useTrain';
 import { type I18nKey, type Locale, type TFn, useLocale, useT } from '@/i18n';
@@ -62,7 +64,6 @@ import { useTheme, useThemedStyles } from '@/lib/theme-context';
 import { useUnitSystem } from '@/lib/use-unit-system';
 import type { Exercise, TrainingPhase, WorkoutSession, WorkoutTemplate } from '@/lib/workout';
 import { space } from '@/theme';
-import { recommendationText } from './recommendation-text';
 import { WeeklyVolumeSheet, rotationTemplates } from './WeeklyVolumeSheet';
 import { DraftsSection, useDraftActions } from './DraftsSection';
 import { ExerciseDetailSheet } from './ExerciseDetailSheet';
@@ -74,7 +75,6 @@ import { StarterTemplatesSheet } from './StarterTemplatesSheet';
 import {
   countsLine,
   lastHint,
-  recommendationFor,
   sessionSummary,
   setLine,
   templateExerciseNames,
@@ -138,9 +138,13 @@ export function StartView({
   onRetry,
   onShare,
   header,
+  onScroll,
 }: {
   train: TrainState;
   heroPulse: ReturnType<typeof usePulse>[0];
+  /** The screen's UI-thread scroll handler: it fades the pinned title's
+   *  hairline in (S25 r7 SHELL-4). */
+  onScroll?: ReturnType<typeof useAnimatedScrollHandler>;
   onRetry: () => void;
   /** Share one logged workout as an image (the screen owns the capture). */
   onShare: (s: WorkoutSession) => void;
@@ -257,7 +261,6 @@ export function StartView({
       cancelled = true;
     };
   }, [uid, gateLb, now, dayBoundary, travelPeriods]);
-  const [nextOpen, setNextOpen] = useState<string | null>(null);
   // Which template to offer, and when each was last completed. Both are pure
   // and live in core (`train-plan.ts`); this screen only renders them.
   const nextUp = useMemo(
@@ -290,6 +293,14 @@ export function StartView({
     () => train.templates.filter((tp) => !isArchivedTemplate(tp) && !isExpiredOneOff(tp, today)),
     [train.templates, today],
   );
+  // The lifter's own pace against the set-and-rest formula (core
+  // `personalPace`, S25 r7 TRN-8): every formula estimate on the screen —
+  // a starter's, a template never run — is scaled by it, so "≈ 32 min" for
+  // 17 sets no longer sits beside "usually 61 min" for 9.
+  const pace = useMemo(
+    () => personalPace(train.templates, (id) => recentTemplateMinutes(id, train.recentSessions), (id) => train.catalog.find((e) => e.id === id)?.muscles),
+    [train.templates, train.recentSessions, train.catalog],
+  );
   const archivedTemplates = useMemo(
     () => train.templates.filter((tp) => isArchivedTemplate(tp) || isExpiredOneOff(tp, today)),
     [train.templates, today],
@@ -320,7 +331,7 @@ export function StartView({
     [s.templateName || t('train.workout'), formatDate(s.date, locale, { weekday: 'short', month: 'short', day: 'numeric' })].join(' · ');
 
   return (
-    <ScrollView contentContainerStyle={styles.body} testID="train-start-scroll">
+    <Animated.ScrollView contentContainerStyle={styles.body} onScroll={onScroll} scrollEventThrottle={16} testID="train-start-scroll">
       {/* Outside the body's padding, so the row sits where the pinned one did. */}
       {header ? <View style={{ marginHorizontal: -space.xl, marginTop: -space.xl }}>{header}</View> : null}
       {/* Paused workouts (core `session-pause.ts`) come before anything new:
@@ -428,6 +439,7 @@ export function StartView({
           tag={nextUp.template.id && train.deload?.active && train.deload.remaining.includes(nextUp.template.id)
             ? t('train.deload.tag')
             : templateTag(nextUp.template, train.drafts, t, locale)?.text}
+          othersBelow={activeTemplates.some((tp) => tp.id !== nextUp.template.id)}
           onStart={() => train.startFromTemplate(nextUp.template)}
           onEdit={() => setEditing(nextUp.template)}
         />
@@ -587,12 +599,11 @@ export function StartView({
               tpl={tpl}
               last={tpl.id ? lastByTemplate[tpl.id] : undefined}
               daysAgo={tpl.id && lastByTemplate[tpl.id] ? daysAgoIn(lastByTemplate[tpl.id]!, now, dayBoundaryOf({ dayBoundary })) : null}
-              open={nextOpen === tpl.id}
               isNextUp={nextUp != null && nextUp.template.id === tpl.id}
+              pace={pace}
               train={train}
               onEdit={setEditing}
               onPreview={openPreview}
-              onToggleNext={(id) => setNextOpen((cur) => (cur === id ? null : id))}
             />
           ))}
         </View>
@@ -691,6 +702,7 @@ export function StartView({
         visible={startersOpen}
         train={train}
         onClose={() => setStartersOpen(false)}
+        pace={pace}
         // The toast's "Edit" opens the clone straight in the editor (H9/T19).
         onEditTemplate={(tpl) => setEditing(tpl)}
       />
@@ -711,6 +723,16 @@ export function StartView({
         tpl={preview?.tpl ?? null}
         sub={preview?.sub ?? ''}
         lastSets={(id) => previousSets(exerciseHistory(train.recentSessions, id))}
+        startLoad={(row) => {
+          const tplId = preview?.tpl.id;
+          // A deload session runs the template's own loads, and an L/R lift
+          // seeds each side from its own call: both keep the template's line.
+          if (tplId && train.deload?.active && train.deload.remaining.includes(tplId)) return null;
+          if (sidesOf(row).length >= 2) return null;
+          const completed = train.recentSessions.filter((s) => s.status === 'completed');
+          const catalog = train.engineCatalog ?? train.catalog;
+          return sessionStartLoad(row, completed, catalog.find((e) => e.id === row.exerciseId) ?? null);
+        }}
         onClose={() => setPreviewOpen(false)}
         onStart={(tpl) => {
           haptics.tap();
@@ -766,7 +788,7 @@ export function StartView({
           afterSheet(() => confirmDeleteSession(id, s));
         }}
       />
-    </ScrollView>
+    </Animated.ScrollView>
   );
 }
 
@@ -784,26 +806,25 @@ const TemplateCard = memo(function TemplateCard({
   tpl,
   last,
   daysAgo,
-  open,
   isNextUp = false,
+  pace = null,
   train,
   onEdit,
   onPreview,
-  onToggleNext,
 }: {
   tpl: WorkoutTemplate;
   last: Date | undefined;
   /** Days since `last`, in the user's days — for the one "last done" form. */
   daysAgo: number | null;
-  open: boolean;
   /** Next up already offers this template's Start (S25 Train-9): the card
    *  drops its own, so the screen has one Start per template. */
   isNextUp?: boolean;
+  /** The lifter's pace against the formula (core `personalPace`). */
+  pace?: number | null;
   train: TrainState;
   onEdit: (tpl: WorkoutTemplate) => void;
   /** The card's tap: the read-only preview with Start and Edit (S25 r4 TR-2). */
   onPreview: (tpl: WorkoutTemplate, sub: string) => void;
-  onToggleNext: (id: string) => void;
 }) {
   const t = useT();
   const locale = useLocale();
@@ -828,14 +849,22 @@ const TemplateCard = memo(function TemplateCard({
   // three sessions (core `recentTemplateMinutes`, S25 r5 TR-11: the card said
   // "≈ 18 min" for an Upper A that last ran 59) — else its stated length
   // (`expectedMin`, 2026-11-18), else the app's set-and-rest estimate.
-  const minutes = useMemo(
-    () => (tpl.id ? recentTemplateMinutes(tpl.id, train.recentSessions) : null)
-      ?? tpl.expectedMin
-      ?? estimateTemplateDuration(tpl, (id) => train.catalog.find((e) => e.id === id)?.muscles).minutes,
-    [tpl, train.catalog, train.recentSessions],
+  // A measured figure says so — "usually 59 min" (S25 r6 TR-7): "≈ 61 min"
+  // for 9 sets sat beside a starter's formula "≈ 32 min" for 17 and read as
+  // the same kind of number.
+  const usual = useMemo(
+    () => (tpl.id ? recentTemplateMinutes(tpl.id, train.recentSessions) : null),
+    [tpl.id, train.recentSessions],
   );
+  const minutes = useMemo(
+    () => usual
+      ?? tpl.expectedMin
+      ?? atPace(estimateTemplateDuration(tpl, (id) => train.catalog.find((e) => e.id === id)?.muscles).minutes, pace),
+    [usual, tpl, train.catalog, pace],
+  );
+  const minutesText = usual != null ? t('train.tplMinutesUsual', { n: usual }) : t('train.tplMinutes', { n: minutes });
   // "last done yesterday", in the Next up card's words (S25 round 2, Train-11).
-  const sub = `${templateSummary(tpl, t)} · ${minutes > 0 ? `${t('train.tplMinutes', { n: minutes })} · ` : ''}${
+  const sub = `${templateSummary(tpl, t)} · ${minutes > 0 ? `${minutesText} · ` : ''}${
     lastDoneText(daysAgo, last, t, locale)
   }`;
   const start = () => {
@@ -1010,26 +1039,9 @@ const TemplateCard = memo(function TemplateCard({
           <Text style={styles.tplNextToggle}>{t('train.drafts.revert')}</Text>
         </Touchable>
       ) : null}
-      {/* The engine's calls for this template, BEFORE the session starts —
-          the spec's layer 6 surface. Collapsed by default so the list stays a
-          list; one tap opens it. */}
-      {tpl.id ? (
-        <Touchable
-          style={styles.tplNextToggleBtn}
-          onPress={() => onToggleNext(tpl.id as string)}
-          accessibilityRole="button"
-          // Named: every card's toggle read "Next weights, button, collapsed"
-          // — the X16 problem on a new control (train-ux H-N9).
-          accessibilityLabel={`${t('train.rec.nextSession')}, ${tpl.name}`}
-          accessibilityState={{ expanded: open }}
-          testID={`next-session-${tpl.id}`}
-        >
-          <Text style={styles.tplNextToggle}>{open ? t('train.rec.hide') : t('train.rec.nextSession')}</Text>
-        </Touchable>
-      ) : null}
-      {open ? (
-        <TemplateNextSession recentSessions={train.recentSessions} catalog={train.engineCatalog ?? train.catalog} train={train} template={tpl} />
-      ) : null}
+      {/* No "See next weights" toggle (S25 r7 TRN-1): the preview a tap opens
+          lists each lift at the load the session will open at, from the same
+          call, and the session card says why. */}
       {CONTEXT_MENUS ? null : (
         <ExerciseMenuSheet
           visible={menuOpen}
@@ -1267,70 +1279,6 @@ const PHASE_KEY: Record<TrainingPhase, I18nKey> = {
   maintenance: 'train.phase.maintenance',
   bulk: 'train.phase.bulk',
 };
-
-/** Every exercise of a template with its recommendation, one line each. */
-function TemplateNextSession({
-  recentSessions,
-  catalog,
-  train,
-  template,
-}: {
-  recentSessions: TrainState['recentSessions'];
-  catalog: TrainState['catalog'];
-  train: Pick<TrainState, 'editCatalogExercise'>;
-  template: WorkoutTemplate;
-}) {
-  const t = useT();
-  const unitSystem = useUnitSystem();
-  const styles = useThemedStyles(createStyles);
-  // Keyed on the DATA it reads. It was `[train, template]`, and the hook
-  // returned a new object every render, so this never cached once (Train
-  // review bug 12).
-  //
-  // Kept: every row the note itself would render. The filter was
-  // `action !== 'none'`, which dropped the refusals ADR-0040 makes speak — a
-  // straight-set Row and Overhead Press said nothing under "Next weights"
-  // while Bench said INCREASE (train-ux H-N2). The note's own null (a
-  // myo-reps `none` with nothing to say) is the one row left out.
-  const rows = useMemo(
-    () =>
-      template.exercises
-        .map((row) => ({ row, rec: recommendationFor({ recentSessions, catalog }, row.exerciseId, row) }))
-        .filter((r) => recommendationText(r.rec, unitSystem, t) != null),
-    [recentSessions, catalog, template, unitSystem, t],
-  );
-  // One lift-settings sheet for the list, keyed on the exercise it is open
-  // for — the effort standard and the band override are catalog properties,
-  // and this list is where a "calibrating" line invites the question.
-  const [settingsFor, setSettingsFor] = useState<string | null>(null);
-  const open = rows.find((r) => r.row.exerciseId === settingsFor);
-  const openEx = open ? catalog.find((e) => e.id === open.row.exerciseId) ?? null : null;
-  // The sheet is rendered even with no rows: a native sheet must be closed by
-  // a mounted owner, so it never sits behind a conditional return.
-  return (
-    <View style={rows.length ? styles.tplNext : undefined} testID={rows.length ? `next-session-list-${template.id}` : undefined}>
-      {rows.map(({ row, rec }) => (
-        <View key={row.exerciseId} style={styles.tplNextRow}>
-          <Text style={styles.tplNextName}>{row.name}</Text>
-          <RecommendationNote
-            rec={rec}
-            compact
-            name={row.name}
-            testID={`rec-${template.id}-${row.exerciseId}`}
-            onSettings={catalog.some((e) => e.id === row.exerciseId) ? () => setSettingsFor(row.exerciseId) : undefined}
-          />
-        </View>
-      ))}
-      <LiftSettingsSheet
-        visible={openEx != null}
-        exercise={openEx}
-        templateRow={open?.row ?? null}
-        onClose={() => setSettingsFor(null)}
-        onSave={(patch) => (openEx?.id ? train.editCatalogExercise(openEx.id, patch) : Promise.resolve())}
-      />
-    </View>
-  );
-}
 
 /**
  * One logged workout. A button that says what it opens, with Delete as an

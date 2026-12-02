@@ -2,6 +2,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { ActivityIndicator, Text, TouchableOpacity, View } from 'react-native';
+import Animated, { Extrapolation, interpolate, useAnimatedScrollHandler, useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 // Train derivations — shared with the Angular Train tab so the two cannot
 // disagree about the same numbers (`@macrolog/core/train-view`).
@@ -29,6 +30,10 @@ import type { WorkoutSession } from '@/lib/workout';
 import { useStartNextWorkoutIntent } from '@/hooks/useStartNextWorkoutIntent';
 import { type IdleFinishRequest, useSessionIdle } from '@/hooks/useSessionIdle';
 import { useLargeTitle } from '@/lib/font-scale';
+
+/** Scroll distance over which the header's bottom hairline fades in — the
+ *  same as Today, Trends and Body. */
+const HEADER_EDGE_FADE = 12;
 
 /** Remount boundary for Retry — see Today for why a `key` bump is the
  *  mechanism (the feed hooks expose no reload; UX_AUDIT S18-7). */
@@ -103,6 +108,21 @@ function TrainScreen({ onRetry }: { onRetry: () => void }) {
   }, [bestByEx, train.loading, triggerPrPulse]);
 
   const idle = !(train.loading || (train.activePending && !train.active)) && !train.active;
+  // At accessibility sizes the stacked title row (title, then "?" and the
+  // avatar) held about a quarter of the screen, pinned, while the list
+  // scrolled under it. There it scrolls away with the content, as an iOS
+  // large title collapses (train-ux H-N11). Smaller sizes keep it pinned.
+  const headerInScroll = idle && largeTitle.stacked;
+  // The scroll-edge hairline Today, Trends and Body draw under their pinned
+  // title (S25 r7 SHELL-4): Train had none, and its list ran into the title
+  // ("Templates" clipped under "Train" in dark). On the UI thread.
+  const scrollY = useSharedValue(0);
+  const onScroll = useAnimatedScrollHandler((e) => {
+    scrollY.value = e.contentOffset.y;
+  });
+  const headerEdge = useAnimatedStyle(() => ({
+    opacity: interpolate(scrollY.value, [0, HEADER_EDGE_FADE], [0, 1], Extrapolation.CLAMP),
+  }));
   const header = (
     <View style={[styles.headerRow, largeTitle.rowStyle]} testID="train-header">
       <Text style={[styles.title, largeTitle.titleStyle]} accessibilityRole="header" {...largeTitle.titleProps}>
@@ -119,14 +139,11 @@ function TrainScreen({ onRetry }: { onRetry: () => void }) {
         testID="train-glossary-open"
       />
       <HeaderAvatar />
+      {/* Only where the row is pinned: scrolled with the content it has no
+          edge for anything to pass under. */}
+      {headerInScroll ? null : <Animated.View style={[styles.headerEdge, headerEdge]} testID="train-header-edge" />}
     </View>
   );
-  // At accessibility sizes the stacked title row (title, then "?" and the
-  // avatar) held about a quarter of the screen, pinned, while the list
-  // scrolled under it. There it scrolls away with the content, as an iOS
-  // large title collapses (train-ux H-N11). Smaller sizes keep it pinned.
-  const headerInScroll = idle && largeTitle.stacked;
-
   return (
     <SafeAreaView style={styles.screen} edges={['top']}>
       {/* Not during a workout: the title, "?" and avatar took ~100pt above the
@@ -156,6 +173,7 @@ function TrainScreen({ onRetry }: { onRetry: () => void }) {
           onRetry={onRetry}
           onShare={shareSession}
           header={headerInScroll ? header : undefined}
+          onScroll={onScroll}
         />
       )}
       <TrainFinishSheet

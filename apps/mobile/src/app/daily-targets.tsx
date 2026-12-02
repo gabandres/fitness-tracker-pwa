@@ -43,6 +43,7 @@ import { contentColumn, font, radius, space, TARGET } from '@/theme';
 import { Touchable } from '@/components/Touchable';
 import { ConfirmHost, confirm } from '@/components/ConfirmSheet';
 import { GoalPaceFields, paceFor } from '@/components/GoalPaceFields';
+import { ChoiceRow } from '@/components/settings/SettingsParts';
 
 /**
  * Daily targets — Automatic, or the user's own numbers.
@@ -350,27 +351,23 @@ export default function DailyTargetsScreen() {
             unitSystem={unitSystem}
             tdee={computed?.tdee ?? null}
             profile={profile}
+            actualLbPerWeek={view.loaded ? (view.pace?.lbPerWeek ?? null) : null}
           />
 
-          <View style={[styles.segment, stacked && styles.segmentStacked]}>
-            {MODES.map((m) => {
-              const on = mode === m;
-              return (
-                <TouchableOpacity
-                  key={m}
-                  style={[styles.segBtn, stacked && styles.segBtnStacked, on && styles.segBtnOn]}
-                  onPress={() => pickMode(m)}
-                  accessibilityRole="radio"
-                  accessibilityState={{ selected: on }}
-                  testID={`targets-mode-${m}`}
-                >
-                  <Text style={[styles.segText, on && styles.segTextOn]}>
-                    {t(m === 'auto' ? 'targets.modeAuto' : 'targets.modeCustom')}
-                  </Text>
-                </TouchableOpacity>
-              );
-            })}
-          </View>
+          {/* The Settings choice control (r6 SET-1): the same segmented control as
+              Units and Theme, so one kind of choice has one look on every
+              Settings page; its drawn fallback is the teal outline + check. */}
+          <ChoiceRow
+            label={t('targets.modeLabel')}
+            options={MODES.map((m) => ({
+              key: m,
+              label: t(m === 'auto' ? 'targets.modeAuto' : 'targets.modeCustom'),
+              testID: `targets-mode-${m}`,
+            }))}
+            value={mode}
+            onPick={pickMode}
+            stacked={stacked}
+          />
           <Text style={styles.subtitle}>{t(custom ? 'targets.customBody' : 'targets.autoBody')}</Text>
 
           <View style={styles.field}>
@@ -577,24 +574,6 @@ const createStyles = ({ colors }: Theme) =>
     fill: { flex: 1 },
     body: { ...contentColumn, paddingHorizontal: space.xl, paddingTop: space.md, paddingBottom: space.xl, gap: space.lg },
     subtitle: { fontSize: font.body, color: colors.muted },
-    segment: { flexDirection: 'row', gap: space.sm },
-    segBtn: {
-      flex: 1,
-      borderWidth: 1,
-      borderColor: colors.lineStrong,
-      borderRadius: radius.md,
-      paddingVertical: space.md,
-      alignItems: 'center',
-      backgroundColor: colors.inputBg,
-    },
-    // Large text (S25 AX-3/AX-10): side by side, a third of the width split
-    // "Lose fat" as "Los / e / fat" and clipped "Femal"; stacked, each option
-    // has the full width.
-    segmentStacked: { flexDirection: 'column' },
-    segBtnStacked: { flex: 0 },
-    segBtnOn: { backgroundColor: colors.ink, borderColor: colors.ink },
-    segText: { fontSize: font.body, color: colors.muted, fontWeight: '600' },
-    segTextOn: { color: colors.onInk },
     field: { gap: space.xs },
     label: { fontSize: font.small, color: colors.muted, fontWeight: '600' },
     unitInput: { flexDirection: 'row', alignItems: 'center', gap: space.sm },

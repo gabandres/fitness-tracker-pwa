@@ -77,6 +77,7 @@ const { loadFoods, searchUsda } = require(LIB);
  * in this fixture is a fix or a regression.
  */
 const CORPUS = [
+  { q: 'chicken', why: 'by-product demotion: giblets, liver and heart ranked above breast and thigh (S25 r7 TL-19)' },
   { q: 'banana', why: 'bare generic — must return the raw fruit, not babyfood with tapioca' },
   { q: 'egg', why: 'data-type bonus must stay small: an early build returned dried yolk (654 kcal)' },
   { q: 'onion', why: 'plural stemming — without it "Bread, onion" beat "Onions, raw"' },

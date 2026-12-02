@@ -60,49 +60,66 @@ export interface WeeklyBudget {
   readonly daysElapsed: number;
   /** Days left after today, 0–6. */
   readonly daysRemaining: number;
-  /** Days still open INCLUDING today, 1–7 — the divisor of
-   *  {@link perDayInclToday}. */
-  readonly daysLeftInclToday: number;
   /**
-   * The daily AVERAGE — today's whole day and each day after it — that lands
-   * the week on budget: (weekly budget − what the days BEFORE today used,
-   * assumed days included) ÷ {@link daysLeftInclToday}. On pace it equals
-   * the target. Signed: negative means the days before today already spent
-   * more than the whole week.
+   * Today's "kcal left": exactly the figure Today's hero prints, from the
+   * same helper ({@link kcalLeft}). Signed: negative once today is over its
+   * target. The card shows it as its own row so the budget and Today agree
+   * on today (S25 r6 TR-1).
+   */
+  readonly leftToday: number;
+  /**
+   * What each day AFTER today can average and still land the week on
+   * budget, once today gets what Today says it has left:
+   * (remaining − max(0, leftToday)) ÷ daysRemaining. So the card's rows add
+   * up: remaining = leftToday + daysRemaining × this (± rounding). On pace it
+   * equals the target. Signed: negative when the week has less left than
+   * today does. Null on the week's last day (no day after today).
    *
    * History. Until 2026-10-04 it was `remaining / daysAfterToday`, which
-   * spread what was left of TODAY's allowance over the other days too. The
-   * fix put today in the divisor but kept today's intake in the numerator,
-   * so today was counted twice — eaten AND still to come — and a user exactly
-   * on pace on a Monday was told 2,122 against a 2,331 target (S25 r4 TB-1).
-   * Today's intake now stays out: it is one day of the average, not a
-   * deduction from it. It is still in {@link remaining}, the "Remaining" row.
-   * On Sunday this is Sunday's whole allowance, not what is left of it.
+   * spread what was left of TODAY's allowance over the other days too. From
+   * then until S25 r6 it was an average over today AND the days after it,
+   * (remaining + todayCalories) ÷ days incl. today, which put a second
+   * "today" number on the card (899) beside Today's (867) and did not divide
+   * out of "Remaining" (S25 r6 TR-1).
    */
-  readonly perDayInclToday: number;
+  readonly perDayAfterToday: number | null;
   /**
-   * True when {@link perDayInclToday} is at or above zero but BELOW the
-   * calorie floor passed in — landing the week on budget would mean eating
-   * under the floor every remaining day. The floor is a medical constraint
+   * True when {@link perDayAfterToday} is at or above zero but BELOW the
+   * calorie floor passed in: landing the week on budget would mean eating
+   * under the floor every day after today. The floor is a medical constraint
    * for at least one user, not a preference, so the card must not present
    * the sub-floor figure as a plan (audit 2026-10-15). Always false when no
-   * floor was passed, and false once the week is over ({@link remaining} or
-   * the figure negative): that state has its own copy.
+   * floor was passed, on the last day, and once the figure or
+   * {@link remaining} is negative: those states have their own copy.
    */
   readonly perDayBelowFloor: boolean;
-  /** {@link perDayInclToday} raised to the floor when
+  /** {@link perDayAfterToday} raised to the floor when
    *  {@link perDayBelowFloor}; otherwise identical to it. The number to SHOW
    *  as a per-day suggestion. */
-  readonly perDaySuggested: number;
-  /** What today holds so far. It is in {@link perDayInclToday}'s numerator
-   *  (today's share is a whole day), which is why "remaining ÷ days left"
-   *  does not give the average; the card says so (S25 r5 TR-2). */
+  readonly perDaySuggested: number | null;
+  /** True when {@link perDayAfterToday} is a rounded share — the days after
+   *  today do not split the rest evenly, so "left today + N × per day" is
+   *  off Remaining by a few kcal. The card then says "about" (S25 r7 TR-11).
+   *  False when it is exact, when there is no per-day figure, or when the
+   *  floor replaced it. */
+  readonly perDayRounded: boolean;
+  /** What today holds so far ({@link leftToday}'s input). */
   readonly todayCalories: number;
   /** Full week, Monday→Sunday, for the bar strip. */
   readonly bars: readonly DayBudgetBar[];
 }
 
 const DAYS_IN_WEEK = 7;
+
+/**
+ * A day's "kcal left": target − eaten, signed (negative = over). The ONE
+ * definition: Today's hero and the weekly budget's "Left today" row both
+ * read it, so the two screens cannot print different numbers for today
+ * (S25 r6 TR-1).
+ */
+export function kcalLeft(target: number, eaten: number): number {
+  return target - eaten;
+}
 
 /**
  * Compute the weekly calorie budget from the ISO-local week's summaries.
@@ -140,14 +157,18 @@ export function computeWeeklyBudget(
   const remaining = weeklyBudget - consumed - unloggedDays * dailyTarget;
   const todayCalories = Math.max(0, weekDays[todayIdx].totalCalories);
   const daysRemaining = DAYS_IN_WEEK - elapsed;
-  const daysLeftInclToday = daysRemaining + 1;
-  // Today's WHOLE day is in the divisor, so today's intake so far must not
-  // also come off the top (S25 r4 TB-1): what is shared out is the budget
-  // left before today began.
-  const perDayInclToday = Math.round((remaining + todayCalories) / daysLeftInclToday);
+  const leftToday = kcalLeft(dailyTarget, todayCalories);
+  // Today keeps what Today says it has left; the days after it share the
+  // rest. An over-target today keeps nothing: its overrun is already in
+  // `remaining`.
+  const perDayAfterToday =
+    daysRemaining > 0 ? Math.round((remaining - Math.max(0, leftToday)) / daysRemaining) : null;
   const floor = calorieFloor != null && Number.isFinite(calorieFloor) && calorieFloor > 0 ? calorieFloor : null;
-  const perDayBelowFloor = floor != null && remaining >= 0 && perDayInclToday >= 0 && perDayInclToday < floor;
-  const perDaySuggested = floor != null && perDayBelowFloor ? floor : perDayInclToday;
+  const perDayBelowFloor =
+    floor != null && perDayAfterToday != null && remaining >= 0 && perDayAfterToday >= 0 && perDayAfterToday < floor;
+  const perDaySuggested = floor != null && perDayBelowFloor ? floor : perDayAfterToday;
+  const perDayRounded =
+    perDayAfterToday != null && !perDayBelowFloor && (remaining - Math.max(0, leftToday)) % daysRemaining !== 0;
 
   const bars: DayBudgetBar[] = weekDays.map((d, i) => ({
     dateKey: d.dateKey,
@@ -164,10 +185,11 @@ export function computeWeeklyBudget(
     remaining,
     daysElapsed: elapsed,
     daysRemaining,
-    daysLeftInclToday,
-    perDayInclToday,
+    leftToday,
+    perDayAfterToday,
     perDayBelowFloor,
     perDaySuggested,
+    perDayRounded,
     todayCalories,
     bars,
   };

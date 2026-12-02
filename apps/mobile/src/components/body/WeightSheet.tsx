@@ -305,7 +305,9 @@ export function WeightSheet({
         <SheetTextInput
           ref={inputRef}
           style={styles.input}
-          placeholder={shownText(180)}
+          // The last weigh-in, not a made-up 180 (S25 r8 BD-8): the note under
+          // the field names it, and a different number there read as a value.
+          placeholder={shownText(prev?.weightLb ?? 180)}
           placeholderTextColor={colors.faint}
           // `decimal-pad` (P4): a weigh-in carries a decimal, and this is the
           // keypad with one and nothing else. Water keeps `number-pad`: same

@@ -1,4 +1,5 @@
 import { act, renderHook } from '@testing-library/react-native';
+import { calendarDateKey, weightPace } from '@macrolog/core';
 
 /**
  * `useDailyTargets` must never present seed numbers as the user's targets.
@@ -104,6 +105,36 @@ describe('useDailyTargets load state', () => {
     expect(result.current.loaded).toBe(false);
     if (result.current.loaded) throw new Error('unreachable');
     expect(result.current.error).toBe(boom);
+  });
+
+  // S25 r7 SET-13: Daily targets states THE pace beside the stepper, so it
+  // must be core's `weightPace` over the same weights and today — the number
+  // Body and Trends print, never a second derivation.
+  it('carries the weight pace Body and Trends state', async () => {
+    const { result } = await renderHook(() => useDailyTargets());
+    const today = new Date();
+    const weights: Record<string, number> = {};
+    for (let d = 0; d < 28; d += 2) {
+      const at = new Date(today.getFullYear(), today.getMonth(), today.getDate() - d);
+      weights[calendarDateKey(at)] = 180 + d * 0.2;
+    }
+    await act(async () => {
+      mockChannels.logs!.next([]);
+      mockChannels.weights!.next(weights);
+      mockChannels.profile!.next(null);
+    });
+    if (!result.current.loaded) throw new Error('unreachable');
+    const expected = weightPace(weights, calendarDateKey(today));
+    expect(expected).not.toBeNull();
+    expect(result.current.pace?.lbPerWeek).toBe(expected!.lbPerWeek);
+    expect(result.current.pace!.lbPerWeek).toBeLessThan(0);
+  });
+
+  it('no weigh-ins: no pace', async () => {
+    const { result } = await renderHook(() => useDailyTargets());
+    await answerAll();
+    if (!result.current.loaded) throw new Error('unreachable');
+    expect(result.current.pace).toBeNull();
   });
 
   it('passes an onError to every channel — the defect was that it passed none', async () => {
