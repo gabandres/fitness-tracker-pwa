@@ -320,7 +320,8 @@ function AuthGate({ fontsReady }: { fontsReady: boolean }) {
   const navTheme = useNavigationTheme();
 
   // Always mount the stack so the navigator exists when the redirect effect
-  // fires; cover it with the splash while auth/profile/fonts settle.
+  // fires; cover it with the splash while auth/profile/fonts settle. (Its
+  // routes' content waits for the fonts: `screenLayout` below.)
   const gateSettled = !initializing && fontsReady && decision !== 'wait';
 
   // The latch, and the reasoning behind it, live in `onboarding-gate.ts` so the
@@ -361,10 +362,17 @@ function AuthGate({ fontsReady }: { fontsReady: boolean }) {
             hold={RELAYOUT_HOLD_ROUTES.has(route.name)}
             focused={navigation.isFocused()}
           >
-            {/* Left/right safe area for every route's content (iPhone Duo —
-                see the component), under the native header rather than
-                around it. The sheet route measures its own (`app/sheet.tsx`). */}
-            {route.name === 'sheet' ? (
+            {/* No route CONTENT before the display fonts (S25 r7 SHELL-5). The
+                navigator itself is mounted (the redirect effect needs it), but
+                a screen laid out before Manrope registers keeps the system
+                face: Fabric reuses an unchanged text node's measured layout,
+                so loading the font later never redraws it — on a cold start
+                Today, the one screen mounted that early, drew "Today" and
+                "Meals" in the fallback while every lazily mounted tab had
+                Manrope. Nothing is lost: the splash covers every frame until
+                `fontsReady` (`gateSettled` requires it), and the fonts only
+                ever go from not-ready to ready. */}
+            {!fontsReady ? null : route.name === 'sheet' ? (
               children
             ) : (
               <HorizontalSafeArea covered={Platform.OS === 'android' && !navigation.isFocused()}>{children}</HorizontalSafeArea>
