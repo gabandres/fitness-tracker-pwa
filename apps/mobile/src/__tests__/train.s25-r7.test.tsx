@@ -1,6 +1,19 @@
 import React from 'react';
 import { renderWithProviders as render } from '@/test-utils';
 import { TrainGlossary } from '@/components/TrainGlossary';
+import { SessionDetailSheet } from '@/components/train/SessionDetailSheet';
+import { setLine, setsKeyText } from '@/components/train/train-summary';
+import type { I18nKey, TFn } from '@/i18n';
+import { en } from '@/i18n/en';
+import type { SessionExercise, WorkoutSession } from '@/lib/workout';
+
+const tEn: TFn = (key: I18nKey, params) =>
+  ((en as Record<string, string>)[key] ?? key).replace(/\{(\w+)\}/g, (_, k) => String(params?.[k] ?? ''));
+
+jest.mock('@/components/BottomSheet', () => {
+  const actual = jest.requireActual('@/components/BottomSheet');
+  return { ...actual, NATIVE_SHEETS: false, BottomSheet: (p: object) => actual.BottomSheet({ ...p, native: false }) };
+});
 
 /**
  * S25 round 7, Train (R7-FINDINGS "Train"). TRN-1 is in
@@ -12,7 +25,37 @@ import { TrainGlossary } from '@/components/TrainGlossary';
 
 jest.mock('@/lib/auth', () => ({ useAuth: () => ({ user: { uid: 'u1' }, profile: null }) }));
 
-describe('TRN-5 — the glossary points at the RIR box the rows show', () => {
+describe('TRN-9 — one key line over the set rows, and no "lb" hanging after each', () => {
+  const ex = (rirs: (number | undefined)[], extra: Partial<SessionExercise> = {}): SessionExercise => ({
+    exerciseId: 'bench', name: 'Bench Press', cues: [], logStyle: 'weight-reps',
+    sets: rirs.map((rir) => ({ kind: 'working', weight: 170, reps: 8, done: true, ...(rir != null ? { rir } : {}) })),
+    ...extra,
+  });
+
+  it('keys the rows "lb × reps @RIR" when a set logged RIR, "lb × reps" when none did', () => {
+    expect(setsKeyText([ex([2, 1])], 'us', tEn)).toBe('lb × reps @RIR');
+    expect(setsKeyText([ex([undefined])], 'us', tEn)).toBe('lb × reps');
+    expect(setsKeyText([ex([2])], 'metric', tEn)).toBe('kg × reps @RIR');
+    expect(setsKeyText([{ ...ex([2]), logStyle: 'bodyweight' }], 'us', tEn)).toBeNull();
+  });
+
+  it('a keyed row drops its trailing unit; a row trained in the other unit keeps its own', () => {
+    expect(setLine(ex([2, 1]), 'weight-reps', 'us', { keyed: true })).toBe('170×8 @2   170×8 @1');
+    expect(setLine(ex([2]), 'weight-reps', 'us')).toBe('170×8 @2   lb');
+    expect(setLine(ex([undefined], { loadUnit: 'kg' }), 'weight-reps', 'us', { keyed: true })).toMatch(/ {3}kg · /);
+  });
+
+  it('the past-session sheet draws the key once, over the lifts', async () => {
+    const session = { id: 's1', status: 'completed', date: new Date('2026-11-30T12:00:00Z'), templateName: 'Upper A', exercises: [ex([2, 1, 0])] } as unknown as WorkoutSession;
+    const ui = await render(
+      <SessionDetailSheet visible session={session} history={[session]} onClose={() => {}} onEdit={() => {}} onShare={() => {}} onDelete={() => {}} />,
+    );
+    expect(ui.getByTestId('session-detail-key')).toHaveTextContent('lb × reps @RIR');
+    expect(ui.getByText('170×8 @2   170×8 @1   170×8 @0')).toBeTruthy();
+  });
+});
+
+describe('TRN-5 —the glossary points at the RIR box the rows show', () => {
   it('says to tap the RIR box, with the set number as the other way in', async () => {
     const ui = await render(<TrainGlossary visible onClose={() => {}} />);
     expect(ui.getByLabelText(/RIR box \(or its number\)/)).toBeTruthy();

@@ -944,6 +944,8 @@ export const createStyles = ({ colors, scheme, shadow }: Theme) => StyleSheet.cr
   // A floor, not a width: "Sept 30" at large text clipped in 56 pt (train-ux X15).
   detailDate: { minWidth: 56, fontSize: font.small, color: colors.muted, fontWeight: '700' },
   detailSets: { flex: 1, fontSize: font.small, color: colors.ink },
+  // The key over a list of set lines, "lb × reps @RIR" (S25 r7 TRN-9).
+  setsKey: { fontSize: font.small, color: colors.muted, marginBottom: space.xs },
   // A logged workout's exercise: the name on its own line (two at most), the
   // sets under it — not the 56pt date column `detailDate` is sized for.
   detailExRow: { gap: 2, paddingVertical: space.sm, borderBottomWidth: 1, borderBottomColor: colors.line },

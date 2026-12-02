@@ -11,7 +11,7 @@ import { useTheme, useThemedStyles } from '@/lib/theme-context';
 import { useUnitSystem } from '@/lib/use-unit-system';
 import { DEFAULT_LOG_STYLE, type WorkoutSession } from '@/lib/workout';
 import { space } from '@/theme';
-import { sessionSummary, setLine } from './train-summary';
+import { sessionSummary, setLine, setsKeyText } from './train-summary';
 import { durationText } from './FinishSheet';
 import { SessionSupersetReport } from './SupersetReport';
 import { createStyles } from './train-styles';
@@ -63,6 +63,7 @@ export function SessionDetailSheet({
     return finishSummary(session, before, at);
   }, [session, history]);
   const counts = session ? sessionCounts(session) : { exercises: 0, sets: 0 };
+  const setsKey = session ? setsKeyText(session.exercises, unitSystem, t) : null;
 
   return (
     <BottomSheet
@@ -143,9 +144,12 @@ export function SessionDetailSheet({
           ))}
 
           <View>
+            {/* One key over the rows (S25 r7 TRN-9): what "170×8 @2" means,
+                and the unit each row no longer repeats. */}
+            {setsKey ? <Text style={styles.setsKey} testID="session-detail-key">{setsKey}</Text> : null}
             {session.exercises.map((ex, i) => {
               const style = ex.logStyle ?? DEFAULT_LOG_STYLE;
-              const line = setLine(ex, style, unitSystem);
+              const line = setLine(ex, style, unitSystem, { keyed: setsKey != null });
               // Warm-up, drop and mobility sets, on a muted line of their own:
               // the "12 sets" tile counts every logged set, and a list of the
               // working ones alone showed nine under it (train-ux H3).

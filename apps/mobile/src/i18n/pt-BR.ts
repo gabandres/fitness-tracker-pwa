@@ -1181,6 +1181,8 @@ export const ptBR: Record<I18nKey, string> = {
   // ── train ──
   'train.start': 'Iniciar treino',
   'train.history': 'Histórico',
+  'train.setsKey': '{unit} × reps',
+  'train.setsKeyRir': '{unit} × reps @RIR',
   'train.noWorkouts': 'Nenhum treino registrado ainda. Comece um acima.',
   'train.loadErr': 'Não foi possível carregar seus treinos. Verifique sua conexão e tente de novo.',
   'train.inProgress': 'Treino em andamento',

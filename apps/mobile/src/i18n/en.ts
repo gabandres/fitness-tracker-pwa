@@ -1312,6 +1312,8 @@ export const en = {
   // ── train ──
   'train.start': 'Start workout',
   'train.history': 'History',
+  'train.setsKey': '{unit} × reps',
+  'train.setsKeyRir': '{unit} × reps @RIR',
   'train.noWorkouts': 'No workouts logged yet. Start one above.',
   'train.loadErr': "Couldn't load your workouts. Check your connection and retry.",
   'train.inProgress': 'Workout in progress',

@@ -34,7 +34,7 @@ import {
 } from '@/lib/workout';
 import { space } from '@/theme';
 import { LOG_STYLES, logStyleKey } from './train-shared';
-import { setLine } from './train-summary';
+import { setLine, setsKeyText } from './train-summary';
 import { ExerciseSupersetReport } from './SupersetReport';
 import { MuscleChips, MuscleCreditLine } from './MuscleChips';
 import { liftPlansClusters } from './LiftSettingsSheet';
@@ -117,6 +117,7 @@ export const ExerciseDetailSheet = memo(function ExerciseDetailSheet({
         .filter((r): r is { date: Date; ex: SessionExercise } => r.ex != null)
     : [];
   const history = rows.map((r) => r.ex);
+  const historyKey = setsKeyText(history, unitSystem, t);
   // Dated, so the chart's audio graph can name each session; the values alone
   // are `exerciseSeries`.
   const points = exerciseSeriesPoints(rows, style);
@@ -453,9 +454,12 @@ export const ExerciseDetailSheet = memo(function ExerciseDetailSheet({
                 {exercise?.id ? <ExerciseSupersetReport sessions={train.recentSessions} exerciseId={exercise.id} name={exercise.name} /> : null}
 
                 <Text style={[styles.panelLabel, { marginTop: space.md }]} accessibilityRole="header">{t('train.history')}</Text>
+                {/* One key over the rows (S25 r7 TRN-9): what "235×8 @2"
+                    means, and the unit each row no longer repeats. */}
+                {historyKey ? <Text style={styles.setsKey} testID="exercise-history-key">{historyKey}</Text> : null}
                 {rows.map((r, i) => {
                   const date = formatDate(r.date, locale, { month: 'short', day: 'numeric' });
-                  const sets = setLine(r.ex, style, unitSystem);
+                  const sets = setLine(r.ex, style, unitSystem, { keyed: historyKey != null });
                   // One screen-reader stop per session, date then sets
                   // (train-ux X15).
                   return (

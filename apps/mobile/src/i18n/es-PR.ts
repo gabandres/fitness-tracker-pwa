@@ -1188,6 +1188,8 @@ export const esPR: Record<I18nKey, string> = {
   // ── train ──
   'train.start': 'Empezar entrenamiento',
   'train.history': 'Historial',
+  'train.setsKey': '{unit} × reps',
+  'train.setsKeyRir': '{unit} × reps @RIR',
   'train.noWorkouts': 'Aún no hay entrenamientos. Empieza uno arriba.',
   'train.loadErr': 'No se pudieron cargar tus entrenamientos. Revisa tu conexión y vuelve a intentarlo.',
   'train.inProgress': 'Entrenamiento en curso',
