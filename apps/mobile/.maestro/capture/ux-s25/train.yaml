@@ -19,15 +19,25 @@ appId: fit.ignia.app
 - takeScreenshot: ${OUT}/r-starters
 - swipe: {start: '50%,80%', end: '50%,35%'}
 - takeScreenshot: ${OUT}/r-starters-02
-- tapOn: {id: 'starter-info-.*', index: 0, optional: true}
-- tapOn: {id: 'starter-row-.*', index: 0, optional: true}
+# The preview from a fresh sheet, Push Day while it is in sight (r8 TRN-11):
+# index 0 after the swipe was a starter scrolled under the sheet's header.
+- runFlow: reset.yaml
+- tapOn: {id: 'tab-train', optional: true}
+- scrollUntilVisible: {element: {id: 'browse-starters'}, direction: DOWN, timeout: 20000, optional: true}
+- tapOn: {id: 'browse-starters', optional: true}
+- extendedWaitUntil: {visible: {id: 'starter-info-push-day'}, timeout: 10000, optional: true}
+- tapOn: {id: 'starter-info-push-day', optional: true}
+- extendedWaitUntil: {visible: {id: 'starter-preview'}, timeout: 10000, optional: true}
 - waitForAnimationToEnd: {timeout: 3000}
 - takeScreenshot: ${OUT}/r-starter-preview
 
 - runFlow: reset.yaml
 - tapOn: {id: 'tab-train', optional: true}
-- scrollUntilVisible: {element: {id: 'browse-exercises'}, direction: DOWN, timeout: 20000, optional: true}
-- tapOn: {id: 'browse-exercises', optional: true}
+# The library is the inline Exercises list ('browse-exercises' shows only past
+# CATALOG_INLINE lifts). Centre a row first, as gaps.yaml does: index 0 was a
+# row scrolled above the screen, and the tap at its spot scrolled Train to the
+# top instead (r8 TRN-11).
+- scrollUntilVisible: {element: {id: 'exercise-(?!menu|head|load|cues|chart|name|delete|edit|merge|muscle|superset|trend)[a-z0-9-]+'}, direction: DOWN, timeout: 20000, centerElement: true, optional: true}
 - waitForAnimationToEnd: {timeout: 3000}
 - takeScreenshot: ${OUT}/r-library
 - tapOn: {id: 'exercise-(?!menu|head|load|cues|chart|name|delete|edit|merge|muscle|superset|trend)[a-z0-9-]+', index: 0, optional: true}
@@ -55,8 +65,13 @@ appId: fit.ignia.app
 
 - runFlow: reset.yaml
 - tapOn: {id: 'tab-train', optional: true}
-- scrollUntilVisible: {element: {id: 'session-[A-Za-z0-9-]{8,}'}, direction: DOWN, timeout: 25000, optional: true}
-- tapOn: {id: 'session-(?!menu)[A-Za-z0-9-]{8,}', index: 0, optional: true}
+# A history row's id is session-<id> exactly: 'demo-session-N' on the seeded
+# account, 20 letters and digits otherwise. The old pattern also matched
+# 'session-preview-name-0' (Next up) and 'session-<id>-volume', and index 0
+# was the Next up card's line (r8 TRN-11).
+- scrollUntilVisible: {element: {id: 'session-(demo-session-\d+|[A-Za-z0-9]{12,})'}, direction: DOWN, timeout: 25000, centerElement: true, optional: true}
+- tapOn: {id: 'session-(demo-session-\d+|[A-Za-z0-9]{12,})', index: 0, optional: true}
+- extendedWaitUntil: {visible: {id: 'session-detail'}, timeout: 10000, optional: true}
 - waitForAnimationToEnd: {timeout: 3000}
 - takeScreenshot: ${OUT}/r-past-session
 - swipe: {start: '50%,80%', end: '50%,35%'}
@@ -90,8 +105,18 @@ appId: fit.ignia.app
 - waitForAnimationToEnd: {timeout: 3000}
 - takeScreenshot: ${OUT}/r-exercise-menu
 - tapOn: {id: 'ex-menu-.*cancel.*', optional: true}
+# iOS: the exercise menu is the SYSTEM menu, with no cancel id, so it stayed
+# open over r-cues and r-session-menu (r8 TRN-11). A tap outside it closes it
+# and goes nowhere else; the header's eyebrow line is outside it.
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - tapOn: {point: '50%,8%', optional: true}
+      - waitForAnimationToEnd: {timeout: 2000}
 - swipe: {start: '50%,30%', end: '50%,90%'}
 - tapOn: {id: 'cues-toggle-0', optional: true}
+- extendedWaitUntil: {visible: {id: 'cues-list-0'}, timeout: 5000, optional: true}
 - waitForAnimationToEnd: {timeout: 3000}
 - takeScreenshot: ${OUT}/r-cues
 - swipe: {start: '50%,30%', end: '50%,90%'}

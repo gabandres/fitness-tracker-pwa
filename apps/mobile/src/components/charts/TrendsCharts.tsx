@@ -24,6 +24,7 @@ import { chartDate, chartNumber as formatNumber } from './chart-format';
 import { Glyph } from './Glyph';
 import { paceText } from './trend-copy';
 import { TrendChart, type TrendChartProps } from './TrendChart';
+import { chartScale } from './chart-geometry';
 import { SegmentedControl } from './SegmentedControl';
 import Svg, { Line as SvgLine } from 'react-native-svg';
 
@@ -276,7 +277,26 @@ export function RangeChips({
   );
 }
 
-function LegendItem({ color, label, dashed, dotted, dot, diamond }: { color: string; label: string; dashed?: boolean; dotted?: boolean; dot?: boolean; diamond?: boolean }) {
+function LegendItem({
+  color,
+  label,
+  dashed,
+  dotted,
+  dot,
+  hollow,
+  diamond,
+  testID,
+}: {
+  color: string;
+  label: string;
+  dashed?: boolean;
+  dotted?: boolean;
+  dot?: boolean;
+  /** The chart's hollow dot: a value past the axis, pinned to its edge. */
+  hollow?: boolean;
+  diamond?: boolean;
+  testID?: string;
+}) {
   const styles = useThemedStyles(createStyles);
   // The swatch grows with its label (S25 AX-14): a 6-dp dot beside a 60-pt
   // word read as a speck at AX5.
@@ -285,9 +305,11 @@ function LegendItem({ color, label, dashed, dotted, dot, diamond }: { color: str
   const swatchW = Math.round(LEGEND_SWATCH_W * s);
   const swatchH = Math.round(4 * s);
   return (
-    <View style={styles.legendItem}>
+    <View style={styles.legendItem} testID={testID}>
       {diamond ? (
         <View style={[styles.legendDiamond, { width: mark, height: mark, backgroundColor: color }]} />
+      ) : hollow ? (
+        <View style={[styles.legendDot, { width: mark + 1, height: mark + 1, borderRadius: (mark + 1) / 2, borderWidth: 1.25 * s, borderColor: color }]} />
       ) : dot ? (
         <View style={[styles.legendDot, { width: mark, height: mark, borderRadius: mark / 2, backgroundColor: color }]} />
       ) : (
@@ -458,7 +480,10 @@ function ExpenditureCardImpl({ keys, intake, series, days, target, milestones, o
     const leadEmpty = firstDot < 0 ? dots.length : firstDot;
     const leadNote =
       leadEmpty >= LEAD_NOTE_MIN_DAYS && kcal.slice(0, leadEmpty).some((v) => v != null) ? t('trends.chart.leadNothingLogged') : undefined;
-    return { k, kcal, isFormula, dots, labels, bubbles, summary, readout, readoutIsChange: from != null, empty, marks, hasFormula, annotations, leadNote };
+    // The chart's own axis maths, so the legend names the hollow pinned dot
+    // exactly when the chart draws one (S25 r8 TR-8).
+    const offScale = (chartScale([kcal], [{ values: dots, clip: true }], target > 0 ? target : undefined)?.offScale ?? 0) > 0;
+    return { k, kcal, isFormula, dots, labels, bubbles, summary, readout, readoutIsChange: from != null, empty, marks, hasFormula, annotations, leadNote, offScale };
   }, [keys, intake, series, days, milestones, target, todayKey, t, locale]);
 
   const lines = useMemo(
@@ -556,12 +581,19 @@ function ExpenditureCardImpl({ keys, intake, series, days, target, milestones, o
               audio graph keeps the long names. */}
           <LegendItem color={colors.lineStrong} label={t('trends.legendIntakeShort')} dot />
           {/* No "Target" entry (S25 r6 TR-5): the dotted line carries its
-              own "Target 2,331" label in the plot, as "Measured" does —
-              five entries wrapped to two lines. The milestone has its own
-              line, which says how to read one (r7 TR-9). */}
+              own "Target 2,331" label in the plot, as "Measured" does.
+              One legend, every mark the chart draws in it (S25 r8 TR-8): the
+              hollow dot pinned to the edge was in no legend, and the
+              milestone had a sentence row of its own — how to read one is
+              now in the hint below. Entries only for marks on screen. */}
+          {series != null && !view.empty && view.offScale ? (
+            <LegendItem color={colors.lineStrong} label={t('trends.legendOffScale')} hollow testID="expenditure-legend-offscale" />
+          ) : null}
+          {series != null && !view.empty && view.marks.length ? (
+            <LegendItem color={colors.muted} label={t('trends.legendMilestone')} diamond testID="expenditure-legend-milestone" />
+          ) : null}
         </View>
       )}
-      {!view.empty && series != null && view.marks.length ? <MilestoneKey t={t} testID="expenditure-milestone-key" /> : null}
       {/* Sighted-only: VoiceOver and TalkBack users have "Open this day in
           History" as an action on the chart itself. */}
       {series != null && !view.empty && !hintSeen ? (

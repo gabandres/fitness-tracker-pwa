@@ -94,10 +94,13 @@ appId: fit.ignia.app
 - tapOn: {text: 'Not Now|Don.t Allow|No ahora|No permitir', optional: true}
 - takeScreenshot: ${OUT}/s-scan-02
 
-# weight from the dial
+# weight: the dial has no weigh-in door (log-scan/-barcode/-write only), so
+# 'log-weight' never matched there and s-weight showed the Add food sheet
+# (r8 CAP-1). The weigh-in lives on Body's hero.
 - runFlow: reset.yaml
-- tapOn: {id: 'log-button'}
+- tapOn: {id: 'tab-body', optional: true}
 - tapOn: {id: 'log-weight', optional: true}
+- extendedWaitUntil: {visible: {id: 'weight-input'}, timeout: 10000, optional: true}
 - waitForAnimationToEnd: {timeout: 3000}
 - takeScreenshot: ${OUT}/s-weight
 
@@ -188,8 +191,13 @@ appId: fit.ignia.app
 - takeScreenshot: ${OUT}/s-coach
 - runFlow: reset.yaml
 - tapOn: {id: 'tab-trends', optional: true}
-- scrollUntilVisible: {element: {id: 'budget-open-day'}, direction: DOWN, timeout: 20000, optional: true}
-- tapOn: {id: 'budget-open-day', optional: true}
+# 'budget-open-day' is the Android long-press menu only, and the bars'
+# 'budget-bar-<date>' ids sit inside the strip's ONE accessible element, which
+# iOS does not expose to Maestro (r8 CAP-1). Tap Monday's column inside the
+# strip instead: the first of seven columns, so 7% across; a past (or live)
+# day every day of the week. Centred first so it cannot land under the tab bar.
+- scrollUntilVisible: {element: {id: 'budget-strip'}, direction: DOWN, timeout: 20000, centerElement: true, optional: true}
+- tapOn: {id: 'budget-strip', point: '7%,50%', optional: true}
 - waitForAnimationToEnd: {timeout: 3000}
 - takeScreenshot: ${OUT}/s-budget-day
 
@@ -225,12 +233,19 @@ appId: fit.ignia.app
 - takeScreenshot: ${OUT}/s-tdee-method
 - runFlow: reset.yaml
 - tapOn: {id: 'tab-body', optional: true}
+# Not "until bodyfat-info is visible": on first paint it already is, by
+# Maestro's measure, BEHIND the floating tab bar (just under the hero), so the
+# loop never swiped and the tap landed on the Body tab (r8 CAP-1). Scroll until
+# the next section's Add shows (the s-measure loop, proven), then a short
+# swipe so the card's (i) sits clear of the tab bar.
 - repeat:
     times: 12
     while:
-      notVisible: {id: 'bodyfat-info'}
+      notVisible: {id: 'add-measurement'}
     commands:
       - swipe: {start: '3%,72%', end: '3%,40%', duration: 500}
+- swipe: {start: '3%,60%', end: '3%,45%', duration: 500}
+- waitForAnimationToEnd: {timeout: 2000}
 - tapOn: {id: 'bodyfat-info', optional: true}
 - waitForAnimationToEnd: {timeout: 3000}
 - takeScreenshot: ${OUT}/s-bodyfat-info
