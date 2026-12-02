@@ -2568,8 +2568,8 @@ export const esPR: Record<I18nKey, string> = {
   'train.discardConfirm': '¿Descartar este entrenamiento? Se perderán las series registradas hasta ahora.',
   'train.discardedToast': 'Se descartó {name}',
   'train.discardWorkoutNamedTitle': '¿Descartar {name}?',
-  'train.discardWorkoutLost.one': 'Se perderá {n} serie registrada. No se puede deshacer.',
-  'train.discardWorkoutLost.other': 'Se perderán {n} series registradas. No se puede deshacer.',
+  'train.discardWorkoutLost.one': 'Se perderá {n} serie registrada.',
+  'train.discardWorkoutLost.other': 'Se perderán {n} series registradas.',
   // ── Train review (2026-10-04): offline-first session, sticky session
   // header, finish summary, a11y labels. Flat keys, `{var}` interpolation. ──
   'train.workout': 'Entrenamiento',

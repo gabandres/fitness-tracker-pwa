@@ -191,7 +191,7 @@ describe('Finish sheet — layout and ways out (train-ux F1, F14, F7)', () => {
     const [opts, pick] = sheet.mock.calls[0];
     expect(opts).toMatchObject({
       title: 'Discard Workout?',
-      message: "1 logged set will be lost. This can't be undone.",
+      message: '1 logged set will be lost.',
       options: ['Discard workout', 'Cancel'],
       destructiveButtonIndex: 0,
       cancelButtonIndex: 1,

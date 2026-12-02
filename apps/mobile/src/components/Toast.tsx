@@ -113,6 +113,11 @@ export interface ToastOptions {
   /** Auto-dismiss after this long. Default 4000; 5000 when `action` is set. */
   durationMs?: number;
   testID?: string;
+  /** Runs once when the toast leaves WITHOUT its `action` having run: timed
+   *  out, swiped, dismissed, replaced by a newer toast, or the provider
+   *  unmounted. For an undo whose destructive half waits on the toast — the
+   *  discarded workout is deleted only here (S25 r8 SHELL-6). */
+  onGone?: () => void;
 }
 
 interface ToastApi {
@@ -147,6 +152,44 @@ interface ToastStateApi {
 interface ActiveToast extends ToastOptions {
   message: string;
   key: number;
+  /** Settles `onGone` once: `acted` when the action ran. */
+  settle?: (acted: boolean) => void;
+}
+
+/**
+ * The live toast, with `onGone` wired: its action marks it acted, so leaving
+ * no longer counts as "gone". Both the card and `act` hide BEFORE they run
+ * the action (the action may raise a new toast, which a later hide would take
+ * down), so a hide settles on the next tick, after the action has had its say.
+ */
+function armToast(opts: ToastOptions, message: string, key: number): ActiveToast {
+  const entry: ActiveToast = { ...opts, message, key };
+  const gone = opts.onGone;
+  if (!gone) return entry;
+  let done = false;
+  entry.settle = (acted) => {
+    if (done) return;
+    done = true;
+    if (!acted) gone();
+  };
+  if (opts.action) {
+    const run = opts.action.onPress;
+    entry.action = {
+      ...opts.action,
+      onPress: () => {
+        entry.settle?.(true);
+        run();
+      },
+    };
+  }
+  return entry;
+}
+
+/** Leaving: settle on the next tick, so an action run right after the hide
+ *  counts (see `armToast`). */
+function retire(entry: ActiveToast | null): void {
+  const settle = entry?.settle;
+  if (settle) setTimeout(() => settle(false), 0);
 }
 
 /** Two actions side by side: full vertical slop, but horizontal slop under
@@ -194,9 +237,15 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     currentRef.current = current;
   }, [current]);
 
+  // The toast on screen, kept in step synchronously (unlike `currentRef`,
+  // which follows a render): what `onGone` settles against.
+  const liveRef = useRef<ActiveToast | null>(null);
+
   const hide = useCallback(() => {
     if (timer.current) clearTimeout(timer.current);
     timer.current = null;
+    retire(liveRef.current);
+    liveRef.current = null;
     setCurrent(null);
   }, []);
 
@@ -204,7 +253,11 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     (message: string, opts: ToastOptions = {}) => {
       if (timer.current) clearTimeout(timer.current);
       const key = ++seq.current;
-      setCurrent({ ...opts, message, key });
+      // Replaced: the old toast's Undo is gone with it.
+      retire(liveRef.current);
+      const entry = armToast(opts, message, key);
+      liveRef.current = entry;
+      setCurrent(entry);
       // Spoken on iOS too: the live region below is Android-only, and
       // `role="alert"` is silent under VoiceOver. The action label rides along
       // so a screen-reader user knows there is something to reach for.
@@ -232,6 +285,10 @@ export function ToastProvider({ children }: { children: ReactNode }) {
         timer.current = setTimeout(() => {
           // Only the toast that armed this timer may clear it — a newer one has
           // its own.
+          if (liveRef.current?.key === key) {
+            retire(liveRef.current);
+            liveRef.current = null;
+          }
           setCurrent((c) => (c?.key === key ? null : c));
           timer.current = null;
         }, ms);
@@ -258,6 +315,8 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       notify = null;
       hideById = null;
       if (timer.current) clearTimeout(timer.current);
+      liveRef.current?.settle?.(false);
+      liveRef.current = null;
     };
   }, [show, hide]);
 
@@ -406,8 +465,11 @@ function ToastHost({
   );
 }
 
-/** The slot's layer: in flow, full width, the card centred in it. */
-const SLOT_AT = { position: 'relative', left: 0, right: 0, paddingHorizontal: space.lg, paddingBottom: space.sm } as const;
+/** The slot's layer: in flow, full width, the card centred in it. Inset by
+ *  the screens' content gutter (`space.xl`), not the capsule's `space.lg`
+ *  (S25 r8 SHELL-7): as wide as the bar, it read as part of the bar. */
+export const SLOT_GUTTER = space.xl;
+const SLOT_AT = { position: 'relative', left: 0, right: 0, paddingHorizontal: SLOT_GUTTER, paddingBottom: space.sm } as const;
 
 function ToastCard({
   toast,

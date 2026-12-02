@@ -47,6 +47,7 @@ import { useRestCountdown, useRestTimer } from '@/hooks/useRestTimer';
 import { NATIVE_SHEETS } from '@/components/BottomSheet';
 import { confirm } from '@/components/ConfirmSheet';
 import { UNDO_TOAST_MS, showToast } from '@/components/Toast';
+import { discardWithUndo } from '@/components/train/discard-receipt';
 import { CardioBlockCard } from '@/components/train/CardioBlockCard';
 import { type LiftSheetAction, LiftSettingsSheet } from '@/components/train/LiftSettingsSheet';
 import { RestNotifyActions, RestNotifyPrompt, RestNotifyQuestion } from '@/components/train/RestNotifyPrompt';
@@ -1173,12 +1174,10 @@ export function ActiveSession({
   }
 
   /** Discard, then say so (S25 r3 TR-12): the tab came back to its idle
-   *  screen with nothing to say the workout was gone on purpose. */
+   *  screen with nothing to say the workout was gone on purpose. With an
+   *  Undo (S25 r8 SHELL-6). */
   function discardNow() {
-    const name = title;
-    void train.discardWorkout().then((ok) => {
-      if (ok !== false) showToast(t('train.discardedToast', { name }), { testID: 'train-toast' });
-    });
+    discardWithUndo(train, title, t);
   }
 
   function confirmDiscard() {

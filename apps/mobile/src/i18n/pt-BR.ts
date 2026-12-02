@@ -2551,8 +2551,8 @@ export const ptBR: Record<I18nKey, string> = {
   'train.discardConfirm': 'Descartar este treino? As séries registradas até agora serão perdidas.',
   'train.discardedToast': 'Descartado: {name}',
   'train.discardWorkoutNamedTitle': 'Descartar {name}?',
-  'train.discardWorkoutLost.one': '{n} série registrada será perdida. Não dá para desfazer.',
-  'train.discardWorkoutLost.other': '{n} séries registradas serão perdidas. Não dá para desfazer.',
+  'train.discardWorkoutLost.one': '{n} série registrada será perdida.',
+  'train.discardWorkoutLost.other': '{n} séries registradas serão perdidas.',
   // ── Train review (2026-10-04): offline-first session, sticky session
   // header, finish summary, a11y labels. Flat keys, `{var}` interpolation. ──
   'train.workout': 'Treino',

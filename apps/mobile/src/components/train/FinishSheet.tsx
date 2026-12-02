@@ -48,6 +48,7 @@ import { BottomSheet } from '@/components/BottomSheet';
 import { useDoneKeyProps } from '@/components/KeyboardBar';
 import { confirmNative } from '@/components/ConfirmSheet';
 import { showToast } from '@/components/Toast';
+import { discardWithUndo } from './discard-receipt';
 import type { TrainState } from '@/hooks/useTrain';
 import { DEFAULT_LOG_STYLE, isLoggedSet, type TemplateExercise, type WorkoutSession, type WorkoutTemplate } from '@/lib/workout';
 import { type TFn, useLocale, useT } from '@/i18n';
@@ -1295,7 +1296,7 @@ export function TrainFinishSheet({
   presetMin,
 }: {
   train: Pick<TrainState, 'active' | 'editingExisting' | 'templates' | 'recentSessions' | 'finishWorkout'>
-    & Partial<Pick<TrainState, 'catalog' | 'engineCatalog' | 'saveTemplate' | 'trainingPhase' | 'autoApplyProgression' | 'maybeAutoSwitchProgram' | 'discardWorkout' | 'programVersion' | 'dispatch' | 'commitActive'>>;
+    & Partial<Pick<TrainState, 'catalog' | 'engineCatalog' | 'saveTemplate' | 'trainingPhase' | 'autoApplyProgression' | 'maybeAutoSwitchProgram' | 'discardWorkout' | 'undoDiscard' | 'commitDiscard' | 'programVersion' | 'dispatch' | 'commitActive'>>;
   visible: boolean;
   onClose: () => void;
   /** Share the workout just finished — offered on the "Workout saved" receipt. */
@@ -1501,10 +1502,11 @@ export function TrainFinishSheet({
           destructive: true,
           onConfirm: () => {
             onClose();
-            const name = session.templateName || t('train.workout');
-            void discard().then((ok) => {
-              if (ok !== false) showToast(t('train.discardedToast', { name }), { testID: 'train-toast' });
-            });
+            discardWithUndo(
+              { discardWorkout: discard, undoDiscard: train.undoDiscard, commitDiscard: train.commitDiscard },
+              session.templateName || t('train.workout'),
+              t,
+            );
           },
         });
       }

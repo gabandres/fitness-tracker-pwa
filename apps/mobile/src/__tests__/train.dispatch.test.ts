@@ -200,6 +200,52 @@ describe('useTrain.dispatch — write policy', () => {
     expect(result.current.error?.message).toBe('offline');
   });
 
+  // S25 r8 SHELL-6: a held discard leaves the screen at once; the doc is
+  // deleted only when the receipt's Undo window ends.
+  it('a held discard deletes nothing until committed, and Undo puts the workout back', async () => {
+    const { result } = await withActiveSession();
+    const session = result.current.active!;
+    jest.mocked(deleteSession).mockClear();
+
+    await act(async () => {
+      await result.current.discardWorkout({ hold: true });
+    });
+    expect(result.current.active).toBeNull();
+    expect(deleteSession).not.toHaveBeenCalled();
+
+    await act(async () => {
+      expect(result.current.undoDiscard()).toBe(true);
+    });
+    expect(result.current.active?.id).toBe(session.id);
+    expect(result.current.active?.exercises).toEqual(session.exercises);
+    // Nothing held any more: a later commit deletes nothing.
+    await act(async () => {
+      await result.current.commitDiscard();
+    });
+    expect(deleteSession).not.toHaveBeenCalled();
+
+    await act(async () => {
+      await result.current.discardWorkout({ hold: true });
+      await result.current.commitDiscard();
+    });
+    expect(deleteSession).toHaveBeenCalledWith('u1', session.id);
+    expect(result.current.undoDiscard()).toBe(false);
+  });
+
+  it('a held discard is deleted when a new workout starts', async () => {
+    const { result } = await withActiveSession();
+    const id = result.current.active!.id;
+    jest.mocked(deleteSession).mockClear();
+    await act(async () => {
+      await result.current.discardWorkout({ hold: true });
+    });
+    await act(async () => {
+      await result.current.startWorkout();
+    });
+    expect(deleteSession).toHaveBeenCalledWith('u1', id);
+    expect(result.current.active?.id).not.toBe(id);
+  });
+
   it('an out-of-range action changes nothing and writes nothing', async () => {
     const { result } = await withActiveSession();
     const before = result.current.active;

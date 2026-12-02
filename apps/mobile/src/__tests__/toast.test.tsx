@@ -285,6 +285,17 @@ describe('Toast — Edit beside Undo, and inside sheets (2026-10-04)', () => {
       expect(within(getByTestId('tab-stack')).getByTestId('toast-action')).toBeTruthy();
     });
 
+    // S25 r8 SHELL-7: as wide as the capsule, it read as part of the bar.
+    it('insets the card by the screens\' content gutter, not the capsule\'s', async () => {
+      const { getByTestId } = await render(tree(true));
+      await act(async () => {
+        showToast('Upper A discarded', { testID: 'train-toast' });
+      });
+      let node = getByTestId('train-toast').parent;
+      while (node && StyleSheet.flatten(node.props.style)?.position !== 'relative') node = node.parent;
+      expect(StyleSheet.flatten(node?.props.style).paddingHorizontal).toBe(24);
+    });
+
     it('an inactive slot (a route pushed over the tabs) leaves the toast to the root host, with Dismiss', async () => {
       const { getByTestId } = await render(tree(false));
       await act(async () => {
@@ -302,6 +313,63 @@ describe('Toast — Edit beside Undo, and inside sheets (2026-10-04)', () => {
       });
       expect(getAllByTestId('receipt')).toHaveLength(1);
       expect(within(getByTestId('tab-stack')).queryByTestId('receipt')).toBeNull();
+    });
+  });
+
+  // S25 r8 SHELL-6: the discard receipt's Undo — the delete waits on the toast.
+  describe('onGone', () => {
+    const tree = () => (
+      <ToastProvider>
+        <Text>app</Text>
+      </ToastProvider>
+    );
+
+    it('runs once when the toast times out, never when its action ran', async () => {
+      const onGone = jest.fn();
+      const onUndo = jest.fn();
+      const { getByTestId } = await render(tree());
+      await act(async () => {
+        showToast('Upper A discarded', { action: { label: 'Undo', onPress: onUndo }, onGone });
+      });
+      await act(async () => {
+        fireEvent.press(getByTestId('toast-action'));
+        jest.advanceTimersByTime(10);
+      });
+      expect(onUndo).toHaveBeenCalledTimes(1);
+      expect(onGone).not.toHaveBeenCalled();
+
+      const onGone2 = jest.fn();
+      await act(async () => {
+        showToast('Upper A discarded', { action: { label: 'Undo', onPress: onUndo }, onGone: onGone2 });
+      });
+      await act(async () => {
+        jest.advanceTimersByTime(5001);
+      });
+      await act(async () => {
+        jest.advanceTimersByTime(10);
+      });
+      expect(onGone2).toHaveBeenCalledTimes(1);
+    });
+
+    it('runs when a newer toast replaces it, or it is swiped or dismissed', async () => {
+      const onGone = jest.fn();
+      await render(tree());
+      await act(async () => {
+        showToast('Upper A discarded', { action: { label: 'Undo', onPress: () => {} }, onGone });
+        showToast('Saved');
+        jest.advanceTimersByTime(10);
+      });
+      expect(onGone).toHaveBeenCalledTimes(1);
+
+      const onHidden = jest.fn();
+      await act(async () => {
+        showToast('Upper A discarded', { testID: 'gone', action: { label: 'Undo', onPress: () => {} }, onGone: onHidden });
+      });
+      await act(async () => {
+        hideToast('gone');
+        jest.advanceTimersByTime(10);
+      });
+      expect(onHidden).toHaveBeenCalledTimes(1);
     });
   });
 });

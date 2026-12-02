@@ -258,7 +258,7 @@ describe('L12 — the discard question names the workout and the loss', () => {
     await fireEvent.press(ui.getByTestId('session-menu-discard'));
     expect(mockConfirm).toHaveBeenCalledWith(expect.objectContaining({
       title: 'Discard Push A?',
-      body: "1 logged set will be lost. This can't be undone.",
+      body: '1 logged set will be lost.',
       destructive: true,
       // ONE discard dialog (S25 r5 TR-12): the system's, with Finish →
       // Discard's own button word.

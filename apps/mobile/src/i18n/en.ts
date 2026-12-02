@@ -2763,8 +2763,8 @@ export const en = {
   'train.discardConfirm': 'Discard this workout? Sets logged so far will be lost.',
   'train.discardedToast': '{name} discarded',
   'train.discardWorkoutNamedTitle': 'Discard {name}?',
-  'train.discardWorkoutLost.one': "{n} logged set will be lost. This can't be undone.",
-  'train.discardWorkoutLost.other': "{n} logged sets will be lost. This can't be undone.",
+  'train.discardWorkoutLost.one': "{n} logged set will be lost.",
+  'train.discardWorkoutLost.other': "{n} logged sets will be lost.",
   // ── Train review (2026-10-04): offline-first session, sticky session
   // header, finish summary, a11y labels. Flat keys, `{var}` interpolation. ──
   'train.workout': 'Workout',
