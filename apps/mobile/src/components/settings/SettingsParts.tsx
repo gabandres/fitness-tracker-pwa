@@ -400,4 +400,6 @@ export const createSettingsStyles = ({ colors }: Theme) => StyleSheet.create({
   accountEmail: { fontSize: font.small, color: colors.muted },
   deleteRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: TARGET },
   deleteLabel: { fontSize: font.body, color: colors.danger, fontWeight: '600' },
+  /** Delete account under Sign out in the Account card (S25 r8 Visual). */
+  deleteRowDivided: { marginTop: space.md, paddingTop: space.md, borderTopWidth: 1, borderTopColor: colors.line },
 });
