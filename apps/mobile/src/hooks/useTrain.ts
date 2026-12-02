@@ -548,21 +548,17 @@ export function useTrain(): TrainState {
     [uid, activeSession],
   );
 
-  /** A discard held for its receipt's Undo (S25 r8 SHELL-6): off the screen,
-   *  its doc not yet deleted. */
+  /** A discard's copy, kept for its receipt's Undo (S25 r8 SHELL-6). The doc
+   *  is deleted AT ONCE, as before: an r8 version that kept the doc until the
+   *  toast left showed the discarded workout back on screen under its own
+   *  "Upper A discarded" toast (the r9 capture, Finish → Discard), because a
+   *  live doc still reads as the active workout. Undo writes the copy back
+   *  (`persist` recreates a doc that is gone); the toast leaving drops it. */
   const heldDiscard = useRef<{ uid: string; session: WorkoutSession } | null>(null);
   const commitDiscard = useCallback(async () => {
-    const held = heldDiscard.current;
-    if (!held?.session.id) return true;
     heldDiscard.current = null;
-    try {
-      await deleteSessionDoc(held.uid, held.session.id);
-      return true;
-    } catch (e) {
-      setError(asError(e, 'Discard failed'));
-      return false;
-    }
-  }, [setError]);
+    return true;
+  }, []);
 
   // Flush the journal whenever the app leaves the foreground or the tab
   // blurs — the two moments a debounced write could otherwise be lost. A
@@ -1563,14 +1559,9 @@ export function useTrain(): TrainState {
   const discardWorkout = useCallback(async (opts?: { hold?: boolean }) => {
     const active = activeSession.peek();
     if (!uid || !active?.id) return false;
-    if (opts?.hold) {
-      // Off the screen and out of the journal now; the doc waits for the
-      // receipt's Undo (S25 r8 SHELL-6). An older held one goes first.
-      activeSession.close(uid);
-      if (heldDiscard.current) void commitDiscard();
-      heldDiscard.current = { uid, session: active };
-      return true;
-    }
+    // `hold` (S25 r8 SHELL-6): the same delete, plus a copy for the receipt's
+    // Undo. A newer discard replaces an older copy.
+    if (opts?.hold) heldDiscard.current = { uid, session: active };
     // Clear the ref BEFORE the delete round-trip, not after. Discard has no
     // confirmation, so the tap can land while a set input still has focus;
     // its blur-commit (and any deferred dispatch) reads `activeRef` and would
@@ -1588,7 +1579,7 @@ export function useTrain(): TrainState {
       setError(asError(e, 'Discard failed'));
       return false;
     }
-  }, [uid, activeSession, setError, commitDiscard]);
+  }, [uid, activeSession, setError]);
 
   const undoDiscard = useCallback(() => {
     const held = heldDiscard.current;

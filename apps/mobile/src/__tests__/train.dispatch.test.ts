@@ -202,7 +202,7 @@ describe('useTrain.dispatch — write policy', () => {
 
   // S25 r8 SHELL-6: a held discard leaves the screen at once; the doc is
   // deleted only when the receipt's Undo window ends.
-  it('a held discard deletes nothing until committed, and Undo puts the workout back', async () => {
+  it('a held discard deletes at once, as a plain one does, and Undo puts the workout back (r9: a kept doc read as the live workout)', async () => {
     const { result } = await withActiveSession();
     const session = result.current.active!;
     jest.mocked(deleteSession).mockClear();
@@ -211,24 +211,23 @@ describe('useTrain.dispatch — write policy', () => {
       await result.current.discardWorkout({ hold: true });
     });
     expect(result.current.active).toBeNull();
-    expect(deleteSession).not.toHaveBeenCalled();
+    // Deleted now: a doc left in place while the toast showed came back on
+    // screen as the active workout, under its own "discarded" toast.
+    expect(deleteSession).toHaveBeenCalledWith('u1', session.id);
 
     await act(async () => {
       expect(result.current.undoDiscard()).toBe(true);
     });
     expect(result.current.active?.id).toBe(session.id);
     expect(result.current.active?.exercises).toEqual(session.exercises);
-    // Nothing held any more: a later commit deletes nothing.
-    await act(async () => {
-      await result.current.commitDiscard();
-    });
-    expect(deleteSession).not.toHaveBeenCalled();
 
+    // The toast leaving drops the copy; nothing is deleted a second time.
+    jest.mocked(deleteSession).mockClear();
     await act(async () => {
       await result.current.discardWorkout({ hold: true });
       await result.current.commitDiscard();
     });
-    expect(deleteSession).toHaveBeenCalledWith('u1', session.id);
+    expect(deleteSession).toHaveBeenCalledTimes(1);
     expect(result.current.undoDiscard()).toBe(false);
   });
 
