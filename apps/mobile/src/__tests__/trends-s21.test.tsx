@@ -154,9 +154,9 @@ describe('why the maintenance number is what it is', () => {
 
   it('ends on the hero\'s number: blended with the formula while it settles, else weighed with the longer record', () => {
     const thin = maintenanceBreakdown({ ...MEASURED, confidence: 0.7 } as unknown as TdeeResult, BALANCE, 2100, 'us', t, 'en');
-    expect(plain(thin?.blended)).toBe('Blended with your longer record and the formula estimate while it settles: 2,100 kcal a day.');
+    expect(plain(thin?.blended)).toBe('Blended with your longer record and the formula estimate while it settles →');
     const long = maintenanceBreakdown({ ...MEASURED, windowUsedDays: 42 } as unknown as TdeeResult, BALANCE, 2100, 'us', t, 'en');
-    expect(plain(long?.blended)).toBe('Weighed with your longer record (42 logged days): 2,100 kcal a day.');
+    expect(plain(long?.blended)).toBe('Weighed with your longer record (42 logged days) →');
   });
 
   it('is absent outside measured mode, or without a balance', () => {

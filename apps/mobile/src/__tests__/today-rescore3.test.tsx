@@ -159,10 +159,10 @@ describe('History day — re-score 3', () => {
     // S25 r4 DAY-1: one stop per goal — name, total, target, and where the
     // day ended against it, in Today's left/over words.
     // A closed day says it is closed (S25 r5 DAY-2), in Today's word "left" (r8 NAME-1).
-    expect(view.getByLabelText("Calories, 640 of 2,100 kcal, 1,460 kcal left at day's end")).toBeTruthy();
+    expect(view.getByLabelText("Calories, 640 of 2,100 kcal, 1,460 kcal under target")).toBeTruthy();
     // Protein against its own target too (S25 r3 DAY-1), in its own column.
     expect(view.getByTestId('day-protein-target')).toHaveTextContent(/^of \d[\d,]* g$/);
-    expect(view.getByTestId('day-protein-status')).toHaveTextContent(/g left at day's end|Target met/);
+    expect(view.getByTestId('day-protein-status')).toHaveTextContent(/g short of target|Target met/);
   });
 
   it('says when the day went over the calorie target (S25 r4 DAY-1)', async () => {

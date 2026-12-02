@@ -371,7 +371,7 @@ describe('the protein chart', () => {
     expect(today.queryByTestId('protein-milestone-key', { includeHiddenElements: true })).toBeNull();
     const earlier = await render(card(new Date(2026, 9, 2, 9)));
     // Its own line, saying how to read one (S25 r7 TR-9).
-    expect(earlier.getByTestId('protein-milestone-key', { includeHiddenElements: true })).toHaveTextContent('Milestone: hold and drag to it to see which');
+    expect(earlier.getByTestId('protein-milestone-key', { includeHiddenElements: true })).toHaveTextContent('Milestone: touch and hold, then drag to it');
   });
 });
 

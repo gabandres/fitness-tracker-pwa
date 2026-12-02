@@ -35,7 +35,7 @@ describe('S25 r3 glossaries', () => {
     // S25 r6 TR-1: the card's two rows, named as on Trends, and that the
     // first one IS Today's number.
     expect(all).toMatch(/"Left today" is the same number Today shows/);
-    expect(all).toMatch(/"Then a day" is what each day after today can eat/);
+    expect(all).toMatch(/"Each day" is what each day after today can eat/);
     expect(all).toMatch(/On pace, it is your daily target/);
   });
 

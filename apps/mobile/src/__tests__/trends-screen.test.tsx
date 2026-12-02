@@ -433,7 +433,7 @@ describe('the budget face', () => {
     expect(view.getByTestId('budget-left-today')).toHaveTextContent('867 kcal');
     // (12,716 − 867) ÷ 5 = 2,370; 867 + 5 × 2,370 = 12,717 (rounding), so
     // the share says "about" (S25 r7 TR-11), and the range is closed up (TR-10).
-    expect(view.getByText('Then a day, Wed–Sun')).toBeTruthy();
+    expect(view.getByText('Each day, Wed–Sun')).toBeTruthy();
     expect(view.getByTestId('budget-per-day')).toHaveTextContent('about 2,370 kcal');
     expect(view.getByTestId('budget-takeaway')).toHaveTextContent(/^On track: 2,370 kcal a day after today/);
     expect(view.queryByTestId('budget-per-day-how')).toBeNull();
@@ -478,7 +478,7 @@ describe('the budget face', () => {
     mockTrends.mockReturnValue(state({ budget: budgetOf([1464], 1, 2331) }));
     const view = await render(<Trends />);
     expect(view.getByTestId('budget-per-day')).toHaveTextContent('2,331 kcal');
-    expect(view.getByText('Then a day, Tue–Sun')).toBeTruthy();
+    expect(view.getByText('Each day, Tue–Sun')).toBeTruthy();
     expect(view.getByTestId('budget-takeaway')).toHaveTextContent(/^On track: 2,331 kcal a day/);
     expect(view.getByTestId('budget-on-track', { includeHiddenElements: true })).toBeTruthy();
   });

@@ -598,7 +598,13 @@ function TrendsScreen({ onRetry }: { onRetry: () => void }) {
                 <View
                   style={styles.breakdown}
                   accessible
-                  accessibilityLabel={breakdown.blended ? `${breakdown.line} ${breakdown.blended}` : breakdown.line}
+                  accessibilityLabel={
+                    breakdown.blended
+                      ? // The blend line now ends on an arrow to the final row (S25 r9 TR-18); the
+                        // spoken label carries that row's number with it.
+                        `${breakdown.line} ${breakdown.blended} ${breakdown.working.final ? `${breakdown.working.final.label} ${breakdown.working.final.value}` : ''}`.trim()
+                      : breakdown.line
+                  }
                   testID="tdee-breakdown"
                 >
                   <Text style={styles.workIntro}>{breakdown.working.intro}</Text>
