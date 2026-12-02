@@ -581,6 +581,8 @@ export function HeroRings({
             <CountUpText
               value={pf ? (protMet ? Math.round(protConsumed) : protRemaining) : Math.abs(calRemaining)}
               style={styles.centerValue}
+              // Fits the ring's clear width (S25 r8 TODAY-1: "2,32" for 2,328).
+              fitWidth={CENTER_MAX_W}
               testID="hero-kcal"
               maxFontSizeMultiplier={1.2}
             />
