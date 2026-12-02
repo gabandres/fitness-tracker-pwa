@@ -69,16 +69,15 @@ beforeEach(() => {
   jest.clearAllMocks();
 });
 
-describe.each([
-  ['sleep', 'metric-trends-sleep'],
-  ['fasting', 'metric-trends-fasting'],
-  ['water', 'metric-trends-water'],
-] as const)('the %s shortcut', (face, testID) => {
-  it(`persists the ${face} face and switches tabs via replace`, async () => {
+// ONE link at the card's foot since S25 r7 TL-15 (three captioned "Trend"
+// buttons in one card); it opens the Habits strip on the face last viewed.
+describe('the one "See trends" link', () => {
+  it('switches tabs via replace, to the Habits strip, without picking a face', async () => {
     const { view } = setup();
-    const { getByTestId } = await view;
+    const { getByTestId, queryByTestId } = await view;
+    for (const m of ['sleep', 'fasting', 'water']) expect(queryByTestId(`metric-trends-${m}`)).toBeNull();
 
-    await fireEvent.press(getByTestId(testID));
+    await fireEvent.press(getByTestId('metric-trends'));
 
     // `?habits=<nonce>` rides along so a MOUNTED Trends scrolls its habit
     // strip into view (UX_AUDIT S16-6) — a changing value per tap, because a
@@ -86,7 +85,7 @@ describe.each([
     await waitFor(() =>
       expect(mockReplace).toHaveBeenCalledWith(expect.stringMatching(/^\/\(app\)\/trends\?habits=\d+$/)),
     );
-    expect(AsyncStorage.setItem).toHaveBeenCalledWith(TRENDS_HABIT_TAB_KEY, face);
+    expect(AsyncStorage.setItem).not.toHaveBeenCalledWith(TRENDS_HABIT_TAB_KEY, expect.anything());
     // The standing tab-switch rule: never push a tab route.
     expect(mockPush).not.toHaveBeenCalled();
   });
@@ -136,8 +135,8 @@ function MountedStrip() {
   return <Text testID="mounted-strip-face">{tab}</Text>;
 }
 
-describe('a LIVE Trends instance follows the shortcut', () => {
-  it('switches a mounted strip from water to sleep when the sleep shortcut fires', async () => {
+describe('a LIVE Trends instance follows an external face write', () => {
+  it('switches a mounted strip from water to sleep when the face is set from outside', async () => {
     // The exact sequence the LG VS988 failed on (2026-08-30): Trends already
     // visited and left on the Water face, then a shortcut fired from Today.
     // Shipped with only the memo + AsyncStorage write, the mounted instance
@@ -163,14 +162,11 @@ describe('a LIVE Trends instance follows the shortcut', () => {
     const { getByTestId } = await view;
     expect(getByTestId('mounted-strip-face').props.children).toBe('water');
 
-    await fireEvent.press(getByTestId('metric-trends-sleep'));
+    setPersistedTab(TRENDS_HABIT_TAB_KEY, 'sleep');
 
     // The mounted strip itself switches -- not merely the stored value.
     await waitFor(() => expect(getByTestId('mounted-strip-face').props.children).toBe('sleep'));
     expect(AsyncStorage.setItem).toHaveBeenCalledWith(TRENDS_HABIT_TAB_KEY, 'sleep');
-    await waitFor(() =>
-      expect(mockReplace).toHaveBeenCalledWith(expect.stringMatching(/^\/\(app\)\/trends\?habits=\d+$/)),
-    );
   });
 
   it('a mounted strip re-validates an external write instead of trusting it', async () => {

@@ -428,11 +428,8 @@ export const esPR: Record<I18nKey, string> = {
   'metrics.notLogged': 'sin registrar',
   'metrics.notLoggedValue': 'Sin registrar',
   'metrics.fastCheck': '¿Sigues en ayuno? Toca Terminar, o toca el tiempo para corregir cuándo empezó.',
-  'metrics.sleepTrend': 'Tendencia de sueño',
-  'metrics.fastingTrend': 'Tendencia de ayuno',
-  'metrics.waterTrend': 'Tendencia de agua',
-  'metrics.trendCaption': 'Tendencia',
-  'metrics.trendHint': 'Abre Tendencias en esta gráfica',
+  'metrics.seeTrends': 'Ver tendencias',
+  'metrics.trendHint': 'Abre tus hábitos en Tendencias',
 
   // ── entry sheet ──
   'entry.addTitle': 'Añadir comida',

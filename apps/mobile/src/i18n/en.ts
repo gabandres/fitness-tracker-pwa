@@ -469,11 +469,8 @@ export const en = {
   'metrics.notLoggedValue': 'Not logged',
   // A running fast past three days (S21) — far more often a forgotten End.
   'metrics.fastCheck': 'Still fasting? Tap End, or tap the time to fix when it started.',
-  'metrics.sleepTrend': 'Sleep trend',
-  'metrics.fastingTrend': 'Fasting trend',
-  'metrics.waterTrend': 'Water trend',
-  'metrics.trendCaption': 'Trend',
-  'metrics.trendHint': 'Opens Trends on this chart',
+  'metrics.seeTrends': 'See trends',
+  'metrics.trendHint': 'Opens your habits in Trends',
 
   // ── entry sheet ──
   'entry.addTitle': 'Add food',

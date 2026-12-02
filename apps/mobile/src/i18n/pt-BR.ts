@@ -427,11 +427,8 @@ export const ptBR: Record<I18nKey, string> = {
   'metrics.notLogged': 'não registrado',
   'metrics.notLoggedValue': 'Não registrado',
   'metrics.fastCheck': 'Ainda em jejum? Toque em Encerrar, ou toque no tempo para corrigir quando começou.',
-  'metrics.sleepTrend': 'Tendência de sono',
-  'metrics.fastingTrend': 'Tendência de jejum',
-  'metrics.waterTrend': 'Tendência de água',
-  'metrics.trendCaption': 'Tendência',
-  'metrics.trendHint': 'Abre Tendências neste gráfico',
+  'metrics.seeTrends': 'Ver tendências',
+  'metrics.trendHint': 'Abre seus hábitos em Tendências',
 
   // ── entry sheet ──
   'entry.addTitle': 'Adicionar alimento',

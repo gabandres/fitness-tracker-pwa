@@ -14,13 +14,12 @@ import { BottomSheet } from '@/components/BottomSheet';
 import { SheetHeader } from '@/components/SheetHeader';
 import { AdaptiveRow } from '@/components/AdaptiveRow';
 import { useDoneKeyProps } from '@/components/KeyboardBar';
-import { type I18nKey, type Locale, type TFn, useLocale, useT } from '@/i18n';
+import { type Locale, type TFn, useLocale, useT } from '@/i18n';
 import { formatNumber, formatTime } from '@/lib/date-format';
-import { type HabitMetric, TRENDS_HABIT_TAB_KEY, habitColor } from '@/lib/habit-identity';
+import { type HabitMetric, habitColor } from '@/lib/habit-identity';
 import type { DailyActivity } from '@/lib/ledger';
 import * as haptics from '@/lib/haptics';
 import { PressScale } from '@/lib/motion';
-import { setPersistedTab } from '@/hooks/usePersistedTab';
 import { announce } from '@/lib/a11y';
 import { useDeferredFocus } from '@/lib/use-deferred-focus';
 import { useUnitSystem } from '@/lib/use-unit-system';
@@ -146,15 +145,6 @@ function fastingValue(
   return t('metrics.notFasting');
 }
 
-/** What the shortcut's accessibility label says, per habit. Full phrases per
- *  metric rather than one key with a `{metric}` var, because the three locales
- *  do not agree on word order or gender for a composed phrase. */
-const HABIT_SHORTCUT_LABEL: Record<HabitMetric, I18nKey> = {
-  sleep: 'metrics.sleepTrend',
-  fasting: 'metrics.fastingTrend',
-  water: 'metrics.waterTrend',
-};
-
 /** Each habit's own glyph, leading its row in the habit's identity colour
  *  (S21). All three rows used to lead with the same "trending-up" — the
  *  Trends shortcut — where a row's identity belongs, so the three looked like
@@ -187,58 +177,39 @@ function HabitIcon({ metric }: { metric: HabitMetric }) {
  * 'Today', I tap the icon and quickly goes to Trends and the appropriate
  * graph?"* (in-app feedback, 2026-08-30).
  *
- * TRAILING the row since S21, as a chart glyph: it led the row until then,
- * the same "trending-up" on all three rows, in the slot where each row's
- * identity belongs (now `HabitIcon`). It is still its own control and never
- * the row itself — the label/value area is the edit affordance and the
- * middle holds the daily actions, and a shortcut sharing either would get
- * hit by accident. It is named for screen readers per habit ("Fasting
- * trend") and hinted as opening Trends on that chart.
+ * ONE link at the foot of the card since S25 r7 TL-15: a captioned "Trend"
+ * button on each of the fasting, water and sleep rows was three of the same
+ * control in one card. It lands on the Trends Habits strip (`?habits=` nonce:
+ * Trends stays mounted across visits, so only a changing value re-fires its
+ * scroll-to-strip effect, UX_AUDIT S16-6), on the face last viewed there —
+ * the strip's own tabs pick the habit. `router.replace`: a pushed tab route
+ * stacks a second screen over the tab bar.
  *
- * Lands on the right face by writing the strip's persisted tab BEFORE
- * navigating (`setPersistedTab` seeds the module memo for a fresh mount AND
- * notifies a live instance — expo-router keeps a visited Trends mounted, so
- * the memo alone was not enough; found on device 2026-08-30), then
- * `router.replace` — a pushed tab route stacks a second screen over the tab
- * bar, the same trap the Trends stub rows already avoid.
- * If the face has no card yet the strip omits it and Trends falls back to the
- * stub row, which explains itself — still the right landing.
- *
- * Touch target: a full platform square (44pt / 48dp) on its own box.
+ * Touch target: a full platform height; the words are the control.
  */
-function HabitShortcut({ metric }: { metric: HabitMetric }) {
+function HabitsTrendsLink() {
   const t = useT();
   const styles = useThemedStyles(createStyles);
   const { colors } = useTheme();
   const router = useRouter();
   return (
     <PressScale
-      scaleTo={0.88}
-      style={styles.trendBtn}
-      accessibilityRole="button"
-      accessibilityLabel={t(HABIT_SHORTCUT_LABEL[metric])}
+      scaleTo={0.96}
+      style={styles.trendsLink}
+      accessibilityRole="link"
+      accessibilityLabel={t('metrics.seeTrends')}
       accessibilityHint={t('metrics.trendHint')}
-      testID={`metric-trends-${metric}`}
+      testID="metric-trends"
       onPress={() => {
         haptics.tap();
-        setPersistedTab(TRENDS_HABIT_TAB_KEY, metric);
-        // `habits` is a NONCE (same contract as Today's openAdd): Trends stays
-        // mounted across visits, so only a changing value re-fires its
-        // scroll-to-strip effect (UX_AUDIT S16-6).
         router.replace(`/(app)/trends?habits=${Date.now()}`);
       }}
     >
-      {/* A drawn 36pt button inside the 44/48 target (S25 r3 TODAY-3): a
-          bare 16pt glyph read as decoration, and was ~14pt to aim at. */}
-      <View style={styles.trendFace} testID={`metric-trends-${metric}-face`}>
-        <Ionicons name="stats-chart-outline" size={18} color={colors.muted} />
-      </View>
-      {/* Captioned (S25 r4 TODAY-3): three bare chart glyphs down the card
-          read as decoration. The caption is in the spoken name ("Sleep
-          trend"), so voice control can say what it sees. */}
-      <Text style={styles.trendCaption} maxFontSizeMultiplier={1.3} numberOfLines={1}>
-        {t('metrics.trendCaption')}
+      <Ionicons name="stats-chart-outline" size={16} color={colors.teal} />
+      <Text style={styles.trendsLinkText} maxFontSizeMultiplier={2.2}>
+        {t('metrics.seeTrends')}
       </Text>
+      <Ionicons name="chevron-forward" size={14} color={colors.teal} />
     </PressScale>
   );
 }
@@ -502,7 +473,6 @@ export function DailyMetrics({ water, sleep, sleepTimes, hunger = null, onSetHun
               {fastStartedAt ? t('metrics.end') : t('metrics.startFast')}
             </Text>
           </PressScale>
-          <HabitShortcut metric="fasting" />
         </View>
       </View>
       {/* A fast past three days is far more often a forgotten End than a
@@ -556,7 +526,6 @@ export function DailyMetrics({ water, sleep, sleepTimes, hunger = null, onSetHun
               </View>
             </PressScale>
           </View>
-          <HabitShortcut metric="water" />
         </View>
         <View style={[styles.waterBtns, stacked && styles.waterBtnsStacked]} testID="water-pills">
           {/* The pill text is a bare number; the label says what it is and in
@@ -654,7 +623,6 @@ export function DailyMetrics({ water, sleep, sleepTimes, hunger = null, onSetHun
               <Text style={styles.actionText}>{t('metrics.log')}</Text>
             </PressScale>
           ) : null}
-          <HabitShortcut metric="sleep" />
         </View>
       </View>
       </>
@@ -830,6 +798,12 @@ export function DailyMetrics({ water, sleep, sleepTimes, hunger = null, onSetHun
           setSleepOpen(false);
         }}
       />
+      {showFast || showWater || showSleep ? (
+        <>
+          <View style={styles.divider} />
+          <HabitsTrendsLink />
+        </>
+      ) : null}
     </View>
   );
 }
@@ -1300,24 +1274,9 @@ const createStyles = ({ colors, shadow }: Theme) => StyleSheet.create({
   },
   // The Trends shortcut, trailing: a full platform target, a muted chart
   // glyph — secondary to the row's action beside it.
-  trendBtn: {
-    minWidth: TARGET,
-    minHeight: TARGET,
-    marginRight: -space.xs,
-    borderRadius: radius.md,
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 2,
-  },
-  trendCaption: { fontSize: font.tiny, color: colors.muted, fontWeight: '600' },
-  trendFace: {
-    width: 36,
-    height: 36,
-    borderRadius: radius.pill,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: colors.inputBg,
-  },
+  // The one Trends link at the card's foot (S25 r7 TL-15).
+  trendsLink: { flexDirection: 'row', alignItems: 'center', gap: space.xs, minHeight: TARGET, alignSelf: 'flex-start' },
+  trendsLinkText: { fontSize: font.small, color: colors.teal, fontWeight: '700' },
   fastCheck: { fontSize: font.small, color: colors.muted, marginTop: -space.xs, marginBottom: space.xs },
   label: { fontSize: font.tiny, color: colors.muted, fontWeight: '600', textTransform: 'uppercase', letterSpacing: 0.5 },
   value: { fontSize: font.body, color: colors.ink, fontWeight: '700' },
