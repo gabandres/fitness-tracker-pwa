@@ -22,7 +22,9 @@ import {
   recentTemplateMinutes,
   suggestProgression,
   sessionCounts,
+  sessionStartLoad,
   sessionVolume,
+  sidesOf,
   templateLastPerformed,
   trailingAverageLb,
   travelPeriodsOf,
@@ -44,9 +46,7 @@ import { ExerciseLibrarySheet } from '@/components/train/ExerciseLibrarySheet';
 import { lastDoneText } from '@/components/train/last-done';
 import { ExerciseMenuSheet, type ExerciseMenuAction } from '@/components/train/ExerciseMenuSheet';
 import { MenuButton } from '@/components/MenuButton';
-import { LiftSettingsSheet } from '@/components/train/LiftSettingsSheet';
 import { NextUpCard } from '@/components/train/NextUpCard';
-import { RecommendationNote } from '@/components/train/RecommendationNote';
 import { TemplateEditorModal } from '@/components/train/TemplateEditorModal';
 import type { TrainState } from '@/hooks/useTrain';
 import { type I18nKey, type Locale, type TFn, useLocale, useT } from '@/i18n';
@@ -62,7 +62,6 @@ import { useTheme, useThemedStyles } from '@/lib/theme-context';
 import { useUnitSystem } from '@/lib/use-unit-system';
 import type { Exercise, TrainingPhase, WorkoutSession, WorkoutTemplate } from '@/lib/workout';
 import { space } from '@/theme';
-import { recommendationText } from './recommendation-text';
 import { WeeklyVolumeSheet, rotationTemplates } from './WeeklyVolumeSheet';
 import { DraftsSection, useDraftActions } from './DraftsSection';
 import { ExerciseDetailSheet } from './ExerciseDetailSheet';
@@ -74,7 +73,6 @@ import { StarterTemplatesSheet } from './StarterTemplatesSheet';
 import {
   countsLine,
   lastHint,
-  recommendationFor,
   sessionSummary,
   setLine,
   templateExerciseNames,
@@ -257,7 +255,6 @@ export function StartView({
       cancelled = true;
     };
   }, [uid, gateLb, now, dayBoundary, travelPeriods]);
-  const [nextOpen, setNextOpen] = useState<string | null>(null);
   // Which template to offer, and when each was last completed. Both are pure
   // and live in core (`train-plan.ts`); this screen only renders them.
   const nextUp = useMemo(
@@ -587,12 +584,10 @@ export function StartView({
               tpl={tpl}
               last={tpl.id ? lastByTemplate[tpl.id] : undefined}
               daysAgo={tpl.id && lastByTemplate[tpl.id] ? daysAgoIn(lastByTemplate[tpl.id]!, now, dayBoundaryOf({ dayBoundary })) : null}
-              open={nextOpen === tpl.id}
               isNextUp={nextUp != null && nextUp.template.id === tpl.id}
               train={train}
               onEdit={setEditing}
               onPreview={openPreview}
-              onToggleNext={(id) => setNextOpen((cur) => (cur === id ? null : id))}
             />
           ))}
         </View>
@@ -711,6 +706,16 @@ export function StartView({
         tpl={preview?.tpl ?? null}
         sub={preview?.sub ?? ''}
         lastSets={(id) => previousSets(exerciseHistory(train.recentSessions, id))}
+        startLoad={(row) => {
+          const tplId = preview?.tpl.id;
+          // A deload session runs the template's own loads, and an L/R lift
+          // seeds each side from its own call: both keep the template's line.
+          if (tplId && train.deload?.active && train.deload.remaining.includes(tplId)) return null;
+          if (sidesOf(row).length >= 2) return null;
+          const completed = train.recentSessions.filter((s) => s.status === 'completed');
+          const catalog = train.engineCatalog ?? train.catalog;
+          return sessionStartLoad(row, completed, catalog.find((e) => e.id === row.exerciseId) ?? null);
+        }}
         onClose={() => setPreviewOpen(false)}
         onStart={(tpl) => {
           haptics.tap();
@@ -784,18 +789,15 @@ const TemplateCard = memo(function TemplateCard({
   tpl,
   last,
   daysAgo,
-  open,
   isNextUp = false,
   train,
   onEdit,
   onPreview,
-  onToggleNext,
 }: {
   tpl: WorkoutTemplate;
   last: Date | undefined;
   /** Days since `last`, in the user's days — for the one "last done" form. */
   daysAgo: number | null;
-  open: boolean;
   /** Next up already offers this template's Start (S25 Train-9): the card
    *  drops its own, so the screen has one Start per template. */
   isNextUp?: boolean;
@@ -803,7 +805,6 @@ const TemplateCard = memo(function TemplateCard({
   onEdit: (tpl: WorkoutTemplate) => void;
   /** The card's tap: the read-only preview with Start and Edit (S25 r4 TR-2). */
   onPreview: (tpl: WorkoutTemplate, sub: string) => void;
-  onToggleNext: (id: string) => void;
 }) {
   const t = useT();
   const locale = useLocale();
@@ -1018,26 +1019,9 @@ const TemplateCard = memo(function TemplateCard({
           <Text style={styles.tplNextToggle}>{t('train.drafts.revert')}</Text>
         </Touchable>
       ) : null}
-      {/* The engine's calls for this template, BEFORE the session starts —
-          the spec's layer 6 surface. Collapsed by default so the list stays a
-          list; one tap opens it. */}
-      {tpl.id ? (
-        <Touchable
-          style={styles.tplNextToggleBtn}
-          onPress={() => onToggleNext(tpl.id as string)}
-          accessibilityRole="button"
-          // Named: every card's toggle read "Next weights, button, collapsed"
-          // — the X16 problem on a new control (train-ux H-N9).
-          accessibilityLabel={`${t('train.rec.nextSession')}, ${tpl.name}`}
-          accessibilityState={{ expanded: open }}
-          testID={`next-session-${tpl.id}`}
-        >
-          <Text style={styles.tplNextToggle}>{open ? t('train.rec.hide') : t('train.rec.nextSession')}</Text>
-        </Touchable>
-      ) : null}
-      {open ? (
-        <TemplateNextSession recentSessions={train.recentSessions} catalog={train.engineCatalog ?? train.catalog} train={train} template={tpl} />
-      ) : null}
+      {/* No "See next weights" toggle (S25 r7 TRN-1): the preview a tap opens
+          lists each lift at the load the session will open at, from the same
+          call, and the session card says why. */}
       {CONTEXT_MENUS ? null : (
         <ExerciseMenuSheet
           visible={menuOpen}
@@ -1275,70 +1259,6 @@ const PHASE_KEY: Record<TrainingPhase, I18nKey> = {
   maintenance: 'train.phase.maintenance',
   bulk: 'train.phase.bulk',
 };
-
-/** Every exercise of a template with its recommendation, one line each. */
-function TemplateNextSession({
-  recentSessions,
-  catalog,
-  train,
-  template,
-}: {
-  recentSessions: TrainState['recentSessions'];
-  catalog: TrainState['catalog'];
-  train: Pick<TrainState, 'editCatalogExercise'>;
-  template: WorkoutTemplate;
-}) {
-  const t = useT();
-  const unitSystem = useUnitSystem();
-  const styles = useThemedStyles(createStyles);
-  // Keyed on the DATA it reads. It was `[train, template]`, and the hook
-  // returned a new object every render, so this never cached once (Train
-  // review bug 12).
-  //
-  // Kept: every row the note itself would render. The filter was
-  // `action !== 'none'`, which dropped the refusals ADR-0040 makes speak — a
-  // straight-set Row and Overhead Press said nothing under "Next weights"
-  // while Bench said INCREASE (train-ux H-N2). The note's own null (a
-  // myo-reps `none` with nothing to say) is the one row left out.
-  const rows = useMemo(
-    () =>
-      template.exercises
-        .map((row) => ({ row, rec: recommendationFor({ recentSessions, catalog }, row.exerciseId, row) }))
-        .filter((r) => recommendationText(r.rec, unitSystem, t) != null),
-    [recentSessions, catalog, template, unitSystem, t],
-  );
-  // One lift-settings sheet for the list, keyed on the exercise it is open
-  // for — the effort standard and the band override are catalog properties,
-  // and this list is where a "calibrating" line invites the question.
-  const [settingsFor, setSettingsFor] = useState<string | null>(null);
-  const open = rows.find((r) => r.row.exerciseId === settingsFor);
-  const openEx = open ? catalog.find((e) => e.id === open.row.exerciseId) ?? null : null;
-  // The sheet is rendered even with no rows: a native sheet must be closed by
-  // a mounted owner, so it never sits behind a conditional return.
-  return (
-    <View style={rows.length ? styles.tplNext : undefined} testID={rows.length ? `next-session-list-${template.id}` : undefined}>
-      {rows.map(({ row, rec }) => (
-        <View key={row.exerciseId} style={styles.tplNextRow}>
-          <Text style={styles.tplNextName}>{row.name}</Text>
-          <RecommendationNote
-            rec={rec}
-            compact
-            name={row.name}
-            testID={`rec-${template.id}-${row.exerciseId}`}
-            onSettings={catalog.some((e) => e.id === row.exerciseId) ? () => setSettingsFor(row.exerciseId) : undefined}
-          />
-        </View>
-      ))}
-      <LiftSettingsSheet
-        visible={openEx != null}
-        exercise={openEx}
-        templateRow={open?.row ?? null}
-        onClose={() => setSettingsFor(null)}
-        onSave={(patch) => (openEx?.id ? train.editCatalogExercise(openEx.id, patch) : Promise.resolve())}
-      />
-    </View>
-  );
-}
 
 /**
  * One logged workout. A button that says what it opens, with Delete as an

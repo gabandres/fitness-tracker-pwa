@@ -11,6 +11,7 @@ import {
   planRevert,
   planSwaps,
   rowPendingLoadTest,
+  sessionStartLoad,
   templateClustersByMuscle,
   weekOverlap,
 } from './superset-context';
@@ -294,6 +295,28 @@ describe('the pending-load-test check reads the load the session will seed', () 
   it('is not pending once a session has been lifted at 90', () => {
     const at90 = { ...at80, date: new Date('2026-10-13T12:00:00Z'), exercises: [sx(id, cluster(1, 90, 9, 3, 2))] };
     expect(rowPendingLoadTest(row, [at90, at80], catalog(id))).toBeNull();
+  });
+});
+
+describe('sessionStartLoad: the load a preview shows is the one the session opens at (S25 r7 TRN-1)', () => {
+  const row: TemplateExercise = {
+    exerciseId: 'bench', name: 'Bench Press', logStyle: 'weight-reps', setStructure: 'straight', targetLoad: 170,
+    progression: { targetReps: 8, holdSessions: 2, incrementLb: 5 },
+    plannedSets: [1, 2, 3].map(() => ({ kind: 'working' as const, reps: 8 })),
+  } as TemplateExercise;
+  const held = (d: string): WorkoutSession => ({
+    status: 'completed', date: new Date(d), createdAt: NOW, updatedAt: NOW,
+    exercises: [sx('bench', [1, 2, 3].map(() => ({ kind: 'working', weight: 170, reps: 8 }) as WorkoutSet))],
+  });
+  it('8 reps held at 170 for two sessions: 175, up from the template\'s 170', () => {
+    expect(sessionStartLoad(row, [held('2026-10-09T12:00:00Z'), held('2026-10-07T12:00:00Z')], null)).toEqual({ load: 175, from: 170 });
+  });
+  it('one session at target: the template\'s 170, with no "from"', () => {
+    expect(sessionStartLoad(row, [held('2026-10-09T12:00:00Z')], null)).toEqual({ load: 170 });
+  });
+  it('a row whose load is on its sets reads it from the first working set', () => {
+    const perSet = { ...row, targetLoad: undefined, plannedSets: [{ kind: 'warmup' as const, weight: 95 }, ...[1, 2, 3].map(() => ({ kind: 'working' as const, reps: 8, weight: 170 }))] };
+    expect(sessionStartLoad(perSet, [], null)).toEqual({ load: 170 });
   });
 });
 

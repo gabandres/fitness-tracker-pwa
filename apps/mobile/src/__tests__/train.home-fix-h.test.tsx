@@ -7,13 +7,11 @@ import type { WorkoutSession, WorkoutTemplate } from '@/lib/workout';
  * `RESCORE-home-progression.md` N-findings this agent owns:
  *
  * - N1  the history row's menu preview names each lift again;
- * - N2  "Next weights" keeps the refusals ADR-0040 makes speak;
  * - N4/N5 the hero is one window, called "Last 7 days", and its top set is
  *       that window's, with the lift named;
  * - N6  the exercise library has a visible Done;
  * - N7  Next up and the template card wear the same tag;
  * - N8  a starter's content is in its row's label, not a button hint;
- * - N9  each "Next weights" toggle names its template;
  * - N10/N11 template cards and the title row at accessibility sizes.
  */
 
@@ -80,7 +78,6 @@ jest.mock('@/lib/reviewPrompt', () => ({ recordPositiveMoment: jest.fn() }));
 import TrainScreen from '@/app/(app)/train';
 import { ExerciseLibrarySheet } from '@/components/train/ExerciseLibrarySheet';
 import { StarterTemplatesSheet } from '@/components/train/StarterTemplatesSheet';
-import { recommendationFor } from '@/components/train/train-summary';
 
 const flat = (style: unknown) => Object.assign({}, ...[style].flat(Infinity).filter(Boolean));
 
@@ -153,18 +150,37 @@ describe('hero (N4, N5)', () => {
   });
 });
 
-describe('"Next weights" (N2, N9)', () => {
-  it('lists a straight-set lift with its one-line reason instead of hiding it (ADR-0040)', async () => {
-    mockTrain.templates = [pushA];
-    mockTrain.recentSessions = [done('s1', 3, [{ id: 'e1', name: 'Bench', weight: 135 }, { id: 'e2', name: 'Row', weight: 115 }], 't1')];
-    // Guard: the engine really does refuse this lift — the case the old
-    // `action !== 'none'` filter dropped.
-    expect(recommendationFor(mockTrain as never, 'e2', pushA.exercises[1]).action).toBe('none');
+describe('the template preview opens at the session\'s load (S25 r7 TRN-1)', () => {
+  const upperA = {
+    ...pushA,
+    exercises: [{
+      exerciseId: 'e1', name: 'Bench', logStyle: 'weight-reps', setStructure: 'straight', targetLoad: 170,
+      progression: { targetReps: 8, holdSessions: 2, incrementLb: 5 }, plannedSets: straight(),
+    }],
+  } as unknown as WorkoutTemplate;
+
+  it('says 175 ↑ where the template says 170 — the load Start will seed — and no card toggle', async () => {
+    mockTrain.templates = [upperA];
+    mockTrain.recentSessions = [
+      done('s1', 2, [{ id: 'e1', name: 'Bench', weight: 170 }], 't1'),
+      done('s2', 4, [{ id: 'e1', name: 'Bench', weight: 170 }], 't1'),
+    ];
     const ui = await render(<TrainScreen />);
-    await fireEvent.press(ui.getByTestId('next-session-t1'));
-    const list = await waitFor(() => ui.getByTestId('next-session-list-t1'));
-    expect(within(list).getByText('Row')).toBeTruthy();
-    expect(within(list).getByTestId('rec-t1-e2-reason').props.children).toBeTruthy();
+    expect(ui.queryByTestId('next-session-t1')).toBeNull();
+    await fireEvent.press(ui.getByTestId('edit-template-t1'));
+    const row = await waitFor(() => ui.getByTestId('template-preview-row-0'));
+    expect(row).toHaveTextContent('Bench3 × 8 · 175 lb\u00a0↑');
+    expect(row.props.accessibilityLabel.replace(/ /g, ' ')).toBe('Bench, 3 × 8 · 175 lb, up from 170 lb');
+  });
+
+  it('keeps the template\'s load when the call holds it', async () => {
+    mockTrain.templates = [upperA];
+    mockTrain.recentSessions = [done('s1', 2, [{ id: 'e1', name: 'Bench', weight: 170 }], 't1')];
+    const ui = await render(<TrainScreen />);
+    await fireEvent.press(ui.getByTestId('edit-template-t1'));
+    const row = await waitFor(() => ui.getByTestId('template-preview-row-0'));
+    expect(row).toHaveTextContent('Bench3 × 8 · 170 lb');
+    expect(row.props.accessibilityLabel).toBe('Bench, 3 × 8 · 170 lb');
   });
 
   it('the Next-up card and each history row show a chevron: they open on a tap (S25 r3 TR-15)', async () => {
@@ -176,14 +192,6 @@ describe('"Next weights" (N2, N9)', () => {
     // chevron is what says "tap" (a card with Start beside it needs none).
     expect(ui.queryByTestId('start-template-t1')).toBeNull();
     expect(ui.getByTestId('template-chevron-t1')).toBeTruthy();
-    expect(ui.getByTestId('next-session-t1')).toHaveTextContent('See next weights');
-  });
-
-  it('names the template on each toggle', async () => {
-    mockTrain.templates = [pushA, { ...pushA, id: 't2', name: 'Pull A' } as WorkoutTemplate];
-    const ui = await render(<TrainScreen />);
-    expect(ui.getByTestId('next-session-t1').props.accessibilityLabel).toBe('See next weights, Push A');
-    expect(ui.getByTestId('next-session-t2').props.accessibilityLabel).toBe('See next weights, Pull A');
   });
 });
 

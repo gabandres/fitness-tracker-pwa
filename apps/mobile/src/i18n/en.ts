@@ -1417,8 +1417,6 @@ export const en = {
   // The action is in caps because it is the one word read between sets. Every
   // number in a reason comes off the Recommendation object — nothing is
   // rounded or invented here.
-  'train.rec.nextSession': 'See next weights',
-  'train.rec.hide': 'Hide',
   'train.rec.action.reduceAssist': 'REDUCE ASSISTANCE',
   'train.rec.reason.noHistory': 'No session logged yet — the first one sets your baseline.',
   // ADR-0040: set structures. `straight` and `myoreps` have an engine reader;
@@ -1452,6 +1450,8 @@ export const en = {
   'train.nextEditA11y': 'Edit {name}',
   'train.tplEditHint': 'Opens the template editor.',
   'train.tplPreviewHint': 'Shows its lifts, with Start and Edit.',
+  'train.preview.upFrom': 'up from {from}',
+  'train.preview.downFrom': 'down from {from}',
   'train.startNamed': 'Start {name}',
   'train.startEmpty': 'Empty workout',
   'train.tplLast': 'last {day}',

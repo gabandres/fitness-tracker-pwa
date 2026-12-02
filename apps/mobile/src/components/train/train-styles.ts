@@ -781,15 +781,11 @@ export const createStyles = ({ colors, scheme, shadow }: Theme) => StyleSheet.cr
   // ~2.4:1 on the light sheet.
   // A link, so teal like every other — the brand red is for PRs (train-ux J8).
   liftClearText: { fontSize: font.small, color: colors.teal, fontWeight: '700' },
-  // "Next session" under a template row — the engine's calls before the
-  // session starts. Collapsed by default so the template list stays a list.
+  // A text link under a template row or draft ("Switch back", "Show
+  // order"): a sibling of the row's button, not a control nested inside it,
+  // which VoiceOver could not reach.
   tplNextToggle: { fontSize: font.small, color: colors.teal, fontWeight: '700' },
-  /** "Next session" under a template row: a sibling of the row's edit button,
-   *  not a control nested inside it, which VoiceOver could not reach. */
   tplNextToggleBtn: { minHeight: TARGET, justifyContent: 'center', alignSelf: 'flex-start', paddingHorizontal: space.lg },
-  tplNext: { gap: space.sm, paddingTop: space.sm, paddingHorizontal: space.lg },
-  tplNextRow: { gap: 1 },
-  tplNextName: { fontSize: font.small, color: colors.ink, fontWeight: '700' },
   tplWrap: { gap: 0 },
   // Weekly cluster audit (layer 5) — one chip per muscle under the hero.
   auditWrap: { marginTop: space.sm, gap: space.xs },
