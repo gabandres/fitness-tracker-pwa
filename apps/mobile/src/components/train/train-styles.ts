@@ -483,6 +483,9 @@ export const createStyles = ({ colors, scheme, shadow }: Theme) => StyleSheet.cr
   // hint are children of the same container, so they gain it too — which is
   // what they wanted anyway.
   starterList: { gap: space.sm },
+  // A group heading in the starter list, "Advanced" (S25 r7 TRN-12): the
+  // section titles' face, a step smaller.
+  starterGroup: { fontFamily: type.heading, fontSize: font.body, color: colors.ink, marginTop: space.md },
   // The same primary as Next up's Start, at row size: ink fill, onInk text,
   // the `md` radius, 44pt tall. It was a 33pt `sm` chip in a smaller type.
   tplStart: {

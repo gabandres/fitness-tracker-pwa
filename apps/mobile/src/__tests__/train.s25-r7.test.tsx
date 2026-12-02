@@ -1,6 +1,6 @@
 import React from 'react';
 import { fireEvent, renderWithProviders as render, within } from '@/test-utils';
-import { StarterTemplatesSheet } from '@/components/train/StarterTemplatesSheet';
+import { StarterTemplatesSheet, keepRangesWhole } from '@/components/train/StarterTemplatesSheet';
 import { TrainGlossary } from '@/components/TrainGlossary';
 import { SessionDetailSheet } from '@/components/train/SessionDetailSheet';
 import { setLine, setsKeyText } from '@/components/train/train-summary';
@@ -26,7 +26,25 @@ jest.mock('@/components/BottomSheet', () => {
 
 jest.mock('@/lib/auth', () => ({ useAuth: () => ({ user: { uid: 'u1' }, profile: null }) }));
 
-describe('TRN-8 — a starter\'s minutes at the lifter\'s own pace', () => {
+describe('TRN-12: the cluster split under an "Advanced" heading, and ranges that never break', () => {
+  it('draws the everyday splits, then "Advanced", then the cluster split with a plain sentence', async () => {
+    const ui = await render(
+      <StarterTemplatesSheet visible train={{ templates: [], cloneStarterTemplate: jest.fn() } as never} onClose={() => {}} />,
+    );
+    const ids = ui.getAllByTestId(/^starter-row-|^starter-group-advanced$/).map((n) => n.props.testID as string);
+    const heading = ids.indexOf('starter-group-advanced');
+    expect(heading).toBeGreaterThan(0);
+    expect(ids.slice(heading + 1)).toEqual(['starter-row-chest-tri-sh-cluster']);
+    expect(ui.getByTestId('starter-advanced-chest-tri-sh-cluster')).toHaveTextContent('Hard sets, each followed by a few short mini-sets.');
+    expect(ui.getByTestId('starter-desc-push-day').props.children).toContain('8⁠–⁠12');
+  });
+  it('joins a number range at its dash', () => {
+    expect(keepRangesWhole('Mostly 3 sets of 8–12 reps.')).toBe('Mostly 3 sets of 8⁠–⁠12 reps.');
+    expect(keepRangesWhole('Chest – shoulders')).toBe('Chest – shoulders');
+  });
+});
+
+describe('TRN-8— a starter\'s minutes at the lifter\'s own pace', () => {
   const minutesOf = async (pace: number | null) => {
     const ui = await render(
       <StarterTemplatesSheet visible pace={pace} train={{ templates: [], cloneStarterTemplate: jest.fn() } as never} onClose={() => {}} />,
