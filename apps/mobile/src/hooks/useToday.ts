@@ -151,6 +151,10 @@ export interface TodayState extends LogWrites {
   /** Meal slots yesterday had and today does not yet — what the "Copy from
    *  yesterday" chips offer once today has entries (fixed slot order). */
   yesterdaySlots: MealSlot[];
+  /** What each of `yesterdaySlots` came to yesterday — exactly what copying
+   *  it adds (same rows as the op), for the "Same as yesterday · 764 kcal"
+   *  row (S25 r7 TL-22). */
+  yesterdaySlotKcal: Partial<Record<MealSlot, number>>;
   /** Numbers-only progress stats for the share card (streak, logged days,
    *  weight change). */
   shareStats: ShareStats;
@@ -546,7 +550,7 @@ export function useToday(): TodayState {
     [uid, logs, boundary],
   );
   // Same filter as the op, so the button's presence and the copy agree.
-  const { yesterdayCount, yesterdaySlots } = useMemo(() => {
+  const { yesterdayCount, yesterdaySlots, yesterdaySlotKcal } = useMemo(() => {
     const yKey = calendarDateKey(addDays(parseYmd(todayKey), -1));
     const yRows = logs.filter((l) => l.calories > 0 && dayKeyAt(l.date, boundary) === yKey);
     const todaySlots = new Set(
@@ -555,9 +559,15 @@ export function useToday(): TodayState {
         .map((l) => l.mealType ?? 'other'),
     );
     const ySlots = new Set(yRows.map((l) => l.mealType ?? 'other'));
+    const kcal: Partial<Record<MealSlot, number>> = {};
+    for (const l of yRows) {
+      const s = l.mealType ?? 'other';
+      kcal[s] = (kcal[s] ?? 0) + l.calories;
+    }
     return {
       yesterdayCount: yRows.length,
       yesterdaySlots: SLOT_ORDER.filter((s) => ySlots.has(s) && !todaySlots.has(s)),
+      yesterdaySlotKcal: kcal,
     };
   }, [logs, boundary, todayKey]);
 
@@ -697,6 +707,7 @@ export function useToday(): TodayState {
     repeatYesterday,
     yesterdayCount,
     yesterdaySlots,
+    yesterdaySlotKcal,
     shareStats,
     measurement,
     /**

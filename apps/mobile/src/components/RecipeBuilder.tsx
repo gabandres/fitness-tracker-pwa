@@ -154,6 +154,9 @@ export function RecipeBuilder({ onApply, onCancel, onClose, onDirtyChange }: Pro
   // something over many servings rounded to 0 kcal and still enabled "Use
   // this", which then opened the form on an empty entry (#19).
   const canApply = !anyInvalid && perServing.kcal > 0;
+  // The last ingredient row holds something: only then may another be added.
+  const lastIng = ingredients[ingredients.length - 1];
+  const lastFilled = !!(lastIng?.food || lastIng?.name.trim() || lastIng?.calories.trim() || lastIng?.protein.trim());
 
   const dirty =
     name.trim() !== '' || ingredients.some((ing) => ing.name.trim() || ing.calories.trim() || ing.protein.trim());
@@ -257,6 +260,11 @@ export function RecipeBuilder({ onApply, onCancel, onClose, onDirtyChange }: Pro
         />
       </View>
 
+      {/* What the search fields below are FOR (S25 r7 TL-25): an unlabelled
+          "Search a food" under the name read as a second, unrelated field. */}
+      <Text style={[styles.fieldLabel, styles.ingHead]} accessibilityRole="header" testID="recipe-ingredients-head">
+        {t('recipe.ingredients')}
+      </Text>
       <ScrollView ref={scrollRef} keyboardShouldPersistTaps="handled" style={styles.scroll}>
         {/* One block per ingredient (S25 r6 TL-2): the name searches; a picked
             food gets a portion stepper and its numbers as plain text; a name
@@ -419,9 +427,14 @@ export function RecipeBuilder({ onApply, onCancel, onClose, onDirtyChange }: Pro
             </View>
           );
         })}
-        <TouchableOpacity style={styles.addIng} onPress={addIng} accessibilityRole="button" testID="recipe-add-ing">
-          <Text style={styles.addIngText}>{t('recipe.addIngredient')}</Text>
-        </TouchableOpacity>
+        {/* Only once the last row holds something (S25 r7 TL-25): beside an
+            empty first row it was a second way to start, and a second empty
+            row was all it could make. */}
+        {lastFilled ? (
+          <TouchableOpacity style={styles.addIng} onPress={addIng} accessibilityRole="button" testID="recipe-add-ing">
+            <Text style={styles.addIngText}>{t('recipe.addIngredient')}</Text>
+          </TouchableOpacity>
+        ) : null}
       </ScrollView>
 
       {/* Large text (S25 AX-6): "Per serving 0 k…" ran off the sheet beside
@@ -533,6 +546,8 @@ const createStyles = ({ colors }: Theme) => StyleSheet.create({
   footer: { alignItems: 'flex-end', justifyContent: 'space-between', marginTop: space.xs },
   footerStacked: { justifyContent: 'flex-start' },
   nameBox: { gap: space.xs },
+  // The Ingredients heading sits on the list it names (S25 r7 TL-25).
+  ingHead: { marginBottom: -space.xs },
   servingsBox: { gap: space.xs },
   fieldLabel: { fontSize: font.small, color: colors.muted, fontWeight: '600' },
   servingsInput: { width: 90, textAlign: 'center' },

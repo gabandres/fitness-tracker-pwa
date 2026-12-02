@@ -139,6 +139,46 @@ describe('scoreFood', () => {
     expect(on - off).toBeCloseTo(12, 10);
   });
 
+  it('pushes organs and by-products below the cuts a bare meat query means', () => {
+    // "chicken" listed capon/stewing giblets, liver and heart straight after
+    // ground chicken, with breast and thigh off the first screen (r7 TL-19).
+    const q = ['chicken'];
+    const breast = scoreFood(food('Chicken, broilers or fryers, breast, meat only, raw'), q, 'chicken')!;
+    const thigh = scoreFood(food('Chicken, thigh, boneless, skinless, raw'), q, 'chicken')!;
+    for (const offal of [
+      'Chicken, capons, giblets, raw',
+      'Chicken, stewing, giblets, raw',
+      'Chicken, liver, all classes, raw',
+      'Chicken, heart, all classes, raw',
+      'Chicken, gizzard, all classes, raw',
+    ]) {
+      const s = scoreFood(food(offal), q, 'chicken')!;
+      expect({ offal, beatsBreast: s > breast }).toEqual({ offal, beatsBreast: false });
+      expect({ offal, beatsThigh: s > thigh }).toEqual({ offal, beatsThigh: false });
+    }
+  });
+
+  it('waives the by-product penalty for a word the query names', () => {
+    const liver = food('Chicken, liver, all classes, raw');
+    const named = scoreFood(liver, ['chicken', 'liver'], 'chicken liver')!;
+    const bare = scoreFood(liver, ['chicken'], 'chicken')!;
+    expect(named - bare).toBeGreaterThan(30);
+    // Mid-typing, a prefix of the word already names it: "liver" and a
+    // same-length non-organ word score alike for "chicken liv", not for "chicken".
+    const organ = food('Chicken, liver, raw');
+    const other = food('Chicken, lived, raw');
+    expect(scoreFood(organ, ['chicken', 'liv'], 'chicken liv')).toBeCloseTo(
+      scoreFood(other, ['chicken', 'liv'], 'chicken liv')!,
+      10,
+    );
+    expect(scoreFood(other, ['chicken'], 'chicken')! - scoreFood(organ, ['chicken'], 'chicken')!).toBeCloseTo(30, 10);
+    // A plural in the query is the same word.
+    const hearts = scoreFood(food('Chicken, heart, raw'), ['hearts'], 'hearts')!;
+    const heart = scoreFood(food('Chicken, heart, raw'), ['heart'], 'heart')!;
+    expect(hearts).toBeLessThanOrEqual(heart);
+    expect(heart - hearts).toBeLessThan(30);
+  });
+
   it('keeps the data-type bonus small enough that text signal outranks it', () => {
     // An early build gave Foundation a large bonus and "egg" returned
     // "Egg, yolk, dried" ahead of "Egg, whole, raw".
@@ -428,6 +468,11 @@ describe('searchFoodIndex - the inverted index equals the reference scan', () =>
     { id: 's1', desc: 'Tomatoes, roma' },
     { id: 's2', desc: 'Berries, mixed, frozen' },
     { id: 's3', desc: 'Strawberry pie' },
+    // By-products (waived when the query names them, even as a prefix) and cuts.
+    { id: 'o1', desc: 'Chicken, giblets, raw' },
+    { id: 'o2', desc: 'Chicken, liver, all classes, raw' },
+    { id: 'o3', desc: 'Chicken, breast, boneless, raw' },
+    { id: 'o4', desc: 'Hearts of palm, raw' },
     // Exact ties that only the id breaks, and one only corpus order breaks.
     { id: 't2', desc: 'Kale, raw' },
     { id: 't1', desc: 'Kale, raw' },
@@ -444,6 +489,7 @@ describe('searchFoodIndex - the inverted index equals the reference scan', () =>
     'jalape', 'peppers', 'creme', 'fraiche', 'cr', 'beans', 'rice', 'rice and beans', 'beans rice',
     'with', 'and', 'tomato', 'tomatoes', 'berry', 'berries', 'strawberries', 'kale', 'kale raw',
     'k', 'zz', 'pure kale', 'natural rice brown', 'chicken.', '.', '1', 'egg egg', 'raw raw raw',
+    'chicken liver', 'chicken liv', 'liver', 'giblets', 'hearts', 'heart', 'breast', 'chicken breast',
   ];
   const sizes = [20, 1, 3, 0, -1, 2.5, Infinity];
 

@@ -317,7 +317,9 @@ function DayDetailScreen({ onRetry }: { onRetry: () => void }) {
                 accessibilityLabel={t('history.prevDay')}
                 testID="day-prev"
               >
-                <Ionicons name="chevron-back" size={20} color={colors.muted} />
+                {/* Carets, not chevrons (S25 r7 TL-27): beside the Back ‹ a
+                    chevron pair read as two Backs. A day STEPPER's mark. */}
+                <Ionicons name="caret-back" size={16} color={colors.muted} />
               </TouchableOpacity>
               <Text style={styles.headerTitle} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} accessibilityRole="header">
                 {title}
@@ -331,7 +333,7 @@ function DayDetailScreen({ onRetry }: { onRetry: () => void }) {
                 accessibilityState={{ disabled: !days.next }}
                 testID="day-next"
               >
-                <Ionicons importantForAccessibility="no-hide-descendants" accessibilityElementsHidden name="chevron-forward" size={20} color={colors.muted} />
+                <Ionicons importantForAccessibility="no-hide-descendants" accessibilityElementsHidden name="caret-forward" size={16} color={colors.muted} />
               </TouchableOpacity>
             </View>
           ),

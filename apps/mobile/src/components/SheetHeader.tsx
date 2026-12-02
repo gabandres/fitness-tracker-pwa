@@ -1,8 +1,9 @@
-import { useState } from 'react';
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { useState, type ReactNode, type Ref } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { Touchable } from './Touchable';
 import { ACCESSIBILITY_FONT_SCALE, useStacked } from '@/lib/font-scale';
-import { useThemedStyles, type Theme } from '@/lib/theme-context';
+import { useTheme, useThemedStyles, type Theme } from '@/lib/theme-context';
 import { font, space, TARGET } from '@/theme';
 
 /** One text button in a sheet header. */
@@ -15,6 +16,12 @@ export interface SheetHeaderAction {
   destructive?: boolean;
   testID?: string;
   accessibilityLabel?: string;
+  /** Drawn as a ‹ chevron instead of its label (a pushed step's Back); the
+   *  label is still its spoken name. */
+  icon?: 'back';
+  /** A trailing action that is NOT the confirming one (a pushed step's
+   *  Cancel): regular weight, like a leading button. */
+  quiet?: boolean;
 }
 
 interface Props {
@@ -23,9 +30,17 @@ interface Props {
   leading?: SheetHeaderAction;
   /** Trailing slot — Save / Done, the confirming action, drawn bold. */
   trailing?: SheetHeaderAction;
+  /** A trailing control that is not a text button (the add sheet's Keep open
+   *  switch). Takes the trailing slot's place. */
+  trailingNode?: ReactNode;
+  /** The title on its own line under the buttons, one size up — a sheet's
+   *  ROOT screen whose trailing control leaves the title no room beside it
+   *  (the add sheet: Cancel · Keep open). Same buttons, same title size. */
+  large?: boolean;
   testID?: string;
   /** testID on the title text itself (the glossaries' flows read it). */
   titleTestID?: string;
+  titleRef?: Ref<Text>;
 }
 
 /**
@@ -55,18 +70,26 @@ interface Props {
  * two lines against the button read as one run-on line. es-PR and pt-BR
  * always stack there ("Seguir entrenando" + "Terminar entrenamiento").
  */
-export function SheetHeader({ title, leading, trailing, testID, titleTestID }: Props) {
+export function SheetHeader({ title, leading, trailing, trailingNode, large, testID, titleTestID, titleRef }: Props) {
   const styles = useThemedStyles(createStyles);
-  const phraseLeading = !!leading && !trailing && leading.label.length > PHRASE_LABEL_CHARS;
+  const { colors } = useTheme();
+  const phraseLeading =
+    !!leading && !leading.icon && !trailing && !trailingNode && leading.label.length > PHRASE_LABEL_CHARS;
   // Set once the title is seen on two lines beside a phrase button, and kept:
   // stacked, the title is on one line again and must not flip back.
   const [wraps, setWraps] = useState(false);
-  const stacked = useStacked(ACCESSIBILITY_FONT_SCALE) || (phraseLeading && wraps);
+  const axText = useStacked(ACCESSIBILITY_FONT_SCALE);
+  const stacked = !!large || axText || (phraseLeading && wraps);
   const button = (a: SheetHeaderAction | undefined, side: 'leading' | 'trailing') => {
+    if (side === 'trailing' && trailingNode) return <View style={[styles.slot, styles.slotTrailing]}>{trailingNode}</View>;
     if (!a) return <View style={styles.slot} />;
     return (
       <Touchable
-        style={[styles.slot, side === 'trailing' ? styles.slotTrailing : styles.slotLeading, stacked && styles.slotStacked]}
+        style={[
+          styles.slot,
+          side === 'trailing' ? styles.slotTrailing : a.icon ? styles.slotIcon : styles.slotLeading,
+          stacked && styles.slotStacked,
+        ]}
         onPress={a.onPress}
         disabled={a.disabled}
         accessibilityRole="button"
@@ -75,31 +98,42 @@ export function SheetHeader({ title, leading, trailing, testID, titleTestID }: P
         hitSlop={4}
         testID={a.testID}
       >
-        <Text
-          style={[
-            styles.btnText,
-            side === 'trailing' && styles.btnTextStrong,
-            a.destructive && styles.btnTextDanger,
-            a.disabled && styles.btnTextDisabled,
-          ]}
-          maxFontSizeMultiplier={1.6}
-          numberOfLines={1}
-        >
-          {a.label}
-        </Text>
+        {a.icon ? (
+          <Ionicons name="chevron-back" size={22} color={colors.ink} />
+        ) : (
+          <Text
+            style={[
+              styles.btnText,
+              side === 'trailing' && !a.quiet && styles.btnTextStrong,
+              a.destructive && styles.btnTextDanger,
+              a.disabled && styles.btnTextDisabled,
+            ]}
+            maxFontSizeMultiplier={1.6}
+            numberOfLines={1}
+          >
+            {a.label}
+          </Text>
+        )}
       </Touchable>
     );
   };
+  const hasTrailing = !!trailing || !!trailingNode;
   if (stacked) {
     return (
       <View style={styles.stack} testID={testID}>
-        {leading || trailing ? (
+        {leading || hasTrailing ? (
           <View style={[styles.row, styles.stackButtons]}>
             {button(leading, 'leading')}
             {button(trailing, 'trailing')}
           </View>
         ) : null}
-        <Text style={[styles.title, styles.titleStacked]} accessibilityRole="header" maxFontSizeMultiplier={1.6} testID={titleTestID}>
+        <Text
+          ref={titleRef}
+          style={[styles.title, styles.titleStacked]}
+          accessibilityRole="header"
+          maxFontSizeMultiplier={1.6}
+          testID={titleTestID}
+        >
           {title}
         </Text>
       </View>
@@ -109,6 +143,7 @@ export function SheetHeader({ title, leading, trailing, testID, titleTestID }: P
     <View style={styles.row} testID={testID}>
       {leading ? button(leading, 'leading') : null}
       <Text
+        ref={titleRef}
         style={styles.title}
         testID={titleTestID}
         accessibilityRole="header"
@@ -135,6 +170,8 @@ const createStyles = ({ colors }: Theme) =>
     titleStacked: { flex: 0 },
     title: { flex: 1, fontSize: font.h2, fontWeight: '800', color: colors.ink },
     slot: { minWidth: TARGET, minHeight: TARGET, justifyContent: 'center' },
+    // A ‹ chevron: a full target, the glyph at the sheet's text edge.
+    slotIcon: { alignItems: 'flex-start', marginLeft: -space.xs },
     // A second gap after Cancel: at 8pt the title read as its continuation
     // ("Cancel Edit template", train-ux F11). Rows stay 8pt everywhere else.
     slotLeading: { alignItems: 'flex-start', marginRight: space.sm },

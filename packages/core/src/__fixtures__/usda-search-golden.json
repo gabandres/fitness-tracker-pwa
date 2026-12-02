@@ -5,6 +5,52 @@
   "foods": 13272,
   "cases": [
     {
+      "query": "chicken",
+      "why": "by-product demotion: giblets, liver and heart ranked above breast and thigh (S25 r7 TL-19)",
+      "hits": [
+        {
+          "id": "2646171",
+          "description": "Chicken, thigh, boneless, skinless, raw"
+        },
+        {
+          "id": "2646170",
+          "description": "Chicken, breast, boneless, skinless, raw"
+        },
+        {
+          "id": "171116",
+          "description": "Chicken, ground, raw"
+        },
+        {
+          "id": "173636",
+          "description": "Chicken, roasting, meat only, raw"
+        },
+        {
+          "id": "171108",
+          "description": "Chicken, cornish game hens, meat only, raw"
+        },
+        {
+          "id": "173638",
+          "description": "Chicken, roasting, dark meat, meat only, raw"
+        },
+        {
+          "id": "172398",
+          "description": "Chicken, roasting, light meat, meat only, raw"
+        },
+        {
+          "id": "2706091",
+          "description": "Chicken, ground"
+        },
+        {
+          "id": "169886",
+          "description": "Chicken, meatless"
+        },
+        {
+          "id": "171516",
+          "description": "Chicken, broiler, rotisserie, BBQ, wing, meat only"
+        }
+      ]
+    },
+    {
       "query": "banana",
       "why": "bare generic — must return the raw fruit, not babyfood with tapioca",
       "hits": [

@@ -58,6 +58,7 @@ import {
   type SearchSnapshot,
 } from '@/components/FoodSearch';
 import { KeyboardBar, useDoneKeyProps, useKeyboardBarId, useKeyboardBarProps } from '@/components/KeyboardBar';
+import { SheetHeader } from '@/components/SheetHeader';
 import { SubSheetHeader } from '@/components/SubSheetHeader';
 import { showToast } from '@/components/Toast';
 import { MealText } from '@/components/MealText';
@@ -93,6 +94,7 @@ import type { AddReceipt } from '@/hooks/useLogWrites';
 import { CountUpText, rippleClip, usePulse } from '@/lib/motion';
 import { useTheme, useThemedStyles, type Theme } from '@/lib/theme-context';
 import { useStacked } from '@/lib/font-scale';
+import { useFormFit } from '@/lib/form-fit';
 import { font, radius, space, TARGET } from '@/theme';
 import { formatDate, formatNumber } from '@/lib/date-format';
 
@@ -164,6 +166,11 @@ const STACK_FONT_SCALE = 1.35;
 /** The name field's caret parked at the start while it is not focused. */
 const NAME_AT_START = { start: 0, end: 0 } as const;
 
+/** The entry form's bottom padding at rest: the last field scrolls fully clear
+ *  of the pinned Add row (S25 r4 ADD-5 — the Time chip sat half under it with
+ *  the keyboard up). `useFormFit` trims or extends it so a drag ends on a row. */
+const FORM_PAD = space.xl + space.lg;
+
 /** Grams-first save context carried from a search/scan pick (ADR-0013).
  *  Mirrors the web MacroEstimate.serving. */
 type ServingCtx = {
@@ -175,6 +182,8 @@ type ServingCtx = {
   /** The food at its picked weight, unscaled — what the grams field rescales
    *  FROM (`lib/grams-rescale.ts`). Never rewritten after the pick. */
   basis?: GramBasis;
+  /** The list's own 100 g row, when it had one (S25 r7 TL-21). */
+  per100?: GramBasis;
 };
 
 /** The serving context as the form holds it (see `pendingServing`). */
@@ -439,13 +448,21 @@ export function EntrySheet({
   const doneKeyProps = useDoneKeyProps();
   const formScrollRef = useRef<ScrollView>(null);
   const formScroll = useRef({ y: 0, h: 0 });
-  const fieldBoxes = useRef<Partial<Record<'macros' | 'scale' | 'note', { y: number; height: number }>>>({});
-  // Where the macro row ends in the form's scroll (S25 r5 EDIT-1): a drag that
-  // stops inside the row snaps to its top or past it, so the Protein / Carbs /
-  // Fat labels never sit clipped under the fixed head over bare fields.
-  const [macroEnd, setMacroEnd] = useState(0);
-  // Whether the form sits scrolled under the fixed head (S25 r6 TL-1): a rule
-  // under the head then marks it as a pinned header, not fields cut in half.
+  const fieldBoxes = useRef<Partial<Record<'head' | 'macros' | 'scale' | 'note', { y: number; height: number }>>>({});
+  // The macro row's top and the next row's top in the form's scroll (S25 r5
+  // EDIT-1, r7 TL-1): with 0 they are the only places a drag may come to rest
+  // before free scrolling, so no row sits cut in half at the top edge.
+  const [macroBox, setMacroBox] = useState<{ y: number; end: number } | null>(null);
+  const formFit = useFormFit({
+    basePad: FORM_PAD,
+    minPad: space.sm,
+    snaps: macroBox && !stackedRows ? [0, macroBox.y, macroBox.end + space.md] : null,
+    frozen: () => kbFieldRef.current != null,
+  });
+  // The last field revealed, for iOS's keyboardDidHide re-check (below).
+  const lastRevealed = useRef<RevealField | null>(null);
+  // Whether the form sits scrolled under the header (S25 r6 TL-1): a rule
+  // under the header then marks the edge, not fields cut in half.
   const [formScrolled, setFormScrolled] = useState(false);
   // Raised by MicButton; rendered full-width under the search row rather than
   // beside the field, which used to collapse it. See MicButton.onFailedChange.
@@ -1164,20 +1181,26 @@ export function EntrySheet({
    * every layout of the scroll area while a field is focused: the area shrinks
    * as the keyboard rises AFTER the focus.
    *
-   * Name and Calories are not in the scroll area at all (S25 r3 ADD-1): they sit
-   * in the fixed head above it, so no keyboard and no iOS scroll compensation
-   * can carry them out of view — two rounds of scroll fix-ups (owner,
-   * 2026-10-09; S25 r2) passed their tests and still lost them in the Release
-   * build. Nothing to reveal for those two.
+   * Name and Calories are the form's first row again (S25 r7 TL-1; pinned
+   * above it from r3 ADD-1, which read as clipped fields under a fixed row).
+   * The Release-build loss that pin answered — the system scrolling them away
+   * as the keyboard came and went — is covered by the re-reveals below:
+   * keyboardDidShow, and on iOS keyboardDidHide (the hide moved the content
+   * too, measured on iOS 26 in the template editor: `use-reveal-focused-input`).
+   * The box is the whole row, captions included, so a reveal never leaves a
+   * caption cut at the top edge.
    */
   function revealField(f: RevealField, animated: boolean) {
-    if (f === 'calories' || f === 'name') return;
-    const box = fieldBoxes.current[f === 'note' ? f : f === 'grams' || f === 'scale' ? 'scale' : 'macros'];
+    lastRevealed.current = f;
+    const box =
+      fieldBoxes.current[
+        f === 'name' || f === 'calories' ? 'head' : f === 'note' ? f : f === 'grams' || f === 'scale' ? 'scale' : 'macros'
+      ];
     const { y, h } = formScroll.current;
     if (!box || h <= 0) return;
-    const top = box.y - space.sm;
+    const top = Math.max(0, box.y - space.sm);
     const bottom = box.y + box.height + space.sm;
-    if (top < y) formScrollRef.current?.scrollTo({ y: Math.max(0, top), animated });
+    if (top < y) formScrollRef.current?.scrollTo({ y: top, animated });
     else if (bottom > y + h) formScrollRef.current?.scrollTo({ y: bottom - h, animated });
   }
 
@@ -1189,10 +1212,20 @@ export function EntrySheet({
     const f = kbFieldRef.current;
     if (f) revealField(f, true);
   });
+  // iOS: the keyboard leaving can carry the content too; put the last field
+  // back (S25 r7 TL-1). Two frames, for the sheet's padding to settle.
+  const revealLast = useEffectEvent(() => {
+    const f = lastRevealed.current;
+    if (f) requestAnimationFrame(() => requestAnimationFrame(() => revealField(f, true)));
+  });
   useEffect(() => {
     if (!visible || mode !== 'custom') return;
     const sub = Keyboard.addListener('keyboardDidShow', () => revealFocused());
-    return () => sub.remove();
+    const hide = Platform.OS === 'ios' ? Keyboard.addListener('keyboardDidHide', () => revealLast()) : null;
+    return () => {
+      sub.remove();
+      hide?.remove();
+    };
   }, [visible, mode]);
 
   function onNumFocus(f: RevealField) {
@@ -1228,8 +1261,15 @@ export function EntrySheet({
     pendingServing && pendingServing.ctx.basis && pendingServing.ctx.grams != null && pendingServing.appliedCalories === calNum
       ? pendingServing.ctx
       : null;
-  /** The picked food per 100 g, from its basis (S25 r6 TL-3/TL-4). */
-  const per100 = gramCtx?.basis ? rescaleFromBasis(gramCtx.basis, 100) : null;
+  /** The picked food per 100 g (S25 r6 TL-3/TL-4): the list's own 100 g row
+   *  where it had one, so the number agrees with the row the user just saw
+   *  (r7 TL-21: rescaling the rounded 4 oz pick said 18 g protein beside the
+   *  list's 17 g); else from the basis. */
+  const per100 = gramCtx?.per100
+    ? rescaleFromBasis(gramCtx.per100, 100)
+    : gramCtx?.basis
+      ? rescaleFromBasis(gramCtx.basis, 100)
+      : null;
 
   /**
    * Typed grams → all four numbers, rescaled on every keystroke FROM THE
@@ -1737,21 +1777,28 @@ export function EntrySheet({
   const presetRows = useMemo(
     () =>
       presets.map((p) => {
-        const entry = { calories: p.calories, protein: p.protein, carbs: p.carbs, fat: p.fat, mealLabel: p.name };
-        // The newest logged row under this name (S25 r4 ADD-2). When it was
-        // logged at a different amount — "Whey shake + banana" 280 here, 312
-        // in today's diary — the chip says both (S25 r6 TL-7: "280 kcal (last 312)"),
-        // so the two numbers read as intentional; "(usual)" explained nothing.
+        // The newest logged row under this name (S25 r4 ADD-2) is what the
+        // chip shows AND logs (S25 r7 TL-7): "280 kcal (last 312) · 28 g prot…"
+        // was two numbers, a cut-off protein, and neither matched the diary's
+        // 312 kcal · 31 g. The amount you last ate is the one you mean.
         const latest = recentEntries.find((r) => r.mealLabel && normalizeName(r.mealLabel) === normalizeName(p.name));
-        const usual = latest != null && Math.round(latest.calories) !== Math.round(p.calories) ? Math.round(latest.calories) : null;
+        const entry = latest
+          ? {
+              calories: latest.calories,
+              protein: latest.protein ?? undefined,
+              carbs: latest.carbs ?? undefined,
+              fat: latest.fat ?? undefined,
+              mealLabel: p.name,
+            }
+          : { calories: p.calories, protein: p.protein, carbs: p.carbs, fat: p.fat, mealLabel: p.name };
         return {
           preset: p,
-          usual,
+          entry,
           name: p.name,
-          kcal: p.calories,
-          protein: p.protein,
-          carbs: p.carbs,
-          fat: p.fat,
+          kcal: entry.calories,
+          protein: entry.protein,
+          carbs: entry.carbs,
+          fat: entry.fat,
           tag: t('entry.quickAdd'),
           onLog: () => quickLogRef.current(entry),
           onEditFirst: () => prefill(entry),
@@ -1911,10 +1958,10 @@ export function EntrySheet({
                         ? `${t('common.remove')}: ${p.name}`
                         : [
                             p.name,
-                            row.usual != null
-                              ? t('entry.presetUsualA11y', { n: formatNumber(p.calories, locale), last: formatNumber(row.usual, locale) })
-                              : t('entry.caloriesA11y', { n: formatNumber(p.calories, locale) }),
-                            p.protein != null ? spokenGrams(t, 'protein', formatNumber(p.protein, locale)) : null,
+                            t('entry.caloriesA11y', { n: formatNumber(Math.round(row.entry.calories), locale) }),
+                            row.entry.protein != null
+                              ? spokenGrams(t, 'protein', formatNumber(Math.round(row.entry.protein), locale))
+                              : null,
                           ]
                             .filter(Boolean)
                             .join(', ')
@@ -1945,10 +1992,10 @@ export function EntrySheet({
                         ("28 g prot…"); removing is chosen by name. */}
                     {manageQuick ? null : (
                       <Text style={styles.presetKcal} numberOfLines={stackedRows ? undefined : 1} maxFontSizeMultiplier={2.2}>
-                        {row.usual != null
-                          ? t('entry.presetUsualKcal', { n: formatNumber(p.calories, locale), last: formatNumber(row.usual, locale) })
-                          : `${formatNumber(p.calories, locale)} ${t('today.kcal')}`}
-                        {p.protein != null ? ` · ${t('entry.proteinAmount', { n: formatNumber(p.protein, locale) })}` : ''}
+                        {`${formatNumber(Math.round(row.entry.calories), locale)} ${t('today.kcal')}`}
+                        {row.entry.protein != null
+                          ? ` · ${t('entry.proteinAmount', { n: formatNumber(Math.round(row.entry.protein), locale) })}`
+                          : ''}
                       </Text>
                     )}
                     {/* The × drawn as a button (S25 r3 QA-1: a ~12 pt glyph).
@@ -2291,37 +2338,34 @@ export function EntrySheet({
               {/* A visible way out, top left (S25 r5 SHEET-1), as every sheet
                   now has: the grabber alone was the only one, and it says
                   nothing to someone who does not know to drag it. Keep open
-                  shares its row, so the title keeps the full width. */}
-              <View style={styles.sheetBar}>
-                <TouchableOpacity
-                  style={styles.sheetCancel}
-                  onPress={cancelSheet}
-                  accessibilityRole="button"
-                  testID="entry-cancel"
-                >
-                  <Text style={styles.sheetCancelText} maxFontSizeMultiplier={1.6} numberOfLines={1}>{t('common.cancel')}</Text>
-                </TouchableOpacity>
-                <TouchableOpacity
-                  style={styles.keepOpen}
-                  onPress={toggleKeepOpen}
-                  accessibilityRole="switch"
-                  accessibilityLabel={t('entry.keepOpen')}
-                  accessibilityState={{ checked: keepOpen }}
-                  testID="entry-keep-open"
-                >
-                  <Ionicons
-                    name={keepOpen ? 'checkmark-circle' : 'ellipse-outline'}
-                    size={font.body + 2}
-                    color={keepOpen ? colors.teal : colors.muted}
-                  />
-                  <Text style={styles.keepOpenText} maxFontSizeMultiplier={2.2}>{t('entry.keepOpenShort')}</Text>
-                </TouchableOpacity>
+                  shares its row, so the title keeps the full width. The one
+                  sheet header (S25 r7 TL-8), its title on its own line. */}
+              <View style={styles.browseHead}>
+                <SheetHeader
+                  large
+                  title={t('entry.browseTitleSlot', { slot: t(`meal.${mealType ?? slotForTime(entryDate)}` as I18nKey) })}
+                  titleRef={modeTitleRef}
+                  titleTestID="entry-browse-title"
+                  leading={{ label: t('common.cancel'), onPress: cancelSheet, testID: 'entry-cancel' }}
+                  trailingNode={
+                    <TouchableOpacity
+                      style={styles.keepOpen}
+                      onPress={toggleKeepOpen}
+                      accessibilityRole="switch"
+                      accessibilityLabel={t('entry.keepOpen')}
+                      accessibilityState={{ checked: keepOpen }}
+                      testID="entry-keep-open"
+                    >
+                      <Ionicons
+                        name={keepOpen ? 'checkmark-circle' : 'ellipse-outline'}
+                        size={font.body + 2}
+                        color={keepOpen ? colors.teal : colors.muted}
+                      />
+                      <Text style={styles.keepOpenText} maxFontSizeMultiplier={2.2}>{t('entry.keepOpenShort')}</Text>
+                    </TouchableOpacity>
+                  }
+                />
               </View>
-              <AdaptiveRow style={styles.browseHead} gap={space.sm}>
-                <Text ref={modeTitleRef} style={styles.browseTitle} accessibilityRole="header" maxFontSizeMultiplier={1.6} testID="entry-browse-title">
-                  {t('entry.browseTitleSlot', { slot: t(`meal.${mealType ?? slotForTime(entryDate)}` as I18nKey) })}
-                </Text>
-              </AdaptiveRow>
               <FoodSearch
                 unitSystem={unitSystem}
                 seedQuery={searchSeed}
@@ -2447,139 +2491,33 @@ export function EntrySheet({
                     closeTestID="entry-cancel"
                   />
                 </View>
-                {/* Read off a photo by a model: the numbers are a transcription
-                    to check against the package, and the sentence is stronger
-                    when the read disagrees with its own macros. */}
-                {!editing && pendingServing?.ctx.source === 'label' ? (
-                  <Text style={styles.labelNote} testID="label-note">
-                    {t(labelCheck ? 'label.reviewCheck' : 'label.review')}
-                  </Text>
-                ) : null}
-
-                {/* Name and Calories, FIXED above the scroll area (S25 r3
-                    ADD-1). Two rounds of scroll fix-ups kept them in view in
-                    tests and lost them in the Release build, keyboard up; out
-                    of the ScrollView, nothing can scroll them away. Side by
-                    side so the head stays one row tall and the scroll area
-                    keeps its room on a 667pt phone; stacked once the text is
-                    large (`useStacked`).
-                    Each input carries its own label: the visible caption is a
-                    sibling Text, so without it a screen reader announced the
-                    placeholder — "0, text field". Return walks name → kcal →
-                    protein → carbs → fat. */}
-                <View style={[styles.fixedHead, headStacked && styles.fixedHeadStacked]} testID="entry-fixed-head">
-                  <Field
-                    // "(optional)" only where the name is genuinely blank to
-                    // start with (S25 r3 FD-1): a matched food arrives named.
-                    label={blankOpen && !pendingServing ? t('entry.name') : t('entry.nameShort')}
-                    labelled
-                    style={headStacked ? undefined : styles.headName}
-                  >
-                    <TextInputBase
-                      ref={nameRef}
-                      placeholder={t('entry.namePlaceholder')}
-                      value={label}
-                      // Wraps rather than truncating (S25 r4 FD-2): a matched
-                      // food's name ("Chicken, breast, boneless, skinless,
-                      // raw") was cut to "Chicken, breast, boneles…". Return
-                      // still moves on, so no line break is ever typed; a
-                      // pasted one becomes a space.
-                      multiline
-                      scrollEnabled={false}
-                      onChangeText={(v) => setLabel(v.replace(/[\r\n]+/g, ' '))}
-                      accessibilityLabel={t('entry.nameShort')}
-                      // The rules' own cap (B1). Typing stops at it; a longer
-                      // pick or query is cut to it on the way in.
-                      maxLength={LOG_LABEL_MAX}
-                      returnKeyType="next"
-                      submitBehavior="submit"
-                      onSubmitEditing={() => calRef.current?.focus()}
-                      onFocus={() => {
-                        setNameFocused(true);
-                        onNumFocus('name');
-                      }}
-                      onBlur={() => {
-                        setNameFocused(false);
-                        onNumBlur('name');
-                      }}
-                      // Android leaves a prefilled single-line field scrolled
-                      // to its END ("hicken, breast", S25 AND-12). Pinned to
-                      // the start until the user is in it, then theirs.
-                      selection={Platform.OS === 'android' && !nameFocused ? NAME_AT_START : undefined}
-                      testID="entry-label"
-                    />
-                  </Field>
-
-                  <Field
-                    // The unit in the caption; the field's spoken name stays
-                    // the word, since "kcal" is read letter by letter.
-                    label={t('entry.caloriesKcal')}
-                    labelled
-                    fit={!headStacked}
-                    style={headStacked ? undefined : styles.headKcal}
-                  >
-                    <TextInputBase
-                      ref={calRef}
-                      placeholder="0"
-                      // `decimal`, not `numeric`: Android's numeric keypad can
-                      // drop the comma a pt-BR user types (B10).
-                      inputMode="decimal"
-                      value={calories}
-                      onChangeText={setCalories}
-                      accessibilityLabel={t('entry.calories')}
-                      returnKeyType="next"
-                      submitBehavior="submit"
-                      onSubmitEditing={() => proteinRef.current?.focus()}
-                      {...kbBarProps.calories}
-                      onFocus={() => onNumFocus('calories')}
-                      onBlur={() => onNumBlur('calories')}
-                      style={[styles.input, kcalTooHigh && styles.inputInvalid]}
-                      testID="entry-calories"
-                    />
-                    {macroBar('calories')}
-                  </Field>
-                </View>
-                {kcalTooHigh ? (
-                  <Text style={[styles.fieldError, styles.headError]} accessibilityRole="alert" accessibilityLiveRegion="polite" testID="entry-kcal-error">
-                    {t('entry.kcalTooHigh', { max: formatNumber(LOG_KCAL_LIMIT - 1, locale) })}
-                  </Text>
-                ) : null}
-                {/* Where a pick came from, in one line (FD-1) — a brand when the
-                    product has one. */}
-                {!editing && pendingServing?.ctx.brand ? (
-                  <Text style={styles.sourceLine} numberOfLines={1} testID="entry-source">
-                    {pendingServing.ctx.brand}
-                  </Text>
-                ) : null}
-
                 {/* Scrolls so the fields can never push Save/Delete out of the
-                    sheet when the keyboard is up — the actions row below stays
-                    pinned and reachable. `revealField` keeps the focused
-                    field in view; KeyboardAwareScrollView was weighed for it
-                    (F3) and left out, because it pads for the keyboard itself
-                    and the native sheet's container already does — two
+                    sheet when the keyboard is up — the actions row below is
+                    the ONLY fixed part (S25 r7 TL-1). `revealField` keeps the
+                    focused field in view; KeyboardAwareScrollView was weighed
+                    for it (F3) and left out, because it pads for the keyboard
+                    itself and the native sheet's container already does — two
                     paddings for one keyboard. */}
                 <View style={[styles.formEdge, formScrolled && styles.formEdgeOn]} testID="entry-form-edge" />
                 <ScrollView
                   nestedScrollEnabled
                   ref={formScrollRef}
                   style={styles.formScroll}
-                  contentContainerStyle={styles.form}
+                  contentContainerStyle={[styles.form, { paddingBottom: formFit.paddingBottom }]}
                   keyboardShouldPersistTaps="handled"
                   showsVerticalScrollIndicator={false}
                   // A form that fits does not move at all (S25 r6 TL-1): iOS
-                  // bounced it under the fixed head on any drag, which read as
-                  // the Protein / Carbs / Fat labels clipped. It still scrolls,
-                  // and bounces, once the keyboard leaves it less room.
+                  // bounced it under the header on any drag.
                   alwaysBounceVertical={false}
                   overScrollMode="never"
                   testID="entry-form-scroll"
-                  // The macro row is all or nothing at the top edge (EDIT-1):
-                  // 0 or its end, free scrolling past it. A focus's own
-                  // `scrollTo` (`revealField`) is not a drag and not snapped.
-                  {...(macroEnd > 0 && !stackMacros
-                    ? { snapToOffsets: [0, macroEnd], snapToEnd: false }
-                    : null)}
+                  // Every resting place is a row's top (S25 r5 EDIT-1, r7 TL-1):
+                  // 0, the macro row, the row after it, then free. `useFormFit`
+                  // pads the content so the END of the scroll is one of those
+                  // too — a fling used to clamp at 15pt and leave the Protein /
+                  // Carbs / Fat captions cut. A focus's own `scrollTo` is not
+                  // a drag and not snapped.
+                  {...(formFit.snaps ? { snapToOffsets: formFit.snaps, snapToEnd: false } : null)}
                   scrollEventThrottle={32}
                   onScroll={(e) => {
                     formScroll.current.y = e.nativeEvent.contentOffset.y;
@@ -2588,17 +2526,131 @@ export function EntrySheet({
                   }}
                   onLayout={(e) => {
                     formScroll.current.h = e.nativeEvent.layout.height;
+                    formFit.onViewHeight(e.nativeEvent.layout.height);
                     // Unanimated: this fires frame by frame as the keyboard
                     // rises, and the field should ride its top edge, not chase it.
                     if (kbFieldRef.current) revealField(kbFieldRef.current, false);
                   }}
                 >
+                  {/* Read off a photo by a model: the numbers are a transcription
+                      to check against the package, and the sentence is stronger
+                      when the read disagrees with its own macros. */}
+                  {!editing && pendingServing?.ctx.source === 'label' ? (
+                    <Text style={styles.labelNote} testID="label-note">
+                      {t(labelCheck ? 'label.reviewCheck' : 'label.review')}
+                    </Text>
+                  ) : null}
+
+                  {/* Name and Calories, the first row OF the scroll content
+                      (S25 r7 TL-1). Pinned above it since r3 ADD-1, the fields
+                      scrolling under them read as clipped labels three rounds
+                      running. The keyboard case the pin solved is now
+                      `revealField`'s: on focus, on every layout while the
+                      keyboard rises, on keyboardDidShow, and (iOS) once more on
+                      keyboardDidHide — and `useFormFit` keeps a drag from ever
+                      resting with a row cut at the top edge. Side by side so
+                      the row stays one line tall; stacked once the text is
+                      large (`useStacked`).
+                      Each input carries its own label: the visible caption is a
+                      sibling Text, so without it a screen reader announced the
+                      placeholder — "0, text field". Return walks name → kcal →
+                      protein → carbs → fat. */}
+                  <View
+                    style={[styles.fixedHead, headStacked && styles.fixedHeadStacked]}
+                    onLayout={(e) => (fieldBoxes.current.head = e.nativeEvent.layout)}
+                    testID="entry-fixed-head"
+                  >
+                    <Field
+                      // "(optional)" only where the name is genuinely blank to
+                      // start with (S25 r3 FD-1): a matched food arrives named.
+                      label={blankOpen && !pendingServing ? t('entry.name') : t('entry.nameShort')}
+                      labelled
+                      style={headStacked ? undefined : styles.headName}
+                    >
+                      <TextInputBase
+                        ref={nameRef}
+                        placeholder={t('entry.namePlaceholder')}
+                        value={label}
+                        // Wraps rather than truncating (S25 r4 FD-2): a matched
+                        // food's name ("Chicken, breast, boneless, skinless,
+                        // raw") was cut to "Chicken, breast, boneles…". Return
+                        // still moves on, so no line break is ever typed; a
+                        // pasted one becomes a space.
+                        multiline
+                        scrollEnabled={false}
+                        onChangeText={(v) => setLabel(v.replace(/[\r\n]+/g, ' '))}
+                        accessibilityLabel={t('entry.nameShort')}
+                        // The rules' own cap (B1). Typing stops at it; a longer
+                        // pick or query is cut to it on the way in.
+                        maxLength={LOG_LABEL_MAX}
+                        returnKeyType="next"
+                        submitBehavior="submit"
+                        onSubmitEditing={() => calRef.current?.focus()}
+                        onFocus={() => {
+                          setNameFocused(true);
+                          onNumFocus('name');
+                        }}
+                        onBlur={() => {
+                          setNameFocused(false);
+                          onNumBlur('name');
+                        }}
+                        // Android leaves a prefilled single-line field scrolled
+                        // to its END ("hicken, breast", S25 AND-12). Pinned to
+                        // the start until the user is in it, then theirs.
+                        selection={Platform.OS === 'android' && !nameFocused ? NAME_AT_START : undefined}
+                        testID="entry-label"
+                      />
+                    </Field>
+
+                    <Field
+                      // The unit in the caption; the field's spoken name stays
+                      // the word, since "kcal" is read letter by letter.
+                      label={t('entry.caloriesKcal')}
+                      labelled
+                      fit={!headStacked}
+                      style={headStacked ? undefined : styles.headKcal}
+                    >
+                      <TextInputBase
+                        ref={calRef}
+                        placeholder="0"
+                        // `decimal`, not `numeric`: Android's numeric keypad can
+                        // drop the comma a pt-BR user types (B10).
+                        inputMode="decimal"
+                        value={calories}
+                        onChangeText={setCalories}
+                        accessibilityLabel={t('entry.calories')}
+                        returnKeyType="next"
+                        submitBehavior="submit"
+                        onSubmitEditing={() => proteinRef.current?.focus()}
+                        {...kbBarProps.calories}
+                        onFocus={() => onNumFocus('calories')}
+                        onBlur={() => onNumBlur('calories')}
+                        style={[styles.input, kcalTooHigh && styles.inputInvalid]}
+                        testID="entry-calories"
+                      />
+                      {macroBar('calories')}
+                    </Field>
+                  </View>
+                  {kcalTooHigh ? (
+                    <Text style={[styles.fieldError, styles.headError]} accessibilityRole="alert" accessibilityLiveRegion="polite" testID="entry-kcal-error">
+                      {t('entry.kcalTooHigh', { max: formatNumber(LOG_KCAL_LIMIT - 1, locale) })}
+                    </Text>
+                  ) : null}
+                  {/* Where a pick came from, in one line (FD-1) — a brand when the
+                      product has one. */}
+                  {!editing && pendingServing?.ctx.brand ? (
+                    <Text style={styles.sourceLine} numberOfLines={1} testID="entry-source">
+                      {pendingServing.ctx.brand}
+                    </Text>
+                  ) : null}
+
                   <View
                     style={[styles.row3, stackMacros && styles.row3Stacked]}
                     onLayout={(e) => {
                       fieldBoxes.current.macros = e.nativeEvent.layout;
+                      const y = Math.round(e.nativeEvent.layout.y);
                       const end = Math.round(e.nativeEvent.layout.y + e.nativeEvent.layout.height);
-                      setMacroEnd((v) => (v === end ? v : end));
+                      setMacroBox((v) => (v && v.y === y && v.end === end ? v : { y, end }));
                     }}
                   >
                     {(
@@ -2983,6 +3035,8 @@ export function EntrySheet({
                         ))}
                     </View>
                   ) : null}
+                  {/* The content's natural end, for `useFormFit`. */}
+                  <View onLayout={(e) => formFit.onEnd(e.nativeEvent.layout.y)} testID="entry-form-end" />
                 </ScrollView>
 
                 {formError ? (
@@ -3245,8 +3299,7 @@ const createStyles = ({ scheme, colors, shadow }: Theme) => StyleSheet.create({
   // defaults are these values byte for byte, so the swap changes nothing here
   // except which file owns them.
   // browse
-  browseHead: { marginBottom: space.sm },
-  browseTitle: { flex: 1, fontSize: font.h2, fontWeight: '800', color: colors.ink },
+  browseHead: { marginTop: -space.sm, marginBottom: space.sm },
   browse: { gap: space.lg, paddingTop: space.sm },
   group: { gap: space.xs },
   groupHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
@@ -3351,9 +3404,6 @@ const createStyles = ({ scheme, colors, shadow }: Theme) => StyleSheet.create({
   keepOpen: { flexDirection: 'row', alignItems: 'center', gap: space.xs, minHeight: TARGET },
   // Cancel and Keep open, one row over the title (S25 r5 SHEET-1); the
   // negative margin keeps the targets full without a taller header.
-  sheetBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: -space.sm },
-  sheetCancel: { minWidth: TARGET, minHeight: TARGET, justifyContent: 'center', flexShrink: 1 },
-  sheetCancelText: { fontSize: font.body, color: colors.teal, fontWeight: '600' },
   keepOpenText: { fontSize: font.small, color: colors.ink, fontWeight: '600' },
   // The multi-add tally: the form's Save colours, so Done reads as the way out.
   addedBar: {
@@ -3406,7 +3456,7 @@ const createStyles = ({ scheme, colors, shadow }: Theme) => StyleSheet.create({
   // Camera-denied notice (shown in place, after the scan icon bows out).
   camDenied: { marginTop: space.sm, gap: 2 },
   camDeniedText: { fontSize: font.tiny, color: colors.muted },
-  labelNote: { fontSize: font.small, color: colors.muted, marginBottom: space.sm },
+  labelNote: { fontSize: font.small, color: colors.muted },
   camDeniedBtn: { alignSelf: 'flex-start', minHeight: TARGET, justifyContent: 'center' },
   camDeniedLink: { fontSize: font.tiny, color: colors.ink, fontWeight: '700', textDecorationLine: 'underline' },
   // custom
@@ -3416,7 +3466,8 @@ const createStyles = ({ scheme, colors, shadow }: Theme) => StyleSheet.create({
   // The last field scrolls fully clear of the pinned Add row (S25 r4 ADD-5:
   // the Time chip sat half under it with the keyboard up). The padding is the
   // pill's own height, so the scroll can always end with the chip whole.
-  form: { gap: space.md, paddingBottom: space.xl + space.lg },
+  // Bottom padding: FORM_PAD, set inline by `useFormFit`.
+  form: { gap: space.md },
   row3: { flexDirection: 'row', gap: space.sm },
   // Past STACK_FONT_SCALE: one field per line, full width (A1).
   row3Stacked: { flexDirection: 'column', gap: space.md },
@@ -3449,16 +3500,16 @@ const createStyles = ({ scheme, colors, shadow }: Theme) => StyleSheet.create({
   // strength (B8).
   savePresetBusy: { opacity: 0.7 },
   basisLine: { fontSize: font.small, color: colors.muted, marginTop: -space.xs },
-  // The fixed Name + Calories head (S25 r3 ADD-1): one row, name wider.
-  fixedHead: { flexDirection: 'row', gap: space.sm, marginBottom: space.md },
+  // The Name + Calories row, first in the form (S25 r7 TL-1): name wider.
+  fixedHead: { flexDirection: 'row', gap: space.sm },
   fixedHeadStacked: { flexDirection: 'column', gap: space.md },
-  // The fixed head's lower edge: invisible until the form scrolls under it.
+  // The header's lower edge: invisible until the form scrolls under it.
   formEdge: { height: StyleSheet.hairlineWidth, backgroundColor: 'transparent' },
   formEdgeOn: { backgroundColor: colors.line },
   headName: { flex: 2 },
   headKcal: { flex: 1 },
-  headError: { marginTop: -space.sm, marginBottom: space.sm },
-  sourceLine: { fontSize: font.small, color: colors.muted, marginTop: -space.sm, marginBottom: space.sm },
+  headError: { marginTop: -space.sm },
+  sourceLine: { fontSize: font.small, color: colors.muted, marginTop: -space.sm },
   // The one portion row (S25 r3 FD-1).
   portionWrap: { gap: space.xs },
   portionRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: space.sm },

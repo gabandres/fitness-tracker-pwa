@@ -430,15 +430,20 @@ describe('B6 — Manage, per section', () => {
 describe('ADD-2 — a Quick add last logged at another amount (S25 r4)', () => {
   const preset: MealPreset = { id: 'p1', name: 'Whey shake + banana', calories: 280, protein: 28 };
 
-  it('names the last logged amount beside the preset number when the diary has it at another', async () => {
+  it('shows and logs the last logged amount when the diary has it at another (S25 r7 TL-7)', async () => {
+    // "280 kcal (last 312) · 28 g prot…" was two numbers and a cut-off
+    // protein, and neither matched the diary's 312 kcal · 31 g.
     const latest: DailyLog = { id: 'r1', calories: 312, protein: 31, mealLabel: 'whey shake + banana', date: new Date('2026-11-30T16:10:00') };
+    const onSave = jest.fn().mockResolvedValue(undefined);
     const screen = await render(
-      <EntrySheet visible editing={null} onSave={jest.fn()} onClose={jest.fn()} presets={[preset]} recentEntries={[latest]} />,
+      <EntrySheet visible editing={null} onSave={onSave} onClose={jest.fn()} presets={[preset]} recentEntries={[latest]} />,
     );
-    // The number leads, as on every other chip; then the diary's own number
-    // (S25 r6 TL-7: "(usual)" left 280 against 312 unexplained).
-    expect(screen.getByTestId('preset-p1')).toHaveTextContent(/280\skcal \(last 312\)/);
-    expect(screen.getByTestId('preset-p1').props.accessibilityLabel).toContain('280 calories, last logged at 312');
+    expect(screen.getByTestId('preset-p1')).toHaveTextContent(/312\skcal · 31\sg protein/);
+    expect(screen.getByTestId('preset-p1')).not.toHaveTextContent(/280|last/);
+    expect(screen.getByTestId('preset-p1').props.accessibilityLabel).toContain('312 calories');
+    await fireEvent.press(screen.getByTestId('preset-p1'));
+    await waitFor(() => expect(onSave).toHaveBeenCalled());
+    expect(onSave.mock.calls[0][0]).toMatchObject({ calories: 312, protein: 31, mealLabel: 'Whey shake + banana' });
   });
 
   it('says nothing extra when the last log matches the preset', async () => {

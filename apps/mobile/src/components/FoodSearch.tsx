@@ -66,6 +66,10 @@ export interface FoodEstimate {
      *  rounding), so the review form's grams field can rescale from the food
      *  itself rather than from rounded numbers (`lib/grams-rescale.ts`). */
     basis?: GramBasis;
+    /** The food's own 100 g row, where the list has one: the review form's
+     *  "Per 100 g" line reads it rather than rescaling the rounded pick, which
+     *  put 18 g protein beside the list's 17 g (S25 r7 TL-21). */
+    per100?: GramBasis;
   };
 }
 
@@ -913,14 +917,17 @@ function parseQty(text: string, locale: Locale): number | null {
   return n != null && n >= QTY_MIN && n <= QTY_MAX ? roundQty(n) : null;
 }
 
-/** One portion × `m` as the estimate the review form opens on. */
+/** One portion × `m` as the estimate the review form opens on. `servings` is
+ *  the list it came from, for its 100 g row (`serving.per100`). */
 function estimateFor(
   s: ServingOption,
   m: number,
   title: string,
   brand: string | undefined,
   context: { source: FoodSource; barcode?: string },
+  servings?: ServingOption[],
 ): FoodEstimate {
+  const row100 = (servings ?? [s]).find((o) => o.kind === 'per100g' && o.grams === 100);
   return {
     calories: Math.round(s.kcal * m),
     protein: s.protein != null ? Math.round(s.protein * m) : undefined,
@@ -936,6 +943,9 @@ function estimateFor(
       brand,
       name: title,
       basis: s.grams > 0 ? { grams: s.grams, kcal: s.kcal, protein: s.protein, carbs: s.carbs, fat: s.fat } : undefined,
+      per100: row100
+        ? { grams: 100, kcal: row100.kcal, protein: row100.protein, carbs: row100.carbs, fat: row100.fat }
+        : undefined,
     },
   };
 }
@@ -1021,7 +1031,7 @@ export function PortionPicker({
   function pickServing(s: ServingOption) {
     // A tap: the success buzz belongs to the add that follows, not the pick.
     haptics.tap();
-    onPick(estimateFor(s, liveQty, title, brand, context));
+    onPick(estimateFor(s, liveQty, title, brand, context, servings));
   }
 
   // Localized: "1,5×" in es-PR / pt-BR, not "1.5×".
@@ -1132,14 +1142,17 @@ export function PortionPicker({
                     {kcal} {t('today.kcal')} · {protein}
                   </Text>
                 </View>
-                {/* "Review", not "Add": this tap opens the form, whose own button
-                    is the one that adds. Two "Add"s in a row read as a double log. */}
-                <Text style={styles.servingPick} maxFontSizeMultiplier={2.2}>{t('food.review')}</Text>
+                {/* The row itself opens the review form ("Review" stays its
+                    spoken name), ⊕ beside it adds now: two actions, not three
+                    words (S25 r7 TL-20 — a visible "Review" beside ⊕ under a
+                    "Quantity" stepper read as three ideas). A chevron says the
+                    row goes somewhere. */}
+                <Ionicons name="chevron-forward" size={18} color={colors.muted} style={styles.servingPick} />
               </Pressable>
               {onQuickLog ? (
                 <Pressable
                   style={({ pressed }) => [styles.servingAdd, pressed && styles.pressed]}
-                  onPress={() => onQuickLog(estimateFor(s, liveQty, title, brand, context))}
+                  onPress={() => onQuickLog(estimateFor(s, liveQty, title, brand, context, servings))}
                   accessibilityRole="button"
                   accessibilityLabel={t('food.quickLogA11y', {
                     name: title,
@@ -1319,5 +1332,5 @@ const createStyles = ({ colors }: Theme) => StyleSheet.create({
   servingLabel: { fontSize: font.body, color: colors.ink, fontWeight: '600' },
   hitPortion: { fontSize: font.small, color: colors.muted, marginTop: 1 },
   servingMacros: { fontSize: font.small, color: colors.muted },
-  servingPick: { fontSize: font.small, color: colors.teal, fontWeight: '700', marginLeft: space.md },
+  servingPick: { marginLeft: space.md },
 });

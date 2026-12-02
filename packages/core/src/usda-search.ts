@@ -156,6 +156,11 @@ const PLAIN = /\b(raw|whole|plain|unprepared)\b/;
 const PROCESSED =
   /\b(dried|dehydrated|powder|powdered|concentrate|canned|frozen|fried|breaded|sweetened|jerky|chips|candied|salad|sandwich|burrito|casserole|soup|dip|pie|cake|patty|roll)\b/g;
 const COMPOSITE = /\b(with|and|or)\b/g;
+const BYPRODUCT =
+  /\b(giblets|giblet|liver|livers|heart|hearts|gizzard|gizzards|neck|necks|feet|capon|capons|stewing|kidney|kidneys|tongue|tripe|spleen|lung|lungs|brain|brains|back|backs|backfat|tail|tails|testes|sweetbread|sweetbreads)\b/g;
+const COMMON_CUT = /\b(breast|breasts|thigh|thighs|drumstick|drumsticks|wing|wings|fillet|fillets)\b/;
+const BYPRODUCT_PENALTY = 30;
+const COMMON_CUT_BONUS = 5;
 
 const MAX_DESCRIPTION = 140;
 const MAX_SERVINGS = 12;
@@ -305,8 +310,25 @@ export function scoreFood(
   score -= 25 * countMatches(food.norm, COMPOSITE, opts.waiveProcessed);
   score += DATA_TYPE_BONUS[food.dataType] ?? 0;
   if (VAGUE_MARKERS.test(food.norm)) score -= 25;
+  if (unnamedByproduct(food.norm.match(BYPRODUCT) ?? [], stems(tokens))) score -= BYPRODUCT_PENALTY;
+  if (COMMON_CUT.test(food.norm)) score += COMMON_CUT_BONUS;
 
   return score;
+}
+
+/**
+ * True when the food carries an organ / by-product word ("giblets", "liver",
+ * "stewing"…) that the query did not name. A bare "chicken" listed capon and
+ * stewing giblets, liver and heart straight after ground chicken, with breast
+ * and thigh off the first screen (S25 r7 TL-19). Named means some query stem is
+ * a prefix of the word's stem, so "chicken liv" mid-typing is not penalised.
+ */
+function unnamedByproduct(found: string[], queryStems: string[]): boolean {
+  for (const w of found) {
+    const s = stem(w);
+    if (!queryStems.some((q) => s.startsWith(q))) return true;
+  }
+  return false;
 }
 
 function countMatches(s: string, re: RegExp, waive?: string[]): number {
@@ -634,7 +656,12 @@ interface SegInfo {
   processed: number;
   composite: number;
   vague: boolean;
+  /** The BYPRODUCT words in it, in order — usually the shared empty array. */
+  byproduct: string[];
+  cut: boolean;
 }
+
+const NONE: string[] = [];
 
 /** One query token's verdict over the whole corpus. */
 interface TokenMatch {
@@ -665,6 +692,9 @@ interface Engine {
   processed: Int32Array;
   composite: Int32Array;
   vague: Uint8Array;
+  /** Food f's BYPRODUCT words across all its segments, in order (`norm.match`'s list). */
+  byproduct: string[][];
+  cut: Uint8Array;
   dataBonus: number[];
   /** Filled on demand: sorted stems of food f's first k+1 segments, joined,
    *  at `3 * f + k` — {@link leadingSegmentsCover}'s left-hand side. */
@@ -702,6 +732,8 @@ function engineFor(foods: IndexedFood[]): Engine {
       processed: new Int32Array(n),
       composite: new Int32Array(n),
       vague: new Uint8Array(n),
+      byproduct: new Array<string[]>(n),
+      cut: new Uint8Array(n),
       dataBonus: new Array<number>(n),
       coverKeys: new Array<string | undefined>(3 * n),
       tokenCache: new Map(),
@@ -753,6 +785,8 @@ function indexFood(e: Engine, f: number): void {
   let vague = false;
   let processed = 0;
   let composite = 0;
+  let cut = false;
+  let byproduct = NONE;
   // `norm.split(',')` is exactly the segmentation `segments` / `segmentStems`
   // use, untrimmed so a segment's word-boundary context is preserved.
   const parts = norm.split(',');
@@ -773,7 +807,11 @@ function indexFood(e: Engine, f: number): void {
     if (seg.vague) vague = true;
     processed += seg.processed;
     composite += seg.composite;
+    if (seg.cut) cut = true;
+    if (seg.byproduct.length) byproduct = byproduct === NONE ? seg.byproduct : [...byproduct, ...seg.byproduct];
   }
+  e.cut[f] = cut ? 1 : 0;
+  e.byproduct[f] = byproduct;
   e.segOff[f + 1] = e.segs.length;
   e.plain[f] = plain ? 1 : 0;
   e.vague[f] = vague ? 1 : 0;
@@ -826,6 +864,8 @@ function describeSegment(e: Engine, p: string): SegInfo {
     processed: mayMatch(PROCESSED_HEADS, ws) ? (p.match(PROCESSED) ?? []).length : 0,
     composite: mayMatch(COMPOSITE_HEADS, ws) ? (p.match(COMPOSITE) ?? []).length : 0,
     vague: mayMatch(VAGUE_HEADS, ws) && VAGUE_MARKERS.test(p),
+    byproduct: mayMatch(BYPRODUCT_HEADS, ws) ? (p.match(BYPRODUCT) ?? NONE) : NONE,
+    cut: mayMatch(CUT_HEADS, ws) && COMMON_CUT.test(p),
   };
 }
 
@@ -889,6 +929,8 @@ const PLAIN_HEADS = literalHeads(PLAIN);
 const PROCESSED_HEADS = literalHeads(PROCESSED);
 const COMPOSITE_HEADS = literalHeads(COMPOSITE);
 const VAGUE_HEADS = literalHeads(VAGUE_MARKERS);
+const BYPRODUCT_HEADS = literalHeads(BYPRODUCT);
+const CUT_HEADS = literalHeads(COMMON_CUT);
 
 function mayMatch(heads: Set<string> | null, ws: string[]): boolean {
   if (heads === null) return true;
@@ -968,8 +1010,9 @@ function engineCollect(e: Engine, tokens: string[], query: string, size: number)
   const queryStem = stems(tokens).join(' ');
   const headStem = stem(tokens[n - 1]);
   const coverTarget = stems(tokens).sort().join(' ');
+  const queryStems = stems(tokens);
 
-  const cmp = (a: Ranked, b: Ranked): number =>
+  const cmp =(a: Ranked, b: Ranked): number =>
     b.score - a.score || a.len - b.len || e.foods[a.f].id.localeCompare(e.foods[b.f].id);
   // Only the top `size` are ever shown, so keep only those, instead of
   // sorting every match: a short query matches thousands of foods, and each
@@ -1000,6 +1043,8 @@ function engineCollect(e: Engine, tokens: string[], query: string, size: number)
     score -= 25 * e.composite[f];
     score += e.dataBonus[f];
     if (e.vague[f]) score -= 25;
+    if (unnamedByproduct(e.byproduct[f], queryStems)) score -= BYPRODUCT_PENALTY;
+    if (e.cut[f]) score += COMMON_CUT_BONUS;
 
     const r: Ranked = { f, score, len: e.descLen[f] };
     if (!bounded) {

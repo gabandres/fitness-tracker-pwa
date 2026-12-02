@@ -282,6 +282,7 @@ function TodayScreen({ onRetry }: { onRetry: () => void }) {
     repeatYesterday,
     yesterdayCount,
     yesterdaySlots,
+    yesterdaySlotKcal,
     shareStats,
     hasWeighIn,
     hasPhotoScan,
@@ -975,7 +976,9 @@ function TodayScreen({ onRetry }: { onRetry: () => void }) {
             accessibilityLabel={t('history.prevDay')}
             testID="today-prev-day"
           >
-            <Ionicons name="chevron-back" size={16} color={colors.muted} />
+            {/* A caret, not a chevron (S25 r7 TL-27): "‹ Tue, Dec 1" read as
+                Back. The past day's own stepper uses the same mark. */}
+            <Ionicons name="caret-back" size={14} color={colors.muted} />
           </TouchableOpacity>
           {/* Its own full-width row under the title and icons (S25 AND-3):
               inside the title's block it got whatever width the icons left, and
@@ -1290,6 +1293,7 @@ function TodayScreen({ onRetry }: { onRetry: () => void }) {
               onAddToSlot={diary.openSlot}
               onMove={diary.moveToSlot}
               copySlots={todayLogs.length > 0 ? copySlots : undefined}
+              copySlotKcal={yesterdaySlotKcal}
               onCopySlot={onCopySlot}
               copyBusy={repeating}
             />
@@ -1297,8 +1301,10 @@ function TodayScreen({ onRetry }: { onRetry: () => void }) {
           {/* First week only: holding + is where Scan, Barcode and Write it
               in live, and a long-press shows nobody that (S25 r3 #20). Under
               the diary (S25 r6 TL-5): above it, it pushed the first meal row
-              under the tab bar. */}
-          <PlusHint />
+              under the tab bar. One prompt at a time (S25 r7 TL-23): it waits
+              while the reminders ask or the tour offer holds the slot — the
+              tip, the ask and the trackers stacked three cards deep. */}
+          <PlusHint suppressed={offerTour || nudge === 'reminderAsk'} />
 
           {/* The reminders ask, after a first log — LOWEST in the Nudge queue,
               and BELOW the diary (S25 r4 TODAY-1): between the hero and Meals it

@@ -355,7 +355,7 @@ export const esPR: Record<I18nKey, string> = {
   'targetNotice.setOwn': 'Poner la mía',
 
   // ── recipe URL import ──
-  'recipeImport.title': 'Importa desde un enlace de receta',
+  'recipeImport.title': 'Importa desde un enlace',
   'recipeImport.desc': 'Pega el enlace de una página de receta que tenga tabla de nutrición. Ignia lee su nutrición y te llena una porción para que la revises.',
   'recipeImport.urlPlaceholder': 'https://…',
   'recipeImport.urlA11y': 'Enlace de la receta',
@@ -428,11 +428,8 @@ export const esPR: Record<I18nKey, string> = {
   'metrics.notLogged': 'sin registrar',
   'metrics.notLoggedValue': 'Sin registrar',
   'metrics.fastCheck': '¿Sigues en ayuno? Toca Terminar, o toca el tiempo para corregir cuándo empezó.',
-  'metrics.sleepTrend': 'Tendencia de sueño',
-  'metrics.fastingTrend': 'Tendencia de ayuno',
-  'metrics.waterTrend': 'Tendencia de agua',
-  'metrics.trendCaption': 'Tendencia',
-  'metrics.trendHint': 'Abre Tendencias en esta gráfica',
+  'metrics.seeTrends': 'Ver tendencias',
+  'metrics.trendHint': 'Abre tus hábitos en Tendencias',
 
   // ── entry sheet ──
   'entry.addTitle': 'Añadir comida',
@@ -449,7 +446,7 @@ export const esPR: Record<I18nKey, string> = {
     'El número al que apuntas hoy. Sale de tu mantenimiento y de tu objetivo, y puedes ponerlo tú en Ajustes, Metas diarias.',
   'numbers.glossary.maintenance': 'Mantenimiento',
   'numbers.glossary.maintenanceBody':
-    'Lo que quemas en un día promedio, todo incluido — durmiendo, caminando, entrenando. Come eso y tu peso se mantiene. Come por debajo y bajas.',
+    'Lo que quemas en un día promedio, todo incluido — durmiendo, caminando, entrenando. Come eso y tu peso se mantiene. Come por debajo y bajas. Tendencias lo llama tu estimado de mantenimiento: la mejor respuesta de Ignia por ahora, que se mueve mientras registras más. Un cambio de 50 o 100 es ruido, no noticia.',
   'numbers.glossary.protein': 'Meta de proteína',
   'numbers.glossary.proteinBody':
     'Gramos de proteína al día. Sigue tu peso corporal y no tus calorías, porque está ahí para proteger el músculo mientras bajas grasa.',
@@ -459,9 +456,6 @@ export const esPR: Record<I18nKey, string> = {
   'numbers.glossary.measured': 'Medido',
   'numbers.glossary.measuredBody':
     'La etiqueta junto a Mantenimiento quiere decir que el número salió de TUS datos — lo que comiste contra cómo se movió tu peso de verdad. "Aún ajustándose" quiere decir que una parte todavía es el estimado por fórmula; esa parte se achica a medida que los huecos salen de tu historial. Antes de tener suficientes datos tuyos, Ignia usa el estimado por fórmula, calculado con tu peso, estatura, edad, sexo y actividad, y lo dice.',
-  'numbers.glossary.estimate': 'Estimado de mantenimiento',
-  'numbers.glossary.estimateBody':
-    'La mejor respuesta de Ignia por ahora de lo que quemas. Se mueve mientras registras más, y es un estimado: un cambio de 50 o 100 es ruido, no noticia.',
   'numbers.glossary.completeness': 'Constancia del registro',
   'numbers.glossary.completenessBody':
     'Cuántos de los últimos días realmente registraste. Sobre 70% confiamos en el número medido; por debajo nos apoyamos en la fórmula. Mientras más alto, mejor.',
@@ -614,7 +608,6 @@ export const esPR: Record<I18nKey, string> = {
   'entry.hideRecent': 'Ocultar de recientes',
   'entry.removeMyFood': 'Quitar de Mis Comidas',
   'entry.removePreset': 'Quitar de Registro rápido',
-  'entry.presetUsualKcal': '{n} kcal (última vez: {last})',
   'entry.presetRemoved': 'Se quitó “{name}” de Registro rápido.',
   'entry.keepOpen': 'Mantener abierto para añadir más',
   'entry.keepOpenShort': 'Mantener abierto',
@@ -623,7 +616,6 @@ export const esPR: Record<I18nKey, string> = {
   'entry.datePrevA11y': 'Día anterior',
   'entry.dateNextA11y': 'Día siguiente',
   'entry.caloriesA11y': '{n} calorías',
-  'entry.presetUsualA11y': '{n} calorías, la última vez {last}',
   'entry.reviewTitle': 'Revisa y añade',
   'entry.kcalTooHigh': 'Una entrada puede tener hasta {max} kcal. Divídela en dos.',
   'entry.macroTooHigh': '{macro}: hasta {max} g por entrada.',
@@ -654,7 +646,7 @@ export const esPR: Record<I18nKey, string> = {
   'food.detailFailed': 'No se pudo cargar ese alimento. Revisa tu conexión e intenta otra vez.',
   'food.notConfigured': 'La búsqueda de comidas no está configurada. Ingresa los macros manualmente.',
   'food.results': 'Resultados',
-  'food.quantity': 'Cantidad',
+  'food.quantity': 'Porciones',
   'food.fewerServings': 'Menos porciones',
   'food.moreServings': 'Más porciones',
   'food.review': 'Revisar',
@@ -696,6 +688,7 @@ export const esPR: Record<I18nKey, string> = {
   'recipe.ingredientA11y': 'Ingrediente {n}',
   'recipe.kcalA11y': 'Calorías, ingrediente {n}',
   'recipe.proteinA11y': 'Proteína (g), ingrediente {n}',
+  'recipe.ingredients': 'Ingredientes',
   'recipe.addIngredient': '+ Añadir ingrediente',
   'recipe.servings': 'Porciones',
   'recipe.perServing': 'Por porción',
@@ -2747,8 +2740,8 @@ export const esPR: Record<I18nKey, string> = {
   'today.repeatedN': 'Se copiaron {n} entradas de ayer',
   'today.copyFromYesterday': 'Registrar otra vez lo de ayer',
   'today.copySlotA11y': 'Copiar {slot} de ayer',
-  'today.copySlotChip': 'De ayer',
-  'today.copySlotChipA11y': 'De ayer: {slot}, registrar otra vez',
+  'today.copySlotRow': 'Igual que ayer · {kcal} kcal',
+  'today.copySlotRowA11y': 'Registrar {slot} igual que ayer, {kcal} calorías',
   'today.copyOtherHint': "Copia las entradas de ayer sin comida asignada; se archivan en la comida de su hora.",
   'entry.deleteConfirm': '¿Eliminar esta entrada?',
   'entry.foodDeleteConfirm': '¿Quitar este alimento?',

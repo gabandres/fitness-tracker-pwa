@@ -97,6 +97,17 @@ it('every row is "Recorded" when each milestone has its own date', async () => {
   expect(view.queryByText(/on or before/)).toBeNull();
 });
 
+it('each earned row carries its own mark, and only earned rows exist (S25 r7 TL-11)', async () => {
+  mockParams = {};
+  mockEarned = { 'first-weigh-in': new Date(2026, 9, 2), 'streak-7': new Date(2026, 9, 9) };
+  const view = await render(<MilestonesScreen />);
+  expect(view.getByTestId('milestone-first-weigh-in-icon', { includeHiddenElements: true })).toBeTruthy();
+  expect(view.getByTestId('milestone-streak-7-icon', { includeHiddenElements: true })).toBeTruthy();
+  expect(view.queryByTestId('milestone-streak-14-icon', { includeHiddenElements: true })).toBeNull();
+  // The mark is decoration: the row's spoken name is unchanged.
+  expect(view.getByTestId('milestone-first-weigh-in').props.accessibilityLabel).toBe('First weigh-in, Recorded Oct 2, 2026');
+});
+
 // S25 r5: where the data holds the day it happened, a backfilled row shows it.
 it('a backfilled row with a real date in the data shows that date; streaks stay "Earned"', async () => {
   mockParams = {};

@@ -24,7 +24,9 @@ const SECTIONS: GlossarySection[] = [
   },
   {
     title: 'numbers.glossary.sectionTrends',
-    terms: ['estimate', 'range', 'formulaLine', 'completeness', 'trend', 'pace', 'targetRun', 'budget', 'atTarget', 'milestoneMark'],
+    // No separate "Maintenance estimate" (S25 r7 TL-13): one concept, one
+    // entry — Maintenance, above, says Trends calls it the estimate.
+    terms: ['range', 'formulaLine', 'completeness', 'trend', 'pace', 'targetRun', 'budget', 'atTarget', 'milestoneMark'],
   },
 ];
 

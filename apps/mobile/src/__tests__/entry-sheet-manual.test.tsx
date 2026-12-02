@@ -66,37 +66,39 @@ it('offers to create the food when a search finds nothing, keeping what was type
   expect(screen.getByTestId('entry-label').props.value).toBe("abuela's arroz");
 });
 
-it('holds Name and Calories in a fixed head ABOVE the scroll area, so no keyboard can scroll them away (S25 r3 ADD-1)', async () => {
-  // Two rounds of scroll fix-ups (owner 2026-10-09; S25 r2) passed here and
-  // still lost both fields in the Release build with the keyboard up. The fix
-  // is structural: neither field has a scrolling ancestor at all.
+it('keeps Name and Calories IN the scroll, only Save fixed, and brings them back when focused (S25 r7 TL-1)', async () => {
+  // Pinned above the scroll from r3 ADD-1 to r6, the fields scrolling under
+  // them read as clipped captions three rounds running. They are the form's
+  // first row now; a focus scrolled past them brings the whole row back.
   const screen = await setup();
   await fireEvent.press(screen.getByTestId('open-manual'));
 
   type El = ReturnType<typeof screen.getByTestId>;
-  const inScroll = (el: El) => {
+  const scrollOf = (el: El) => {
     let p = el.parent;
     while (p && !p.props.onScroll) p = p.parent;
-    return p != null;
+    return p;
   };
-  const head = screen.getByTestId('entry-fixed-head');
-  for (const id of ['entry-label', 'entry-calories']) {
-    const el = screen.getByTestId(id);
-    expect(inScroll(el)).toBe(false);
-    let p = el.parent;
-    while (p && p !== head) p = p.parent;
-    expect(p).toBe(head);
+  const scroll = screen.getByTestId('entry-form-scroll');
+  for (const id of ['entry-label', 'entry-calories', 'entry-protein']) {
+    expect(scrollOf(screen.getByTestId(id))).not.toBeNull();
   }
-  // The rest of the form still scrolls under them.
-  expect(inScroll(screen.getByTestId('entry-protein'))).toBe(true);
 
-  // Focusing either moves nothing: there is nothing to reveal.
   const { ScrollView } = require('react-native');
   const scrollTo = jest.fn();
   ScrollView.prototype.scrollTo = scrollTo;
+  await fireEvent(scroll, 'layout', { nativeEvent: { layout: { x: 0, y: 0, width: 360, height: 300 } } });
+  await fireEvent(screen.getByTestId('entry-fixed-head'), 'layout', {
+    nativeEvent: { layout: { x: 0, y: 0, width: 360, height: 80 } },
+  });
+  // In view: nothing moves.
   await fireEvent(screen.getByTestId('entry-label'), 'focus');
-  await fireEvent(screen.getByTestId('entry-calories'), 'focus');
   expect(scrollTo).not.toHaveBeenCalled();
+  // Scrolled past (the system can carry it there as the keyboard comes and
+  // goes): focusing Calories puts the row back at the top.
+  await fireEvent.scroll(scroll, { nativeEvent: { contentOffset: { y: 120 } } });
+  await fireEvent(screen.getByTestId('entry-calories'), 'focus');
+  expect(scrollTo).toHaveBeenLastCalledWith({ y: 0, animated: true });
   delete ScrollView.prototype.scrollTo;
 });
 

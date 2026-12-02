@@ -391,7 +391,7 @@ export const en = {
   'targetNotice.setOwn': 'Set my own',
 
   // ── recipe URL import ──
-  'recipeImport.title': 'Import from a recipe link',
+  'recipeImport.title': 'Import from a link',
   'recipeImport.desc': 'Paste a link to a recipe page with a nutrition panel. Ignia reads its nutrition and fills in one serving for you to check.',
   'recipeImport.urlPlaceholder': 'https://…',
   'recipeImport.urlA11y': 'Recipe link',
@@ -469,11 +469,8 @@ export const en = {
   'metrics.notLoggedValue': 'Not logged',
   // A running fast past three days (S21) — far more often a forgotten End.
   'metrics.fastCheck': 'Still fasting? Tap End, or tap the time to fix when it started.',
-  'metrics.sleepTrend': 'Sleep trend',
-  'metrics.fastingTrend': 'Fasting trend',
-  'metrics.waterTrend': 'Water trend',
-  'metrics.trendCaption': 'Trend',
-  'metrics.trendHint': 'Opens Trends on this chart',
+  'metrics.seeTrends': 'See trends',
+  'metrics.trendHint': 'Opens your habits in Trends',
 
   // ── entry sheet ──
   'entry.addTitle': 'Add food',
@@ -492,7 +489,7 @@ export const en = {
     'The number to aim for today. It comes from your maintenance and your goal, and you can set it yourself in Settings, Daily targets.',
   'numbers.glossary.maintenance': 'Maintenance',
   'numbers.glossary.maintenanceBody':
-    'What you burn on an average day, all in — sleeping, walking around, training. Eat that and your weight holds steady. Eat under it and you lose.',
+    'What you burn on an average day, all in — sleeping, walking around, training. Eat that and your weight holds steady. Eat under it and you lose. Trends calls it your maintenance estimate: Ignia\'s best current answer, which moves as you log more. Treat a change of 50 or 100 as noise, not news.',
   'numbers.glossary.protein': 'Protein target',
   'numbers.glossary.proteinBody':
     'Grams of protein a day. It tracks your body weight rather than your calories, because it is there to protect muscle while you lose fat.',
@@ -502,9 +499,6 @@ export const en = {
   'numbers.glossary.measured': 'Measured',
   'numbers.glossary.measuredBody':
     'The badge beside Maintenance means the number came from YOUR data — what you ate against how your weight actually moved. "Still settling" means part of it is still the formula estimate; that share shrinks as gaps roll off your record. Before there is enough of your data, Ignia uses the formula estimate, worked out from your weight, height, age, sex and activity, and says so.',
-  'numbers.glossary.estimate': 'Maintenance estimate',
-  'numbers.glossary.estimateBody':
-    'Ignia\'s best current answer for what you burn. It moves as you log more, and it is an estimate: treat a change of 50 or 100 as noise, not news.',
   'numbers.glossary.completeness': 'Logging completeness',
   'numbers.glossary.completenessBody':
     'How many of the last few weeks you actually logged. Above 70% we trust the measured number; below that we lean on the formula instead. Higher is better.',
@@ -666,7 +660,6 @@ export const en = {
   'entry.hideRecent': 'Hide from recents',
   'entry.removeMyFood': 'Remove from My Foods',
   'entry.removePreset': 'Remove from Quick add',
-  'entry.presetUsualKcal': '{n} kcal (last {last})',
   'entry.presetRemoved': '“{name}” removed from Quick add.',
   'entry.keepOpen': 'Keep open to add more',
   'entry.keepOpenShort': 'Keep open',
@@ -675,7 +668,6 @@ export const en = {
   'entry.datePrevA11y': 'Previous day',
   'entry.dateNextA11y': 'Next day',
   'entry.caloriesA11y': '{n} calories',
-  'entry.presetUsualA11y': '{n} calories, last logged at {last}',
   'entry.reviewTitle': 'Check and add',
   'entry.kcalTooHigh': 'One entry can be up to {max} kcal. Split it into two.',
   'entry.macroTooHigh': '{macro} can be up to {max} g in one entry.',
@@ -710,7 +702,7 @@ export const en = {
   'food.detailFailed': "Couldn't load that food. Check your connection and try again.",
   'food.notConfigured': "Food search isn't set up yet. Enter macros manually.",
   'food.results': 'Results',
-  'food.quantity': 'Quantity',
+  'food.quantity': 'Servings',
   'food.fewerServings': 'Fewer servings',
   'food.moreServings': 'More servings',
   'food.review': 'Review',
@@ -752,6 +744,7 @@ export const en = {
   'recipe.ingredientA11y': 'Ingredient {n}',
   'recipe.kcalA11y': 'Calories, ingredient {n}',
   'recipe.proteinA11y': 'Protein (g), ingredient {n}',
+  'recipe.ingredients': 'Ingredients',
   'recipe.addIngredient': '+ Add ingredient',
   'recipe.servings': 'Servings',
   'recipe.perServing': 'Per serving',
@@ -2943,8 +2936,8 @@ export const en = {
   'today.repeatedN': 'Copied {n} entries from yesterday',
   'today.copyFromYesterday': 'Log again from yesterday',
   'today.copySlotA11y': "Copy yesterday's {slot}",
-  'today.copySlotChip': 'Yesterday',
-  'today.copySlotChipA11y': 'Yesterday: log {slot} again',
+  'today.copySlotRow': 'Same as yesterday · {kcal} kcal',
+  'today.copySlotRowA11y': 'Log the same {slot} as yesterday, {kcal} calories',
   'today.copyOtherHint': "Copies yesterday's entries that had no meal; they file under the meal for their time.",
   'entry.deleteConfirm': 'Delete this entry?',
   'entry.foodDeleteConfirm': 'Remove this food?',
