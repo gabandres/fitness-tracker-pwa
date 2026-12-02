@@ -829,6 +829,10 @@ export const createStyles = ({ colors, scheme, shadow }: Theme) => StyleSheet.cr
     gap: space.sm,
     backgroundColor: scheme === 'dark' ? colors.paper : colors.inputBg,
     borderRadius: radius.md,
+    // The summary tiles' edge (S25 r7 TRN-11): white on cream with no line,
+    // the "Not done" card all but vanished in light.
+    borderWidth: 1,
+    borderColor: colors.line,
     paddingHorizontal: space.lg,
     paddingVertical: space.md,
     marginTop: space.xs,
@@ -1219,6 +1223,10 @@ export const createStyles = ({ colors, scheme, shadow }: Theme) => StyleSheet.cr
   // template workout. `flexGrow` rather than `flex: 1` so the JS sheet, whose
   // panel has no definite height, still sizes the scroll to its content.
   finishScrollFill: { flexGrow: 1, flexShrink: 1 },
+  // The Finish sheet's scroll hugs its content (S25 r7 TRN-11), so Complete
+  // follows the last line instead of sitting under ~280 pt of blank at full
+  // height; `flexShrink` still clamps a long one and keeps Complete pinned.
+  finishScrollHug: { flexGrow: 0, flexShrink: 1 },
   finishFooter: {
     paddingTop: space.md,
     gap: space.xs,

@@ -2667,6 +2667,7 @@ export const esPR: Record<I18nKey, string> = {
   'train.untickedSets.one': '{n} serie tiene números pero no está marcada — se guardará como hecha.',
   'train.untickedSets.other': '{n} series tienen números pero no están marcadas — se guardarán como hechas.',
   'train.summaryVsLast': '{delta} de volumen vs. la última vez',
+  'train.summaryVsLastNamed': '{delta} de volumen vs. {name} la última vez',
   'train.summaryLoadVsLast': '{name}: {delta} vs. la última vez',
   'train.summaryLoadMoved.one': '{n} ejercicio con otro peso vs. la última vez',
   'train.summaryLoadMoved.other': '{n} ejercicios con otro peso vs. la última vez',
