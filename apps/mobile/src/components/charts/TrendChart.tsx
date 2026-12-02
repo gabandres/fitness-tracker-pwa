@@ -9,10 +9,8 @@ import { useTheme, useThemedStyles, type Theme } from '@/lib/theme-context';
 import { font, radius, space } from '@/theme';
 import {
   type Frame,
-  domainOf,
+  chartScale,
   dotsPath,
-  fencesOf,
-  niceTicks,
   indexAtX,
   labelWidth,
   lastIndexWithValue,
@@ -226,18 +224,15 @@ function TrendChartImpl({
   // the maintenance axis ran 200 → 2,850 off one half-logged day, and the
   // protein axis printed 16 / 86 / 155). A dot series that opts in stretches
   // the axis only to its outlier fences; everything never goes below zero.
-  const scale = useMemo(() => {
-    const dotSeries = dots.map((d) => {
-      if (!d.clipOutliers) return d.values;
-      const fence = fencesOf(d.values);
-      return fence ? d.values.map((v) => (v == null || v < fence.min || v > fence.max ? null : v)) : d.values;
-    });
-    const all = [...lines.map((l) => l.values), ...dotSeries, reference ? [reference.value] : []];
-    const raw = domainOf(all, { minSpan: 2, padFrac: 0 });
-    if (!raw) return null;
-    const nonNegative = all.every((s) => s.every((v) => v == null || v >= 0));
-    return niceTicks(raw, { floor: nonNegative ? 0 : undefined });
-  }, [lines, dots, reference]);
+  const scale = useMemo(
+    () =>
+      chartScale(
+        lines.map((l) => l.values),
+        dots.map((d) => ({ values: d.values, clip: d.clipOutliers })),
+        reference?.value,
+      ),
+    [lines, dots, reference],
+  );
   const domain = useMemo(() => (scale ? { min: scale.min, max: scale.max } : null), [scale]);
   // One label per gridline, top first.
   const ticks = useMemo(

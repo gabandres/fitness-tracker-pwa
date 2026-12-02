@@ -18,7 +18,7 @@ import { ptBR } from '@/i18n/pt-BR';
 import { esPR } from '@/i18n/es-PR';
 import type { I18nKey, TFn } from '@/i18n';
 import { TrendChart } from '@/components/charts/TrendChart';
-import { domainOf, indexAtX, linePaths, xAt } from '@/components/charts/chart-geometry';
+import { chartScale, domainOf, indexAtX, linePaths, xAt } from '@/components/charts/chart-geometry';
 import { maintenanceLine, slopeLabel, targetLine } from '@/components/charts/trend-copy';
 import {
   ExpenditureCard,
@@ -280,6 +280,33 @@ describe('the maintenance chart says what is actually drawn (review S20, bug 7)'
     expect(v.queryByTestId('expenditure-chart-lead-note', { includeHiddenElements: true })).toBeNull();
   });
 
+  // S25 r8 TR-8: the hollow dot pinned to the axis edge was in no legend, and
+  // the milestone key was a sentence on a row of its own.
+  it('counts the dots the axis pins to its edge, from the same maths the chart draws with', () => {
+    const line = [2400, 2400, 2400, 2400, 2400, 2400];
+    expect(chartScale([line], [{ values: [2000, 2050, 1980, 2020, 2010, 300], clip: true }])?.offScale).toBe(1);
+    expect(chartScale([line], [{ values: [2000, 2050, 1980, 2020, 2010, 1990], clip: true }])?.offScale).toBe(0);
+    // An unclipped series stretches the axis instead.
+    expect(chartScale([line], [{ values: [2000, 2050, 1980, 2020, 2010, 300] }])?.offScale).toBe(0);
+  });
+
+  it('names the hollow "off the scale" dot in the legend only when one is drawn (S25 r8 TR-8)', async () => {
+    const off = await drawLead([2000, 2050, 1980, 2020, 300, 2010]); // the last day is live, never drawn
+    expect(off.getByTestId('expenditure-legend-offscale', { includeHiddenElements: true })).toHaveTextContent('Off the scale');
+    expect(off.getAllByTestId('trend-chart-offscale', { includeHiddenElements: true }).length).toBeGreaterThan(0);
+    const none = await drawLead([2000, 2050, 1980, 2020, 2010, 1990]);
+    expect(none.queryByTestId('expenditure-legend-offscale', { includeHiddenElements: true })).toBeNull();
+  });
+
+  it('puts the milestone in the one legend, not on a sentence row of its own (S25 r8 TR-8)', async () => {
+    const series = k6.map((k) => pt(k, 2400, 'measured'));
+    const v = await render(
+      <ExpenditureCard {...base} keys={k6} days={6} intake={[2000, 2050, 1980, 2020, 2010, 1990]} series={series} target={0} milestones={{ 'first-weigh-in': new Date(2026, 9, 3, 9) }} />,
+    );
+    expect(v.getByTestId('expenditure-legend-milestone', { includeHiddenElements: true })).toHaveTextContent('Milestone');
+    expect(v.queryByTestId('expenditure-milestone-key', { includeHiddenElements: true })).toBeNull();
+  });
+
   it('a seed-only account hears "no estimate yet", not "formula estimate"', async () => {
     const series = keys.map((k) => pt(k, null, 'seed'));
     const view = await render(<ExpenditureCard {...base} series={series} target={1850} />);
@@ -292,7 +319,7 @@ describe('the maintenance chart says what is actually drawn (review S20, bug 7)'
     const series = keys.map((k) => pt(k, 2400, 'measured'));
     const onOpenDay = jest.fn();
     const view = await render(<ExpenditureCard {...base} onOpenDay={onOpenDay} series={series} target={1850} />);
-    expect(view.getByTestId('trends-open-day-hint', { includeHiddenElements: true })).toHaveTextContent('Tap a day to open it in History. Touch and hold, then drag, to read each day.');
+    expect(view.getByTestId('trends-open-day-hint', { includeHiddenElements: true })).toHaveTextContent('Tap a day to open it in History. Touch and hold, then drag, to read each day and milestone.');
     await fireEvent(view.getByTestId('expenditure-chart-plot'), 'accessibilityAction', { nativeEvent: { actionName: 'openDay' } });
     expect(onOpenDay).toHaveBeenCalledWith('2026-10-03');
     expect(view.queryByTestId('trends-open-day-hint', { includeHiddenElements: true })).toBeNull();

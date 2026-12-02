@@ -146,6 +146,36 @@ export function fencesOf(values: readonly (number | null | undefined)[]): Domain
   return { min: q1 - 1.5 * iqr, max: q3 + 1.5 * iqr };
 }
 
+/**
+ * The y axis a {@link TrendChart} draws, and how many dots fall off it — one
+ * function, so the chart and its card's legend agree on whether the hollow
+ * "off the scale" dot is there (S25 r8 TR-8: the legend never named it).
+ * Lines and the reference always fit; a `clip` dot series stretches the axis
+ * only to its outlier fences, and a dot past the snapped axis is pinned there.
+ */
+export function chartScale(
+  lines: readonly (readonly (number | null | undefined)[])[],
+  dots: readonly { values: readonly (number | null | undefined)[]; clip?: boolean }[],
+  reference?: number,
+): { min: number; max: number; ticks: number[]; offScale: number } | null {
+  const dotSeries = dots.map((d) => {
+    if (!d.clip) return d.values;
+    const fence = fencesOf(d.values);
+    return fence ? d.values.map((v) => (v == null || v < fence.min || v > fence.max ? null : v)) : d.values;
+  });
+  const all = [...lines, ...dotSeries, reference != null ? [reference] : []];
+  const raw = domainOf(all, { minSpan: 2, padFrac: 0 });
+  if (!raw) return null;
+  const nonNegative = all.every((s) => s.every((v) => v == null || v >= 0));
+  const scale = niceTicks(raw, { floor: nonNegative ? 0 : undefined });
+  let offScale = 0;
+  for (const d of dots) {
+    if (!d.clip) continue;
+    for (const v of d.values) if (typeof v === 'number' && Number.isFinite(v) && (v < scale.min || v > scale.max)) offScale++;
+  }
+  return { ...scale, offScale };
+}
+
 export function yAt(v: number, d: Domain, f: Frame): number {
   'worklet';
   const plotH = Math.max(0, f.height - f.padT - f.padB);
