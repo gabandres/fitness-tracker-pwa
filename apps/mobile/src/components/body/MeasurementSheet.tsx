@@ -350,15 +350,41 @@ export function MeasurementSheet({
           {rangeHint ?? t('body.measureNeedOne')}
         </Text>
       ) : null}
-      <TouchableOpacity
-        onPress={() => setHowOpen((v) => !v)}
-        style={styles.howToggle}
-        accessibilityRole="button"
-        accessibilityState={{ expanded: howOpen }}
-        testID="measure-sheet-how"
-      >
-        <Text style={styles.howText}>{howOpen ? t('body.howToMeasureHide') : t('body.howToMeasure')}</Text>
-      </TouchableOpacity>
+      {/* "More" sits beside "How to measure", above the fields (S25 r8 BD-6):
+          under the last field it was under the decimal pad too, and the sheet
+          had nothing to scroll, so the swipe that should find it moved
+          nothing. Up here it is in sight the moment the sheet opens. */}
+      <View style={styles.linksRow}>
+        <TouchableOpacity
+          onPress={() => setHowOpen((v) => !v)}
+          style={styles.howToggle}
+          accessibilityRole="button"
+          accessibilityState={{ expanded: howOpen }}
+          testID="measure-sheet-how"
+        >
+          <Text style={styles.howText}>{howOpen ? t('body.howToMeasureHide') : t('body.howToMeasure')}</Text>
+        </TouchableOpacity>
+        {!showExtra && extra.length ? (
+          // One-way: once open the fields stay, so a typed value is never
+          // hidden behind a collapsed row.
+          <TouchableOpacity
+            onPress={() => {
+              setMoreOpen(true);
+              // Into the first new field, once it has mounted.
+              const first = extra[0].key;
+              setTimeout(() => refs.current[first]?.focus(), 50);
+            }}
+            style={styles.moreRow}
+            accessibilityRole="button"
+            accessibilityState={{ expanded: false }}
+            testID="measure-more"
+          >
+            <Text style={styles.howText}>
+              {t('body.measureMore', { fields: extra.map((f) => t(f.labelKey).toLowerCase()).join(', ') })}
+            </Text>
+          </TouchableOpacity>
+        ) : null}
+      </View>
       {howOpen ? (
         <View style={styles.howBox} testID="measure-sheet-how-body">
           <Text style={styles.howLine}>{t('body.measureHint', { unit: unitName })}</Text>
@@ -383,26 +409,6 @@ export function MeasurementSheet({
         onSubmitLast={() => void save()}
         onFocusField={revealFocused}
       />
-      {!showExtra && extra.length ? (
-        // One-way: once open the fields stay, so a typed value is never
-        // hidden behind a collapsed row.
-        <TouchableOpacity
-          onPress={() => {
-            setMoreOpen(true);
-            // Into the first new field, once it has mounted.
-            const first = extra[0].key;
-            setTimeout(() => refs.current[first]?.focus(), 50);
-          }}
-          style={styles.moreRow}
-          accessibilityRole="button"
-          accessibilityState={{ expanded: false }}
-          testID="measure-more"
-        >
-          <Text style={styles.howText}>
-            {t('body.measureMore', { fields: extra.map((f) => t(f.labelKey).toLowerCase()).join(', ') })}
-          </Text>
-        </TouchableOpacity>
-      ) : null}
       {showBodyFat ? (
         <View style={styles.bfBlock} testID="measure-bodyfat-block">
           <Text style={styles.fieldLabel}>{t('measure.bodyFat')}</Text>
@@ -650,9 +656,11 @@ const createStyles = ({ colors }: Theme) =>
     measureInputUnit: { paddingRight: space.xl + space.md },
     unitInField: { position: 'absolute', right: space.md, top: 0, bottom: 0, justifyContent: 'center' },
     unitInFieldText: { fontSize: font.body, color: colors.muted },
-    howToggle: { alignSelf: 'flex-start', minHeight: TARGET, justifyContent: 'center', marginBottom: space.xs },
+    // The two links, one row; the second wraps under the first at large text.
+    linksRow: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', columnGap: space.md, marginBottom: space.xs },
+    howToggle: { minHeight: TARGET, justifyContent: 'center' },
     howText: { fontSize: font.small, color: colors.teal, fontWeight: '700' },
-    moreRow: { alignSelf: 'stretch', minHeight: TARGET, justifyContent: 'center', marginTop: space.sm },
+    moreRow: { minHeight: TARGET, justifyContent: 'center' },
     howBox: { gap: space.xs, marginBottom: space.md },
     howLine: { fontSize: font.small, color: colors.muted },
     bfBlock: { gap: space.xs, marginTop: space.md },

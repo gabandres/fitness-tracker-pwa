@@ -462,6 +462,12 @@ describe('S25 Body (TB-4, TB-8, TB-9)', () => {
     expect(s.queryByTestId('measure-bicep')).toBeNull();
     expect(s.getByTestId('measure-bf-sites')).toHaveTextContent('Waist and neck give your body-fat estimate.');
     expect(s.getByTestId('measure-more')).toHaveTextContent('More: hip, bicep');
+    // Above the fields, beside "How to measure" (S25 r8 BD-6): under the last
+    // field it sat under the decimal pad, where nothing scrolled it up.
+    let row = s.getByTestId('measure-sheet-how').parent;
+    while (row && !within(row).queryByTestId('measure-more')) row = row.parent;
+    expect(row).toBeTruthy();
+    expect(within(row!).queryByTestId('measure-waist')).toBeNull();
     await fireEvent.press(s.getByTestId('measure-more'));
     expect(s.queryByTestId('measure-more')).toBeNull();
     expect(s.getByTestId('measure-hip')).toBeTruthy();
