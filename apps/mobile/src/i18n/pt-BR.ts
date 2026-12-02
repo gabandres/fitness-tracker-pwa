@@ -354,7 +354,7 @@ export const ptBR: Record<I18nKey, string> = {
   'targetNotice.setOwn': 'Definir a minha',
 
   // ── recipe URL import ──
-  'recipeImport.title': 'Importar de um link de receita',
+  'recipeImport.title': 'Importar de um link',
   'recipeImport.desc': 'Cole o link de uma página de receita com tabela nutricional. O Ignia lê a informação nutricional e preenche uma porção para você conferir.',
   'recipeImport.urlPlaceholder': 'https://…',
   'recipeImport.urlA11y': 'Link da receita',

@@ -976,7 +976,9 @@ function TodayScreen({ onRetry }: { onRetry: () => void }) {
             accessibilityLabel={t('history.prevDay')}
             testID="today-prev-day"
           >
-            <Ionicons name="chevron-back" size={16} color={colors.muted} />
+            {/* A caret, not a chevron (S25 r7 TL-27): "‹ Tue, Dec 1" read as
+                Back. The past day's own stepper uses the same mark. */}
+            <Ionicons name="caret-back" size={14} color={colors.muted} />
           </TouchableOpacity>
           {/* Its own full-width row under the title and icons (S25 AND-3):
               inside the title's block it got whatever width the icons left, and

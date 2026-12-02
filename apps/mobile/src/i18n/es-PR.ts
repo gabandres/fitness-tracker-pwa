@@ -355,7 +355,7 @@ export const esPR: Record<I18nKey, string> = {
   'targetNotice.setOwn': 'Poner la mía',
 
   // ── recipe URL import ──
-  'recipeImport.title': 'Importa desde un enlace de receta',
+  'recipeImport.title': 'Importa desde un enlace',
   'recipeImport.desc': 'Pega el enlace de una página de receta que tenga tabla de nutrición. Ignia lee su nutrición y te llena una porción para que la revises.',
   'recipeImport.urlPlaceholder': 'https://…',
   'recipeImport.urlA11y': 'Enlace de la receta',

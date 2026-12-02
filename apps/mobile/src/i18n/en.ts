@@ -391,7 +391,7 @@ export const en = {
   'targetNotice.setOwn': 'Set my own',
 
   // ── recipe URL import ──
-  'recipeImport.title': 'Import from a recipe link',
+  'recipeImport.title': 'Import from a link',
   'recipeImport.desc': 'Paste a link to a recipe page with a nutrition panel. Ignia reads its nutrition and fills in one serving for you to check.',
   'recipeImport.urlPlaceholder': 'https://…',
   'recipeImport.urlA11y': 'Recipe link',
