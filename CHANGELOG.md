@@ -22,7 +22,7 @@ iOS 27.2 simulator before shipping. Trends+Body has 4 of 11 screens at 90+; ever
   Today's dots; Sign out and Delete grouped; a privacy note on Connected apps; Medication's empty state and toast.
 - **History:** the weigh-in ring sits at its own day's number (r8 put it on the next day; `left: '100%'` resolved
   against the whole cell on device).
-No native change.
+No native change. OTA from `7b9c688a` (gated `ota-release.sh`): iOS group `567a63b0-3cbf-4b4f-84a3-fd052e7bdaa4`, Android `e34f148f-0ff5-40c9-947a-85dbf4fb78c1` (vc 53).
 
 ## 2026-12-02 — S25 rounds 6–8: the third UX OTA (re-scored ~86–90 per surface; a device a11y pass; two Today bugs caught before shipping)
 
