@@ -196,6 +196,21 @@ describe('History calendar', () => {
     expect(dot.borderWidth ?? 0).toBe(0);
   });
 
+  it('the legend ring sits in its row before "weigh-in"; a cell badge hangs off the number, not the corner (S25 r8 HIST-1)', async () => {
+    const key = yesterdayKey();
+    (mockHistory as { days: unknown[] }).days = [
+      { dateKey: key, totalCalories: 500, totalProtein: 0, totalCarbs: 0, totalFat: 0, mealCount: 1, weightLb: 180, exercised: false },
+    ];
+    const screen = await render(<HistoryCalendar />);
+    // Absolute in the legend, the ring printed over its own label.
+    expect(StyleSheet.flatten(screen.getByTestId('legend-weighed').props.style).position).toBeUndefined();
+    const ring = StyleSheet.flatten(within(screen.getByTestId(`day-${key}`)).getByTestId('mark-weighed', { includeHiddenElements: true }).props.style);
+    // Past the number's right edge, whatever its width ("Dec 1").
+    expect(ring.position).toBe('absolute');
+    expect(ring.left).toBe('100%');
+    expect(ring.right).toBeUndefined();
+  });
+
   // S25 r2 HIST-1: a logged day with no verdict (today, or no profile) used
   // the "on target" dot with no legend entry, so today read as on target.
   it('wears the shared pushed-screen header: title in the bar, the shared back (S25 r3 SHELL-1)', async () => {
