@@ -1,3 +1,4 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Text, TextInput, TouchableOpacity, View } from 'react-native';
@@ -23,6 +24,7 @@ import { useDoneKeyProps } from '@/components/KeyboardBar';
 import { ConfirmHost, confirm } from '@/components/ConfirmSheet';
 import { OfflineBanner } from '@/components/OfflineBanner';
 import { showToast } from '@/components/Toast';
+import { Touchable } from '@/components/Touchable';
 import { ChoiceRow, NavRow, SettingsSection, SwitchRow, createSettingsStyles } from '@/components/settings/SettingsParts';
 import { useIsOffline } from '@/lib/connectivity';
 import { formatNumber } from '@/lib/date-format';
@@ -286,6 +288,7 @@ export default function SettingsAdvanced() {
   const phaseOverridden = profile?.trainingPhase != null;
   const goalName = t(PHASE_LABEL[effectiveTrainingPhase({ goalDirection: profile?.goalDirection })]);
   const [phaseOpen, setPhaseOpen] = useState(false);
+  const [phaseInfoOpen, setPhaseInfoOpen] = useState(false);
   const phaseChooserOpen = phaseOverridden || phaseOpen;
 
   async function pickPhase(next: TrainingPhase) {
@@ -358,16 +361,32 @@ export default function SettingsAdvanced() {
                   follows; the chooser is behind a link, and an override has
                   its way back. */}
               <View style={styles.phaseHead} testID="settings-phase">
-                <Text style={styles.rowLabel}>{t('settings.trainingPhase')}</Text>
-                {/* What a phase IS (S25 R3 SET-5): the page named it and never
-                    said; the chooser's explanation is behind the link. */}
-                {/* Explained in place (S25 R4 SET-2): what a phase does AND what
-                    each one does, at body size — the second line was behind
-                    "Choose a different phase", so the page asked for a choice
-                    it never explained. */}
-                <Text style={styles.rowValue} testID="settings-phase-what">
-                  {t('settings.trainingPhaseWhat')} {t('settings.trainingPhaseSub')}
-                </Text>
+                {/* One plain line per control (S25 r7 SET-11): the label, the
+                    phase that applies, the link. What a phase IS and what each
+                    one does (R3 SET-5, R4 SET-2) opens in place from the ⓘ
+                    beside the word, rather than three ideas in one paragraph. */}
+                <View style={styles.phaseLabelRow}>
+                  <Text style={styles.rowLabel}>{t('settings.trainingPhase')}</Text>
+                  <Touchable
+                    onPress={() => setPhaseInfoOpen((o) => !o)}
+                    style={styles.infoBtn}
+                    accessibilityRole="button"
+                    accessibilityLabel={t('settings.trainingPhaseInfoA11y')}
+                    accessibilityState={{ expanded: phaseInfoOpen }}
+                    testID="settings-phase-info"
+                  >
+                    <Ionicons
+                      name={phaseInfoOpen ? 'information-circle' : 'information-circle-outline'}
+                      size={20}
+                      color={colors.muted}
+                    />
+                  </Touchable>
+                </View>
+                {phaseInfoOpen ? (
+                  <Text style={styles.rowValue} testID="settings-phase-what">
+                    {t('settings.trainingPhaseWhat')} {t('settings.trainingPhaseSub')}
+                  </Text>
+                ) : null}
                 <Text style={[styles.rowValue, styles.phaseStatus]} testID="settings-phase-status">
                   {phaseOverridden
                     ? t('settings.trainingPhaseOwn', { goal: goalName })
@@ -449,17 +468,17 @@ export default function SettingsAdvanced() {
                     accessibilityLabel={t('settings.volumeGateA11y', { unit: bodyWeightUnit(unit) })}
                     testID="settings-volume-gate"
                   />
-                  {/* The unit once there is a number for it to qualify. */}
-                  {gateText.trim() ? (
-                    <Text
-                      style={styles.gateUnit}
-                      accessibilityElementsHidden
-                      importantForAccessibility="no"
-                      testID="settings-volume-gate-unit"
-                    >
-                      {bodyWeightUnit(unit)}
-                    </Text>
-                  ) : null}
+                  {/* The unit always (S25 r7 SET-11): the empty field said
+                      nothing about what to type until you typed. Dimmed beside
+                      the example, ink once it qualifies a number. */}
+                  <Text
+                    style={[styles.gateUnit, !gateText.trim() && styles.gateUnitEmpty]}
+                    accessibilityElementsHidden
+                    importantForAccessibility="no"
+                    testID="settings-volume-gate-unit"
+                  >
+                    {bodyWeightUnit(unit)}
+                  </Text>
                 </View>
               </View>
               {gateErr ? (

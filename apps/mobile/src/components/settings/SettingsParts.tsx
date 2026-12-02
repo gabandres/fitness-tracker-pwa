@@ -275,6 +275,14 @@ export const createSettingsStyles = ({ colors }: Theme) => StyleSheet.create({
    *  palette's secondary-action colour, as the sign-in rows'. */
   linkText: { fontSize: font.body, color: colors.teal, fontWeight: '700' },
   phaseHead: { gap: 2 },
+  /** "Training phase" and its ⓘ (S25 r7 SET-11). The button is a platform
+   *  target tall without making the label row that tall: negative margins
+   *  pull it back to the text's height. */
+  phaseLabelRow: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
+  infoBtn: {
+    minWidth: TARGET, minHeight: TARGET, alignItems: 'center', justifyContent: 'center',
+    marginVertical: -(TARGET - 24) / 2, marginLeft: -space.sm,
+  },
   /** Which phase applies, under its explanation: the answer, so ink. */
   phaseStatus: { color: colors.ink, marginTop: space.xs },
   /** A label that opens the second or later control of a group card
@@ -380,6 +388,8 @@ export const createSettingsStyles = ({ colors }: Theme) => StyleSheet.create({
     fontSize: font.body, color: colors.ink, textAlign: 'right',
   },
   gateUnit: { fontSize: font.body, color: colors.muted },
+  /** Beside the example, before there is a number: as dim as the example. */
+  gateUnitEmpty: { color: colors.faint },
   gateInputErr: { borderColor: colors.danger },
   gateErr: { fontSize: font.small, color: colors.danger },
   accountHead: { gap: 2, marginBottom: space.md },

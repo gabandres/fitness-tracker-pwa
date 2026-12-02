@@ -248,7 +248,7 @@ describe('S21-2 — Sign-in methods', () => {
     expect(google.props.accessibilityRole).toBe('button');
     expect(google.props.accessibilityLabel).toBe('Disconnect Google');
     expect(ui.getByTestId('signin-methods-disconnect-password').props.accessibilityLabel).toBe(
-      'Disconnect Email and password',
+      'Disconnect Email',
     );
   });
 

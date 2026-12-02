@@ -10,6 +10,7 @@ import {
   paceReality,
   withUnit,
 } from '@macrolog/core';
+import { paceText as weightPaceText } from '@/components/charts/trend-copy';
 import { type I18nKey, useLocale, useT } from '@/i18n';
 import { formatNumber } from '@/lib/date-format';
 import { useStacked } from '@/lib/font-scale';
@@ -49,6 +50,7 @@ export function GoalPaceFields({
   unitSystem,
   tdee,
   profile,
+  actualLbPerWeek,
 }: {
   goal: GoalDirection;
   pace: number;
@@ -59,6 +61,9 @@ export function GoalPaceFields({
   tdee: TdeeResult | null;
   /** For the calorie minimum the pace note reads. */
   profile: { calorieFloor?: number } | null | undefined;
+  /** What the weight is actually doing (core `weightPace`), lb/week, or
+   *  null/absent with too few weigh-ins. */
+  actualLbPerWeek?: number | null;
 }) {
   const t = useT();
   const locale = useLocale();
@@ -136,6 +141,15 @@ export function GoalPaceFields({
           </View>
           </>
         )}
+        {/* The pace asked for beside the pace happening (S25 r7 SET-13): the
+            stepper said −0.80 lb/wk while Body and Trends said "Losing 1.4 lb
+            a week", and nothing tied the two. Same words, same helper, same
+            number as those screens. */}
+        {actualLbPerWeek != null ? (
+          <Text style={styles.hint} testID="refine-pace-actual">
+            {t('refine.paceActual', { pace: weightPaceText(actualLbPerWeek, unitSystem, t, locale) })}
+          </Text>
+        ) : null}
         {paceLimit ? (
           <Text style={styles.paceNote} testID="refine-pace-floor">
             {paceLimit.effectivePace > 0

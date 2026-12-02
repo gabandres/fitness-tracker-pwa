@@ -351,6 +351,7 @@ export default function DailyTargetsScreen() {
             unitSystem={unitSystem}
             tdee={computed?.tdee ?? null}
             profile={profile}
+            actualLbPerWeek={view.loaded ? (view.pace?.lbPerWeek ?? null) : null}
           />
 
           {/* The Settings choice control (r6 SET-1): the same segmented control as

@@ -125,6 +125,6 @@ it('Health and Oura each have their own "What Ignia reads"', async () => {
     expect(ui.getByTestId(id)).toBeTruthy();
   }
   expect(ui.getByText(/^Reads: weight, sleep, water/)).toBeTruthy();
-  expect(ui.getByText(/Apps that bring your data into Ignia\. You approve each one/)).toBeTruthy();
+  expect(ui.getByText(/Apps Ignia shares data with\. You approve each one/)).toBeTruthy();
   expect(ui.queryByText(/plus steps and workouts in/)).toBeNull();
 });

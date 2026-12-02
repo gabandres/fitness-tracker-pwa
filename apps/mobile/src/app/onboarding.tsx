@@ -896,6 +896,19 @@ export default function Onboarding() {
           showsVerticalScrollIndicator={false}
         >
         <Animated.View key={step} entering={entering} style={styles.stepWrap}>
+          {/* "STEP 1 OF 5" over the question, as the tour says it (S25 r7
+              SET-15): dots alone here, the label there, for one kind of
+              progress. The dots already say it to a screen reader. */}
+          {dotIndex >= 0 ? (
+            <Text
+              style={styles.counter}
+              accessibilityElementsHidden
+              importantForAccessibility="no"
+              testID="onboarding-step-label"
+            >
+              {t('tour.progress', { n: dotIndex + 1, total: dotTotal })}
+            </Text>
+          ) : null}
           {step === 'goal' ? (
             <View style={styles.step}>
               <Text style={styles.question} accessibilityRole="header">{t('onboarding.goalQ')}</Text>
@@ -1711,6 +1724,10 @@ const createStyles = ({ colors, shadow }: Theme) =>
     attestText: { flex: 1, fontSize: font.body, color: colors.ink, fontWeight: '600' },
     // A form step.
     step: { gap: space.xl },
+    // The tour's step counter, to the token (S25 r7 SET-15).
+    counter: {
+      fontSize: font.tiny, color: colors.faint, letterSpacing: 0.6, textTransform: 'uppercase', marginBottom: space.sm,
+    },
     question: { fontFamily: type.display, fontSize: 30, color: colors.ink, lineHeight: 36 },
     // Goal cards.
     goals: { gap: space.md },
