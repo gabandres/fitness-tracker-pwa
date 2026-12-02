@@ -88,8 +88,9 @@ describe('SET-1 / SET-2 / SET-4 / SET-5 / SET-6 / SET-8 / SHELL-1', () => {
   it('SET-2: Advanced speaks plainly, and explains Phase in place', () => {
     expect(en).toContain("'settings.autoApply': 'Raise weights for me after each workout',");
     expect(en).toContain("'settings.dumbbellHalfSteps': 'My gym has 2.5-lb dumbbell steps',");
-    // r5 SET-1: it names body weight, and one set (r7 SET-11: in one line).
-    expect(en).toContain(`'settings.volumeGate': 'Add a set at this body weight',`);
+    // r5 SET-1: it names body weight, and one set (r7 SET-11: in one line;
+    // r8 SET-18: what it does, a goal weight).
+    expect(en).toContain(`'settings.volumeGate': 'Extra set at a goal weight',`);
     const adv = read('app/settings-advanced.tsx');
     // The per-phase explanation sits beside "what a phase is", not behind the link.
     expect(adv).toMatch(/\{t\('settings\.trainingPhaseWhat'\)\} \{t\('settings\.trainingPhaseSub'\)\}/);
@@ -115,7 +116,9 @@ describe('SET-1 / SET-2 / SET-4 / SET-5 / SET-6 / SET-8 / SHELL-1', () => {
   });
 
   it('SET-8: the empty medication list shows an example', () => {
-    expect(en).toMatch(/'medication\.empty': 'Nothing here yet\. For example: /);
+    // r8 Visual: the title is its own line now; the example stays.
+    expect(en).toContain("'medication.emptyTitle': 'Nothing here yet',");
+    expect(en).toContain("'medication.empty': 'For example: ");
   });
 
   it('SHELL-1: the floating bar has a soft backing that takes no touches', () => {

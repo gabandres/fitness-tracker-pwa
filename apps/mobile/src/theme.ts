@@ -231,7 +231,8 @@ export const TARGET = Platform.OS === 'android' ? 48 : 44;
  * Protein's one glyph (Ionicons), wherever protein is drawn as an icon rather
  * than a ring's colour key (S25 r7 SET-16): What's new drew a fish and the
  * tour an egg that read as a drop, for the same macro. The rings' legend keeps
- * its green dot — that is the ring's colour, not an icon.
+ * its green dot — that is the ring's colour, not an icon — and so does the
+ * tour's numbers card, which explains that legend (S25 r8 SET-19).
  */
 export const PROTEIN_ICON = 'fish-outline' as const;
 

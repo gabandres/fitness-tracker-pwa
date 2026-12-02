@@ -608,8 +608,19 @@ export default function ConnectedAppsScreen() {
             lines={[t('oura.scopeNote'), t('oura.energyNote'), t('oura.revokeNote')]}
           />
         </View>
-        {/* No footer (S25 r5 SET-5): it repeated the intro, and its "approve
-            it on the provider's own site" was wrong for Apple Health. */}
+        {/* No footer that repeats the intro (S25 r5 SET-5). What sits at the
+            bottom instead (S25 r8 Visual) is what the intro does not say: what
+            happens to the data, and that leaving is one tap here. The spacer
+            pins it to the bottom of a short page rather than leaving the lower
+            half bare. */}
+        <View style={styles.spacer} />
+        <View style={styles.privacy} testID="connected-privacy">
+          <Ionicons name="lock-closed-outline" size={18} color={colors.muted} accessibilityElementsHidden importantForAccessibility="no" />
+          <View style={styles.privacyText}>
+            <Text style={styles.privacyTitle} accessibilityRole="header">{t('connected.privacyTitle')}</Text>
+            <Text style={styles.evidenceLine}>{t('connected.privacyBody')}</Text>
+          </View>
+        </View>
       </DetailScrollView>
 
       {/* Same idiom as the rest-timer priming on Train (`RestNotifyPrompt`)
@@ -669,7 +680,18 @@ export default function ConnectedAppsScreen() {
 const makeStyles = ({ colors }: Theme) =>
   StyleSheet.create({
     screen: { flex: 1, backgroundColor: colors.paper },
-    body: { ...contentColumn, paddingHorizontal: space.xl, paddingTop: space.md, paddingBottom: space.xl, gap: space.lg },
+    body: { ...contentColumn, flexGrow: 1, paddingHorizontal: space.xl, paddingTop: space.md, paddingBottom: space.xl, gap: space.lg },
+    spacer: { flexGrow: 1 },
+    privacy: {
+      flexDirection: 'row',
+      alignItems: 'flex-start',
+      gap: space.sm,
+      paddingTop: space.md,
+      borderTopWidth: 1,
+      borderTopColor: colors.line,
+    },
+    privacyText: { flex: 1, gap: 2 },
+    privacyTitle: { fontSize: font.small, color: colors.ink, fontWeight: '600' },
     subtitle: { fontSize: font.body, color: colors.muted },
 
     card: {

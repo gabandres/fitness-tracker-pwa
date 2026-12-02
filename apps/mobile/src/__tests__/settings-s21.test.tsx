@@ -142,6 +142,14 @@ describe('S21-4 / S25 SET-2 — Settings reads top to bottom in the order people
     expect(testIDs[testIDs.length - 1]).toBe('settings-delete-account');
   });
 
+  it('S25 r8: Sign out and Delete account share the Account card, after About & legal', () => {
+    expect(at("t('settings.aboutLegalSection')", account)).toBeLessThan(at("t('settings.account')", account));
+    const accountCard = account.slice(at("t('settings.account')", account));
+    expect(accountCard).toContain('testID="settings-signout"');
+    expect(accountCard).toContain('testID="settings-delete-account"');
+    expect(accountCard).not.toContain('<SettingsSection>');
+  });
+
   it('no section heading repeats the title of the one row under it', () => {
     // MILESTONES over "Milestones", SEND FEEDBACK over "Send feedback",
     // CONNECTED APPS over "Connected apps", HELP and ABOUT & HELP both.

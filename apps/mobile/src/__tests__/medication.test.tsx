@@ -44,6 +44,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { Medication, MedicationLog } from '@macrolog/core';
 import MedicationScreen from '@/app/medication';
 import { MedicationTodayCard } from '@/components/MedicationTodayCard';
+import * as Toast from '@/components/Toast';
 import { en } from '@/i18n/en';
 import { __resetMedicationStore, clearMedicationLogs, readMedicationLog, writeMedicationLog } from '@/lib/medication';
 import { medicationLogText } from '@/lib/medication-text';
@@ -187,11 +188,15 @@ describe('the Medication screen', () => {
     await settle();
     expect(ui.getByTestId('medication-intro')).toHaveTextContent(/does not give medical advice/);
     expect(ui.getByTestId('medication-privacy')).toHaveTextContent(/^Never leaves this phone\. Signing out removes it\.$/);
-    expect(ui.getByTestId('medication-empty')).toBeTruthy();
+    // S25 r8 Visual: the empty state says what a record holds.
+    expect(ui.getByTestId('medication-empty')).toHaveTextContent(
+      /Nothing here yet.*daily, weekly or every few days.*A reminder.*Each dose.*a weekly injection, on Mondays\.$/,
+    );
     expect(ui.queryByTestId('medication-share')).toBeNull();
   });
 
   it('adds a weekly medication on today\'s weekday and shows it as a dose day', async () => {
+    const toast = jest.spyOn(Toast, 'showToast');
     const ui = await render(<MedicationScreen />);
     await settle();
     await fireEvent.press(ui.getByTestId('medication-add'));
@@ -208,6 +213,9 @@ describe('the Medication screen', () => {
     expect(ui.getByTestId(`medication-card-${id}`)).toHaveTextContent(/Zepbound.*5 mg.*Every Tuesday/);
     expect(ui.getByTestId(`medication-state-${id}`)).toHaveTextContent('Dose day today');
     expect(mockScheduled).toEqual([]);
+    // S25 r8 Delight: a quiet confirmation for a new one.
+    expect(toast).toHaveBeenCalledWith('Added Zepbound.');
+    toast.mockRestore();
   });
 
   it('cannot save a medication with no name', async () => {

@@ -390,10 +390,16 @@ export const createSettingsStyles = ({ colors }: Theme) => StyleSheet.create({
   gateUnit: { fontSize: font.body, color: colors.muted },
   /** Beside the example, before there is a number: as dim as the example. */
   gateUnitEmpty: { color: colors.faint },
+  /** Lose fat pauses the gate (S25 r8 SET-18): dimmed, still editable. */
+  gatePaused: { opacity: 0.6 },
+  gatePausedLine: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
+  gatePausedText: { flexShrink: 1, fontSize: font.small, color: colors.muted },
   gateInputErr: { borderColor: colors.danger },
   gateErr: { fontSize: font.small, color: colors.danger },
   accountHead: { gap: 2, marginBottom: space.md },
   accountEmail: { fontSize: font.small, color: colors.muted },
   deleteRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: TARGET },
   deleteLabel: { fontSize: font.body, color: colors.danger, fontWeight: '600' },
+  /** Delete account under Sign out in the Account card (S25 r8 Visual). */
+  deleteRowDivided: { marginTop: space.md, paddingTop: space.md, borderTopWidth: 1, borderTopColor: colors.line },
 });

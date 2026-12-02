@@ -28,7 +28,6 @@ import { runWorkoutImport } from '@/lib/workout-import';
 import * as haptics from '@/lib/haptics';
 import { type I18nKey, useLocale, useT } from '@/i18n';
 import { useTheme, useThemedStyles } from '@/lib/theme-context';
-import { space } from '@/theme';
 
 /**
  * Settings → Your data & account (S25 SET-2): the file both ways (export,
@@ -100,7 +99,10 @@ export default function SettingsAccount() {
     // Promise chains rather than `try/catch/finally`: the React Compiler skips
     // the whole screen over the statement form.
     await exportDataCsv(user.uid, { travelPeriods: profile?.travelPeriods })
-      .then(({ rows }) => setExportMsg(t('settings.exportDone', { n: rows })))
+      .then(({ rows }) => {
+        haptics.success();
+        setExportMsg(t('settings.exportDone', { n: rows }));
+      })
       .catch(() => setExportMsg(t('settings.exportError')))
       .finally(() => setExporting(false));
   }
@@ -407,31 +409,6 @@ export default function SettingsAccount() {
         {/* ── Sign-in methods ── its own heading, from the card. */}
         <SignInMethodsCard />
 
-        {/* ── Account ── who you are signed in as, and Sign out. */}
-        <SettingsSection>{t('settings.account')}</SettingsSection>
-        <View style={styles.card}>
-          {/* Email on its own line, single-line + middle-ellipsis — a long
-              address wrapped mid-word before. */}
-          <View style={styles.accountHead}>
-            <Text style={styles.rowLabel}>{t('settings.signedInAs')}</Text>
-            <Text style={styles.accountEmail} numberOfLines={1} ellipsizeMode="middle">
-              {user?.email ?? '—'}
-            </Text>
-          </View>
-          {/* The page's one button size (r6 SET-9): an outlined button as
-              Export, Import and Connect are — it was bare text. */}
-          <Touchable
-            style={[styles.secondaryBtn, styles.selfStart]}
-            onPress={confirmSignOut}
-            accessibilityRole="button"
-            accessibilityLabel={t('settings.signOut')}
-            testID="settings-signout"
-          >
-            <Ionicons name="log-out-outline" size={18} color={colors.ink} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" />
-            <Text style={styles.secondaryBtnText}>{t('settings.signOut')}</Text>
-          </Touchable>
-        </View>
-
         {/* ── About & legal ── Apple 5.1.1(i) requires the privacy policy to
             be reachable inside the app, and 1.4.1 wants a medical disclaimer on
             a health app. The Open Food Facts credit satisfies ODbL attribution
@@ -456,11 +433,34 @@ export default function SettingsAccount() {
           <Text style={styles.legalNote}>{t('settings.dataCredit')}</Text>
         </View>
 
-        {/* ── Delete account ── the very bottom, alone in its card, in the
-            danger colour. No divider: it is the only row in its card. */}
-        <View style={[styles.card, { marginTop: space.lg }]}>
+        {/* ── Account ── who you are signed in as, Sign out and Delete
+            account, in ONE card at the very bottom (S25 r8 Visual): the two
+            ways to leave sat a whole legal card apart. Delete is the last
+            control, divided off and in the danger colour. */}
+        <SettingsSection>{t('settings.account')}</SettingsSection>
+        <View style={styles.card}>
+          {/* Email on its own line, single-line + middle-ellipsis — a long
+              address wrapped mid-word before. */}
+          <View style={styles.accountHead}>
+            <Text style={styles.rowLabel}>{t('settings.signedInAs')}</Text>
+            <Text style={styles.accountEmail} numberOfLines={1} ellipsizeMode="middle">
+              {user?.email ?? '—'}
+            </Text>
+          </View>
+          {/* The page's one button size (r6 SET-9): an outlined button as
+              Export, Import and Connect are — it was bare text. */}
           <Touchable
-            style={styles.deleteRow}
+            style={[styles.secondaryBtn, styles.selfStart]}
+            onPress={confirmSignOut}
+            accessibilityRole="button"
+            accessibilityLabel={t('settings.signOut')}
+            testID="settings-signout"
+          >
+            <Ionicons name="log-out-outline" size={18} color={colors.ink} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" />
+            <Text style={styles.secondaryBtnText}>{t('settings.signOut')}</Text>
+          </Touchable>
+          <Touchable
+            style={[styles.deleteRow, styles.deleteRowDivided]}
             onPress={confirmDeleteAccount}
             disabled={deleting}
             accessibilityRole="button"

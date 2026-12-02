@@ -290,6 +290,14 @@ export default function SettingsAdvanced() {
   const [phaseOpen, setPhaseOpen] = useState(false);
   const [phaseInfoOpen, setPhaseInfoOpen] = useState(false);
   const phaseChooserOpen = phaseOverridden || phaseOpen;
+  // Lose fat adds no sets, so the gate waits (`volumeGateMet`): say whose
+  // choice paused it, the goal's or the user's own phase.
+  const gatePaused = trainingPhase === 'cut';
+  const gatePausedText = !gatePaused
+    ? null
+    : phaseOverridden
+      ? t('settings.volumeGatePausedPhase', { phase: t(PHASE_LABEL.cut) })
+      : t('settings.volumeGatePausedGoal', { goal: t(PHASE_LABEL.cut) });
 
   async function pickPhase(next: TrainingPhase) {
     // Picking the phase the goal already gives still writes when nothing is
@@ -447,8 +455,17 @@ export default function SettingsAdvanced() {
                 {/* The unit inside the field's box (S25 r5 SET-1): beside it,
                     "lb" read as a second, separate value. The field grows to
                     fill the box, so a tap anywhere but the unit lands in it. */}
+                {/* Paused while the phase is Lose fat (S25 r8 SET-18): the
+                    engine adds nothing in a cut (`volumeGateMet`), so the box
+                    dims and says so. It stays editable on purpose: the goal
+                    weight is typically set DURING the cut it ends. */}
                 <View
-                  style={[styles.gateField, gateErr && styles.gateInputErr, offline && styles.segmentBtnOff]}
+                  style={[
+                    styles.gateField,
+                    gatePaused && styles.gatePaused,
+                    gateErr && styles.gateInputErr,
+                    offline && styles.segmentBtnOff,
+                  ]}
                   testID="settings-volume-gate-field"
                 >
                   <TextInput
@@ -466,6 +483,7 @@ export default function SettingsAdvanced() {
                     maxLength={6}
                     {...doneKey}
                     accessibilityLabel={t('settings.volumeGateA11y', { unit: bodyWeightUnit(unit) })}
+                    accessibilityHint={gatePausedText ?? undefined}
                     testID="settings-volume-gate"
                   />
                   {/* The unit always (S25 r7 SET-11): the empty field said
@@ -480,6 +498,14 @@ export default function SettingsAdvanced() {
                     {bodyWeightUnit(unit)}
                   </Text>
                 </View>
+                {gatePausedText ? (
+                  <View style={styles.gatePausedLine} testID="settings-volume-gate-paused-row">
+                    <Ionicons name="pause-circle-outline" size={16} color={colors.muted} />
+                    <Text style={styles.gatePausedText} testID="settings-volume-gate-paused">
+                      {gatePausedText}
+                    </Text>
+                  </View>
+                ) : null}
               </View>
               {gateErr ? (
                 <Text style={styles.gateErr} testID="settings-volume-gate-error">
