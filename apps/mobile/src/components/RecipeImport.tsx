@@ -178,6 +178,24 @@ export function RecipeImport({ onApply, onCancel, onClose, onDirtyChange }: Prop
         </Text>
       ) : null}
 
+      {/* How to get a link, while there is nothing else to show (S25 r8
+          TL-26): the sheet was 70% empty under one field, and "paste a link"
+          assumed the user knew where a recipe's link comes from. A Paste
+          button would need a clipboard module no installed binary has. */}
+      {!result && !error && !loading ? (
+        <View style={styles.how} testID="recipe-import-how">
+          <Text style={styles.howTitle} accessibilityRole="header">{t('recipeImport.howTitle')}</Text>
+          {(['recipeImport.how1', 'recipeImport.how2', 'recipeImport.how3'] as const).map((k, i) => (
+            <View key={k} style={styles.howRow}>
+              <View style={styles.howNum} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
+                <Text style={styles.howNumText}>{formatNumber(i + 1, locale)}</Text>
+              </View>
+              <Text style={styles.howText}>{t(k)}</Text>
+            </View>
+          ))}
+        </View>
+      ) : null}
+
       {result ? (
         <ScrollView keyboardShouldPersistTaps="handled" style={styles.resultScroll}>
           <View style={styles.resultCard}>
@@ -258,6 +276,12 @@ const createStyles = ({ colors }: Theme) => StyleSheet.create({
   fetchText: { fontSize: font.small, fontWeight: '800', color: colors.ink },
   error: { fontSize: font.small, color: colors.danger, lineHeight: 18 },
   resultScroll: { maxHeight: 180 },
+  how: { marginTop: space.md, gap: space.sm, padding: space.md, borderRadius: radius.md, backgroundColor: colors.card },
+  howTitle: { fontSize: font.body, fontWeight: '800', color: colors.ink },
+  howRow: { flexDirection: 'row', alignItems: 'flex-start', gap: space.sm },
+  howNum: { width: 24, height: 24, borderRadius: 12, backgroundColor: colors.ink, alignItems: 'center', justifyContent: 'center' },
+  howNumText: { fontSize: font.tiny, fontWeight: '800', color: colors.onInk },
+  howText: { flex: 1, fontSize: font.small, color: colors.ink, lineHeight: 20 },
   resultCard: {
     backgroundColor: colors.card,
     borderWidth: 1,

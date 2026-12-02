@@ -58,6 +58,29 @@ describe('TL-8 — one header shape for every sheet, in fact', () => {
   });
 });
 
+describe('REC-1 — no "Per serving 0 kcal" before an ingredient', () => {
+  it('appears once an ingredient has calories', async () => {
+    const { RecipeBuilder } = require('@/components/RecipeBuilder');
+    const view = await render(<RecipeBuilder onApply={jest.fn()} onCancel={jest.fn()} />);
+    expect(view.queryByTestId('recipe-per-serving')).toBeNull();
+    await fireEvent.changeText(view.getByTestId('recipe-ing-name-0'), 'Rice');
+    expect(view.queryByTestId('recipe-per-serving')).toBeNull();
+    await fireEvent.changeText(view.getByTestId('recipe-ing-kcal-0'), '200');
+    expect(view.getByTestId('recipe-per-serving')).toHaveTextContent(/200/);
+  });
+});
+
+describe('TL-26 — the import step says where a link comes from', () => {
+  it('three steps under the field until there is a result', async () => {
+    const { RecipeImport } = require('@/components/RecipeImport');
+    const view = await render(<RecipeImport onApply={jest.fn()} onCancel={jest.fn()} onClose={jest.fn()} />);
+    const how = view.getByTestId('recipe-import-how');
+    expect(how).toHaveTextContent(/How to get the link/);
+    expect(how).toHaveTextContent(/Open the recipe in your browser\./);
+    expect(how).toHaveTextContent(/then tap Paste\./);
+  });
+});
+
 describe('ADD-1 — the add sheet says its meal can change', () => {
   const preset: MealPreset = { id: 'p1', name: 'Oats', calories: 300, protein: 10 };
 

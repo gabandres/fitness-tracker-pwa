@@ -455,13 +455,18 @@ export function RecipeBuilder({ onApply, onCancel, onClose, onDirtyChange }: Pro
             testID="recipe-servings"
           />
         </View>
-        <View style={[styles.perServing, stacked && styles.perServingStacked]}>
-          <Text style={styles.fieldLabel}>{t('recipe.perServing')}</Text>
-          <Text style={styles.perValue} testID="recipe-per-serving">
-            {withUnit(formatNumber(perServing.kcal, locale), t('today.kcal'))}
-            {perServing.protein != null ? ` · ${t('entry.proteinAmount', { n: formatNumber(perServing.protein, locale) })}` : ''}
-          </Text>
-        </View>
+        {/* Only once an ingredient has calories (S25 r8 REC-1): a bold "Per
+            serving 0 kcal" over an empty recipe was a result with nothing
+            behind it. */}
+        {totals.kcal > 0 ? (
+          <View style={[styles.perServing, stacked && styles.perServingStacked]}>
+            <Text style={styles.fieldLabel}>{t('recipe.perServing')}</Text>
+            <Text style={styles.perValue} testID="recipe-per-serving">
+              {withUnit(formatNumber(perServing.kcal, locale), t('today.kcal'))}
+              {perServing.protein != null ? ` · ${t('entry.proteinAmount', { n: formatNumber(perServing.protein, locale) })}` : ''}
+            </Text>
+          </View>
+        ) : null}
       </AdaptiveRow>
 
       {anyInvalid || (totals.kcal > 0 && perServing.kcal <= 0) ? (
