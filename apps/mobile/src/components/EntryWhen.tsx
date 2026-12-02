@@ -1,3 +1,4 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { Platform, StyleSheet, Text, TouchableOpacity, View, useWindowDimensions } from 'react-native';
 import { SheetTextInput } from '@/components/SheetTextInput';
 import { MEAL_TYPES, type MealType } from '@macrolog/core';
@@ -8,6 +9,7 @@ import * as haptics from '@/lib/haptics';
 import { useTheme, useThemedStyles, type Theme } from '@/lib/theme-context';
 import { font, radius, space, TARGET } from '@/theme';
 import { NativeDateField, hasNativeDateField } from '@/components/NativeDatePicker';
+import { MenuButton } from '@/components/MenuButton';
 
 /**
  * "Which meal, and when" — the two controls every way of logging needs and the
@@ -75,6 +77,41 @@ export function MealSlotChips({
         );
       })}
     </View>
+  );
+}
+
+/**
+ * The add sheet's meal, as a chip after its title ("Add food  Snack ▾", S25 r8
+ * ADD-1): the slot used to be only words in the title ("Add food: snack"),
+ * and nothing said it could change before a Quick add or a search tap filed
+ * the food there. A tap opens the system menu of the four meals (MenuButton);
+ * where there is none (Expo Go, an older binary) a tap steps to the next meal.
+ */
+export function MealSlotMenu({ value, onChange }: { value: MealType; onChange: (next: MealType) => void }) {
+  const t = useT();
+  const locale = useLocale();
+  const styles = useThemedStyles(createStyles);
+  const { colors } = useTheme();
+  const name = (mt: MealType) => sentenceCase(t(`meal.${mt}`), locale);
+  const pick = (mt: MealType) => {
+    haptics.selection();
+    onChange(mt);
+  };
+  return (
+    <MenuButton
+      style={styles.slotMenu}
+      title={t('entry.meal')}
+      actions={MEAL_TYPES.map((mt) => ({ key: mt, title: name(mt), sfSymbol: mt === value ? 'checkmark' : undefined, onPress: () => onChange(mt) }))}
+      accessibilityLabel={t('entry.mealChipA11y', { meal: name(value) })}
+      accessibilityHint={t('entry.mealChipHint')}
+      onFallbackPress={() => pick(MEAL_TYPES[(MEAL_TYPES.indexOf(value) + 1) % MEAL_TYPES.length])}
+      testID="entry-meal-chip"
+    >
+      <View style={styles.slotChip} pointerEvents="none">
+        <Text style={styles.slotChipText} maxFontSizeMultiplier={1.6}>{name(value)}</Text>
+        <Ionicons name="chevron-down" size={16} color={colors.ink} />
+      </View>
+    </MenuButton>
   );
 }
 
@@ -227,6 +264,20 @@ const createStyles = ({ colors }: Theme) =>
     chipOn: { backgroundColor: colors.ink, borderColor: colors.ink },
     chipText: { fontSize: font.small, color: colors.muted },
     chipTextOn: { color: colors.onInk },
+    // A 48 target around a 36 chip, so it sits on the title's line.
+    slotMenu: { minHeight: TARGET, justifyContent: 'center' },
+    slotChip: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: space.xs,
+      borderWidth: 1,
+      borderColor: colors.lineStrong,
+      borderRadius: radius.pill,
+      paddingHorizontal: space.md,
+      minHeight: 36,
+      backgroundColor: colors.inputBg,
+    },
+    slotChipText: { fontSize: font.body, color: colors.ink, fontWeight: '600' },
     stack: { gap: space.sm },
     row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.md },
     // 44 + the 2dp hitSlop on each = 48. Wider than a date ± so "+5 min" fits.

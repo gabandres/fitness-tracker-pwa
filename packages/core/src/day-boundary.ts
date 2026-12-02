@@ -238,3 +238,17 @@ export function sanitizeDayBoundary(raw: unknown): DayBoundary {
     .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
     .map(([from, hour]) => ({ from: from as DateKey, hour }));
 }
+
+/** How long after a day starts its evening questions still mean the day
+ *  before (S25 r8 TODAY-3). */
+export const EVENING_GRACE_HOURS = 4;
+
+/**
+ * The day an evening question ("evening hunger", "did you log everything
+ * today?") is about at `at`: the day of {@link EVENING_GRACE_HOURS} hours ago.
+ * At 12:05 AM that is yesterday, the evening that just ended, not a new empty
+ * day; from 4 AM (past a midnight start) it is the current day.
+ */
+export function eveningDayKey(at: Date, boundary: DayBoundary): DateKey {
+  return dayKeyAt(new Date(at.getTime() - EVENING_GRACE_HOURS * 3_600_000), boundary);
+}

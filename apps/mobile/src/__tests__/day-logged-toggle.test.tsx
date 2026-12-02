@@ -66,3 +66,16 @@ describe('Today: "Day fully logged?"', () => {
     expect(view.queryByTestId('day-logged-row')).toBeNull();
   });
 });
+
+// S25 r8 TODAY-3: at 12:05 AM both evening rows asked about a new, empty day.
+describe('just after midnight, the evening rows are about yesterday', () => {
+  it('says "yesterday" and "last night" while eveningIsYesterday', async () => {
+    const view = await render(
+      <DailyMetrics water={0} sleep={8} dayLogged={null} onSetDayLogged={jest.fn()} onSetHunger={jest.fn()} eveningIsYesterday
+        activity={undefined} fastStartedAt={null} onAddWater={noop} onSetSleep={noop} onStartFast={noop} onBreakFast={noop} />,
+    );
+    expect(view.getByText('Did you log everything yesterday?')).toBeTruthy();
+    expect(view.queryByText('Did you log everything today?')).toBeNull();
+    expect(view.getByTestId('hunger-row')).toHaveTextContent(/Last night's hunger/);
+  });
+});

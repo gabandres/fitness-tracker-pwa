@@ -61,6 +61,9 @@ interface Props {
   /** Answer it, change it, or — with `null` — take the answer back. The row
    *  renders only when this is given. */
   onSetDayLogged?: (complete: boolean | null) => void;
+  /** Hunger and "logged everything?" are about YESTERDAY (just after the day
+   *  turns, S25 r8 TODAY-3): their rows say "last night" / "yesterday". */
+  eveningIsYesterday?: boolean;
   onStartFast: () => void;
   onBreakFast: () => void;
   /** Open the fasting editor: correct a running fast's start, edit the one
@@ -326,12 +329,16 @@ export function metricRows(input: {
 /** Today's daily-metric strip: fasting timer, water quick-add, sleep. The
  *  fasting row re-renders every 30s while a fast is running so the elapsed
  *  clock stays live without a global timer. */
-export function DailyMetrics({ water, sleep, sleepTimes, hunger = null, onSetHunger, dayLogged = null, onSetDayLogged, activity, usualSteps, fastStartedAt, onAddWater, onSetSleep, onStartFast, onBreakFast, onEditFast, fastedTodayHours, shown = ALL_TRACKERS_ON }: Props) {
+export function DailyMetrics({ water, sleep, sleepTimes, hunger = null, onSetHunger, dayLogged = null, onSetDayLogged, eveningIsYesterday = false, activity, usualSteps, fastStartedAt, onAddWater, onSetSleep, onStartFast, onBreakFast, onEditFast, fastedTodayHours, shown = ALL_TRACKERS_ON }: Props) {
   const t = useT();
   const locale = useLocale();
   const styles = useThemedStyles(createStyles);
   const { colors } = useTheme();
   const stacked = useStacked();
+  // At 12:05 AM "Evening hunger" and "Did you log everything today?" asked
+  // about a new, empty day (S25 r8 TODAY-3); until 4 AM they are last night's.
+  const hungerLabel = t(eveningIsYesterday ? 'metrics.hungerLastNight' : 'metrics.hunger');
+  const dayLoggedLabel = t(eveningIsYesterday ? 'metrics.dayLoggedYesterday' : 'metrics.dayLogged');
   // Water is STORED in fl oz and SHOWN in the profile's unit (S18-8): a pt-BR
   // user reads ml and taps +250, and the store never notices. All of the
   // conversion is `water-display.ts`; this component only ever hands
@@ -644,11 +651,11 @@ export function DailyMetrics({ water, sleep, sleepTimes, hunger = null, onSetHun
                 style={styles.left}
                 onPress={() => { haptics.tap(); setHungerOpen(true); }}
                 accessibilityRole="button"
-                accessibilityLabel={`${t('metrics.hunger')}, ${hungerValue ?? t('metrics.notLogged')}`}
+                accessibilityLabel={`${hungerLabel}, ${hungerValue ?? t('metrics.notLogged')}`}
                 accessibilityHint={t('metrics.hungerScale')}
                 testID="hunger-value"
               >
-                <Text style={styles.label}>{t('metrics.hunger')}</Text>
+                <Text style={styles.label}>{hungerLabel}</Text>
                 {/* One control, as Sleep (S25 r2 TODAY-2). */}
                 <View style={styles.waterValueRow}>
                   {hungerValue != null ? (
@@ -673,7 +680,7 @@ export function DailyMetrics({ water, sleep, sleepTimes, hunger = null, onSetHun
                 hitSlop={PILL_SLOP}
                 onPress={() => { haptics.tap(); setHungerOpen(true); }}
                 accessibilityRole="button"
-                accessibilityLabel={`${t('metrics.log')}, ${t('metrics.hunger')}`}
+                accessibilityLabel={`${t('metrics.log')}, ${hungerLabel}`}
                 testID="hunger-log"
               >
                 <Text style={styles.actionText}>{t('metrics.log')}</Text>
@@ -699,7 +706,7 @@ export function DailyMetrics({ water, sleep, sleepTimes, hunger = null, onSetHun
                 <Ionicons name="checkmark-done-outline" size={16} color={colors.muted} />
               </View>
               <View style={styles.left}>
-                <Text style={styles.label} nativeID="day-logged-label">{t('metrics.dayLogged')}</Text>
+                <Text style={styles.label} nativeID="day-logged-label">{dayLoggedLabel}</Text>
                 <Text style={styles.dayLoggedNote} testID="day-logged-state">
                   {dayLogged === true
                     ? t('metrics.dayLoggedYesNote')
@@ -709,7 +716,7 @@ export function DailyMetrics({ water, sleep, sleepTimes, hunger = null, onSetHun
                 </Text>
               </View>
             </View>
-            <View style={styles.trailGroup} accessibilityRole="radiogroup" accessibilityLabel={t('metrics.dayLogged')}>
+            <View style={styles.trailGroup} accessibilityRole="radiogroup" accessibilityLabel={dayLoggedLabel}>
               {([true, false] as const).map((answer) => {
                 const on = dayLogged === answer;
                 return (
@@ -776,6 +783,7 @@ export function DailyMetrics({ water, sleep, sleepTimes, hunger = null, onSetHun
 
       {onSetHunger ? (
         <HungerModal
+          title={hungerLabel}
           visible={hungerOpen}
           initial={hunger}
           onClose={() => setHungerOpen(false)}
@@ -1170,11 +1178,13 @@ export function sleepWindowMinutes(bedtime: string, wakeTime: string): number {
  *  Save writes it. A chip grid rather than a field — the scale is eleven
  *  whole numbers, and a keyboard for one digit is a detour. */
 function HungerModal({
+  title,
   visible,
   initial,
   onSave,
   onClose,
 }: {
+  title: string;
   visible: boolean;
   initial: number | null;
   onSave: (level: number) => void;
@@ -1192,7 +1202,7 @@ function HungerModal({
     <BottomSheet native detents="fit" visible={visible} onClose={onClose}>
       <View style={styles.sheetHead}>
         <SheetHeader
-          title={t('metrics.hunger')}
+          title={title}
           leading={{ label: t('common.cancel'), onPress: onClose, testID: 'hunger-cancel' }}
         />
       </View>

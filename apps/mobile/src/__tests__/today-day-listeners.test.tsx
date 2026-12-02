@@ -42,8 +42,11 @@ jest.mock('@/lib/pending-logs', () => ({
 jest.mock('@/lib/subscription', () => ({ useSubscription: () => ({ isPro: true }) }));
 // The day key, under the test's control — the rollover is the case.
 let mockDayKey = '2026-10-21';
+// The evening questions' day (S25 r8 TODAY-3); null = the same as today.
+let mockEveningKey: string | null = null;
 jest.mock('@/hooks/useDayKey', () => ({
   useDayKey: () => mockDayKey,
+  useEveningKey: (_b: unknown, today: string) => mockEveningKey ?? today,
   useCalendarToday: () => new Date(2026, 9, 21),
 }));
 
@@ -108,6 +111,7 @@ beforeEach(async () => {
   await AsyncStorage.clear();
   opened.length = 0;
   mockDayKey = '2026-10-21';
+  mockEveningKey = null;
   mockAuth.user = { uid: 'u1' };
   mockAuth.paintUid = 'u1';
   mockEdges.mockReset();
@@ -115,6 +119,14 @@ beforeEach(async () => {
 });
 
 describe("Today's daily scalars", () => {
+  it('just after midnight the hunger listener is on yesterday, the rest on today (S25 r8 TODAY-3)', async () => {
+    mockEveningKey = '2026-10-20';
+    const hook = await renderHook(() => useToday());
+    expect(live('hunger')?.args).toEqual(['u1', '2026-10-20']);
+    expect(live('waterDay')?.args).toEqual(['u1', '2026-10-21']);
+    expect(hook.result.current.eveningIsYesterday).toBe(true);
+  });
+
   it('opens one DOCUMENT listener per scalar on today, never a collection', async () => {
     const hook = await renderHook(() => useToday());
     for (const name of ['waterDay', 'sleepDay', 'activityDay', 'hunger']) {

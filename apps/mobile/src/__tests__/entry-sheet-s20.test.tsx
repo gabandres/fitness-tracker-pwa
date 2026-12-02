@@ -293,17 +293,19 @@ describe('U3 — ⊕ on a search hit', () => {
   });
 });
 
-// S25 r2 ADD-5: nothing said which meal a one-tap add would land in.
+// S25 r2 ADD-5: nothing said which meal a one-tap add would land in. Since
+// r8 ADD-1 it is a chip after the title ("Add food  Lunch ▾"), not title words.
 describe('the add sheet names its meal', () => {
-  it('the slot it was opened for, in the title', async () => {
+  it('the slot it was opened for, on the chip after the title', async () => {
     const prefill = { mealType: 'lunch' } as unknown as Parameters<typeof EntrySheet>[0]['initialPrefill'];
     const screen = await render(<EntrySheet visible editing={null} onSave={jest.fn()} onClose={jest.fn()} initialPrefill={prefill} />);
-    expect(screen.getByTestId('entry-browse-title')).toHaveTextContent('Add food: lunch');
+    expect(screen.getByTestId('entry-browse-title')).toHaveTextContent('Add food');
+    expect(screen.getByTestId('entry-meal-chip').props.accessibilityLabel).toBe('Meal: Lunch');
   });
 
   it("else the clock's slot — the one the write will use", async () => {
     const screen = await render(<EntrySheet visible editing={null} onSave={jest.fn()} onClose={jest.fn()} />);
-    expect(screen.getByTestId('entry-browse-title')).toHaveTextContent(/^Add food: (breakfast|lunch|dinner|snack)$/);
+    expect(screen.getByTestId('entry-meal-chip').props.accessibilityLabel).toMatch(/^Meal: (Breakfast|Lunch|Dinner|Snack)$/);
   });
 });
 

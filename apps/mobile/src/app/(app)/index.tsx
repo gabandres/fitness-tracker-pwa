@@ -272,6 +272,7 @@ function TodayScreen({ onRetry }: { onRetry: () => void }) {
     setHunger,
     dayLogged,
     setDayLogged,
+    eveningIsYesterday,
     fastStartedAt,
     startFast,
     breakFast,
@@ -1349,6 +1350,7 @@ function TodayScreen({ onRetry }: { onRetry: () => void }) {
               hunger={hunger}
               onSetHunger={(v) => void setHunger(v).catch((e) => metricFailed(e, 'today.hunger'))}
               dayLogged={dayLogged}
+              eveningIsYesterday={eveningIsYesterday}
               onSetDayLogged={(v) => void setDayLogged(v).catch((e) => metricFailed(e, 'today.dayLogged'))}
               // Caught like water and sleep (Today re-score, bug 5): a refused
               // write was an unhandled rejection with no word to the user.

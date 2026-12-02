@@ -47,7 +47,7 @@ import { BottomSheet, type SheetCloseVia } from '@/components/BottomSheet';
 import { confirm } from '@/components/ConfirmSheet';
 import { AdaptiveRow } from '@/components/AdaptiveRow';
 import { CONTEXT_MENUS, ContextMenu, type ContextMenuAction } from '@/components/ContextMenu';
-import { MealSlotChips, TimeOfDayRow } from '@/components/EntryWhen';
+import { MealSlotChips, MealSlotMenu, TimeOfDayRow } from '@/components/EntryWhen';
 import { Glyph } from '@/components/Glyph';
 import { MenuButton, hasNativeMenuButton, type MenuButtonAction } from '@/components/MenuButton';
 import { NativeDateField, hasNativeDateField } from '@/components/NativeDatePicker';
@@ -373,6 +373,15 @@ export function EntrySheet({
   // a clock-defaulted slot (`mealTypeAfterRetime`); once the user has picked
   // one by hand, the clock no longer gets a say.
   const [mealTouched, setMealTouched] = useState(false);
+  // Whether the header's meal chip was used (S25 r8 ADD-1): a one-tap add
+  // (Quick add, a recent, ⊕) then files into THAT meal, the one the chip
+  // shows, over the slot the food was last logged in.
+  const slotPicked = useRef(false);
+  function pickSlot(next: MealType) {
+    slotPicked.current = true;
+    setMealTouched(true);
+    setMealType(next);
+  }
   // The slot and time the entry OPENED with. Each time step is judged against
   // these, not against the previous step: stepping 12:00 → 6 PM an hour at a
   // time passes through the snack band, and a per-step rule would turn a
@@ -581,6 +590,7 @@ export function EntrySheet({
     setMealType(slot);
     setNote(editing?.note ?? '');
     setMealTouched(!editing && presetSlot != null);
+    slotPicked.current = false;
     setTimeTouched(false);
     setTimeDraft(null);
     setEntryDate(openedAt);
@@ -787,6 +797,7 @@ export function EntrySheet({
       setTimeDraft(null);
       setMealType(slot);
       setMealTouched(presetSlot != null);
+      slotPicked.current = false;
       setRetimeOrigin({ mealType: slot, at });
     },
     [dateKey, presetSlot],
@@ -917,7 +928,11 @@ export function EntrySheet({
       ...entry,
       mealLabel: cleanLogLabel(entry.mealLabel),
       ...(forDate ? { timestamp: forDate } : {}),
-      ...(entry.mealType == null && presetSlot ? { mealType: presetSlot } : {}),
+      ...(slotPicked.current && mealType
+        ? { mealType }
+        : entry.mealType == null && presetSlot
+          ? { mealType: presetSlot }
+          : {}),
     };
     logNow(out);
     if (deferClose > 0 && (!keepOpen || editing)) {
@@ -2342,8 +2357,8 @@ export function EntrySheet({
                   sheet header (S25 r7 TL-8), its title on its own line. */}
               <View style={styles.browseHead}>
                 <SheetHeader
-                  large
-                  title={t('entry.browseTitleSlot', { slot: t(`meal.${mealType ?? slotForTime(entryDate)}` as I18nKey) })}
+                  title={t('entry.browseTitle')}
+                  titleAccessory={<MealSlotMenu value={mealType ?? slotForTime(entryDate)} onChange={pickSlot} />}
                   titleRef={modeTitleRef}
                   titleTestID="entry-browse-title"
                   leading={{ label: t('common.cancel'), onPress: cancelSheet, testID: 'entry-cancel' }}

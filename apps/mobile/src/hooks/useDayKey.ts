@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { AppState } from 'react-native';
-import { type DateKey, type DayBoundary, MIDNIGHT, dayKeyAt, dayRange, parseYmd } from '@macrolog/core';
+import { type DateKey, type DayBoundary, EVENING_GRACE_HOURS, MIDNIGHT, dayKeyAt, dayRange, eveningDayKey, parseYmd } from '@macrolog/core';
 
 /** Retry interval for the one case where a timer fires and the day has NOT
  *  turned — the device clock moved backwards under us. Without a floor the
@@ -94,4 +94,36 @@ export function useDayKey(boundary: DayBoundary): DateKey {
 export function useCalendarToday(): Date {
   const key = useDayKey(MIDNIGHT);
   return useMemo(() => parseYmd(key), [key]);
+}
+
+/**
+ * The day the evening questions (hunger, "did you log everything?") are about
+ * (S25 r8 TODAY-3): core's `eveningDayKey`, yesterday for the first
+ * `EVENING_GRACE_HOURS` of a day. Re-derived when today's key turns, when the
+ * grace ends, and on foreground. At 12:05 AM they asked about a new, empty day.
+ */
+export function useEveningKey(boundary: DayBoundary, todayKey: DateKey): DateKey {
+  const [state, setState] = useState(() => ({ todayKey, boundary, key: eveningDayKey(new Date(), boundary) }));
+  let key = state.key;
+  if (state.todayKey !== todayKey || state.boundary !== boundary) {
+    key = eveningDayKey(new Date(), boundary);
+    setState({ todayKey, boundary, key });
+  }
+  useEffect(() => {
+    if (key === todayKey) return;
+    const refresh = () => {
+      const next = eveningDayKey(new Date(), boundary);
+      if (next !== key) setState({ todayKey, boundary, key: next });
+    };
+    const ms = dayRange(todayKey, boundary).start.getTime() + EVENING_GRACE_HOURS * 3_600_000 - Date.now();
+    const timer = setTimeout(refresh, Math.max(ms, 0) + 250);
+    const sub = AppState.addEventListener('change', (s) => {
+      if (s === 'active') refresh();
+    });
+    return () => {
+      clearTimeout(timer);
+      sub.remove();
+    };
+  }, [key, todayKey, boundary]);
+  return key;
 }

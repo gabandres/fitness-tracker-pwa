@@ -89,10 +89,10 @@ describe('AX-5 / AX-6 — sheet headers stack at accessibility sizes', () => {
     expect(rn.StyleSheet.flatten(ui.getByTestId('hdr-done').props.style).flexShrink).toBe(1);
   });
 
-  it('below 1.5x it is one row: Cancel, title, Done', async () => {
+  it('below 1.5x it is the same shape — one header for every sheet (S25 r8 TL-8)', async () => {
     fontScale(1.3);
     const ui = await render(header);
-    expect(ui.getByTestId('hdr').children).toHaveLength(3);
+    expect(ui.getByTestId('hdr').children).toHaveLength(2);
   });
 
   it('the glossaries use the shared header — no row of their own', () => {
