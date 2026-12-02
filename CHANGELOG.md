@@ -4,6 +4,26 @@ Entries below that cite "the row in `apps/mobile/AGENTS.md`" mean the OTA/build
 ledger, which moved verbatim to `apps/mobile/docs/fingerprint-ledger.md` on
 2026-09-14 (AGENTS.md keeps only the current-fingerprint table).
 
+## 2026-12-02 — S25 round 9: the fourth UX OTA (Today 87.5, Trends+Body 89.3, Train 87.6, Settings 88.4)
+
+Round 8's fix batches (split across two Claude accounts) plus the round-9 re-score's regressions, each seen on the
+iOS 27.2 simulator before shipping. Trends+Body has 4 of 11 screens at 90+; every grader still holds Accessibility at
+8.5 until a spoken VoiceOver/TalkBack walk-through, and Platform near 8.6 until a binary labels the sheet's dimming view.
+- **Sheets:** one header shape for every sheet (buttons on a row, the title under them); "Add food" with a "Breakfast ▾"
+  meal chip; one "Log again" family; before 4 AM the evening questions are last night's ("How hungry were you last
+  night?"); recipes hide "Per serving" until an ingredient has calories; the import step says where a link comes from.
+- **Trends/Body:** one milestone-gesture phrase; "Each day, Thu–Sun"; a past day is "under target"; the maintenance
+  working ends on the headline's own number; "More: hip, bicep" above the keypad; one-row-or-two legend that names
+  every mark; capture fixes so body-fat info, the budget day and the weight sheet are scored.
+- **Train:** "Start Upper A"; the buzz offer inside the rest bar; Undo on a discarded workout (deleted at once, written
+  back on Undo — a held doc re-appeared under its own toast in the r9 capture); no volume-vs-last line when sets were
+  skipped (it read +3% from 1 set of 3 while the lift fell ~66%); "175 lb · up from 170 lb"; "volume" in the header.
+- **Settings:** "Extra set at a body weight" (paused while losing fat; "goal weight" names one value); the tour uses
+  Today's dots; Sign out and Delete grouped; a privacy note on Connected apps; Medication's empty state and toast.
+- **History:** the weigh-in ring sits at its own day's number (r8 put it on the next day; `left: '100%'` resolved
+  against the whole cell on device).
+No native change.
+
 ## 2026-12-02 — S25 rounds 6–8: the third UX OTA (re-scored ~86–90 per surface; a device a11y pass; two Today bugs caught before shipping)
 
 Rounds 6–8 of the S25 work (`UX_AUDIT.md` §S25), each re-scored blind on the iOS 27.2 simulator (Release build, Maestro
