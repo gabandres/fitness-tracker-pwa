@@ -246,6 +246,13 @@ function HistoryCalendarScreen({ onRetry }: { onRetry: () => void }) {
               // the month, "Nov 1", "Dec 1".
               const dayNum = parseInt(cell.key.slice(8), 10);
               const withMonth = !view && (ci === 0 || dayNum === 1);
+              const label = withMonth ? formatDate(parseYmd(cell.key), locale, { month: 'short', day: 'numeric' }) : String(dayNum);
+              // The badge's offset from the label's CENTRE (S25 r9 HIST-2): `left:
+              // '100%'` of the number's box resolved against the whole cell on
+              // device, so every ring sat on the next day. Half the label's
+              // estimated width (figures ~0.6 em), measured from the centre the
+              // number is drawn on, holds whatever box the percentage meets.
+              const badgeOffset = Math.ceil((label.length * (withMonth ? font.tiny : font.body) * 0.6) / 2) + 1;
               const mark = marks.get(cell.key) ?? null;
               const weighed = summary?.weightLb != null;
               const isToday = cell.key === todayKey;
@@ -285,9 +292,9 @@ function HistoryCalendarScreen({ onRetry }: { onRetry: () => void }) {
                       numberOfLines={1}
                       testID={withMonth ? `day-month-${cell.key}` : undefined}
                     >
-                      {withMonth ? formatDate(parseYmd(cell.key), locale, { month: 'short', day: 'numeric' }) : dayNum}
+                      {label}
                     </Text>
-                    {weighed ? <View style={[styles.dotWeight, styles.dotWeightBadge]} testID="mark-weighed" /> : null}
+                    {weighed ? <View style={[styles.dotWeight, styles.dotWeightBadge, { marginLeft: badgeOffset }]} testID="mark-weighed" /> : null}
                     </View>
                     {/* ONE mark under the number (S25 r7 TL-17): the verdict.
                         A weigh-in is a small ring in the cell's corner, a
@@ -481,8 +488,9 @@ const createStyles = ({ colors }: Theme) => StyleSheet.create({
   // Hugs the number (S25 r9 HIST-2): stretched to the cell it put the badge on
   // the cell's right edge, where it read as the NEXT day's weigh-in.
   numBox: { alignSelf: 'center', alignItems: 'center' },
-  // Just past the number's top-right edge, whatever the label's width.
-  dotWeightBadge: { position: 'absolute', left: '100%', top: 0, marginLeft: 1 },
+  // Just past the number's top-right edge: from the centre, plus half the
+  // label (`badgeOffset`, set per cell).
+  dotWeightBadge: { position: 'absolute', left: '50%', top: 0 },
   empty: { alignItems: 'center', gap: space.xs, paddingVertical: space.xl },
   emptyText: { fontSize: font.body, color: colors.muted, fontWeight: '600' },
   emptyHint: { fontSize: font.small, color: colors.faint },

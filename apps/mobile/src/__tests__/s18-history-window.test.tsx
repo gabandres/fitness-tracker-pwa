@@ -207,7 +207,10 @@ describe('History calendar', () => {
     const ring = StyleSheet.flatten(within(screen.getByTestId(`day-${key}`)).getByTestId('mark-weighed', { includeHiddenElements: true }).props.style);
     // Past the number's right edge, whatever its width ("Dec 1").
     expect(ring.position).toBe('absolute');
-    expect(ring.left).toBe('100%');
+    // From the label's centre plus half its width (S25 r9 HIST-2): '100%' of the
+    // number's box resolved against the whole cell on device.
+    expect(ring.left).toBe('50%');
+    expect(ring.marginLeft).toBeGreaterThan(0);
     expect(ring.right).toBeUndefined();
   });
 
