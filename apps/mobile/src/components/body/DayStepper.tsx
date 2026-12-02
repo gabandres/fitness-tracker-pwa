@@ -86,19 +86,34 @@ export function DayStepper({
   // (S20) — a distant day is one pick, not thirty taps — with the ±1
   // steppers either side for the common yesterday.
   const day = hasNativeDateField ? (
-    <NativeDateField
-      mode="date"
-      value={parseYmd(dateKey)}
-      onChange={(d) => onChange(calendarDateKey(d))}
-      maximumDate={parseYmd(maxKey)}
-      minimumDate={minKey ? parseYmd(minKey) : null}
-      // The compact picker speaks its own value ("Oct 5, 2026"), which
-      // lost the "Today" the stepped label says (re-score 3, A11y); the
-      // label carries it. A past day needs nothing — the value IS it.
-      accessibilityLabel={dateKey === maxKey ? `${t('entry.date')}, ${label}` : t('entry.date')}
-      testID={`${testIDPrefix}-day`}
-      style={stacked ? styles.nativeStacked : styles.native}
-    />
+    <View style={stacked ? styles.nativeStacked : styles.native}>
+      <NativeDateField
+        mode="date"
+        value={parseYmd(dateKey)}
+        onChange={(d) => onChange(calendarDateKey(d))}
+        maximumDate={parseYmd(maxKey)}
+        minimumDate={minKey ? parseYmd(minKey) : null}
+        // The compact picker speaks its own value ("Oct 5, 2026"), which
+        // lost the "Today" the stepped label says (re-score 3, A11y); the
+        // label carries it. A past day needs nothing — the value IS it.
+        accessibilityLabel={dateKey === maxKey ? `${t('entry.date')}, ${label}` : t('entry.date')}
+        testID={`${testIDPrefix}-day`}
+      />
+      {/* "Today" in sight under the pill (S25 r7 BD-2, partly): the iOS pill
+          writes "Dec 1, 2026" in UIKit's own format and never says Today.
+          The pill's text is native; a label over it would be a custom
+          picker. Spoken by the field's own label, so hidden here. */}
+      {dateKey === maxKey ? (
+        <Text
+          style={styles.todayCaption}
+          accessibilityElementsHidden
+          importantForAccessibility="no"
+          testID={`${testIDPrefix}-day-today`}
+        >
+          {label}
+        </Text>
+      ) : null}
+    </View>
   ) : (
     <Text
       style={styles.text}
@@ -169,5 +184,6 @@ const createStyles = ({ colors }: Theme) =>
     // No `flex: 1` in a column: it resolves to a zero basis there and the
     // picker collapses (the 2026-08-05 measurement-field bug).
     nativeStacked: { alignSelf: 'stretch', alignItems: 'center' },
+    todayCaption: { fontSize: font.small, color: colors.muted, textAlign: 'center', marginTop: 2 },
     text: { flexShrink: 1, textAlign: 'center', fontSize: font.body, color: colors.ink, fontWeight: '700' },
   });
