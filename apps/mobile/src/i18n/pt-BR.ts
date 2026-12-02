@@ -1846,7 +1846,7 @@ export const ptBR: Record<I18nKey, string> = {
   'train.rirScale.3': 'sobravam 3',
   'train.rirScale.4': 'sobravam 4',
   'train.rirScale.5': '5+ · tranquilo',
-  'train.rirClear': 'Não acompanhar',
+  'train.rirClear': 'Sem RIR',
   'train.rirCellA11y': 'RIR da série {n}, {value}',
   'train.rirNotSetA11y': 'não anotado',
   'train.kindDesc.warmup': 'Preparação leve. Nunca conta para recordes nem para a progressão.',

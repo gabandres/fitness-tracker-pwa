@@ -64,6 +64,16 @@ describe('the RIR sheet preselects nothing (TR-12)', () => {
     expect(ui.getByTestId('set-sheet-rir-2').props.accessibilityState).toEqual({ selected: true, checked: true });
     expect(ui.getByTestId('set-sheet-rir-none').props.accessibilityState).toEqual({ selected: false, checked: false });
   });
+
+  it('"No RIR" is the clear, last in the row — not a "Not tracking" setting first (S25 r7 TRN-4)', async () => {
+    const ui = await render(
+      <SetRowSheet visible set={{ kind: 'working', rir: 2 } as WorkoutSet} label="1" onClose={jest.fn()} onKind={jest.fn()} onRir={jest.fn()} onRemove={jest.fn()} />,
+    );
+    const ids = ui.getAllByRole('radio').map((n) => n.props.testID);
+    expect(ids.at(-1)).toBe('set-sheet-rir-none');
+    expect(ids[0]).toBe('set-sheet-rir-0');
+    expect(ui.getByTestId('set-sheet-rir-none')).toHaveTextContent('No RIR');
+  });
 });
 
 describe('the workout pill says a duration, not a clock (TR-14)', () => {

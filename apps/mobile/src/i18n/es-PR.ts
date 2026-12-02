@@ -1856,7 +1856,7 @@ export const esPR: Record<I18nKey, string> = {
   'train.rirScale.3': 'quedaban 3',
   'train.rirScale.4': 'quedaban 4',
   'train.rirScale.5': '5+ · fácil',
-  'train.rirClear': 'Sin medir',
+  'train.rirClear': 'Sin RIR',
   'train.rirCellA11y': 'RIR de la serie {n}, {value}',
   'train.rirNotSetA11y': 'sin anotar',
   'train.kindDesc.warmup': 'Preparación ligera. Nunca cuenta para récords ni progresión.',
