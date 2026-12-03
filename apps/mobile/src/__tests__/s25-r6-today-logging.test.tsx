@@ -167,8 +167,10 @@ describe('TL-14 / TL-16 — water', () => {
     const view = await metrics();
     const minus = StyleSheet.flatten(view.getByTestId('water-minus').props.style);
     const plus = StyleSheet.flatten(view.getByTestId('water-plus-8').props.style);
-    expect(minus.backgroundColor).toBe('transparent');
+    // A secondary chip since S25 r12 TODAY-3 (outlined-vs-filled read as two
+    // kinds of control); still never drawn as one of the add pills.
     expect(plus.backgroundColor).not.toBe('transparent');
+    expect(minus.backgroundColor).not.toBe(plus.backgroundColor);
   });
 
   it('the field does not repeat the unit drawn beside it, and its button says Add', async () => {
