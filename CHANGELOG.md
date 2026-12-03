@@ -28,7 +28,8 @@ been rendered on the simulator yet; the re-score follows when it is back. Gated 
   next-time chips say what they do ("175 lb · move up"); Zone 2 as a share of max heart rate.
 - **Settings/shell:** protein minimum names its value while off; Save targets waits for a change; Quick add joins the
   Reminders card; What's new has one exit and a title; the tour and setup headings share one top offset.
-No native change.
+No native change. OTA from `77ae0f09` (gated `ota-release.sh`): iOS group
+`9bfab7f3-d6b3-47f3-be78-1ef7cc54c806`, Android `7485386b-c252-422b-861e-a256f153e04c` (vc 53).
 
 ## 2026-12-03 — Hotfix OTA: the home plan's estimated-meal button works
 
