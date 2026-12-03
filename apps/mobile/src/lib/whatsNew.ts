@@ -247,7 +247,7 @@ export interface WhatsNewItem {
 
 export const WHATS_NEW_ITEMS: readonly WhatsNewItem[] = [
   {
-    icon: 'medical-outline',
+    icon: 'medkit-outline', // the Medication page's own glyph (S25 r12 SET-6)
     titleKey: 'whatsNew.medication.title',
     bodyKey: 'whatsNew.medication.body',
     link: { labelKey: 'whatsNew.medication.link', href: '/medication' },

@@ -111,15 +111,17 @@ env:
 
 # ── Today: entry rows, long-press menu, metric sheets, glossary, history ──
 - runFlow: reset.yaml
-- scrollUntilVisible: {element: {id: 'entry-[A-Za-z0-9]{12,}'}, direction: DOWN, timeout: 15000, optional: true}
-- tapOn: {id: 'entry-[A-Za-z0-9]{12,}', index: 0, optional: true}
+# The row's own testID, as fixups.yaml reaches it (S25 r12): the old
+# `entry-[A-Za-z0-9]{12,}` matched no row, so both steps were no-ops.
+- scrollUntilVisible: {element: {id: 'entry-more-.*'}, direction: DOWN, timeout: 15000, centerElement: true, optional: true}
+- tapOn: {id: 'entry-(?!more|menu|move|note|scale|swipe|date|delete|save|label|grams|kcal|calories|food|form|keep|macro|added|usual)[A-Za-z0-9_-]+', index: 0, optional: true}
 - waitForAnimationToEnd: {timeout: 3000}
 - takeScreenshot: ${OUT}/s-entry-edit
 - swipe: {start: '50%,80%', end: '50%,40%'}
 - takeScreenshot: ${OUT}/s-entry-edit-02
 - runFlow: reset.yaml
-- scrollUntilVisible: {element: {id: 'entry-[A-Za-z0-9]{12,}'}, direction: DOWN, timeout: 15000, optional: true}
-- longPressOn: {id: 'entry-[A-Za-z0-9]{12,}', index: 0, optional: true}
+- scrollUntilVisible: {element: {id: 'entry-more-.*'}, direction: DOWN, timeout: 15000, centerElement: true, optional: true}
+- longPressOn: {id: 'entry-(?!more|menu|move|note|scale|swipe|date|delete|save|label|grams|kcal|calories|food|form|keep|macro|added|usual)[A-Za-z0-9_-]+', index: 0, optional: true}
 - waitForAnimationToEnd: {timeout: 3000}
 - takeScreenshot: ${OUT}/s-entry-menu
 
@@ -136,7 +138,8 @@ env:
 - takeScreenshot: ${OUT}/s-streak
 
 - runFlow: reset.yaml
-- tapOn: {id: 'hero-caption', optional: true}
+# Today's hero is `hero-rings-open`; `hero-caption` is Body's (S25 r12).
+- tapOn: {id: 'hero-rings-open', optional: true}
 - waitForAnimationToEnd: {timeout: 3000}
 - takeScreenshot: ${OUT}/s-hero-tap
 
@@ -146,7 +149,9 @@ env:
 - waitForAnimationToEnd: {timeout: 3000}
 - takeScreenshot: ${OUT}/s-water
 - runFlow: reset.yaml
-- scrollUntilVisible: {element: {id: 'sleep-value'}, direction: DOWN, timeout: 15000, optional: true}
+- scrollUntilVisible: {element: {id: 'sleep-value'}, direction: DOWN, timeout: 15000, visibilityPercentage: 100, optional: true}
+- swipe: {start: '50%,70%', end: '50%,45%', duration: 600}
+- waitForAnimationToEnd: {timeout: 2000}
 - tapOn: {id: 'sleep-value', optional: true}
 - waitForAnimationToEnd: {timeout: 3000}
 - takeScreenshot: ${OUT}/s-sleep
@@ -156,9 +161,12 @@ env:
 - waitForAnimationToEnd: {timeout: 3000}
 - takeScreenshot: ${OUT}/s-hunger
 - runFlow: reset.yaml
-# Centred and whole before the tap (S25 r11): "visible" let the Fasting row
-# stop under the floating tab bar, and the tap landed on Train.
-- scrollUntilVisible: {element: {id: 'fast-open'}, direction: DOWN, timeout: 15000, visibilityPercentage: 100, centerElement: true, optional: true}
+# Whole, then lifted to mid-screen (S25 r12): "visible" left it under the
+# tab bar (r10, the tap hit Train), `centerElement` overshot it under the
+# sticky header (r11, the tap opened nothing).
+- scrollUntilVisible: {element: {id: 'fast-open'}, direction: DOWN, timeout: 15000, visibilityPercentage: 100, optional: true}
+- swipe: {start: '50%,70%', end: '50%,45%', duration: 600}
+- waitForAnimationToEnd: {timeout: 2000}
 - tapOn: {id: 'fast-open', optional: true}
 - waitForAnimationToEnd: {timeout: 3000}
 - takeScreenshot: ${OUT}/s-fast

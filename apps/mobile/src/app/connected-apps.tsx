@@ -27,6 +27,7 @@ import { isExpectedHealthState } from '@/lib/health-errors';
 import { useTheme, useThemedStyles, type Theme } from '@/lib/theme-context';
 import { contentColumn, font, radius, space, TARGET } from '@/theme';
 import { Touchable } from '@/components/Touchable';
+import { bumpConnectedSummary } from '@/lib/connected-summary';
 
 /**
  * `READ_EXERCISE` first shipped in an Android manifest at vc 38
@@ -149,6 +150,8 @@ export default function ConnectedAppsScreen() {
   const { colors } = useTheme();
   const styles = useThemedStyles(makeStyles);
   const oura = useOura(user?.uid);
+  // Settings' row re-reads what is connected once this screen closes.
+  useEffect(() => () => bumpConnectedSummary(), []);
   const healthSync = useHealthSync(user?.uid);
   const [showDetails, setShowDetails] = useState(false);
   const [showHealthDetails, setShowHealthDetails] = useState(false);
