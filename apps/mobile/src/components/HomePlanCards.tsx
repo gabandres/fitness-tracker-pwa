@@ -1,4 +1,4 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
+import Ionicons from '@/components/Icon';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import {
   checkInReading,

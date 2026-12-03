@@ -1,4 +1,4 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
+import Ionicons from '@/components/Icon';
 import { useCameraPermissions } from 'expo-camera';
 // The photos on this screen are full-resolution captures (12 MP and up).
 // RN's `Image` decoded every pixel of them for a 200 pt preview; expo-image

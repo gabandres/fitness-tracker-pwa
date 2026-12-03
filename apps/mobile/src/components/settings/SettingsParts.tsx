@@ -1,4 +1,4 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
+import Ionicons from '@/components/Icon';
 import type { ReactNode } from 'react';
 import { Platform, StyleSheet, Switch, Text, View } from 'react-native';
 import { NATIVE_SEGMENTED_CONTROL, SegmentedControl } from '@/components/charts/SegmentedControl';

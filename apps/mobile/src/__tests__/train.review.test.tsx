@@ -260,6 +260,8 @@ describe('the live session (bugs 3, 5; items 5, 18)', () => {
     const ui = await render(<TrainScreen />);
     // Card 0 is open; card 1 is collapsed and shows the ghost.
     expect(ui.getByText('Last: 99.8 kg × 5')).toBeTruthy();
+    // Spoken without the "×", the unit and the reps in words (S25 r10).
+    expect(ui.getByTestId('exercise-head-1').props.accessibilityLabel).toMatch(/, last time 99\.8 kilograms for 5 reps$/);
   });
 
   it('labels the set count, the done box, and the set number with its actions', async () => {

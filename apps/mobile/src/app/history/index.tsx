@@ -1,9 +1,9 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
+import Ionicons from '@/components/Icon';
 import { Stack, useRouter } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { HeaderBack, useDetailHeaderOptions } from '@/components/DetailHeader';
-import { type DaySummary, ON_TARGET_BAND_KCAL, balanceVerdict, bindUnits, dailyTargetsOn, formatBodyWeight, dayKeyAt, monthGrid, parseYmd, recentWeeksGrid } from '@macrolog/core';
+import { type DaySummary, ON_TARGET_BAND_KCAL, balanceVerdict, bindUnits, bodyWeightUnit, dailyTargetsOn, formatBodyWeight, toDisplayWeight, dayKeyAt, monthGrid, parseYmd, recentWeeksGrid } from '@macrolog/core';
 import { OfflineBanner } from '@/components/OfflineBanner';
 import { useAuth } from '@/lib/auth';
 import { useLegendGlyphScale, useStacked } from '@/lib/font-scale';
@@ -331,7 +331,24 @@ function HistoryCalendarScreen({ onRetry }: { onRetry: () => void }) {
           {/* Names what the two marks mean — the encoding was unexplained
               anywhere on screen (UX_AUDIT S16-4). A filled dot and a hollow
               ring, so shape tells them apart as well as colour (WCAG 1.4.1). */}
-          <View style={styles.legendRow}>
+          {/* One stop for the reader (S25 r10): its marks were four glyph
+              focus stops that said nothing, between the words. */}
+          <View
+            style={styles.legendRow}
+            accessible
+            accessibilityLabel={t('history.legendA11y', {
+              items: [
+                t('history.markOver'),
+                t('history.markUnder'),
+                t('history.legendOnA11y', { n: formatNumber(ON_TARGET_BAND_KCAL, locale) }),
+                [...marks.values()].includes('logged') ? t('history.logged') : null,
+                t('history.legendWeighed'),
+              ]
+                .filter(Boolean)
+                .join(', '),
+            })}
+            testID="history-legend"
+          >
             <View style={styles.legendItem}>
               <Ionicons name="caret-up" size={legendMark} color={colors.ink} />
               <Text style={styles.legendText}>{t('history.markOver')}</Text>
@@ -386,13 +403,24 @@ function HistoryCalendarScreen({ onRetry }: { onRetry: () => void }) {
                     onPress={() => openDay(d.dateKey)}
                     accessibilityRole="button"
                     // The value is in the name ("Tue, Nov 17, 1,850 calories
-                    // logged"), the unit spoken as a word, not "kcal".
+                    // logged"), the unit spoken as a word, not "kcal". It
+                    // carries what the row shows (S25 r10): the entries, the
+                    // workout and the weight itself, not just "weigh-in".
                     accessibilityLabel={[
                       dayLabel(d.dateKey, locale),
                       d.totalCalories > 0
                         ? t('history.recentKcalA11y', { n: formatNumber(d.totalCalories, locale) })
                         : null,
-                      d.weightLb != null ? t('history.weighIn') : null,
+                      d.mealCount > 0
+                        ? `${d.mealCount} ${d.mealCount === 1 ? t('history.entryOne') : t('history.entryMany')}`
+                        : null,
+                      d.exercised ? t('history.exercised') : null,
+                      d.weightLb != null
+                        ? t('history.weighedA11y', {
+                            weight: formatNumber(toDisplayWeight(d.weightLb, unitSystem), locale),
+                            unit: t(bodyWeightUnit(unitSystem) === 'kg' ? 'body.unitKgLong' : 'body.unitLbLong'),
+                          })
+                        : null,
                     ]
                       .filter(Boolean)
                       .join(', ')}

@@ -1,4 +1,4 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
+import Ionicons from '@/components/Icon';
 import { memo, useRef, useState } from 'react';
 import {
   type AccessibilityActionEvent,

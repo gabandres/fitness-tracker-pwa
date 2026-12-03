@@ -1,4 +1,4 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
+import Ionicons from '@/components/Icon';
 import { memo, type ReactNode, useEffect, useMemo, useState } from 'react';
 import { FlatList, Pressable, Text, View, useWindowDimensions } from 'react-native';
 import { TRAIN_RIPPLE, Touchable } from './Touchable';
@@ -75,6 +75,7 @@ import { StarterTemplatesSheet } from './StarterTemplatesSheet';
 import {
   countsLine,
   lastHint,
+  lastHintA11y,
   sessionSummary,
   setLine,
   templateExerciseNames,
@@ -276,10 +277,13 @@ export function StartView({
   const inlineCatalog = useMemo(
     () => train.catalog.filter((e) => !e.pickerHidden).slice(0, CATALOG_INLINE).map((e) => {
       const style = e.logStyle ?? 'weight-reps';
-      const last = lastHint(suggestProgression(previousHistory(train.recentSessions, { exerciseId: e.id ?? '' }), undefined, style), style, t, unitSystem);
-      return { e, sub: last ?? t('train.exNotLogged') };
+      const sug = suggestProgression(previousHistory(train.recentSessions, { exerciseId: e.id ?? '' }), undefined, style);
+      const last = lastHint(sug, style, t, unitSystem);
+      // Spoken without the "×" (S25 r10): "last time 165 pounds for 8 reps".
+      const spoken = lastHintA11y(sug, style, t, unitSystem, locale);
+      return { e, sub: last ?? t('train.exNotLogged'), subA11y: spoken ?? t('train.exNotLogged') };
     }),
-    [train.catalog, train.recentSessions, t, unitSystem],
+    [train.catalog, train.recentSessions, t, unitSystem, locale],
   );
   const lastByTemplate = useMemo(
     () => templateLastPerformed(train.recentSessions),
@@ -635,14 +639,14 @@ export function StartView({
             ) : null}
           </View>
           <View style={styles.list}>
-            {inlineCatalog.map(({ e, sub }) => (
+            {inlineCatalog.map(({ e, sub, subA11y }) => (
               <Pressable
                 key={e.id}
                 style={[styles.exLibRow, rippleClip(styles.exLibRow)]}
                 android_ripple={TRAIN_RIPPLE}
                 onPress={() => setDetailEx(e)}
                 accessibilityRole="button"
-                accessibilityLabel={`${e.name}, ${sub}`}
+                accessibilityLabel={`${e.name}, ${subA11y}`}
                 testID={`exercise-${e.id}`}
               >
                 <View style={styles.exLibRowLine}>

@@ -188,11 +188,11 @@ describe('the template preview opens at the session\'s load (S25 r7 TRN-1)', () 
     mockTrain.templates = [pushA];
     mockTrain.recentSessions = [done('s1', 3, [{ id: 'e1', name: 'Bench', weight: 135 }], 't1')];
     const ui = await render(<TrainScreen />);
-    expect(ui.getByTestId('session-chevron-s1')).toBeTruthy();
+    expect(ui.getByTestId('session-chevron-s1', { includeHiddenElements: true })).toBeTruthy();
     // The only template is Next up: no Start of its own on the card, so the
     // chevron is what says "tap" (a card with Start beside it needs none).
     expect(ui.queryByTestId('start-template-t1')).toBeNull();
-    expect(ui.getByTestId('template-chevron-t1')).toBeTruthy();
+    expect(ui.getByTestId('template-chevron-t1', { includeHiddenElements: true })).toBeTruthy();
   });
 });
 

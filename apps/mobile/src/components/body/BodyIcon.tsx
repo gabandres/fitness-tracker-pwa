@@ -1,4 +1,4 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
+import Ionicons from '@/components/Icon';
 import type { ComponentProps } from 'react';
 import { Platform } from 'react-native';
 import { SymbolView } from 'expo-symbols';

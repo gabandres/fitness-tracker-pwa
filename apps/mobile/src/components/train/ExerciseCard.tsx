@@ -1,4 +1,4 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
+import Ionicons from '@/components/Icon';
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Text, View } from 'react-native';
 import { Touchable } from './Touchable';
@@ -53,7 +53,7 @@ import { useUnitSystem } from '@/lib/use-unit-system';
 import { space } from '@/theme';
 import type { InputChain } from './input-chain';
 import { SetRow } from './SetRow';
-import { activationIssueKey, calibrationRaiseFor, lastHint, liftUsesRir, loadTargetIndices, recommendationFor, sideRecommendationsFor, spokenDuration, untouchedLoad } from './train-summary';
+import { activationIssueKey, calibrationRaiseFor, lastHint, lastHintA11y, liftUsesRir, loadTargetIndices, recommendationFor, sideRecommendationsFor, spokenDuration, untouchedLoad } from './train-summary';
 import { createStyles } from './train-styles';
 import { MenuButton, type MenuButtonAction } from '@/components/MenuButton';
 
@@ -191,6 +191,7 @@ export const ExerciseCard = memo(function ExerciseCard({
     [history, ex.calibration, ex.progression, style],
   );
   const ghost = lastHint(sug, style, t, unitSystem);
+  const ghostA11y = lastHintA11y(sug, style, t, unitSystem, locale);
   const bumpTo = sug.bumped ? sug.suggestedWeight : undefined;
   // The progression engine's call. On a clustered lift it REPLACES the
   // double-progression bump and the blocked note below (it subsumes both: the
@@ -431,7 +432,7 @@ export const ExerciseCard = memo(function ExerciseCard({
           activeOpacity={0.7}
           accessibilityRole="button"
           accessibilityState={{ expanded: !collapsed }}
-          accessibilityLabel={[upNext ? t('train.superset.upNext') : null, pairTag ? t('train.superset.tagA11y', { label: pairTag, partners: supersetPartners ?? '' }) : null, ex.name, totalSets > 0 ? countA11y : null, collapsed ? ghost : null]
+          accessibilityLabel={[upNext ? t('train.superset.upNext') : null, pairTag ? t('train.superset.tagA11y', { label: pairTag, partners: supersetPartners ?? '' }) : null, ex.name, totalSets > 0 ? countA11y : null, collapsed ? ghostA11y : null]
             .filter(Boolean)
             .join(', ')}
           testID={`exercise-head-${exerciseIndex}`}

@@ -1,4 +1,4 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
+import Ionicons from '@/components/Icon';
 import { StyleSheet, Text, View } from 'react-native';
 import { useT } from '@/i18n';
 import { useIsOffline } from '@/lib/connectivity';

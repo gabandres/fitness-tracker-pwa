@@ -1,4 +1,4 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
+import Ionicons from '@/components/Icon';
 import {
   type MutableRefObject, type ReactNode, startTransition, useDeferredValue, useEffect, useMemo, useRef, useState,
 } from 'react';

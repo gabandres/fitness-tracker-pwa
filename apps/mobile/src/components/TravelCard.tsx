@@ -1,4 +1,4 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
+import Ionicons from '@/components/Icon';
 import { StyleSheet, Text, View } from 'react-native';
 import { altitudeNote, stepsVsUsual, type TravelPeriod } from '@macrolog/core';
 import { useLocale, useT } from '@/i18n';

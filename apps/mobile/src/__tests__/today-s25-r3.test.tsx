@@ -61,11 +61,12 @@ describe('TODAY-3: every habit-card control is a drawn ≥36pt button with a ≥
 });
 
 describe('FAST-1: "Not fasting" looks like a way in', () => {
+  // The glyphs are hidden from readers (S25 r10, `@/components/Icon`).
   it('carries a chevron when not fasting, a pencil while a fast runs', async () => {
     const idle = await metrics();
-    expect(idle.getByTestId('fast-open-chevron')).toBeTruthy();
+    expect(idle.getByTestId('fast-open-chevron', { includeHiddenElements: true })).toBeTruthy();
     const running = await metrics({ fastStartedAt: new Date(Date.now() - 3_600_000) });
-    expect(running.queryByTestId('fast-open-chevron')).toBeNull();
+    expect(running.queryByTestId('fast-open-chevron', { includeHiddenElements: true })).toBeNull();
   });
 });
 

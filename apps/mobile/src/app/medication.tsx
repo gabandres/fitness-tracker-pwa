@@ -1,4 +1,4 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
+import Ionicons from '@/components/Icon';
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { ScrollView, Share, StyleSheet, Switch, Text, TextInput, TouchableOpacity, View } from 'react-native';
@@ -567,6 +567,7 @@ export default function MedicationScreen() {
                 setForm(blankForm(todayWeekday));
               }}
               accessibilityRole="button"
+              accessibilityLabel={t('medication.add')}
               testID="medication-add"
             >
               <Ionicons name="add" size={20} color={colors.ink} />

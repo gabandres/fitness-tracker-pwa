@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { Text, TouchableOpacity, View } from 'react-native';
 import { AdaptiveRow } from '@/components/AdaptiveRow';
-import Ionicons from '@expo/vector-icons/Ionicons';
+import Ionicons from '@/components/Icon';
 import { type Recommendation, formatLoad } from '@macrolog/core';
 import { useT } from '@/i18n';
 import { useUnitSystem } from '@/lib/use-unit-system';

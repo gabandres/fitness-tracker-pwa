@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import Ionicons from '@expo/vector-icons/Ionicons';
+import Ionicons from '@/components/Icon';
 import { Touchable } from '@/components/Touchable';
 import { Glyph } from '@/components/charts/Glyph';
 import type { TrendsAnswer } from '@/components/charts/trend-copy';

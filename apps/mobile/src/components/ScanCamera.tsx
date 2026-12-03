@@ -1,4 +1,4 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
+import Ionicons from '@/components/Icon';
 import { CameraView } from 'expo-camera';
 import { useEffect, useRef, useState } from 'react';
 import { Image } from 'expo-image';

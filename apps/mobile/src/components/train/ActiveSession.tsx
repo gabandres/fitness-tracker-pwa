@@ -1,4 +1,4 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
+import Ionicons from '@/components/Icon';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AppState, Platform, ScrollView, Switch, Text, View, useWindowDimensions } from 'react-native';
 import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
@@ -1947,6 +1947,7 @@ export function ActiveSession({
               openAdd();
             }}
             accessibilityRole="button"
+            accessibilityLabel={t('train.addExercise')}
             testID="add-exercise"
           >
             <View style={styles.addExRow}>
@@ -1959,6 +1960,7 @@ export function ActiveSession({
             style={styles.addExBtn}
             onPress={() => setCardioPickerOpen(true)}
             accessibilityRole="button"
+            accessibilityLabel={t('cardio.add')}
             testID="add-cardio"
           >
             <View style={styles.addExRow}>
