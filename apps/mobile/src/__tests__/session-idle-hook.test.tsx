@@ -70,6 +70,22 @@ it('asks "End session at last set?" on a session open over 2 h — End opens Fin
   expect(openFinish).toHaveBeenCalledWith({ askLength: true, presetMin: 131 });
 });
 
+it('asks nothing until the server has confirmed the workout is open (S25 r10 Train-1)', async () => {
+  // On a cold start the device journal's copy shows first; a workout finished
+  // on another device was asked about, and the native alert stayed up over an
+  // idle Train screen once the server's answer took it away.
+  // Its own id: the 2 h test above stores "asked" marks for session(130, …).
+  const s = { ...session(130, [125, 4]), id: 's-unconfirmed' } as WorkoutSession;
+  let confirmed = false;
+  const train = () => ({ active: s, editingExisting: false, finishWorkout: jest.fn(), activeConfirmed: confirmed });
+  const { rerender } = await renderHook(() => useSessionIdle(train(), jest.fn(), false));
+  await new Promise((r) => setTimeout(r, 50));
+  expect(mockConfirm).not.toHaveBeenCalled();
+  confirmed = true;
+  await rerender({});
+  await waitFor(() => expect(mockConfirm).toHaveBeenCalledTimes(1));
+});
+
 it('"Still training?" is two choices: End workout, or Keep going in the Cancel slot — and Keep going runs (S25 r2 Train-7)', async () => {
   const openFinish = jest.fn();
   // Last set 23 min ago: past the 20-min prompt, short of the 30-min auto-end.

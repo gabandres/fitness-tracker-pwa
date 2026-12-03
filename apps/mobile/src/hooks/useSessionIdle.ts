@@ -58,13 +58,18 @@ const MIN = 60_000;
  * Off while editing a finished session, and while the Finish sheet is open.
  */
 export function useSessionIdle(
-  train: Pick<TrainState, 'active' | 'editingExisting' | 'finishWorkout'>,
+  train: Pick<TrainState, 'active' | 'editingExisting' | 'finishWorkout'> & { activeConfirmed?: boolean },
   openFinish: (r: IdleFinishRequest) => void,
   finishOpen: boolean,
 ): void {
   const t = useT();
   const locale = useLocale();
-  const session = train.active && !train.editingExisting && train.active.status === 'active' ? train.active : null;
+  // Not until the server has answered (S25 r10 Train-1): on a cold start the
+  // journal's copy shows first, and a workout finished on another device was
+  // asked about — a native alert that stayed up over an idle Train screen.
+  // `undefined` (a caller without the flag) keeps the old behaviour.
+  const confirmed = train.activeConfirmed !== false;
+  const session = confirmed && train.active && !train.editingExisting && train.active.status === 'active' ? train.active : null;
   const id = session?.id;
 
   // The lifter's answers, for THIS session; null until read from the device.
@@ -176,9 +181,11 @@ export function useSessionIdle(
           cancelText: t('train.idle.actionContinue'),
         }
         : {
+          // The question is "end it?", so the answer says End (S25 r10
+          // Train-2: "…End it?" over "Keep going / Enter duration").
           title: t('train.idle.staleTitleUntimed', { time }),
           body: t('train.idle.staleBodyUntimed'),
-          confirmText: t('train.idle.staleEnter'),
+          confirmText: t('train.idle.actionEnd'),
           onConfirm: enter,
           cancelText: t('train.idle.actionContinue'),
         });

@@ -135,6 +135,43 @@ describe('gaining focus', () => {
     // Shown from the device first, then corrected by the server's answer.
     expect(session.peek()).toBeNull();
     expect(seen[seen.length - 1]).toBeNull();
+    // …and the journal goes too, or every cold start put it back on screen and
+    // asked "Still training?" about it (S25 r10 Train-1).
+    expect(await readActiveSessionJournal(UID)).toBeNull();
+  });
+
+  it('tells the host once the server has answered, and not before', async () => {
+    const now = new Date();
+    await journalActiveSession(UID, { ...draft(), id: 's1', createdAt: now, updatedAt: now } as WorkoutSession, Date.now());
+    const confirmed: string[] = [];
+    const session = createActiveSession({
+      onChange: () => {},
+      onSaving: () => {},
+      onError: () => {},
+      onResolved: () => {},
+      onConfirmed: (u) => confirmed.push(u),
+    });
+    made.push(session);
+    session.open(UID, { alive, finishes: noFinishes });
+    expect(confirmed).toEqual([]);
+    await settle();
+    await settle();
+    expect(confirmed).toEqual([UID]);
+    // The server has no such workout (deleted elsewhere): nothing on screen,
+    // nothing left on the device.
+    expect(session.peek()).toBeNull();
+    expect(await readActiveSessionJournal(UID)).toBeNull();
+  });
+
+  it('keeps the journal when the server could only answer from its cache', async () => {
+    const now = new Date();
+    await journalActiveSession(UID, { ...draft(), id: 's1', createdAt: now, updatedAt: now } as WorkoutSession, Date.now());
+    memory.fromCache = true;
+    const { session } = setup();
+    session.open(UID, { alive, finishes: noFinishes });
+    await settle();
+    await settle();
+    expect(session.peek()?.id).toBe('s1');
   });
 
   it('keeps a workout started in this runtime over what a server read says', async () => {

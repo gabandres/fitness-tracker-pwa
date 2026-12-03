@@ -206,6 +206,13 @@ export interface TrainState {
    * session only the server knows was started on another device.
    */
   activePending: boolean;
+  /**
+   * True once the SERVER has answered "is a workout open?" (or could not be
+   * asked, which leaves the journal's copy standing). Until then `active` may
+   * be the journal's guess at a workout finished elsewhere. Questions about
+   * the session ("Still training?") wait for this (S25 r10 Train-1).
+   */
+  activeConfirmed: boolean;
   saving: boolean;
   /** The diet phase the volume rules read (profile `trainingPhase`; absent →
    *  `cut`, where no cluster is ever added). */
@@ -485,6 +492,8 @@ export function useTrain(): TrainState {
   // behind a spinner it already left.
   const [activeResolvedFor, setActiveResolvedFor] = useState<string | null>(null);
   const activePending = uid != null && activeResolvedFor !== uid;
+  const [activeConfirmedFor, setActiveConfirmedFor] = useState<string | null>(null);
+  const activeConfirmed = uid != null && activeConfirmedFor === uid;
   // The profile through a ref: the finish replay runs from `onOpen`, whose
   // closure is captured once per focus, and must read today's day boundary.
   const profileRef = useRef(profile);
@@ -534,6 +543,7 @@ export function useTrain(): TrainState {
       onSaving: setSaving,
       onError: setError,
       onResolved: setActiveResolvedFor,
+      onConfirmed: setActiveConfirmedFor,
     }),
   );
   /** Every write to `active` goes through the active session; nothing sets
@@ -1752,6 +1762,7 @@ export function useTrain(): TrainState {
       recentSessions,
       active,
       activePending,
+      activeConfirmed,
       saving,
       trainingPhase,
       dayBoundary: boundaryOfProfile,
@@ -1794,7 +1805,7 @@ export function useTrain(): TrainState {
     }),
     [
       loading, error, errorKind, clearError, catalog, engineCatalog, deload, setDeloadStartedAt, templates, drafts, planDraftSwaps, switchDrafts,
-      deleteDraft, programVersion, switchProgram, maybeAutoSwitchProgram, pendingLoadTestFor, recentSessions, active, activePending, saving,
+      deleteDraft, programVersion, switchProgram, maybeAutoSwitchProgram, pendingLoadTestFor, recentSessions, active, activePending, activeConfirmed, saving,
       trainingPhase, boundaryOfProfile, autoApplyProgression,
       startWorkout, startFromTemplate, startCardioWorkout, saveTemplate, deleteTemplate, archiveTemplate, unarchiveTemplate,
       cloneStarterTemplate, addCatalogExercise, addLibraryExercise, addLibraryExerciseToActive, addManyToActive,

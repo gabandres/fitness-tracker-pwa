@@ -48,6 +48,9 @@ export interface ActiveSessionHost {
   onError(error: Error): void;
   /** The device has answered "is a workout open?" for this account. */
   onResolved(uid: string): void;
+  /** The SERVER has answered too (or could not be asked): the session on
+   *  screen is no longer the journal's guess. Optional for older hosts. */
+  onConfirmed?(uid: string): void;
 }
 
 const asError = (e: unknown, fallback: string): Error => (e instanceof Error ? e : new Error(fallback));
@@ -228,6 +231,19 @@ export function createActiveSession(host: ActiveSessionHost) {
     // chrome and the Cancel snapshot stayed set, leaving the NEXT workout
     // started wearing them: "Done" then never marked it completed.
     if (!alive() || editOriginal) return;
+    try {
+      settle(uid, read, entry, list);
+    } finally {
+      if (alive()) host.onConfirmed?.(uid);
+    }
+  }
+
+  function settle(
+    uid: string,
+    read: { session: WorkoutSession | null; fromCache: boolean },
+    entry: JournalEntry | null,
+    list: PendingFinish[],
+  ): void {
     const local = current;
     const fromJournal = local != null && local === provisional;
     provisional = null;
@@ -250,6 +266,16 @@ export function createActiveSession(host: ActiveSessionHost) {
     if (session?.id) {
       if (recreate) uncreated.add(session.id);
       else uncreated.delete(session.id);
+    }
+    // The server, asked and answering, has no open workout, and the journal's
+    // copy was not a create that never landed: it was finished or discarded
+    // somewhere else (another device, a data script). Clear the journal too —
+    // `set(null)` alone left it on the device, so every cold start put the
+    // workout back on screen for a moment and asked "Still training?" about it
+    // (S25 r10 Train-1: the question over an idle Train screen on each launch).
+    if (!session && entry && !read.fromCache) {
+      close(uid);
+      return;
     }
     if (session !== local) set(uid, session);
     if (session && resync) void (recreate ? writeWhole(uid, session) : persist(uid, session));
