@@ -459,7 +459,7 @@ describe('the exercise chart says what it is (bug 5)', () => {
     expect(ui.getByText('Best estimated 1RM')).toBeTruthy();
     // The top set's tile says when, and for how many (S25 r5 TR-10).
     // And out of how many (S25 r8 TRN-7).
-    expect(ui.getByTestId('exercise-top-set')).toHaveTextContent(/^110\slbHeaviest set× \d+ on \w{3} \d+ · best of 3 sessions$/);
+    expect(ui.getByTestId('exercise-top-set')).toHaveTextContent(/^110\slbHeaviest set× \d+ on \w{3} \d+ · across 3 sessions$/);
     expect(ui.queryByTestId('e1rm-info')).toBeNull();
     const info = ui.getByTestId('e1rm-info-toggle');
     expect(info.props.accessibilityLabel).toBe('What estimated 1RM means');

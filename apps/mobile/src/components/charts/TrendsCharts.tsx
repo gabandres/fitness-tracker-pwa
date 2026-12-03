@@ -772,6 +772,7 @@ function WeightTrendCardImpl({ keys, series, days, unitSystem, milestones, paceL
             pointLabels={view.labels}
             bubbleLabels={view.bubbles}
             formatY={formatY}
+            yUnit={unit}
             xTickLabel={xTickLabel}
             openDay={openDay}
             audioGraph={audioGraph}

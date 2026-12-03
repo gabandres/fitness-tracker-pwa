@@ -1672,7 +1672,7 @@ export function TemplateEditorModal({
               }}
             />
           )}
-          {scrolled ? <View style={styles.editorEdge} testID="template-header-edge" /> : null}
+          <View style={[styles.editorEdge, scrolled && styles.editorEdgeOn]} testID={scrolled ? 'template-header-edge' : undefined} />
           {err && !liftOpen ? (
             <Text style={[styles.error, { marginBottom: space.sm }]} accessibilityLiveRegion="polite" testID="template-save-error">
               {err}

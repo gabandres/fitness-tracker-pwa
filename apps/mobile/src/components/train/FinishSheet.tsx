@@ -3,7 +3,6 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Platform, ScrollView, Text, View, useWindowDimensions } from 'react-native';
 import { Touchable } from './Touchable';
 import Animated from 'react-native-reanimated';
-import { AdaptiveRow } from '@/components/AdaptiveRow';
 import { SheetHeader } from '@/components/SheetHeader';
 import { SheetTextInput } from '@/components/SheetTextInput';
 import {
@@ -647,32 +646,31 @@ export function FinishSheet({
       >
         <Text style={styles.finishText}>{busy ? t('common.saving') : t('train.complete')}</Text>
       </Touchable>
-      {/* The two other ways off the sheet, under the one it exists for (S25
-          round 2, Train-5): "Keep training" sat in the header as a teal
-          phrase that pushed the title off-centre. Here it is the way back,
-          and Discard the way out — never beside each other's colour. */}
-      <AdaptiveRow style={styles.finishSecondaryRow} gap={space.sm}>
+      {/* The way back, under the one the sheet exists for (S25 round 2,
+          Train-5: "Keep training" sat in the header and pushed the title
+          off-centre). Finish and Keep training are the pair; Discard is a
+          quiet text button set apart below them (S25 r13 TRN-2: side by side
+          at equal weight, the way out read as the other half of a choice). */}
+      <Touchable
+        style={styles.finishDiscardBtn}
+        onPress={requestClose}
+        disabled={busy}
+        accessibilityRole="button"
+        testID="finish-keep-training"
+      >
+        <Text style={styles.keepTrainingText}>{t('train.keepTraining')}</Text>
+      </Touchable>
+      {onDiscard ? (
         <Touchable
-          style={styles.finishDiscardBtn}
-          onPress={requestClose}
+          style={[styles.finishDiscardBtn, styles.finishDiscardApart]}
+          onPress={onDiscard}
           disabled={busy}
           accessibilityRole="button"
-          testID="finish-keep-training"
+          testID="finish-discard"
         >
-          <Text style={styles.keepTrainingText}>{t('train.keepTraining')}</Text>
+          <Text style={styles.discardQuietText}>{t('train.discardWorkout')}</Text>
         </Touchable>
-        {onDiscard ? (
-          <Touchable
-            style={styles.finishDiscardBtn}
-            onPress={onDiscard}
-            disabled={busy}
-            accessibilityRole="button"
-            testID="finish-discard"
-          >
-            <Text style={styles.discardText}>{t('train.discardWorkout')}</Text>
-          </Touchable>
-        ) : null}
-      </AdaptiveRow>
+      ) : null}
     </View>
   );
 
@@ -1182,7 +1180,16 @@ function FinishCallRow({
   const why = text.call !== 'hold' || next == null;
   const choice = toggle && change && templateName != null
     ? {
-      update: t('train.rec.finish.optSuggested', { load: fmt(change.to) }),
+      // Each chip says what it DOES (S25 r13 TRN-3): "· suggested" sat on the
+      // chip that was not picked, beside "· template", and read as a clash.
+      update: t(
+        change.from == null
+          ? 'train.rec.finish.optSuggested'
+          : change.to > change.from
+            ? 'train.rec.finish.optMoveUp'
+            : 'train.rec.finish.optMoveDown',
+        { load: fmt(change.to) },
+      ),
       keep: change.from != null
         ? t('train.rec.finish.optTemplate', { load: fmt(change.from) })
         : t('train.rec.finish.optTemplateAsIs'),

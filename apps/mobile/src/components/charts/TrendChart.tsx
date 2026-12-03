@@ -134,6 +134,9 @@ export interface TrendChartProps {
   bubbleLabels?: readonly string[];
   /** Y tick formatter for the top/middle/bottom gridline labels. */
   formatY: (v: number) => string;
+  /** The unit, after the TOP tick only ("186 lb"): the axis said no unit
+   *  (S25 r13 TR-4). Spoken labels already carry it via `audioGraph`. */
+  yUnit?: string;
   /** The date under the axis for a day key (already localised, short). Three
    *  to five evenly spaced days are labelled, always the first and last. */
   xTickLabel?: (dateKey: string) => string;
@@ -209,6 +212,7 @@ function TrendChartImpl({
   pointLabels,
   bubbleLabels,
   formatY,
+  yUnit,
   xTickLabel,
   openDay,
   audioGraph,
@@ -240,8 +244,14 @@ function TrendChartImpl({
   const domain = useMemo(() => (scale ? { min: scale.min, max: scale.max } : null), [scale]);
   // One label per gridline, top first.
   const ticks = useMemo(
-    () => (scale ? scale.ticks.map((v) => ({ v, label: formatY(v) })).reverse() : null),
-    [scale, formatY],
+    () =>
+      scale
+        ? scale.ticks
+            .map((v) => ({ v, label: formatY(v) }))
+            .reverse()
+            .map((tk, i) => (i === 0 && yUnit ? { ...tk, label: `${tk.label} ${yUnit}` } : tk))
+        : null,
+    [scale, formatY, yUnit],
   );
   // The left gutter: the widest tick label plus a gap — the ticks live there
   // and the data starts after it.

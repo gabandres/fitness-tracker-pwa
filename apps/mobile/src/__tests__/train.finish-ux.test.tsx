@@ -284,7 +284,7 @@ describe('a HOLD that moves the template says why (F16)', () => {
     // One block (S25 r5 TR-1): no "Next time: 80 lb" over the same choice.
     expect(ui.queryByTestId('finish-call-row-headline')).toBeNull();
     expect(ui.getByTestId('finish-change-row').props.children).toBe('Row next time');
-    expect(ui.getByTestId('finish-toggle-row')).toHaveTextContent(/80\slb · suggested$/);
+    expect(ui.getByTestId('finish-toggle-row')).toHaveTextContent(/80\slb · move up$/);
     expect(ui.queryByText(/HOLD|the weight you lifted/)).toBeNull();
   });
 });
