@@ -333,7 +333,7 @@ function TodayScreen({ onRetry }: { onRetry: () => void }) {
   // the slot and the note line (`TodayNote`).
   const recalibration = useRecalibration();
   const healthReconnect = useHealthReconnect(user?.uid);
-  const nudge = useTodayNudge(recalibration.digest.shouldSurface, healthReconnect.visible, reminderAskWanted);
+  const nudge = useTodayNudge(recalibration.digest.shouldSurface, healthReconnect.visible, reminderAskWanted, offerTour);
   // Milestones are evaluated here because this is where the streak already
   // exists. Deliberately NOT part of `useTodayNudge`'s union — the note asks
   // for nothing, so it is a state readout and does not compete for that slot.
@@ -1195,7 +1195,7 @@ function TodayScreen({ onRetry }: { onRetry: () => void }) {
           ) : null}
           {/* Its successor once food is logged: the first log confirmed (first
               day only) and the tour offered in one dismissible line. */}
-          {offerTour ? (
+          {nudge === 'tour' ? (
             <HowIgniaWorksCard
               firstDayLeft={
                 !hasPriorLogs && todayLogs.length > 0 && targets.calorieTarget > 0
@@ -1312,7 +1312,7 @@ function TodayScreen({ onRetry }: { onRetry: () => void }) {
               under the tab bar. One prompt at a time (S25 r7 TL-23): it waits
               while the reminders ask or the tour offer holds the slot — the
               tip, the ask and the trackers stacked three cards deep. */}
-          <PlusHint suppressed={offerTour || nudge === 'reminderAsk'} />
+          <PlusHint suppressed={nudge !== 'plusHint'} />
 
           {/* After the diary (S25 TODAY-2): the meals are what Today is for, and
               the trackers used to push the first meal row to the third screen.
@@ -1351,7 +1351,7 @@ function TodayScreen({ onRetry }: { onRetry: () => void }) {
           <ReminderAskCard
             ask={reminderAsk}
             // One onboarding card at a time: the tour offer first (S25 FR-5).
-            suppressed={nudge !== 'reminderAsk' || offerTour}
+            suppressed={nudge !== 'reminderAsk'}
             onEnabled={() =>
               // Re-plan now: `useReminderSync` only re-plans when its inputs
               // move, and the master switch is not one of them. The same call
