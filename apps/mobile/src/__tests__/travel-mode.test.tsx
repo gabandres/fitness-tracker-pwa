@@ -130,3 +130,16 @@ describe('the ladder call', () => {
     expect(out.reason).toMatch(/lower for 3 s and pause 1 s.*Add the backpack/);
   });
 });
+
+describe('the estimated-meal sheet is there for both doors', () => {
+  // Source rule (RNTL cannot mount Today cheaply): the home plan's "Log {slot}
+  // (estimated)" opens this sheet with NO trip on. Rendered under `trip ? (`,
+  // that button did nothing (owner, 2026-12-03).
+  it('Today renders EyeballMealSheet unconditionally', () => {
+    const src = require('fs').readFileSync(require('path').join(__dirname, '..', 'app/(app)/index.tsx'), 'utf8') as string;
+    const at = src.indexOf('<EyeballMealSheet');
+    expect(at).toBeGreaterThan(0);
+    const before = src.slice(0, at).trimEnd().split('\n').filter((l) => !/^\s*(\{\/\*|\*|\/\/)|\*\/\}\s*$/.test(l)).pop() ?? '';
+    expect(before).not.toMatch(/\?\s*\(\s*$|&&\s*\(?\s*$/);
+  });
+});

@@ -1370,9 +1370,11 @@ function TodayScreen({ onRetry }: { onRetry: () => void }) {
         </Animated.ScrollView>
       )}
 
-      {trip ? (
-        <EyeballMealSheet visible={eyeballOpen} onClose={() => setEyeballOpen(false)} onSave={diary.onSave} initialName={eyeballName} />
-      ) : null}
+      {/* Two doors open this sheet: the travel card's "Eyeballed meal" AND the
+          home plan's "Log {slot} (estimated)", which shows when NO trip is on.
+          Gated on `trip`, the home plan's button set `eyeballOpen` on a sheet
+          that was never rendered — the tap did nothing (owner, 2026-12-03). */}
+      <EyeballMealSheet visible={eyeballOpen} onClose={() => setEyeballOpen(false)} onSave={diary.onSave} initialName={eyeballName} />
       <EntrySheet
         visible={diary.sheetOpen}
         editing={diary.editing}

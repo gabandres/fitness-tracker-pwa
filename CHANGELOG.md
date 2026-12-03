@@ -4,6 +4,13 @@ Entries below that cite "the row in `apps/mobile/AGENTS.md`" mean the OTA/build
 ledger, which moved verbatim to `apps/mobile/docs/fingerprint-ledger.md` on
 2026-09-14 (AGENTS.md keeps only the current-fingerprint table).
 
+## 2026-12-03 — Hotfix OTA: the home plan's estimated-meal button works
+
+The owner, away on the no-gym week: "Log Lunch (estimated)" on Today did nothing. Since the home plan's estimated-meal
+days (2026-11-18, `81a744efb`) the button set the sheet open, but Today rendered `EyeballMealSheet` only while a TRIP
+was on (`trip ? …`), and the home plan card shows exactly when no trip is. The sheet now renders for both doors; a
+source rule in `travel-mode.test.tsx` keeps it unconditional. No native change.
+
 ## 2026-12-03 — S25 round 12: the seventh UX OTA (Today 88.4, Trends+Body 88.1, Train 87.6, Settings 88.9)
 
 Fixes from the round-11 blind re-score, recaptured on the iOS 27.2 simulator (every previously missed sheet now
@@ -158,6 +165,8 @@ Tests: mobile 373 suites / 3,971, core 2,920. No native change; fingerprints unc
 Headless Sentry auto-fix run. **IGNIA-MOBILE-1C** (1.2.11 / build 75, 1 event): an iOS "App Hang Non Fully
 Blocked" of 2–2.8 s at cold launch on the owner's own iPhone 16 Pro; the main thread was idle in its run loop when
 sampled (expo-updates check and keyboard presentation in the breadcrumbs). Resolved in Sentry, no code change.
+2026-12-03: regressed with a second event of the same shape (same device, cold launch, main thread idle); now
+ignored in Sentry until a second user hits it, so a one-device launch hang stops reopening it.
 
 ## 2026-11-26 — A session records its template's version, "v2.4" (`93020444`; OTAs on iOS build 75, Android vc 53)
 
