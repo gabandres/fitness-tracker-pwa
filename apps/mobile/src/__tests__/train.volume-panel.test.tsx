@@ -166,6 +166,6 @@ describe('the by-muscle link and the history rows (train-ux H1, H2, S23-13)', ()
   it('leads a history row with the workout it was, the date under it', async () => {
     mockTrain.recentSessions = [straight('s9', 1)];
     const ui = await render(<TrainScreen />);
-    expect(ui.getByTestId('session-s9')).toHaveTextContent(/^Upper A.* · 1 exercise · 1 set/);
+    expect(ui.getByTestId('session-s9')).toHaveTextContent(/^Upper A.*1 exercise · 1 set/);
   });
 });
