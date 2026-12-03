@@ -10,7 +10,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import { useT } from '@/i18n';
 import { useTheme } from '@/lib/theme-context';
-import { TARGET, type } from '@/theme';
+import { space, TARGET, type } from '@/theme';
 
 /**
  * The ONE header every pushed screen wears (S21-9, S25 R2 SHELL-1).
@@ -118,7 +118,13 @@ export function DetailScrollView({ children, ...props }: ComponentProps<typeof A
 }
 
 const styles = StyleSheet.create({
-  back: { minWidth: TARGET, minHeight: TARGET, justifyContent: 'center' },
+  // iOS 26 wraps a drawn header item in glass with its own side insets, so a
+  // TARGET-wide box came out an oval beside the system back's circle (S25 r12
+  // SHL-2, History). Narrower and centred there; `hitSlop` keeps the target.
+  back:
+    Platform.OS === 'ios'
+      ? { width: TARGET - space.sm - 1, minHeight: TARGET, alignItems: 'center', justifyContent: 'center' }
+      : { minWidth: TARGET, minHeight: TARGET, justifyContent: 'center' },
   scrollFrame: { flex: 1 },
   edge: { position: 'absolute', left: 0, right: 0, top: 0, height: 1 },
 });

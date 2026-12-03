@@ -532,7 +532,7 @@ export function DailyMetrics({ water, sleep, sleepTimes, hunger = null, onSetHun
             >
               <Text style={styles.label}>{t('metrics.water')}</Text>
               <View style={styles.waterValueRow}>
-                <Text style={[styles.value, styles.waterValue]}>{waterShown} {waterUnit}</Text>
+                <Text style={styles.value}>{waterShown} {waterUnit}</Text>
                 <Ionicons name="pencil" size={12} color={colors.faint} />
               </View>
             </PressScale>
@@ -546,8 +546,10 @@ export function DailyMetrics({ water, sleep, sleepTimes, hunger = null, onSetHun
               the US numbers: four flows drive the row by them. */}
           <PressScale
             scaleTo={0.88}
-            // Neutral, outlined (S25 r6 TL-14): taking water away drawn like
-            // the add pills read as a fourth way to add.
+            // Neutral (S25 r6 TL-14): taking water away drawn like the add
+            // pills read as a fourth way to add. Filled like them, in the
+            // secondary fill (S25 r12 TODAY-3): outlined, it was the one chip
+            // of another kind.
             style={[styles.pill, styles.pillMinus, styles.trayPill, stacked && styles.trayPillStacked, water <= 0 && styles.pillDisabled]}
             hitSlop={PILL_SLOP}
             disabled={water <= 0}
@@ -1350,7 +1352,6 @@ const createStyles = ({ colors, shadow }: Theme) => StyleSheet.create({
   waterNote: { flex: 1, textAlign: 'left', marginTop: 0 },
   timeField: { flex: 1, gap: space.xs },
   fieldLabel: { fontSize: font.small, color: colors.muted, fontWeight: '600' },
-  waterValue: { color: colors.teal },
   pill: {
     minWidth: TARGET,
     minHeight: 36,
@@ -1364,7 +1365,7 @@ const createStyles = ({ colors, shadow }: Theme) => StyleSheet.create({
     backgroundColor: colors.tealSoft,
   },
   pillText: { fontSize: font.small, color: colors.teal, fontWeight: '700' },
-  pillMinus: { backgroundColor: 'transparent', borderColor: colors.lineStrong },
+  pillMinus: { backgroundColor: colors.inputBg, borderColor: colors.line },
   pillMinusText: { color: colors.ink },
   pillMinusUnit: { color: colors.muted },
   // NB: no backdrop / sheetWrap / sheet / handle styles here any more. Water

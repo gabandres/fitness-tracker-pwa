@@ -89,7 +89,7 @@ describe('MENU-1: the row ⋯ is the anchored system menu, not a centred alert',
     const more = view.getByTestId('entry-more-a');
     const actions = more.props.actions as { key: string; title: string }[];
     expect(actions.map((a) => a.key)).toEqual(['edit', 'preset', 'move', 'delete']);
-    expect(actions.find((a) => a.key === 'move')?.title).toBe('Move to…');
+    expect(actions.find((a) => a.key === 'move')?.title).toBe('Move to another meal…');
     expect(more.props.accessibilityLabel).toBe('More for Greek yogurt');
   });
 });

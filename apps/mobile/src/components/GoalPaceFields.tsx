@@ -51,6 +51,7 @@ export function GoalPaceFields({
   tdee,
   profile,
   actualLbPerWeek,
+  paceLocked = false,
 }: {
   goal: GoalDirection;
   pace: number;
@@ -64,6 +65,8 @@ export function GoalPaceFields({
   /** What the weight is actually doing (core `weightPace`), lb/week, or
    *  null/absent with too few weigh-ins. */
   actualLbPerWeek?: number | null;
+  /** Custom targets: the typed calories set the pace, so no stepper. */
+  paceLocked?: boolean;
 }) {
   const t = useT();
   const locale = useLocale();
@@ -75,14 +78,22 @@ export function GoalPaceFields({
   const reality = tdee && goal === 'lose' ? paceReality(tdee, pace, { ...profile, goalDirection: goal }) : null;
   const paceLimit = reality?.floorBinding ? reality : null;
 
-  // The pace as the user reads it: their weight unit, their decimal separator
-  // ("0,23 kg/sem", "0.50 lb/wk"). The stepper moves in quarter-pounds — that
-  // is what is stored — only the display converts.
+  // The pace as the user reads it: their weight unit, their decimal separator,
+  // ONE decimal as Body and Trends print a pace ("0.8 lb/wk"; S25 r12 SET-3 —
+  // "−0.80 lb/wk" sat over "Losing 1.4 lb a week"). The stepper moves in
+  // quarter-pounds — that is what is stored — and every step still shows a
+  // distinct number at one decimal, in lb and in kg.
+  const paceAmount = (lb: number) =>
+    withUnit(formatNumber(metric ? lbToKg(lb) : lb, locale, { maximumFractionDigits: 1 }), bodyWeightUnit(unitSystem));
+  // The floor note's pace keeps two decimals: what the floor leaves can be
+  // 0.04 lb/wk, which one decimal would print as 0.
   const paceText = (lb: number) =>
     withUnit(
       formatNumber(metric ? lbToKg(lb) : lb, locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
       `${bodyWeightUnit(unitSystem)}/${t('body.perWeek')}`,
     );
+  // The stepper's value in words, the way the line under it reads.
+  const paceWords = (lb: number) => t(goal === 'gain' ? 'refine.paceGainWords' : 'refine.paceLoseWords', { rate: paceAmount(lb) });
   // The pace in words, for the screen reader: "losing 0.8 pounds a week".
   const paceSpoken = (lb: number) =>
     t(goal === 'gain' ? 'refine.paceSpokenGain' : 'refine.paceSpokenLose', {
@@ -112,6 +123,10 @@ export function GoalPaceFields({
         <Text style={styles.label} accessibilityRole="header">{t('refine.pace')}</Text>
         {goal === 'maintain' ? (
           <Text style={styles.hint} testID="refine-pace-maintain">{t('refine.paceMaintainHint')}</Text>
+        ) : paceLocked ? (
+          // Custom targets (S25 r12 SET-4): the calories typed below set the
+          // pace, and this stepper moved nothing — so it is not drawn.
+          <Text style={styles.hint} testID="refine-pace-custom">{t('refine.paceCustomHint')}</Text>
         ) : (
           <>
           {/* Large text (S25 AX-3): the value on its own line, the two
@@ -136,7 +151,7 @@ export function GoalPaceFields({
           >
           {stacked ? (
             <Text style={[styles.paceValue, styles.paceValueStacked]} testID="refine-pace">
-              {`${goal === 'gain' ? '+' : '−'}${paceText(pace)}`}
+              {paceWords(pace)}
             </Text>
           ) : null}
           <View style={styles.paceRow}>
@@ -152,7 +167,7 @@ export function GoalPaceFields({
             </TouchableOpacity>
             {stacked ? null : (
               <Text style={styles.paceValue} testID="refine-pace">
-                {`${goal === 'gain' ? '+' : '−'}${paceText(pace)}`}
+                {paceWords(pace)}
               </Text>
             )}
             <TouchableOpacity

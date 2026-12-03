@@ -46,7 +46,15 @@ export function useFormFit(o: { basePad: number; minPad: number; snaps: number[]
   const [pad, setPad] = useState(o.basePad);
   const dims = useRef({ end: 0, view: 0 });
   function recompute() {
-    if (o.frozen()) return;
+    // Frozen (a field has the keyboard): the padding may only GROW, to
+    // `basePad` — a form that fit before the keyboard came padded to almost
+    // nothing, and its last rows (Time, the note) then sat flush under the
+    // pinned Add bar with no way to scroll them clear (S25 r12 LOG-2). Growing
+    // the end never moves the offset, so it cannot fight the field's reveal.
+    if (o.frozen()) {
+      setPad((v) => (v < o.basePad ? o.basePad : v));
+      return;
+    }
     const next = fitForm({
       natural: dims.current.end,
       viewH: dims.current.view,

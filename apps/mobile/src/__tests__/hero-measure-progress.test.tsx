@@ -114,7 +114,7 @@ describe('HeroRings legend at accessibility sizes', () => {
   it('keeps each entry on one capped line', async () => {
     const { getByText } = await render(<HeroRings {...base} maintenance={null} progress={null} />);
     const hidden = { includeHiddenElements: true };
-    const texts = [getByText(/^900 of 2,000 kcal$/, hidden), getByText(/^60 of 150 g protein( · 90 g left)?$/, hidden)];
+    const texts = [getByText(/^900 of 2,000 kcal target$/, hidden), getByText(/^60 of 150 g protein( · 90 g left)?$/, hidden)];
     for (const node of texts) {
       expect(node.props.numberOfLines).toBe(1);
       expect(node.props.adjustsFontSizeToFit).toBe(true);

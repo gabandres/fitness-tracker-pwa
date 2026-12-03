@@ -69,13 +69,15 @@ describe('TL-8 — one sheet header', () => {
     expect(cancel.fontWeight).toBe('600');
   });
 
-  it('the add sheet uses it too, with Keep open in the trailing slot and the title under the row', async () => {
+  it('the add sheet uses it too, the title under the row, Keep open in More ways (S25 r12 ADD-3)', async () => {
     const screen = await render(<EntrySheet visible editing={null} onSave={jest.fn()} onClose={jest.fn()} />);
     const title = StyleSheet.flatten(screen.getByTestId('entry-browse-title').props.style);
+    expect(screen.queryByTestId('entry-keep-open')).toBeNull();
+    expect(screen.getByTestId('entry-cancel')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('open-more'));
+    expect(screen.getByTestId('entry-keep-open')).toBeTruthy();
     const water = await render(<SheetHeader title="Add water" leading={{ label: 'Cancel', onPress: jest.fn() }} />);
     expect(title.fontSize).toBe(StyleSheet.flatten(water.getByText('Add water').props.style).fontSize);
-    expect(screen.getByTestId('entry-keep-open')).toBeTruthy();
-    expect(screen.getByTestId('entry-cancel')).toBeTruthy();
   });
 });
 

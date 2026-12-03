@@ -183,8 +183,12 @@ export default function Tour() {
 
   return (
     <SafeAreaView style={styles.screen} edges={['top', 'bottom']}>
-      {/* Top bar: progress dots + a skip that is available on every step. */}
+      {/* Top bar: the step-flow header Redo setup wears (S25 r12 SHL-1) —
+          dots centred between two TARGET boxes, a × at the right that leaves
+          from any step. "Skip" left-aligned dots there and a × centred them
+          here: two headers for one kind of flow. */}
       <View style={styles.topBar}>
+        <View style={styles.skip} />
         {/* One element for a screen reader ("Step 2 of 5, progress bar"); the
             dots themselves are not focusable. */}
         <View
@@ -204,9 +208,10 @@ export default function Tour() {
           scaleTo={0.94}
           onPress={leave}
           accessibilityRole="button"
+          accessibilityLabel={t('tour.skip')}
           testID="tour-skip"
         >
-          <Text style={styles.skipText}>{t('tour.skip')}</Text>
+          <Ionicons name="close" size={24} color={colors.faint} />
         </PressScale>
       </View>
 
@@ -315,8 +320,8 @@ const createStyles = ({ colors, shadow }: Theme) =>
     dot: { width: 7, height: 7, borderRadius: 4, backgroundColor: colors.lineStrong },
     dotOn: { width: 22, backgroundColor: colors.ink },
     dotDone: { backgroundColor: colors.accent },
-    skip: { minHeight: TARGET, justifyContent: 'center', paddingVertical: space.sm, paddingHorizontal: space.sm },
-    skipText: { fontSize: font.body, lineHeight: font.body * 1.4, color: colors.muted },
+    // Onboarding's `back` box: TARGET square, glyph against the edge.
+    skip: { minWidth: TARGET, minHeight: TARGET, alignItems: 'flex-end', justifyContent: 'center' },
     // flexGrow centres a short card and scrolls a tall one — the map step is
     // five rows and overflows a 360x720dp screen.
     // flexGrow centres a short card and scrolls a tall one. The bottom pad is

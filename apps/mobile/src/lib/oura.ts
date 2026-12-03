@@ -59,6 +59,17 @@ export interface OuraStatus {
 
 const statusDoc = (uid: string) => doc(db, `users/${uid}/integrations/oura`);
 
+/** One read of the connection flag (no listener), for Settings' row; null
+ *  when the read fails — offline is not evidence of disconnected. */
+export async function readOuraConnected(uid: string): Promise<boolean | null> {
+  try {
+    const snap = await getDoc(statusDoc(uid));
+    return snap.data()?.['connected'] === true;
+  } catch {
+    return null;
+  }
+}
+
 /**
  * Live "is Oura connected".
  *

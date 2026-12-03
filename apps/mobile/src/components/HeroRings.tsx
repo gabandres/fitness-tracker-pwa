@@ -645,8 +645,10 @@ export function HeroRings({
           >
             {pf && !oneNumber
               ? t('today.pf.kcalRange', { kcal: formatNumber(calConsumed, locale), min: formatNumber(pf.kcalMin, locale), max: formatNumber(pf.kcalMax, locale) })
-              : // "of", as a past day writes the same fraction (S25 r6 TL-9).
-                t('today.ofKcal', { n: formatNumber(calConsumed, locale), target: formatNumber(pf ? pf.kcalMax : calTarget, locale) })}
+              : // "of", as a past day writes the same fraction (S25 r6 TL-9);
+                // "target" named (S25 r12 TODAY-2), so the line cannot be read
+                // as a second maintenance figure.
+                t('today.ofKcalTarget', { n: formatNumber(calConsumed, locale), target: formatNumber(pf ? pf.kcalMax : calTarget, locale) })}
           </Text>
           {calMet ? (
             <Animated.View style={calCheckStyle} testID="hero-kcal-met">
@@ -868,7 +870,9 @@ function createStyles({ colors, shadow, scheme }: Theme) {
       gap: 2,
     },
     maintenanceLabel: { fontSize: font.small, color: colors.heroMuted, textAlign: 'center' },
-    maintenanceValue: { color: colors.heroText, fontWeight: '800' },
+    // Quieter than the target line above (S25 r12 TODAY-2): a second reading,
+    // not a second goal.
+    maintenanceValue: { color: colors.heroText, fontWeight: '600' },
     maintenanceCaveat: { fontSize: font.tiny, color: colors.heroMuted, textAlign: 'center' },
     // The short caveat and its ⓘ, centred as one line. The button is a full
     // platform target whose extra height is taken back by negative margins,

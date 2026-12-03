@@ -220,14 +220,14 @@ describe('volume gate paused state', () => {
   it('says it is paused while the goal is Lose fat, and keeps the field editable', async () => {
     mockProfile = { profileCompleted: true, goalDirection: 'lose' };
     const ui = await renderSettings();
-    expect(ui.getByTestId('settings-volume-gate-paused')).toHaveTextContent('Paused while your goal is Lose fat.');
+    expect(ui.getByTestId('settings-volume-gate-paused')).toHaveTextContent('Paused while your goal is Lose fat. Set it now; it turns on when your goal is Maintain or Build.');
     expect(ui.getByTestId('settings-volume-gate')).toHaveProp('editable', true);
   });
 
   it('names the phase when Lose fat is the user\'s own choice', async () => {
     mockProfile = { profileCompleted: true, goalDirection: 'gain', trainingPhase: 'cut' };
     const ui = await renderSettings();
-    expect(ui.getByTestId('settings-volume-gate-paused')).toHaveTextContent('Paused while your training phase is Lose fat.');
+    expect(ui.getByTestId('settings-volume-gate-paused')).toHaveTextContent('Paused while your training phase is Lose fat. Set it now; it turns on in Maintain or Build.');
   });
 
   it('is not paused outside Lose fat', async () => {

@@ -33,7 +33,6 @@ import { useAuth } from '@/lib/auth';
 import { useStacked } from '@/lib/font-scale';
 import { type Locale, useLocale, useT } from '@/i18n';
 import * as haptics from '@/lib/haptics';
-import { PressScale } from '@/lib/motion';
 import { captureError } from '@/lib/sentry';
 import { useTheme, useThemedStyles, type Theme } from '@/lib/theme-context';
 import { contentColumn, font, radius, space, TARGET } from '@/theme';
@@ -208,10 +207,6 @@ function DayDetailScreen({ onRetry }: { onRetry: () => void }) {
     deletePreset,
   });
 
-  function openAdd() {
-    haptics.tap();
-    diary.openAdd();
-  }
   const g = (n: number) => t('unit.grams', { n: formatNumber(n, locale) });
 
   /** Where a hand-logged fast is anchored when there is nothing to copy.
@@ -287,26 +282,9 @@ function DayDetailScreen({ onRetry }: { onRetry: () => void }) {
         options={{
           ...detailHeader,
           headerLeft: () => <HeaderBack testID="day-back" onPress={() => leaveDay(router)} />,
-          // The day's + sits in the header (S25 r2 DAY-1). Floating over the
-          // diary it covered whichever row's "+ Add" and ⋯ scrolled under it,
-          // at every scroll position, not only the last row. Same coral disc
-          // and glyph as Today's + (review V4), so "log food" still reads as
-          // one control; up here it covers nothing.
-          headerRight: () =>
-            !loading ? (
-              <PressScale
-                style={styles.headerAdd}
-                onPress={openAdd}
-                hitSlop={HEADER_ADD_SLOP}
-                testID="add-food-day"
-                accessibilityRole="button"
-                accessibilityLabel={t('log.manual')}
-                accessibilityShowsLargeContentViewer
-                accessibilityLargeContentTitle={t('log.manual')}
-              >
-                <Ionicons name="add" size={24} color={colors.heroPanel} />
-              </PressScale>
-            ) : null,
+          // No header + (S25 r12 PAST-2): it opened the same Add food sheet
+          // as each meal's "+ Add" — three ways to add on one past day, and
+          // the meal's own button also files into the right slot.
           title,
           headerTitle: () => (
             <View style={styles.headerTitleRow}>
@@ -664,9 +642,6 @@ function Goal({
   );
 }
 
-/** The header + is 36pt; slop takes it to 48 on every side. */
-const HEADER_ADD = 36;
-const HEADER_ADD_SLOP = { top: 6, bottom: 6, left: 6, right: 6 };
 
 const createStyles = ({ colors }: Theme) => StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.paper },
@@ -731,12 +706,4 @@ const createStyles = ({ colors }: Theme) => StyleSheet.create({
   entryLabel: { fontSize: font.body, fontWeight: '600', color: colors.ink },
   entryMacros: { fontSize: font.small, color: colors.muted },
   entryKcal: { fontSize: font.body, fontWeight: '700', color: colors.ink, marginLeft: space.md },
-  headerAdd: {
-    width: HEADER_ADD,
-    height: HEADER_ADD,
-    borderRadius: radius.pill,
-    backgroundColor: colors.ring,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
 });

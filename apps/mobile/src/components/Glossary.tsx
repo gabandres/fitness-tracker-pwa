@@ -102,8 +102,10 @@ export function Glossary({
         titleTestID={testID}
         trailing={{ label: t('common.done'), onPress: onClose, testID: testID ? `${testID}-done` : undefined }}
       />
-      <Text style={styles.intro}>{t(introKey)}</Text>
+      {/* The intro scrolls WITH the terms (S25 r12 GLOS-1): pinned above
+          the scroll, the definitions slid under it and read as cut mid-line. */}
       <ScrollView nestedScrollEnabled style={NATIVE_SHEETS ? styles.scrollNative : styles.scroll} contentContainerStyle={styles.scrollBody}>
+        <Text style={styles.intro}>{t(introKey)}</Text>
         {sections.map((section) => {
           const closed = section.collapsed === true && !opened.has(section.title);
           return (
@@ -151,11 +153,11 @@ export function Glossary({
 }
 
 const createStyles = ({ colors }: Theme) => StyleSheet.create({
-  intro: { fontSize: font.small, color: colors.muted, marginTop: space.xs },
+  intro: { fontSize: font.small, color: colors.muted, marginBottom: space.md },
   // Capped so a long glossary scrolls inside the sheet instead of pushing the
   // sheet past its own maxHeight and clipping the last terms.
-  scroll: { maxHeight: 460, marginTop: space.md },
-  scrollNative: { flex: 1, marginTop: space.md },
+  scroll: { maxHeight: 460, marginTop: space.xs },
+  scrollNative: { flex: 1, marginTop: space.xs },
   scrollBody: { paddingBottom: space.md },
   section: { marginBottom: space.lg },
   sectionToggle: { minHeight: TARGET, flexDirection: 'row', alignItems: 'center', gap: space.xs, marginBottom: space.xs },

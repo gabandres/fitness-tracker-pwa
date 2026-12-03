@@ -5,7 +5,7 @@
 # coordinate tap is banned on a signed-in account (README quirk #4). Pass a
 # date that has entries for a richer capture: -e DATE=$(date +%F). The default
 # below keeps a bare directory run working; an empty date still proves the
-# screen renders (header, macro grid, add-food-day button).
+# screen renders (header, macro grid, the meals).
 appId: fit.ignia.app
 env:
   DATE: '2026-08-09'
@@ -30,8 +30,6 @@ env:
     text: 'Open'
     optional: true
 - assertVisible: 'Meals'
-- assertVisible:
-    id: 'add-food-day'
 - takeScreenshot: .maestro/regression/shots/05-history-day
 # Two levels back — flows hand each other the app ON Today.
 # Tapped, not `back`: since 2026-10-04 History is a ROOT-stack screen pushed

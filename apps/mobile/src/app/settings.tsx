@@ -13,6 +13,7 @@ import {
   type UnitSystem,
 } from '@macrolog/core';
 import { useAuth } from '@/lib/auth';
+import { useConnectedSummary } from '@/lib/connected-summary';
 import { useDailyTargets } from '@/hooks/useDailyTargets';
 import { setPreferredLocale, setProteinFirst, setUnitSystem, setWeeklyDigestOptIn } from '@/lib/ledger';
 import { isTipIapAvailable } from '@/lib/purchases';
@@ -308,6 +309,16 @@ export default function Settings() {
   // The VoiceOver name for a hidden-text Switch: what it turns on, not
   // "switch, off" (S21-2).
   const healthStore = Platform.OS === 'ios' ? t('health.storeIos') : t('health.storeAndroid');
+  // Which apps ARE connected (S25 r12 SET-5); the plain description until known.
+  const linked = useConnectedSummary(user?.uid);
+  const connectedSub =
+    linked == null
+      ? t('settings.connectedAppsSub', { store: healthStore })
+      : linked.health && linked.oura
+        ? t('settings.connectedAppsSome', { names: t('settings.connectedAppsSub', { store: healthStore }) })
+        : linked.health || linked.oura
+          ? t('settings.connectedAppsSome', { names: linked.health ? healthStore : 'Oura' })
+          : t('settings.connectedAppsNone');
 
   return (
     <SafeAreaView style={styles.screen} edges={['bottom']}>
@@ -576,7 +587,7 @@ export default function Settings() {
           <NavRow
             label={t('settings.connectedApps')}
             // Names the platform's own health store first (S21-5).
-            sub={t('settings.connectedAppsSub', { store: healthStore })}
+            sub={connectedSub}
             onPress={() => router.push('/connected-apps')}
             testID="settings-connected-apps"
           />

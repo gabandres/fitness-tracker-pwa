@@ -175,12 +175,8 @@ describe('History day — re-score', () => {
     expect(names).toEqual(expect.arrayContaining(['move', 'copyToday']));
   });
 
-  it('puts the + in the header, where it covers no diary row (S25 r2 DAY-1)', async () => {
+  it("adds through each meal's + Add only: no header + (S25 r12 PAST-2)", async () => {
     const screen = await render(<DayDetail />);
-    const fab = screen.getByTestId('add-food-day');
-    const flat = Object.assign({}, ...[fab.props.style].flat(Infinity).filter(Boolean));
-    // Not floating over the scroll any more.
-    expect(flat.position).not.toBe('absolute');
-    expect(fab.props.accessibilityLabel).toBeTruthy();
+    expect(screen.queryByTestId('add-food-day')).toBeNull();
   });
 });
