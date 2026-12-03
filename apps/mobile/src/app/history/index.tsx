@@ -247,12 +247,6 @@ function HistoryCalendarScreen({ onRetry }: { onRetry: () => void }) {
               const dayNum = parseInt(cell.key.slice(8), 10);
               const withMonth = !view && (ci === 0 || dayNum === 1);
               const label = withMonth ? formatDate(parseYmd(cell.key), locale, { month: 'short', day: 'numeric' }) : String(dayNum);
-              // The badge's offset from the label's CENTRE (S25 r9 HIST-2): `left:
-              // '100%'` of the number's box resolved against the whole cell on
-              // device, so every ring sat on the next day. Half the label's
-              // estimated width (figures ~0.6 em), measured from the centre the
-              // number is drawn on, holds whatever box the percentage meets.
-              const badgeOffset = Math.ceil((label.length * (withMonth ? font.tiny : font.body) * 0.6) / 2) + 1;
               const mark = marks.get(cell.key) ?? null;
               const weighed = summary?.weightLb != null;
               const isToday = cell.key === todayKey;
@@ -277,9 +271,6 @@ function HistoryCalendarScreen({ onRetry }: { onRetry: () => void }) {
                   testID={`day-${cell.key}`}
                 >
                   <View style={[styles.cellInner, isToday && styles.cellToday]}>
-                    {/* The weigh-in badge hangs off the number's own top
-                        right (S25 r8 HIST-1): pinned to the cell's corner it
-                        printed over a wide "Dec 1". The number stays centred. */}
                     <View style={styles.numBox}>
                     <Text
                       style={[
@@ -294,11 +285,12 @@ function HistoryCalendarScreen({ onRetry }: { onRetry: () => void }) {
                     >
                       {label}
                     </Text>
-                    {weighed ? <View style={[styles.dotWeight, styles.dotWeightBadge, { marginLeft: badgeOffset }]} testID="mark-weighed" /> : null}
                     </View>
-                    {/* ONE mark under the number (S25 r7 TL-17): the verdict.
-                        A weigh-in is a small ring in the cell's corner, a
-                        badge rather than a second glyph in the row. */}
+                    {/* ONE row of marks under the number (S25 r11 HIST-1): the
+                        verdict, then the weigh-in ring beside it. Hung off the
+                        number's top right (r8-r10) the ring sat as close to
+                        the next day's number as its own, and touched today's
+                        border. */}
                     <View style={styles.dotRow}>
                       {mark ? (
                         <Ionicons
@@ -308,6 +300,7 @@ function HistoryCalendarScreen({ onRetry }: { onRetry: () => void }) {
                           testID={`mark-${mark}`}
                         />
                       ) : null}
+                      {weighed ? <View style={styles.dotWeight} testID="mark-weighed" /> : null}
                     </View>
                   </View>
                 </Pressable>
@@ -496,7 +489,7 @@ const createStyles = ({ colors }: Theme) => StyleSheet.create({
   cellNumMonth: { fontSize: font.tiny },
   cellNumToday: { color: colors.ink, fontWeight: '800' },
   cellOut: { color: colors.faint }, // adjacent-month days: dimmer, still tappable
-  dotRow: { flexDirection: 'row', gap: 2, height: MARK_SIZE, alignItems: 'center' },
+  dotRow: { flexDirection: 'row', gap: 3, height: MARK_SIZE, alignItems: 'center' },
   legendRow: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', columnGap: space.lg, rowGap: space.xs, marginTop: space.sm },
   legendItem: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
   legendText: { fontSize: font.small, color: colors.muted },
@@ -504,7 +497,7 @@ const createStyles = ({ colors }: Theme) => StyleSheet.create({
   // SHAPE as well as colour (WCAG 1.4.1).
   // Smaller than the verdict marks (S25 r6 TL-17): on a daily weigher's month
   // two same-weight glyphs per day read as noise; the verdict leads.
-  // A badge on the day since S25 r7 TL-17 (`dotWeightBadge`); plain in the legend.
+  // Beside the verdict mark under the number since S25 r11 HIST-1.
   dotWeight: {
     width: 8,
     height: 8,
@@ -513,12 +506,7 @@ const createStyles = ({ colors }: Theme) => StyleSheet.create({
     borderColor: colors.teal,
     backgroundColor: 'transparent',
   },
-  // Hugs the number (S25 r9 HIST-2): stretched to the cell it put the badge on
-  // the cell's right edge, where it read as the NEXT day's weigh-in.
   numBox: { alignSelf: 'center', alignItems: 'center' },
-  // Just past the number's top-right edge: from the centre, plus half the
-  // label (`badgeOffset`, set per cell).
-  dotWeightBadge: { position: 'absolute', left: '50%', top: 0 },
   empty: { alignItems: 'center', gap: space.xs, paddingVertical: space.xl },
   emptyText: { fontSize: font.body, color: colors.muted, fontWeight: '600' },
   emptyHint: { fontSize: font.small, color: colors.faint },

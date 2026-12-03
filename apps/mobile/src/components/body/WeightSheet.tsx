@@ -281,16 +281,6 @@ export function WeightSheet({
         <SheetHeader
           title={title}
           leading={{ label: t('common.cancel'), onPress: () => requestClose('back'), testID: 'weight-cancel' }}
-          // Save in the header, where the keypad can never cover it (S25
-          // AX-11): at the largest text sizes the bottom button sat under the
-          // decimal pad. An outlier still says "Save anyway" — the note above
-          // the field says why.
-          trailing={{
-            label: outlier ? t('body.saveAnyway') : t('common.save'),
-            onPress: () => void save(),
-            disabled: !canSave,
-            testID: 'weight-save',
-          }}
           testID="weight-title"
         />
       </View>
@@ -315,8 +305,8 @@ export function WeightSheet({
           keyboardType="decimal-pad"
           value={value}
           selectTextOnFocus
-          // No keypad "Done" pill (S25 r2 TB-16, r3 BD-4): beside the
-          // header's Save it read as a second way to commit. r2 kept
+          // No keypad "Done" pill (S25 r2 TB-16, r3 BD-4): beside Save it
+          // read as a second way to commit. r2 kept
           // `returnKeyType="done"`, and on iOS 26 that is exactly what draws
           // the floating Done over a decimal pad — so iOS gets no return key
           // at all and Save is the one commit. Android's keypad always has an
@@ -340,6 +330,23 @@ export function WeightSheet({
           {t('body.saveErr')}
         </Text>
       ) : null}
+      {/* The full-width bottom button every logging sheet has (S25 r11
+          LOG-3): water, sleep and hunger save down here, and weight alone
+          saved top right. The native `fit` sheet sits above the keypad, so it
+          cannot cover the button (the AX-11 reason it had moved up). An
+          outlier still says "Save anyway" — the note above says why. */}
+      <TouchableOpacity
+        style={[styles.save, !canSave && styles.saveDisabled]}
+        onPress={() => void save()}
+        disabled={!canSave}
+        accessibilityRole="button"
+        accessibilityState={{ disabled: !canSave }}
+        testID="weight-save"
+      >
+        <Text style={styles.saveText} maxFontSizeMultiplier={2}>
+          {outlier ? t('body.saveAnyway') : t('common.save')}
+        </Text>
+      </TouchableOpacity>
       {existing != null && onDelete ? (
         <TouchableOpacity
           style={styles.delete}
@@ -379,6 +386,10 @@ const createStyles = ({ colors }: Theme) =>
     sheetNote: { fontSize: font.small, color: colors.muted, marginTop: space.xs, textAlign: 'center' },
     sheetNoteBad: { color: colors.danger },
     sheetNoteWarn: { color: colors.accent },
+    // DailyMetrics' water/sleep Save, the shared one-field sheet's button.
+    save: { backgroundColor: colors.ink, borderRadius: radius.md, paddingVertical: space.lg, alignItems: 'center', marginTop: space.lg },
+    saveDisabled: { opacity: 0.4 },
+    saveText: { color: colors.onInk, fontWeight: '700', fontSize: font.h3 },
     // The fast editor's destructive text button, same weight. Close under
     // the note (S25 r5, weight sheet): the 44-pt target already gives it
     // room, and a further 16 pt on top read as dead space over the keypad.

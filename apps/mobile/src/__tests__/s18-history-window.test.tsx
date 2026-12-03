@@ -196,7 +196,7 @@ describe('History calendar', () => {
     expect(dot.borderWidth ?? 0).toBe(0);
   });
 
-  it('the legend ring sits in its row before "weigh-in"; a cell badge hangs off the number, not the corner (S25 r8 HIST-1)', async () => {
+  it('the legend ring sits in its row before "weigh-in"; a cell ring sits under the number beside the verdict (S25 r11 HIST-1)', async () => {
     const key = yesterdayKey();
     (mockHistory as { days: unknown[] }).days = [
       { dateKey: key, totalCalories: 500, totalProtein: 0, totalCarbs: 0, totalFat: 0, mealCount: 1, weightLb: 180, exercised: false },
@@ -204,14 +204,13 @@ describe('History calendar', () => {
     const screen = await render(<HistoryCalendar />);
     // Absolute in the legend, the ring printed over its own label.
     expect(StyleSheet.flatten(screen.getByTestId('legend-weighed').props.style).position).toBeUndefined();
-    const ring = StyleSheet.flatten(within(screen.getByTestId(`day-${key}`)).getByTestId('mark-weighed', { includeHiddenElements: true }).props.style);
-    // Past the number's right edge, whatever its width ("Dec 1").
-    expect(ring.position).toBe('absolute');
-    // From the label's centre plus half its width (S25 r9 HIST-2): '100%' of the
-    // number's box resolved against the whole cell on device.
-    expect(ring.left).toBe('50%');
-    expect(ring.marginLeft).toBeGreaterThan(0);
-    expect(ring.right).toBeUndefined();
+    const cell = within(screen.getByTestId(`day-${key}`));
+    const ringEl = cell.getByTestId('mark-weighed', { includeHiddenElements: true });
+    // In flow, not hung off the number's corner (r8-r10: it touched the next day).
+    expect(StyleSheet.flatten(ringEl.props.style).position).toBeUndefined();
+    // One row of marks: the ring shares the verdict's row.
+    const verdict = cell.getByTestId('mark-logged', { includeHiddenElements: true });
+    expect(ringEl.parent).toBe(verdict.parent);
   });
 
   // S25 r2 HIST-1: a logged day with no verdict (today, or no profile) used

@@ -324,6 +324,8 @@ describe('copy', () => {
     expect(s.getByTestId('log-weight').props.accessibilityRole).toBe('button');
     await fireEvent.press(s.getByTestId('log-weight'));
     expect(s.getByTestId('weight-save').props.accessibilityRole).toBe('button');
+    // The bottom Save every logging sheet has, not a header action (S25 r11 LOG-3).
+    expect(within(s.getByTestId('weight-title')).queryByTestId('weight-save')).toBeNull();
   });
 });
 

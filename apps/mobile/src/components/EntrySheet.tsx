@@ -12,6 +12,7 @@ import {
   type PressableProps,
   ScrollView,
   StyleSheet,
+  Switch,
   Text,
   TextInput,
   TouchableOpacity,
@@ -462,14 +463,30 @@ export function EntrySheet({
   // EDIT-1, r7 TL-1): with 0 they are the only places a drag may come to rest
   // before free scrolling, so no row sits cut in half at the top edge.
   const [macroBox, setMacroBox] = useState<{ y: number; end: number } | null>(null);
+  // The pinned Add row's height (S25 r11 LOG-2): the form's end pads by at
+  // least that much, so the Time row and the note scroll fully clear of it.
+  const [actionsH, setActionsH] = useState(0);
   const formFit = useFormFit({
-    basePad: FORM_PAD,
+    basePad: Math.max(FORM_PAD, actionsH),
     minPad: space.sm,
     snaps: macroBox && !stackedRows ? [0, macroBox.y, macroBox.end + space.md] : null,
     frozen: () => kbFieldRef.current != null,
   });
   // The last field revealed, for iOS's keyboardDidHide re-check (below).
   const lastRevealed = useRef<RevealField | null>(null);
+  // The blank form holds its top (Name + Calories) until the user drags or
+  // moves past Calories (S25 r11 LOG-1): opened from Add food, the search
+  // keyboard leaving and Calories' keyboard arriving left it scrolled to the
+  // note row, Name and Calories off screen. From the + menu it already opened
+  // at the top; this makes both doors the same.
+  const pinTop = useRef(false);
+  function holdBlankTop() {
+    pinTop.current = true;
+    lastRevealed.current = 'calories';
+  }
+  function keepTop() {
+    if (pinTop.current) formScrollRef.current?.scrollTo({ y: 0, animated: false });
+  }
   // Whether the form sits scrolled under the header (S25 r6 TL-1): a rule
   // under the header then marks the edge, not fields cut in half.
   const [formScrolled, setFormScrolled] = useState(false);
@@ -632,6 +649,7 @@ export function EntrySheet({
     setNoteOpen(!!editing?.note);
     setGramsDraft(null);
     setBlankOpen(false);
+    pinTop.current = false;
     setAdded({ n: 0, kcal: 0 });
     setBaseline(formSig(opened.label, opened.calories, opened.protein, opened.carbs, opened.fat, editing?.note ?? ''));
     // A carried-in draft wins over the empty add form, never over an edit. A
@@ -666,6 +684,7 @@ export function EntrySheet({
       // Onboarding's "Write it in" (S25 FR-4): the blank form, Calories focused
       // once the sheet settles — what the form's own "Write it in" button opens.
       setBlankOpen(true);
+      holdBlankTop();
       setMode('custom');
     } else if (!editing && initialPrefill?.barcode && Platform.OS !== 'web') {
       setScanOnOpen(true);
@@ -839,6 +858,7 @@ export function EntrySheet({
       // A reviewed pick: the numbers are there, Add is the next tap, and a
       // keyboard sliding up over them would be in the way.
       setBlankOpen(false);
+      pinTop.current = false;
       setNote('');
       // The meal rides with the time: a new pick starts on the clock's slot
       // (SLOT-1), and a keep-open multi-add keeps the one meal it is building.
@@ -1151,6 +1171,7 @@ export function EntrySheet({
     setNoteOpen(false);
     setGramsDraft(null);
     setBlankOpen(true);
+    holdBlankTop();
     setMode('custom');
   }
 
@@ -1244,6 +1265,7 @@ export function EntrySheet({
   }, [visible, mode]);
 
   function onNumFocus(f: RevealField) {
+    if (f !== 'calories' && f !== 'name') pinTop.current = false;
     kbFieldRef.current = f;
     revealField(f, true);
   }
@@ -2363,20 +2385,31 @@ export function EntrySheet({
                   titleTestID="entry-browse-title"
                   leading={{ label: t('common.cancel'), onPress: cancelSheet, testID: 'entry-cancel' }}
                   trailingNode={
+                    // A labelled switch with what it does under it (S25 r11
+                    // ADD-1): a bare circle and "Keep open" never said what
+                    // staying open was for. One target; the switch is drawn,
+                    // not a second control.
                     <TouchableOpacity
                       style={styles.keepOpen}
                       onPress={toggleKeepOpen}
                       accessibilityRole="switch"
                       accessibilityLabel={t('entry.keepOpen')}
+                      accessibilityHint={t('entry.keepOpenHint')}
                       accessibilityState={{ checked: keepOpen }}
                       testID="entry-keep-open"
                     >
-                      <Ionicons
-                        name={keepOpen ? 'checkmark-circle' : 'ellipse-outline'}
-                        size={font.body + 2}
-                        color={keepOpen ? colors.teal : colors.muted}
-                      />
-                      <Text style={styles.keepOpenText} maxFontSizeMultiplier={2.2}>{t('entry.keepOpenShort')}</Text>
+                      <View style={styles.keepOpenTop}>
+                        <Text style={styles.keepOpenText} maxFontSizeMultiplier={2.2}>{t('entry.keepOpenShort')}</Text>
+                        <View pointerEvents="none" importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
+                          <Switch
+                            value={keepOpen}
+                            style={styles.keepOpenSwitch}
+                            trackColor={{ true: colors.teal }}
+                            testID="entry-keep-open-switch"
+                          />
+                        </View>
+                      </View>
+                      <Text style={styles.keepOpenHint} maxFontSizeMultiplier={1.6}>{t('entry.keepOpenHint')}</Text>
                     </TouchableOpacity>
                   }
                 />
@@ -2539,12 +2572,17 @@ export function EntrySheet({
                     const scrolled = e.nativeEvent.contentOffset.y > 1;
                     setFormScrolled((v) => (v === scrolled ? v : scrolled));
                   }}
+                  onScrollBeginDrag={() => {
+                    pinTop.current = false;
+                  }}
+                  onContentSizeChange={keepTop}
                   onLayout={(e) => {
                     formScroll.current.h = e.nativeEvent.layout.height;
                     formFit.onViewHeight(e.nativeEvent.layout.height);
                     // Unanimated: this fires frame by frame as the keyboard
                     // rises, and the field should ride its top edge, not chase it.
-                    if (kbFieldRef.current) revealField(kbFieldRef.current, false);
+                    if (pinTop.current) keepTop();
+                    else if (kbFieldRef.current) revealField(kbFieldRef.current, false);
                   }}
                 >
                   {/* Read off a photo by a model: the numbers are a transcription
@@ -3059,7 +3097,13 @@ export function EntrySheet({
                     {formError}
                   </Text>
                 ) : null}
-                <View style={styles.actions}>
+                <View
+                  style={styles.actions}
+                  onLayout={(e) => {
+                    const h = Math.round(e.nativeEvent.layout.height);
+                    setActionsH((v) => (v === h ? v : h));
+                  }}
+                >
                   {editing && onDelete ? (
                     // Guarded one way or the other (S18-6): this button sits
                     // beside Save at the bottom of a keyboard-driven form, which
@@ -3419,7 +3463,11 @@ const createStyles = ({ scheme, colors, shadow }: Theme) => StyleSheet.create({
   previewKcal: { fontSize: font.h1, fontWeight: '800', color: colors.ink, marginTop: space.xs },
   previewUnit: { fontSize: font.body, fontWeight: '600', color: colors.muted },
   previewMacroLine: { fontSize: font.body, fontWeight: '600', color: colors.ink, marginTop: space.sm },
-  keepOpen: { flexDirection: 'row', alignItems: 'center', gap: space.xs, minHeight: TARGET },
+  keepOpen: { alignItems: 'flex-end', justifyContent: 'center', minHeight: TARGET },
+  keepOpenTop: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
+  // iOS's switch is 51x31; at 0.7 it sits on the label's line.
+  keepOpenSwitch: Platform.OS === 'ios' ? { transform: [{ scale: 0.7 }], marginVertical: -5, marginHorizontal: -7 } : {},
+  keepOpenHint: { fontSize: font.tiny, color: colors.muted },
   // Cancel and Keep open, one row over the title (S25 r5 SHEET-1); the
   // negative margin keeps the targets full without a taller header.
   keepOpenText: { fontSize: font.small, color: colors.ink, fontWeight: '600' },
