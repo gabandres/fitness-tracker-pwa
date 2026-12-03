@@ -4,6 +4,23 @@ Entries below that cite "the row in `apps/mobile/AGENTS.md`" mean the OTA/build
 ledger, which moved verbatim to `apps/mobile/docs/fingerprint-ledger.md` on
 2026-09-14 (AGENTS.md keeps only the current-fingerprint table).
 
+## 2026-12-02 — S25 round 10: the fifth UX OTA (screen-reader fixes from Apple's accessibility audit)
+
+No spoken walk-through was possible remotely, so the evidence came from the iOS release build on the simulator: an
+XCUITest harness (outside the repo) ran `XCUIApplication.performAccessibilityAudit()` on 29 surfaces and dumped the
+accessibility tree VoiceOver walks, in order. Fixed from it (same props reach TalkBack):
+- **Icon glyphs:** a shared `components/Icon.tsx` hides every Ionicons glyph from both readers (80 callers). Before,
+  "Add exercise", "Add cardio" and "Add a medication" read a private-use character, the Finish sheet had four focus
+  stops with no words, and History's legend three; the legend is now one element.
+- **Spoken forms:** weekly pace is one adjustable element ("Weekly pace, losing 0.8 pounds a week", swipe up/down);
+  "Body fat 15.1 percent"; "7 days at 2,331 calories"; "last time 165 pounds for 8 reps"; History rows carry entries,
+  "trained" and the weight; the Finish tile says "1 set".
+- **Targets and text size:** the Body goal bar and Today's habit labels reach 44pt; manual-entry fields grow to 2x,
+  food search 1.6x, the hero number 1.3x.
+Re-audit: no glyph or empty focus stops left; Settings (all 10 pages) and Daily targets pass with zero issues. What
+remains: text behind half sheets (correctly unreachable, the sheet is modal), the system keyboard's suggestion bar,
+the deliberate caps on hero numbers, one caption that wraps only at large sizes. No native change.
+
 ## 2026-12-02 — S25 round 9: the fourth UX OTA (Today 87.5, Trends+Body 89.3, Train 87.6, Settings 88.4)
 
 Round 8's fix batches (split across two Claude accounts) plus the round-9 re-score's regressions, each seen on the
