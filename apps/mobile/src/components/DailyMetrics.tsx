@@ -1183,8 +1183,9 @@ export function sleepWindowMinutes(bedtime: string, wakeTime: string): number {
   return d > 0 ? d : d + 24 * 60;
 }
 
-/** The evening hunger sheet: eleven chips, 0–10, the current one selected;
- *  Save writes it. A chip grid rather than a field — the scale is eleven
+/** The evening hunger sheet: eleven chips, 0–10, the current one selected.
+ *  A tap on a number saves it (S25 r13 HUNG-1: pick then Save was two taps
+ *  for one value). A chip grid rather than a field — the scale is eleven
  *  whole numbers, and a keyboard for one digit is a detour. */
 function HungerModal({
   title,
@@ -1210,7 +1211,6 @@ function HungerModal({
     if (visible) setPicked(initial);
   }, [visible, initial]);
   const levels = Array.from({ length: HUNGER_MAX - HUNGER_MIN + 1 }, (_, i) => HUNGER_MIN + i);
-  const valid = picked != null;
   return (
     <BottomSheet native detents="fit" visible={visible} onClose={onClose}>
       <View style={styles.sheetHead}>
@@ -1230,7 +1230,10 @@ function HungerModal({
               key={n}
               scaleTo={0.9}
               style={[styles.hungerChip, on && styles.hungerChipOn]}
-              onPress={() => { haptics.selection(); setPicked(n); }}
+              onPress={() => {
+                setPicked(n);
+                onSave(n);
+              }}
               accessibilityRole="radio"
               accessibilityState={{ selected: on }}
               // "3 of 10", and the meaning at the two ends the legend below
@@ -1253,17 +1256,6 @@ function HungerModal({
         <Text style={styles.hungerEnd}>{t('metrics.hungerFull')}</Text>
         <Text style={[styles.hungerEnd, styles.hungerEndRight]}>{t('metrics.hungerStarving')}</Text>
       </View>
-      <TouchableOpacity
-        style={[styles.save, !valid && styles.saveDisabled]}
-        onPress={() => valid && onSave(picked)}
-        disabled={!valid}
-        accessibilityRole="button"
-        accessibilityState={{ disabled: !valid }}
-        testID="hunger-save"
-      >
-        {/* Says what it waits for (S25 r2 ADD-6). */}
-        <Text style={styles.saveText}>{t(valid ? 'common.save' : 'metrics.hungerPick')}</Text>
-      </TouchableOpacity>
     </BottomSheet>
   );
 }

@@ -84,7 +84,7 @@ export function SegmentedControl<K extends string>({
   testID?: string;
 }) {
   const styles = useThemedStyles(createStyles);
-  const { colors } = useTheme();
+  const { colors, scheme } = useTheme();
   const { fontScale } = useWindowDimensions();
   const hero = tone === 'hero';
   const NativeView = NativeSegmentedControlView;
@@ -93,6 +93,10 @@ export function SegmentedControl<K extends string>({
     return (
       <View style={styles.native} accessibilityLabel={accessibilityLabel} testID={testID}>
         <NativeView
+          // Remounted when the app's theme flips (S25 r13 SET-7): the Theme
+          // control is the one on screen while that happens, and UIKit's
+          // trait change left its selected segment drawn unlike every other.
+          key={scheme}
           style={styles.nativeFill}
           segments={segments.map((s) => ({ label: s.label, a11yLabel: s.a11yLabel, testID: s.testID }))}
           selectedIndex={selectedIndex}

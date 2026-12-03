@@ -1,5 +1,5 @@
-import type { MaintenanceStatus } from '@macrolog/core';
-import type { I18nKey } from '@/i18n';
+import { maintenanceStatus, maintenanceView, type MaintenanceStatus, type MaintenanceView, type TdeeResult } from '@macrolog/core';
+import type { I18nKey, TFn } from '@/i18n';
 
 /**
  * The words for core's `maintenanceStatus` — the one status Today's hero,
@@ -13,3 +13,24 @@ export const MAINTENANCE_STATUS_KEY: Record<MaintenanceStatus, I18nKey> = {
   holding: 'today.maintenanceStatus.holding',
   estimate: 'today.maintenanceStatus.estimate',
 };
+
+/**
+ * The status line itself, one phrase on every screen (S25 r13 SET-3): a
+ * settling estimate with days missing says how many ("Measured · 20 of 28
+ * days logged" — Trends' phrase), else the plain status word. Today's hero,
+ * Trends' badge and Daily targets all print this, so the three can no longer
+ * qualify the same number three ways.
+ */
+export function maintenanceStatusText(input: TdeeResult | MaintenanceView | null | undefined, t: TFn): string {
+  const view = input && 'source' in input ? maintenanceView(input, 0) : input;
+  const status = maintenanceStatus(view);
+  if (
+    status === 'settling' &&
+    view?.loggedDays != null &&
+    view.spanDays != null &&
+    view.loggedDays < view.spanDays
+  ) {
+    return t('trends.statusSettlingCount', { logged: view.loggedDays, span: view.spanDays });
+  }
+  return t(MAINTENANCE_STATUS_KEY[status]);
+}

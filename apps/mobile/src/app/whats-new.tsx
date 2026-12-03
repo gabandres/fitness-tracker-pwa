@@ -4,7 +4,7 @@ import { useEffect } from 'react';
 import { Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeInDown, FadeInUp, ReduceMotion } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { BrandMark } from '@/components/BrandMark';
+import { Flame } from '@/components/Flame';
 import { HeaderBack, needsDrawnBack, useDetailHeaderOptions } from '@/components/DetailHeader';
 import { useT } from '@/i18n';
 import * as haptics from '@/lib/haptics';
@@ -95,8 +95,9 @@ export default function WhatsNew() {
         <Stack.Screen
           options={{
             ...detailHeader,
-            // The page's own heading under the mark is its title.
-            title: '',
+            // A sub-screen titled like the rest (S25 r13 SHL-1): the header
+            // carries the name, so the big heading below is not repeated.
+            title: t('whatsNew.title'),
             headerLeft: needsDrawnBack(router.canGoBack())
               ? () => <HeaderBack testID="whats-new-back" onPress={leave} />
               : undefined,
@@ -108,8 +109,10 @@ export default function WhatsNew() {
           entering={FadeInDown.duration(motion.dur.slow).reduceMotion(ReduceMotion.System)}
           style={styles.head}
         >
-          <BrandMark size={72} />
-          <Text style={styles.title} accessibilityRole="header">{t('whatsNew.title')}</Text>
+          <Flame size={72} spark={false} />
+          {fromSettings ? null : (
+            <Text style={styles.title} accessibilityRole="header">{t('whatsNew.title')}</Text>
+          )}
           <Text style={styles.subtitle}>{t('whatsNew.subtitle')}</Text>
         </Animated.View>
 
@@ -156,15 +159,19 @@ export default function WhatsNew() {
         entering={FadeInUp.duration(motion.dur.slow).delay(420).reduceMotion(ReduceMotion.System)}
         style={styles.footer}
       >
-        <PressScale
-          style={styles.cta}
-          scaleTo={0.98}
-          onPress={leave}
-          accessibilityRole="button"
-          testID="whats-new-continue"
-        >
-          <Text style={styles.ctaText}>{t('whatsNew.continue')}</Text>
-        </PressScale>
+        {/* One way out (S25 r13 SHL-1): from Settings that is the header's
+            back, so Continue is only for the once-per-release open. */}
+        {fromSettings ? null : (
+          <PressScale
+            style={styles.cta}
+            scaleTo={0.98}
+            onPress={leave}
+            accessibilityRole="button"
+            testID="whats-new-continue"
+          >
+            <Text style={styles.ctaText}>{t('whatsNew.continue')}</Text>
+          </PressScale>
+        )}
         <PressScale
           style={styles.feedback}
           scaleTo={0.96}

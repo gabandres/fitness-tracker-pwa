@@ -461,7 +461,10 @@ export default function Settings() {
         </View>
 
         {/* ── Reminders ── */}
-        <SettingsSection>{t('settings.reminders')}</SettingsSection>
+        {/* Reminders and the Quick add shortcuts share one section (S25 r13
+            SET-4): both are about logging without opening the app, and the
+            shortcuts were a heading over a single row. */}
+        <SettingsSection>{t('settings.remindersShortcutsSection')}</SettingsSection>
         <View style={styles.card}>
           <SwitchRow
             label={t('settings.dailyReminder')}
@@ -546,21 +549,16 @@ export default function Settings() {
             disabled={offline}
             testID="digest-toggle"
           />
-        </View>
-
-        {/* Quick add sits with the reminders above it on purpose: both are about
-            logging without navigating to it. Native-only — the picker feeds a
-            home-screen widget, a Quick Settings tile (Android) and Siri
-            (iOS) (ADR-0020). */}
-        <SettingsSection>{t('settings.shortcutsSection')}</SettingsSection>
-        <View style={styles.card}>
-          {/* One row (S25 R3 SET-1): the picker was the longest block on the
+          {/* Quick add shortcuts, in the reminders card. The picker feeds a
+              home-screen widget, a Quick Settings tile (Android) and Siri
+              (iOS) (ADR-0020). One row (S25 R3 SET-1): the picker was the longest block on the
               page. It opens its own page, and the row says how many of the
               Quick add meals are picked. Named for WHERE they log from
               (S25 R4 SET-1): "Quick add" also names the Add sheet's meals,
               so a section and page called that read as the list itself.
               The row and the page header share one title. */}
           <NavRow
+            divided
             label={t(SHORTCUTS_TITLE_KEY)}
             sub={quickAddCount > 0 ? t('settings.shortcutsCount', { n: String(quickAddCount) }) : t('settings.shortcutsNone')}
             onPress={() => router.push('/settings-quick-add' as Href)}

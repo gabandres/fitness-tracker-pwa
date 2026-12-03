@@ -31,8 +31,8 @@ async function activeNudge() {
 }
 
 describe('useTodayNudge', () => {
-  it('is null when nothing wants the slot', async () => {
-    expect(await activeNudge()).toBeNull();
+  it('leaves the slot to the + tip when nothing else wants it (S25 r13 TODAY-2)', async () => {
+    expect(await activeNudge()).toBe('plusHint');
   });
 
   it('gives the slot to the only claimant', async () => {
@@ -47,9 +47,9 @@ describe('useTodayNudge', () => {
   });
 
   it('what\'s-new is not a claimant any more — it is a screen, opened from the tab layout', async () => {
-    // Nothing else wants the slot, so it stays empty rather than showing
+    // Nothing else wants the slot, so only the + tip may take it — never
     // release notes as a card (see `useTodayNudge`'s header).
-    expect(await activeNudge()).toBeNull();
+    expect(await activeNudge()).toBe('plusHint');
   });
 
   it('the reminder ask takes an empty slot', async () => {
@@ -65,6 +65,13 @@ describe('useTodayNudge', () => {
     mockUpdate.value = true;
     const update = await renderHook(() => useTodayNudge(false, false, true));
     expect(update.result.current).toBe('update');
+  });
+
+  it('the tour offer shares the slot: above the reminder ask, below recalibration (S25 r13 TODAY-2)', async () => {
+    const tour = await renderHook(() => useTodayNudge(false, false, true, true));
+    expect(tour.result.current).toBe('tour');
+    const recal = await renderHook(() => useTodayNudge(true, false, true, true));
+    expect(recal.result.current).toBe('recalibration');
   });
 
   it('never returns more than one — the whole point', async () => {

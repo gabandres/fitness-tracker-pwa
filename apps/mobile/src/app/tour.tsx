@@ -10,7 +10,7 @@ import { Heading } from '@/components/Heading';
 import { PressScale } from '@/lib/motion';
 import { markTourSeen } from '@/lib/tour';
 import { useTheme, useThemedStyles, type Theme } from '@/lib/theme-context';
-import { font, motion, radius, space, TARGET, type } from '@/theme';
+import { font, motion, radius, space, STEP_TOP, TARGET, type } from '@/theme';
 
 /**
  * The guided tour — F0 in `UX_AUDIT.md`, and the one thing a real user
@@ -330,9 +330,9 @@ const createStyles = ({ colors, shadow }: Theme) =>
     // — on the device it simply was not there.
     scroll: {
       flexGrow: 1,
-      justifyContent: 'center',
       paddingHorizontal: space.xl,
-      paddingTop: space.lg,
+      // Top-aligned at the offset setup uses too (S25 r13 SHL-2).
+      paddingTop: STEP_TOP,
       paddingBottom: space.xxl,
     },
     card: { width: '100%', maxWidth: 480, alignSelf: 'center', gap: space.md },

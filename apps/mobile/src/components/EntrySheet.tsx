@@ -142,6 +142,9 @@ interface Props {
    *  noon on this YYYY-MM-DD instead of "now" — for adding food to a past
    *  day from the day-detail screen. */
   dateKey?: string;
+  /** The day a past-day add files into, as the add view's title says it
+   *  ("Add to Dec 2", S25 r13 PAST-2). Unset = today: "Add food". */
+  dayLabel?: string;
   /** A draft to open ON, in the manual form, instead of the browse view —
    *  the scan screen's repeat suggestion lands here (ADR-0029, settled
    *  2026-09-08: a repeat is reviewed, never logged silently). Applied each
@@ -333,6 +336,7 @@ export function EntrySheet({
   onDeleteCustomFood,
   unitSystem = 'us',
   dateKey,
+  dayLabel,
   initialPrefill,
 }: Props) {
   const t = useT();
@@ -2426,7 +2430,7 @@ export function EntrySheet({
                   sheet header (S25 r7 TL-8), its title on its own line. */}
               <View style={styles.browseHead}>
                 <SheetHeader
-                  title={t('entry.browseTitle')}
+                  title={dayLabel ? t('entry.browseTitleOn', { day: dayLabel }) : t('entry.browseTitle')}
                   titleAccessory={<MealSlotMenu value={mealType ?? slotForTime(entryDate)} onChange={pickSlot} />}
                   titleRef={modeTitleRef}
                   titleTestID="entry-browse-title"
@@ -2810,7 +2814,11 @@ export function EntrySheet({
                   {(calNum != null && calNum > 0) || gramCtx ? (
                     <View onLayout={(e) => (fieldBoxes.current.scale = e.nativeEvent.layout)} style={styles.portionWrap}>
                       <View style={styles.portionRow}>
-                        <Text style={styles.fieldLabel} maxFontSizeMultiplier={2.2}>{t('entry.portion')}</Text>
+                        <Text style={styles.fieldLabel} maxFontSizeMultiplier={2.2} testID="entry-portion-label">
+                          {/* The label names what the stepper steps (S25 r13 LOG-4):
+                              grams for a weighed food, servings otherwise. */}
+                          {t(gramCtx ? 'entry.portionWeight' : 'entry.portion')}
+                        </Text>
                         <View style={styles.portionCtl}>
                           <Tappable
                             style={styles.portionStep}

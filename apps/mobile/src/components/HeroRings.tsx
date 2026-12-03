@@ -19,13 +19,13 @@ import Animated, {
   withSequence,
   withTiming,
 } from 'react-native-reanimated';
-import { kcalLeft, maintenanceStatus, parseYmd, type MaintenanceView, type MeasurementProgress, type ProteinFirstView, withUnit } from '@macrolog/core';
+import { kcalLeft, parseYmd, type MaintenanceView, type MeasurementProgress, type ProteinFirstView, withUnit } from '@macrolog/core';
 import { BottomSheet } from '@/components/BottomSheet';
 import { type TFn, useLocale, useT } from '@/i18n';
 import { plural } from '@/i18n/grammar';
 import { formatDate, formatNumber } from '@/lib/date-format';
 import * as haptics from '@/lib/haptics';
-import { MAINTENANCE_STATUS_KEY } from '@/lib/maintenance-status';
+import { maintenanceStatusText } from '@/lib/maintenance-status';
 import { subscribeLogTick } from '@/lib/log-tick';
 import { CountUpText, PressScale, usePulse } from '@/lib/motion';
 import { useTheme, useThemedStyles, type Theme } from '@/lib/theme-context';
@@ -780,7 +780,7 @@ export function HeroRings({
               testID={travelNote ? travelNote.testID : 'maintenance-status'}
               maxFontSizeMultiplier={HERO_SECONDARY_MAX_SCALE}
             >
-              {travelNote ? travelNote.short : t(MAINTENANCE_STATUS_KEY[maintenanceStatus(maintenance)])}
+              {travelNote ? travelNote.short : maintenanceStatusText(maintenance, t)}
             </Text>
             <TouchableOpacity
               onPress={() => {
@@ -871,8 +871,8 @@ function createStyles({ colors, shadow, scheme }: Theme) {
     },
     maintenanceLabel: { fontSize: font.small, color: colors.heroMuted, textAlign: 'center' },
     // Quieter than the target line above (S25 r12 TODAY-2): a second reading,
-    // not a second goal.
-    maintenanceValue: { color: colors.heroText, fontWeight: '600' },
+    // not a second goal. Regular weight (S25 r13 TODAY-1): bold made it one.
+    maintenanceValue: { color: colors.heroText },
     maintenanceCaveat: { fontSize: font.tiny, color: colors.heroMuted, textAlign: 'center' },
     // The short caveat and its ⓘ, centred as one line. The button is a full
     // platform target whose extra height is taken back by negative margins,

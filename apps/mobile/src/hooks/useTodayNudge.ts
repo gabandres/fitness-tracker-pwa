@@ -48,7 +48,7 @@ import { useUpdateVisible } from '@/components/UpdateBanner';
  * reclassified it as. Neither competes for this slot, so the worst-case Today
  * is rings + repeat-yesterday + one Nudge — the shape the audit specified.
  */
-export type TodayNudge = 'update' | 'healthReconnect' | 'recalibration' | 'reminderAsk' | null;
+export type TodayNudge = 'update' | 'healthReconnect' | 'recalibration' | 'tour' | 'reminderAsk' | 'plusHint' | null;
 
 /** `recalibration` is `digest.shouldSurface` from the screen's own
  *  `useRecalibration()`, passed in so the digest is subscribed once.
@@ -56,7 +56,23 @@ export type TodayNudge = 'update' | 'healthReconnect' | 'recalibration' | 'remin
  *  that does not come back, and until it is answered every Watch workout
  *  arrives without its heart rate. `reminderAsk` is `wantsReminderAsk(...)`
  *  and ranks last. */
-export function useTodayNudge(recalibration: boolean, healthReconnect = false, reminderAsk = false): TodayNudge {
+/**
+ * ## The onboarding cards share the slot too (S25 r13 TODAY-2)
+ *
+ * The tour offer (`HowIgniaWorksCard`) and the first-week + tip (`PlusHint`)
+ * each kept their own "wait while X shows" list, so up to four asks stacked
+ * under the diary on one day. They now take the same single slot, in the order
+ * those lists already implied: the tour offer before the reminders ask (S25
+ * FR-5), the + tip after both (S25 r7 TL-23). The tip decides for itself
+ * whether it has anything to say, so it is asked last and holds the slot only
+ * when nothing else wants it.
+ */
+export function useTodayNudge(
+  recalibration: boolean,
+  healthReconnect = false,
+  reminderAsk = false,
+  tour = false,
+): TodayNudge {
   // Called before any return — it is a hook, and skipping it behind an early
   // return would break the rules of hooks the moment the priority changed.
   const update = useUpdateVisible();
@@ -64,6 +80,7 @@ export function useTodayNudge(recalibration: boolean, healthReconnect = false, r
   if (update) return 'update';
   if (healthReconnect) return 'healthReconnect';
   if (recalibration) return 'recalibration';
+  if (tour) return 'tour';
   if (reminderAsk) return 'reminderAsk';
-  return null;
+  return 'plusHint';
 }

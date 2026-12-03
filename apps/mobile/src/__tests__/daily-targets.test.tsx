@@ -89,6 +89,14 @@ beforeEach(() => {
 });
 
 describe('Daily targets editor', () => {
+  it('Save waits for a change (S25 r13 SET-6)', async () => {
+    mockProfile = { targetMode: 'custom', manualCaloriesTarget: 2000 };
+    const { getByTestId } = await render(<DailyTargetsScreen />);
+    expect(getByTestId('targets-save').props.accessibilityState).toMatchObject({ disabled: true });
+    await fireEvent.press(getByTestId('targets-mode-auto'));
+    expect(getByTestId('targets-save').props.accessibilityState).toMatchObject({ disabled: false });
+  });
+
   it('switching to Automatic writes the MODE and leaves the numbers alone', async () => {
     mockProfile = { targetMode: 'custom', manualCaloriesTarget: 2000 };
     const { getByTestId } = await render(<DailyTargetsScreen />);
@@ -158,7 +166,7 @@ describe('Daily targets editor', () => {
     mockTdee = { ...measured, reliable: false, trueTdee: 2665, windowDays: 40, spanDays: 79, confidence: 0.8 } as TdeeResult;
     const { getByTestId } = await render(<DailyTargetsScreen />);
     expect(getByTestId('targets-measured').props.children).toBe(
-      'Measured from your logs at about 2,665\u00a0kcal — still settling (40 of 79 days logged).',
+      'Your logs put maintenance at about 2,665\u00a0kcal. Measured · 40 of 79 days logged.',
     );
   });
 

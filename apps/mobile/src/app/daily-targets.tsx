@@ -31,6 +31,7 @@ import {
 import { DetailScrollView } from '@/components/DetailHeader';
 import { useDailyTargets } from '@/hooks/useDailyTargets';
 import { type I18nKey, type Locale, useLocale, useT } from '@/i18n';
+import { maintenanceStatusText } from '@/lib/maintenance-status';
 import { formatNumber } from '@/lib/date-format';
 import { useAuth } from '@/lib/auth';
 import { saveTargetMode } from '@/lib/ledger';
@@ -203,7 +204,8 @@ export default function DailyTargetsScreen() {
     [],
   );
   const navigation = useNavigation();
-  usePreventRemove(targetsDirty(initial, { mode, kcal, protein, goalWeight, goal, pace }), ({ data }) => {
+  const dirty = targetsDirty(initial, { mode, kcal, protein, goalWeight, goal, pace });
+  usePreventRemove(dirty, ({ data }) => {
     if (saved.current) {
       navigation.dispatch(data.action);
       return;
@@ -272,7 +274,9 @@ export default function DailyTargetsScreen() {
   const goalWeightBad = goalWeightEdited && !goalWeightBlank && (!goalWeightInBand || goalWeightDir != null);
 
   const custom = mode === 'custom';
-  const canSave = (!custom || (kcalCheck.ok && (proteinCheck?.ok ?? true) && !belowProteinFloor)) && !goalWeightBad;
+  // Nothing to save until something moved (S25 r13 SET-6): an enabled Save on
+  // an untouched screen read as "these are not saved yet".
+  const canSave = dirty && (!custom || (kcalCheck.ok && (proteinCheck?.ok ?? true) && !belowProteinFloor)) && !goalWeightBad;
 
   function pickMode(next: TargetMode) {
     haptics.tap();
@@ -431,13 +435,11 @@ export default function DailyTargetsScreen() {
               {measured != null
                 ? t('targets.measuredNote', { n: formatNumber(measured, locale) })
                 : settling
-                  ? settling.loggedDays != null && settling.spanDays != null && !settling.holding
-                    ? t('targets.measuredSettling', {
-                        n: formatNumber(Math.round(settling.maintenance), locale),
-                        logged: settling.loggedDays,
-                        span: settling.spanDays,
-                      })
-                    : t('targets.measuredSettlingPlain', { n: formatNumber(Math.round(settling.maintenance), locale) })
+                  ? // The status phrase Today and Trends print (S25 r13 SET-3).
+                    t('targets.measuredSettling', {
+                      n: formatNumber(Math.round(settling.maintenance), locale),
+                      status: maintenanceStatusText(settling, t),
+                    })
                   : incomplete
                     ? t('today.maintenanceIncomplete', { n: incomplete.valid, needed: incomplete.needed })
                     : t('targets.measuredNotYet')}

@@ -39,17 +39,17 @@ describe('Today: evening hunger row', () => {
     expect(view.queryByTestId('hunger-open')).toBeNull();
   });
 
-  it('saves the picked rating', async () => {
+  it('one tap on a number saves it (S25 r13 HUNG-1)', async () => {
     const onSetHunger = jest.fn();
     const view = await today(null, onSetHunger);
     await fireEvent.press(view.getByTestId('hunger-value'));
     // S25 r4 HUN-1: the ends in readable words, and why it is worth rating.
     expect(view.getByTestId('hunger-ends', { includeHiddenElements: true })).toHaveTextContent('0 · Full10 · Starving');
     expect(view.getByTestId('hunger-why')).toHaveTextContent(/ate too little/);
-    await fireEvent.press(view.getByTestId('hunger-chip-7'));
     await act(async () => {
-      await fireEvent.press(view.getByTestId('hunger-save'));
+      await fireEvent.press(view.getByTestId('hunger-chip-7'));
     });
+    expect(view.queryByTestId('hunger-save')).toBeNull();
     expect(onSetHunger).toHaveBeenCalledTimes(1);
     expect(onSetHunger).toHaveBeenCalledWith(7);
   });
@@ -63,15 +63,10 @@ describe('Today: evening hunger row', () => {
     expect(view.getByTestId('hunger-chip-10').props.accessibilityLabel).toBe('10 of 10, starving');
   });
 
-  it('will not save with nothing picked', async () => {
+  it('opening the sheet saves nothing', async () => {
     const onSetHunger = jest.fn();
     const view = await today(null, onSetHunger);
     await fireEvent.press(view.getByTestId('hunger-value'));
-    // ...and says why, on the button itself (S25 r2 ADD-6).
-    expect(view.getByTestId('hunger-save')).toHaveTextContent('Pick a number');
-    await act(async () => {
-      await fireEvent.press(view.getByTestId('hunger-save'));
-    });
     expect(onSetHunger).not.toHaveBeenCalled();
   });
 
@@ -82,9 +77,8 @@ describe('Today: evening hunger row', () => {
     expect(view.queryByTestId('hunger-open')).toBeNull();
     await fireEvent.press(view.getByTestId('hunger-value'));
     expect(view.getByTestId('hunger-chip-6').props.accessibilityState).toMatchObject({ selected: true });
-    await fireEvent.press(view.getByTestId('hunger-chip-3'));
     await act(async () => {
-      await fireEvent.press(view.getByTestId('hunger-save'));
+      await fireEvent.press(view.getByTestId('hunger-chip-3'));
     });
     expect(onSetHunger).toHaveBeenCalledWith(3);
   });

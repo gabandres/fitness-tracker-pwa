@@ -135,6 +135,28 @@ describe('FAST-1 / SHEET-1 — the fasting sheet', () => {
     expect(StyleSheet.flatten(save.props.style).backgroundColor).toBe('transparent');
   });
 
+  it('the past fast opens blank — no guessed times — until each row is picked (S25 r13 FAST-1)', async () => {
+    const view = await render(
+      <FastSheet
+        visible
+        mode="add"
+        onStartNow={jest.fn()}
+        prefill={{ startedAt: new Date(2026, 11, 1, 19, 40), endedAt: new Date(2026, 11, 2, 7, 15) }}
+        onSave={jest.fn()}
+        onClose={jest.fn()}
+      />,
+    );
+    expect(view.getByTestId('fast-start-row')).toHaveTextContent(/Pick a time/);
+    expect(view.getByTestId('fast-end-row')).toHaveTextContent(/Pick a time/);
+    expect(view.queryByTestId('fast-duration')).toBeNull();
+    expect(view.getByTestId('fast-save').props.accessibilityState).toMatchObject({ disabled: true });
+    await fireEvent.press(view.getByTestId('fast-start-row'));
+    await fireEvent.press(view.getByTestId('fast-end-row'));
+    expect(view.getByTestId('fast-start-row')).not.toHaveTextContent(/Pick a time/);
+    expect(view.getByTestId('fast-duration')).toBeTruthy();
+    expect(view.getByTestId('fast-save').props.accessibilityState).toMatchObject({ disabled: false });
+  });
+
   it('without Start now, Save is the plain primary', async () => {
     const view = await render(<FastSheet visible mode="add" onSave={jest.fn()} onClose={jest.fn()} />);
     expect(view.getByTestId('fast-save')).toHaveTextContent(/^Save$/);
