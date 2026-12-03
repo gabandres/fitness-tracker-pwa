@@ -147,6 +147,7 @@ OnePlus cold start to first frame 0.92–1.16 s, sim cold start to the first dia
 | *Round 10 (fifth OTA): Apple accessibility audit + VoiceOver tree on 29 surfaces stands in for the spoken walk* | | | | | glyph/empty focus stops 0 · Settings 0 issues |
 | *Re-score 11 (round-11 build; sixth OTA)* | | | | | Today 87.1 · Trends+Body 90.2 · Train 86.5 · Settings 86.8 |
 | *Re-score 12 (round-12 build; seventh OTA)* | | | | | Today 88.4 · Trends+Body 88.1 · Train 87.6 · Settings 88.9 |
+| *Round 13 (eighth OTA, with vacation-mode fixes): shipped before its re-score (build Mac offline)* | | | | | pending |
 
 \* the final Today grader scored Accessibility at 8 (not 8.5) and four screens captured for the first time.
 Shipped as one OTA — `CHANGELOG.md` 2026-12-01. Screens ≥90 at the end: Sign-out sheet, Send feedback; 89–90: Body and

@@ -4,6 +4,32 @@ Entries below that cite "the row in `apps/mobile/AGENTS.md`" mean the OTA/build
 ledger, which moved verbatim to `apps/mobile/docs/fingerprint-ledger.md` on
 2026-09-14 (AGENTS.md keeps only the current-fingerprint table).
 
+## 2026-12-03 — S25 round 13: the eighth UX OTA, with vacation-mode fixes (shipped before its re-score)
+
+Fixes from the round-12 blind re-score and the first vacation-mode grade (home plan 8.0, trip 8.1). **Shipped
+unscored, at the owner's call:** the build Mac went offline mid-capture (power cut at home), so these screens have not
+been rendered on the simulator yet; the re-score follows when it is back. Gated on the full suites (mobile jest
+4222/4222, core vitest 2968/2968, tsc, React Compiler skips 7).
+- **Vacation mode:** a trip day reads protein first in the hero, Trends and the widget (core `proteinFirstForDay`
+  source `trip`), like a home-plan protein-first day; the hero's floor reads as a distance ("15 to your 130 floor");
+  Trends shows the calorie range on such a day; one name, "Estimated meal" / "estimate mode" (stored
+  `estimateQuality` unchanged); the home-plan card is headed by the plan's label, check-in and meal split by a divider;
+  the estimated-meal sheet gets a name label, generic placeholders, keyboard bars, a header Cancel and a caption on
+  its protein-first switch; "No steps yet today", "heart rate", no red on the trip card, the altitude note is plain
+  text; locale dates on the check-in; Body says trip weigh-ins stay out of the trend; the travel hold says its date in
+  place; altitude in feet on an imperial profile.
+- **Today/logging:** the Write-it-in form fades into the pinned Add bar while rows continue (shared `ScrollEdgeFade`);
+  one tap saves hunger; a past fast opens blank; the entry menu drops its duplicate title; the tour offer and the + tip
+  share the one Nudge slot; one name for Log again; past-day add says the day; your own foods use the database row's
+  layout in search.
+- **Trends/Body:** "firms up as you log"; milestone marks (◆) glossed; the weight chart's top tick carries the unit;
+  short weekday names on the budget bars; the forecast glossary says where the dash runs.
+- **Train:** a visible edge under the editor's pinned title; Finish and Keep training are the pair, Discard set apart;
+  next-time chips say what they do ("175 lb · move up"); Zone 2 as a share of max heart rate.
+- **Settings/shell:** protein minimum names its value while off; Save targets waits for a change; Quick add joins the
+  Reminders card; What's new has one exit and a title; the tour and setup headings share one top offset.
+No native change.
+
 ## 2026-12-03 — Hotfix OTA: the home plan's estimated-meal button works
 
 The owner, away on the no-gym week: "Log Lunch (estimated)" on Today did nothing. Since the home plan's estimated-meal
