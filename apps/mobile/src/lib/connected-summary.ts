@@ -30,20 +30,29 @@ export interface ConnectedSummary {
   oura: boolean;
 }
 
+/**
+ * Both reads, loaded on use: Settings does not otherwise pull in the Oura and
+ * health modules (and the Firebase SDK under them) at import. A module-level
+ * function, not inline in the hook: React Compiler cannot lower an `import()`
+ * expression and skipped the whole hook (the release script's skip budget).
+ */
+async function readConnectedSummary(uid: string): Promise<ConnectedSummary | null> {
+  const [health, oura] = await Promise.all([
+    import('./health-sync').then((m) => m.isHealthConnected()),
+    import('./oura').then((m) => m.readOuraConnected(uid)),
+  ]);
+  return oura == null ? null : { health, oura };
+}
+
 export function useConnectedSummary(uid: string | undefined): ConnectedSummary | null {
   const v = useSyncExternalStore(subscribe, () => version);
   const [summary, setSummary] = useState<ConnectedSummary | null>(null);
   useEffect(() => {
     if (!uid) return;
     let alive = true;
-    // Loaded on use: Settings does not otherwise pull in the Oura and health
-    // modules (and the Firebase SDK under them) at import.
-    void Promise.all([
-      import('./health-sync').then((m) => m.isHealthConnected()),
-      import('./oura').then((m) => m.readOuraConnected(uid)),
-    ])
-      .then(([health, oura]) => {
-        if (alive) setSummary(oura == null ? null : { health, oura });
+    readConnectedSummary(uid)
+      .then((s) => {
+        if (alive) setSummary(s);
       })
       .catch(() => {
         if (alive) setSummary(null);
