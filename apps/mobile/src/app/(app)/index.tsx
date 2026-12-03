@@ -384,6 +384,8 @@ function TodayScreen({ onRetry }: { onRetry: () => void }) {
   });
 
   const [glossaryOpen, setGlossaryOpen] = useState(false);
+  // Opened from the hero: the sheet leads with what the big number is (S25 r13 GLOS-2).
+  const [glossaryFromHero, setGlossaryFromHero] = useState(false);
   // Travel mode (core `travel.ts`): the trip today is inside, if any. Ends on
   // its own after the last day — nothing writes "travel over".
   const trip = useMemo(() => activeTravel(todayKey, travelPeriodsOf(todayProfile)), [todayKey, todayProfile]);
@@ -952,7 +954,7 @@ function TodayScreen({ onRetry }: { onRetry: () => void }) {
               ios="questionmark.circle"
               android="help-circle-outline"
               label={t('numbers.glossaryOpen')}
-              onPress={() => { haptics.tap(); setGlossaryOpen(true); }}
+              onPress={() => { haptics.tap(); setGlossaryFromHero(false); setGlossaryOpen(true); }}
               testID="today-glossary-open"
             />
             <HeaderAvatar />
@@ -1038,7 +1040,11 @@ function TodayScreen({ onRetry }: { onRetry: () => void }) {
         <Animated.View style={[styles.headerEdge, headerEdge]} />
       </View>
 
-      <NumbersGlossary visible={glossaryOpen} onClose={() => setGlossaryOpen(false)} />
+      <NumbersGlossary
+        visible={glossaryOpen}
+        onClose={() => setGlossaryOpen(false)}
+        lead={glossaryFromHero ? t('numbers.glossary.heroLead') : undefined}
+      />
 
       {/* One sheet, three jobs, and the row's own value picks which — tapping
           a number edits the thing that number describes.
@@ -1166,6 +1172,7 @@ function TodayScreen({ onRetry }: { onRetry: () => void }) {
               // drill in (Today re-score) — the same sheet as the header "?".
               onPress={() => {
                 haptics.tap();
+                setGlossaryFromHero(true);
                 setGlossaryOpen(true);
               }}
               onShare={onShare}

@@ -119,8 +119,8 @@ describe('TL-5 — "Log again" lives in the meal header', () => {
       />,
     );
     const chip = view.getByTestId('copy-slot-dinner');
-    expect(chip.props.accessibilityLabel).toBe('Log again from yesterday: dinner, 764 calories');
-    expect(chip).toHaveTextContent(/Log again from yesterday\s·\s764\skcal$/);
+    expect(chip.props.accessibilityLabel).toBe('Log again today, from yesterday: dinner, 764 calories');
+    expect(chip).toHaveTextContent(/Log again today\s·\s764\skcal from yesterday$/);
     expect(view.queryByTestId('copy-slot-lunch')).toBeNull();
     expect(view.queryByTestId('copy-slot-breakfast')).toBeNull();
     await fireEvent.press(chip);

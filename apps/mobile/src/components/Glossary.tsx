@@ -44,6 +44,7 @@ export function Glossary({
   onClose,
   titleKey,
   introKey,
+  lead,
   prefix,
   sections,
   termParams,
@@ -54,6 +55,9 @@ export function Glossary({
   onClose: () => void;
   titleKey: I18nKey;
   introKey: I18nKey;
+  /** One line answering the question the reader tapped in with, above
+   *  everything else (S25 r13 GLOS-2: the hero opened a wall of text). */
+  lead?: string;
   /** i18n namespace the term keys hang off, e.g. `train.glossary`. */
   prefix: string;
   sections: GlossarySection[];
@@ -105,6 +109,7 @@ export function Glossary({
       {/* The intro scrolls WITH the terms (S25 r12 GLOS-1): pinned above
           the scroll, the definitions slid under it and read as cut mid-line. */}
       <ScrollView nestedScrollEnabled style={NATIVE_SHEETS ? styles.scrollNative : styles.scroll} contentContainerStyle={styles.scrollBody}>
+        {lead ? <Text style={styles.lead} testID="glossary-lead">{lead}</Text> : null}
         <Text style={styles.intro}>{t(introKey)}</Text>
         {sections.map((section) => {
           const closed = section.collapsed === true && !opened.has(section.title);
@@ -153,6 +158,7 @@ export function Glossary({
 }
 
 const createStyles = ({ colors }: Theme) => StyleSheet.create({
+  lead: { fontSize: font.body, color: colors.ink, marginBottom: space.sm },
   intro: { fontSize: font.small, color: colors.muted, marginBottom: space.md },
   // Capped so a long glossary scrolls inside the sheet instead of pushing the
   // sheet past its own maxHeight and clipping the last terms.

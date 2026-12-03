@@ -158,7 +158,7 @@ describe('Daily targets editor', () => {
     mockTdee = { ...measured, reliable: false, trueTdee: 2665, windowDays: 40, spanDays: 79, confidence: 0.8 } as TdeeResult;
     const { getByTestId } = await render(<DailyTargetsScreen />);
     expect(getByTestId('targets-measured').props.children).toBe(
-      'Measured from your logs at about 2,665\u00a0kcal — still settling (40 of 79 days logged).',
+      'Your logs put maintenance at about 2,665\u00a0kcal. Measured · 40 of 79 days logged.',
     );
   });
 

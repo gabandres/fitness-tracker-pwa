@@ -31,6 +31,7 @@ import {
 import { DetailScrollView } from '@/components/DetailHeader';
 import { useDailyTargets } from '@/hooks/useDailyTargets';
 import { type I18nKey, type Locale, useLocale, useT } from '@/i18n';
+import { maintenanceStatusText } from '@/lib/maintenance-status';
 import { formatNumber } from '@/lib/date-format';
 import { useAuth } from '@/lib/auth';
 import { saveTargetMode } from '@/lib/ledger';
@@ -431,13 +432,11 @@ export default function DailyTargetsScreen() {
               {measured != null
                 ? t('targets.measuredNote', { n: formatNumber(measured, locale) })
                 : settling
-                  ? settling.loggedDays != null && settling.spanDays != null && !settling.holding
-                    ? t('targets.measuredSettling', {
-                        n: formatNumber(Math.round(settling.maintenance), locale),
-                        logged: settling.loggedDays,
-                        span: settling.spanDays,
-                      })
-                    : t('targets.measuredSettlingPlain', { n: formatNumber(Math.round(settling.maintenance), locale) })
+                  ? // The status phrase Today and Trends print (S25 r13 SET-3).
+                    t('targets.measuredSettling', {
+                      n: formatNumber(Math.round(settling.maintenance), locale),
+                      status: maintenanceStatusText(settling, t),
+                    })
                   : incomplete
                     ? t('today.maintenanceIncomplete', { n: incomplete.valid, needed: incomplete.needed })
                     : t('targets.measuredNotYet')}

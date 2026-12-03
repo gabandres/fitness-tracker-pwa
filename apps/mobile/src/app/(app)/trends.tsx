@@ -26,7 +26,6 @@ import {
   type WeeklyInsights,
   MIN_INSIGHT_DAYS,
   PACE_WINDOW_DAYS,
-  maintenanceStatus,
   TARGET_STREAK_MIN_DAYS,
   TDEE_SERIES_MAX_DAYS,
   TDEE_SERIES_PRO_MAX_DAYS,
@@ -70,7 +69,7 @@ import { usePersistedTab } from '@/hooks/usePersistedTab';
 import { HABIT_TABS, TRENDS_HABIT_TAB_KEY, habitColor } from '@/lib/habit-identity';
 import { useActivitySuggestion } from '@/lib/activity-suggestion';
 import { useAuth } from '@/lib/auth';
-import { MAINTENANCE_STATUS_KEY } from '@/lib/maintenance-status';
+import { maintenanceStatusText } from '@/lib/maintenance-status';
 import { useSubscription, PRO_ENABLED } from '@/lib/subscription';
 import { type I18nKey, type Locale, type TFn, useLocale, useT } from '@/i18n';
 import { plural } from '@/i18n/grammar';
@@ -422,15 +421,9 @@ function TrendsScreen({ onRetry }: { onRetry: () => void }) {
       : null
     : likely;
   // "Still settling" said nothing in place (S25 r12 TR-3): the badge says
-  // what is still settling — the days missing from the record, or, with none
-  // missing, the share still on the formula estimate.
-  const status = maintenanceStatus(tdee);
-  const statusText =
-    status !== 'settling' || tdee.source !== 'measured'
-      ? t(MAINTENANCE_STATUS_KEY[status])
-      : tdee.windowDays < tdee.spanDays
-        ? t('trends.statusSettlingCount', { logged: tdee.windowDays, span: tdee.spanDays })
-        : t('trends.statusSettlingFormula');
+  // what is still settling — the days missing from the record. The one
+  // phrase Today and Daily targets print too (S25 r13 SET-3).
+  const statusText = maintenanceStatusText(tdee, t);
   const heroA11y = incomplete
     ? t('today.maintenanceIncomplete', { n: incomplete.valid, needed: incomplete.needed })
     : tdee.trueTdee > 0

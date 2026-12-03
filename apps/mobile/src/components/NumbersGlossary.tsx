@@ -41,6 +41,7 @@ export function NumbersGlossary({
   composition = false,
   from = 'today',
   range = null,
+  lead,
 }: {
   visible: boolean;
   onClose: () => void;
@@ -52,6 +53,8 @@ export function NumbersGlossary({
   /** The range the hero shows, formatted, so the "Likely range" example is
    *  the user's own (S25 r12 TR-5); a fixed example without one. */
   range?: { low: string; high: string } | null;
+  /** One line above the list, for a sheet opened by tapping a number. */
+  lead?: string;
 }) {
   const locale = useLocale();
   const example = range ?? { low: formatNumber(2600, locale), high: formatNumber(2850, locale) };
@@ -67,6 +70,7 @@ export function NumbersGlossary({
       onClose={onClose}
       titleKey="numbers.glossary.title"
       introKey="numbers.glossary.intro"
+      lead={lead}
       prefix="numbers.glossary"
       sections={sections}
       termParams={{ range: example }}

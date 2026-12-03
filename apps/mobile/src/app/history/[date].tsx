@@ -60,6 +60,17 @@ export function dayTitle(dateKey: string, locale: Locale, now: Date = new Date()
   });
 }
 
+/** "Dec 2" (the year only when not this one): the add sheet's "Add to …"
+ *  on a past day (S25 r13 PAST-2). */
+function dayShort(dateKey: string, locale: Locale, now: Date = new Date()): string {
+  const d = parseYmd(dateKey);
+  return formatDate(d, locale, {
+    month: 'short',
+    day: 'numeric',
+    ...(d.getFullYear() !== now.getFullYear() ? { year: 'numeric' as const } : {}),
+  });
+}
+
 /**
  * The days either side of `dateKey`, for the header's arrows — `next` is null
  * once `dateKey` is today or later: a future day has nothing to log against
@@ -542,6 +553,7 @@ function DayDetailScreen({ onRetry }: { onRetry: () => void }) {
         editing={diary.editing}
         onSaveMany={diary.onSaveMany}
         dateKey={dateKey}
+        dayLabel={dateKey !== todayKey ? dayShort(dateKey, locale) : undefined}
         presets={presets}
         onSave={diary.onSave}
         onDelete={diary.editing ? diary.onDelete : undefined}
