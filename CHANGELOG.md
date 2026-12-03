@@ -9,7 +9,8 @@ ledger, which moved verbatim to `apps/mobile/docs/fingerprint-ledger.md` on
 The owner, away on the no-gym week: "Log Lunch (estimated)" on Today did nothing. Since the home plan's estimated-meal
 days (2026-11-18, `81a744efb`) the button set the sheet open, but Today rendered `EyeballMealSheet` only while a TRIP
 was on (`trip ? …`), and the home plan card shows exactly when no trip is. The sheet now renders for both doors; a
-source rule in `travel-mode.test.tsx` keeps it unconditional. No native change.
+source rule in `travel-mode.test.tsx` keeps it unconditional. No native change. OTA from `60f181c1` (gated
+`ota-release.sh`): iOS group `7ccfb2e5-cf55-4454-bfbc-5ec7eccfc09c`, Android `8c38edc8-5da9-4c7c-9068-a07084122571` (vc 53).
 
 ## 2026-12-03 — S25 round 12: the seventh UX OTA (Today 88.4, Trends+Body 88.1, Train 87.6, Settings 88.9)
 
