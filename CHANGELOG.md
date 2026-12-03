@@ -21,7 +21,8 @@ listen, which keeps totals near 88–90 whatever the OTA fixes; grader-to-grader
 - **Train:** "Heaviest set" everywhere (glossary, exercise page, finish); Volume never breaks from its value; Pause has
   its icon on iOS (missing from the icon map); the rest bar no longer covers the next card; "Done yesterday. Rest
   today, or train again."
-No native change.
+No native change. OTA from `f499510e` (gated `ota-release.sh`): iOS group `1259aa15-714d-4ca1-9c37-5be8883b479d`,
+Android `87186d1f-563c-46d9-96c7-9fe6ef7c845a` (vc 53).
 
 ## 2026-12-02 — S25 round 11: the sixth UX OTA (Today 87.1, Trends+Body 90.2, Train 86.5, Settings 86.8)
 
