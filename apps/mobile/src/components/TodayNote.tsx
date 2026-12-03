@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import Ionicons from '@expo/vector-icons/Ionicons';
+import Ionicons from '@/components/Icon';
 import type { MilestoneKey, RecalibrationDigest } from '@macrolog/core';
 import { type I18nKey, type TFn, useLocale, useT } from '@/i18n';
 import { formatNumber } from '@/lib/date-format';

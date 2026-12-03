@@ -1,4 +1,4 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
+import Ionicons from '@/components/Icon';
 import { router, usePathname } from 'expo-router';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { BackHandler, Platform, Pressable, type PressableStateCallbackType, StyleSheet, Text, View } from 'react-native';

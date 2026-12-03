@@ -1,5 +1,5 @@
 import { type ComponentProps, useEffect, useMemo, useState } from 'react';
-import Ionicons from '@expo/vector-icons/Ionicons';
+import Ionicons from '@/components/Icon';
 import { Platform, ScrollView, Switch, Text, useWindowDimensions, View } from 'react-native';
 import { Touchable } from './Touchable';
 import { SheetTextInput } from '@/components/SheetTextInput';

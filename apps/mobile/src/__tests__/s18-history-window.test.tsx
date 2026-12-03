@@ -251,7 +251,30 @@ describe('History calendar', () => {
     const screen = await render(<HistoryCalendar />);
     const row = screen.getByTestId(`recent-${key}`);
     expect(row).toHaveTextContent(/1,850 kcal/);
-    expect(row.props.accessibilityLabel).toMatch(/, 1,850 calories logged$/);
+    expect(row.props.accessibilityLabel).toMatch(/, 1,850 calories logged, 2 entries$/);
+  });
+
+  it('a recent row names everything it shows: entries, the workout and the weight, spoken (S25 r10)', async () => {
+    const key = yesterdayKey();
+    (mockHistory as { days: unknown[] }).days = [
+      { dateKey: key, totalCalories: 1464, totalProtein: 0, totalCarbs: 0, totalFat: 0, mealCount: 3, weightLb: 178.5, exercised: true },
+    ];
+    const screen = await render(<HistoryCalendar />);
+    const row = screen.getByTestId(`recent-${key}`);
+    expect(row).toHaveTextContent(/3 entries/);
+    expect(row.props.accessibilityLabel).toMatch(/, 1,464 calories logged, 3 entries, trained, weighed 178\.5 pounds$/);
+  });
+
+  it('the legend is one stop that says its marks in words, no glyph of its own (S25 r10)', async () => {
+    (mockHistory as { days: unknown[] }).days = [];
+    const screen = await render(<HistoryCalendar />);
+    const legend = screen.getByTestId('history-legend');
+    expect(legend.props.accessible).toBe(true);
+    expect(legend.props.accessibilityLabel).toBe(
+      'Calendar marks: over target, under target, on target, within 25 calories, weigh-in',
+    );
+    // The legend's carets and dot draw from the icon font's private-use area.
+    expect(screen.queryAllByText(/[\uE000-\uF8FF]/)).toHaveLength(0);
   });
 
   it('the empty state offers "Log food", through Today\'s openAdd route', async () => {

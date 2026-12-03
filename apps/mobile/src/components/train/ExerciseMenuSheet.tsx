@@ -1,4 +1,4 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
+import Ionicons from '@/components/Icon';
 import { ScrollView, Text, View } from 'react-native';
 import { Touchable } from './Touchable';
 import { type I18nKey, useT } from '@/i18n';

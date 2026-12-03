@@ -279,6 +279,16 @@ describe('the exercise ⋯ — history from inside the workout', () => {
 });
 
 describe('add several exercises at once', () => {
+  it('Add exercise / Add cardio are named in words, no icon glyph in the name or on its own (S25 r10)', async () => {
+    mockTrain.active = session();
+    const ui = await render(<TrainScreen />);
+    expect(ui.getByTestId('add-exercise').props.accessibilityLabel).toBe('Add exercise');
+    expect(ui.getByTestId('add-cardio').props.accessibilityLabel).toBe('Add cardio');
+    // Ionicons draws from the Private Use Area; none of it reaches a reader.
+    expect(ui.queryAllByText(/[\uE000-\uF8FF]/)).toHaveLength(0);
+    expect(ui.queryAllByLabelText(/[\uE000-\uF8FF]/)).toHaveLength(0);
+  });
+
   it('ticks build a pick, a row tap joins it, and "Add (n)" adds them in one call', async () => {
     mockTrain.active = session();
     const ui = await render(<TrainScreen />);

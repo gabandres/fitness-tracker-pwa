@@ -1,4 +1,4 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
+import Ionicons from '@/components/Icon';
 import { useEffect, useRef, useState } from 'react';
 import {
   Animated as RNAnimated,
@@ -584,7 +584,10 @@ export function HeroRings({
               // Fits the ring's clear width (S25 r8 TODAY-1: "2,32" for 2,328).
               fitWidth={CENTER_MAX_W}
               testID="hero-kcal"
-              maxFontSizeMultiplier={1.2}
+              // 1.3, not 1.2 (S25 r10, Apple's audit: Dynamic Type "partially
+              // unsupported"): `fitWidth` already shrinks a number that would
+              // overrun the ring, so the cap no longer has to.
+              maxFontSizeMultiplier={1.3}
             />
             <Text
               style={styles.centerCaption}

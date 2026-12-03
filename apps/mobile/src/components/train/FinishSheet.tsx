@@ -1,4 +1,4 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
+import Ionicons from '@/components/Icon';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Platform, ScrollView, Text, View, useWindowDimensions } from 'react-native';
 import { Touchable } from './Touchable';
@@ -598,12 +598,12 @@ export function FinishSheet({
     ...unloggedCardioNames(session, t).map((name, i) => ({ id: `finish-unlogged-cardio-${i}`, text: t('train.unloggedCardio', { name }) })),
   ].filter((n): n is { id: string; text: string } => n != null);
 
-  const tile = (key: string, value: string, label: string, shrink = false) => (
+  const tile = (key: string, value: string, label: string, shrink = false, spoken?: string) => (
     <View
       key={key}
       style={[styles.summaryTile, largeText && styles.summaryTileRow]}
       accessible
-      accessibilityLabel={`${label}: ${value}`}
+      accessibilityLabel={spoken ?? `${label}: ${value}`}
     >
       {largeText ? <Text style={styles.summaryLabel}>{label}</Text> : null}
       {/* Stacked rows (large text): the value shrinks and wraps beside its
@@ -712,7 +712,8 @@ export function FinishSheet({
         <View style={[styles.summaryGrid, largeText && styles.summaryGridStacked]} testID="finish-summary">
           {tile('time', durationText(shownMin, t), t('train.summaryTime'), true)}
           {tile('volume', formatLoad(summary.volume, unitSystem, 0), t('train.summaryVolume'), true)}
-          {tile('sets', String(summary.sets), t(summary.sets === 1 ? 'train.summarySet' : 'train.summarySets'))}
+          {/* Spoken as a count ("1 set"), not "Set: 1" (S25 r10). */}
+          {tile('sets', String(summary.sets), t(summary.sets === 1 ? 'train.summarySet' : 'train.summarySets'), false, plural(t, locale, 'train.summarySetsA11y', summary.sets))}
         </View>
 
         {/* What was done leads (S25 Train-1); a record follows the tiles. */}
@@ -1059,6 +1060,7 @@ export function FinishSheet({
           onPress={() => setExtrasOpen((o) => !o)}
           accessibilityRole="button"
           accessibilityState={{ expanded: extrasOpen }}
+          accessibilityLabel={t('train.finishExtras')}
           testID="finish-extras"
         >
           <Text style={styles.moreText}>{t('train.finishExtras')}</Text>

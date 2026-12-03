@@ -1,4 +1,4 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
+import Ionicons from '@/components/Icon';
 import type { ReactNode } from 'react';
 import { Platform, TouchableOpacity, type StyleProp, type ViewStyle } from 'react-native';
 import * as haptics from '@/lib/haptics';

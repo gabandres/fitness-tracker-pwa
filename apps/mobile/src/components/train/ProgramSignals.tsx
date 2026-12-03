@@ -9,7 +9,7 @@
  * - **Load overdue** (core `load-flags.ts`): a lift that went past the top of
  *   its range at the template's own load, with the load still where it was.
  */
-import Ionicons from '@expo/vector-icons/Ionicons';
+import Ionicons from '@/components/Icon';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useEffect, useMemo, useState } from 'react';
 import { Text, View } from 'react-native';

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import Ionicons from '@expo/vector-icons/Ionicons';
+import Ionicons from '@/components/Icon';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { BottomSheet, NATIVE_SHEETS } from './BottomSheet';
 import { SheetHeader } from './SheetHeader';

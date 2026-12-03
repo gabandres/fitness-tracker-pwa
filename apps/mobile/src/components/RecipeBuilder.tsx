@@ -4,7 +4,7 @@ import { type FoodSearchHit, type ServingOption, defaultPortion, foodDisplayName
 import { AdaptiveRow } from '@/components/AdaptiveRow';
 import { FoodHitText, shortServingLabel } from '@/components/FoodHitText';
 import { SheetTextInput } from '@/components/SheetTextInput';
-import Ionicons from '@expo/vector-icons/Ionicons';
+import Ionicons from '@/components/Icon';
 import { type Locale, useLocale, useT } from '@/i18n';
 import { formatDecimal, parseDecimal } from '@/lib/entry-input';
 import { localSearch, warmFoodIndex } from '@/lib/localFoodSearch';

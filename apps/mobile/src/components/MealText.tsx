@@ -9,7 +9,7 @@ import {
   View,
 } from 'react-native';
 import { SheetTextInput } from '@/components/SheetTextInput';
-import Ionicons from '@expo/vector-icons/Ionicons';
+import Ionicons from '@/components/Icon';
 import {
   type LogEntry, type ParsedFoodItem,
   parseMealDraft, parseMealUtterance,

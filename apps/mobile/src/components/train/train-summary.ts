@@ -14,6 +14,7 @@ import {
   engineSessions,
   readableRow,
   formatLoad,
+  toDisplayLoad,
   loadUnit,
   rowUnitSystem,
   honourLifterLoad,
@@ -42,6 +43,7 @@ import type { CardioModality } from '@macrolog/core/cardio';
 import type { Side } from '@macrolog/core/workout';
 import type { I18nKey, Locale, TFn } from '@/i18n';
 import { plural } from '@/i18n/grammar';
+import { LOCALE_DEFS } from '@/i18n/registry';
 import type {
   Exercise,
   LogStyle,
@@ -381,6 +383,27 @@ export function lastHint(sug: ProgressionSuggestion, style: LogStyle, t: TFn, un
   if (last.style === 'time') return `${prefix}${last.durationSec}s`;
   if (last.style === 'bodyweight') return `${prefix}${last.reps} ${t('train.reps')}`;
   return `${prefix}${formatLoad(last.weight, unitSystem)} × ${last.reps}`;
+}
+
+/**
+ * {@link lastHint} for a screen reader: "last time 165 pounds for 8 reps".
+ * The visible "Last: 165 lb × 8" was read with its "×" and the unit as
+ * letters (S25 r10); this one names the unit and the reps in words.
+ */
+export function lastHintA11y(sug: ProgressionSuggestion, style: LogStyle, t: TFn, unitSystem: UnitSystem, locale: Locale): string | null {
+  const last = lastPerformed(sug, style);
+  if (!last) return null;
+  const what =
+    last.style === 'time'
+      ? spokenDuration(last.durationSec, t, locale)
+      : last.style === 'bodyweight'
+        ? plural(t, locale, 'train.repsCount', last.reps)
+        : t('train.loadForRepsA11y', {
+            load: toDisplayLoad(last.weight, unitSystem).toLocaleString(LOCALE_DEFS[locale].intlTag),
+            unit: t(loadUnit(unitSystem) === 'kg' ? 'body.unitKgLong' : 'body.unitLbLong'),
+            reps: plural(t, locale, 'train.repsCount', last.reps),
+          });
+  return t('train.lastTimeA11y', { what });
 }
 
 /**

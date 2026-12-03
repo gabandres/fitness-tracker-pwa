@@ -1,4 +1,4 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
+import Ionicons from '@/components/Icon';
 import * as Application from 'expo-application';
 import { Stack, useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
