@@ -3193,15 +3193,16 @@ function TextInputBase(props: React.ComponentProps<typeof TextInput> & { ref?: R
   // ignoring the accessibility setting entirely — in the app's most-used input,
   // for exactly the users who need it most.
   //
-  // The field now grows instead (`minHeight`, see `input` below), and the
-  // multiplier is capped at 1.4: past that the number pad and the macro grid
-  // stop fitting side by side on a small phone, and a form that cannot be
-  // completed is worse for the same user than one with slightly small text.
+  // The field now grows instead (`minHeight`, see `input` below). The cap was
+  // 1.4 while the macro grid stayed three across at every size; past
+  // `STACK_FONT_SCALE` the fields now stack full width (`stackMacros`,
+  // `headStacked`), so they take 2× (S25 r10: Apple's audit called 1.4
+  // "partially unsupported" on Calories, Protein, Carbs and Fat).
   return (
     <SheetTextInput
       style={styles.input}
       placeholderTextColor={colors.faint}
-      maxFontSizeMultiplier={1.4}
+      maxFontSizeMultiplier={2}
       // The app's scheme, not the OS one: the macro fields' keyboard bar is
       // painted from the palette (KeyboardBar), and every field in the form
       // should bring up the same keyboard.
@@ -3329,7 +3330,9 @@ const createStyles = ({ scheme, colors, shadow }: Theme) => StyleSheet.create({
   manageNote: { fontSize: font.small, color: colors.muted },
   // A 44-tall target around tiny caps text; the negative margin keeps the
   // section header the height it was (hitSlop alone left a ~38pt target).
-  manageBtn: { minHeight: 48, justifyContent: 'center', marginVertical: -space.md },
+  // A full-width target too (S25 r10: "Edit" measured 30 wide, a target only
+  // by slop); the word stays at the row's right edge.
+  manageBtn: { minHeight: 48, minWidth: TARGET, justifyContent: 'center', alignItems: 'flex-end', marginVertical: -space.md },
   row: {
     flexDirection: 'row',
     alignItems: 'center',

@@ -928,16 +928,21 @@ function BodyScreen({ onRetry }: { onRetry: () => void }) {
                       : t('body.goalReached')}
                   </Text>
                   {/* A real progress bar to assistive tech (A10), not two
-                      unlabelled boxes. */}
+                      unlabelled boxes. The element is a 44pt band around the
+                      8pt track (S25 r10: Apple's audit called the bare track
+                      "hit area is too small"); the negative margin keeps the
+                      layout where it was. */}
                   <View
-                    style={styles.goalTrack}
+                    style={styles.goalTrackA11y}
                     accessible
                     accessibilityRole="progressbar"
                     accessibilityLabel={t('body.goalProgressA11y')}
                     accessibilityValue={{ min: 0, max: 100, now: goalProgress.pct, text: `${formatNumber(goalProgress.pct, locale)}%` }}
                     testID="goal-progress"
                   >
-                    <View style={[styles.goalFill, { width: `${goalProgress.pct}%` }]} />
+                    <View style={styles.goalTrack}>
+                      <View style={[styles.goalFill, { width: `${goalProgress.pct}%` }]} />
+                    </View>
                   </View>
                 </View>
               ) : null}
@@ -1307,6 +1312,7 @@ const createStyles = ({ colors, shadow }: Theme) => StyleSheet.create({
   },
   logBtnText: { color: colors.heroText, fontWeight: '700', fontSize: font.body, textAlign: 'center' },
   goalPct: { fontSize: font.body, color: colors.heroText, fontFamily: type.heading, textAlign: 'center' },
+  goalTrackA11y: { paddingVertical: (TARGET - 8) / 2, marginVertical: -(TARGET - 8) / 2 },
   goalTrack: { height: 8, borderRadius: radius.pill, backgroundColor: colors.heroTrack, overflow: 'hidden' },
   // The trend's teal, not the ring's orange (S25 r5 BD-3): the bar measures
   // the distance along the teal trend line drawn under it, and orange on the

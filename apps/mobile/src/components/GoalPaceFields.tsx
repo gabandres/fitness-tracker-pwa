@@ -83,6 +83,16 @@ export function GoalPaceFields({
       formatNumber(metric ? lbToKg(lb) : lb, locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
       `${bodyWeightUnit(unitSystem)}/${t('body.perWeek')}`,
     );
+  // The pace in words, for the screen reader: "losing 0.8 pounds a week".
+  const paceSpoken = (lb: number) =>
+    t(goal === 'gain' ? 'refine.paceSpokenGain' : 'refine.paceSpokenLose', {
+      amount: formatNumber(metric ? lbToKg(lb) : lb, locale, { maximumFractionDigits: 2 }),
+      unit: t(metric ? 'body.unitKgLong' : 'body.unitLbLong'),
+    });
+  // 0.25 is the floor on a Lose or Gain goal: a zero pace there is Maintain
+  // under another name, and that is the button above. 2 is the ceiling.
+  const lower = () => onPace(Math.max(0.25, Math.round((pace - 0.25) * 100) / 100));
+  const raise = () => onPace(Math.min(2, Math.round((pace + 0.25) * 100) / 100));
 
   return (
     <>
@@ -107,18 +117,34 @@ export function GoalPaceFields({
           {/* Large text (S25 AX-3): the value on its own line, the two
               steppers under it — between them it clipped to "−0.80" with
               neither the unit nor the buttons whole. */}
+          {/* One adjustable element for the screen reader (S25 r10): it read
+              "Lower Weekly pace", "Raise Weekly pace" and a bare "−0.80 lb/wk"
+              (Apple's audit: "label not human-readable"). Swipe up/down moves
+              the pace and the value is spoken in words; the two buttons stay
+              for touch, out of the reader's way. */}
+          <View
+            accessible
+            accessibilityRole="adjustable"
+            accessibilityLabel={t('refine.pace')}
+            accessibilityValue={{ text: paceSpoken(pace) }}
+            accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
+            onAccessibilityAction={(e) => {
+              if (e.nativeEvent.actionName === 'increment') raise();
+              else if (e.nativeEvent.actionName === 'decrement') lower();
+            }}
+            testID="refine-pace-adjust"
+          >
           {stacked ? (
             <Text style={[styles.paceValue, styles.paceValueStacked]} testID="refine-pace">
               {`${goal === 'gain' ? '+' : '−'}${paceText(pace)}`}
             </Text>
           ) : null}
           <View style={styles.paceRow}>
-            {/* 0.25 is the floor on a Lose or Gain goal: a zero pace there is
-                Maintain under another name, and that is the button above. */}
             <TouchableOpacity
               style={styles.step}
-              onPress={() => onPace(Math.max(0.25, Math.round((pace - 0.25) * 100) / 100))}
+              onPress={lower}
               accessibilityRole="button"
+              importantForAccessibility="no"
               accessibilityLabel={t('settings.stepLower', { what: t('refine.pace') })}
               testID="refine-pace-minus"
             >
@@ -131,13 +157,15 @@ export function GoalPaceFields({
             )}
             <TouchableOpacity
               style={styles.step}
-              onPress={() => onPace(Math.min(2, Math.round((pace + 0.25) * 100) / 100))}
+              onPress={raise}
               accessibilityRole="button"
+              importantForAccessibility="no"
               accessibilityLabel={t('settings.stepRaise', { what: t('refine.pace') })}
               testID="refine-pace-plus"
             >
               <Text style={styles.stepText}>+</Text>
             </TouchableOpacity>
+          </View>
           </View>
           </>
         )}

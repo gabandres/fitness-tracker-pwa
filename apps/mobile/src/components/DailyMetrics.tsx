@@ -243,7 +243,9 @@ export function clockExample(hhmm: string, locale: Locale): string {
 /** Vertical slop that lifts a 36pt pill / action (S25 r3 TODAY-3: they were
  *  ~26 tall, a target only by slop) to the 44pt target — and on Android to
  *  Material's 48dp. Vertical only: the pills' WIDTH is a real `minWidth:
- *  TARGET` since S21, and they sit 4dp apart. */
+ *  TARGET` since S21, and they sit 4dp apart. The habit rows' label+value
+ *  buttons (Fasting, Water, Sleep, Evening hunger) are ~36 tall too and take
+ *  the same slop (S25 r10): the row's own 8dp padding holds it. */
 const PILL_SLOP = Platform.select({
   android: { top: 6, bottom: 6 },
   default: { top: 4, bottom: 4 },
@@ -434,6 +436,7 @@ export function DailyMetrics({ water, sleep, sleepTimes, hunger = null, onSetHun
           <PressScale
             scaleTo={onEditFast ? 0.96 : 1}
             style={styles.left}
+            hitSlop={PILL_SLOP}
             onPress={onEditFast ? () => { haptics.tap(); onEditFast(); } : undefined}
             disabled={!onEditFast}
             accessibilityRole={onEditFast ? 'button' : undefined}
@@ -520,6 +523,7 @@ export function DailyMetrics({ water, sleep, sleepTimes, hunger = null, onSetHun
             <PressScale
               scaleTo={0.96}
               style={styles.left}
+              hitSlop={PILL_SLOP}
               onPress={() => { haptics.tap(); setWaterOpen(true); }}
               accessibilityRole="button"
               accessibilityLabel={`${t('water.title')}, ${waterShown} ${waterUnit}`}
@@ -594,6 +598,7 @@ export function DailyMetrics({ water, sleep, sleepTimes, hunger = null, onSetHun
           <PressScale
             scaleTo={0.96}
             style={styles.left}
+            hitSlop={PILL_SLOP}
             onPress={() => { haptics.tap(); setSleepOpen(true); }}
             accessibilityRole="button"
             accessibilityLabel={`${t('metrics.sleep')}, ${sleepValue ?? t('metrics.notLogged')}`}
@@ -649,6 +654,7 @@ export function DailyMetrics({ water, sleep, sleepTimes, hunger = null, onSetHun
               <PressScale
                 scaleTo={0.96}
                 style={styles.left}
+                hitSlop={PILL_SLOP}
                 onPress={() => { haptics.tap(); setHungerOpen(true); }}
                 accessibilityRole="button"
                 accessibilityLabel={`${hungerLabel}, ${hungerValue ?? t('metrics.notLogged')}`}
