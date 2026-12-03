@@ -82,11 +82,12 @@ describe('Daily targets — the goal and its pace', () => {
     expect(ui.queryByTestId('targets-goal-weight')).toBeNull();
   });
 
-  it('an untouched goal writes nothing beside the mode', async () => {
+  it('an untouched form has nothing to save (S25 r13 SET-6)', async () => {
     const ui = await render(<DailyTargetsScreen />);
     expect(mockGuard.on).toBe(false);
+    expect(ui.getByTestId('targets-save').props.accessibilityState?.disabled).toBe(true);
     await save(ui);
-    expect(mockSaveTargetMode).toHaveBeenCalledWith('u1', 'auto', {});
+    expect(mockSaveTargetMode).not.toHaveBeenCalled();
   });
 
   it('Lose brings back the stored pace, signed, and saves the goal with it', async () => {
