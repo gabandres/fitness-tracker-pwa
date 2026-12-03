@@ -19,7 +19,9 @@ accessibility tree VoiceOver walks, in order. Fixed from it (same props reach Ta
   food search 1.6x, the hero number 1.3x.
 Re-audit: no glyph or empty focus stops left; Settings (all 10 pages) and Daily targets pass with zero issues. What
 remains: text behind half sheets (correctly unreachable, the sheet is modal), the system keyboard's suggestion bar,
-the deliberate caps on hero numbers, one caption that wraps only at large sizes. No native change.
+the deliberate caps on hero numbers, one caption that wraps only at large sizes. No native change. OTA from
+`53adf5de` (gated `ota-release.sh`): iOS group `47354a94-cef7-42c5-aa48-3cefe5ae41d3`, Android
+`7bbdbbbc-3e35-4a90-b8f2-b171b87ce3ce` (vc 53).
 
 ## 2026-12-02 — S25 round 9: the fourth UX OTA (Today 87.5, Trends+Body 89.3, Train 87.6, Settings 88.4)
 
