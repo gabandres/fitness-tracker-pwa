@@ -95,10 +95,6 @@ function dayLabel(dateKey: string | undefined, locale: Locale): string {
   return formatDate(parseYmd(dateKey), locale, { weekday: 'short', month: 'short', day: 'numeric' });
 }
 
-function weekdayNarrow(dateKey: string, locale: Locale): string {
-  return formatDate(parseYmd(dateKey), locale, { weekday: 'narrow' });
-}
-
 function weekdayShort(dateKey: string, locale: Locale): string {
   return formatDate(parseYmd(dateKey), locale, { weekday: 'short' });
 }
@@ -1530,8 +1526,10 @@ function Budget({
                       it mattered (WCAG 1.4.11). */}
                   <MedianLine bottomPct={70} />
                 </View>
-                <Text style={[styles.barDay, over && styles.barDayOver]} maxFontSizeMultiplier={CHART_TEXT_MAX_SCALE}>
-                  {weekdayNarrow(b.dateKey, locale)}
+                {/* Short names, not letters (S25 r13 TR-5): "T T" and "S S"
+                    named no day. */}
+                <Text style={[styles.barDay, over && styles.barDayOver]} maxFontSizeMultiplier={CHART_TEXT_MAX_SCALE} numberOfLines={1}>
+                  {weekdayShort(b.dateKey, locale)}
                 </Text>
               </Pressable>
             );

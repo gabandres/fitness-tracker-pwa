@@ -38,7 +38,11 @@ export const createStyles = ({ colors, scheme, shadow }: Theme) => StyleSheet.cr
   headerEdge: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 1, backgroundColor: colors.line, pointerEvents: 'none' },
   // The template editor's pinned title, once rows scroll under it (S25 r12
   // TRN-4), in the flow under it.
-  editorEdge: { height: StyleSheet.hairlineWidth, backgroundColor: colors.line },
+  // 1 pt, not hairlineWidth: a 1-device-pixel line in `line` ink never
+  // showed in the r12 frames (r13 TRN-1), and sat flush on the title. The
+  // slot is always laid out, so scrolling never shifts the list.
+  editorEdge: { height: 1, marginTop: space.sm, backgroundColor: 'transparent' },
+  editorEdgeOn: { backgroundColor: colors.line },
   // Pushed right so the title keeps the left edge and the help sits beside the avatar.
   headerHelp: { marginLeft: 'auto', marginRight: space.xs, minWidth: TARGET, minHeight: TARGET, alignItems: 'center', justifyContent: 'center' },
   fill: { flex: 1, alignItems: 'center', justifyContent: 'center' },
@@ -356,6 +360,7 @@ export const createStyles = ({ colors, scheme, shadow }: Theme) => StyleSheet.cr
     alignItems: 'center',
   },
   discardText: { color: colors.danger, fontWeight: '700', fontSize: font.body },
+  discardQuietText: { color: colors.danger, fontWeight: '600', fontSize: font.small },
   /** Cancel beside a Save: neutral, never the destructive outline — Cancel
    *  keeps what was saved (train-ux X12, R37). */
   cancelBtn: {
@@ -1241,6 +1246,8 @@ export const createStyles = ({ colors, scheme, shadow }: Theme) => StyleSheet.cr
   // Complete alone in a column: `finishBtn` is flex: 1 for a button row.
   finishFooterBtn: { flex: 0 },
   finishDiscardBtn: { minHeight: TARGET, alignItems: 'center', justifyContent: 'center' },
+  // Set apart from Finish / Keep training, and quieter than them (r13 TRN-2).
+  finishDiscardApart: { marginTop: space.lg },
 
   // Sheets whose content is several siblings: the gap the JS panel gets from
   // `sheetBody` is also needed inside the native sheet, which ignores
@@ -1296,7 +1303,6 @@ export const createStyles = ({ colors, scheme, shadow }: Theme) => StyleSheet.cr
   callChoiceChip: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
   callChoiceText: { fontSize: font.small, color: colors.ink, fontWeight: '600' },
   // The finish footer's second row: Keep training · Discard (Train-5).
-  finishSecondaryRow: { justifyContent: 'space-between' },
   keepTrainingText: { color: colors.teal, fontWeight: '700', fontSize: font.body },
   callApplied: { fontSize: font.small, color: colors.teal, fontWeight: '700' },
   // The Apply button: the session's secondary action, outlined so Complete
