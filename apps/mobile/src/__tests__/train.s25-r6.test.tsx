@@ -66,7 +66,7 @@ describe('TR-15 — Next up, done under 48 h ago', () => {
   it('yesterday: one line into the button — rest, pick another, or train again; three days ago: says nothing more', async () => {
     const ui = await render(<NextUpCard next={next(1)} onStart={() => {}} onEdit={() => {}} />);
     // S25 r11 TRN-4: one message, ending on the button it introduces.
-    expect(ui.getByTestId('next-up-rest-hint')).toHaveTextContent('Done yesterday. Rest, pick another below, or train again:');
+    expect(ui.getByTestId('next-up-rest-hint')).toHaveTextContent('Done yesterday. Rest today, pick another below, or train again.');
     expect(ui.queryByText('last done yesterday')).toBeNull();
     expect(ui.getByText('Next up')).toBeTruthy();
     const older = await render(<NextUpCard next={next(3)} onStart={() => {}} onEdit={() => {}} />);
@@ -74,7 +74,7 @@ describe('TR-15 — Next up, done under 48 h ago', () => {
   });
   it('with no other template below: rest or train again, and no "Next up" (S25 r7 TRN-7, r11 TRN-4)', async () => {
     const ui = await render(<NextUpCard next={next(1)} othersBelow={false} onStart={() => {}} onEdit={() => {}} />);
-    expect(ui.getByTestId('next-up-rest-hint')).toHaveTextContent('Done yesterday. Rest, or train again:');
+    expect(ui.getByTestId('next-up-rest-hint')).toHaveTextContent('Done yesterday. Rest today, or train again.');
     expect(ui.queryByText('Next up')).toBeNull();
     // The button says which workout it starts (S25 r8 TRN-2).
     expect(ui.getByTestId('next-up-start')).toHaveTextContent('Start Upper A');

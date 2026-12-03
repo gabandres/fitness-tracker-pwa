@@ -36,6 +36,9 @@ export const createStyles = ({ colors, scheme, shadow }: Theme) => StyleSheet.cr
   headerRow: { ...contentColumn, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingRight: space.xl, paddingTop: space.md, paddingBottom: space.xs },
   // Pinned to the header's foot; its opacity follows the scroll (train.tsx).
   headerEdge: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 1, backgroundColor: colors.line, pointerEvents: 'none' },
+  // The template editor's pinned title, once rows scroll under it (S25 r12
+  // TRN-4), in the flow under it.
+  editorEdge: { height: StyleSheet.hairlineWidth, backgroundColor: colors.line },
   // Pushed right so the title keeps the left edge and the help sits beside the avatar.
   headerHelp: { marginLeft: 'auto', marginRight: space.xs, minWidth: TARGET, minHeight: TARGET, alignItems: 'center', justifyContent: 'center' },
   fill: { flex: 1, alignItems: 'center', justifyContent: 'center' },
@@ -430,7 +433,9 @@ export const createStyles = ({ colors, scheme, shadow }: Theme) => StyleSheet.cr
   },
   catalogName: { fontSize: font.body, color: colors.ink, fontWeight: '600' },
   catalogStyle: { fontSize: font.tiny, color: colors.muted },
-  finishScroll: { gap: space.sm },
+  // The title sat on the stat tiles (S25 r12 TRN-2): the sheet's own 8-pt
+  // gap plus this makes 16 between "Finish workout" and the tiles.
+  finishScroll: { gap: space.sm, paddingTop: space.sm },
   finishRow: { flexDirection: 'row', gap: space.md },
   finishField: { flex: 1, gap: space.xs },
   fieldLabel: { fontSize: font.small, color: colors.muted, fontWeight: '600' },

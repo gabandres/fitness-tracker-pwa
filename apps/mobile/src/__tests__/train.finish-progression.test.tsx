@@ -168,7 +168,7 @@ describe('a lift logged in part (S25 Train-2)', () => {
     } as unknown as WorkoutSession;
     const ui = await open(train);
     // Why the template is the default here is said beside the choice (r5 TR-1).
-    expect(ui.getByTestId('finish-call-press-partial')).toHaveTextContent(/^Only 3 of 6 sets done, so the template stays unless you pick 105\slb\.$/);
+    expect(ui.getByTestId('finish-call-press-partial')).toHaveTextContent(/^You did 3 of 6 sets\. Keep 100\slb next time, or move up to 105\slb\.$/);
     expect(ui.getByTestId('finish-toggle-press').props.accessibilityState).toMatchObject({ checked: false });
     // A full lift says nothing of the kind.
     expect(ui.queryByTestId('finish-call-row-partial')).toBeNull();

@@ -343,13 +343,13 @@ describe('the maintenance chart says what is actually drawn (review S20, bug 7)'
     expect(none.queryByTestId('expenditure-legend-offscale', { includeHiddenElements: true })).toBeNull();
   });
 
-  it('puts the milestone in the one legend, not on a sentence row of its own (S25 r8 TR-8)', async () => {
+  it('names no milestone in the legend; the glossary does (S25 r12 TR-1)', async () => {
     const series = k6.map((k) => pt(k, 2400, 'measured'));
     const v = await render(
       <ExpenditureCard {...base} keys={k6} days={6} intake={[2000, 2050, 1980, 2020, 2010, 1990]} series={series} target={0} milestones={{ 'first-weigh-in': new Date(2026, 9, 3, 9) }} />,
     );
-    expect(v.getByTestId('expenditure-legend-milestone', { includeHiddenElements: true })).toHaveTextContent('Milestone');
-    expect(v.queryByTestId('expenditure-milestone-key', { includeHiddenElements: true })).toBeNull();
+    expect(v.queryByTestId('expenditure-legend-milestone', { includeHiddenElements: true })).toBeNull();
+    expect(v.queryByText(/Milestone/, { includeHiddenElements: true })).toBeNull();
   });
 
   it('a seed-only account hears "no estimate yet", not "formula estimate"', async () => {
@@ -396,7 +396,7 @@ describe('the protein chart', () => {
     expect(plot.props.accessibilityValue.text).toMatch(/today, still in progress/);
   });
 
-  it('names "Milestone" in the legend only when a diamond is drawn (S25 r3 TR-8)', async () => {
+  it('draws no milestone key row under the legend (S25 r12 TR-1)', async () => {
     const keys = ['2026-10-01', '2026-10-02', '2026-10-03', '2026-10-04'];
     const card = (when: Date) => (
       <ProteinTrendCard
@@ -411,12 +411,11 @@ describe('the protein chart', () => {
         locale="en"
       />
     );
-    // Earned today: the line leaves today out, so no diamond and no key.
-    const today = await render(card(new Date(2026, 9, 4, 9)));
-    expect(today.queryByTestId('protein-milestone-key', { includeHiddenElements: true })).toBeNull();
+    // The diamond is drawn after layout ("pins a milestone diamond ON the line").
     const earlier = await render(card(new Date(2026, 9, 2, 9)));
-    // Its own line, saying how to read one (S25 r7 TR-9).
-    expect(earlier.getByTestId('protein-milestone-key', { includeHiddenElements: true })).toHaveTextContent('Milestone: touch and hold, then drag to it');
+    // How to read one lives in the glossary, not a row on every card.
+    expect(earlier.queryByTestId('protein-milestone-key', { includeHiddenElements: true })).toBeNull();
+    expect(earlier.queryByText(/touch and hold, then drag to it/, { includeHiddenElements: true })).toBeNull();
   });
 });
 

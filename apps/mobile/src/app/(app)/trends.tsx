@@ -415,6 +415,22 @@ function TrendsScreen({ onRetry }: { onRetry: () => void }) {
   const smoothedNote = display != null && display.displayed !== display.raw;
   const completenessNote = !holding && tdee.source === 'measured' && tdee.loggingCompletenessPct != null;
   const hasMethod = !incomplete && (breakdown != null || smoothedNote || completenessNote || outliers > 0);
+  // The range the hero shows, for the glossary's example (S25 r12 TR-5).
+  const heroRange = display
+    ? display.range
+      ? { low: formatNumber(display.range.low, locale), high: formatNumber(display.range.high, locale) }
+      : null
+    : likely;
+  // "Still settling" said nothing in place (S25 r12 TR-3): the badge says
+  // what is still settling — the days missing from the record, or, with none
+  // missing, the share still on the formula estimate.
+  const status = maintenanceStatus(tdee);
+  const statusText =
+    status !== 'settling' || tdee.source !== 'measured'
+      ? t(MAINTENANCE_STATUS_KEY[status])
+      : tdee.windowDays < tdee.spanDays
+        ? t('trends.statusSettlingCount', { logged: tdee.windowDays, span: tdee.spanDays })
+        : t('trends.statusSettlingFormula');
   const heroA11y = incomplete
     ? t('today.maintenanceIncomplete', { n: incomplete.valid, needed: incomplete.needed })
     : tdee.trueTdee > 0
@@ -441,7 +457,7 @@ function TrendsScreen({ onRetry }: { onRetry: () => void }) {
         <HeaderAvatar />
         <Animated.View style={[styles.headerEdge, headerEdge]} />
       </View>
-      <NumbersGlossary visible={glossaryOpen} onClose={() => setGlossaryOpen(false)} composition={composition.enabled} from="trends" />
+      <NumbersGlossary visible={glossaryOpen} onClose={() => setGlossaryOpen(false)} composition={composition.enabled} from="trends" range={heroRange} />
       {loading ? (
         <TrendsSkeleton />
       ) : (
@@ -518,7 +534,7 @@ function TrendsScreen({ onRetry }: { onRetry: () => void }) {
               testID="tdee-open-body"
             >
               <View style={styles.badge}>
-                <Text style={styles.badgeText}>{t(MAINTENANCE_STATUS_KEY[maintenanceStatus(tdee)])}</Text>
+                <Text style={styles.badgeText} testID="tdee-status">{statusText}</Text>
               </View>
               {/* "Your maintenance" under a MEASURED badge — "estimate" there
                   contradicted the badge above it (S25 TB-1). */}

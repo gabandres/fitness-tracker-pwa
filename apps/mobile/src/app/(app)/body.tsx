@@ -25,7 +25,7 @@ import {
   withUnit,
 } from '@macrolog/core';
 import { BodyFatCard, fieldList } from '@/components/body/BodyFatCard';
-import { BodyGlossary } from '@/components/body/BodyGlossary';
+import { type BodyChartTerm, BodyGlossary } from '@/components/body/BodyGlossary';
 import { Glyph } from '@/components/charts/Glyph';
 import { paceText } from '@/components/charts/trend-copy';
 import { BodyIcon } from '@/components/body/BodyIcon';
@@ -52,7 +52,7 @@ import { useAuth } from '@/lib/auth';
 import { FEATURES, isFeatureOn } from '@/lib/features';
 import { recordMilestone, switchToMaintenance } from '@/lib/ledger';
 import { type I18nKey, type Locale, type TFn, useLocale, useT } from '@/i18n';
-import { checkInToday, dayBoundaryOf, homePlanOf, isMaintaining } from '@macrolog/core';
+import { checkInToday, dayBoundaryOf, homePlanOf, isMaintaining, weightRangesWithData } from '@macrolog/core';
 import * as haptics from '@/lib/haptics';
 import { captureError } from '@/lib/sentry';
 import { isAnySheetActive, onSheetsIdle } from '@/lib/sheet-portal';
@@ -200,8 +200,9 @@ export function measurementSummary(
     const last = toDisplayMeasure(series[series.length - 1].weightLb, unitSystem);
     const d = last - first;
     const n = formatNumber(Math.abs(d), locale, ONE_DECIMAL);
+    // "Waist 33.3 in (−1.2 since Nov 5)" (S25 r12 BD-5): with "Last taped
+    // Dec 2 ·" in front it wrapped to a lone "Nov 5".
     return t('body.measureSummaryChange', {
-      date,
       site: t(f.labelKey),
       value: formatNumber(last, locale, ONE_DECIMAL),
       unit,
@@ -637,6 +638,18 @@ function BodyScreen({ onRetry }: { onRetry: () => void }) {
   }
 
   // ── Derived copy ──
+  // The glossary's chart entry names only what the chart draws (S25 r12
+  // BD-1): the range chips show with two ranges of data, the dash with a pace.
+  const olderHistory = body.hasOlderHistory ?? false;
+  const glossaryChart = useMemo<BodyChartTerm>(
+    () =>
+      projection?.slopeLbPerWeek == null
+        ? 'chartPlain'
+        : weightRangesWithData(weightPoints, todayKey, olderHistory).length > 1
+          ? 'chart'
+          : 'chartOne',
+    [projection?.slopeLbPerWeek, weightPoints, todayKey, olderHistory],
+  );
   const heroCaption =
     currentWeight == null
       ? t('body.noWeightYet')
@@ -779,6 +792,8 @@ function BodyScreen({ onRetry }: { onRetry: () => void }) {
         // "40% there · 7.2 lb to go" reads the TREND (S25 r3 BD-3); the line
         // lost its "(from trend)" and the definition says it here.
         goal={goalProgress != null}
+        weighedToday={todayWeight != null}
+        chart={glossaryChart}
       />
       {loading ? (
         <BodySkeleton />
@@ -1282,7 +1297,10 @@ const createStyles = ({ colors, shadow }: Theme) => StyleSheet.create({
   hero: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'center', gap: space.xs },
   heroValue: { fontFamily: type.display, fontSize: 56, color: colors.heroText, lineHeight: 60 },
   heroUnit: { fontSize: font.h2, color: colors.heroMuted, marginBottom: space.sm },
-  heroRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-end', justifyContent: 'center', columnGap: space.sm },
+  // The display face draws its digits above a 60-pt line box, so the number
+  // sat ~15 pt under the panel's top edge against ~35 pt at its sides (S25 r12
+  // BD-4); the margin evens them out.
+  heroRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-end', justifyContent: 'center', columnGap: space.sm, marginTop: space.md },
   // Beside the unit, at the unit's foot; two short lines at most.
   heroCaption: { textAlign: 'left', color: colors.heroMuted, fontSize: font.small, maxWidth: 120, marginBottom: space.sm },
   // At accessibility sizes it takes its own centred line under the number.

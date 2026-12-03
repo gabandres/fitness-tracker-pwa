@@ -21,6 +21,10 @@ export interface SheetHeaderAction {
   /** A trailing action that is NOT the confirming one (a pushed step's
    *  Cancel): regular weight, like a leading button. */
   quiet?: boolean;
+  /** Pressed while `disabled`: the button stays grey and disabled to a
+   *  screen reader, but a tap says why (S25 r12 BD-3) instead of doing
+   *  nothing. */
+  onDisabledPress?: () => void;
 }
 
 interface Props {
@@ -75,8 +79,8 @@ export function SheetHeader({ title, leading, trailing, trailingNode, titleAcces
     return (
       <Touchable
         style={[styles.slot, side === 'trailing' ? styles.slotTrailing : a.icon ? styles.slotIcon : styles.slotLeading]}
-        onPress={a.onPress}
-        disabled={a.disabled}
+        onPress={a.disabled ? a.onDisabledPress : a.onPress}
+        disabled={!!a.disabled && !a.onDisabledPress}
         accessibilityRole="button"
         accessibilityLabel={a.accessibilityLabel ?? a.label}
         accessibilityState={{ disabled: !!a.disabled }}

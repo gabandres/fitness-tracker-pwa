@@ -25,7 +25,8 @@ export const TAPE_EVERY_DAYS = 14;
 
 /**
  * The Navy estimate's two plain lines (S25 r2 TB-7): when it is from and how
- * it moved — "From your Nov 30 tape · −0.6% since Nov 3" — and when to tape
+ * it moved — "From your Nov 30 tape · down from 15.7% on Nov 3" (S25 r12
+ * BD-5: "−0.6 points" was jargon) — and when to tape
  * again ("Next tape around Dec 14", or "Due for a new tape" once that day has
  * come). Body fat moves slowly and a tape is noisy, so the next step is a
  * date, not a nag.
@@ -42,8 +43,8 @@ export function bodyFatFacts(
   let change = t('body.bfFrom', { date: day(dateKey) });
   if (since) {
     const d = Math.round((pct - since.pct) * 10) / 10;
-    const delta = d === 0 ? '±0' : `${d < 0 ? '−' : '+'}${formatNumber(Math.abs(d), locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 })}`;
-    change = t('body.bfFromSince', { date: day(dateKey), delta, since: day(since.dateKey) });
+    const was = formatNumber(since.pct, locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+    change = t(d === 0 ? 'body.bfFromSame' : d < 0 ? 'body.bfFromDown' : 'body.bfFromUp', { date: day(dateKey), was, since: day(since.dateKey) });
   }
   if (!todayKey) return { change, next: null };
   const due = calendarDateKey(addDays(parseYmd(dateKey), TAPE_EVERY_DAYS));

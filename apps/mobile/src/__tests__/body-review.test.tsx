@@ -374,9 +374,10 @@ describe('S25 Body (TB-4, TB-8, TB-9)', () => {
     const s = await render(<BodyScreen />);
     const toggle = s.getByTestId('measurements-toggle');
     expect(toggle.props.accessibilityState).toEqual({ expanded: false });
-    expect(s.getByTestId('measurements-summary')).toHaveTextContent(/^Last taped Sep.20 · Waist 33\.3 in, −1\.2 in since Sep.3$/);
+    // S25 r12 BD-5: no "Last taped Sep 20 ·" in front to wrap the date.
+    expect(s.getByTestId('measurements-summary')).toHaveTextContent(/^Waist 33\.3 in \(−1\.2 since Sep.3\)$/);
     // The visible text is in the button's name (WCAG 2.5.3).
-    expect(toggle.props.accessibilityLabel).toMatch(/^Measurements, Last taped/);
+    expect(toggle.props.accessibilityLabel).toMatch(/^Measurements, Waist 33/);
     expect(s.queryByTestId('measure-trends')).toBeNull();
     expect(s.queryByTestId('measure-how-toggle')).toBeNull();
     // Add stays one tap away, collapsed or not.
@@ -397,8 +398,8 @@ describe('S25 Body (TB-4, TB-8, TB-9)', () => {
       bodyFatShown: { source: 'navy', pct: 15.1, dateKey: '2026-09-20', since: { dateKey: '2026-09-03', pct: 15.7 } },
     });
     const s = await render(<BodyScreen />);
-    // Points, not a percent of a percent (S25 r3 BD-2).
-    expect(s.getByTestId('bodyfat-since')).toHaveTextContent(/^From your Sep.20 tape · −0\.6 points since Sep.3$/);
+    // Neither "points" nor a percent of a percent (S25 r12 BD-5): the old value.
+    expect(s.getByTestId('bodyfat-since')).toHaveTextContent(/^From your Sep.20 tape · down from 15\.7% on Sep.3$/);
     // Today is Sep 28 in this harness: due Oct 4.
     expect(s.getByTestId('bodyfat-next')).toHaveTextContent(/^Next tape around Oct.4/);
   });
@@ -433,7 +434,10 @@ describe('S25 Body (TB-4, TB-8, TB-9)', () => {
     expect(s.getByTestId('measure-waist').props.accessibilityLabel).toMatch(/^Waist, inches, Last 33\sin$/);
     expect(s.getByTestId('measure-bf-sites')).toHaveTextContent(/^Waist and neck .*body-fat estimate\.$/);
     expect(s.getByTestId('measure-waist-unit', { includeHiddenElements: true })).toHaveTextContent('in');
-    // Save is grey and the sheet says why; the paragraph is one link down.
+    // Save is grey; tapped, it says why (S25 r12 BD-3: no resting line).
+    expect(s.queryByTestId('measure-hint')).toBeNull();
+    expect(s.getByTestId('measure-save').props.accessibilityLabel).toBe('Save. Enter at least one measurement to save.');
+    await fireEvent.press(s.getByTestId('measure-save'));
     expect(s.getByTestId('measure-hint')).toHaveTextContent('Enter at least one measurement to save.');
     expect(s.queryByText(/^Measure in inches, to one decimal\./)).toBeNull();
     await fireEvent.press(s.getByTestId('measure-sheet-how'));
@@ -447,14 +451,15 @@ describe('S25 Body (TB-4, TB-8, TB-9)', () => {
     mockState = body({ measurements: [{ id: 'a', date: new Date(2026, 8, 28, 7), waist: 33, neck: 15 }] });
     const s = await render(<BodyScreen />);
     await fireEvent.press(s.getByTestId('add-measurement'));
-    expect(s.getByTestId('measure-day-has')).toHaveTextContent("Adds to today's measurements.");
+    // One line with the sites (S25 r12 BD-3).
+    expect(s.getByTestId('measure-bf-sites')).toHaveTextContent("Adds to today's tape · waist + neck give body fat");
   });
 
   it('Add measurement on a day with no tape says nothing extra', async () => {
     mockState = body({ measurements: [{ id: 'a', date: new Date(2026, 8, 20, 12), waist: 33, neck: 15 }] });
     const s = await render(<BodyScreen />);
     await fireEvent.press(s.getByTestId('add-measurement'));
-    expect(s.queryByTestId('measure-day-has')).toBeNull();
+    expect(s.getByTestId('measure-bf-sites')).toHaveTextContent('Waist and neck give your body-fat estimate.');
   });
 
   it('Add measurement: the keypad bar has Done to put the pad away (S25 r11 TB-7); the last field submits as Save', async () => {

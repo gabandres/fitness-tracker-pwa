@@ -1,3 +1,5 @@
+import { useLocale } from '@/i18n';
+import { formatNumber } from '@/lib/date-format';
 import { Glossary, type GlossarySection } from './Glossary';
 
 /**
@@ -38,6 +40,7 @@ export function NumbersGlossary({
   onClose,
   composition = false,
   from = 'today',
+  range = null,
 }: {
   visible: boolean;
   onClose: () => void;
@@ -46,7 +49,12 @@ export function NumbersGlossary({
   /** The screen that opened it: its own section comes first (S25 r3 TR-9 —
    *  from Trends the sheet opened on "On Today"). */
   from?: 'today' | 'trends';
+  /** The range the hero shows, formatted, so the "Likely range" example is
+   *  the user's own (S25 r12 TR-5); a fixed example without one. */
+  range?: { low: string; high: string } | null;
 }) {
+  const locale = useLocale();
+  const example = range ?? { low: formatNumber(2600, locale), high: formatNumber(2850, locale) };
   const withComp = composition
     ? SECTIONS.map((s) =>
         s.title === 'numbers.glossary.sectionTrends' ? { ...s, terms: [...s.terms, ...COMPOSITION_TERMS] } : s,
@@ -61,6 +69,7 @@ export function NumbersGlossary({
       introKey="numbers.glossary.intro"
       prefix="numbers.glossary"
       sections={sections}
+      termParams={{ range: example }}
       testID="numbers-glossary-title"
     />
   );

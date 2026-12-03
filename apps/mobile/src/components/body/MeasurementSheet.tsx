@@ -139,6 +139,9 @@ export function MeasurementSheet({
   const [saveErr, setSaveErr] = useState(false);
   const [howOpen, setHowOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
+  // The grey Save was tapped with nothing entered: the rule shows then, not
+  // as a resting line above the fields (S25 r12 BD-3).
+  const [needOneAsked, setNeedOneAsked] = useState(false);
   const refs = useRef<Record<string, TextInput | null>>({});
   // Everything under the header scrolls (S25 r5 BD-2): the decimal pad and
   // its bar covered the fifth field and the body-fat row, and nothing could
@@ -262,8 +265,22 @@ export function MeasurementSheet({
   const showExtra = moreOpen || extraInUse;
   const shownFields = showExtra ? MEASURE_FIELDS : primary;
   const dayHasTape = !initial && latest.some((m) => dayKeyAt(m.date, MIDNIGHT) === dateKey);
-  const sitesLine =
-    sex === 'female' ? t('body.measureBfSitesFemale') : sex === 'male' ? t('body.measureBfSitesMale') : t('body.measureBfSites');
+  // One line before the fields (S25 r12 BD-3): "Adds to today's tape ·
+  // waist + neck give body fat". It was three — the day's tape, the rule
+  // behind the grey Save, and the sites — before the first field.
+  const sitesLine = dayHasTape
+    ? [
+        dateKey === todayKey
+          ? t('body.measureAddsToday')
+          : t('body.measureAddsOn', { date: formatDate(parseYmd(dateKey), locale, { month: 'short', day: 'numeric' }) }),
+        sex === 'female' ? t('body.measureBfSitesShortFemale') : sex === 'male' ? t('body.measureBfSitesShortMale') : t('body.measureBfSitesShort'),
+      ].join(' · ')
+    : sex === 'female'
+      ? t('body.measureBfSitesFemale')
+      : sex === 'male'
+        ? t('body.measureBfSitesMale')
+        : t('body.measureBfSites');
+  const needOne = !hasAny && !rangeHint;
 
   async function save() {
     if (!valid || busy) return;
@@ -327,7 +344,21 @@ export function MeasurementSheet({
           // Save in the header (S25 TB-9 / AND-13): at the bottom of a
           // 60% sheet it sat under the decimal pad and its ‹ › Done bar, so
           // the only way to it was to dismiss the keyboard first.
-          trailing={{ label: t('common.save'), onPress: () => void save(), disabled: !valid || busy, testID: 'measure-save' }}
+          trailing={{
+            label: t('common.save'),
+            onPress: () => void save(),
+            disabled: !valid || busy,
+            // The grey Save says the rule when tapped, and to a screen reader
+            // as its name.
+            onDisabledPress: needOne
+              ? () => {
+                  setNeedOneAsked(true);
+                  announce(t('body.measureNeedOne'));
+                }
+              : undefined,
+            accessibilityLabel: needOne ? `${t('common.save')}. ${t('body.measureNeedOne')}` : undefined,
+            testID: 'measure-save',
+          }}
           testID="measure-title"
         />
       </View>
@@ -343,21 +374,12 @@ export function MeasurementSheet({
       >
       <View ref={contentTopRef} collapsable={false} style={styles.contentTop} />
       <DayStepper dateKey={dateKey} onChange={setDateKey} maxKey={todayKey} testIDPrefix="measure" />
-      {/* The day already has a tape (S25 r11 TB-7): the sheet opens on
-          today, and nothing said a second set of numbers would sit beside
-          this morning's. Adding only — an edit is that row. */}
-      {dayHasTape ? (
-        <Text style={styles.sheetHint} testID="measure-day-has">
-          {dateKey === todayKey
-            ? t('body.measureAddsToday')
-            : t('body.measureAddsOn', { date: formatDate(parseYmd(dateKey), locale, { month: 'short', day: 'numeric' }) })}
-        </Text>
-      ) : null}
-      {/* The resting paragraph went behind "How to measure" (S25 r3 TB-20):
-          the unit now sits inside each field (BD-5), so what is left is how
-          to take a tape. What stays in sight is why Save is grey — "Enter at
-          least one measurement" — or what is wrong with a value. */}
-      {rangeHint || !hasAny ? (
+      {/* The day already has a tape (S25 r11 TB-7) and which sites feed the
+          estimate (S25 r4 BD-2), as one line (S25 r12 BD-3). */}
+      <Text style={styles.bfSitesLine} testID="measure-bf-sites">{sitesLine}</Text>
+      {/* What is wrong with a value, or — once the grey Save was tapped —
+          why it is grey (S25 r12 BD-3: a resting line before). */}
+      {rangeHint || (needOne && needOneAsked) ? (
         <Text style={[styles.sheetHint, rangeHint ? styles.sheetNoteBad : null]} testID="measure-hint">
           {rangeHint ?? t('body.measureNeedOne')}
         </Text>
@@ -405,9 +427,6 @@ export function MeasurementSheet({
           <Text style={styles.howLine}>{t('body.howHip')}</Text>
         </View>
       ) : null}
-      {/* Which sites feed the estimate, in sight (S25 r4 BD-2): it was only
-          inside "How to measure". */}
-      <Text style={styles.bfSitesLine} testID="measure-bf-sites">{sitesLine}</Text>
       <MeasureFields
         fields={shownFields}
         vals={vals}
@@ -651,7 +670,7 @@ const createStyles = ({ colors }: Theme) =>
     measureField: { width: '47%', gap: space.xs },
     fieldLabel: { fontSize: font.small, color: colors.muted, fontWeight: '600' },
     lastLine: { fontSize: font.small, color: colors.muted },
-    bfSitesLine: { fontSize: font.small, color: colors.muted, marginBottom: space.md },
+    bfSitesLine: { fontSize: font.small, color: colors.muted, marginTop: space.sm, marginBottom: space.md },
     // Same visual language as the weigh-in field minus its `flex: 1`.
     measureInput: {
       alignSelf: 'stretch',

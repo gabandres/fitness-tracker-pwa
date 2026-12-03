@@ -549,9 +549,12 @@ function TrendChartImpl({
             {geometry.lastIdx >= 0 && geometry.cursorYs[geometry.lastIdx] >= 0 ? (
               <Path
                 d={dotsPath([{ x: geometry.xs[geometry.lastIdx], y: geometry.cursorYs[geometry.lastIdx] }], 4)}
+                // No card-colour ring (S25 r12 TR-2): with a milestone a day
+                // or two before it, the diamond's ring and this one cut the
+                // short last stretch of line into one stub that read as the
+                // dashed "Formula" style. The dot is the line's own colour, so
+                // it needs no ring to read as the line's end.
                 fill={lines[cursorLine]?.color}
-                stroke={colors.card}
-                strokeWidth={2}
               />
             ) : null}
             {geometry.markerPts.map((m) => (

@@ -734,6 +734,10 @@ export function TemplateEditorModal({
    *  a Reanimated AnimatedRef on an Animated.ScrollView — a plain ref is
    *  accepted by the types and simply never auto-scrolls. */
   const scrollRef = useAnimatedRef<Animated.ScrollView>();
+  /** Content has scrolled under the pinned title: a hairline then marks its
+   *  edge (S25 r12 TRN-4: the rows were cut with no line). Set on a change
+   *  only, so a scroll does not re-render the editor per frame. */
+  const [scrolled, setScrolled] = useState(false);
   /** The leaders' switch-rest inputs by card key — "Edit rests" focuses one. */
   const restInputs = useRef(new Map<string, TextInput>());
   /** The focused field, lifted above the keyboard once it is up — Android
@@ -1668,6 +1672,7 @@ export function TemplateEditorModal({
               }}
             />
           )}
+          {scrolled ? <View style={styles.editorEdge} testID="template-header-edge" /> : null}
           {err && !liftOpen ? (
             <Text style={[styles.error, { marginBottom: space.sm }]} accessibilityLiveRegion="polite" testID="template-save-error">
               {err}
@@ -1684,7 +1689,9 @@ export function TemplateEditorModal({
             nestedScrollEnabled
             ref={scrollRef}
             onScroll={(e) => {
-              if (!liftOpen) editorScrollY.current = e.nativeEvent.contentOffset.y;
+              const y = e.nativeEvent.contentOffset.y;
+              if (!liftOpen) editorScrollY.current = y;
+              if (y > 0 !== scrolled) setScrolled(y > 0);
               onEditorScroll(e);
             }}
             scrollEventThrottle={32}

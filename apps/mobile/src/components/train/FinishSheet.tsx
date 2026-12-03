@@ -1255,7 +1255,17 @@ function FinishCallRow({
             Train-2 kept it off then; r5 TR-1 says so beside the choice). */}
         {partial && change ? (
           <Text style={styles.recNote} testID={`finish-call-${call.exerciseId}-partial`}>
-            {t('train.rec.finish.partialWhy', { done: call.logged, planned: call.planned, load: fmt(change.to) })}
+            {/* Says what each chip does, with the numbers (S25 r12 TRN-2):
+                "the template stays unless you pick 175 lb" made the reader
+                work out which chip that was. */}
+            {change.from == null
+              ? t('train.rec.finish.partialWhyAsIs', { done: call.logged, planned: call.planned, load: fmt(change.to) })
+              : t(change.to >= change.from ? 'train.rec.finish.partialWhyUp' : 'train.rec.finish.partialWhyDown', {
+                  done: call.logged,
+                  planned: call.planned,
+                  from: fmt(change.from),
+                  load: fmt(change.to),
+                })}
           </Text>
         ) : null}
       </View>

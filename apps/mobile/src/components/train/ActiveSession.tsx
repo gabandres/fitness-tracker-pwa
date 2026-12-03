@@ -407,6 +407,8 @@ export function ActiveSession({
   // What the tab bar and the raised + take from the list's foot with no rest
   // running (S25 round 2, Train-3): "Add exercise" ended under the +.
   const footClear = tabBarOverlap(useSafeAreaInsets().bottom) + PILL_TAB_CLEARANCE;
+  /** The rest bar is up and measured: the list's viewport stops above it. */
+  const resting = rest.endsAt != null && restBarHeight > 0;
   // The one-time "buzz when rest is over" priming (UX_AUDIT S18-10). Opened
   // by the FIRST rest start on this device when the OS has not been asked
   // yet; both answers record it as shown (`rest-notify-priming.ts`).
@@ -1728,8 +1730,12 @@ export function ActiveSession({
         // NOT resize the window for the IME, so there the list is
         // KeyboardAwareScrollView (`SessionScroll`), which does the same job.
         automaticallyAdjustKeyboardInsets
-        // The scroll bar stops above the floating rest bar too (S25 Train-15).
-        scrollIndicatorInsets={rest.endsAt != null && restBarHeight > 0 ? { bottom: restBarHeight } : undefined}
+        // While the rest bar shows, the list's viewport ENDS at the bar's top
+        // edge (S25 r12 TRN-5): run under it, the next exercise's card sat
+        // behind the countdown, its edge peeking out below. The scroll bar
+        // stops there with it (S25 Train-15).
+        style={resting ? { marginBottom: restBarHeight } : undefined}
+        testID="session-scroll"
       >
         <RevealAboveKeyboardContext.Provider value={keyboardReveal.reveal}>
           {/* Failures during the workout are said HERE, on the workout — they
@@ -1972,7 +1978,8 @@ export function ActiveSession({
               the last card and Add exercise can always be scrolled out from
               under it (S23-3 / F7, R27) — on Android it sat over them with no
               way to reach them but Skip. */}
-          <View style={{ height: 40 + (rest.endsAt != null ? Math.max(restBarHeight, footClear) : footClear) }} testID="session-end-pad" />
+          {/* While resting the viewport already stops above the bar (TRN-5). */}
+          <View style={{ height: 40 + (resting ? 0 : footClear) }} testID="session-end-pad" />
         </RevealAboveKeyboardContext.Provider>
       </SessionScroll>
 

@@ -23,6 +23,8 @@ export const IONICON_TO_SF: Readonly<Record<string, string>> = {
   'hourglass-outline': 'hourglass',
   'layers-outline': 'square.stack.3d.up',
   'options-outline': 'slider.horizontal.3',
+  // "Pause workout" drew no image beside its iconed neighbours (S25 r12 TRN-7).
+  'pause-circle-outline': 'pause.circle',
   'reorder-three-outline': 'arrow.up.arrow.down',
   // "Log this lift in kg" and the one-tap swaps had no image (S25 round 2, Train-15).
   'scale-outline': 'scalemass',

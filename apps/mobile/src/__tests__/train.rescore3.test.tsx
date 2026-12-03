@@ -329,7 +329,7 @@ describe('Finish names what will not be saved, and the best set', () => {
     await fireEvent.press(ui.getByTestId('finish-workout'));
     await waitFor(() => expect(ui.getByTestId('finish-not-saved')).toBeTruthy());
     expect(ui.getByText('Not done: Row.')).toBeTruthy();
-    expect(ui.getByText('Top set: Bench 100 lb × 5')).toBeTruthy();
+    expect(ui.getByText('Heaviest set: Bench 100 lb × 5')).toBeTruthy();
   });
 
   it('counts the lifts not started once there are more than two (owner, 2026-11-21: the list ran five lines)', async () => {

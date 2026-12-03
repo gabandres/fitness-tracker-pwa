@@ -110,4 +110,6 @@ it('the Train adapter translates, subtitles and maps every icon the menus use', 
   expect(out[0]).toEqual({ key: 'rest', title: 'T:train.addExerciseTitle', subtitle: '1:30 after each set', sfSymbol: 'timer', onPress });
   expect(out[1]).toMatchObject({ key: 'x', destructive: true, sfSymbol: 'trash' });
   for (const sf of Object.values(IONICON_TO_SF)) expect(sf).toMatch(/^[a-z0-9.]+$/);
+  // S25 r12 TRN-7: the session menu's Pause row had no image.
+  expect(IONICON_TO_SF['pause-circle-outline']).toBe('pause.circle');
 });

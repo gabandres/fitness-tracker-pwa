@@ -284,7 +284,6 @@ function LegendItem({
   dotted,
   dot,
   hollow,
-  diamond,
   testID,
 }: {
   color: string;
@@ -294,7 +293,6 @@ function LegendItem({
   dot?: boolean;
   /** The chart's hollow dot: a value past the axis, pinned to its edge. */
   hollow?: boolean;
-  diamond?: boolean;
   testID?: string;
 }) {
   const styles = useThemedStyles(createStyles);
@@ -306,9 +304,7 @@ function LegendItem({
   const swatchH = Math.round(4 * s);
   return (
     <View style={styles.legendItem} testID={testID}>
-      {diamond ? (
-        <View style={[styles.legendDiamond, { width: mark, height: mark, backgroundColor: color }]} />
-      ) : hollow ? (
+      {hollow ? (
         <View style={[styles.legendDot, { width: mark + 1, height: mark + 1, borderRadius: (mark + 1) / 2, borderWidth: 1.25 * s, borderColor: color }]} />
       ) : dot ? (
         <View style={[styles.legendDot, { width: mark, height: mark, borderRadius: mark / 2, backgroundColor: color }]} />
@@ -330,20 +326,6 @@ function LegendItem({
         </Svg>
       )}
       <Text style={styles.legendText}>{label}</Text>
-    </View>
-  );
-}
-
-/**
- * The milestone diamond's key, on its own line under the legend and saying
- * how to read one (S25 r7 TR-9): as a fourth legend entry it wrapped onto a
- * row by itself, and what a diamond was for lived only in the glossary.
- */
-function MilestoneKey({ t, testID }: { t: TFn; testID: string }) {
-  const { colors } = useTheme();
-  return (
-    <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" testID={testID}>
-      <LegendItem color={colors.muted} label={t('trends.chart.milestoneKey')} diamond />
     </View>
   );
 }
@@ -501,12 +483,14 @@ function ExpenditureCardImpl({ keys, intake, series, days, target, milestones, o
       {
         key: 'tdee',
         values: view.kcal,
-        color: colors.accent,
+        // Ink, not the accent (S25 r12 TR-4): red is the alarm colour, and
+        // maintenance is no alarm.
+        color: colors.ink,
         width: 2.5,
         dashedAt: (i: number) => view.isFormula[i],
       },
     ],
-    [view, colors.accent],
+    [view, colors.ink],
   );
   // Today's dot is left off the plot: a half-logged day (lunch at 380 kcal)
   // stretched the axis down to it and flattened the estimate into a ruler line.
@@ -584,8 +568,8 @@ function ExpenditureCardImpl({ keys, intake, series, days, target, milestones, o
       )}
       {view.empty && series != null ? null : (
         <View style={styles.legend} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-          <LegendItem color={colors.accent} label={t('trends.legendMaintenance')} />
-          {view.hasFormula ? <LegendItem color={colors.accent} label={t('trends.legendFormula')} dashed /> : null}
+          <LegendItem color={colors.ink} label={t('trends.legendMaintenance')} />
+          {view.hasFormula ? <LegendItem color={colors.ink} label={t('trends.legendFormula')} dashed /> : null}
           {/* Short names, one row (S25 r7 TR-8): "Formula estimate" and
               "Calories logged" beside "Maintenance" wrapped to two rows. The
               audio graph keeps the long names. */}
@@ -595,12 +579,12 @@ function ExpenditureCardImpl({ keys, intake, series, days, target, milestones, o
               One legend, every mark the chart draws in it (S25 r8 TR-8): the
               hollow dot pinned to the edge was in no legend, and the
               milestone had a sentence row of its own — how to read one is
-              now in the hint below. Entries only for marks on screen. */}
+              now in the hint below. Entries only for marks on screen.
+              No "Milestone" entry either (S25 r12 TR-1): it wrapped onto a row
+              alone on every card; the diamond is named in the bubble when
+              scrubbed and in the glossary. */}
           {series != null && !view.empty && view.offScale ? (
             <LegendItem color={colors.lineStrong} label={t('trends.legendOffScale')} hollow testID="expenditure-legend-offscale" />
-          ) : null}
-          {series != null && !view.empty && view.marks.length ? (
-            <LegendItem color={colors.muted} label={t('trends.legendMilestone')} diamond testID="expenditure-legend-milestone" />
           ) : null}
         </View>
       )}
@@ -798,7 +782,6 @@ function WeightTrendCardImpl({ keys, series, days, unitSystem, milestones, paceL
             <LegendItem color={colors.teal} label={t('trends.legendTrend')} />
             <LegendItem color={colors.lineStrong} label={t('trends.legendScale')} dot />
           </View>
-          {view.marks.length ? <MilestoneKey t={t} testID="weight-milestone-key" /> : null}
         </>
       )}
     </View>
@@ -1078,7 +1061,6 @@ function ProteinTrendCardImpl({ keys, protein, carbs, fat, days, target, milesto
         <LegendItem color={colors.lineStrong} label={dailyLegend} dot />
         {goal > 0 ? <LegendItem color={colors.muted} label={t('trends.legendTarget')} dotted /> : null}
       </View>
-      {view.marks.length ? <MilestoneKey t={t} testID="protein-milestone-key" /> : null}
     </View>
   );
 }
@@ -1118,8 +1100,6 @@ const createStyles = ({ colors }: Theme) =>
     legend: { flexDirection: 'row', flexWrap: 'wrap', gap: space.md },
     legendItem: { flexDirection: 'row', alignItems: 'center', gap: 6 },
     legendDot: { width: 6, height: 6, borderRadius: 3 },
-    // The milestone mark as the chart draws it: an 8-pt square turned 45°.
-    legendDiamond: { width: 8, height: 8, transform: [{ rotate: '45deg' }] },
     legendText: { fontSize: font.small, color: colors.muted, flexShrink: 1 },
     link: { minHeight: TARGET, justifyContent: 'center', paddingHorizontal: space.xs },
     linkText: { fontSize: font.small, color: colors.teal, fontWeight: '700' },

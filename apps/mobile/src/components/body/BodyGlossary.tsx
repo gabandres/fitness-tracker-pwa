@@ -18,7 +18,10 @@ import { formatNumber } from '@/lib/date-format';
  * The amounts are in the user's own unit (S25 r2 TB-17): "often by 1–2 kg
  * (2–4 lb)" led with kilograms to a pound account.
  */
-const BASE_TERMS = ['weighIn', 'trend', 'why', 'pace', 'chart'];
+/** The chart's entry, by what the chart shows (S25 r12 BD-1): "On 1M and 3M"
+ *  named chips that a short history does not draw, and a dash a user with no
+ *  pace yet does not see. */
+export type BodyChartTerm = 'chart' | 'chartOne' | 'chartPlain';
 
 export function BodyGlossary({
   visible,
@@ -26,6 +29,8 @@ export function BodyGlossary({
   consistency = null,
   unitSystem = 'us',
   goal = false,
+  weighedToday = true,
+  chart = 'chart',
 }: {
   visible: boolean;
   onClose: () => void;
@@ -35,10 +40,14 @@ export function BodyGlossary({
   /** The hero shows goal progress — defined here, with what it reads (the
    *  trend), since the hero line no longer says "(from trend)" (S25 r3 BD-3). */
   goal?: boolean;
+  /** The hero's label: "Today's weigh-in", or "Most recent · Dec 1" before
+   *  today's (S25 r12 BD-2) — the entry carries the same name. */
+  weighedToday?: boolean;
+  chart?: BodyChartTerm;
 }) {
   const locale = useLocale();
   const metric = unitSystem === 'metric';
-  const terms = [...BASE_TERMS, ...(goal ? ['goal'] : []), ...(consistency ? ['consistency'] : [])];
+  const terms = [weighedToday ? 'weighInToday' : 'weighIn', 'trend', 'why', 'pace', chart, ...(goal ? ['goal'] : []), ...(consistency ? ['consistency'] : [])];
   const sections: GlossarySection[] = [{ title: 'body.glossary.title', terms }];
   const termParams: Record<string, Record<string, string | number>> = {
     // A day's water swing, and the pace "holding steady" stops at.

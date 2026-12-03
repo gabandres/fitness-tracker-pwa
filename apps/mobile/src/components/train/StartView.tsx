@@ -1338,7 +1338,10 @@ const SessionRow = memo(function SessionRow({
   // row said nothing of how long it took. One wrapping line of facts, so
   // large text needs no stacked layout of its own (it had one, S25 AX5).
   const sub = s.templateName ? date : null;
-  const detail = keep([summary, duration, vol ? t('train.histVolumeA11y', { load: vol }) : null].filter(Boolean).join(' · '));
+  // The length and the volume are each one unbreakable fact (S25 r12
+  // TRN-3): "· Volume" ended one line and "10,680 lb" began the next.
+  const whole = (x: string | null) => (x ? x.replace(/ /g, ' ') : null);
+  const detail = keep([summary, whole(duration), whole(vol ? t('train.histVolumeA11y', { load: vol }) : null)].filter(Boolean).join(' · '));
   // Off iOS there is no context menu, so the row carries a ⋯ with the same
   // three actions — the template cards already did — and a long-press opens
   // it, so "hold for more" is true on both platforms. It used to open Delete
