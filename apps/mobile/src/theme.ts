@@ -199,6 +199,14 @@ export const space = {
 } as const;
 
 /**
+ * Where a stepped flow's heading starts under its dots — the tour and setup
+ * both (S25 r13 SHL-2). Each centred its step vertically, so "Step 1 of 6"
+ * sat ~100 pt higher in one than "Step 1 of 5" in the other and moved again
+ * with every step's length. Top-aligned at one offset, the heading stays put.
+ */
+export const STEP_TOP = space.xxl + space.lg;
+
+/**
  * Bottom padding a scrolling tab must reserve for the floating **+** button.
  *
  * `LogSpeedDial` is 58 dp and sits raised above the tab bar, so it overhangs the

@@ -61,7 +61,7 @@ import { CountUpText, PressScale } from '@/lib/motion';
 import { deviceUnitSystem, useUnitSystem } from '@/lib/use-unit-system';
 import { useTheme, useThemedStyles, type Theme } from '@/lib/theme-context';
 import { selectionStyles } from '@/components/settings/OptionChip';
-import { font, motion, radius, space, TARGET, type } from '@/theme';
+import { font, motion, radius, space, STEP_TOP, TARGET, type } from '@/theme';
 
 /** No 'welcome' step since 2026-10-06 (UX review S21 #11): `WelcomeIntro`
  *  already greets everyone in front of sign-in, so a second greeting here was
@@ -1704,8 +1704,9 @@ const createStyles = ({ colors, shadow }: Theme) =>
     dot: { width: 7, height: 7, borderRadius: 4, backgroundColor: colors.lineStrong },
     dotOn: { width: 22, backgroundColor: colors.ink },
     dotDone: { backgroundColor: colors.accent },
-    // flexGrow centres the step when it fits and scrolls it when it doesn't.
-    stepScroll: { flexGrow: 1, justifyContent: 'center' },
+    // flexGrow fills the screen and scrolls a tall step. Top-aligned at the
+    // tour's offset (S25 r13 SHL-2); `stepWrap` adds its own `lg` above.
+    stepScroll: { flexGrow: 1, paddingTop: STEP_TOP - space.lg },
     // maxWidth keeps the form readable rather than edge-to-edge on an iPad.
     stepWrap: { paddingHorizontal: space.xl, paddingVertical: space.lg, width: '100%', maxWidth: 480, alignSelf: 'center' },
     // The 16+ attestation row, on the plan step when no age was given.

@@ -51,7 +51,19 @@ const EMBER_HEART = '#fdf6ec';
  * brand layers above stay fixed across themes on purpose. A tinted flame is
  * three opacities of one colour, so it keeps its silhouette at 18 px.
  */
-export function Flame({ size = 96, flicker = true, tint }: { size?: number; flicker?: boolean; tint?: string }) {
+export function Flame({
+  size = 96,
+  flicker = true,
+  tint,
+  spark: withSpark = true,
+}: {
+  size?: number;
+  flicker?: boolean;
+  tint?: string;
+  /** The rising spark. Off where the mark heads a page of text (S25 r13
+   *  SHL-1): caught mid-flight it read as a stray dot above the flame. */
+  spark?: boolean;
+}) {
   const { colors } = useTheme();
   const reduce = useReducedMotion();
   const live = flicker && !reduce;
@@ -120,11 +132,13 @@ export function Flame({ size = 96, flicker = true, tint }: { size?: number; flic
       </Animated.View>
 
       {/* Rising spark, launched off the swept tip. */}
-      <Animated.View style={[{ position: 'absolute', width: size, height: size }, live && sparkStyle]}>
-        <Svg width={size} height={size} viewBox="0 0 100 100">
-          <Circle cx={57} cy={13} r={2.6} fill={colors.carbs} />
-        </Svg>
-      </Animated.View>
+      {withSpark ? (
+        <Animated.View style={[{ position: 'absolute', width: size, height: size }, live && sparkStyle]}>
+          <Svg width={size} height={size} viewBox="0 0 100 100">
+            <Circle cx={57} cy={13} r={2.6} fill={colors.carbs} />
+          </Svg>
+        </Animated.View>
+      ) : null}
     </View>
   );
 }
