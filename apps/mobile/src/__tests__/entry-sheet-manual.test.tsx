@@ -88,6 +88,10 @@ it('keeps Name and Calories IN the scroll, only Save fixed, and brings them back
   const scrollTo = jest.fn();
   ScrollView.prototype.scrollTo = scrollTo;
   await fireEvent(scroll, 'layout', { nativeEvent: { layout: { x: 0, y: 0, width: 360, height: 300 } } });
+  // Opened from Add food, the blank form holds its top through layout passes
+  // (S25 r11 LOG-1: it came up scrolled to the note row).
+  expect(scrollTo).toHaveBeenLastCalledWith({ y: 0, animated: false });
+  scrollTo.mockClear();
   await fireEvent(screen.getByTestId('entry-fixed-head'), 'layout', {
     nativeEvent: { layout: { x: 0, y: 0, width: 360, height: 80 } },
   });
@@ -99,6 +103,12 @@ it('keeps Name and Calories IN the scroll, only Save fixed, and brings them back
   await fireEvent.scroll(scroll, { nativeEvent: { contentOffset: { y: 120 } } });
   await fireEvent(screen.getByTestId('entry-calories'), 'focus');
   expect(scrollTo).toHaveBeenLastCalledWith({ y: 0, animated: true });
+  // A drag hands the scroll back to the user: layout no longer pins the top.
+  await fireEvent(scroll, 'scrollBeginDrag');
+  await fireEvent(screen.getByTestId('entry-calories'), 'blur');
+  scrollTo.mockClear();
+  await fireEvent(scroll, 'layout', { nativeEvent: { layout: { x: 0, y: 0, width: 360, height: 280 } } });
+  expect(scrollTo).not.toHaveBeenCalled();
   delete ScrollView.prototype.scrollTo;
 });
 

@@ -1307,30 +1307,6 @@ function TodayScreen({ onRetry }: { onRetry: () => void }) {
               tip, the ask and the trackers stacked three cards deep. */}
           <PlusHint suppressed={offerTour || nudge === 'reminderAsk'} />
 
-          {/* The reminders ask, after a first log — LOWEST in the Nudge queue,
-              and BELOW the diary (S25 r4 TODAY-1): between the hero and Meals it
-              pushed the day's own rows down for an offer. */}
-          <ReminderAskCard
-            ask={reminderAsk}
-            // One onboarding card at a time: the tour offer first (S25 FR-5).
-            suppressed={nudge !== 'reminderAsk' || offerTour}
-            onEnabled={() =>
-              // Re-plan now: `useReminderSync` only re-plans when its inputs
-              // move, and the master switch is not one of them. The same call
-              // Settings makes after its switch, with what this screen knows;
-              // the next snapshot re-plans with the full live state.
-              void syncReminders(
-                {
-                  loggedToday: todayLogs.length > 0,
-                  streak,
-                  daysSinceWeighIn: null,
-                  daysSinceLastLog: todayLogs.length > 0 ? 0 : null,
-                },
-                t,
-              )
-            }
-          />
-
           {/* After the diary (S25 TODAY-2): the meals are what Today is for, and
               the trackers used to push the first meal row to the third screen.
               Every tracker switched off and nothing live: no empty frame. */}
@@ -1360,6 +1336,31 @@ function TodayScreen({ onRetry }: { onRetry: () => void }) {
             />
           </Animated.View>
           ) : null}
+
+          {/* The reminders ask, after a first log — LOWEST in the Nudge queue,
+              and LAST on the page (S25 r11 TODAY-1): between the diary and the
+              trackers it split the day's own content; between the hero and
+              Meals (r4) it pushed the day's rows down for an offer. */}
+          <ReminderAskCard
+            ask={reminderAsk}
+            // One onboarding card at a time: the tour offer first (S25 FR-5).
+            suppressed={nudge !== 'reminderAsk' || offerTour}
+            onEnabled={() =>
+              // Re-plan now: `useReminderSync` only re-plans when its inputs
+              // move, and the master switch is not one of them. The same call
+              // Settings makes after its switch, with what this screen knows;
+              // the next snapshot re-plans with the full live state.
+              void syncReminders(
+                {
+                  loggedToday: todayLogs.length > 0,
+                  streak,
+                  daysSinceWeighIn: null,
+                  daysSinceLastLog: todayLogs.length > 0 ? 0 : null,
+                },
+                t,
+              )
+            }
+          />
 
           {/* Clears the + button at the foot of the list — and, while a
               workout is live, the "Workout · Resume" pill over the tab bar

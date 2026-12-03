@@ -1,6 +1,11 @@
 # S25 gaps: the surfaces the first pass missed. The + opens Add food on a TAP and the dial
 # on a LONG-PRESS; log weight lives on Body; native context menus close with a tap outside.
 appId: fit.ignia.app
+# `run.sh` never set SEARCH, so `inputText: ${SEARCH}` typed nothing and the
+# search-results / food-detail frames came back empty (S25 r11). A default
+# here; `-e SEARCH=…` on the command line still overrides it.
+env:
+  SEARCH: chicken
 ---
 # ── the dial, photo scan ──
 - runFlow: reset.yaml

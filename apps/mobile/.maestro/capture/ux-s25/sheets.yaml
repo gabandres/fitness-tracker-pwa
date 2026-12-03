@@ -1,6 +1,11 @@
 # S25 UX review: every sheet and secondary screen reachable from Today, Trends and Body.
 # Each section starts from reset.yaml; taps are optional so a miss costs one frame, not the run.
 appId: fit.ignia.app
+# `run.sh` never set SEARCH, so `inputText: ${SEARCH}` typed nothing and the
+# search-results / food-detail frames came back empty (S25 r11). A default
+# here; `-e SEARCH=…` on the command line still overrides it.
+env:
+  SEARCH: chicken
 ---
 # ── Log speed dial, add sheet, search, food detail ──
 - runFlow: reset.yaml
@@ -151,7 +156,9 @@ appId: fit.ignia.app
 - waitForAnimationToEnd: {timeout: 3000}
 - takeScreenshot: ${OUT}/s-hunger
 - runFlow: reset.yaml
-- scrollUntilVisible: {element: {id: 'fast-open'}, direction: DOWN, timeout: 15000, optional: true}
+# Centred and whole before the tap (S25 r11): "visible" let the Fasting row
+# stop under the floating tab bar, and the tap landed on Train.
+- scrollUntilVisible: {element: {id: 'fast-open'}, direction: DOWN, timeout: 15000, visibilityPercentage: 100, centerElement: true, optional: true}
 - tapOn: {id: 'fast-open', optional: true}
 - waitForAnimationToEnd: {timeout: 3000}
 - takeScreenshot: ${OUT}/s-fast

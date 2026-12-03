@@ -97,7 +97,15 @@ export function ContextMenu({
         </NativeLinkPreviewContent>
       ) : null}
       <NativeLinkPreviewAction identifier={menuId} title={title ?? ''} onSelected={() => {}}>
-        {actions.map((a) => renderAction(a, menuId))}
+        {actions.filter((a) => !a.destructive).map((a) => renderAction(a, menuId))}
+        {/* Destructive rows in an unnamed inline group, which draws the
+            separator above them — the rule `MenuButton`'s native menu
+            follows, so the two menus of one row look alike (S25 r11 ROW-1). */}
+        {actions.some((a) => a.destructive) ? (
+          <NativeLinkPreviewAction identifier={`${menuId}-destructive`} title="" displayInline onSelected={() => {}}>
+            {actions.filter((a) => a.destructive).map((a) => renderAction(a, `${menuId}-destructive`))}
+          </NativeLinkPreviewAction>
+        ) : null}
       </NativeLinkPreviewAction>
     </NativeLinkPreview>
   );

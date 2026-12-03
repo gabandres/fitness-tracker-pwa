@@ -64,6 +64,8 @@ const MENU_RIPPLE = { color: 'rgba(128, 128, 128, 0.22)', foreground: true } as 
  * only writes (save preset, delete) runs at once.
  */
 export const MENU_DISMISS_MS = 300;
+/** The row-menu actions that present something (the editor, the meal picker). */
+const PRESENTS = new Set(['edit', 'move']);
 /** Text scale the context-menu preview grows to, and the cap on its text: the
  *  preview's size is fixed up front (UIKit asks before it renders), so the
  *  text must not outgrow the box it was given (Today re-score, bug 6). */
@@ -203,13 +205,6 @@ const EntryRow = memo(function EntryRow({
   // a water tap re-rendered every entry and its swipeable (2026-10-21
   // performance audit). With the row `memo`ised and its props reduced to the
   // log plus stable callbacks, an unchanged row now renders once.
-  const moveOptions = onMove
-    ? moveTargets(log).map((slot) => ({
-        slot,
-        title: capitalizeFirst(t(SLOT_KEY[slot]), locale),
-        run: () => onMove(log, slot),
-      }))
-    : undefined;
   const remove = () => {
     swipeRef.current?.close();
     onDelete?.(log);
@@ -258,10 +253,14 @@ const EntryRow = memo(function EntryRow({
   };
 
   const hasMenu = !!(canSavePreset || onDelete || onPickSlot || onCopyToToday);
-  // The ⋯'s rows: the long-press menu's commands, in its order and symbols.
+  // The row's ONE menu definition (S25 r11 ROW-1): the ⋯ and the long-press
+  // context menu draw these same rows, in this order, with Delete set apart
+  // under a separator in both. The long-press used to open "Move to" as an
+  // in-place submenu (a chevron the ⋯ lacked) and run Delete flush with the
+  // rest; now both open the meal picker and group Delete the same way.
   // Built here, not by the parent: a builder called during render with
   // `remove` (which reads the swipe ref) made the compiler skip the row.
-  const nativeActions: MenuButtonAction[] = [
+  const menuActions: MenuButtonAction[] = [
     { key: 'edit', title: t('entry.editTitle'), sfSymbol: 'pencil', onPress: () => onPress(log) },
     ...(canSavePreset
       ? [{ key: 'preset', title: t('entry.savePresetShort'), sfSymbol: 'bolt', onPress: () => onSavePreset?.(log) }]
@@ -325,7 +324,7 @@ const EntryRow = memo(function EntryRow({
           <MenuButton
             style={styles.moreBtn}
             title={label}
-            actions={nativeActions}
+            actions={menuActions}
             accessibilityLabel={t('entry.moreA11y', { label })}
             testID={`entry-more-${log.id}`}
             iconSize={20}
@@ -365,24 +364,13 @@ const EntryRow = memo(function EntryRow({
       preview={<EntryPreview log={log} />}
       previewSize={{ width: PREVIEW_WIDTH, height: previewHeight(log, fontScale) }}
       onPreviewPress={() => onPress(log)}
-      actions={[
-        { key: 'edit', title: t('entry.editTitle'), icon: 'pencil', onPress: afterMenu(() => onPress(log)) },
-        ...(canSavePreset
-          ? [{ key: 'preset', title: t('entry.savePresetShort'), icon: 'bolt', onPress: () => onSavePreset?.(log) }]
-          : []),
-        ...(moveOptions?.length
-          ? [{
-              key: 'move',
-              title: t('entry.moveTo'),
-              icon: 'arrow.up.arrow.down',
-              children: moveOptions.map((m) => ({ key: m.slot, title: m.title, onPress: m.run })),
-            }]
-          : []),
-        ...(onCopyToToday
-          ? [{ key: 'copy', title: t('entry.copyToToday'), icon: 'doc.on.doc', onPress: () => onCopyToToday(log) }]
-          : []),
-        ...(onDelete ? [{ key: 'delete', title: t('entry.delete'), icon: 'trash', destructive: true, onPress: remove }] : []),
-      ]}
+      actions={menuActions.map((a) => ({
+        key: a.key,
+        title: a.title,
+        icon: a.sfSymbol,
+        destructive: a.destructive,
+        onPress: PRESENTS.has(a.key) ? afterMenu(a.onPress) : a.onPress,
+      }))}
     >
       {row}
     </ContextMenu>
