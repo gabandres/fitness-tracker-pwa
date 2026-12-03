@@ -163,6 +163,7 @@ describe('the time of an abandoned form (bug 4)', () => {
 
   it('does carry with keep-open on — a multi-add is one meal', async () => {
     const screen = await render(sheet());
+    await fireEvent.press(screen.getByTestId('open-more'));
     await fireEvent.press(screen.getByTestId('entry-keep-open'));
     await fireEvent.press(screen.getByTestId('open-manual'));
     await fireEvent.press(screen.getByTestId('entry-time-minus-hour'));

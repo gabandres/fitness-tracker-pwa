@@ -487,6 +487,14 @@ export function EntrySheet({
   function keepTop() {
     if (pinTop.current) formScrollRef.current?.scrollTo({ y: 0, animated: false });
   }
+  /** `keepTop` now and two frames on (S25 r12 LOG-1): iOS moves the content
+   *  once more after the keyboard settles — after the last layout pass — so a
+   *  pin applied only from `onLayout` lost to it. */
+  function keepTopSettled() {
+    if (!pinTop.current) return;
+    keepTop();
+    requestAnimationFrame(() => requestAnimationFrame(keepTop));
+  }
   // Whether the form sits scrolled under the header (S25 r6 TL-1): a rule
   // under the header then marks the edge, not fields cut in half.
   const [formScrolled, setFormScrolled] = useState(false);
@@ -1236,7 +1244,12 @@ export function EntrySheet({
     if (!box || h <= 0) return;
     const top = Math.max(0, box.y - space.sm);
     const bottom = box.y + box.height + space.sm;
-    if (top < y) formScrollRef.current?.scrollTo({ y: top, animated });
+    // The form's first row goes to the top unconditionally (S25 r12 LOG-1):
+    // `y` is the last onScroll the throttle let through, and iOS's own
+    // keyboard scroll can be the event it dropped — a cached 0 then read as
+    // "already in view" while the form sat at the macro row.
+    if (top === 0) formScrollRef.current?.scrollTo({ y: 0, animated });
+    else if (top < y) formScrollRef.current?.scrollTo({ y: top, animated });
     else if (bottom > y + h) formScrollRef.current?.scrollTo({ y: bottom - h, animated });
   }
 
@@ -1245,12 +1258,14 @@ export function EntrySheet({
   // scroll the form after it, compensating for a keyboard the native sheet has
   // already made room for, and nothing re-revealed the field.
   const revealFocused = useEffectEvent(() => {
+    if (pinTop.current) return keepTopSettled();
     const f = kbFieldRef.current;
     if (f) revealField(f, true);
   });
   // iOS: the keyboard leaving can carry the content too; put the last field
   // back (S25 r7 TL-1). Two frames, for the sheet's padding to settle.
   const revealLast = useEffectEvent(() => {
+    if (pinTop.current) return keepTopSettled();
     const f = lastRevealed.current;
     if (f) requestAnimationFrame(() => requestAnimationFrame(() => revealField(f, true)));
   });
@@ -2275,6 +2290,28 @@ export function EntrySheet({
             <Text style={styles.moreRowText} maxFontSizeMultiplier={2.2}>{t('entry.importRecipe')}</Text>
           </Tappable>
         ) : null}
+        {/* Keep open lives here, not in the header (S25 r12 ADD-3): the header
+            row put eleven controls above the first food. A labelled switch
+            with what it does under it (S25 r11 ADD-1); one target, the switch
+            is drawn, not a second control. */}
+        <TouchableOpacity
+          style={[styles.moreRow, styles.keepOpenRow]}
+          onPress={toggleKeepOpen}
+          accessibilityRole="switch"
+          accessibilityLabel={t('entry.keepOpen')}
+          accessibilityHint={t('entry.keepOpenHint')}
+          accessibilityState={{ checked: keepOpen }}
+          testID="entry-keep-open"
+        >
+          {moreIcon('square.stack', 'albums-outline')}
+          <View style={styles.keepOpenBody}>
+            <Text style={styles.moreRowText} maxFontSizeMultiplier={2.2}>{t('entry.keepOpenShort')}</Text>
+            <Text style={styles.keepOpenHint} maxFontSizeMultiplier={1.6}>{t('entry.keepOpenHint')}</Text>
+          </View>
+          <View pointerEvents="none" importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
+            <Switch value={keepOpen} trackColor={{ true: colors.teal }} testID="entry-keep-open-switch" />
+          </View>
+        </TouchableOpacity>
       </View>
     ) : null}
     {labelBusy ? (
@@ -2384,34 +2421,6 @@ export function EntrySheet({
                   titleRef={modeTitleRef}
                   titleTestID="entry-browse-title"
                   leading={{ label: t('common.cancel'), onPress: cancelSheet, testID: 'entry-cancel' }}
-                  trailingNode={
-                    // A labelled switch with what it does under it (S25 r11
-                    // ADD-1): a bare circle and "Keep open" never said what
-                    // staying open was for. One target; the switch is drawn,
-                    // not a second control.
-                    <TouchableOpacity
-                      style={styles.keepOpen}
-                      onPress={toggleKeepOpen}
-                      accessibilityRole="switch"
-                      accessibilityLabel={t('entry.keepOpen')}
-                      accessibilityHint={t('entry.keepOpenHint')}
-                      accessibilityState={{ checked: keepOpen }}
-                      testID="entry-keep-open"
-                    >
-                      <View style={styles.keepOpenTop}>
-                        <Text style={styles.keepOpenText} maxFontSizeMultiplier={2.2}>{t('entry.keepOpenShort')}</Text>
-                        <View pointerEvents="none" importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
-                          <Switch
-                            value={keepOpen}
-                            style={styles.keepOpenSwitch}
-                            trackColor={{ true: colors.teal }}
-                            testID="entry-keep-open-switch"
-                          />
-                        </View>
-                      </View>
-                      <Text style={styles.keepOpenHint} maxFontSizeMultiplier={1.6}>{t('entry.keepOpenHint')}</Text>
-                    </TouchableOpacity>
-                  }
                 />
               </View>
               <FoodSearch
@@ -2574,6 +2583,14 @@ export function EntrySheet({
                   }}
                   onScrollBeginDrag={() => {
                     pinTop.current = false;
+                  }}
+                  // The throttle can drop a scroll's last event; these two are
+                  // never dropped, so `formScroll.y` ends each move true.
+                  onScrollEndDrag={(e) => {
+                    formScroll.current.y = e.nativeEvent.contentOffset.y;
+                  }}
+                  onMomentumScrollEnd={(e) => {
+                    formScroll.current.y = e.nativeEvent.contentOffset.y;
                   }}
                   onContentSizeChange={keepTop}
                   onLayout={(e) => {
@@ -2916,11 +2933,11 @@ export function EntrySheet({
                   {showDateRow ? (
                     <Field label={t('entry.date')}>
                       <View style={[styles.dateRow, fontScale > STACK_FONT_SCALE && styles.dateRowWrap]}>
-                        {/* The portion row's own − / + boxes (S25 r6 TL-10): a
-                            bold text "−" beside a grey "+" read as a second,
-                            different control in the same form. */}
+                        {/* The portion row's boxes (S25 r6 TL-10), with the
+                            day arrows ‹ › that Log weight's day uses (S25 r12
+                            ROW-2): − / + read as an amount, not a day. */}
                         <TouchableOpacity style={styles.portionStep} onPress={() => shiftEntryDate(-1)} accessibilityRole="button" accessibilityLabel={t('entry.datePrevA11y')} testID="entry-date-prev">
-                          <Ionicons name="remove" size={20} color={colors.ink} />
+                          <Ionicons name="chevron-back" size={20} color={colors.ink} />
                         </TouchableOpacity>
                         {/* The system date picker where the binary has one (re-score
                             gap 10) — a day last week is one pick, not seven
@@ -2952,7 +2969,7 @@ export function EntrySheet({
                           accessibilityState={{ disabled: isSameDay(entryDate, new Date()) }}
                           testID="entry-date-next"
                         >
-                          <Ionicons name="add" size={20} color={isSameDay(entryDate, new Date()) ? colors.faint : colors.ink} />
+                          <Ionicons name="chevron-forward" size={20} color={isSameDay(entryDate, new Date()) ? colors.faint : colors.ink} />
                         </TouchableOpacity>
                       </View>
                     </Field>
@@ -3463,14 +3480,10 @@ const createStyles = ({ scheme, colors, shadow }: Theme) => StyleSheet.create({
   previewKcal: { fontSize: font.h1, fontWeight: '800', color: colors.ink, marginTop: space.xs },
   previewUnit: { fontSize: font.body, fontWeight: '600', color: colors.muted },
   previewMacroLine: { fontSize: font.body, fontWeight: '600', color: colors.ink, marginTop: space.sm },
-  keepOpen: { alignItems: 'flex-end', justifyContent: 'center', minHeight: TARGET },
-  keepOpenTop: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
-  // iOS's switch is 51x31; at 0.7 it sits on the label's line.
-  keepOpenSwitch: Platform.OS === 'ios' ? { transform: [{ scale: 0.7 }], marginVertical: -5, marginHorizontal: -7 } : {},
-  keepOpenHint: { fontSize: font.tiny, color: colors.muted },
-  // Cancel and Keep open, one row over the title (S25 r5 SHEET-1); the
-  // negative margin keeps the targets full without a taller header.
-  keepOpenText: { fontSize: font.small, color: colors.ink, fontWeight: '600' },
+  // Keep open, the More ways list's last row (S25 r12 ADD-3).
+  keepOpenRow: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line },
+  keepOpenBody: { flex: 1 },
+  keepOpenHint: { fontSize: font.small, color: colors.muted },
   // The multi-add tally: the form's Save colours, so Done reads as the way out.
   addedBar: {
     flexDirection: 'row',

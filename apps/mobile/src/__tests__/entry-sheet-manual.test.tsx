@@ -95,9 +95,11 @@ it('keeps Name and Calories IN the scroll, only Save fixed, and brings them back
   await fireEvent(screen.getByTestId('entry-fixed-head'), 'layout', {
     nativeEvent: { layout: { x: 0, y: 0, width: 360, height: 80 } },
   });
-  // In view: nothing moves.
+  // The first row goes to the top whatever the cached offset says (S25 r12
+  // LOG-1: iOS's keyboard scroll can be the event the throttle dropped, so a
+  // cached 0 is not proof). At the top already, that is a no-op.
   await fireEvent(screen.getByTestId('entry-label'), 'focus');
-  expect(scrollTo).not.toHaveBeenCalled();
+  expect(scrollTo.mock.calls.every(([o]) => o.y === 0)).toBe(true);
   // Scrolled past (the system can carry it there as the keyboard comes and
   // goes): focusing Calories puts the row back at the top.
   await fireEvent.scroll(scroll, { nativeEvent: { contentOffset: { y: 120 } } });

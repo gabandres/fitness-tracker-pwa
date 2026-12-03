@@ -193,6 +193,8 @@ describe('multi-add — keep open after adding', () => {
     const onSave = jest.fn();
     const onClose = jest.fn();
     const screen = await render(sheet({ onSave, onClose, presets: [shake] }));
+    // In the More ways list since S25 r12 ADD-3.
+    await fireEvent.press(screen.getByTestId('open-more'));
     const toggle = screen.getByTestId('entry-keep-open');
     expect(toggle.props.accessibilityRole).toBe('switch');
     await fireEvent.press(toggle);
@@ -212,6 +214,7 @@ describe('multi-add — keep open after adding', () => {
   it('comes back to the search after the review form’s Add', async () => {
     const onClose = jest.fn();
     const screen = await render(sheet({ onClose }));
+    await fireEvent.press(screen.getByTestId('open-more'));
     await fireEvent.press(screen.getByTestId('entry-keep-open'));
     await fireEvent.press(screen.getByTestId('open-manual'));
     await fireEvent.changeText(screen.getByTestId('entry-calories'), '420');
@@ -223,12 +226,14 @@ describe('multi-add — keep open after adding', () => {
 
   it('is remembered for the next sheet, and off by default', async () => {
     const first = await render(sheet());
+    await fireEvent.press(first.getByTestId('open-more'));
     expect(first.getByTestId('entry-keep-open').props.accessibilityState).toMatchObject({ checked: false });
     await fireEvent.press(first.getByTestId('entry-keep-open'));
     first.unmount();
     expect(await AsyncStorage.getItem('ignia.entry.keepOpen.v1')).toBe('1');
 
     const second = await render(sheet());
+    await fireEvent.press(second.getByTestId('open-more'));
     await waitFor(() =>
       expect(second.getByTestId('entry-keep-open').props.accessibilityState).toMatchObject({ checked: true }),
     );
