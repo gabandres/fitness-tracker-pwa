@@ -45,7 +45,8 @@ export function NextUpCard({
    *  text its card wears (StartView `templateTag`, train-ux H-N7). */
   tag?: string;
   /** Whether the list below holds another template to pick (S25 r7 TRN-7):
-   *  with this one alone, "pick another workout below" pointed at nothing. */
+   *  with this one alone, "pick another below" pointed at nothing, and the
+   *  card drops its "Next up" (S25 r11 TRN-4). */
   othersBelow?: boolean;
   onStart: () => void;
   onEdit: () => void;
@@ -59,18 +60,27 @@ export function NextUpCard({
   // Done under 48 h ago (S25 r6 TR-15): a novice with one template was told
   // to repeat yesterday's workout. Not a block — a nudge to rest or choose.
   const recent = next.daysAgo != null && next.daysAgo <= 1;
-  const restHint = t(othersBelow ? 'train.nextRestHint' : 'train.nextRestHintAlone');
+  // ONE message, and it leads into the button (S25 r11 TRN-4): "last done
+  // yesterday" then "Rest today, or tap Empty workout below" sat over a
+  // primary "Start Upper A" — two lines, the second pointing AWAY from the
+  // button under it. Now "Done yesterday. Rest, or train again:" ends on
+  // the button it introduces.
+  const restHint = recent
+    ? `${t(next.daysAgo === 0 ? 'train.nextDoneToday' : 'train.nextDoneYesterday')} ${t(othersBelow ? 'train.nextRestAgainOthers' : 'train.nextRestAgain')}`
+    : null;
 
   return (
     <View style={styles.nextCard} testID="next-up">
-      <Text style={styles.nextCaption} accessibilityRole="header">{t('train.nextUp')}</Text>
+      {/* "Next up" only when there is a choice (S25 r11 TRN-4): with one
+          template it is not "next" of anything. */}
+      {othersBelow ? <Text style={styles.nextCaption} accessibilityRole="header">{t('train.nextUp')}</Text> : null}
       {/* The label replaces the children for a screen reader, so "last done
           65 days ago" — the card's whole case for this template — has to be
           in it (train-ux H8). */}
       <Touchable
         onPress={onEdit}
         accessibilityRole="button"
-        accessibilityLabel={[t('train.nextEditA11y', { name: next.template.name }), tag, when, recent ? restHint : null]
+        accessibilityLabel={[t('train.nextEditA11y', { name: next.template.name }), tag, restHint ?? when]
           .filter(Boolean)
           .join(', ')}
         accessibilityHint={t('train.tplEditHint')}
@@ -78,8 +88,9 @@ export function NextUpCard({
       >
         <Text style={styles.nextName}>{next.template.name}</Text>
         {tag ? <Text style={styles.supersetTag} testID="next-up-tag">{tag}</Text> : null}
-        <Text style={styles.nextMeta}>{when}</Text>
-        {recent ? <Text style={styles.nextMeta} testID="next-up-rest-hint">{restHint}</Text> : null}
+        {/* The rest hint says when it was done, so it replaces the date. */}
+        {restHint ? null : <Text style={styles.nextMeta}>{when}</Text>}
+        {restHint ? <Text style={styles.nextMeta} testID="next-up-rest-hint">{restHint}</Text> : null}
       </Touchable>
       {/* The button names the template it starts, as the preview's does
           (S25 r8 TRN-2): a bare "Start workout" under "Rest today, or start an

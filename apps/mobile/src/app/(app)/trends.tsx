@@ -600,9 +600,9 @@ function TrendsScreen({ onRetry }: { onRetry: () => void }) {
                   accessible
                   accessibilityLabel={
                     breakdown.blended
-                      ? // The blend line now ends on an arrow to the final row (S25 r9 TR-18); the
-                        // spoken label carries that row's number with it.
-                        `${breakdown.line} ${breakdown.blended} ${breakdown.working.final ? `${breakdown.working.final.label} ${breakdown.working.final.value}` : ''}`.trim()
+                      ? // The blend is a row before the final one (S25 r11 TB-3); the
+                        // spoken label carries the final row's number with it.
+                        `${breakdown.line} ${breakdown.blended}. ${breakdown.working.final ? `${breakdown.working.final.label} ${breakdown.working.final.value}` : ''}`.trim()
                       : breakdown.line
                   }
                   testID="tdee-breakdown"
@@ -614,7 +614,6 @@ function TrendsScreen({ onRetry }: { onRetry: () => void }) {
                       <Text style={[styles.workValue, r.total ? styles.workStrong : null]}>{r.value}</Text>
                     </AdaptiveRow>
                   ))}
-                  {breakdown.blended ? <Text style={styles.workBlend}>{breakdown.blended}</Text> : null}
                   {breakdown.working.final ? (
                     <AdaptiveRow style={[styles.workRow, styles.workRowTotal]} gap={space.sm} testID="tdee-work-maintenance">
                       <Text style={[styles.workLabel, styles.workStrong]}>{breakdown.working.final.label}</Text>
@@ -1386,6 +1385,8 @@ function Budget({
   // sentence, from the same per-day figure the last row prints. Below the
   // calorie floor the figure is the floor, and the arithmetic is said rather
   // than offered as a plan (audit 2026-10-15) — that note IS the takeaway.
+  // The sentence states the week's STATE only (S25 r11 TB-2): it printed
+  // "about 2,440 a day" and the last row printed it again.
   // The card's numbers add up and agree with Today (S25 r6 TR-1): today keeps
   // exactly the "left" Today prints (one helper, `kcalLeft`), and the days
   // after it share the rest — Remaining = Left today + days × Then. The old
@@ -1466,6 +1467,17 @@ function Budget({
           Tap a day to open it in History (it was long-press only, and nothing
           said so); long-press is the system context menu on iOS. */}
       <View style={styles.barArea}>
+        {/* The target, named once at the top of the bar area (S25 r11 TB-2):
+            in a gutter beside Sunday it wrapped to "Target / 2,331", its top
+            line clipped above the strip, with the gutter's tick left as a
+            stray dash. A key reads as a key: the line's own mark, then
+            "Target 2,331" on one line, over the empty top of the tracks. */}
+        <View style={styles.barKey} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+          <View style={styles.barKeyMark} />
+          <Text style={styles.barTargetLabel} maxFontSizeMultiplier={CHART_TEXT_MAX_SCALE} numberOfLines={1} testID="budget-target-label">
+            {t('trends.chart.targetLabel', { kcal: formatNumber(budget.dailyTarget, locale) })}
+          </Text>
+        </View>
         <AccessibleChart {...stepper.a11y} descriptor={descriptor} style={[styles.barStrip, styles.barStripFlex]} testID="budget-strip">
           {bars.map((b, i) => {
             const h = b.calories > 0 && budget.dailyTarget > 0 ? Math.max(6, Math.min(100, (b.calories / budget.dailyTarget) * 70)) : 0;
@@ -1530,24 +1542,6 @@ function Budget({
             );
           })}
         </AccessibleChart>
-        {/* The target's value at the END of its line (S25 r5 TR-4), the way
-            the maintenance chart labels its dotted line: under the strip's
-            right edge it sat beneath Sunday's bar and read as Sunday's
-            number. A gutter column the height of a track; the label stands
-            on the line (70% up), never over a bar. */}
-        <View style={styles.barGutter} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-          <View style={styles.barGutterTrack}>
-            <View style={styles.barGutterLabel}>
-              <Text style={styles.barTargetLabel} maxFontSizeMultiplier={CHART_TEXT_MAX_SCALE} testID="budget-target-label">
-                {t('trends.chart.targetLabelShort')}
-              </Text>
-              <Text style={styles.barTargetValue} maxFontSizeMultiplier={CHART_TEXT_MAX_SCALE}>
-                {formatNumber(budget.dailyTarget, locale)}
-              </Text>
-            </View>
-            <View style={styles.barGutterTick} />
-          </View>
-        </View>
       </View>
       {/* The bars open a day; nothing said so (S25 r5 TR-5) — the same line
           the maintenance chart carries. */}
@@ -1675,7 +1669,6 @@ const createStyles = ({ colors, shadow, scheme }: Theme) =>
     workLabel: { color: colors.heroMuted, fontSize: font.small, flexShrink: 1 },
     workValue: { color: colors.heroText, fontSize: font.small, fontVariant: ['tabular-nums'], textAlign: 'right', flexShrink: 0 },
     workStrong: { color: colors.heroText, fontWeight: '700' },
-    workBlend: { color: colors.heroMuted, fontSize: font.small, marginTop: space.sm },
     methodToggle: { flexDirection: 'row', alignItems: 'center', gap: space.xs, minHeight: TARGET, paddingHorizontal: space.md },
     methodToggleText: { color: colors.heroText, fontSize: font.small, fontWeight: '700', textDecorationLine: 'underline' },
     heroChips: { flexDirection: 'row', gap: space.sm, flexWrap: 'wrap', justifyContent: 'center', marginTop: space.sm },
@@ -1772,15 +1765,12 @@ const createStyles = ({ colors, shadow, scheme }: Theme) =>
     // Budget bars. The strip grows with its day letters (no fixed outer
     // height) so a larger text size cannot clip them; the TRACK stays fixed,
     // because the bar heights are fractions of it.
-    barArea: { marginVertical: space.xs, paddingTop: space.sm, flexDirection: 'row', alignItems: 'flex-start' },
-    barStripFlex: { flex: 1 },
-    // The target label's column: a box the height of a bar track, so 70% up
-    // it is the target line's height.
-    barGutter: { width: 52 },
-    barGutterTrack: { height: BAR_TRACK_H },
-    barGutterLabel: { position: 'absolute', right: 0, bottom: BAR_TRACK_H * 0.7 + 3, alignItems: 'flex-end' },
-    barGutterTick: { position: 'absolute', left: 0, width: 10, height: 1.5, bottom: BAR_TRACK_H * 0.7, backgroundColor: colors.ink },
-    barTargetValue: { fontSize: font.tiny, color: colors.ink, fontWeight: '700' },
+    barArea: { marginVertical: space.xs, gap: space.xs },
+    barStripFlex: { alignSelf: 'stretch' },
+    // The target's key: the bars' own target mark (an ink hairline), then
+    // its name and value, right-aligned over the tracks.
+    barKey: { flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: space.xs },
+    barKeyMark: { width: 14, height: 1.5, backgroundColor: colors.ink },
     barStrip: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between' },
     barCol: { flex: 1, alignItems: 'center', gap: 4 },
     barTrack: { width: '55%', height: BAR_TRACK_H, borderRadius: radius.sm, backgroundColor: colors.line, justifyContent: 'flex-end', overflow: 'hidden' },

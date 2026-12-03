@@ -154,6 +154,13 @@ export function maintenanceBreakdown(
         value: `${delta < 0 ? '−' : '+'} ${kcal(Math.abs(delta))}`,
       },
       { key: 'burned', label: t('trends.breakdownBurned'), value: `= ${kcal(burnR)}`, total: blended == null },
+      // The blend as a row of its own, signed, so the sum lands on the
+      // headline (S25 r11 TB-3): "= 2,780 burned" then "Your maintenance
+      // 2,731" under a sentence ending in "→" left 49 kcal unexplained, and
+      // the arrow looked like a link.
+      ...(blended == null
+        ? []
+        : [{ key: 'blend', label: blended, value: `${hero - burnR < 0 ? '−' : '+'} ${kcal(Math.abs(hero - burnR))}` }]),
     ],
     // The sum ends on the headline's own number when a blend moved it off
     // 'burned': a bold '= 2,754' read as THE answer beside a 2,728 headline
@@ -164,11 +171,12 @@ export function maintenanceBreakdown(
 }
 
 /** {@link maintenanceBreakdown}'s sum as rows: eaten, ± the weight's kcal,
- *  = burned. `line` stays the sentence a screen reader hears. */
+ *  = burned, then ± the blend when there is one. `line` stays the sentence a
+ *  screen reader hears. */
 export interface BreakdownWorking {
   intro: string;
   rows: { key: string; label: string; value: string; total?: boolean }[];
-  /** The headline's own number, after the blend sentence, when the blend moved
+  /** The headline's own number, after the blend row, when the blend moved
    *  it off "burned" — so the working ends where the headline is. */
   final: { label: string; value: string } | null;
 }

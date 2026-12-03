@@ -25,6 +25,12 @@ import { font, space, TARGET } from '@/theme';
  * (`<prefix>.<term>` and `<prefix>.<term>Body`).
  */
 
+/** One detent: every glossary opens at full height (S25 r11 TB-8). At the
+ *  half detent the Trends and Body sheets cut a definition mid-line with no
+ *  cue that more was below; the native sheet sizes its scroll area to the
+ *  full height, so a bottom fade would sit off screen at half. */
+const FULL_HEIGHT = [1];
+
 export interface GlossarySection {
   title: I18nKey;
   terms: string[];
@@ -42,7 +48,7 @@ export function Glossary({
   sections,
   termParams,
   testID,
-  detents = [0.5, 1],
+  detents = FULL_HEIGHT,
 }: {
   visible: boolean;
   onClose: () => void;
@@ -54,7 +60,7 @@ export function Glossary({
   /** Values for a term's definition, by term (Body's "{n} of {days}"). */
   termParams?: Record<string, Record<string, string | number>>;
   testID?: string;
-  /** Native detents. Default half then full; a long list opens full (Train, S25 r4 TR-15). */
+  /** Native detents. Default full height (Train since S25 r4 TR-15, all since r11 TB-8). */
   detents?: number[];
 }) {
   const t = useT();
@@ -79,8 +85,8 @@ export function Glossary({
   // carrying it ships.
   //
   // `native` since 2026-10-04: on iOS this is a real `UISheetPresentationController`
-  // (half height first, drag to full — the glossary is reference text, and the
-  // half detent keeps the numbers it explains visible behind it). Android and
+  // (it opened at half height to keep the numbers visible behind it, until
+  // S25 r11 TB-8 — see FULL_HEIGHT). Android and
   // tests keep the JS sheet, unchanged. The native sheet sizes its own content,
   // so the scroll area FILLS it there instead of capping at 460dp — a cap
   // inside a full-height detent would leave half the sheet empty.

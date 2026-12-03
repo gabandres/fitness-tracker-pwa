@@ -811,14 +811,6 @@ function BodyScreen({ onRetry }: { onRetry: () => void }) {
 
           <Animated.View entering={enterUp(0)}>
             <Animated.View style={[styles.heroPanel, goalPulse]} testID="body-hero">
-              {/* The answer first (S25 TB-4): what the numbers below add up
-                  to, in one sentence. The pace and goal-date chips it replaces
-                  were the same facts as two more numbers. */}
-              {lead ? (
-                <Text style={styles.takeaway} maxFontSizeMultiplier={HERO_TEXT_MAX_SCALE} testID="body-takeaway">
-                  {lead}
-                </Text>
-              ) : null}
               {/* The number is the thing people try to tap (2026-09-11), so it
                   opens the same sheet the button does; the counter says how
                   often that route is taken. */}
@@ -872,6 +864,15 @@ function BodyScreen({ onRetry }: { onRetry: () => void }) {
                 {heroCaption}
               </Text>
               </View>
+
+              {/* What the numbers add up to, in one sentence (S25 TB-4) — UNDER
+                  the number since S25 r11 TB-6: above it, two lines of pace
+                  stood between the card's top and the weight it is about. */}
+              {lead ? (
+                <Text style={styles.takeaway} maxFontSizeMultiplier={HERO_TEXT_MAX_SCALE} testID="body-takeaway">
+                  {lead}
+                </Text>
+              ) : null}
 
               {/* The trend weight beside the scale weight (U3): the scale says
                   what the water did overnight, the trend says what the body
@@ -1289,7 +1290,7 @@ const createStyles = ({ colors, shadow }: Theme) => StyleSheet.create({
   // The lead sentence: the hero's heading, in the heading face at body size —
   // the number under it stays the largest thing on the panel.
   // Air under it (S25 r2 TB-3): the sentence sat on the numeral's cap height.
-  takeaway: { textAlign: 'center', color: colors.heroText, fontFamily: type.heading, fontSize: font.body, lineHeight: font.body * 1.35, marginBottom: space.sm },
+  takeaway: { textAlign: 'center', color: colors.heroText, fontFamily: type.heading, fontSize: font.body, lineHeight: font.body * 1.35, marginVertical: space.xs },
   trendHeadline: { textAlign: 'center', color: colors.heroMuted, fontSize: font.body },
   trendHeadlineValue: { color: colors.heroText, fontFamily: type.heading },
   chartWrap: { alignSelf: 'stretch', marginTop: space.xs },

@@ -85,11 +85,12 @@ describe('the workout pill says a duration, not a clock (TR-14)', () => {
 });
 
 describe('the Train glossary opens at full height (TR-15)', () => {
-  it('passes one full-height detent; the other glossaries keep half-then-full', () => {
+  it('passes one full-height detent; the shared glossary opens full too (S25 r11 TB-8)', () => {
     const src = readFileSync(join(__dirname, '../components/TrainGlossary.tsx'), 'utf8');
     expect(src).toMatch(/const FULL_HEIGHT = \[1\];/);
     expect(src).toMatch(/detents=\{FULL_HEIGHT\}/);
     const shared = readFileSync(join(__dirname, '../components/Glossary.tsx'), 'utf8');
-    expect(shared).toMatch(/detents = \[0\.5, 1\]/);
+    expect(shared).toMatch(/const FULL_HEIGHT = \[1\];/);
+    expect(shared).toMatch(/detents = FULL_HEIGHT/);
   });
 });

@@ -123,6 +123,29 @@ describe('trailingMean (the protein line)', () => {
   });
 });
 
+describe('TrendChart marks drawn over a dot (S25 r11 TB-5)', () => {
+  it('a milestone diamond stands in for the dot it covers — no sliver peeks out', async () => {
+    const keys = ['2026-10-01', '2026-10-02', '2026-10-03', '2026-10-04'];
+    const view = await render(
+      <TrendChart
+        dateKeys={keys}
+        lines={[{ key: 'avg', values: [150, 152, 154, 156], color: '#0a0' }]}
+        // Day 2's dot sits a hair off the line, under the diamond; day 0's is clear.
+        dots={[{ key: 'g', values: [130, null, 154.5, null], color: '#888' }]}
+        markers={[{ index: 2 }]}
+        summary="Protein"
+        pointLabels={keys}
+        formatY={(v) => String(Math.round(v))}
+        testID="chart"
+      />,
+    );
+    await fireEvent(view.getByTestId('chart-plot'), 'layout', { nativeEvent: { layout: { width: 300, height: 132 } } });
+    const path = view.getByTestId('trend-chart-dots-g', { includeHiddenElements: true });
+    // One dot drawn (day 0): a circle is one "M" and two arcs.
+    expect((path.props.d as string).split('M').length - 1).toBe(1);
+  });
+});
+
 describe('TrendChart accessibility', () => {
   const keys = ['2026-10-01', '2026-10-02', '2026-10-03'];
   const labels = ['Wed: 2,400', 'Thu: 2,410', 'Fri: 2,420'];
@@ -278,6 +301,28 @@ describe('the maintenance chart says what is actually drawn (review S20, bug 7)'
   it('says nothing when the dots start with the line (S25 r7 TR-8)', async () => {
     const v = await drawLead([1700, 1800, null, 1800, 1900, 2000]);
     expect(v.queryByTestId('expenditure-chart-lead-note', { includeHiddenElements: true })).toBeNull();
+  });
+
+  it('shades the unlogged lead days and labels the band, not the baseline (S25 r11 TB-4)', async () => {
+    // Eaten above the line, so the line runs low and the label takes the top.
+    const v = await drawLead([null, null, null, 2800, 2900, 3000]);
+    const band = v.getByTestId('expenditure-chart-lead-band', { includeHiddenElements: true });
+    // From the plot's left edge to halfway into the first logged day: about
+    // half the plot for three empty days of six.
+    expect(Number(band.props.width)).toBeGreaterThan(100);
+    expect(Number(band.props.width)).toBeLessThan(200);
+    const note = v.getByTestId('expenditure-chart-lead-note', { includeHiddenElements: true });
+    const top = (Array.isArray(note.props.style) ? Object.assign({}, ...note.props.style) : note.props.style).top as number;
+    // At the band's top when the line leaves room there, not on the baseline.
+    expect(top).toBeLessThan(40);
+  });
+
+  it('draws a formula day AFTER the measured run solid: dashed means the early prior only (S25 r11 TB-1)', async () => {
+    const series = [pt(keys[0], 2400, 'measured'), pt(keys[1], 2450, 'measured'), pt(keys[2], 2460, 'formula')];
+    const view = await render(<ExpenditureCard {...base} series={series} target={0} />);
+    const label = view.getByTestId('expenditure-chart-plot').props.accessibilityLabel as string;
+    expect(label).not.toMatch(/Dashed stretches/);
+    expect(view.queryByText('Formula')).toBeNull();
   });
 
   // S25 r8 TR-8: the hollow dot pinned to the axis edge was in no legend, and

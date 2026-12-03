@@ -23,7 +23,7 @@ import { type I18nKey, type Locale, useLocale, useT } from '@/i18n';
 import { measureUnitLabel } from '@/lib/unit-labels';
 import { announce } from '@/lib/a11y';
 import { useRevealFocusedInput } from '@/lib/use-reveal-focused-input';
-import { formatNumber } from '@/lib/date-format';
+import { formatDate, formatNumber } from '@/lib/date-format';
 import { useThemedStyles, type Theme } from '@/lib/theme-context';
 import { font, radius, space, TARGET } from '@/theme';
 import { DayStepper } from './DayStepper';
@@ -79,9 +79,10 @@ function noonOf(key: string): Date {
  *   placeholder until S25 r4 BD-2, gone at the first keystroke.
  * - **Autofocus + a field chain**: waist opens focused, Return moves to the
  *   next field, and on iOS a ‹ › bar rides above the decimal pad
- *   (`KeyboardBar`), because the decimal pad has no Return key at all. No
- *   Done on it (S25 r4 BD-3): the header's Save is the one commit, as on the
- *   weigh-in sheet; Android's last action key saves.
+ *   (`KeyboardBar`), because the decimal pad has no Return key at all. Its
+ *   Done only puts the pad away (S25 r11 TB-7; it was left off in S25 r4
+ *   BD-3 and nothing dismissed the pad): the header's Save is the one
+ *   commit, as on the weigh-in sheet; Android's last action key saves.
  * - **A date** (the day stepper): a measurement taken yesterday can say so.
  * - **Labelled fields**: "Waist, centimeters", not a bare "text field, 84";
  *   the method chips are radio buttons in a named group.
@@ -260,6 +261,7 @@ export function MeasurementSheet({
   const extraInUse = extra.some((f) => initial?.[f.key] != null || lastFor(f.key) != null);
   const showExtra = moreOpen || extraInUse;
   const shownFields = showExtra ? MEASURE_FIELDS : primary;
+  const dayHasTape = !initial && latest.some((m) => dayKeyAt(m.date, MIDNIGHT) === dateKey);
   const sitesLine =
     sex === 'female' ? t('body.measureBfSitesFemale') : sex === 'male' ? t('body.measureBfSitesMale') : t('body.measureBfSites');
 
@@ -341,6 +343,16 @@ export function MeasurementSheet({
       >
       <View ref={contentTopRef} collapsable={false} style={styles.contentTop} />
       <DayStepper dateKey={dateKey} onChange={setDateKey} maxKey={todayKey} testIDPrefix="measure" />
+      {/* The day already has a tape (S25 r11 TB-7): the sheet opens on
+          today, and nothing said a second set of numbers would sit beside
+          this morning's. Adding only — an edit is that row. */}
+      {dayHasTape ? (
+        <Text style={styles.sheetHint} testID="measure-day-has">
+          {dateKey === todayKey
+            ? t('body.measureAddsToday')
+            : t('body.measureAddsOn', { date: formatDate(parseYmd(dateKey), locale, { month: 'short', day: 'numeric' }) })}
+        </Text>
+      ) : null}
       {/* The resting paragraph went behind "How to measure" (S25 r3 TB-20):
           the unit now sits inside each field (BD-5), so what is left is how
           to take a tape. What stays in sight is why Save is grey — "Enter at
@@ -601,9 +613,10 @@ function MeasureField({
         value={value}
         onChangeText={onChange}
         onFocus={onFocusField}
-        // One commit, as on the weigh-in sheet (S25 r4 BD-3): Android's
-        // action key moves on, and on the last field it SAVES; iOS's bar has
-        // ‹ › and no Done, so the header's Save is the only commit there.
+        // Android's action key moves on, and on the last field it SAVES.
+        // iOS's bar has ‹ › and Done (S25 r11 TB-7): without it nothing put
+        // the decimal pad away. Done only dismisses; the header's Save is
+        // still the one commit.
         returnKeyType={onNext ? 'next' : 'done'}
         onSubmitEditing={onNext ?? onSubmitLast}
         blurOnSubmit={!onNext}
@@ -619,7 +632,7 @@ function MeasureField({
         <Text style={styles.unitInFieldText} testID={`measure-${field.key}-unit`}>{unitShort}</Text>
       </View>
       </View>
-      <KeyboardBar nativeID={barId} onPrev={onPrev} onNext={onNext} done={false} />
+      <KeyboardBar nativeID={barId} onPrev={onPrev} onNext={onNext} />
     </View>
   );
 }

@@ -139,7 +139,14 @@ describe('hero (N4, N5)', () => {
     const ui = await render(<TrainScreen />);
     expect(ui.getByText('Last 7 days')).toBeTruthy();
     expect(ui.queryByText('This week')).toBeNull();
-    expect(ui.getByTestId('hero-top-set')).toHaveTextContent('Top set · Back Squat  185 lb');
+    // With its reps, under a plain name (S25 r11 TRN-6).
+    expect(ui.getByTestId('hero-top-set')).toHaveTextContent('Heaviest set · Back Squat  185 lb × 5');
+  });
+
+  it('a history row leads with what the workout was and how long, volume after (S25 r11 TRN-7)', async () => {
+    mockTrain.recentSessions = [{ ...done('s1', 2, [{ id: 'sq', name: 'Back Squat', weight: 185, reps: 5 }], 't1'), durationMin: 58 }];
+    const ui = await render(<TrainScreen />);
+    expect(ui.getByTestId('session-s1-detail')).toHaveTextContent(/^1\sexercise · 3\ssets · 58\smin · Volume 2,775\slb$/);
   });
 
   it('an empty week says so in the same words, with no top set', async () => {

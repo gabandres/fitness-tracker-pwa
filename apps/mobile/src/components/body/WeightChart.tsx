@@ -476,8 +476,10 @@ function WeightChartImpl({
 
   return (
     <View style={styles.wrap} testID={testID}>
-      {/* With one range there is nothing to choose; the band keeps its
-          height for the drag readout below, which rides in it. */}
+      {/* With one range there is nothing to choose, and the band takes no
+          room (S25 r11 TB-6: it held a 44 pt blank above the plot for a
+          readout that shows only mid-drag). The readout then floats UP over
+          the hero's button while a finger is down, as Trends' bubble does. */}
       <View style={[styles.chipsBand, segments.length < 2 && styles.chipsBandBare]}>
         {/* The shared segmented control (tablist, a real 44/48 pt segment) —
             these were 32 pt radios while Trends' were tabs (review
@@ -497,7 +499,7 @@ function WeightChartImpl({
         {/* The readout sits ABOVE the plot so the finger never covers it — over
             the chips, which nobody needs mid-drag. */}
         <Animated.View
-          style={[styles.bubble, bubbleStyle]}
+          style={[styles.bubble, segments.length < 2 && styles.bubbleBare, bubbleStyle]}
           pointerEvents="none"
           importantForAccessibility="no-hide-descendants"
           accessibilityElementsHidden
@@ -674,7 +676,8 @@ const createStyles = ({ colors }: Theme) =>
     // As tall as the segmented control, so the scrub readout that floats
     // over it never changes the layout.
     chipsBand: { justifyContent: 'center' },
-    chipsBandBare: { minHeight: TARGET },
+    chipsBandBare: { height: 0, zIndex: 2 },
+    bubbleBare: { top: undefined, bottom: 0, height: TARGET },
     bubble: {
       position: 'absolute',
       left: 0,

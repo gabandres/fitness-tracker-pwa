@@ -441,13 +441,28 @@ describe('S25 Body (TB-4, TB-8, TB-9)', () => {
     expect(s.getByTestId('measure-waist-last', { includeHiddenElements: true })).toHaveTextContent('Last 33 in');
   });
 
-  it('Add measurement: one commit — no keypad Done beside Save; the last field submits as Save (S25 r4 BD-3)', async () => {
+  it('Add measurement on a day that already has a tape says so (S25 r11 TB-7)', async () => {
+    mockState = body({ measurements: [{ id: 'a', date: new Date(2026, 8, 28, 7), waist: 33, neck: 15 }] });
+    const s = await render(<BodyScreen />);
+    await fireEvent.press(s.getByTestId('add-measurement'));
+    expect(s.getByTestId('measure-day-has')).toHaveTextContent("Adds to today's measurements.");
+  });
+
+  it('Add measurement on a day with no tape says nothing extra', async () => {
     mockState = body({ measurements: [{ id: 'a', date: new Date(2026, 8, 20, 12), waist: 33, neck: 15 }] });
     const s = await render(<BodyScreen />);
     await fireEvent.press(s.getByTestId('add-measurement'));
-    // The bar is there (‹ › still move between fields) — only Done went.
+    expect(s.queryByTestId('measure-day-has')).toBeNull();
+  });
+
+  it('Add measurement: the keypad bar has Done to put the pad away (S25 r11 TB-7); the last field submits as Save', async () => {
+    mockState = body({ measurements: [{ id: 'a', date: new Date(2026, 8, 20, 12), waist: 33, neck: 15 }] });
+    const s = await render(<BodyScreen />);
+    await fireEvent.press(s.getByTestId('add-measurement'));
+    // ‹ › move between fields; Done dismisses (it was missing, and nothing
+    // put the decimal pad away).
     expect(s.getByTestId('measure-waist-bar-next', { includeHiddenElements: true })).toBeTruthy();
-    expect(s.queryByTestId('measure-waist-bar-done', { includeHiddenElements: true })).toBeNull();
+    expect(s.getByTestId('measure-waist-bar-done', { includeHiddenElements: true })).toBeTruthy();
     expect(s.getByTestId('measure-chest').props.returnKeyType).toBe('done');
     expect(typeof s.getByTestId('measure-chest').props.onSubmitEditing).toBe('function');
   });

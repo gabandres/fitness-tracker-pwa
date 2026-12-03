@@ -116,10 +116,11 @@ export interface TrendChartProps {
   markers?: readonly { index: number }[];
   /** A labelled vertical mark on a day (the day the estimate turned measured). */
   annotations?: readonly { index: number; label: string }[];
-  /** A note along the baseline over the leading days that have no dots
-   *  ("Nothing logged", S25 r7 TR-8): a line drawn across an empty stretch
-   *  read as days the chart forgot. Starts at the first day. */
-  leadNote?: string;
+  /** The leading `days` that have no dots, shaded, with `label` inside the
+   *  band ("Nothing logged", S25 r7 TR-8): a line drawn across an empty
+   *  stretch read as days the chart forgot. A bare note at the baseline read
+   *  as an axis label (S25 r11 TB-4), so the band says which days it means. */
+  leadNote?: { label: string; days: number };
   /** Index into `lines` the cursor dot rides (default 0). */
   cursorLine?: number;
   height?: number;
@@ -170,6 +171,9 @@ const PAD: Omit<Frame, 'width' | 'height'> = { padL: 6, padR: 6, padT: 10, padB:
 /** How far above its line a milestone diamond sits — clear of the line's own
  *  end dot (radius 4 + 2 stroke). */
 const MARKER_LIFT = 10;
+/** A dot whose centre is this close to a diamond or the end dot is drawn
+ *  under it: the diamond's half-diagonal plus its ring, plus a dot's radius. */
+const COVER_R = 8.5;
 /** Axis text scales with Dynamic Type, but only this far — it names a fixed-
  *  size plot. */
 const AXIS_MAX_SCALE = 1.3;
@@ -266,6 +270,7 @@ function TrendChartImpl({
     const cursorYs = (lineYs[cursorLine] ?? []).map((y) => (y == null ? -1 : y));
     const lastIdx = lastIndexWithValue(lines[cursorLine]?.values ?? []);
     const refY = reference ? yAt(reference.value, domain, frame) : null;
+    const endDot = lastIdx >= 0 && cursorYs[lastIdx] >= 0 ? { x: xs[lastIdx], y: cursorYs[lastIdx] } : null;
     // Milestone diamonds sit ON the line on their day (S25 r5 TR-7). Pinned to
     // the chart floor they read as data at the axis minimum (r2 TB-5); lifted
     // above the line they floated at a value nothing had ("~2,850" over a
@@ -279,6 +284,24 @@ function TrendChartImpl({
       const y = onLine < 0 ? floorY : !lift ? onLine : onLine - MARKER_LIFT >= PAD.padT ? onLine - MARKER_LIFT : onLine + MARKER_LIFT;
       return { index: m.index, x, y };
     });
+    // A diamond or the line's end dot drawn over a day's dot stands IN for it
+    // (S25 r11 TB-5): the dot behind peeked out as a stray caret above the
+    // diamond and a crescent under the end dot. The day's value still reads
+    // in the bubble and to a screen reader.
+    const covers = [...markerPts, ...(endDot ? [endDot] : [])];
+    const uncovered = (pt: { x: number; y: number }) => !covers.some((c) => Math.hypot(c.x - pt.x, c.y - pt.y) < COVER_R);
+    // The unlogged lead band: from the plot's left edge to halfway into the
+    // first logged day. Its label sits at the top of the band, unless the
+    // line runs through the top there — then at the bottom, still inside.
+    let leadBand: { x: number; w: number; labelTop: number } | null = null;
+    if (leadNote && leadNote.days > 0 && n > 1) {
+      const left = frame.padL - 2;
+      const right = leadNote.days < n ? ((xs[leadNote.days - 1] ?? left) + (xs[leadNote.days] ?? left)) / 2 : width;
+      const labelH = Math.ceil(axisFont * 1.35);
+      const lineYsIn = lineYs.flatMap((ys) => ys.slice(0, leadNote.days)).filter((y): y is number => y != null);
+      const topFree = lineYsIn.length === 0 || Math.min(...lineYsIn) > PAD.padT + labelH + 6;
+      leadBand = { x: left, w: Math.max(0, right - left), labelTop: topFree ? PAD.padT + 2 : height - PAD.padB - labelH - 2 };
+    }
     let refBox = null;
     if (reference && refY != null) {
       const points = [
@@ -303,15 +326,16 @@ function TrendChartImpl({
         line: l,
         ...linePaths(l.values, domain, frame, { dashedAt: l.dashedAt, bridgeGaps: l.bridgeGaps }),
       })),
-      dotPaths: dotPoints.map(({ dots: d, pts, off }) => ({ dots: d, d: dotsPath(pts, d.radius ?? 2.5), off: dotsPath(off, (d.radius ?? 2.5) + 0.5) })),
+      dotPaths: dotPoints.map(({ dots: d, pts, off }) => ({ dots: d, d: dotsPath(pts.filter(uncovered), d.radius ?? 2.5), off: dotsPath(off, (d.radius ?? 2.5) + 0.5) })),
       refY,
       refBox,
       markerPts,
       xs,
       cursorYs,
       lastIdx,
+      lead: leadBand,
     };
-  }, [domain, lines, dots, reference, markers, width, height, frame, dateKeys, n, cursorLine, axisFont]);
+  }, [domain, lines, dots, reference, markers, leadNote, width, height, frame, dateKeys, n, cursorLine, axisFont]);
 
   const xTicks = useMemo(() => {
     if (!xTickLabel || !geometry || n === 0) return [];
@@ -476,6 +500,17 @@ function TrendChartImpl({
                   return <Line key={`g-${tk.v}`} x1={plotLeft} x2={width} y1={y} y2={y} stroke={colors.line} strokeWidth={1} />;
                 })
               : null}
+            {geometry.lead ? (
+              <Rect
+                x={geometry.lead.x}
+                y={PAD.padT}
+                width={geometry.lead.w}
+                height={height - PAD.padT - PAD.padB}
+                fill={colors.line}
+                opacity={0.55}
+                testID={testID ? `${testID}-lead-band` : undefined}
+              />
+            ) : null}
             {geometry.refY != null ? (
               <Line
                 x1={plotLeft}
@@ -505,7 +540,7 @@ function TrendChartImpl({
             ))}
             {/* One path per dot series, not a Circle per day. */}
             {geometry.dotPaths.map(({ dots: d, d: path, off }) => (
-              <GDots key={d.key} path={path} off={off} color={d.color} />
+              <GDots key={d.key} path={path} off={off} color={d.color} testID={`trend-chart-dots-${d.key}`} />
             ))}
             {geometry.paths.map(({ line, solid, dashed, bridges }) => (
               <GLine key={line.key} solid={solid} dashed={dashed} bridges={bridges} color={line.color} width={line.width ?? 2.25} faint={colors.lineStrong} />
@@ -589,16 +624,16 @@ function TrendChartImpl({
                 </Text>
               );
             })}
-            {leadNote ? (
+            {leadNote && geometry.lead ? (
               <Text
-                style={[styles.leadNote, { left: geometry.xs[0] ?? 0, top: height - PAD.padB - axisFont * 1.5 }]}
+                style={[styles.leadNote, { left: geometry.lead.x + 4, top: geometry.lead.labelTop }]}
                 maxFontSizeMultiplier={AXIS_MAX_SCALE}
                 numberOfLines={1}
                 importantForAccessibility="no"
                 accessibilityElementsHidden
                 testID={testID ? `${testID}-lead-note` : undefined}
               >
-                {leadNote}
+                {leadNote.label}
               </Text>
             ) : null}
           </>
@@ -650,10 +685,10 @@ function TrendChartImpl({
   );
 }
 
-function GDots({ path, off, color }: { path: string; off: string; color: string }) {
+function GDots({ path, off, color, testID }: { path: string; off: string; color: string; testID?: string }) {
   return (
     <>
-      {path ? <Path d={path} fill={color} /> : null}
+      {path ? <Path d={path} fill={color} testID={testID} /> : null}
       {off ? <Path d={off} fill="none" stroke={color} strokeWidth={1.5} testID="trend-chart-offscale" /> : null}
     </>
   );

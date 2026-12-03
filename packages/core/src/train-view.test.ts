@@ -75,7 +75,7 @@ describe('trainHeroStats', () => {
     expect(stats.volume).toBe(135 * 8 + 185 * 5);
     // The chip sits under "Last 7 days": a 40-day-old 225 is not this week's
     // number, and a bare "225 lb" did not say which lift it was.
-    expect(stats.topSet).toEqual({ exerciseId: 'squat', name: 'Back Squat', weight: 185 });
+    expect(stats.topSet).toEqual({ exerciseId: 'squat', name: 'Back Squat', weight: 185, reps: 5 });
   });
 
   it('excludes warm-ups from the top set — a heavy warm-up is not a PR', () => {

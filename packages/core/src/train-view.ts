@@ -76,6 +76,9 @@ export interface HeroTopSet {
   name: string;
   /** Pounds, as stored. The screen converts. */
   weight: number;
+  /** That set's reps, for "235 lb × 8" (S25 r11 TRN-6: a load with no reps
+   *  was half a set). Null when the set logged none. */
+  reps: number | null;
 }
 
 export interface TrainHeroStats {
@@ -111,8 +114,10 @@ export function trainHeroStats(sessions: readonly WorkoutSession[], now: number)
     count += 1;
     volume += sessionVolume(s);
     for (const ex of s.exercises) {
-      const { maxWeight } = computeExercisePRs([ex]);
-      if (maxWeight > (topSet?.weight ?? 0)) topSet = { exerciseId: ex.exerciseId, name: ex.name, weight: maxWeight };
+      for (const set of ex.sets) {
+        if (!isWorkingSet(set) || set.weight == null) continue;
+        if (set.weight > (topSet?.weight ?? 0)) topSet = { exerciseId: ex.exerciseId, name: ex.name, weight: set.weight, reps: set.reps ?? null };
+      }
     }
   }
   return { count, volume, topSet };

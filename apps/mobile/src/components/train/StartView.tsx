@@ -53,7 +53,7 @@ import { TemplateEditorModal } from '@/components/train/TemplateEditorModal';
 import type { TrainState } from '@/hooks/useTrain';
 import { type I18nKey, type Locale, type TFn, useLocale, useT } from '@/i18n';
 import { useAuth } from '@/lib/auth';
-import { useStacked } from '@/lib/font-scale';
+import { durationText } from './FinishSheet';
 import { readCache } from '@/lib/offline-cache';
 import { formatDate } from '@/lib/date-format';
 import * as haptics from '@/lib/haptics';
@@ -404,10 +404,16 @@ export function StartView({
               ) : null}
               {/* The week's heaviest working set AND whose it was: a bare
                   "Top set 235 lb" did not say which lift, and it was the
-                  all-time number inside a 7-day panel (train-ux H-N4). */}
+                  all-time number inside a 7-day panel (train-ux H-N4). Its
+                  reps and a plain name since S25 r11 TRN-6: "Heaviest set ·
+                  Back Squat 235 lb × 8" — "top set" was jargon, and a load
+                  with no reps was half a set. */}
               {stats.topSet ? (
                 <Text style={styles.trendChip} testID="hero-top-set">
-                  {t('train.topSet')} · {stats.topSet.name}  <Text style={styles.trendChipValue}>{formatLoad(stats.topSet.weight, unitSystem, 0)}</Text>
+                  {t('train.topSet')} · {stats.topSet.name}  <Text style={styles.trendChipValue}>
+                    {formatLoad(stats.topSet.weight, unitSystem, 0)}
+                    {stats.topSet.reps != null && stats.topSet.reps > 0 ? ` × ${stats.topSet.reps}` : ''}
+                  </Text>
                 </Text>
               ) : null}
             </View>
@@ -1316,20 +1322,23 @@ const SessionRow = memo(function SessionRow({
   const unitSystem = useUnitSystem();
   // The Android ⋯ fallback sheet, where the system pull-down is missing.
   const [menuOpen, setMenuOpen] = useState(false);
-  // Large text: the volume goes under the date instead of beside it, where
-  // it squeezed the name to a letter column (S25 AX5). It is the bare number
-  // (S25 round 2, Train-4/11): "Lifted 10,680 lb" was a second name for
-  // Volume, and its width broke "9 / sets" over two lines.
-  const stacked = useStacked();
   const volume = sessionVolume(s);
   const date = formatDate(s.date, locale, { weekday: 'short', month: 'short', day: 'numeric' });
   const summary = sessionSummary(s, t);
   const vol = volume > 0 ? formatLoad(volume, unitSystem, 0) : null;
+  const duration = s.durationMin != null && s.durationMin > 0 ? durationText(s.durationMin, t) : null;
   // The workout's NAME leads, the date goes under it: "Fri, Aug 7 / 3
   // exercises" could not say which of four templates it was (train-ux H2).
   const title = s.templateName || date;
   // A count never parts from its noun at a line break ("9 / sets").
-  const sub = [s.templateName ? date : null, summary].filter(Boolean).join(' · ').replace(/(\d) (?=[^\s\d\u00b7])/g, '$1\u00a0');
+  const keep = (x: string) => x.replace(/(\d) (?=[^\s\d\u00b7])/g, '$1\u00a0');
+  // What the workout WAS leads — "3 exercises · 9 sets · 58 min" — and the
+  // volume follows on the same line (S25 r11 TRN-7): a bold "Volume
+  // 10,680 lb" column at the row's end read as the row's headline, and the
+  // row said nothing of how long it took. One wrapping line of facts, so
+  // large text needs no stacked layout of its own (it had one, S25 AX5).
+  const sub = s.templateName ? date : null;
+  const detail = keep([summary, duration, vol ? t('train.histVolumeA11y', { load: vol }) : null].filter(Boolean).join(' · '));
   // Off iOS there is no context menu, so the row carries a ⋯ with the same
   // three actions — the template cards already did — and a long-press opens
   // it, so "hold for more" is true on both platforms. It used to open Delete
@@ -1348,7 +1357,7 @@ const SessionRow = memo(function SessionRow({
       // iOS: the system context menu takes the long-press (below).
       onLongPress={CONTEXT_MENUS ? undefined : () => setMenuOpen(true)}
       accessibilityRole="button"
-      accessibilityLabel={[s.templateName, date, summary, vol ? t('train.histVolumeA11y', { load: vol }) : null].filter(Boolean).join(', ')}
+      accessibilityLabel={[s.templateName, date, summary, duration, vol ? t('train.histVolumeA11y', { load: vol }) : null].filter(Boolean).join(', ')}
       accessibilityHint={t('train.sessionRowHint')}
       accessibilityActions={[
         { name: 'activate' },
@@ -1366,22 +1375,9 @@ const SessionRow = memo(function SessionRow({
     >
       <View style={styles.histMain}>
         <Text style={styles.histDate}>{title}</Text>
-        <Text style={styles.histSub}>{sub}</Text>
-        {/* Named (S25 r5 TR-5): a bare "10,680 lb" beside a workout read
-            as a load. Under the date at large text, one line; beside it, a
-            caption over the number, so the row stays as narrow as before. */}
-        {vol && stacked ? (
-          <Text style={[styles.histVol, { marginLeft: 0 }]} testID={`session-${s.id}-volume`}>
-            {t('train.histVolumeA11y', { load: vol })}
-          </Text>
-        ) : null}
+        {sub ? <Text style={styles.histSub}>{sub}</Text> : null}
+        <Text style={styles.histSub} testID={`session-${s.id}-detail`}>{sub ? detail : keep(`${date} · ${detail}`)}</Text>
       </View>
-      {vol && !stacked ? (
-        <View style={styles.histVolCol} testID={`session-${s.id}-volume`}>
-          <Text style={styles.histVolCaption}>{t('train.weekVolume')}</Text>
-          <Text style={[styles.histVol, { marginLeft: 0 }]}>{vol}</Text>
-        </View>
-      ) : null}
       {/* It opens the workout (S25 r3 TR-15), like the Exercises rows above. */}
       <Ionicons name="chevron-forward" size={18} color={colors.muted} style={{ marginLeft: space.sm }} testID={`session-chevron-${s.id}`} />
     </Pressable>

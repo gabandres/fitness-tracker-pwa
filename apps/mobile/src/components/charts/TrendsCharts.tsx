@@ -397,7 +397,13 @@ function ExpenditureCardImpl({ keys, intake, series, days, target, milestones, o
     const byKey = new Map((pts ?? []).map((p) => [p.dateKey as string, p]));
     const aligned = k.map((key) => byKey.get(key) ?? null);
     const kcal = aligned.map((p) => p?.kcal ?? null);
-    const isFormula = aligned.map((p) => p?.source === 'formula');
+    // Dashed means FORMULA, the prior before any measured day (S25 r11
+    // TB-1). A formula day AFTER the line turned measured — the live day
+    // while the estimate falls back — drew the newest segment dashed red
+    // beside a "Formula" legend that meant the early stretch; it rides the
+    // measured line's style, and its words still say "formula".
+    const firstMeasured = aligned.findIndex((p) => p?.source === 'measured');
+    const isFormula = aligned.map((p, i) => p?.source === 'formula' && (firstMeasured < 0 || i < firstMeasured));
     const eat = intake.slice(-days);
     const live = liveIndex(k, todayKey);
     // The day the dashed formula stretch turns solid — the estimate's first
@@ -478,8 +484,12 @@ function ExpenditureCardImpl({ keys, intake, series, days, target, milestones, o
     // (S25 r7 TR-8): the empty stretch between said nothing about itself.
     const firstDot = dots.findIndex((v) => v != null);
     const leadEmpty = firstDot < 0 ? dots.length : firstDot;
+    // A shaded band over those days, labelled inside (S25 r11 TB-4): a bare
+    // note at the baseline read as an axis label.
     const leadNote =
-      leadEmpty >= LEAD_NOTE_MIN_DAYS && kcal.slice(0, leadEmpty).some((v) => v != null) ? t('trends.chart.leadNothingLogged') : undefined;
+      leadEmpty >= LEAD_NOTE_MIN_DAYS && kcal.slice(0, leadEmpty).some((v) => v != null)
+        ? { label: t('trends.chart.leadNothingLogged'), days: leadEmpty }
+        : undefined;
     // The chart's own axis maths, so the legend names the hollow pinned dot
     // exactly when the chart draws one (S25 r8 TR-8).
     const offScale = (chartScale([kcal], [{ values: dots, clip: true }], target > 0 ? target : undefined)?.offScale ?? 0) > 0;

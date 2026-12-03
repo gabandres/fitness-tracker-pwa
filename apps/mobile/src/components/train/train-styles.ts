@@ -108,9 +108,6 @@ export const createStyles = ({ colors, scheme, shadow }: Theme) => StyleSheet.cr
   histHint: { fontSize: font.tiny, color: colors.muted, marginBottom: space.xs },
   histDate: { fontSize: font.body, fontWeight: '700', color: colors.ink },
   histSub: { fontSize: font.small, color: colors.muted },
-  histVol: { fontSize: font.small, fontWeight: '700', color: colors.ink, marginLeft: space.sm },
-  histVolCol: { alignItems: 'flex-end', marginLeft: space.sm },
-  histVolCaption: { fontSize: font.tiny, color: colors.muted },
   // active
   activeBanner: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   activeText: { fontSize: font.small, color: colors.accent, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.5 },
