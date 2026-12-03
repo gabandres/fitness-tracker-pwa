@@ -20,7 +20,8 @@ is what lifts the rest.
 - **Today/logging:** History's weigh-in ring sits under its own day's number; the meal-time nudge moved under the
   trackers; Log weight has the bottom Save every logging sheet has; one diary-row menu for long-press and "•••"; Keep
   open is a labelled switch ("Add several foods in a row"); recipe helper copy and alignment.
-No native change.
+No native change. OTA from `809d7a3b` (gated `ota-release.sh`): iOS group `b50684d2-aa73-4f9f-96c8-b3d87eb0a898`,
+Android `a97f3b7c-b511-4c80-bfae-428453bbd636` (vc 53).
 
 ## 2026-12-02 — S25 round 10: the fifth UX OTA (screen-reader fixes from Apple's accessibility audit)
 
