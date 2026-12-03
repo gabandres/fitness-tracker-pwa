@@ -201,6 +201,11 @@ export function FastSheet({
   /** The instants the sheet opened with — "dirty" is any field off them, and
    *  a dirty sheet asks before a swipe throws the edit away (P1 / U10). */
   const [seedMs, setSeedMs] = useState<{ start: number; end: number }>({ start: 0, end: 0 });
+  /** Today's past-fast editor opens with BOTH times blank (S25 r13 FAST-1):
+   *  a guessed interval read as a fast the user had logged. A row counts as
+   *  picked once it is opened — the picker then shows, and saves, its time. */
+  const [unset, setUnset] = useState<{ start: boolean; end: boolean }>({ start: false, end: false });
+  const blankPast = mode === 'add' && onStartNow != null;
 
   // A running fast's end is the present, so it moves while the sheet is open.
   // Same 30s cadence as the Today row this was opened from — matching it means
@@ -249,6 +254,8 @@ export function FastSheet({
     // fast is "I started at eight", and a running one has nothing else to
     // edit — so it opens expanded and the common case needs no aiming tap.
     setField('start');
+    setUnset({ start: blankPast, end: blankPast });
+    if (blankPast) setField(null);
     if (startedMs != null && (mode === 'edit' || mode === 'running')) {
       setStart(new Date(startedMs));
       if (mode === 'edit' && endedMs != null) setEnd(new Date(endedMs));
@@ -268,7 +275,7 @@ export function FastSheet({
     setEnd(anchor);
     setStart(new Date(anchor.getTime() - PREFILL_MS));
     setSeedMs({ start: anchor.getTime() - PREFILL_MS, end: anchor.getTime() });
-  }, [visible, mode, startedMs, endedMs, anchorMs, prefillStartMs, prefillEndMs]);
+  }, [visible, mode, startedMs, endedMs, anchorMs, prefillStartMs, prefillEndMs, blankPast]);
 
   const dirty =
     start.getTime() !== seedMs.start || (mode !== 'running' && seedMs.end !== 0 && end.getTime() !== seedMs.end);
@@ -318,7 +325,8 @@ export function FastSheet({
    * swallowed. It just does not hold the door shut.
    */
   const blocking = mode === 'running' ? [] : conflicts;
-  const valid = storable && blocking.length === 0 && !saving;
+  const blank = unset.start || unset.end;
+  const valid = storable && blocking.length === 0 && !saving && !blank;
   const parts = fastHoursParts(
     Math.max(0, effectiveEnd.getTime() - start.getTime()) / HOUR_MS,
   );
@@ -337,6 +345,7 @@ export function FastSheet({
    * are different claims and colouring both red taught the reader nothing.
    */
   function notice(): { text: string; tone: 'error' | 'note' } | null {
+    if (blank) return null;
     if (inFuture) return { text: t('fast.errFuture'), tone: 'error' };
     if (effectiveEnd.getTime() <= start.getTime()) {
       return {
@@ -509,22 +518,28 @@ export function FastSheet({
       {/* The duration is the number the user came here for — every field on
           this sheet exists to move it — so it is the biggest thing on the
           panel and it updates on every keystroke. */}
-      <Text style={styles.duration} accessibilityLiveRegion="polite" testID="fast-duration">
-        {t(mode === 'running' ? 'fast.runningFor' : 'fast.length', {
-          h: formatNumber(parts.hours, locale),
-          m: formatNumber(parts.minutes, locale),
-        })}
-      </Text>
+      {blank ? null : (
+        <Text style={styles.duration} accessibilityLiveRegion="polite" testID="fast-duration">
+          {t(mode === 'running' ? 'fast.runningFor' : 'fast.length', {
+            h: formatNumber(parts.hours, locale),
+            m: formatNumber(parts.minutes, locale),
+          })}
+        </Text>
+      )}
 
       <View style={styles.rows}>
         <FieldRow
           label={t('fast.started')}
-          value={stamp(start)}
+          value={unset.start ? t('fast.pickTime') : stamp(start)}
           selected={editingStart}
           // A single-field sheet has nothing to select BETWEEN, so the row is
           // inert rather than a header that looks tappable and does nothing.
           // A second tap folds it again, so the two rows read alike (LOG-1).
-          onPress={mode === 'running' ? undefined : () => { haptics.tap(); setField(field === 'start' ? null : 'start'); }}
+          onPress={mode === 'running' ? undefined : () => {
+            haptics.tap();
+            setUnset((u) => ({ ...u, start: false }));
+            setField(field === 'start' ? null : 'start');
+          }}
           testID="fast-start-row"
         />
         {editingStart ? (
@@ -549,9 +564,13 @@ export function FastSheet({
           <>
             <FieldRow
               label={t('fast.ended')}
-              value={stamp(end)}
+              value={unset.end ? t('fast.pickTime') : stamp(end)}
               selected={field === 'end'}
-              onPress={() => { haptics.tap(); setField(field === 'end' ? null : 'end'); }}
+              onPress={() => {
+                haptics.tap();
+                setUnset((u) => ({ ...u, end: false }));
+                setField(field === 'end' ? null : 'end');
+              }}
               testID="fast-end-row"
             />
             {field === 'end' ? (

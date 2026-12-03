@@ -436,7 +436,6 @@ export const en = {
   'metrics.hungerLastNight': "Last night's hunger",
   'metrics.hungerValue': '{n} / 10',
   'metrics.hungerScale': '0 = full · 10 = starving',
-  'metrics.hungerPick': 'Pick a number',
   'metrics.hungerWhy': 'How hungry are you tonight? It helps spot the days you ate too little.',
   'metrics.hungerWhyLastNight': 'How hungry were you last night? It helps spot the days you ate too little.',
   'metrics.hungerFull': '0 · Full',
@@ -1021,6 +1020,7 @@ export const en = {
   'fast.runningFor': 'fasting {h}h {m}m',
   'fast.started': 'Started',
   'fast.ended': 'Ended',
+  'fast.pickTime': 'Pick a time',
   // Says why there is no end row, rather than leaving a one-field sheet
   // looking like a two-field sheet that failed to load.
   'fast.runningNote': 'Still going — end it on Today when you break it.',

@@ -359,8 +359,9 @@ const EntryRow = memo(function EntryRow({
     setTimeout(run, MENU_DISMISS_MS);
   };
   const body = contextMenu ? (
+    // No menu title (S25 r13 MENU-1): the preview above already leads with
+    // the entry's name, and the title printed it a second time.
     <ContextMenu
-      title={label}
       preview={<EntryPreview log={log} />}
       previewSize={{ width: PREVIEW_WIDTH, height: previewHeight(log, fontScale) }}
       onPreviewPress={() => onPress(log)}
