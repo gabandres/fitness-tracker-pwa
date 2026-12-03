@@ -16,7 +16,7 @@ import {
 } from 'react-native';
 import { SheetTextInput } from '@/components/SheetTextInput';
 import type { FoodSource } from '@macrolog/core';
-import { defaultPortion, foodDisplayName, queryNamesRestaurantChain, trustForDataType } from '@macrolog/core';
+import { defaultPortion, foodDisplayName, queryNamesRestaurantChain, trustForDataType, withUnit } from '@macrolog/core';
 import { FoodHitText, hitLine, shortServingLabel } from '@/components/FoodHitText';
 // Re-exported: the result row's text moved to its own module (S25 r5 REC-1)
 // so the recipe builder can draw it without the search's network client.
@@ -37,7 +37,6 @@ import { announce } from '@/lib/a11y';
 import { isOffline } from '@/lib/connectivity';
 import { formatDecimal, parseDecimal, parseQuickAddQuery, type QuickAddQuery } from '@/lib/entry-input';
 import { useA11yFocus } from '@/lib/use-a11y-focus';
-import { useStacked } from '@/lib/font-scale';
 import { useDeferredFocus } from '@/lib/use-deferred-focus';
 import { type I18nKey, type Locale, type TFn, useLocale, useT } from '@/i18n';
 import { spokenGrams } from '@/i18n/grammar';
@@ -235,7 +234,6 @@ export function FoodSearch({
   const locale = useLocale();
   const styles = useThemedStyles(createStyles);
   const { colors } = useTheme();
-  const stacked = useStacked();
   const [initial] = useState(initialProp);
   const [query, setQuery] = useState(initial?.query ?? '');
   const inputRef = useDeferredFocus(autoFocus && !initial?.query);
@@ -332,9 +330,15 @@ export function FoodSearch({
 
   // The user's own foods, matched on every keystroke with no debounce: a few
   // hundred names compare in well under a frame.
+  // Your own foods answer the SAME query as the database rows under them
+  // (S25 r13 SEARCH-3): matched live against each keystroke, the Recent block
+  // grew and shrank ahead of the results and pushed them about as they landed.
+  // While a search for newer text is still out, both keep the answer on screen
+  // and change together.
+  const libraryQuery = phase === 'results' && hitsQuery ? hitsQuery : query;
   const libraryHits = useMemo(
-    () => matchLibrary(query, libraryItems ?? []),
-    [query, libraryItems],
+    () => matchLibrary(libraryQuery, libraryItems ?? []),
+    [libraryQuery, libraryItems],
   );
 
   // Say how many results there are once the list settles (A3). Sighted users
@@ -515,7 +519,7 @@ export function FoodSearch({
   // "350" / "350 40p" — a calorie count typed into the search (U4).
   const quick = onQuickAdd ? parseQuickAddQuery(typed, locale) : null;
   // Whichever row the list leads with takes `firstRowRef` (A3).
-  const showLibrary = typed.length >= 2 && libraryHits.length > 0;
+  const showLibrary = libraryQuery.trim().length >= 2 && libraryHits.length > 0;
   const first: 'quick' | 'library' | 'hit' = quick ? 'quick' : showLibrary ? 'library' : 'hit';
 
   const quickRow = quick && onQuickAdd ? (
@@ -546,10 +550,13 @@ export function FoodSearch({
   const libraryRows = showLibrary ? (
     <View testID="search-library">
       {libraryHits.map((item, i) => (
+        // The database row's shape (S25 r13 SEARCH-2): name, then one line of
+        // numbers, then the ⊕ — the row is one target, since a food of your
+        // own has no portion step to open; a tap logs it.
         <Pressable
           key={item.key}
           ref={first === 'library' && i === 0 ? firstRowRef : undefined}
-          style={({ pressed }) => [styles.hit, pressed && styles.pressed]}
+          style={({ pressed }) => [styles.hitRow, pressed && styles.pressed]}
           // `onPick` is the sheet's one-tap log, which plays its own haptic.
           onPress={item.onPick}
           accessibilityRole="button"
@@ -561,17 +568,21 @@ export function FoodSearch({
           ].filter(Boolean).join(', ')}
           testID={`search-lib-${item.key}`}
         >
-          <View style={[styles.libRow, stacked && styles.libRowStacked]}>
-            <Text style={[styles.hitDesc, !stacked && styles.libName]} numberOfLines={stacked ? undefined : 1} maxFontSizeMultiplier={2.2}>{item.name}</Text>
-            <Text style={styles.libKcal} maxFontSizeMultiplier={2.2}>{formatNumber(item.kcal, locale)} {t('today.kcal')}</Text>
+          <View style={styles.hitMain}>
+            <Text style={styles.hitDesc} maxFontSizeMultiplier={2.2}>{item.name}</Text>
+            <Text style={styles.hitServing} maxFontSizeMultiplier={2.2}>
+              <Text style={styles.libTag}>{item.tag}</Text>
+              {[
+                '',
+                withUnit(formatNumber(item.kcal, locale), t('today.kcal')),
+                item.protein != null ? t('entry.proteinAmount', { n: formatNumber(item.protein, locale) }) : null,
+              ]
+                .filter((x) => x != null)
+                .join(' · ')}
+            </Text>
           </View>
-          <View style={styles.hitMeta}>
-            <Text style={styles.libTag} maxFontSizeMultiplier={2.2}>{item.tag}</Text>
-            {item.protein != null ? (
-              <Text style={styles.hitServing} maxFontSizeMultiplier={2.2}>
-                {t('entry.proteinAmount', { n: formatNumber(item.protein, locale) })}
-              </Text>
-            ) : null}
+          <View style={styles.hitAdd} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
+            <Glyph sf="plus.circle" ion="add-circle-outline" size={26} color={colors.teal} />
           </View>
         </Pressable>
       ))}
@@ -1260,11 +1271,6 @@ const createStyles = ({ colors }: Theme) => StyleSheet.create({
     minHeight: 48,
   },
   createFromQueryText: { flexShrink: 1, fontSize: font.small, color: colors.teal, fontWeight: '700' },
-  hit: {
-    paddingVertical: space.md,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.line,
-  },
   // A database hit: the row opens the portion step, the ⊕ beside it logs.
   hitRow: { flexDirection: 'row', alignItems: 'center', borderBottomWidth: 1, borderBottomColor: colors.line },
   hitMain: { flex: 1, paddingVertical: space.md },
@@ -1286,12 +1292,7 @@ const createStyles = ({ colors }: Theme) => StyleSheet.create({
   quickTitle: { fontSize: font.body, color: colors.teal, fontWeight: '700' },
   hitDesc: { fontSize: font.body, color: colors.ink, fontWeight: '600' },
   hitServing: { fontSize: font.small, color: colors.muted, marginTop: 2 },
-  libRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
-  // Large text (S25 AX-4): the name over its kcal, both whole.
-  libRowStacked: { flexDirection: 'column', alignItems: 'flex-start', gap: 2 },
-  libName: { flex: 1 },
-  libKcal: { fontSize: font.body, color: colors.muted, fontWeight: '700' },
-  libTag: { fontSize: font.tiny, color: colors.teal, fontWeight: '700', marginTop: 2 },
+  libTag: { color: colors.teal, fontWeight: '700' },
   hitBrand: { fontSize: font.tiny, color: colors.muted, marginTop: 2 },
   hitMeta: { flexDirection: 'row', alignItems: 'center', gap: space.sm, flexWrap: 'wrap' },
   hitTrust: { fontSize: font.tiny, fontWeight: '600', marginTop: 2 },
