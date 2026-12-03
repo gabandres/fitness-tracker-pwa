@@ -4,6 +4,24 @@ Entries below that cite "the row in `apps/mobile/AGENTS.md`" mean the OTA/build
 ledger, which moved verbatim to `apps/mobile/docs/fingerprint-ledger.md` on
 2026-09-14 (AGENTS.md keeps only the current-fingerprint table).
 
+## 2026-12-02 — S25 round 11: the sixth UX OTA (Today 87.1, Trends+Body 90.2, Train 86.5, Settings 86.8)
+
+Fixes from the round-10 blind re-score, recaptured on the iOS 27.2 simulator before shipping. Trends+Body is the first
+surface above 90; graders credit the Apple audit at 8.5–9.0 for Accessibility and say a human VoiceOver/TalkBack walk
+is what lifts the rest.
+- **Train:** a workout finished or deleted elsewhere no longer comes back on every launch to ask "Still training?" over
+  an idle Train screen (the server's "none open" now clears the device journal, and the idle questions wait for the
+  server); the long-open question's answer says End; "Done yesterday. Rest, or train again"; "Heaviest set · Back Squat
+  235 lb × 8"; history rows lead with exercises · sets · minutes.
+- **Trends/Body:** the maintenance working adds up to the headline (a blend row); budget card states status once and
+  keeps the target label inside the bars; the unlogged band is shaded and labelled; the protein milestone no longer
+  covers the last dot; the Body hero puts the pace sentence under the number; measurement keypad has Done (it only
+  closes the pad); glossaries open full height.
+- **Today/logging:** History's weigh-in ring sits under its own day's number; the meal-time nudge moved under the
+  trackers; Log weight has the bottom Save every logging sheet has; one diary-row menu for long-press and "•••"; Keep
+  open is a labelled switch ("Add several foods in a row"); recipe helper copy and alignment.
+No native change.
+
 ## 2026-12-02 — S25 round 10: the fifth UX OTA (screen-reader fixes from Apple's accessibility audit)
 
 No spoken walk-through was possible remotely, so the evidence came from the iOS release build on the simulator: an
