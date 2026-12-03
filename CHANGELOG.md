@@ -4,6 +4,25 @@ Entries below that cite "the row in `apps/mobile/AGENTS.md`" mean the OTA/build
 ledger, which moved verbatim to `apps/mobile/docs/fingerprint-ledger.md` on
 2026-09-14 (AGENTS.md keeps only the current-fingerprint table).
 
+## 2026-12-03 — S25 round 12: the seventh UX OTA (Today 88.4, Trends+Body 88.1, Train 87.6, Settings 88.9)
+
+Fixes from the round-11 blind re-score, recaptured on the iOS 27.2 simulator (every previously missed sheet now
+captured: fasting, sleep, entry edit/menu). Graders hold Accessibility at 8.5–9.0 without a human VoiceOver/TalkBack
+listen, which keeps totals near 88–90 whatever the OTA fixes; grader-to-grader spread is about ±2.
+- **Today/logging:** "Write it in" opened from Add food starts at the top with Calories focused (the onScroll throttle
+  dropped the keyboard's scroll, so the form never returned to the top); Keep open moved into More ways; Today's
+  glossary opens full height and names "the word Measured"; one tracker value colour, −8 a secondary chip; ‹ › date
+  stepper and "servings" in Edit entry; "Move to another meal…"; no stray + on a past day.
+- **Settings/shell:** pace in words ("Lose 0.8 lb a week"); Connected apps says "None connected"; one step-flow header
+  for the tour and setup; History's back button is the shared round one; one Medication icon; plate gloss in Advanced.
+- **Trends/Body:** the maintenance line's newest stretch is solid (the end dot's white ring cut it into a dash-like
+  stub) and drawn in ink, not red; one-line legends, the drag hint once; live numbers in the glossary range;
+  "Today's weigh-in" in both places; measurement intro on one line; Body hero padding.
+- **Train:** "Heaviest set" everywhere (glossary, exercise page, finish); Volume never breaks from its value; Pause has
+  its icon on iOS (missing from the icon map); the rest bar no longer covers the next card; "Done yesterday. Rest
+  today, or train again."
+No native change.
+
 ## 2026-12-02 — S25 round 11: the sixth UX OTA (Today 87.1, Trends+Body 90.2, Train 86.5, Settings 86.8)
 
 Fixes from the round-10 blind re-score, recaptured on the iOS 27.2 simulator before shipping. Trends+Body is the first
