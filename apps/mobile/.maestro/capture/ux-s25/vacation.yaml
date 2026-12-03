@@ -1,10 +1,8 @@
 # S25 r13: vacation mode — the home plan's away week and a trip. The account state is set
 # before each run (home plan OR trip, never both: a trip hides the home plan card), so one
 # flow serves both; steps a state lacks are optional and capture nothing. Frames carry the
-# VAC prefix (-e VAC=v-home / v-trip).
+# VAC prefix (-e VAC=v-home / v-trip; required: a flow-level env default overrides -e).
 appId: fit.ignia.app
-env:
-  VAC: v-home
 ---
 # ── Today ──
 - runFlow: reset.yaml
