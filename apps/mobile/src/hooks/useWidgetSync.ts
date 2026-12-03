@@ -9,6 +9,7 @@ import {
   dayBoundaryOf,
   dayRange,
   proteinFirstForDay,
+  type ProteinFirstProfile,
   resolveQuickAddTargets,
 } from '@macrolog/core';
 import { useLocale } from '@/i18n';
@@ -105,7 +106,7 @@ export function useWidgetSync(
   // day the summary describes, so the widget cannot disagree with Today.
   const proteinFirst = useMemo(
     () =>
-      proteinFirstForDay(profile as { homePlan?: unknown; proteinFirst?: boolean; calorieFloor?: number } | null, summary.dateKey, {
+      proteinFirstForDay(profile as ProteinFirstProfile | null, summary.dateKey, {
         calorieTarget: targets.calorieTarget,
         proteinTarget: targets.proteinTarget,
         proteinMin: targets.proteinMinTarget,

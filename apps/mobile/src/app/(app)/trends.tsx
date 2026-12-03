@@ -560,17 +560,34 @@ function TrendsScreen({ onRetry }: { onRetry: () => void }) {
               {/* Never wider than the screen (S25 AX-8): at the largest
                   sizes label and value stack inside the chip instead of
                   running one line off both edges. */}
-              <View
-                style={[styles.trendChip, stacked && styles.trendChipStacked]}
-                accessible
-                accessibilityLabel={targetCalories > 0 ? t('trends.dailyTargetA11y', { kcal: formatNumber(targetCalories, locale) }) : t('trends.dailyTarget')}
-                testID="tdee-target-chip"
-              >
-                <Text style={styles.trendChipLabel}>{t('trends.dailyTarget')}</Text>
-                <Text style={styles.trendChipValue}>
-                  {targetCalories > 0 ? `${formatNumber(targetCalories, locale)} ${t('trends.kcalUnit')}` : '—'}
-                </Text>
-              </View>
+              {/* On a protein-first day the chip is the range Today shows
+                  (S25 r13 VAC-2): "Daily target 2,331" beside Today's
+                  "range 2,000–2,400" read as two different numbers. */}
+              {proteinFirst && proteinFirst.kcalMin < proteinFirst.kcalMax ? (
+                <View
+                  style={[styles.trendChip, stacked && styles.trendChipStacked]}
+                  accessible
+                  accessibilityLabel={t('trends.calorieRangeA11y', { min: formatNumber(proteinFirst.kcalMin, locale), max: formatNumber(proteinFirst.kcalMax, locale) })}
+                  testID="tdee-target-chip"
+                >
+                  <Text style={styles.trendChipLabel}>{t('trends.calorieRange')}</Text>
+                  <Text style={styles.trendChipValue}>
+                    {`${formatNumber(proteinFirst.kcalMin, locale)}–${formatNumber(proteinFirst.kcalMax, locale)} ${t('trends.kcalUnit')}`}
+                  </Text>
+                </View>
+              ) : (
+                <View
+                  style={[styles.trendChip, stacked && styles.trendChipStacked]}
+                  accessible
+                  accessibilityLabel={targetCalories > 0 ? t('trends.dailyTargetA11y', { kcal: formatNumber(targetCalories, locale) }) : t('trends.dailyTarget')}
+                  testID="tdee-target-chip"
+                >
+                  <Text style={styles.trendChipLabel}>{t('trends.dailyTarget')}</Text>
+                  <Text style={styles.trendChipValue}>
+                    {targetCalories > 0 ? `${formatNumber(targetCalories, locale)} ${t('trends.kcalUnit')}` : '—'}
+                  </Text>
+                </View>
+              )}
             </View>
             {/* Why the number is what it is — the arithmetic, from fields the
                 estimator already produced (sim review 2026-10-06: the hint

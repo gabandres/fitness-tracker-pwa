@@ -8,10 +8,13 @@
  * many; and the owner on a trip with no kitchen, where a calorie figure is an
  * estimate and only protein is worth steering by.
  *
- * Two things turn it on, the dated one winning:
+ * Three things turn it on, the dated plan window winning:
  *
  * - a `homePlan.nutrition` window covering today (owner-data; its own protein
  *   target, floor and calorie range);
+ * - a trip covering today (`travel.ts`, S25 r13 VAC-1): the trip card already
+ *   says "protein first, calories are a guess", so the hero must too. A trip
+ *   carries no calorie range of its own, so it reads like the setting;
  * - the profile's `proteinFirst` setting — the range then runs from the
  *   calorie safety minimum (`calorieFloor`) to the day's calorie target, and
  *   the protein floor is the 1.6 g/kg muscle-retention minimum.
@@ -21,10 +24,11 @@
  */
 import { type HomePlanNutrition, homePlanOf, nutritionWindowToday } from './home-plan';
 import { calorieFloor } from './tdee';
+import { activeTravel, travelPeriodsOf } from './travel';
 
 export interface ProteinFirstView {
-  /** Why it is on: a dated plan window, or the profile's setting. */
-  source: 'plan' | 'setting';
+  /** Why it is on: a dated plan window, a trip, or the profile's setting. */
+  source: 'plan' | 'trip' | 'setting';
   /** Protein to aim for, g. */
   proteinTarget: number;
   /** The least that still counts as a good day, g. Null when there is none
@@ -42,6 +46,8 @@ export interface ProteinFirstInput {
   window: HomePlanNutrition | null;
   /** The profile's setting. */
   enabled: boolean;
+  /** A trip covers the day: on like the setting, labelled `trip`. */
+  trip?: boolean;
   /** Today's targets, as Today already shows them. */
   calorieTarget: number;
   proteinTarget: number;
@@ -67,13 +73,13 @@ export function proteinFirstView(input: ProteinFirstInput): ProteinFirstView | n
       ...(w.note ? { note: w.note } : {}),
     };
   }
-  if (!input.enabled) return null;
+  if (!input.enabled && !input.trip) return null;
   if (!(input.proteinTarget > 0) || !(input.calorieTarget > 0)) return null;
   const max = Math.round(input.calorieTarget);
   const min = Math.min(Math.round(input.calorieFloor), max);
   const floor = input.proteinMin != null && input.proteinMin > 0 ? Math.round(input.proteinMin) : null;
   return {
-    source: 'setting',
+    source: input.trip ? 'trip' : 'setting',
     proteinTarget: Math.round(input.proteinTarget),
     proteinFloor: floor != null && floor < Math.round(input.proteinTarget) ? floor : null,
     kcalMin: min > 0 ? min : max,
@@ -81,23 +87,26 @@ export function proteinFirstView(input: ProteinFirstInput): ProteinFirstView | n
   };
 }
 
-/** Where today's calories sit against the range. */
+/** The profile fields {@link proteinFirstForDay} reads. */
+export type ProteinFirstProfile = { homePlan?: unknown; proteinFirst?: boolean; calorieFloor?: number; travelPeriods?: unknown };
+
 /**
  * Whether a day reads protein first for this profile, and with which numbers.
  *
- * The one place the two triggers are read off a profile. Today's hero was its
+ * The one place the three triggers are read off a profile. Today's hero was its
  * only caller until 2026-11-20, and assembled the inputs itself; Trends and
  * the home-screen widget read the same day, so the assembly lives here — a
  * surface cannot now disagree with the hero about whether the mode is on.
  */
 export function proteinFirstForDay(
-  profile: { homePlan?: unknown; proteinFirst?: boolean; calorieFloor?: number } | null | undefined,
+  profile: ProteinFirstProfile | null | undefined,
   day: string,
   targets: { calorieTarget: number; proteinTarget: number; proteinMin?: number | null },
 ): ProteinFirstView | null {
   return proteinFirstView({
     window: nutritionWindowToday(homePlanOf(profile ?? null), day),
     enabled: profile?.proteinFirst === true,
+    trip: activeTravel(day, travelPeriodsOf(profile ?? null)) != null,
     calorieTarget: targets.calorieTarget || 0,
     proteinTarget: targets.proteinTarget || 0,
     calorieFloor: calorieFloor(profile ?? null),
@@ -105,6 +114,7 @@ export function proteinFirstForDay(
   });
 }
 
+/** Where today's calories sit against the range. */
 export type CalorieRangeState = 'below' | 'in' | 'above';
 
 export function calorieRangeState(kcal: number, view: Pick<ProteinFirstView, 'kcalMin' | 'kcalMax'>): CalorieRangeState {

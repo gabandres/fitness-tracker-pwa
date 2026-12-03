@@ -186,7 +186,7 @@ export function maintenanceNotes(
   if (m.travelHold?.state === 'frozen') {
     notes.push({
       testID: 'maintenance-travel',
-      short: t('today.maintenanceShortTravel'),
+      short: t('today.maintenanceShortTravel', { date: day(m.travelHold.frozenAsOf) }),
       full: t('today.maintenanceTravelFrozen', { date: day(m.travelHold.frozenAsOf) }),
     });
   } else if (m.travelHold?.state === 'rebuilding') {
@@ -666,7 +666,14 @@ export function HeroRings({
             minimumFontScale={LEGEND_MIN_FIT}
           >
             {t('today.ofProtein', { n: formatNumber(protConsumed, locale), target: g(protGoal) })}
-            {pf?.proteinFloor != null ? t('today.pf.floor', { floor: formatNumber(pf.proteinFloor, locale) }) : ''}
+            {/* The floor said as a distance, like the centre's "left" (S25
+                r13 VAC-2): "at least 130" beside "45 left" read as two
+                different targets. */}
+            {pf?.proteinFloor != null && !protMet
+              ? protConsumed < pf.proteinFloor
+                ? t('today.pf.toFloor', { n: formatNumber(Math.round(pf.proteinFloor - protConsumed), locale), floor: formatNumber(pf.proteinFloor, locale) })
+                : t('today.pf.floorMet', { floor: formatNumber(pf.proteinFloor, locale) })
+              : ''}
             {/* What is left, as the day screen says it (S25 r5 TODAY-1):
                 "115 / 145 g" left the subtraction to the reader. */}
             {!pf && !protMet && protGoal > 0 ? (

@@ -52,7 +52,7 @@ import { useAuth } from '@/lib/auth';
 import { FEATURES, isFeatureOn } from '@/lib/features';
 import { getLogsForRange, subscribeDailyTargets, subscribeMilestones } from '@/lib/ledger';
 import { readCache } from '@/lib/offline-cache';
-import { type HungerWeek, type ProteinFirstView, proteinFirstForDay, zone2Summary } from '@macrolog/core';
+import { type HungerWeek, type ProteinFirstProfile, type ProteinFirstView, proteinFirstForDay, zone2Summary } from '@macrolog/core';
 import {
   activeTravel,
   travelMaintenanceCheck,
@@ -696,7 +696,7 @@ export function useTrends(rangeDays: number = 30, opts: TrendsOptions = {}): Tre
   // Protein-first mode for today (2026-11-20): the same reading the hero has.
   const proteinFirst = useMemo(
     () =>
-      proteinFirstForDay(profile as { homePlan?: unknown; proteinFirst?: boolean; calorieFloor?: number } | null, todayKey, {
+      proteinFirstForDay(profile as ProteinFirstProfile | null, todayKey, {
         calorieTarget: targets.calorieTarget,
         proteinTarget: targets.proteinTarget,
         proteinMin: targets.proteinMinTarget,

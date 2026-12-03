@@ -104,6 +104,16 @@ describe('proteinFirstForDay', () => {
     expect(proteinFirstForDay(undefined, '2026-11-20', targets)).toBeNull();
   });
 
+  it('reads a trip covering the day like the switch (S25 r13 VAC-1), and only inside the trip', () => {
+    const trip = { calorieFloor: 1500, travelPeriods: [{ start: '2026-12-01', end: '2026-12-10', label: 'Away' }] };
+    expect(proteinFirstForDay(trip, '2026-12-03', targets)).toEqual({
+      source: 'trip', proteinTarget: 140, proteinFloor: 110, kcalMin: 1500, kcalMax: 1850,
+    });
+    expect(proteinFirstForDay(trip, '2026-12-11', targets)).toBeNull();
+    // A plan window still wins over the trip.
+    expect(proteinFirstForDay({ ...trip, ...plan }, '2026-12-03', targets)?.source).toBe('plan');
+  });
+
   it('reads the Settings switch: the range runs from the safety minimum to the target', () => {
     expect(proteinFirstForDay({ proteinFirst: true, calorieFloor: 1500 }, '2026-11-20', targets)).toEqual({
       source: 'setting',

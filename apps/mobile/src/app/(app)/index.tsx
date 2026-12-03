@@ -12,7 +12,7 @@ import Animated, {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { captureAndShare } from '@/lib/shareCapture';
 import type { DateKey, MealSlot } from '@macrolog/core';
-import { activeTravel, addDays, calendarDateKey, checkInToday, dayBoundaryOf, estimatedMealToday, fastLengthHours, homePlanOf, pastFastPrefill, maintenanceView, parseYmd, proteinFirstForDay, travelPeriodsOf, usualSteps, USUAL_STEPS_WINDOW_DAYS } from '@macrolog/core';
+import { activeTravel, addDays, calendarDateKey, checkInToday, dayBoundaryOf, estimatedMealToday, fastLengthHours, homePlanOf, pastFastPrefill, maintenanceView, parseYmd, proteinFirstForDay, type ProteinFirstProfile, travelPeriodsOf, usualSteps, USUAL_STEPS_WINDOW_DAYS } from '@macrolog/core';
 import { HomePlanTodayCard } from '@/components/HomePlanCards';
 import { MedicationTodayCard } from '@/components/MedicationTodayCard';
 import { useActivityRange } from '@/hooks/useActivityRange';
@@ -417,7 +417,7 @@ function TodayScreen({ onRetry }: { onRetry: () => void }) {
   // widget and every stored number are untouched.
   const proteinFirst = useMemo(
     () =>
-      proteinFirstForDay(todayProfile as { homePlan?: unknown; proteinFirst?: boolean; calorieFloor?: number } | null, todayKey, {
+      proteinFirstForDay(todayProfile as ProteinFirstProfile | null, todayKey, {
         calorieTarget: targets.calorieTarget,
         proteinTarget: targets.proteinTarget,
         proteinMin: targets.proteinMinTarget,
@@ -1126,6 +1126,7 @@ function TodayScreen({ onRetry }: { onRetry: () => void }) {
               kcal={summary.totalCalories}
               kcalTarget={targets.calorieTarget || 0}
               steps={activity?.steps}
+              feet={(todayProfile?.unitSystem ?? 'us') === 'us'}
               onEyeballMeal={() => {
                 setEyeballName('');
                 setEyeballOpen(true);
@@ -1133,6 +1134,7 @@ function TodayScreen({ onRetry }: { onRetry: () => void }) {
             />
           ) : (
             <HomePlanTodayCard
+              label={homePlan?.label}
               checkIn={checkInToday(homePlan, todayKey)}
               estimatedMeal={estimatedMeal}
               onEstimatedMeal={() => {

@@ -1,7 +1,9 @@
-import { useEffect, useState } from 'react';
-import { ActivityIndicator, StyleSheet, Switch, Text, TouchableOpacity, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { ActivityIndicator, StyleSheet, Switch, Text, type TextInput, TouchableOpacity, View } from 'react-native';
 import type { LogEntry } from '@macrolog/core';
 import { BottomSheet } from '@/components/BottomSheet';
+import { KeyboardBar, useKeyboardBarId, useKeyboardBarProps } from '@/components/KeyboardBar';
+import { SheetHeader } from '@/components/SheetHeader';
 import { SheetTextInput } from '@/components/SheetTextInput';
 import { useT } from '@/i18n';
 import { announce } from '@/lib/a11y';
@@ -10,7 +12,8 @@ import { useTheme, useThemedStyles, type Theme } from '@/lib/theme-context';
 import { font, radius, space, TARGET } from '@/theme';
 
 /**
- * "Eyeballed meal" (travel mode, 2026-10-26): a meal with no label, no scale
+ * "Estimated meal" (travel mode, 2026-10-26; named "Eyeballed meal" until S25
+ * r13 VAC-4 — the stored value is still `eyeballed`): a meal with no label, no scale
  * and no database entry — name it, size it by eye, log it. The sizes are the
  * owner's defaults (S ≈ 300 kcal / 20 g protein, M ≈ 550 / 35, L ≈ 850 / 45)
  * and every number stays editable on the entry. The row is stored with
@@ -67,6 +70,14 @@ export function EyeballMealSheet({
   const [proteinFirst, setProteinFirst] = useState(true);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
+  // ‹ › Done over the number pad (S25 r13 VAC-15): iOS number pads have no
+  // Return key, so the keyboard had no way off it. One bar per field.
+  const kcalRef = useRef<TextInput>(null);
+  const proteinRef = useRef<TextInput>(null);
+  const kcalBarId = useKeyboardBarId('eyeball-kcal');
+  const proteinBarId = useKeyboardBarId('eyeball-protein');
+  const kcalBar = useKeyboardBarProps(kcalBarId);
+  const proteinBar = useKeyboardBarProps(proteinBarId);
 
   const k = parse(kcal);
   const p = parse(protein);
@@ -104,9 +115,16 @@ export function EyeballMealSheet({
 
   return (
     <BottomSheet visible={visible} onClose={onClose} native detents="fit" backdropTestID="eyeball-backdrop">
-      <Text style={styles.title} accessibilityRole="header">{t('travel.eyeball.title')}</Text>
+      {/* A visible Cancel (S25 r13 VAC-16), as every other sheet has. */}
+      <SheetHeader
+        title={t('travel.eyeball.title')}
+        leading={{ label: t('common.cancel'), onPress: onClose, testID: 'eyeball-cancel' }}
+      />
       <Text style={styles.hint}>{t('travel.eyeball.hint')}</Text>
 
+      {/* A visible label (S25 r13 VAC-7): the placeholder alone vanished
+          once the field had a name in it. */}
+      <Text style={styles.nameLabel}>{t('travel.eyeball.name')}</Text>
       <SheetTextInput
         style={styles.input}
         placeholder={t('travel.eyeball.namePlaceholder')}
@@ -141,6 +159,7 @@ export function EyeballMealSheet({
         <View style={styles.field}>
           <Text style={styles.label}>{t('travel.eyeball.kcal')}</Text>
           <SheetTextInput
+            ref={kcalRef}
             style={styles.input}
             keyboardType="number-pad"
             value={kcal}
@@ -148,11 +167,14 @@ export function EyeballMealSheet({
             selectTextOnFocus
             accessibilityLabel={t('travel.eyeball.kcal')}
             testID="eyeball-kcal"
+            {...kcalBar}
           />
+          <KeyboardBar nativeID={kcalBarId} onNext={() => proteinRef.current?.focus()} />
         </View>
         <View style={styles.field}>
           <Text style={styles.label}>{t('travel.eyeball.protein')}</Text>
           <SheetTextInput
+            ref={proteinRef}
             style={styles.input}
             keyboardType="number-pad"
             value={protein}
@@ -160,16 +182,25 @@ export function EyeballMealSheet({
             selectTextOnFocus
             accessibilityLabel={t('travel.eyeball.protein')}
             testID="eyeball-protein"
+            {...proteinBar}
           />
+          <KeyboardBar nativeID={proteinBarId} onPrev={() => kcalRef.current?.focus()} />
         </View>
       </View>
 
       <View style={styles.switchRow}>
-        <Text style={styles.switchLabel}>{t('travel.eyeball.proteinFirst')}</Text>
+        <View style={{ flex: 1 }}>
+          <Text style={styles.switchLabel}>{t('travel.eyeball.proteinFirst')}</Text>
+          {/* What the switch records, and only that (S25 r13 VAC-6): the
+              entry's `proteinFirst` flag is kept for the export and read by
+              nothing else. */}
+          <Text style={styles.switchHint}>{t('travel.eyeball.proteinFirstHint')}</Text>
+        </View>
         <Switch
           value={proteinFirst}
           onValueChange={setProteinFirst}
           accessibilityLabel={t('travel.eyeball.proteinFirst')}
+          accessibilityHint={t('travel.eyeball.proteinFirstHint')}
           testID="eyeball-protein-first"
         />
       </View>
@@ -194,7 +225,6 @@ export function EyeballMealSheet({
 
 const createStyles = ({ colors }: Theme) =>
   StyleSheet.create({
-    title: { fontSize: font.h2, fontWeight: '800', color: colors.ink },
     hint: { fontSize: font.small, color: colors.muted, marginTop: space.xs, marginBottom: space.md },
     input: {
       backgroundColor: colors.inputBg,
@@ -224,8 +254,10 @@ const createStyles = ({ colors }: Theme) =>
     numbers: { flexDirection: 'row', gap: space.sm, marginTop: space.md },
     field: { flex: 1, gap: space.xs },
     label: { fontSize: font.small, color: colors.muted },
-    switchRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: space.md, minHeight: TARGET },
-    switchLabel: { fontSize: font.body, color: colors.ink, flex: 1 },
+    nameLabel: { fontSize: font.small, color: colors.muted, marginBottom: space.xs },
+    switchRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.sm, marginTop: space.md, minHeight: TARGET },
+    switchLabel: { fontSize: font.body, color: colors.ink },
+    switchHint: { fontSize: font.small, color: colors.muted },
     err: { fontSize: font.small, color: colors.danger, marginTop: space.xs, textAlign: 'center' },
     save: {
       backgroundColor: colors.ink,

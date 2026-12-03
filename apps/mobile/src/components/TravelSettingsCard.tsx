@@ -14,7 +14,7 @@ import { TripStepsList } from '@/components/TripStepsList';
 import { NativeDateField } from '@/components/NativeDatePicker';
 import { useLocale, useT } from '@/i18n';
 import { announce } from '@/lib/a11y';
-import { formatDate } from '@/lib/date-format';
+import { formatDate, formatNumber } from '@/lib/date-format';
 import * as haptics from '@/lib/haptics';
 import { setTravelPeriods } from '@/lib/ledger';
 import { useTheme, useThemedStyles, type Theme } from '@/lib/theme-context';
@@ -38,22 +38,25 @@ type Draft = {
 };
 
 const YMD = /^\d{4}-\d{2}-\d{2}$/;
+/** Feet per metre: the altitude field takes feet on an imperial profile
+ *  (S25 r13 VAC-14); the trip still stores metres. */
+const FT_PER_M = 1 / 0.3048;
 const okKey = (k: string) => YMD.test(k) && !Number.isNaN(parseYmd(k).getTime());
 
-function toDraft(p: TravelPeriod | null, today: string): Draft {
+function toDraft(p: TravelPeriod | null, today: string, feet = false): Draft {
   return {
     label: p?.label ?? '',
     start: p?.start ?? today,
     end: p?.end ?? today,
     usualSteps: String(p?.usualSteps ?? DEFAULT_USUAL_STEPS),
     place: p?.altitude?.place ?? '',
-    meters: p?.altitude ? String(p.altitude.meters) : '',
+    meters: p?.altitude ? String(feet ? Math.round(p.altitude.meters * FT_PER_M) : p.altitude.meters) : '',
     arrival: p?.altitude?.arrival ?? '',
   };
 }
 
 /** The draft as a period, or the first problem with it. Exported for the test. */
-export function draftToPeriod(d: Draft): TravelPeriod | 'dates' | 'altitude' {
+export function draftToPeriod(d: Draft, feet = false): TravelPeriod | 'dates' | 'altitude' {
   if (!okKey(d.start) || !okKey(d.end) || d.start > d.end) return 'dates';
   const p: TravelPeriod = { start: d.start, end: d.end };
   if (d.label.trim()) p.label = d.label.trim().slice(0, 40);
@@ -61,7 +64,7 @@ export function draftToPeriod(d: Draft): TravelPeriod | 'dates' | 'altitude' {
   if (Number.isFinite(steps) && steps > 0 && steps <= 100_000) p.usualSteps = Math.round(steps);
   const any = d.place.trim() || d.meters.trim() || d.arrival.trim();
   if (any) {
-    const m = Number(d.meters);
+    const m = d.meters.trim() ? Number(d.meters) / (feet ? FT_PER_M : 1) : NaN;
     if (!d.place.trim() || !(m > 0 && m < 9000) || !okKey(d.arrival) || d.arrival < d.start || d.arrival > d.end) return 'altitude';
     p.altitude = { place: d.place.trim().slice(0, 40), meters: Math.round(m), arrival: d.arrival };
   }
@@ -81,6 +84,9 @@ export function TravelSettingsCard({ uid, profile, offline }: { uid: string; pro
   const today = calendarDateKey(new Date());
   const periods = travelPeriodsOf(profile);
   const shown = focusTrip(periods, today);
+  // Altitude in feet on an imperial profile, metres stored (S25 r13 VAC-14).
+  const feet = (profile?.unitSystem ?? 'us') === 'us';
+  const height = (m: number) => t(feet ? 'settings.travel.feetValue' : 'settings.travel.metersValue', { n: formatNumber(feet ? Math.round(m * FT_PER_M) : m, locale) });
   const [editing, setEditing] = useState<{ original: TravelPeriod | null; draft: Draft } | null>(null);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<'dates' | 'altitude' | 'save' | null>(null);
@@ -103,7 +109,7 @@ export function TravelSettingsCard({ uid, profile, offline }: { uid: string; pro
 
   function save() {
     if (!editing) return;
-    const p = draftToPeriod(editing.draft);
+    const p = draftToPeriod(editing.draft, feet);
     if (p === 'dates' || p === 'altitude') {
       setProblem(p);
       announce(t(p === 'dates' ? 'settings.travel.badDates' : 'settings.travel.badAltitude'));
@@ -169,13 +175,13 @@ export function TravelSettingsCard({ uid, profile, offline }: { uid: string; pro
                 {activeTravel(today, periods) === shown
                   ? t('settings.travel.now')
                   : shown.start > today ? t('settings.travel.upcoming') : t('settings.travel.past')}
-                {shown.altitude ? ` · ${t('settings.travel.altitudeLine', { place: shown.altitude.place, meters: shown.altitude.meters, arrival: day(shown.altitude.arrival) })}` : ''}
+                {shown.altitude ? ` · ${t('settings.travel.altitudeLine', { place: shown.altitude.place, height: height(shown.altitude.meters), arrival: day(shown.altitude.arrival) })}` : ''}
               </Text>
               <TripStepsList uid={uid} period={shown} todayKey={today} />
               <View style={styles.actions}>
                 <TouchableOpacity
                   style={styles.link}
-                  onPress={() => setEditing({ original: shown, draft: toDraft(shown, today) })}
+                  onPress={() => setEditing({ original: shown, draft: toDraft(shown, today, feet) })}
                   disabled={offline || busy}
                   accessibilityRole="button"
                   testID="settings-travel-edit"
@@ -251,14 +257,14 @@ export function TravelSettingsCard({ uid, profile, offline }: { uid: string; pro
             />
           </View>
           <View style={styles.field}>
-            <Text style={styles.label}>{t('settings.travel.meters')}</Text>
+            <Text style={styles.label}>{t(feet ? 'settings.travel.feet' : 'settings.travel.meters')}</Text>
             <TextInput
               style={styles.input}
               value={editing.draft.meters}
               onChangeText={set('meters')}
               keyboardType="number-pad"
-              maxLength={4}
-              accessibilityLabel={t('settings.travel.meters')}
+              maxLength={feet ? 5 : 4}
+              accessibilityLabel={t(feet ? 'settings.travel.feet' : 'settings.travel.meters')}
               testID="travel-meters"
             />
           </View>

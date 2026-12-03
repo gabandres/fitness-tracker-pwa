@@ -52,7 +52,7 @@ import { useAuth } from '@/lib/auth';
 import { FEATURES, isFeatureOn } from '@/lib/features';
 import { recordMilestone, switchToMaintenance } from '@/lib/ledger';
 import { type I18nKey, type Locale, type TFn, useLocale, useT } from '@/i18n';
-import { checkInToday, dayBoundaryOf, homePlanOf, isMaintaining, weightRangesWithData } from '@macrolog/core';
+import { checkInToday, dayBoundaryOf, homePlanOf, isMaintaining, travelPeriodsOf, travelWeightNoteTrip, weightRangesWithData } from '@macrolog/core';
 import * as haptics from '@/lib/haptics';
 import { captureError } from '@/lib/sentry';
 import { isAnySheetActive, onSheetsIdle } from '@/lib/sheet-portal';
@@ -304,6 +304,10 @@ function BodyScreen({ onRetry }: { onRetry: () => void }) {
   // The home plan's tape check-in (core `home-plan.ts`, 2026-11-18): due on
   // its day, shown for a week, against the plan's baseline.
   const checkIn = useMemo(() => checkInToday(homePlanOf(profile as { homePlan?: unknown } | null), todayKey), [profile, todayKey]);
+  // A trip under way or just ended (S25 r13 VAC-12): its weigh-ins are dots
+  // but not the trend (`useBody`'s `homeWeights`). Trends' maintenance line
+  // said so; the weight card itself did not.
+  const travelNoteTrip = useMemo(() => (todayKey ? travelWeightNoteTrip(todayKey, travelPeriodsOf(profile)) : null), [profile, todayKey]);
   // ADR-0043: the measured body-fat field ships with composition maintenance.
   const showBodyFat = isFeatureOn(FEATURES.compositionMaintenance, { isAdmin });
   // Flag off → the card is what it was before ADR-0043: the Navy estimate
@@ -992,6 +996,14 @@ function BodyScreen({ onRetry }: { onRetry: () => void }) {
                   />
                   {/* The caption explaining the dash lives in the chart now,
                       which knows when the dash is drawn (re-score 3, bug 4). */}
+                  {travelNoteTrip ? (
+                    <Text style={styles.consistency} testID="weight-travel-note">
+                      {t('body.travelWeighIns', {
+                        start: formatDate(parseYmd(travelNoteTrip.start), locale, { month: 'short', day: 'numeric' }),
+                        end: formatDate(parseYmd(travelNoteTrip.end), locale, { month: 'short', day: 'numeric' }),
+                      })}
+                    </Text>
+                  ) : null}
                 </View>
               ) : null}
 

@@ -152,7 +152,9 @@ export function ProgramSignals({
           ) : null}
           {notes.map((n) => (
             <Text key={`${n.from}-${n.label}`} style={styles.volumeNote} testID={`home-plan-note-${n.from}`}>
-              {n.note ? `${n.label} — ${n.note}` : n.label}
+              {/* A note named like the plan does not repeat the card's own
+                  header ("No-gym week — No-gym week — …", S25 r13 VAC-5). */}
+              {n.note ? (n.label === plan?.label ? n.note : `${n.label} — ${n.note}`) : n.label}
             </Text>
           ))}
         </View>

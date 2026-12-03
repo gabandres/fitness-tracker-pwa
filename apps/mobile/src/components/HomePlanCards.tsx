@@ -8,9 +8,10 @@ import {
   type HomePlanCheckIn,
   type HomePlanEstimatedMeal,
   type Measurement,
+  parseYmd,
 } from '@macrolog/core';
 import { useLocale, useT } from '@/i18n';
-import { formatNumber } from '@/lib/date-format';
+import { formatDate, formatNumber } from '@/lib/date-format';
 import * as haptics from '@/lib/haptics';
 import { useTheme, useThemedStyles, type Theme } from '@/lib/theme-context';
 import { font, radius, space, TARGET } from '@/theme';
@@ -20,12 +21,19 @@ import { font, radius, space, TARGET } from '@/theme';
  * due ("tape + photo — the numbers are on Body") and a day when a meal may be
  * logged as an estimate, with the button that logs one. Renders nothing when
  * neither applies.
+ *
+ * Headed by the plan's own name (S25 r13 VAC-3), so the card says which mode
+ * it belongs to; the check-in and the estimated meal are two rows with a
+ * divider, and the meal's note sits on the meal's own line.
  */
 export function HomePlanTodayCard({
+  label,
   checkIn,
   estimatedMeal,
   onEstimatedMeal,
 }: {
+  /** The plan's `label` ("No-gym week"); absent → "Home plan". */
+  label?: string;
   checkIn: HomePlanCheckIn | null;
   estimatedMeal: HomePlanEstimatedMeal | null;
   onEstimatedMeal: () => void;
@@ -36,19 +44,25 @@ export function HomePlanTodayCard({
   if (!checkIn && !estimatedMeal) return null;
   return (
     <View style={styles.card} testID="home-plan-today">
+      <Text style={styles.eyebrow} accessibilityRole="header" testID="home-plan-label">
+        {label ?? t('homePlan.defaultLabel')}
+      </Text>
       {checkIn ? (
         <View style={styles.row} testID="home-plan-checkin">
           <Ionicons name="resize-outline" size={18} color={colors.accent} />
           <View style={{ flex: 1 }}>
-            <Text style={styles.title} accessibilityRole="header">{checkIn.title}</Text>
+            <Text style={styles.title}>{checkIn.title}</Text>
             <Text style={styles.line}>{checkIn.note ?? t('homePlan.checkInToday')}</Text>
           </View>
         </View>
       ) : null}
+      {checkIn && estimatedMeal ? <View style={styles.divider} /> : null}
       {estimatedMeal ? (
         <>
           <Text style={styles.line} testID="home-plan-estimated">
-            {estimatedMeal.note ?? t('homePlan.estimatedMeal', { slot: estimatedMeal.slot })}
+            {estimatedMeal.note
+              ? t('homePlan.estimatedMealNote', { slot: estimatedMeal.slot, note: estimatedMeal.note })
+              : t('homePlan.estimatedMeal', { slot: estimatedMeal.slot })}
           </Text>
           <TouchableOpacity
             style={styles.button}
@@ -106,7 +120,7 @@ export function HomeCheckInCard({
         {r.avgWeightLb != null
           ? t('homePlan.weightLine', {
             avg: n(r.avgWeightLb), n: r.weighIns,
-            vs: b.weightLb != null && r.weightDelta != null ? t('homePlan.vsBaseline', { delta: `${signed(r.weightDelta)} lb`, base: `${n(b.weightLb)} lb`, date: b.date }) : '',
+            vs: b.weightLb != null && r.weightDelta != null ? t('homePlan.vsBaseline', { delta: `${signed(r.weightDelta)} lb`, base: `${n(b.weightLb)} lb`, date: formatDate(parseYmd(b.date), locale, { month: 'short', day: 'numeric' }) }) : '',
           })
           : t('homePlan.noWeights')}
       </Text>
@@ -134,6 +148,9 @@ export function HomeCheckInCard({
 const createStyles = ({ colors }: Theme) =>
   StyleSheet.create({
     card: { backgroundColor: colors.card, borderRadius: radius.lg, padding: space.lg, gap: space.xs },
+    // As the trip card's eyebrow: the mode's name, quiet.
+    eyebrow: { fontSize: font.tiny, letterSpacing: 0.8, textTransform: 'uppercase', color: colors.muted, fontWeight: '700' },
+    divider: { height: StyleSheet.hairlineWidth, backgroundColor: colors.line, marginVertical: space.xs },
     row: { flexDirection: 'row', gap: space.sm, alignItems: 'flex-start' },
     title: { fontSize: font.body, color: colors.ink, fontWeight: '700' },
     line: { fontSize: font.small, color: colors.muted },

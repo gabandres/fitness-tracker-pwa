@@ -55,8 +55,14 @@ describe('HeroRings — protein first', () => {
     expect(ui.getByText('g protein left', hidden)).toBeTruthy();
     expect(ui.queryByText('kcal left', hidden)).toBeNull();
     expect(ui.getByTestId('hero-legend', hidden)).toHaveTextContent(/1,420 kcal · range 1,850–2,150/);
-    expect(ui.getByTestId('hero-legend', hidden)).toHaveTextContent(/92 of 140 g protein · at least 120/);
+    // The floor as a distance, like the centre's "left" (S25 r13 VAC-2).
+    expect(ui.getByTestId('hero-legend', hidden)).toHaveTextContent(/92 of 140 g protein · 28 to your 120 floor/);
     expect(ui.getByTestId('hero-protein-first', hidden)).toHaveTextContent('Protein first while away.');
+  });
+
+  it('says when the floor is reached, short of the target (S25 r13 VAC-2)', async () => {
+    const ui = await render(<HeroRings {...base} protConsumed={125} proteinFirst={plan} />);
+    expect(ui.getByTestId('hero-legend', hidden)).toHaveTextContent(/125 of 140 g protein · 120 floor reached/);
   });
 
   it('says the same to a screen reader, in words', async () => {

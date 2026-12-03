@@ -12,6 +12,7 @@ import {
   stepsVsUsual,
   TRAVEL_REBUILD_DAYS,
   travelPeriodsOf,
+  travelWeightNoteTrip,
   withoutTravelWeights,
   type TravelPeriod,
 } from './travel';
@@ -175,5 +176,15 @@ describe('the maintenance estimate around a trip', () => {
     const { logs, weights } = cutWithTrip();
     const frozenWithoutSummer = calculateTdee(logs, withTrip([summer]), MIDNIGHT, at('2026-10-31T00:00:00'), weights);
     expect(r.trueTdee).toBe(frozenWithoutSummer.trueTdee);
+  });
+});
+
+describe('travelWeightNoteTrip (S25 r13 VAC-12)', () => {
+  const trip: TravelPeriod = { start: '2026-12-01', end: '2026-12-10', label: 'Away' };
+  it('names the trip while it is on and for a week after, then nothing', () => {
+    expect(travelWeightNoteTrip('2026-11-30', [trip])).toBeNull();
+    expect(travelWeightNoteTrip('2026-12-05', [trip])).toBe(trip);
+    expect(travelWeightNoteTrip('2026-12-17', [trip])).toBe(trip);
+    expect(travelWeightNoteTrip('2026-12-18', [trip])).toBeNull();
   });
 });

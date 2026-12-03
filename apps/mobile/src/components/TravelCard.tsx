@@ -28,6 +28,7 @@ export function TravelCard({
   kcal,
   kcalTarget,
   steps,
+  feet = false,
   onEyeballMeal,
 }: {
   period: TravelPeriod;
@@ -37,6 +38,8 @@ export function TravelCard({
   kcal: number;
   kcalTarget: number;
   steps: number | null | undefined;
+  /** An imperial profile: the altitude reads in feet (S25 r13 VAC-14). */
+  feet?: boolean;
   onEyeballMeal: () => void;
 }) {
   const t = useT();
@@ -76,10 +79,16 @@ export function TravelCard({
       </Text>
 
       {altitude ? (
-        <View style={styles.altitude} testID="travel-altitude" accessibilityRole="alert">
+        // Plain text, read once in order (S25 r13 VAC-10): a role of "alert"
+        // announced a standing note as if something had just gone wrong.
+        <View style={styles.altitude} testID="travel-altitude">
           <Ionicons name="trending-up-outline" size={16} color={colors.warn} />
           <Text style={styles.altitudeText}>
-            {t('travel.altitude', { place: altitude.place, meters: n(altitude.meters), day: altitude.day })}
+            {t('travel.altitude', {
+              place: altitude.place,
+              height: t(feet ? 'settings.travel.feetValue' : 'settings.travel.metersValue', { n: n(feet ? altitude.meters / 0.3048 : altitude.meters) }),
+              day: altitude.day,
+            })}
           </Text>
         </View>
       ) : null}
@@ -107,7 +116,9 @@ const createStyles = ({ colors }: Theme) =>
       fontSize: font.tiny,
       letterSpacing: 0.8,
       textTransform: 'uppercase',
-      color: colors.accent,
+      // Muted, not the coral (S25 r13 VAC-9): red read as an alarm on a
+      // card that only states the day's terms.
+      color: colors.muted,
       fontWeight: '700',
     },
     proteinRow: { marginTop: space.xs },
@@ -116,7 +127,8 @@ const createStyles = ({ colors }: Theme) =>
     proteinOf: { fontSize: font.h3, color: colors.muted },
     proteinLabel: { fontSize: font.small, color: colors.muted },
     track: { height: 6, borderRadius: 3, backgroundColor: colors.inputBg, overflow: 'hidden', marginVertical: space.xs },
-    fill: { height: 6, borderRadius: 3, backgroundColor: colors.accent },
+    // The protein ring's colour: this bar is the same number (VAC-9).
+    fill: { height: 6, borderRadius: 3, backgroundColor: colors.protein },
     kcal: { fontSize: font.body, color: colors.ink },
     line: { fontSize: font.small, color: colors.muted },
     altitude: { flexDirection: 'row', gap: space.xs, alignItems: 'flex-start', marginTop: space.xs },

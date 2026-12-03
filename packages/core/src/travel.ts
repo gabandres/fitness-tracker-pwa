@@ -143,6 +143,19 @@ export function lastEndedTravel(today: string, periods: readonly TravelPeriod[])
   return found;
 }
 
+/** Days after a trip ends that Body still says its weigh-ins are kept out of
+ *  the trend (S25 r13 VAC-12). */
+export const TRAVEL_WEIGHT_NOTE_DAYS = 7;
+
+/** The trip whose weigh-ins Body explains today: the one under way, else one
+ *  that ended within {@link TRAVEL_WEIGHT_NOTE_DAYS}. Null otherwise. */
+export function travelWeightNoteTrip(today: string, periods: readonly TravelPeriod[]): TravelPeriod | null {
+  const on = activeTravel(today, periods);
+  if (on) return on;
+  const last = lastEndedTravel(today, periods);
+  return last && dayIndex(last.end, today) <= TRAVEL_WEIGHT_NOTE_DAYS ? last : null;
+}
+
 /** The day before `key`, as a key. */
 export function dayBefore(key: string): DateKey {
   return calendarDateKey(addDays(parseYmd(key), -1));
