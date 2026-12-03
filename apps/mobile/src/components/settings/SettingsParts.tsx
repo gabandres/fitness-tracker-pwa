@@ -391,7 +391,6 @@ export const createSettingsStyles = ({ colors }: Theme) => StyleSheet.create({
   /** Beside the example, before there is a number: as dim as the example. */
   gateUnitEmpty: { color: colors.faint },
   /** Lose fat pauses the gate (S25 r8 SET-18): dimmed, still editable. */
-  gatePaused: { opacity: 0.6 },
   gatePausedLine: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
   gatePausedText: { flexShrink: 1, fontSize: font.small, color: colors.muted },
   gateInputErr: { borderColor: colors.danger },

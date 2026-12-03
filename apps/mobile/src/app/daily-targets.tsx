@@ -204,7 +204,8 @@ export default function DailyTargetsScreen() {
     [],
   );
   const navigation = useNavigation();
-  usePreventRemove(targetsDirty(initial, { mode, kcal, protein, goalWeight, goal, pace }), ({ data }) => {
+  const dirty = targetsDirty(initial, { mode, kcal, protein, goalWeight, goal, pace });
+  usePreventRemove(dirty, ({ data }) => {
     if (saved.current) {
       navigation.dispatch(data.action);
       return;
@@ -273,7 +274,9 @@ export default function DailyTargetsScreen() {
   const goalWeightBad = goalWeightEdited && !goalWeightBlank && (!goalWeightInBand || goalWeightDir != null);
 
   const custom = mode === 'custom';
-  const canSave = (!custom || (kcalCheck.ok && (proteinCheck?.ok ?? true) && !belowProteinFloor)) && !goalWeightBad;
+  // Nothing to save until something moved (S25 r13 SET-6): an enabled Save on
+  // an untouched screen read as "these are not saved yet".
+  const canSave = dirty && (!custom || (kcalCheck.ok && (proteinCheck?.ok ?? true) && !belowProteinFloor)) && !goalWeightBad;
 
   function pickMode(next: TargetMode) {
     haptics.tap();

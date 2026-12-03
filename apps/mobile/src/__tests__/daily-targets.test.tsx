@@ -89,6 +89,14 @@ beforeEach(() => {
 });
 
 describe('Daily targets editor', () => {
+  it('Save waits for a change (S25 r13 SET-6)', async () => {
+    mockProfile = { targetMode: 'custom', manualCaloriesTarget: 2000 };
+    const { getByTestId } = await render(<DailyTargetsScreen />);
+    expect(getByTestId('targets-save').props.accessibilityState).toMatchObject({ disabled: true });
+    await fireEvent.press(getByTestId('targets-mode-auto'));
+    expect(getByTestId('targets-save').props.accessibilityState).toMatchObject({ disabled: false });
+  });
+
   it('switching to Automatic writes the MODE and leaves the numbers alone', async () => {
     mockProfile = { targetMode: 'custom', manualCaloriesTarget: 2000 };
     const { getByTestId } = await render(<DailyTargetsScreen />);

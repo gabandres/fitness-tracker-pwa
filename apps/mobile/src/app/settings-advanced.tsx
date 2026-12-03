@@ -238,10 +238,15 @@ export default function SettingsAdvanced() {
   // Turning it on seeds from the user's own 1.6 g/kg minimum; the stepper
   // then moves within the band and never turns it off.
   const proteinFloor = profile?.proteinFloor ?? null;
+  // What switching the protein minimum on would set — also printed while it
+  // is off, so the row names a value either way (S25 r13 SET-1).
+  const proteinFloorSeed = Math.min(
+    PROTEIN_FLOOR_MAX,
+    Math.max(PROTEIN_FLOOR_MIN, Math.round(targets?.proteinMinTarget || PROTEIN_FLOOR_MIN)),
+  );
   async function toggleProteinFloor(on: boolean) {
     if (!user || on === (proteinFloor != null)) return;
-    const seed = targets?.proteinMinTarget || PROTEIN_FLOOR_MIN;
-    const next = on ? Math.min(PROTEIN_FLOOR_MAX, Math.max(PROTEIN_FLOOR_MIN, Math.round(seed))) : null;
+    const next = on ? proteinFloorSeed : null;
     haptics.tap();
     await setProteinFloor(user.uid, next).catch(saveFailed('protein floor'));
   }
@@ -456,13 +461,14 @@ export default function SettingsAdvanced() {
                     "lb" read as a second, separate value. The field grows to
                     fill the box, so a tap anywhere but the unit lands in it. */}
                 {/* Paused while the phase is Lose fat (S25 r8 SET-18): the
-                    engine adds nothing in a cut (`volumeGateMet`), so the box
-                    dims and says so. It stays editable on purpose: the goal
-                    weight is typically set DURING the cut it ends. */}
+                    engine adds nothing in a cut (`volumeGateMet`), so the line
+                    under it says so. It stays editable on purpose — the goal
+                    weight is typically set DURING the cut it ends — so it is
+                    drawn at full contrast (S25 r13 SET-2): dimmed, it read as
+                    switched off. */}
                 <View
                   style={[
                     styles.gateField,
-                    gatePaused && styles.gatePaused,
                     gateErr && styles.gateInputErr,
                     offline && styles.segmentBtnOff,
                   ]}
@@ -548,7 +554,11 @@ export default function SettingsAdvanced() {
           <View style={styles.floorSwitchBlock} testID="settings-protein-floor-row">
             <SwitchRow
               label={t('settings.proteinFloor')}
-              sub={t('settings.proteinFloorSub')}
+              sub={
+                proteinFloor != null
+                  ? t('settings.proteinFloorSub')
+                  : t('settings.proteinFloorSubOff', { n: formatNumber(proteinFloorSeed, locale) })
+              }
               value={proteinFloor != null}
               onValueChange={toggleProteinFloor}
               disabled={offline}
