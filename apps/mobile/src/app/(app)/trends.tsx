@@ -1436,7 +1436,14 @@ function Budget({
       {/* Names the window: the Mon–Sun week, not the trailing seven days the
           card at the top reads — and where the week's total comes from
           ("7 × 2,331 kcal", S25 r6 TR-1). */}
-      <Text style={styles.sub} testID="budget-week">
+      <Text
+        style={styles.sub}
+        accessibilityLabel={t('trends.budgetWeekA11y', {
+          range: dayRange(bars[0].dateKey, bars[bars.length - 1].dateKey, locale),
+          target: formatNumber(budget.dailyTarget, locale),
+        })}
+        testID="budget-week"
+      >
         {keepUnitsTogether(
           t('trends.budgetWeek', {
             range: dayRange(bars[0].dateKey, bars[bars.length - 1].dateKey, locale),

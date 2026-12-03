@@ -676,9 +676,11 @@ export function FoodSearch({
             accessibilityLabel={t('food.searchA11y')}
             accessibilityHint={onQuickAdd ? t('food.searchHint') : undefined}
             testID="food-search-input"
-            // Capped like the form's fields: past 1.4× the placeholder no
-            // longer fits beside two 44pt doors on a 360dp phone.
-            maxFontSizeMultiplier={1.4}
+            // Capped at 1.6 (S25 r10; was 1.4, which Apple's audit called
+            // "partially unsupported"): the typed query is what has to be
+            // readable, and past ~1.4× only the placeholder's tail gives way
+            // beside the two 44pt doors on a 360dp phone.
+            maxFontSizeMultiplier={1.6}
             style={[styles.search, inFieldCount > 0 && { paddingRight: IN_FIELD_BTN * inFieldCount + space.xs }]}
           />
           {ownPlaceholder && empty ? (

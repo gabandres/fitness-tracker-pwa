@@ -124,7 +124,12 @@ export function BodyFatCard({
         </TouchableOpacity>
       </View>
       <View style={styles.valueRow}>
-        <Text style={styles.value} maxFontSizeMultiplier={1.4} testID="bodyfat-value">
+        <Text
+          style={styles.value}
+          maxFontSizeMultiplier={1.4}
+          accessibilityLabel={shown ? t('body.bodyFatValueA11y', { pct: formatNumber(shown.pct, locale) }) : undefined}
+          testID="bodyfat-value"
+        >
           {shown ? `${formatNumber(shown.pct, locale)}%` : '—'}
         </Text>
         <View style={[styles.chip, shown ? styles.chipOn : styles.chipOff]}>
