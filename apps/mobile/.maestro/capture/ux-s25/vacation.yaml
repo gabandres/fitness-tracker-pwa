@@ -1,0 +1,65 @@
+# S25 r13: vacation mode — the home plan's away week and a trip. The account state is set
+# before each run (home plan OR trip, never both: a trip hides the home plan card), so one
+# flow serves both; steps a state lacks are optional and capture nothing. Frames carry the
+# VAC prefix (-e VAC=v-home / v-trip).
+appId: fit.ignia.app
+env:
+  VAC: v-home
+---
+# ── Today ──
+- runFlow: reset.yaml
+- waitForAnimationToEnd: {timeout: 4000}
+- takeScreenshot: ${OUT}/${VAC}-today
+- scrollUntilVisible: {element: {id: 'home-plan-today|travel-eyeball'}, direction: DOWN, timeout: 15000, centerElement: true, optional: true}
+- takeScreenshot: ${OUT}/${VAC}-card
+- swipe: {start: '3%,80%', end: '3%,40%'}
+- takeScreenshot: ${OUT}/${VAC}-today-02
+- swipe: {start: '3%,80%', end: '3%,40%'}
+- takeScreenshot: ${OUT}/${VAC}-today-03
+
+# ── the estimated / eyeballed meal sheet ──
+- runFlow: reset.yaml
+- scrollUntilVisible: {element: {id: 'home-plan-estimated-log|travel-eyeball'}, direction: DOWN, timeout: 15000, centerElement: true, optional: true}
+- tapOn: {id: 'home-plan-estimated-log', optional: true}
+- tapOn: {id: 'travel-eyeball', optional: true}
+- waitForAnimationToEnd: {timeout: 3000}
+- takeScreenshot: ${OUT}/${VAC}-eyeball
+- tapOn: {id: 'eyeball-size-L', optional: true}
+- waitForAnimationToEnd: {timeout: 1000}
+- takeScreenshot: ${OUT}/${VAC}-eyeball-L
+- tapOn: {id: 'eyeball-protein', optional: true}
+- waitForAnimationToEnd: {timeout: 2000}
+- takeScreenshot: ${OUT}/${VAC}-eyeball-kb
+
+# ── the check-in card (home plan) ──
+- runFlow: reset.yaml
+- scrollUntilVisible: {element: {id: 'home-checkin-card'}, direction: DOWN, timeout: 15000, centerElement: true, optional: true}
+- takeScreenshot: ${OUT}/${VAC}-checkin
+
+# ── the other tabs ──
+- runFlow: reset.yaml
+- tapOn: {id: 'tab-trends', optional: true}
+- waitForAnimationToEnd: {timeout: 4000}
+- takeScreenshot: ${OUT}/${VAC}-trends
+- swipe: {start: '3%,80%', end: '3%,40%'}
+- takeScreenshot: ${OUT}/${VAC}-trends-02
+- tapOn: {id: 'tab-train', optional: true}
+- waitForAnimationToEnd: {timeout: 4000}
+- takeScreenshot: ${OUT}/${VAC}-train
+- swipe: {start: '3%,80%', end: '3%,40%'}
+- takeScreenshot: ${OUT}/${VAC}-train-02
+- tapOn: {id: 'tab-body', optional: true}
+- waitForAnimationToEnd: {timeout: 4000}
+- takeScreenshot: ${OUT}/${VAC}-body
+
+# ── Settings: the trip card ──
+- runFlow: reset.yaml
+- tapOn: {id: 'settings-open'}
+- waitForAnimationToEnd: {timeout: 3000}
+- scrollUntilVisible: {element: {id: 'settings-travel'}, direction: DOWN, timeout: 30000, centerElement: true, optional: true}
+- takeScreenshot: ${OUT}/${VAC}-settings
+- tapOn: {id: 'settings-travel-edit', optional: true}
+- waitForAnimationToEnd: {timeout: 3000}
+- takeScreenshot: ${OUT}/${VAC}-settings-edit
+- swipe: {start: '3%,80%', end: '3%,40%'}
+- takeScreenshot: ${OUT}/${VAC}-settings-edit-02
