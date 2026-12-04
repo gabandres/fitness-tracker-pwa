@@ -1,4 +1,5 @@
 import Ionicons from '@/components/Icon';
+import { DisclosureChevron } from '@/components/DisclosureChevron';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Keyboard,
@@ -2293,10 +2294,13 @@ export function TemplateEditorModal({
                           </Text>
                         ) : null}
                       </View>
-                      {/* No chevron (S25 r8 TRN-8): beside the ⋯ it was a
-                          second affordance on one row. The row itself opens;
-                          the open card's set rows say it is open, and the
-                          label carries `expanded`. */}
+                      {/* The chevron is back, as a disclosure mark (S25 r15
+                          TRN-4): with only the ⋯ visible, nothing said the
+                          row opens. It turns as the row opens (not under
+                          Reduce Motion), sits under the name at large text,
+                          and is hidden from screen readers;
+                          the label carries `expanded`. */}
+                      <DisclosureChevron open={open} color={colors.muted} style={big ? { alignSelf: 'flex-end' } : undefined} testID={`template-ex-chevron-${i}`} />
                     </TouchableOpacity>
                     {big ? null : menuBtn}
                   </View>

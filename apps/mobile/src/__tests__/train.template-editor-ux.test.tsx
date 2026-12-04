@@ -157,12 +157,20 @@ describe('removals come back (T5)', () => {
     // Both rests name what they are between (S25 r7 TRN-6): "Rest 1:00 ·
     // 2:00 between exercises" read as a range.
     expect(ui.getByTestId('template-options-summary')).toHaveTextContent(/Rest \d+:\d\d between sets · \d+:\d\d between exercises/);
-    // One affordance per exercise row (S25 r8 TRN-8): the row opens, the ⋯
-    // is its menu, and no chevron sits beside the ⋯.
+    // The row opens, the ⋯ is its menu (S25 r8 TRN-8), and a disclosure
+    // chevron says the row opens (S25 r15 TRN-4) — hidden from the reader,
+    // which hears `expanded` instead.
     const toggle = ui.getByTestId('template-ex-toggle-0');
     expect(toggle.props.accessibilityState).toEqual(expect.objectContaining({ expanded: false }));
-    // Its name and its summary, and no icon glyph after them.
+    // Its name and its summary are what is read; the chevron is not.
     expect(within(toggle).queryAllByText(/[\s\S]*/).map((n) => n.props.testID ?? 'name')).toEqual(['name', 'template-ex-meta-0']);
+    expect(ui.queryByTestId('template-ex-chevron-0')).toBeNull();
+    const chevron = ui.getByTestId('template-ex-chevron-0', { includeHiddenElements: true });
+    expect(chevron.props.accessibilityElementsHidden).toBe(true);
+    expect(toggle).toContainElement(chevron);
+    await fireEvent.press(toggle);
+    expect(ui.getByTestId('template-ex-toggle-0').props.accessibilityState).toEqual(expect.objectContaining({ expanded: true }));
+    await fireEvent.press(ui.getByTestId('template-ex-toggle-0'));
     await fireEvent.press(ui.getByTestId('template-options'));
     expect(ui.getByTestId('template-cardio-remove-0').props.accessibilityLabel).toBe('Remove, Run');
     await fireEvent.press(ui.getByTestId('template-cardio-remove-0'));
