@@ -835,7 +835,7 @@ export const en = {
   'body.navyAlso': 'Tape estimate: {pct}%',
   'body.measurements': 'Measurements',
   'body.measureSummary': 'Last taped {date}',
-  'body.measureSummaryChange': '{site} {value} {unit} ({delta} since {since})',
+  'body.measureSummaryChange': '{site} {value} {unit} ({delta} {unit} since {since})',
   'body.add': 'Add',
   'body.showAll': 'Show all',
   'body.showLess': 'Show less',

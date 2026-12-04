@@ -769,7 +769,7 @@ export const ptBR: Record<I18nKey, string> = {
   'body.navyAlso': 'Estimativa por fita: {pct}%',
   'body.measurements': 'Medidas',
   'body.measureSummary': 'Última medida: {date}',
-  'body.measureSummaryChange': '{site} {value} {unit} ({delta} desde {since})',
+  'body.measureSummaryChange': '{site} {value} {unit} ({delta} {unit} desde {since})',
   'body.add': 'Adicionar',
   'body.showAll': 'Mostrar tudo',
   'body.showLess': 'Mostrar menos',

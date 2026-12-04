@@ -774,7 +774,7 @@ export const esPR: Record<I18nKey, string> = {
   'body.navyAlso': 'Estimado con cinta: {pct}%',
   'body.measurements': 'Medidas',
   'body.measureSummary': 'Última medida: {date}',
-  'body.measureSummaryChange': '{site} {value} {unit} ({delta} desde el {since})',
+  'body.measureSummaryChange': '{site} {value} {unit} ({delta} {unit} desde el {since})',
   'body.add': 'Añadir',
   'body.showAll': 'Ver todas',
   'body.showLess': 'Ver menos',

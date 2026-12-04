@@ -305,7 +305,9 @@ function WeightChartImpl({
     const vals = [...shown.map((p) => p.weightLb), ...shownTrend.map((p) => p.weightLb)];
     if (goalLb != null) vals.push(goalLb);
     if (vals.length === 0) return AXIS_GUTTER_MIN;
-    const widest = Math.max(...[Math.min(...vals) - 1, Math.max(...vals) + 1].map((v) => labelWidth(weightNum(v, unitSystem, locale), axisFont)));
+    // The top tick also carries the unit (S25 r14 BD-3), so it is measured with it.
+    const unitW = labelWidth(` ${bodyWeightUnit(unitSystem)}`, axisFont);
+    const widest = Math.max(...[Math.min(...vals) - 1, Math.max(...vals) + 1].map((v) => labelWidth(weightNum(v, unitSystem, locale), axisFont))) + unitW;
     return Math.max(AXIS_GUTTER_MIN, widest + 6);
   }, [shown, shownTrend, goalLb, unitSystem, locale, axisFont]);
   const frame: ChartFrame = useMemo(() => ({ width, height: HEIGHT, padL: gutter, ...PAD }), [width, gutter]);
@@ -333,6 +335,7 @@ function WeightChartImpl({
   // One decimal only when a tick needs it (a 0.5 step) — "185" over "185.0",
   // and never "180" beside "180.5".
   const tickDecimals = geometry?.ticks.some((tk) => !Number.isInteger(tk.value)) ? 1 : 0;
+  const topTick = geometry && geometry.ticks.length > 0 ? Math.max(...geometry.ticks.map((tk) => tk.value)) : null;
   const tickText = (v: number) =>
     formatNumber(v, locale, { minimumFractionDigits: tickDecimals, maximumFractionDigits: tickDecimals });
 
@@ -587,7 +590,8 @@ function WeightChartImpl({
                   accessibilityElementsHidden
                   testID={testID ? `${testID}-tick-${i}` : undefined}
                 >
-                  {tickText(tk.value)}
+                  {/* The top tick names the unit, as Trends' weight chart does (S25 r14 BD-3). */}
+                  {tk.value === topTick ? `${tickText(tk.value)} ${bodyWeightUnit(unitSystem)}` : tickText(tk.value)}
                 </Text>
               ))}
               {geometry.goalY != null && goalLb != null ? (

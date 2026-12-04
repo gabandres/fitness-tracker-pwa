@@ -375,7 +375,7 @@ describe('S25 Body (TB-4, TB-8, TB-9)', () => {
     const toggle = s.getByTestId('measurements-toggle');
     expect(toggle.props.accessibilityState).toEqual({ expanded: false });
     // S25 r12 BD-5: no "Last taped Sep 20 ·" in front to wrap the date.
-    expect(s.getByTestId('measurements-summary')).toHaveTextContent(/^Waist 33\.3 in \(−1\.2 since Sep.3\)$/);
+    expect(s.getByTestId('measurements-summary')).toHaveTextContent(/^Waist 33\.3 in \(−1\.2 in since Sep.3\)$/);
     // The visible text is in the button's name (WCAG 2.5.3).
     expect(toggle.props.accessibilityLabel).toMatch(/^Measurements, Waist 33/);
     expect(s.queryByTestId('measure-trends')).toBeNull();
