@@ -242,7 +242,7 @@ export interface WhatsNewItem {
   only?: WhatsNewPlatform;
   /** Where the feature lives, as a link under the body (S25 r6 SET-10):
    *  "Settings → Medication" was plain text a reader had to go and find. */
-  link?: { labelKey: I18nKey; href: '/medication' };
+  link?: { labelKey: I18nKey; href: '/medication' | '/settings' };
 }
 
 export const WHATS_NEW_ITEMS: readonly WhatsNewItem[] = [
@@ -258,6 +258,9 @@ export const WHATS_NEW_ITEMS: readonly WhatsNewItem[] = [
     titleKey: 'whatsNew.proteinSurfaces.title',
     bodyKey: 'whatsNew.proteinSurfaces.body',
     bodyKeyFor: { ios: 'whatsNew.proteinSurfaces.bodyIos' },
+    // A link, as Medication's (S25 r14 WN-1): "Settings → Protein first" as
+    // plain text beside a tappable "Open Medication" was two ways to point.
+    link: { labelKey: 'whatsNew.proteinSurfaces.link', href: '/settings' },
   },
 ];
 

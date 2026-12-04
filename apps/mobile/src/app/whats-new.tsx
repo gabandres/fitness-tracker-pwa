@@ -80,7 +80,7 @@ export default function WhatsNew() {
 
   /** An item's "where it lives" link: seen, then the screen itself in this
    *  one's place, so back returns to what was under What's new. */
-  function openLink(href: '/medication') {
+  function openLink(href: '/medication' | '/settings') {
     haptics.tap();
     void markWhatsNewSeen();
     router.replace(href as Href);

@@ -3411,7 +3411,8 @@ export const ptBR: Record<I18nKey, string> = {
   'whatsNew.labelScan.title': 'Escaneie um rótulo nutricional',
   'whatsNew.labelScan.body': 'Um alimento embalado que o código de barras não encontra? Fotografe o rótulo e o Ignia preenche os números para você conferir e salvar. Usa um dos seus escaneamentos de foto do dia. Toque em + e depois em Mais formas.',
   'whatsNew.proteinSurfaces.title': 'Proteína primeiro, em mais lugares',
-  'whatsNew.proteinSurfaces.body': 'Com Proteína primeiro ativado, Tendências e o widget do Android também mostram a proteína primeiro, e as calorias como uma faixa. Ajustes → Proteína primeiro.',
-  'whatsNew.proteinSurfaces.bodyIos': 'Com Proteína primeiro ativado, Tendências também mostra a proteína primeiro, e as calorias como uma faixa. Ajustes → Proteína primeiro.',
+  'whatsNew.proteinSurfaces.link': 'Abrir Ajustes',
+  'whatsNew.proteinSurfaces.body': 'Com Proteína primeiro ativado, Tendências e o widget do Android também mostram a proteína primeiro, e as calorias como uma faixa.',
+  'whatsNew.proteinSurfaces.bodyIos': 'Com Proteína primeiro ativado, Tendências também mostra a proteína primeiro, e as calorias como uma faixa.',
   'settings.signOutMedication': 'Tudo o que você registrou fica na sua conta, menos o registro de medicamentos: ele fica só neste celular, e sair da conta o apaga.',
 };
