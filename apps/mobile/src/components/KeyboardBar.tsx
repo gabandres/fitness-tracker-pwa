@@ -55,6 +55,7 @@ export function KeyboardBar({
   onPrev,
   onNext,
   done = true,
+  action,
 }: {
   nativeID: string;
   /** Focus the previous / next field; undefined greys the arrow out. */
@@ -63,6 +64,9 @@ export function KeyboardBar({
   /** False drops Done, for a sheet whose header Save is the one commit (the
    *  weigh-in pattern, S25 r4 BD-3): beside Save, Done read as a second. */
   done?: boolean;
+  /** The sheet's commit on the bar itself, right of Done (S25 r14 F7): a
+   *  sheet with no pinned CTA hid "Log it" under the pad — two taps to log. */
+  action?: { label: string; onPress: () => void; disabled?: boolean; testID?: string };
 }) {
   const t = useT();
   const styles = useThemedStyles(createStyles);
@@ -106,6 +110,23 @@ export function KeyboardBar({
             testID={`${testBase}-done`}
           >
             <Text style={styles.doneText} maxFontSizeMultiplier={1.4}>{t('common.done')}</Text>
+          </TouchableOpacity>
+        ) : null}
+        {action ? (
+          <TouchableOpacity
+            style={[styles.btn, styles.done]}
+            onPress={() => {
+              if (action.disabled) return;
+              Keyboard.dismiss();
+              action.onPress();
+            }}
+            disabled={action.disabled}
+            accessibilityRole="button"
+            accessibilityLabel={action.label}
+            accessibilityState={{ disabled: !!action.disabled }}
+            testID={action.testID ?? `${testBase}-action`}
+          >
+            <Text style={[styles.doneText, action.disabled ? styles.actionOff : null]} maxFontSizeMultiplier={1.4}>{action.label}</Text>
           </TouchableOpacity>
         ) : null}
       </View>
@@ -164,4 +185,5 @@ const createStyles = ({ colors }: Theme) => StyleSheet.create({
   btn: { minWidth: TARGET, minHeight: TARGET, alignItems: 'center', justifyContent: 'center' },
   done: { paddingHorizontal: space.md },
   doneText: { fontSize: font.body, fontWeight: '700', color: colors.teal },
+  actionOff: { color: colors.faint },
 });

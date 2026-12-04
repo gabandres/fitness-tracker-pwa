@@ -14,9 +14,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useEffect, useMemo, useState } from 'react';
 import { Text, View } from 'react-native';
 import {
-  activeHomeNotes,
   dayBoundaryOf,
-  dayKeyAt,
   deloadSignal,
   formatLoad,
   homePlanOf,
@@ -25,10 +23,9 @@ import {
   reviewRotations,
   type DeloadSignal,
 } from '@macrolog/core';
-import { formatDate } from '@/lib/date-format';
 import type { TrainState } from '@/hooks/useTrain';
 import type { WorkoutTemplate } from '@/lib/workout';
-import { useLocale, useT } from '@/i18n';
+import { useT } from '@/i18n';
 import { useAuth } from '@/lib/auth';
 import { captureError } from '@/lib/sentry';
 import * as haptics from '@/lib/haptics';
@@ -45,11 +42,6 @@ function signalKey(signal: DeloadSignal): string {
 }
 const dismissKey = (uid: string) => `ignia.deloadDismissed.${uid}`;
 const reviewKey = (uid: string) => `ignia.reviewDismissed.${uid}`;
-
-/** "Mon / Wed / Fri" in the user's locale (ISO weekdays; 2024-01-01 is a Monday). */
-function weekdays(days: readonly number[], locale: Parameters<typeof formatDate>[1]): string {
-  return days.map((d) => formatDate(new Date(2024, 0, d), locale, { weekday: 'short' })).join(' / ');
-}
 
 export function ProgramSignals({
   train,
@@ -69,13 +61,10 @@ export function ProgramSignals({
   const startedAt = profile?.deloadStartedAt ?? undefined;
   const deload = train.deload;
 
-  const locale = useLocale();
-  // The home plan (core `home-plan.ts`, 2026-11-18): the deload trigger, the
-  // review checkpoint, the default week and dated notes. Absent → as before.
+  // The home plan (core `home-plan.ts`, 2026-11-18): the deload trigger and
+  // the review checkpoint. Absent → as before.
   const plan = useMemo(() => homePlanOf(profile as { homePlan?: unknown } | null), [profile]);
   const boundary = dayBoundaryOf(profile);
-  const today = dayKeyAt(new Date(now), boundary);
-  const notes = activeHomeNotes(plan, today);
   const review = useMemo(() => reviewDue(plan, train.recentSessions, boundary), [plan, train.recentSessions, boundary]);
   const reviewId = review ? `${review.since}:${review.title}` : null;
   const [reviewDismissed, setReviewDismissed] = useState<string | null | undefined>(undefined);
@@ -142,24 +131,8 @@ export function ProgramSignals({
 
   return (
     <>
-      {plan?.trainingDays?.length || notes.length ? (
-        <View style={[styles.nextCard, { gap: space.xs }]} testID="home-plan">
-          {plan?.label ? <Text style={styles.nextCaption} accessibilityRole="header">{plan.label}</Text> : null}
-          {plan?.trainingDays?.length ? (
-            <Text style={styles.volumeLine} testID="home-plan-week">
-              {t('train.homePlan.week', { days: weekdays(plan.trainingDays, locale) })}
-            </Text>
-          ) : null}
-          {notes.map((n) => (
-            <Text key={`${n.from}-${n.label}`} style={styles.volumeNote} testID={`home-plan-note-${n.from}`}>
-              {/* A note named like the plan does not repeat the card's own
-                  header ("No-gym week — No-gym week — …", S25 r13 VAC-5). */}
-              {n.note ? (n.label === plan?.label ? n.note : `${n.label} — ${n.note}`) : n.label}
-            </Text>
-          ))}
-        </View>
-      ) : null}
-
+      {/* The home plan's week card moved above "Next up" (S25 r14 F8):
+          `VacationTrainCards.tsx`. */}
       {showReview && review ? (
         <View style={styles.nextCard} testID="program-review">
           <Text style={styles.nextCaption} accessibilityRole="header">{review.title}</Text>

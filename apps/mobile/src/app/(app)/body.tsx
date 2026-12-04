@@ -52,7 +52,7 @@ import { useAuth } from '@/lib/auth';
 import { FEATURES, isFeatureOn } from '@/lib/features';
 import { recordMilestone, switchToMaintenance } from '@/lib/ledger';
 import { type I18nKey, type Locale, type TFn, useLocale, useT } from '@/i18n';
-import { checkInToday, dayBoundaryOf, homePlanOf, isMaintaining, travelPeriodsOf, travelWeightNoteTrip, weightRangesWithData } from '@macrolog/core';
+import { checkInToday, dayBoundaryOf, homePlanOf, isMaintaining, isTravelDay, travelPeriodsOf, travelWeightNoteTrip, weightRangesWithData } from '@macrolog/core';
 import * as haptics from '@/lib/haptics';
 import { captureError } from '@/lib/sentry';
 import { isAnySheetActive, onSheetsIdle } from '@/lib/sheet-portal';
@@ -64,7 +64,7 @@ import { useSetParamsWhenReady } from '@/lib/route-params';
 import { CountUpText, enterUp, usePulse } from '@/lib/motion';
 import { useTheme, useThemedStyles, type Theme } from '@/lib/theme-context';
 import { contentColumn, font, radius, space, TARGET, type } from '@/theme';
-import { formatDate, formatNumber, localeTag } from '@/lib/date-format';
+import { formatDate, formatDayRange, formatNumber, localeTag } from '@/lib/date-format';
 import { TAB_SCROLL_BAND } from '@/lib/glass';
 import { HERO_TEXT_MAX_SCALE, useLargeTitle, useStacked } from '@/lib/font-scale';
 import { Touchable } from '@/components/Touchable';
@@ -654,11 +654,14 @@ function BodyScreen({ onRetry }: { onRetry: () => void }) {
           : 'chartOne',
     [projection?.slopeLbPerWeek, weightPoints, todayKey, olderHistory],
   );
+  // A trip-day reading is shown but kept out of the trend (travel mode): the
+  // hero says so in place (S25 r14 F13), not only in the chart's footnote.
+  const tripScale = (key: string | null | undefined) => key != null && isTravelDay(key, travelPeriodsOf(profile));
   const heroCaption =
     currentWeight == null
       ? t('body.noWeightYet')
       : todayWeight != null
-        ? t('body.todayWeighIn')
+        ? tripScale(todayKey) ? t('body.todayWeighInTrip') : t('body.todayWeighIn')
         : latestKey
           ? // The date never splits (S25 r8 BD-7: "Most recent · Dec" / "1").
             t('body.recentWeightOn', { date: formatDate(parseYmd(latestKey), locale, { month: 'short', day: 'numeric' }).replace(/ /g, '\u00a0') })
@@ -998,9 +1001,9 @@ function BodyScreen({ onRetry }: { onRetry: () => void }) {
                       which knows when the dash is drawn (re-score 3, bug 4). */}
                   {travelNoteTrip ? (
                     <Text style={styles.consistency} testID="weight-travel-note">
+                      {/* "Dec 3–10", the app's one range form (S25 r14 F13). */}
                       {t('body.travelWeighIns', {
-                        start: formatDate(parseYmd(travelNoteTrip.start), locale, { month: 'short', day: 'numeric' }),
-                        end: formatDate(parseYmd(travelNoteTrip.end), locale, { month: 'short', day: 'numeric' }),
+                        range: formatDayRange(parseYmd(travelNoteTrip.start), parseYmd(travelNoteTrip.end), locale),
                       })}
                     </Text>
                   ) : null}

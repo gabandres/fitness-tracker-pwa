@@ -722,6 +722,7 @@ function TrendsScreen({ onRetry }: { onRetry: () => void }) {
               series={expenditure}
               days={shownDays}
               target={targetCalories}
+              calorieRange={proteinFirst}
               milestones={milestones}
               onOpenDay={openDay}
               todayKey={todayKey}

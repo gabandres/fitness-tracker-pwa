@@ -37,9 +37,13 @@ export function NextUpCard({
   next,
   tag,
   othersBelow = true,
+  demoted = false,
   onStart,
   onEdit,
 }: {
+  /** Start as the secondary button: a trip's altitude-rest day, when the
+   *  card above says to walk only (S25 r14 F1). */
+  demoted?: boolean;
   next: NextUp;
   /** The template's tag — "Supersets since Oct 11", "Program v2" — the SAME
    *  text its card wears (StartView `templateTag`, train-ux H-N7). */
@@ -99,7 +103,7 @@ export function NextUpCard({
           workout outweighs the repeat. The visible text is the whole spoken
           label (S25 AND-18, WCAG 2.5.3). */}
       <Touchable
-        style={styles.startBtn}
+        style={demoted ? [styles.startBtn, styles.startBtnDemoted] : styles.startBtn}
         onPress={() => {
           haptics.tap();
           onStart();
@@ -108,7 +112,7 @@ export function NextUpCard({
         accessibilityLabel={t('train.startNamed', { name: next.template.name })}
         testID="next-up-start"
       >
-        <Text style={styles.startBtnText}>{t('train.startNamed', { name: next.template.name })}</Text>
+        <Text style={demoted ? [styles.startBtnText, styles.startBtnDemotedText] : styles.startBtnText}>{t('train.startNamed', { name: next.template.name })}</Text>
       </Touchable>
     </View>
   );

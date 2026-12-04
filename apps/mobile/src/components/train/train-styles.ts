@@ -95,6 +95,9 @@ export const createStyles = ({ colors, scheme, shadow }: Theme) => StyleSheet.cr
   heroLinkText: { fontSize: font.small, color: colors.heroText, fontWeight: '700' },
   startBtn: { backgroundColor: colors.ink, borderRadius: radius.md, paddingVertical: space.lg, alignItems: 'center' },
   startBtnText: { color: colors.onInk, fontWeight: '700', fontSize: font.h3 },
+  // Start as the secondary choice (S25 r14 F1): outlined, as a starter's Add.
+  startBtnDemoted: { backgroundColor: 'transparent', borderWidth: 1, borderColor: colors.lineStrong, paddingVertical: space.md },
+  startBtnDemotedText: { color: colors.ink, fontSize: font.body },
   list: { gap: space.sm },
   histRow: {
     flexDirection: 'row',

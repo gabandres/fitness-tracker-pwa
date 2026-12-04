@@ -11,6 +11,7 @@ import { EyeballMealSheet, eyeballEntry, EYEBALL_SIZES } from '@/components/Eyeb
 import { TravelCard } from '@/components/TravelCard';
 import { HomePlanTodayCard } from '@/components/HomePlanCards';
 import { draftToPeriod } from '@/components/TravelSettingsCard';
+import { TripTrainNote } from '@/components/train/VacationTrainCards';
 import { maintenanceNotes } from '@/components/HeroRings';
 import { recommendationText } from '@/components/train/recommendation-text';
 import { entryFromLog } from '@/lib/entry-from-log';
@@ -62,9 +63,28 @@ describe('the eyeballed meal', () => {
     await fireEvent.changeText(ui.getByTestId('eyeball-protein'), '55');
     await fireEvent.press(ui.getByTestId('eyeball-save'));
     await waitFor(() => expect(onSave).toHaveBeenCalledWith({
-      calories: 850, protein: 55, mealLabel: 'Pique macho', estimateQuality: 'eyeballed', proteinFirst: true,
+      calories: 850, protein: 55, mealLabel: 'Pique macho', estimateQuality: 'eyeballed',
     }));
     await waitFor(() => expect(onClose).toHaveBeenCalled());
+  });
+});
+
+describe('the home plan\'s estimated meal keeps its slot (S25 r14 F2)', () => {
+  it('saves the plan\'s slot on the entry and says where it lands', async () => {
+    const onSave = jest.fn(() => Promise.resolve());
+    const ui = await render(
+      <EyeballMealSheet visible onClose={jest.fn()} onSave={onSave} initialName="Lunch (estimated)" mealType="lunch" slotLabel="Lunch" />,
+    );
+    expect(ui.getByTestId('eyeball-hint')).toHaveTextContent(/^Logs into Lunch\. S ≈ 300 kcal/);
+    // The protein-first switch starts off (S25 r14 F6).
+    expect(ui.getByTestId('eyeball-protein-first').props.value).toBe(false);
+    await fireEvent.press(ui.getByTestId('eyeball-save'));
+    await waitFor(() => expect(onSave).toHaveBeenCalledWith({
+      calories: 550, protein: 35, mealLabel: 'Lunch (estimated)', mealType: 'lunch', estimateQuality: 'eyeballed',
+    }));
+  });
+  it('a trip\'s meal carries no slot: the clock files it', () => {
+    expect(eyeballEntry({ name: '', kcal: 300, protein: 20, proteinFirst: false, mealType: null })).not.toHaveProperty('mealType');
   });
 });
 
@@ -91,6 +111,14 @@ describe('the home-plan card (S25 r13 VAC-3)', () => {
     expect(ui.getByTestId('home-plan-estimated')).toHaveTextContent('Lunch can be an estimate today · Eating out');
   });
 
+  it('says the slot is logged once it has an entry, instead of the button (S25 r14 F2)', async () => {
+    const ui = await render(<HomePlanTodayCard checkIn={null} estimatedMeal={meal} estimatedDone onEstimatedMeal={jest.fn()} />);
+    expect(ui.getByTestId('home-plan-estimated-done')).toHaveTextContent(/Lunch logged/);
+    expect(ui.queryByTestId('home-plan-estimated-log')).toBeNull();
+    const open = await render(<HomePlanTodayCard checkIn={null} estimatedMeal={meal} onEstimatedMeal={jest.fn()} />);
+    expect(open.getByTestId('home-plan-estimated-log')).toBeTruthy();
+  });
+
   it('falls back to "Home plan" with no label', async () => {
     const ui = await render(<HomePlanTodayCard checkIn={null} estimatedMeal={meal} onEstimatedMeal={jest.fn()} />);
     expect(ui.getByTestId('home-plan-label')).toHaveTextContent('Home plan');
@@ -99,13 +127,14 @@ describe('the home-plan card (S25 r13 VAC-3)', () => {
 
 describe('the Today travel card', () => {
   const card = (todayKey: string, steps: number | null) => (
-    <TravelCard period={BOLIVIA} todayKey={todayKey} protein={86} proteinTarget={140} kcal={1240} kcalTarget={1850} steps={steps} onEyeballMeal={jest.fn()} />
+    <TravelCard period={BOLIVIA} todayKey={todayKey} kcal={1240} kcalTarget={1850} steps={steps} onEyeballMeal={jest.fn()} />
   );
 
-  it('leads with protein, calls calories approximate, and compares steps with the usual', async () => {
+  it('leaves protein to the hero, calls calories approximate, and compares steps with the usual', async () => {
     const ui = await render(card('2026-10-31', 12_400));
     expect(ui.getByTestId('travel-banner')).toHaveTextContent('Travel · Bolivia · estimate mode');
-    expect(ui.getByTestId('travel-protein')).toHaveTextContent('86 / 140 g');
+    // The hero is protein-first on a trip day: the card says protein no more (S25 r14 F3).
+    expect(ui.queryByTestId('travel-protein')).toBeNull();
     expect(ui.getByTestId('travel-kcal')).toHaveTextContent('≈ 1,240 / 1,850 kcal (approximate)');
     expect(ui.getByTestId('travel-steps')).toHaveTextContent('Steps 12,400 · usual ~6,200');
     // Santa Cruz: no altitude note yet.
@@ -114,13 +143,20 @@ describe('the Today travel card', () => {
     expect(ui.getByText('Log an estimated meal')).toBeTruthy();
   });
 
+  it('reads calories against the SAME range the hero shows (S25 r14 F3)', async () => {
+    const ui = await render(
+      <TravelCard period={BOLIVIA} todayKey="2026-10-31" kcal={1464} kcalTarget={2329} range={{ kcalMin: 1500, kcalMax: 2329 }} steps={null} onEyeballMeal={jest.fn()} />,
+    );
+    expect(ui.getByTestId('travel-kcal')).toHaveTextContent('≈1,464 kcal · range 1,500–2,329');
+  });
+
   it('says "no steps yet" rather than a dash (S25 r13 VAC-8)', async () => {
     expect((await render(card('2026-10-31', null))).getByTestId('travel-steps')).toHaveTextContent('No steps yet today · usual ~6,200');
   });
 
   it('reads the altitude in feet for an imperial profile, and as plain text (S25 r13 VAC-10/14)', async () => {
     const ui = await render(
-      <TravelCard period={BOLIVIA} todayKey="2026-11-02" protein={86} proteinTarget={140} kcal={1240} kcalTarget={1850} steps={null} feet onEyeballMeal={jest.fn()} />,
+      <TravelCard period={BOLIVIA} todayKey="2026-11-02" kcal={1240} kcalTarget={1850} steps={null} feet onEyeballMeal={jest.fn()} />,
     );
     const note = ui.getByTestId('travel-altitude');
     expect(note).toHaveTextContent(/Altitude 8,455 ft \(Cochabamba, day 2\) — walk only .* heart rate runs higher/);
@@ -130,6 +166,20 @@ describe('the Today travel card', () => {
   it('shows the altitude note for the first three days in Cochabamba only', async () => {
     expect((await render(card('2026-11-02', null))).getByTestId('travel-altitude')).toHaveTextContent(/Altitude 2,577 m \(Cochabamba, day 2\) — walk only/);
     expect((await render(card('2026-11-04', null))).queryByTestId('travel-altitude')).toBeNull();
+  });
+});
+
+describe('Train on a trip (S25 r14 F1)', () => {
+  it('says to walk on an altitude-rest day, and one quiet line otherwise', async () => {
+    const rest = await render(<TripTrainNote trip={BOLIVIA} altitude={{ place: 'Cochabamba', day: 2 }} />);
+    expect(rest.getByTestId('train-trip-altitude')).toHaveTextContent(/Altitude day 2 in Cochabamba: walk only for the first 2–3 days/);
+    const other = await render(<TripTrainNote trip={BOLIVIA} altitude={null} />);
+    expect(other.getByTestId('train-trip-line')).toHaveTextContent('Travelling · lighter weights are fine');
+  });
+  it('StartView reads the same altitudeNote as Today, and demotes Start on it', () => {
+    const src = require('fs').readFileSync(require('path').join(__dirname, '..', 'components/train/StartView.tsx'), 'utf8') as string;
+    expect(src).toMatch(/altitudeNote\(today, trip\)/);
+    expect(src).toMatch(/demoted=\{altitude != null\}/);
   });
 });
 

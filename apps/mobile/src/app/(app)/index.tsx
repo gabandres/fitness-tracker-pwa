@@ -12,7 +12,7 @@ import Animated, {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { captureAndShare } from '@/lib/shareCapture';
 import type { DateKey, MealSlot } from '@macrolog/core';
-import { activeTravel, addDays, calendarDateKey, checkInToday, dayBoundaryOf, estimatedMealToday, fastLengthHours, homePlanOf, pastFastPrefill, maintenanceView, parseYmd, proteinFirstForDay, type ProteinFirstProfile, travelPeriodsOf, usualSteps, USUAL_STEPS_WINDOW_DAYS } from '@macrolog/core';
+import { activeTravel, addDays, calendarDateKey, checkInToday, dayBefore, dayBoundaryOf, isTravelDay, estimatedMealDone, estimatedMealToday, estimatedMealType, fastLengthHours, homePlanOf, pastFastPrefill, maintenanceView, parseYmd, proteinFirstForDay, type ProteinFirstProfile, travelPeriodsOf, usualSteps, USUAL_STEPS_WINDOW_DAYS } from '@macrolog/core';
 import { HomePlanTodayCard } from '@/components/HomePlanCards';
 import { MedicationTodayCard } from '@/components/MedicationTodayCard';
 import { useActivityRange } from '@/hooks/useActivityRange';
@@ -1121,10 +1121,9 @@ function TodayScreen({ onRetry }: { onRetry: () => void }) {
             <TravelCard
               period={trip}
               todayKey={todayKey}
-              protein={summary.totalProtein}
-              proteinTarget={targets.proteinTarget || 0}
               kcal={summary.totalCalories}
               kcalTarget={targets.calorieTarget || 0}
+              range={proteinFirst}
               steps={activity?.steps}
               feet={(todayProfile?.unitSystem ?? 'us') === 'us'}
               onEyeballMeal={() => {
@@ -1137,6 +1136,7 @@ function TodayScreen({ onRetry }: { onRetry: () => void }) {
               label={homePlan?.label}
               checkIn={checkInToday(homePlan, todayKey)}
               estimatedMeal={estimatedMeal}
+              estimatedDone={estimatedMealDone(estimatedMeal, todayLogs)}
               onEstimatedMeal={() => {
                 setEyeballName(t('homePlan.estimatedName', { slot: estimatedMeal?.slot ?? '' }));
                 setEyeballOpen(true);
@@ -1336,6 +1336,7 @@ function TodayScreen({ onRetry }: { onRetry: () => void }) {
               onSetHunger={(v) => void setHunger(v).catch((e) => metricFailed(e, 'today.hunger'))}
               dayLogged={dayLogged}
               eveningIsYesterday={eveningIsYesterday}
+              travelDay={isTravelDay(eveningIsYesterday ? dayBefore(todayKey) : todayKey, travelPeriodsOf(todayProfile))}
               onSetDayLogged={(v) => void setDayLogged(v).catch((e) => metricFailed(e, 'today.dayLogged'))}
               // Caught like water and sleep (Today re-score, bug 5): a refused
               // write was an unhandled rejection with no word to the user.
@@ -1383,7 +1384,13 @@ function TodayScreen({ onRetry }: { onRetry: () => void }) {
           home plan's "Log {slot} (estimated)", which shows when NO trip is on.
           Gated on `trip`, the home plan's button set `eyeballOpen` on a sheet
           that was never rendered — the tap did nothing (owner, 2026-12-03). */}
-      <EyeballMealSheet visible={eyeballOpen} onClose={() => setEyeballOpen(false)} onSave={diary.onSave} initialName={eyeballName} />
+      <EyeballMealSheet visible={eyeballOpen} onClose={() => setEyeballOpen(false)} onSave={diary.onSave}
+        initialName={eyeballName}
+        // The home plan's slot rides on the entry (S25 r14 F2); the trip's
+        // button has none — the clock files it, as before.
+        mealType={trip ? null : estimatedMealType(estimatedMeal)}
+        slotLabel={trip ? undefined : estimatedMeal?.slot}
+      />
       <EntrySheet
         visible={diary.sheetOpen}
         editing={diary.editing}

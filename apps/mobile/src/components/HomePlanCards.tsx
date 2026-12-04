@@ -30,12 +30,16 @@ export function HomePlanTodayCard({
   label,
   checkIn,
   estimatedMeal,
+  estimatedDone = false,
   onEstimatedMeal,
 }: {
   /** The plan's `label` ("No-gym week"); absent → "Home plan". */
   label?: string;
   checkIn: HomePlanCheckIn | null;
   estimatedMeal: HomePlanEstimatedMeal | null;
+  /** The meal's slot already has an entry today (core `estimatedMealDone`):
+   *  the card says so instead of offering it again (S25 r14 F2). */
+  estimatedDone?: boolean;
   onEstimatedMeal: () => void;
 }) {
   const t = useT();
@@ -49,7 +53,9 @@ export function HomePlanTodayCard({
       </Text>
       {checkIn ? (
         <View style={styles.row} testID="home-plan-checkin">
-          <Ionicons name="resize-outline" size={18} color={colors.accent} />
+          {/* A scale, in a neutral colour (S25 r14 F9): red diagonal arrows
+              read as "expand", not "measure". */}
+          <Ionicons name="scale-outline" size={18} color={colors.muted} />
           <View style={{ flex: 1 }}>
             <Text style={styles.title}>{checkIn.title}</Text>
             <Text style={styles.line}>{checkIn.note ?? t('homePlan.checkInToday')}</Text>
@@ -57,7 +63,12 @@ export function HomePlanTodayCard({
         </View>
       ) : null}
       {checkIn && estimatedMeal ? <View style={styles.divider} /> : null}
-      {estimatedMeal ? (
+      {estimatedMeal && estimatedDone ? (
+        <View style={styles.row} testID="home-plan-estimated-done">
+          <Ionicons name="checkmark-circle" size={18} color={colors.protein} />
+          <Text style={[styles.title, { flex: 1 }]}>{t('homePlan.estimatedDone', { slot: estimatedMeal.slot })}</Text>
+        </View>
+      ) : estimatedMeal ? (
         <>
           <Text style={styles.line} testID="home-plan-estimated">
             {estimatedMeal.note

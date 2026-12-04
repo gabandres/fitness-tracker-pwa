@@ -4,7 +4,9 @@ import {
   checkInReading,
   checkInSites,
   checkInToday,
+  estimatedMealDone,
   estimatedMealToday,
+  estimatedMealType,
   homePlanOf,
   reviewDue,
   reviewRotations,
@@ -29,6 +31,21 @@ const plan = homePlanOf({
     checkIn: { date: '2026-11-26', title: 'Tape + photo', baseline: { date: '2026-10-30', weightLb: 151.8, waistIn: 31.25, neckIn: 14.5 } },
     estimatedMeals: [{ from: '2026-11-28', to: '2026-12-06', slot: 'Lunch' }],
   },
+});
+
+describe('estimated meal slot (S25 r14 F2)', () => {
+  const lunch = { from: '2026-11-28', to: '2026-12-06', slot: 'Lunch' };
+  it('maps the plan slot to a diary slot', () => {
+    expect(estimatedMealType(lunch)).toBe('lunch');
+    expect(estimatedMealType({ ...lunch, slot: 'Brunch' })).toBeNull();
+    expect(estimatedMealType(null)).toBeNull();
+  });
+  it('is done once that slot has a food entry', () => {
+    expect(estimatedMealDone(lunch, [])).toBe(false);
+    expect(estimatedMealDone(lunch, [{ mealType: 'dinner' }])).toBe(false);
+    expect(estimatedMealDone(lunch, [{ mealType: 'lunch', exerciseCompleted: true }])).toBe(false);
+    expect(estimatedMealDone(lunch, [{ mealType: 'lunch' }])).toBe(true);
+  });
 });
 
 describe('home plan (2026-11-18)', () => {
