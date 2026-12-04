@@ -530,6 +530,7 @@ export const esPR: Record<I18nKey, string> = {
   'history.prevMonthA11y': 'Mes anterior',
   'history.recentWeeks': 'Últimas {n} semanas',
   'history.nextMonthA11y': 'Mes siguiente',
+  'history.legendNone': 'sin marca: sin comidas registradas',
   'history.legendWeighed': 'pesaje',
   'common.back': 'Atrás',
   'today.savePresetTitle': '¿Añadir a Registro rápido?',

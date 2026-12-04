@@ -41,6 +41,12 @@ const MARK_ICON: Record<DayMark, 'caret-up' | 'caret-down' | 'ellipse' | 'remove
  *  a 12 box drew 7–9pt marks (S25 r3 HIST-1); 18 drew ~10pt ones, still a
  *  speck beside the date (S25 r5 HIST-1); 22 draws them at ~13pt. */
 const MARK_SIZE = 22;
+/** The filled "on target" dot fills its whole box where a caret fills ~60%:
+ *  at MARK_SIZE it drew three times the triangles' ink (S25 r14 HIS-1). This
+ *  box draws it at their size. */
+const ON_DOT_SIZE = Math.round(MARK_SIZE * 0.6);
+/** The glyph box for a mark: the dot's own, the carets' otherwise. */
+const markSize = (mark: DayMark, base: number) => (mark === 'on' ? Math.round((base * ON_DOT_SIZE) / MARK_SIZE) : base);
 /** Weeks in the opening view (S25 r5 HIST-1). */
 const RECENT_WEEKS = 5;
 
@@ -295,7 +301,7 @@ function HistoryCalendarScreen({ onRetry }: { onRetry: () => void }) {
                       {mark ? (
                         <Ionicons
                           name={MARK_ICON[mark]}
-                          size={MARK_SIZE}
+                          size={markSize(mark, MARK_SIZE)}
                           color={colors.ink}
                           testID={`mark-${mark}`}
                         />
@@ -336,6 +342,7 @@ function HistoryCalendarScreen({ onRetry }: { onRetry: () => void }) {
                 t('history.legendOnA11y', { n: formatNumber(ON_TARGET_BAND_KCAL, locale) }),
                 [...marks.values()].includes('logged') ? t('history.logged') : null,
                 t('history.legendWeighed'),
+                t('history.legendNone'),
               ]
                 .filter(Boolean)
                 .join(', '),
@@ -351,7 +358,7 @@ function HistoryCalendarScreen({ onRetry }: { onRetry: () => void }) {
               <Text style={styles.legendText}>{t('history.markUnder')}</Text>
             </View>
             <View style={styles.legendItem}>
-              <Ionicons name="ellipse" size={legendMark} color={colors.ink} />
+              <Ionicons name="ellipse" size={markSize('on', legendMark)} color={colors.ink} />
               {/* With its band (S25 r6 TL-17): "on target" never said how near. */}
               <Text style={styles.legendText}>{bindUnits(t('history.legendOn', { n: formatNumber(ON_TARGET_BAND_KCAL, locale) }))}</Text>
             </View>
@@ -367,6 +374,11 @@ function HistoryCalendarScreen({ onRetry }: { onRetry: () => void }) {
                   absolute badge style printed it over "weigh-in". */}
               <View style={[styles.dotWeight, legendScale > 1 && scaledRing(legendScale)]} testID="legend-weighed" />
               <Text style={styles.legendText}>{t('history.legendWeighed')}</Text>
+            </View>
+            {/* What an unmarked day means (S25 r14 HIS-1): Nov 8–13 carry only
+                a weigh-in ring, and nothing said there were no meals. */}
+            <View style={styles.legendItem} testID="legend-none">
+              <Text style={styles.legendText}>{t('history.legendNone')}</Text>
             </View>
           </View>
 
@@ -506,7 +518,9 @@ const createStyles = ({ colors }: Theme) => StyleSheet.create({
     borderColor: colors.teal,
     backgroundColor: 'transparent',
   },
-  numBox: { alignSelf: 'center', alignItems: 'center' },
+  // One height for "4" and the smaller "Dec 1" (S25 r14 HIS-1): the month
+  // label's shorter line lifted its marks off the row's line.
+  numBox: { alignSelf: 'center', alignItems: 'center', justifyContent: 'center', minHeight: font.body * 1.3 },
   empty: { alignItems: 'center', gap: space.xs, paddingVertical: space.xl },
   emptyText: { fontSize: font.body, color: colors.muted, fontWeight: '600' },
   emptyHint: { fontSize: font.small, color: colors.faint },
