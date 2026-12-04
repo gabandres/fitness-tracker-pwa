@@ -67,12 +67,28 @@ beforeEach(() => {
   mockHasTemplates = true;
 });
 
-async function renderSettings() {
+async function renderSettings({ open = true } = {}) {
   const ui = await render(<Settings />);
   // Let the reminder read settle so its state update lands inside act.
   await act(async () => {});
+  // The rules sit under one "Program rules" disclosure (S25 r15 SET-11).
+  const rules = ui.queryByTestId('settings-program-rules');
+  if (open && rules) await fireEvent.press(rules);
   return ui;
 }
+
+it('folds the program rules into one closed disclosure, so redo setup is on the first screen (S25 r15 SET-11)', async () => {
+  const ui = await renderSettings({ open: false });
+  const rules = ui.getByTestId('settings-program-rules');
+  expect(rules.props.accessibilityState).toEqual({ expanded: false });
+  expect(ui.queryByTestId('settings-training')).toBeNull();
+  expect(ui.queryByTestId('settings-dumbbell-half-steps')).toBeNull();
+  expect(ui.getByTestId('settings-redo-setup')).toBeTruthy();
+  await fireEvent.press(rules);
+  expect(ui.getByTestId('settings-program-rules').props.accessibilityState).toEqual({ expanded: true });
+  expect(ui.getByTestId('settings-dumbbell-half-steps')).toBeTruthy();
+  expect(ui.getByTestId('settings-volume-gate-row')).toHaveTextContent(/Add a set when I reach…/);
+});
 
 it('reads an untouched profile as cut, auto-apply off and no gate', async () => {
   const ui = await renderSettings();
@@ -87,7 +103,7 @@ it('reads an untouched profile as cut, auto-apply off and no gate', async () => 
 // field's box rather than beside it as a second value.
 it('the volume gate names body weight and keeps its unit inside the field', async () => {
   const ui = await renderSettings();
-  expect(ui.getByTestId('settings-volume-gate-row')).toHaveTextContent(/Extra set at a body weight/);
+  expect(ui.getByTestId('settings-volume-gate-row')).toHaveTextContent(/Add a set when I reach…/);
   const field = ui.getByTestId('settings-volume-gate-field');
   expect(field).toContainElement(ui.getByTestId('settings-volume-gate'));
   // r6 SET-2: empty, it shows an example, never "Not set lb". r7 SET-11: and
@@ -101,7 +117,7 @@ it('the volume gate names body weight and keeps its unit inside the field', asyn
   expect(unitText).toHaveTextContent('lb');
   // The input's spoken name carries the visible label (WCAG 2.5.3) and the unit.
   expect(ui.getByTestId('settings-volume-gate').props.accessibilityLabel).toBe(
-    'Extra set at a body weight, in lb',
+    'Add a set when I reach this body weight, in lb',
   );
 });
 

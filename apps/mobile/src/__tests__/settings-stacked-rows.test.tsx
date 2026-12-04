@@ -1,6 +1,6 @@
 import React from 'react';
 import { StyleSheet, type ViewStyle } from 'react-native';
-import { act, renderWithProviders as render } from '@/test-utils';
+import { act, fireEvent, renderWithProviders as render } from '@/test-utils';
 import { createSettingsStyles } from '@/components/settings/SettingsParts';
 import { palettes } from '@/theme';
 
@@ -50,6 +50,9 @@ beforeEach(() => {
 async function renderPage(Page: React.ComponentType) {
   const ui = await render(<Page />);
   await act(async () => {});
+  // Advanced's program rules open from one disclosure (S25 r15 SET-11).
+  const rules = ui.queryByTestId('settings-program-rules');
+  if (rules) await fireEvent.press(rules);
   return ui;
 }
 

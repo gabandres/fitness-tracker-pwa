@@ -298,6 +298,10 @@ export default function SettingsAdvanced() {
   // Lose fat adds no sets, so the gate waits (`volumeGateMet`): say whose
   // choice paused it, the goal's or the user's own phase.
   const gatePaused = trainingPhase === 'cut';
+  // The program rules fold into ONE disclosure (S25 r15 SET-11): they filled
+  // the first screen, and "redo setup" sat two screens down. Every control is
+  // still here, one tap away.
+  const [rulesOpen, setRulesOpen] = useState(false);
   const gatePausedText = !gatePaused
     ? null
     : phaseOverridden
@@ -367,6 +371,32 @@ export default function SettingsAdvanced() {
         {hasTemplates ? (
           <>
             <SettingsSection>{t('settings.trainingSection')}</SettingsSection>
+            <View style={styles.card}>
+              <Touchable
+                style={styles.navRow}
+                onPress={() => setRulesOpen((o) => !o)}
+                accessibilityRole="button"
+                accessibilityLabel={[t('settings.programRules'), t('settings.programRulesSub')].join(', ')}
+                accessibilityState={{ expanded: rulesOpen }}
+                testID="settings-program-rules"
+              >
+                <View style={styles.rowText}>
+                  <Text style={styles.rowLabel}>{t('settings.programRules')}</Text>
+                  <Text style={styles.rowValue}>{t('settings.programRulesSub')}</Text>
+                </View>
+                <Ionicons
+                  importantForAccessibility="no-hide-descendants"
+                  accessibilityElementsHidden
+                  name={rulesOpen ? 'chevron-up' : 'chevron-down'}
+                  size={18}
+                  color={colors.faint}
+                />
+              </Touchable>
+            </View>
+          </>
+        ) : null}
+        {hasTemplates && rulesOpen ? (
+          <>
             <View style={styles.card} testID="settings-training">
               {/* Phase follows the goal (S25 R2 SET-3): a three-way choice
                   with the goal's own three names read as a SECOND goal. Until
@@ -527,7 +557,8 @@ export default function SettingsAdvanced() {
         ) : null}
 
         {/* ── Program version ── shown only when the account has one. */}
-        <ProgramVersionCard stacked={stacked} offline={offline} />
+        {/* Under Program rules too, when the account trains here (SET-11). */}
+        {!hasTemplates || rulesOpen ? <ProgramVersionCard stacked={stacked} offline={offline} /> : null}
 
         {/* ── Minimums ── the clamps under the targets ("Safety floors" until
             S25 SET-5: the rows already said "minimum"; now the heading does). */}

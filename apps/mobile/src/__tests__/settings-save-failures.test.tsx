@@ -108,6 +108,9 @@ afterEach(() => jest.restoreAllMocks());
 async function renderSettings(Page: React.ComponentType = Settings) {
   const ui = await render(<Page />);
   await act(async () => {});
+  // Advanced's program rules open from one disclosure (S25 r15 SET-11).
+  const rules = ui.queryByTestId('settings-program-rules');
+  if (rules) await fireEvent.press(rules);
   return ui;
 }
 
