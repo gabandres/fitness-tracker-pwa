@@ -1848,7 +1848,7 @@ export const ptBR: Record<I18nKey, string> = {
   'train.noExHistory': 'Sem histórico ainda. Registre este exercício para ver o progresso.',
   'train.prWeight': 'Série mais pesada',
   'train.prTopSetHint': '× {reps} em {date}',
-  'train.prTopSetBestOf': 'em {n} sessões',
+  'train.prTopSetBestOf': 'a mais pesada de {n} sessões',
   'train.prE1rm': 'Melhor 1RM estimado',
   'train.prReps': 'Mais repetições',
   'train.prHold': 'Melhor tempo',
