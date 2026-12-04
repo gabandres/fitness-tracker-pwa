@@ -4,6 +4,24 @@ Entries below that cite "the row in `apps/mobile/AGENTS.md`" mean the OTA/build
 ledger, which moved verbatim to `apps/mobile/docs/fingerprint-ledger.md` on
 2026-09-14 (AGENTS.md keeps only the current-fingerprint table).
 
+## 2026-12-04 — S25 round 15: the tenth UX OTA (ten fixes from re-score 14 and the vacation round; re-score pending)
+
+Gated on the full suites (mobile jest 4249/4249, core vitest 2979/2979, tsc, React Compiler skips 6).
+- **Today:** under the protein floor the hero says "66 g to your floor · 96 g to target" in one line, and the centre
+  reads "g protein to target" (N12); a trip's calorie range prints rounded to 50, its top rounded down, on Today, Trends
+  and the widget; the ring and the range state keep the exact numbers (N6); the home-plan check-in row opens Body and
+  ticks off today's weigh-in ("Weighed in · 178.5 lb") (N7).
+- **Search:** the cut leads the result title ("Chicken breast, meat only", the rest in the grey line), and one serving
+  style per unit system: "3 oz (85 g)" for imperial, "85 g" for metric (SRCH-1). Display only; ranking unchanged.
+- **Trends/Body:** "Where you stand" states intake over the same 4 weeks as the pace; the 7-day window moved into "More
+  about the last 7 days" (TR-3); Log weight saves from the header like Add measurement (BD-1).
+- **Train:** Start is the outlined secondary button during a home-plan week (N4); a home-plan training day no longer says
+  "Rest today" after yesterday's session (R1, a real bug); template-editor exercise rows show a chevron that turns as the
+  row opens (TRN-4).
+- **Settings:** Advanced folds the training rules under one closed "Program rules" row; the field reads "Add a set when
+  I reach…" (SET-11).
+No native change. OTA from `OTA_SHA` (gated `ota-release.sh`): iOS group `IOS_GROUP`, Android `ANDROID_GROUP`.
+
 ## 2026-12-04 — S25 round 14: the ninth UX OTA (re-score 13: Today 88.9, Trends+Body 89.1, Train 89.2, Settings 89.9; vacation 90.2 / 89.9)
 
 Round 13's re-score (its build was shipped before it was scored) and two vacation-mode rounds. Scores above are the

@@ -149,6 +149,7 @@ OnePlus cold start to first frame 0.92–1.16 s, sim cold start to the first dia
 | *Re-score 12 (round-12 build; seventh OTA)* | | | | | Today 88.4 · Trends+Body 88.1 · Train 87.6 · Settings 88.9 |
 | *Re-score 13 (round-13 build, already shipped as the eighth OTA)* | | | | | Today 88.5 · Trends+Body 88.9 · Train 88.9 · Settings 89.8 · vacation 8.8 / 8.7 |
 | *Re-score 14 (round-14 build; ninth OTA adds the vacation N-fixes after it)* | | | | | Today 88.9 · Trends+Body 89.1 · Train 89.2 · Settings 89.9 · vacation 90.2 / 89.9 |
+| *Round 15 (tenth OTA): SRCH-1, SET-11, TRN-4, TR-3, BD-1, N4, N6, N7, N12, R1 done (`CHANGELOG.md` 2026-12-04)* | | | | | re-score pending |
 
 \* the final Today grader scored Accessibility at 8 (not 8.5) and four screens captured for the first time.
 Shipped as one OTA — `CHANGELOG.md` 2026-12-01. Screens ≥90 at the end: Sign-out sheet, Send feedback; 89–90: Body and
