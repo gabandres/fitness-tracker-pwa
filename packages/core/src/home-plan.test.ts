@@ -8,6 +8,7 @@ import {
   estimatedMealToday,
   estimatedMealType,
   homePlanOf,
+  planTrainingDay,
   reviewDue,
   reviewRotations,
   weightAlertsQuiet,
@@ -31,6 +32,21 @@ const plan = homePlanOf({
     checkIn: { date: '2026-11-26', title: 'Tape + photo', baseline: { date: '2026-10-30', weightLb: 151.8, waistIn: 31.25, neckIn: 14.5 } },
     estimatedMeals: [{ from: '2026-11-28', to: '2026-12-06', slot: 'Lunch' }],
   },
+});
+
+describe('plan training day (S25 r15 R1)', () => {
+  const plan = { trainingDays: [1, 3, 5] };
+  it('is true on a suggested ISO weekday', () => {
+    expect(planTrainingDay(plan, '2026-12-04')).toBe(true); // Friday
+    expect(planTrainingDay(plan, '2026-11-30')).toBe(true); // Monday
+  });
+  it('is false on other days, with no week, or a bad key', () => {
+    expect(planTrainingDay(plan, '2026-12-03')).toBe(false); // Thursday
+    expect(planTrainingDay({ trainingDays: [7] }, '2026-12-06')).toBe(true); // Sunday
+    expect(planTrainingDay({}, '2026-12-04')).toBe(false);
+    expect(planTrainingDay(null, '2026-12-04')).toBe(false);
+    expect(planTrainingDay(plan, 'x')).toBe(false);
+  });
 });
 
 describe('estimated meal slot (S25 r14 F2)', () => {

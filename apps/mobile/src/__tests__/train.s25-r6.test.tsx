@@ -80,6 +80,12 @@ describe('TR-15 — Next up, done under 48 h ago', () => {
     expect(ui.getByTestId('next-up-start')).toHaveTextContent('Start Upper A');
     expect(ui.queryByText(/another workout/)).toBeNull();
   });
+  it('on a home-plan training day, done yesterday says no "Rest today" (S25 r15 R1)', async () => {
+    const ui = await render(<NextUpCard next={next(1)} planDay onStart={() => {}} onEdit={() => {}} />);
+    expect(ui.queryByTestId('next-up-rest-hint')).toBeNull();
+    expect(ui.queryByText(/Rest today/)).toBeNull();
+    expect(ui.getByText('last done yesterday')).toBeTruthy();
+  });
 });
 
 describe('TR-9 — the rest-bar offer is shorter, its targets are not', () => {

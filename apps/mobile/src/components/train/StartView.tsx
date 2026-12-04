@@ -34,6 +34,7 @@ import {
   activeTravel,
   altitudeNote,
   homePlanOf,
+  planTrainingDay,
   type TemplateDraftDoc,
   trainHeroStats,
   type VolumeCall,
@@ -473,6 +474,8 @@ export function StartView({
           // or a home-plan week note ("No-gym week", S25 r15 N4): Start
           // stays, but as the secondary choice.
           demoted={startDemoted({ trip, altitude, plan: homePlan, today })}
+          // A plan training day wins over "done yesterday, rest" (S25 r15 R1).
+          planDay={!trip && planTrainingDay(homePlan, today)}
           next={nextUp}
           // A deload week names itself on the card that starts it.
           tag={nextUp.template.id && train.deload?.active && train.deload.remaining.includes(nextUp.template.id)

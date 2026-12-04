@@ -38,9 +38,15 @@ export function NextUpCard({
   tag,
   othersBelow = true,
   demoted = false,
+  planDay = false,
   onStart,
   onEdit,
 }: {
+  /** Today is one of the home plan's suggested training days (core
+   *  `planTrainingDay`): the card does not say "Rest today" because of
+   *  yesterday's session — the plan above says today is a training day, and
+   *  two answers to "do I train today?" was the bug (S25 r15 R1). */
+  planDay?: boolean;
   /** Start as the secondary button: a trip's altitude-rest day, when the
    *  card above says to walk only (S25 r14 F1). */
   demoted?: boolean;
@@ -63,7 +69,7 @@ export function NextUpCard({
   const when = lastDoneText(next.daysAgo, next.lastPerformed, t, locale);
   // Done under 48 h ago (S25 r6 TR-15): a novice with one template was told
   // to repeat yesterday's workout. Not a block — a nudge to rest or choose.
-  const recent = next.daysAgo != null && next.daysAgo <= 1;
+  const recent = !planDay && next.daysAgo != null && next.daysAgo <= 1;
   // ONE message, and it leads into the button (S25 r11 TRN-4): "last done
   // yesterday" then "Rest today, or tap Empty workout below" sat over a
   // primary "Start Upper A" — two lines, the second pointing AWAY from the

@@ -198,6 +198,18 @@ export function activeHomeNotes(plan: HomePlan | null, today: string): HomePlanN
   return (plan?.notes ?? []).filter((n) => today >= n.from && today <= n.to);
 }
 
+/**
+ * True when today's ISO weekday is one of the plan's suggested training days
+ * (`trainingDays`). Train then does not tell the lifter to rest because they
+ * trained yesterday: the plan says today is a training day, and two days
+ * running "warns about nothing" (S25 r15 R1).
+ */
+export function planTrainingDay(plan: HomePlan | null, today: string): boolean {
+  if (!plan?.trainingDays?.length || !YMD.test(today)) return false;
+  const iso = ((parseYmd(today).getDay() + 6) % 7) + 1;
+  return plan.trainingDays.includes(iso);
+}
+
 /** The estimated-meal window covering today, or null. */
 export function estimatedMealToday(plan: HomePlan | null, today: string): HomePlanEstimatedMeal | null {
   return (plan?.estimatedMeals ?? []).find((m) => today >= m.from && today <= m.to) ?? null;
