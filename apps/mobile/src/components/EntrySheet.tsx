@@ -96,7 +96,6 @@ import { CountUpText, rippleClip, usePulse } from '@/lib/motion';
 import { useTheme, useThemedStyles, type Theme } from '@/lib/theme-context';
 import { useStacked } from '@/lib/font-scale';
 import { useFormFit } from '@/lib/form-fit';
-import { ScrollEdgeFade } from '@/components/ScrollEdgeFade';
 import { font, radius, space, TARGET } from '@/theme';
 import { formatDate, formatNumber } from '@/lib/date-format';
 
@@ -505,15 +504,6 @@ export function EntrySheet({
   // Whether the form sits scrolled under the header (S25 r6 TL-1): a rule
   // under the header then marks the edge, not fields cut in half.
   const [formScrolled, setFormScrolled] = useState(false);
-  // Whether rows continue below the form's lower edge (S25 r13 LOG-3): the
-  // edge then fades into the pinned Add bar instead of slicing the Time row.
-  const [moreBelow, setMoreBelow] = useState(false);
-  const formContentH = useRef(0);
-  function updateMoreBelow() {
-    const { y, h } = formScroll.current;
-    const more = h > 0 && formContentH.current - formFit.paddingBottom - (y + h) > 1;
-    setMoreBelow((v) => (v === more ? v : more));
-  }
   // Raised by MicButton; rendered full-width under the search row rather than
   // beside the field, which used to collapse it. See MicButton.onFailedChange.
   const [micFailed, setMicFailed] = useState(false);
@@ -2606,7 +2596,6 @@ export function EntrySheet({
                     formScroll.current.y = e.nativeEvent.contentOffset.y;
                     const scrolled = e.nativeEvent.contentOffset.y > 1;
                     setFormScrolled((v) => (v === scrolled ? v : scrolled));
-                    updateMoreBelow();
                   }}
                   onScrollBeginDrag={() => {
                     pinTop.current = false;
@@ -2615,21 +2604,14 @@ export function EntrySheet({
                   // never dropped, so `formScroll.y` ends each move true.
                   onScrollEndDrag={(e) => {
                     formScroll.current.y = e.nativeEvent.contentOffset.y;
-                    updateMoreBelow();
                   }}
                   onMomentumScrollEnd={(e) => {
                     formScroll.current.y = e.nativeEvent.contentOffset.y;
-                    updateMoreBelow();
                   }}
-                  onContentSizeChange={(_w, h) => {
-                    formContentH.current = h;
-                    keepTop();
-                    updateMoreBelow();
-                  }}
+                  onContentSizeChange={keepTop}
                   onLayout={(e) => {
                     formScroll.current.h = e.nativeEvent.layout.height;
                     formFit.onViewHeight(e.nativeEvent.layout.height);
-                    updateMoreBelow();
                     // Unanimated: this fires frame by frame as the keyboard
                     // rises, and the field should ride its top edge, not chase it.
                     if (pinTop.current) keepTop();
@@ -3181,11 +3163,9 @@ export function EntrySheet({
                   {/* The content's natural end, for `useFormFit`. */}
                   <View onLayout={(e) => formFit.onEnd(e.nativeEvent.layout.y)} testID="entry-form-end" />
                 </ScrollView>
-                <ScrollEdgeFade
-                  color={scheme === 'dark' ? colors.card : colors.paper}
-                  visible={moreBelow}
-                  testID="entry-form-fade"
-                />
+                {/* No edge fade (S25 r14): with Time on the Meal line nothing
+                    rests half under the Add bar, and the fade's bands striped
+                    the meal chips. */}
 
                 {formError ? (
                   <Text style={styles.formError} accessibilityRole="alert" accessibilityLiveRegion="polite" testID="entry-form-error">
