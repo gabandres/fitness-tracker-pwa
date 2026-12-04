@@ -1340,6 +1340,7 @@ export const ptBR: Record<I18nKey, string> = {
   'train.nextEditA11y': 'Editar {name}',
   'train.tplEditHint': 'Abre o editor do modelo.',
   'train.tplPreviewHint': 'Mostra os exercícios, com Iniciar e Editar.',
+  'train.editor.nextStart': 'A próxima sessão começa em {load}',
   'train.preview.upFrom': 'sobe de {from}',
   'train.preview.downFrom': 'desce de {from}',
   'train.startNamed': 'Começar {name}',

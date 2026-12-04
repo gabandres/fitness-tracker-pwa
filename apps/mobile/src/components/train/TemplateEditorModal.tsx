@@ -522,11 +522,15 @@ export function TemplateEditorModal({
   train,
   template,
   onClose,
+  startLoad,
 }: {
   visible: boolean;
   train: ReturnType<typeof useTrain>;
   template: WorkoutTemplate | null;
   onClose: () => void;
+  /** Where a session started now opens a saved row (StartView's preview reads
+   *  the same function). */
+  startLoad?: (row: WorkoutTemplate['exercises'][number]) => { load: number | undefined; from?: number } | null;
 }) {
   const t = useT();
   const locale = useLocale();
@@ -2093,6 +2097,13 @@ export function TemplateEditorModal({
                 // Straight sets is what "3 × 8" already says.
                 const showsStructure = declared != null && declared.value !== 'straight';
                 const metaLine = showsStructure ? `${structureName} · ${summary}` : summary;
+                // The preview says "175 lb ↑ up from 170" while this row says
+                // 170: say here where the next session starts (S25 r14 TRN-2).
+                const savedRow = template?.exercises.find((e) => e.exerciseId === d.exerciseId);
+                const start = savedRow && startLoad ? startLoad(savedRow) : null;
+                const nextStart = start?.from != null && start.load != null && Math.abs(start.load - start.from) > 0.01
+                  ? t('train.editor.nextStart', { load: formatLoad(start.load, unitSystem) })
+                  : null;
                 /* ONE ⋯ per card (S25 r3 TR-1/TR-2). A collapsed card had three
                    bare glyphs — chevron, link, ⋯ — and the link (superset) was
                    explained only in What's new. Pairing is a worded row here
@@ -2248,6 +2259,7 @@ export function TemplateEditorModal({
                         }) : null,
                         d.name,
                         metaLine,
+                        nextStart,
                         doseWarnings.has(i) ? t('train.mobilityDoseNote') : null,
                       ].filter(Boolean).join('. ')}
                       testID={`template-ex-toggle-${i}`}
@@ -2269,6 +2281,9 @@ export function TemplateEditorModal({
                         ) : null}
                         <Text style={styles.tplExName}>{d.name}</Text>
                         <Text style={styles.tplExMeta} testID={`template-ex-meta-${i}`}>{metaLine}</Text>
+                        {nextStart ? (
+                          <Text style={styles.tplExMeta} testID={`template-ex-next-${i}`}>{nextStart}</Text>
+                        ) : null}
                         {doseWarnings.has(i) ? (
                           <Text style={styles.tplDoseNote} testID={`template-dose-note-${i}`}>
                             {t('train.mobilityDoseNote')}

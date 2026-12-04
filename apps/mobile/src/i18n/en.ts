@@ -1483,6 +1483,7 @@ export const en = {
   'train.nextEditA11y': 'Edit {name}',
   'train.tplEditHint': 'Opens the template editor.',
   'train.tplPreviewHint': 'Shows its lifts, with Start and Edit.',
+  'train.editor.nextStart': 'Next session starts at {load}',
   'train.preview.upFrom': 'up from {from}',
   'train.preview.downFrom': 'down from {from}',
   'train.startNamed': 'Start {name}',

@@ -334,6 +334,18 @@ export function StartView({
   const sessionLabel = (s: WorkoutSession) =>
     [s.templateName || t('train.workout'), formatDate(s.date, locale, { weekday: 'short', month: 'short', day: 'numeric' })].join(' · ');
 
+  /** The load a session started now opens a template row at — read by the
+   *  preview ("175 lb ↑ up from 170") and the editor ("Next session starts at
+   *  175 lb"), so the two never show different numbers unexplained (S25 r14
+   *  TRN-2). A deload session runs the template's own loads, and an L/R lift
+   *  seeds each side from its own call: both keep the template's line. */
+  const startLoadOf = (tplId: string | undefined, row: WorkoutTemplate['exercises'][number]) => {
+    if (tplId && train.deload?.active && train.deload.remaining.includes(tplId)) return null;
+    if (sidesOf(row).length >= 2) return null;
+    const completed = train.recentSessions.filter((s) => s.status === 'completed');
+    const catalog = train.engineCatalog ?? train.catalog;
+    return sessionStartLoad(row, completed, catalog.find((e) => e.id === row.exerciseId) ?? null);
+  };
   return (
     <Animated.ScrollView contentContainerStyle={styles.body} onScroll={onScroll} scrollEventThrottle={16} testID="train-start-scroll">
       {/* Outside the body's padding, so the row sits where the pinned one did. */}
@@ -701,6 +713,7 @@ export function StartView({
         train={train}
         template={editing && 'id' in editing ? (editing as WorkoutTemplate) : null}
         onClose={() => setEditing(null)}
+        startLoad={(row) => startLoadOf(editing && 'id' in editing ? (editing as WorkoutTemplate).id : undefined, row)}
       />
       <ExerciseDetailSheet
         visible={detailEx !== null}
@@ -733,16 +746,7 @@ export function StartView({
         tpl={preview?.tpl ?? null}
         sub={preview?.sub ?? ''}
         lastSets={(id) => previousSets(exerciseHistory(train.recentSessions, id))}
-        startLoad={(row) => {
-          const tplId = preview?.tpl.id;
-          // A deload session runs the template's own loads, and an L/R lift
-          // seeds each side from its own call: both keep the template's line.
-          if (tplId && train.deload?.active && train.deload.remaining.includes(tplId)) return null;
-          if (sidesOf(row).length >= 2) return null;
-          const completed = train.recentSessions.filter((s) => s.status === 'completed');
-          const catalog = train.engineCatalog ?? train.catalog;
-          return sessionStartLoad(row, completed, catalog.find((e) => e.id === row.exerciseId) ?? null);
-        }}
+        startLoad={(row) => startLoadOf(preview?.tpl.id, row)}
         onClose={() => setPreviewOpen(false)}
         onStart={(tpl) => {
           haptics.tap();
