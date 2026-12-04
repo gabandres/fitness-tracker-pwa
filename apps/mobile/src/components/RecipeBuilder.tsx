@@ -413,12 +413,12 @@ export function RecipeBuilder({ onApply, onCancel, onClose, onDirtyChange }: Pro
                         accessibilityRole="button"
                         accessibilityLabel={t('recipe.useFoodA11y', {
                           name,
-                          portion: shortServingLabel(s, locale),
+                          portion: shortServingLabel(s, locale, unitSystem),
                           kcal: formatNumber(Math.round(s.kcal), locale),
                         })}
                         testID={`recipe-suggest-${i}-${k}`}
                       >
-                        <FoodHitText description={h.description} serving={s} testIDSuffix={`recipe-${i}-${k}`} />
+                        <FoodHitText description={h.description} serving={s} testIDSuffix={`recipe-${i}-${k}`} unitSystem={unitSystem} />
                       </Pressable>
                     );
                   })}

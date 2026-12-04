@@ -108,8 +108,8 @@ describe('TL-25 — one way to start a recipe', () => {
 describe('TL-28 — "Adds 1 giblets" reads as the weight', () => {
   it('a count of one before a plural falls back to grams', () => {
     const { shortServingLabel } = require('@/components/FoodHitText');
-    expect(nb(shortServingLabel({ label: '1 giblets (115 g)', grams: 115 }, 'en'))).toBe('115 g');
-    expect(shortServingLabel({ label: '1 glass (240 g)', grams: 240 }, 'en')).toBe('1 glass (240 g)');
-    expect(shortServingLabel({ label: '1 breast (118 g)', grams: 118 }, 'en')).toBe('1 breast (118 g)');
+    expect(nb(shortServingLabel({ label: '1 giblets (115 g)', grams: 115 }, 'en', 'metric'))).toBe('115 g');
+    expect(shortServingLabel({ label: '1 glass (240 g)', grams: 240 }, 'en', 'metric')).toBe('1 glass (240 g)');
+    expect(shortServingLabel({ label: '1 breast (118 g)', grams: 118 }, 'en', 'metric')).toBe('1 breast (118 g)');
   });
 });

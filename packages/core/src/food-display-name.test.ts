@@ -58,6 +58,16 @@ describe('foodNameParts (S25 r5 SRCH-1)', () => {
     expect(foodNameParts('Bananas, raw')).toEqual({ title: 'Bananas, raw', detail: null });
   });
 
+  it.each([
+    ['Chicken, broiler, rotisserie, BBQ, breast, meat only', 'Chicken breast, meat only', 'broiler, rotisserie, BBQ'],
+    ['Chicken, broiler, rotisserie, BBQ, thigh, meat and skin', 'Chicken thigh, meat and skin', 'broiler, rotisserie, BBQ'],
+    ['Chicken, broiler, rotisserie, BBQ, back meat only', 'Chicken back, meat only', 'broiler, rotisserie, BBQ'],
+    ['Chicken, broiler, rotisserie, BBQ, skin', 'Chicken skin', 'broiler, rotisserie, BBQ'],
+    ['Chicken, broilers or fryers, drumstick, meat only, cooked, fried', 'Chicken drumstick, meat only', 'broilers or fryers, cooked, fried'],
+  ])('the cut leads the title: %s (S25 r15 SRCH-1)', (raw, title, detail) => {
+    expect(foodNameParts(raw)).toEqual({ title, detail });
+  });
+
   it('never splits inside parentheses, and loses no text', () => {
     const raw = 'Bread, whole-wheat, commercially prepared (includes toasted), sliced';
     const { title, detail } = foodNameParts(raw);

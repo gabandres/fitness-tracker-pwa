@@ -226,9 +226,29 @@ describe('U4 — a typed calorie count', () => {
 
 describe('S25 ADD-2 — a portion label that is a sentence', () => {
   it('reads as its weight in a result row', () => {
-    expect(shortServingLabel({ label: '1 unit (yield from 1 lb ready-to-cook chicken)', grams: 136 }, 'en')).toBe('136 g');
-    expect(shortServingLabel({ label: '4 oz (113 g)', grams: 113 }, 'en')).toBe('4 oz (113 g)');
-    expect(shortServingLabel({ label: '1 unit (yield from 1 lb ready-to-cook chicken)', grams: 0 }, 'en')).toMatch(/^1 unit/);
+    expect(shortServingLabel({ label: '1 unit (yield from 1 lb ready-to-cook chicken)', grams: 136 }, 'en', 'metric')).toBe('136 g');
+    expect(shortServingLabel({ label: '1 unit (yield from 1 lb ready-to-cook chicken)', grams: 0 }, 'en', 'metric')).toMatch(/^1 unit/);
+  });
+});
+
+describe('S25 r15 SRCH-1 — one serving style per unit system', () => {
+  const nb = (s: string) => s.replace(/ /g, ' ');
+  const label = (l: string, grams: number, system: 'us' | 'metric') => nb(shortServingLabel({ label: l, grams }, 'en', system));
+  it('imperial: oz first, grams after; a counted portion says its ounces', () => {
+    expect(label('3 oz (85 g)', 85, 'us')).toBe('3 oz (85 g)');
+    expect(label('4 oz (113 g)', 113, 'us')).toBe('4 oz (113 g)');
+    expect(label('100 g', 100, 'us')).toBe('3.5 oz (100 g)');
+    expect(label('1 serving (85 g)', 85, 'us')).toBe('1 serving (3 oz)');
+    expect(label('1 unit (yield from 1 lb ready-to-cook chicken)', 136, 'us')).toBe('4.8 oz (136 g)');
+  });
+  it('metric: grams', () => {
+    expect(label('3 oz (85 g)', 85, 'metric')).toBe('85 g');
+    expect(label('100 g', 100, 'metric')).toBe('100 g');
+    expect(label('1 serving (85 g)', 85, 'metric')).toBe('1 serving (85 g)');
+  });
+  it('a portion with no weight, or no grams in its label, reads as the database wrote it', () => {
+    expect(label('1 bar', 0, 'us')).toBe('1 bar');
+    expect(label('1 cup', 240, 'us')).toBe('1 cup');
   });
 });
 
@@ -241,16 +261,16 @@ describe('S25 r3 ADD-4 — every result row on one base', () => {
   // the per-100 g line moved to Check and add.
   const nb = (s: string) => s.replace(/ /g, ' ');
   it('one line: the portion ⊕ adds, its kcal and its protein', () => {
-    expect(nb(hitLine({ label: '1 slice (12 g)', grams: 12, kcal: 12, protein: 2, kind: 'portion' }, 'en', t))).toBe(
+    expect(nb(hitLine({ label: '1 slice (12 g)', grams: 12, kcal: 12, protein: 2, kind: 'portion' }, 'en', t, 'metric'))).toBe(
       'Adds 1 slice (12 g) · 12 kcal · 2 g protein',
     );
   });
 
   it('the same line on a 100 g row and on a weightless portion', () => {
-    expect(nb(hitLine({ label: '100 g', grams: 100, kcal: 112, protein: 23, kind: 'per100g' }, 'en', t))).toBe(
+    expect(nb(hitLine({ label: '100 g', grams: 100, kcal: 112, protein: 23, kind: 'per100g' }, 'en', t, 'metric'))).toBe(
       'Adds 100 g · 112 kcal · 23 g protein',
     );
-    expect(nb(hitLine({ label: '1 bar', grams: 0, kcal: 230, protein: 21, kind: 'portion' }, 'en', t))).toBe(
+    expect(nb(hitLine({ label: '1 bar', grams: 0, kcal: 230, protein: 21, kind: 'portion' }, 'en', t, 'metric'))).toBe(
       'Adds 1 bar · 230 kcal · 21 g protein',
     );
   });

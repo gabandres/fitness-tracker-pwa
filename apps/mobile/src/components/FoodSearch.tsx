@@ -839,7 +839,7 @@ export function FoodSearch({
                     {/* The default portion's numbers, when the hit already carries
                         them (every bundled-index hit does). A row that would need
                         a detail fetch to say this simply doesn't. */}
-                    <FoodHitText description={h.description} serving={s} testIDSuffix={`${h.source}-${h.id}`} />
+                    <FoodHitText description={h.description} serving={s} testIDSuffix={`${h.source}-${h.id}`} unitSystem={unitSystem} />
                     {h.brand || trustKey ? (
                     <View style={styles.hitMeta}>
                       {h.brand ? <Text style={styles.hitBrand} maxFontSizeMultiplier={2.2}>{h.brand}</Text> : null}

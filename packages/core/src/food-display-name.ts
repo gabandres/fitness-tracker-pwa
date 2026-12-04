@@ -127,6 +127,30 @@ export function foodNameParts(raw: string): { title: string; detail: string | nu
     title = `${title}, ${segs[i]}`;
     i++;
   }
-  const rest = segs.slice(i).join(', ');
-  return { title, detail: rest || null };
+  const rest = segs.slice(i);
+  // The cut names the food (S25 r15 SRCH-1): five rotisserie rows all titled
+  // "Chicken, broiler, rotisserie" differed only in the grey line. When the
+  // cut ("breast", "thigh") fell to the detail, it joins the noun in the title
+  // with its meat/skin qualifier ("Chicken breast, meat only"), and the
+  // qualifiers it passed move to the detail, in order. No word is dropped.
+  const cutAt = rest.findIndex((s) => CUT.test(s));
+  if (cutAt >= 0 && !/\s/.test(segs[0])) {
+    const m = CUT.exec(rest[cutAt])!;
+    const moved = new Set([cutAt]);
+    let qualifier = m[2] ? m[2].toLowerCase() : null;
+    if (!qualifier && cutAt + 1 < rest.length && SKIN.test(rest[cutAt + 1])) {
+      qualifier = rest[cutAt + 1];
+      moved.add(cutAt + 1);
+    }
+    const cutTitle = `${segs[0]} ${m[1].toLowerCase()}${qualifier ? `, ${qualifier}` : ''}`;
+    const detail = [...segs.slice(1, i), ...rest.filter((_, k) => !moved.has(k))].join(', ');
+    return { title: cutTitle, detail: detail || null };
+  }
+  return { title, detail: rest.join(', ') || null };
 }
+
+/** A cut of meat as its own segment, with an optional trailing qualifier
+ *  ("back meat only"). */
+const CUT = /^(breast|thigh|drumstick|wing|back|leg|neck|skin|tenderloins?)(?:\s+(meat only|meat and skin))?$/i;
+/** How much of the cut: "meat only", "meat and skin", "skin eaten". */
+const SKIN = /^(meat only|meat and skin|skin(?: \/ coating)? (?:not )?eaten|with skin|without skin|skinless)$/i;

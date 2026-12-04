@@ -61,7 +61,7 @@ describe('REC-1 — ingredients come from the food index', () => {
     expect(view.getByTestId('search-hit-title-recipe-0-0')).toHaveTextContent('Chicken breast, baked, coated');
     expect(row.props.accessibilityLabel).toContain('Use Chicken breast, baked, coated, skin / coating eaten:');
     // The number and its unit are one word (S25 AX-13): a no-break space.
-    expect(row.props.accessibilityLabel).toMatch(/1 medium breast \(120\sg\)/);
+    expect(row.props.accessibilityLabel).toMatch(/1 medium breast \(4\.2\soz\)/);
     expect(row.props.accessibilityLabel).toContain('250 calories');
 
     await act(async () => { fireEvent.press(row); });
@@ -108,7 +108,7 @@ describe('SRCH-1 — result rows', () => {
     await waitFor(() => expect(view.getByTestId('search-hit-title-fdc-c1')).toBeTruthy());
     expect(view.getByTestId('search-hit-title-fdc-c1')).toHaveTextContent('Chicken breast, baked, coated');
     expect(view.getByTestId('search-hit-detail-fdc-c1')).toHaveTextContent('skin / coating eaten');
-    expect(view.getByTestId('search-hit-portion-fdc-c1')).toHaveTextContent(/^Adds 1 medium breast \(120\sg\) · 250\skcal · 30\sg protein$/);
+    expect(view.getByTestId('search-hit-portion-fdc-c1')).toHaveTextContent(/^Adds 1 medium breast \(4\.2\soz\) · 250\skcal · 30\sg protein$/);
     // One numbers line (S25 r6 TL-3): no per-100 g line on the row.
     expect(view.queryByTestId('search-hit-base-fdc-c1')).toBeNull();
     // The row's spoken name is still the whole name.

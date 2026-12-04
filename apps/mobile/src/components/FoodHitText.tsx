@@ -1,5 +1,5 @@
 import { StyleSheet, Text } from 'react-native';
-import { type ServingOption, bindUnits, foodNameParts, withUnit } from '@macrolog/core';
+import { type ServingOption, type UnitSystem, bindUnits, foodNameParts, withUnit } from '@macrolog/core';
 import { type Locale, type TFn, useLocale, useT } from '@/i18n';
 import { formatNumber } from '@/lib/date-format';
 import { useStacked } from '@/lib/font-scale';
@@ -15,23 +15,27 @@ import { font } from '@/theme';
  *   preparation clauses ("skin / coating eaten, from raw") as a muted subtitle,
  *   where they used to run the bold name to two lines and an ellipsis.
  * - One numbers line (S25 r6 TL-3): the portion ⊕ adds, its kcal and protein.
- *   Wraps rather than truncating (S25 r2 ADD-4).
+ *   Wraps rather than truncating (S25 r2 ADD-4). Its portion reads in ONE
+ *   style per unit system (S25 r15 SRCH-1): see {@link shortServingLabel}.
  */
 export function FoodHitText({
   description,
   serving,
   testIDSuffix,
+  unitSystem,
 }: {
   description: string;
   serving: ServingOption | null;
   testIDSuffix: string;
+  /** The profile's units: the portion's weight reads oz first, or grams. */
+  unitSystem: UnitSystem;
 }) {
   const t = useT();
   const locale = useLocale();
   const styles = useThemedStyles(createStyles);
   const stacked = useStacked();
   const { title, detail } = foodNameParts(description);
-  const line = serving ? hitLine(serving, locale, t) : null;
+  const line = serving ? hitLine(serving, locale, t, unitSystem) : null;
   return (
     <>
       <Text style={styles.hitDesc} numberOfLines={stacked ? undefined : 2} maxFontSizeMultiplier={2.2} testID={`search-hit-title-${testIDSuffix}`}>
@@ -59,10 +63,29 @@ export function FoodHitText({
  * plural ("1 giblets (115 g)", S25 r7 TL-28): the weight says it without the
  * grammar slip. Exported for test.
  */
-export function shortServingLabel(s: Pick<ServingOption, 'label' | 'grams'>, locale: Locale): string {
+export function shortServingLabel(s: Pick<ServingOption, 'label' | 'grams'>, locale: Locale, system: UnitSystem): string {
   if (!(s.grams > 0)) return s.label;
-  if (s.label.length <= SERVING_LABEL_MAX && !ONE_OF_PLURAL.test(s.label)) return s.label;
-  return withUnit(formatNumber(Math.round(s.grams), locale), 'g');
+  // ONE style per unit system (S25 r15 SRCH-1): one list mixed "100 g",
+  // "3 oz (85 g)" and "1 serving (85 g)" for the same user. A weight reads
+  // "3 oz (85 g)" (imperial, oz first) or "85 g" (metric); a counted portion
+  // keeps its name and says its weight in the same unit: "1 serving (3 oz)",
+  // "1 serving (85 g)". Display only — the portion itself is unchanged.
+  const grams = withUnit(formatNumber(Math.round(s.grams), locale), 'g');
+  const weight = system === 'us' ? `${withUnit(ozText(s.grams, locale), 'oz')} (${grams})` : grams;
+  if (WEIGHT_LABEL.test(s.label)) return weight;
+  if (s.label.length > SERVING_LABEL_MAX || ONE_OF_PLURAL.test(s.label)) return weight;
+  const counted = GRAMS_SUFFIX.exec(s.label);
+  if (counted && system === 'us') return `${counted[1]} (${withUnit(ozText(s.grams, locale), 'oz')})`;
+  return s.label;
+}
+/** "100 g", "3 oz (85 g)", "1.5 oz": a label that is only a weight. */
+const WEIGHT_LABEL = /^\s*[\d.,/]+\s*(g|oz)\b(\s*\([^)]*\))?\s*$/i;
+/** "1 serving (85 g)": a counted portion with its grams in parentheses. */
+const GRAMS_SUFFIX = /^(.*\S)\s*\(\s*[\d.,]+\s*g\s*\)\s*$/i;
+/** Ounces to one decimal, ".0" dropped: 85 g → "3", 100 g → "3.5", 12 g → "0.4". */
+function ozText(grams: number, locale: Locale): string {
+  const oz = Math.round((grams / 28.3495) * 10) / 10;
+  return formatNumber(oz, locale);
 }
 /** "1 giblets", "1 wings": a count of one before a word ending in a plural s. */
 const ONE_OF_PLURAL = /^1\s+[a-z]+[^s\s]s\b/i;
@@ -75,10 +98,10 @@ const SERVING_LABEL_MAX = 24;
  * ADD-4) made a row four lines with two kcal numbers; the food per 100 g is on
  * Check and add now. Exported for test.
  */
-export function hitLine(s: ServingOption, locale: Locale, t: TFn): string {
+export function hitLine(s: ServingOption, locale: Locale, t: TFn, system: UnitSystem): string {
   return bindUnits(
     t('food.logsPortion', {
-      portion: shortServingLabel(s, locale),
+      portion: shortServingLabel(s, locale, system),
       kcal: formatNumber(Math.round(s.kcal), locale),
       protein: formatNumber(Math.round(s.protein), locale),
     }),
