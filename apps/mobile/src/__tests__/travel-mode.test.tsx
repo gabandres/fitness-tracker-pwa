@@ -11,7 +11,7 @@ import { EyeballMealSheet, eyeballEntry, EYEBALL_SIZES } from '@/components/Eyeb
 import { TravelCard } from '@/components/TravelCard';
 import { HomePlanTodayCard } from '@/components/HomePlanCards';
 import { draftToPeriod } from '@/components/TravelSettingsCard';
-import { TripTrainNote } from '@/components/train/VacationTrainCards';
+import { TripTrainNote, startDemoted } from '@/components/train/VacationTrainCards';
 import { maintenanceNotes } from '@/components/HeroRings';
 import { recommendationText } from '@/components/train/recommendation-text';
 import { entryFromLog } from '@/lib/entry-from-log';
@@ -179,7 +179,20 @@ describe('Train on a trip (S25 r14 F1)', () => {
   it('StartView reads the same altitudeNote as Today, and demotes Start on it', () => {
     const src = require('fs').readFileSync(require('path').join(__dirname, '..', 'components/train/StartView.tsx'), 'utf8') as string;
     expect(src).toMatch(/altitudeNote\(today, trip\)/);
-    expect(src).toMatch(/demoted=\{altitude != null\}/);
+    expect(src).toMatch(/demoted=\{startDemoted\(\{ trip, altitude, plan: homePlan, today \}\)\}/);
+  });
+});
+
+describe('Start during a home-plan week (S25 r15 N4)', () => {
+  const plan = { label: 'No-gym week', trainingDays: [1, 3, 5], notes: [{ from: '2026-11-30', to: '2026-12-06', label: 'No-gym week', note: 'Bodyweight sessions at home' }] };
+  it('is the secondary button while a week note is active', () => {
+    expect(startDemoted({ trip: null, altitude: null, plan, today: '2026-12-04' })).toBe(true);
+  });
+  it('is the primary outside the note, with no plan, and on a trip\'s normal days', () => {
+    expect(startDemoted({ trip: null, altitude: null, plan, today: '2026-12-07' })).toBe(false);
+    expect(startDemoted({ trip: null, altitude: null, plan: null, today: '2026-12-04' })).toBe(false);
+    expect(startDemoted({ trip: BOLIVIA, altitude: null, plan, today: '2026-12-04' })).toBe(false);
+    expect(startDemoted({ trip: BOLIVIA, altitude: { place: 'Cochabamba', day: 2 }, plan: null, today: '2026-11-02' })).toBe(true);
   });
 });
 

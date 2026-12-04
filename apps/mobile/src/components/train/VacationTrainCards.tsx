@@ -13,7 +13,7 @@
 import Ionicons from '@/components/Icon';
 import { useMemo } from 'react';
 import { Text, View } from 'react-native';
-import { activeHomeNotes, dayBoundaryOf, dayKeyAt, homePlanOf, type TravelPeriod } from '@macrolog/core';
+import { activeHomeNotes, dayBoundaryOf, dayKeyAt, homePlanOf, type HomePlan, type TravelPeriod } from '@macrolog/core';
 import { formatDate } from '@/lib/date-format';
 import { useLocale, useT } from '@/i18n';
 import { useAuth } from '@/lib/auth';
@@ -52,6 +52,27 @@ export function TripTrainNote({
       )}
     </View>
   );
+}
+
+/**
+ * Whether Train's "Start <template>" drops to the outlined, secondary button:
+ * on a trip's altitude-rest day (S25 r14 F1), and on any day a home-plan week
+ * note is active ("No-gym week — bodyweight sessions at home", S25 r15 N4), so
+ * the filled primary never contradicts the card above it. Copy is unchanged.
+ */
+export function startDemoted({
+  trip,
+  altitude,
+  plan,
+  today,
+}: {
+  trip: TravelPeriod | null;
+  altitude: { place: string; day: number } | null;
+  plan: HomePlan | null;
+  today: string;
+}): boolean {
+  if (trip) return altitude != null;
+  return activeHomeNotes(plan, today).length > 0;
 }
 
 export function HomePlanWeekCard({ now }: { now: number }) {

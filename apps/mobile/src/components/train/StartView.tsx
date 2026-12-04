@@ -33,6 +33,7 @@ import {
   withoutTravelWeights,
   activeTravel,
   altitudeNote,
+  homePlanOf,
   type TemplateDraftDoc,
   trainHeroStats,
   type VolumeCall,
@@ -51,7 +52,7 @@ import { lastDoneText } from '@/components/train/last-done';
 import { ExerciseMenuSheet, type ExerciseMenuAction } from '@/components/train/ExerciseMenuSheet';
 import { MenuButton } from '@/components/MenuButton';
 import { NextUpCard } from '@/components/train/NextUpCard';
-import { HomePlanWeekCard, TripTrainNote } from '@/components/train/VacationTrainCards';
+import { HomePlanWeekCard, TripTrainNote, startDemoted } from '@/components/train/VacationTrainCards';
 import { TemplateEditorModal } from '@/components/train/TemplateEditorModal';
 import type { TrainState } from '@/hooks/useTrain';
 import { type I18nKey, type Locale, type TFn, useLocale, useT } from '@/i18n';
@@ -223,6 +224,7 @@ export function StartView({
   // writes Today's "walk only for the first 2–3 days" (S25 r14 F1).
   const trip = useMemo(() => activeTravel(today, travelPeriodsOf(profile)), [profile, today]);
   const altitude = altitudeNote(today, trip);
+  const homePlan = useMemo(() => homePlanOf(profile as { homePlan?: unknown } | null), [profile]);
   const calls = useMemo(
     () => volumeCalls(audit, phase, muscleSignals(train.recentSessions, train.catalog, now)),
     [audit, phase, train.recentSessions, train.catalog, now],
@@ -467,9 +469,10 @@ export function StartView({
 
       {nextUp ? (
         <NextUpCard
-          // An altitude-rest day (Today: "walk only for the first 2–3 days"):
-          // Start stays, but as the secondary choice.
-          demoted={altitude != null}
+          // An altitude-rest day (Today: "walk only for the first 2–3 days"),
+          // or a home-plan week note ("No-gym week", S25 r15 N4): Start
+          // stays, but as the secondary choice.
+          demoted={startDemoted({ trip, altitude, plan: homePlan, today })}
           next={nextUp}
           // A deload week names itself on the card that starts it.
           tag={nextUp.template.id && train.deload?.active && train.deload.remaining.includes(nextUp.template.id)
