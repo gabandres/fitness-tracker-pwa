@@ -782,6 +782,10 @@ function WeightTrendCardImpl({ keys, series, days, unitSystem, milestones, paceL
           <View style={styles.legend} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
             <LegendItem color={colors.teal} label={t('trends.legendTrend')} />
             <LegendItem color={colors.lineStrong} label={t('trends.legendScale')} dot />
+            {/* Every chart that draws a ◆ names it (S25 r14 TR-2). */}
+            {view.marks.length > 0 ? (
+              <Text style={styles.legendText} testID="weight-legend-milestone">{t('trends.legendMilestone')}</Text>
+            ) : null}
           </View>
         </>
       )}
@@ -1061,6 +1065,10 @@ function ProteinTrendCardImpl({ keys, protein, carbs, fat, days, target, milesto
         <LegendItem color={lineColor} label={t('trends.legendProteinAvg')} />
         <LegendItem color={colors.lineStrong} label={dailyLegend} dot />
         {goal > 0 ? <LegendItem color={colors.muted} label={t('trends.legendTarget')} dotted /> : null}
+        {/* Every chart that draws a ◆ names it (S25 r14 TR-2). */}
+        {view.marks.length > 0 ? (
+          <Text style={styles.legendText} testID="protein-legend-milestone">{t('trends.legendMilestone')}</Text>
+        ) : null}
       </View>
     </View>
   );

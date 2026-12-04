@@ -295,7 +295,7 @@ describe('the maintenance chart says what is actually drawn (review S20, bug 7)'
 
   it('names a leading stretch with a line and no logged dots (S25 r7 TR-8)', async () => {
     const v = await drawLead([null, null, null, 1800, 1900, 2000]);
-    expect(v.getByTestId('expenditure-chart-lead-note', { includeHiddenElements: true })).toHaveTextContent('Nothing logged');
+    expect(v.getByTestId('expenditure-chart-lead-note', { includeHiddenElements: true })).toHaveTextContent('No meals logged');
   });
 
   it('says nothing when the dots start with the line (S25 r7 TR-8)', async () => {
@@ -416,6 +416,11 @@ describe('the protein chart', () => {
     // How to read one lives in the glossary, not a row on every card.
     expect(earlier.queryByTestId('protein-milestone-key', { includeHiddenElements: true })).toBeNull();
     expect(earlier.queryByText(/touch and hold, then drag to it/, { includeHiddenElements: true })).toBeNull();
+    // …but the legend names the mark it draws, as the maintenance hint does (S25 r14 TR-2).
+    expect(earlier.getByTestId('protein-legend-milestone', { includeHiddenElements: true })).toHaveTextContent('◆ Milestone');
+    // No diamond on screen, no word for it.
+    const none = await render(card(new Date(2026, 8, 1, 9)));
+    expect(none.queryByTestId('protein-legend-milestone', { includeHiddenElements: true })).toBeNull();
   });
 });
 
