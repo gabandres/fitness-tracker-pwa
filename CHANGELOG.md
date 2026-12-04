@@ -4,6 +4,15 @@ Entries below that cite "the row in `apps/mobile/AGENTS.md`" mean the OTA/build
 ledger, which moved verbatim to `apps/mobile/docs/fingerprint-ledger.md` on
 2026-09-14 (AGENTS.md keeps only the current-fingerprint table).
 
+## 2026-12-04 — Sentry: IGNIA-MOBILE-1D ignored as OS noise
+
+Headless Sentry auto-fix run. **IGNIA-MOBILE-1D** (1.2.11 / build 75, 1 event, iPhone 11, iOS 18.7.8): an iOS "App
+Hang Fully Blocked" of 2.4–3.2 s ~20 s after a cold launch that had just downloaded an OTA, on the sign-up form's
+first-name field. The main thread was blocked inside UIKit's keyboard focus change, waiting on the system's
+hardware-keyboard service (`BKSHIDKeyboardService allKeyboardDevices` via `-[UITextField resignFirstResponder]`).
+`react-native-keyboard-controller`'s `resignFirstResponder` swizzle is on the stack only as a pass-through. No app
+code runs in the blocked frames, so there is nothing to fix. Ignored in Sentry until a second user hits it.
+
 ## 2026-12-04 — S25 round 16: the eleventh UX OTA (two follow-ups to round 15; re-score pending)
 
 Gated on the full suites (mobile jest 4250/4250, core vitest 2980/2980, tsc).
