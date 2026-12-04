@@ -138,8 +138,9 @@ export function FastingTrendsCard({
     // A residue of the thing you asked to remove is worse than the thing.
     if (stubDismissed) return null;
     return (
-      <View testID="fasting-empty-row">
-        <View style={styles.hairline} />
+      // A compact card like Sleep/Water above it (S25 r14 TR-4): between two
+      // hairlines under the last card it read as an unfinished orphan.
+      <View testID="fasting-empty-row" style={styles.card}>
         {/* Sentence on its own line, actions under it (S25 r5 TR-8). */}
         <TrendsStubRow
           testIDPrefix="fasting"
@@ -165,7 +166,6 @@ export function FastingTrendsCard({
           }}
           onHide={dismissStub}
         />
-        <View style={styles.hairline} />
       </View>
     );
   }
@@ -363,5 +363,4 @@ const createStyles = ({ colors }: Theme) =>
     claim: { fontSize: font.body, color: colors.ink, lineHeight: 22 },
     foot: { fontSize: font.tiny, color: colors.muted },
     // The under-threshold row: one line, hairline-bounded, no card.
-    hairline: { height: 1, backgroundColor: colors.line },
   });
