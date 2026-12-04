@@ -20,7 +20,8 @@ Gated on the full suites (mobile jest 4249/4249, core vitest 2979/2979, tsc, Rea
   row opens (TRN-4).
 - **Settings:** Advanced folds the training rules under one closed "Program rules" row; the field reads "Add a set when
   I reach…" (SET-11).
-No native change. OTA from `OTA_SHA` (gated `ota-release.sh`): iOS group `IOS_GROUP`, Android `ANDROID_GROUP`.
+No native change. OTA from `632f5833` (gated `ota-release.sh`): iOS group
+`48db64d7-ad6b-426a-a9eb-647f143d57be`, Android `b8f20aa4-7f3e-47c9-b084-198f901991b7` (vc 53).
 
 ## 2026-12-04 — S25 round 14: the ninth UX OTA (re-score 13: Today 88.9, Trends+Body 89.1, Train 89.2, Settings 89.9; vacation 90.2 / 89.9)
 
