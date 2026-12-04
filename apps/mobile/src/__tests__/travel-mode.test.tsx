@@ -75,7 +75,7 @@ describe('the home plan\'s estimated meal keeps its slot (S25 r14 F2)', () => {
     const ui = await render(
       <EyeballMealSheet visible onClose={jest.fn()} onSave={onSave} initialName="Lunch (estimated)" mealType="lunch" slotLabel="Lunch" />,
     );
-    expect(ui.getByTestId('eyeball-hint')).toHaveTextContent(/^Logs into Lunch\. S ≈ 300 kcal/);
+    expect(ui.getByTestId('eyeball-hint')).toHaveTextContent(/^Logs into Lunch\. Pick a size/);
     // The protein-first switch starts off (S25 r14 F6).
     expect(ui.getByTestId('eyeball-protein-first').props.value).toBe(false);
     await fireEvent.press(ui.getByTestId('eyeball-save'));
