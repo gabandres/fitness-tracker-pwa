@@ -324,8 +324,20 @@ describe('copy', () => {
     expect(s.getByTestId('log-weight').props.accessibilityRole).toBe('button');
     await fireEvent.press(s.getByTestId('log-weight'));
     expect(s.getByTestId('weight-save').props.accessibilityRole).toBe('button');
-    // The bottom Save every logging sheet has, not a header action (S25 r11 LOG-3).
-    expect(within(s.getByTestId('weight-title')).queryByTestId('weight-save')).toBeNull();
+    // In the header, as Add measurement has it: ONE Save pattern on Body's
+    // two logging sheets (S25 r15 BD-1; was the bottom button, r11 LOG-3).
+    expect(within(s.getByTestId('weight-title')).getByTestId('weight-save')).toBeTruthy();
+  });
+
+  it('weight and measurement save the same way: header Save, grey until it can save (S25 r15 BD-1)', async () => {
+    const s = await render(<BodyScreen />);
+    await fireEvent.press(s.getByTestId('log-weight'));
+    await fireEvent.changeText(s.getByTestId('weight-input'), '');
+    expect(s.getByTestId('weight-save').props.accessibilityState).toEqual(expect.objectContaining({ disabled: true }));
+    await fireEvent.changeText(s.getByTestId('weight-input'), '181.2');
+    expect(s.getByTestId('weight-save').props.accessibilityState).toEqual(expect.objectContaining({ disabled: false }));
+    const src = require('fs').readFileSync(require('path').join(__dirname, '..', 'components/body/MeasurementSheet.tsx'), 'utf8') as string;
+    expect(src).toMatch(/trailing=\{\{\s+label: t\('common\.save'\)/);
   });
 });
 
