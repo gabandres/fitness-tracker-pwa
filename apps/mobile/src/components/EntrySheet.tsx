@@ -368,6 +368,8 @@ export function EntrySheet({
   // the date row.
   const [entryDate, setEntryDate] = useState<Date>(new Date());
   const showDateRow = editing != null || dateKey != null;
+  // No date row: Time joins the Meal label's line (S25 r14 LOG-1).
+  const timeBesideMeal = hasNativeDateField && !showDateRow;
   // The TIME row shows on every form, today-adds included (2026-10-03: a day
   // logged at night stamped breakfast at 22:00, and fixing it was an add, an
   // edit and 22 stepper taps). A today-add whose time was never touched still
@@ -2946,15 +2948,50 @@ export function EntrySheet({
                     </View>
                   ) : null}
 
-                  <Field label={t('entry.meal')}>
-                    <MealSlotChips
-                      value={mealType}
-                      onChange={(next) => {
-                        setMealTouched(true);
-                        setMealType(next);
-                      }}
-                    />
-                  </Field>
+                  {/* Time rides the Meal label's line when there is no date row
+                      (S25 r14 LOG-1): on its own row under the chips it sat
+                      half under the pinned Add bar, and the edge fade drew it
+                      as a ghost pill. */}
+                  {timeBesideMeal ? (
+                    <View style={{ gap: space.xs }}>
+                      <AdaptiveRow gap={space.md} testID="entry-time-row">
+                        <Text style={[styles.fieldLabel, styles.mealTimeLabel]} maxFontSizeMultiplier={2.2}>
+                          {t('entry.meal')}
+                        </Text>
+                        <View style={styles.mealTimeRight}>
+                          {/* The picker carries the same name; read once. */}
+                          <Text style={styles.fieldLabel} maxFontSizeMultiplier={2.2} importantForAccessibility="no" accessibilityElementsHidden>
+                            {t('entry.time')}
+                          </Text>
+                          <TimeOfDayRow
+                            at={entryDate}
+                            draft={timeDraft}
+                            onDraftChange={setTimeDraft}
+                            onStep={shiftEntryTime}
+                            onCommit={commitTypedTime}
+                            onSet={(next) => applyEntryTime(next, Platform.OS === 'ios')}
+                          />
+                        </View>
+                      </AdaptiveRow>
+                      <MealSlotChips
+                        value={mealType}
+                        onChange={(next) => {
+                          setMealTouched(true);
+                          setMealType(next);
+                        }}
+                      />
+                    </View>
+                  ) : (
+                    <Field label={t('entry.meal')}>
+                      <MealSlotChips
+                        value={mealType}
+                        onChange={(next) => {
+                          setMealTouched(true);
+                          setMealType(next);
+                        }}
+                      />
+                    </Field>
+                  )}
 
                   {showDateRow ? (
                     <Field label={t('entry.date')}>
@@ -3005,7 +3042,7 @@ export function EntrySheet({
                       WRITE-1): on its own line under "Time" the chip sat half
                       under the keyboard at rest. The typed field and its four
                       steps keep the full row they need. */}
-                  {hasNativeDateField ? (
+                  {timeBesideMeal ? null : hasNativeDateField ? (
                     <AdaptiveRow gap={space.md} testID="entry-time-row">
                       {/* The picker carries the same name; read once. */}
                       <Text style={styles.fieldLabel} maxFontSizeMultiplier={2.2} importantForAccessibility="no" accessibilityElementsHidden>
@@ -3589,6 +3626,8 @@ const createStyles = ({ scheme, colors, shadow }: Theme) => StyleSheet.create({
   inputInvalid: { borderColor: colors.danger, borderWidth: 2 },
   fieldError: { color: colors.danger, fontSize: font.small },
   fieldLabel: { fontSize: font.small, color: colors.muted, fontWeight: '600' },
+  mealTimeLabel: { flex: 1 },
+  mealTimeRight: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   input: {
     backgroundColor: colors.inputBg,
     borderWidth: 1,
