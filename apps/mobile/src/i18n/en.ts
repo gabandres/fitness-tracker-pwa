@@ -3622,6 +3622,7 @@ export const en = {
   'medication.todayLog': 'Log dose',
   'medication.todayOpen': 'Open medication',
   'trends.answer.pfProtein': 'Over the last 7 days protein averaged {n} g a day; your target is {target} g.',
+  'trends.answer.pfProtein4w': 'Over the last 4 weeks protein averaged {n} g a day; your target is {target} g.',
   'trends.answer.pfKcalIn': 'Calories are averaging {n}, inside your {min}–{max} range.',
   'trends.answer.pfKcalBelow': 'Calories are averaging {n}, below your {min}–{max} range.',
   'trends.answer.pfKcalAbove': 'Calories are averaging {n}, above your {min}–{max} range.',

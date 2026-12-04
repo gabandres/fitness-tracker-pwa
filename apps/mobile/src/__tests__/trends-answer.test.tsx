@@ -122,6 +122,20 @@ describe('trendsAnswer — protein first', () => {
     expect(plain(a.eating ?? '')).toMatch(/inside your 1,500–2,300 range/);
   });
 
+  it('reads the pace\'s 4 weeks when they are there, so the card speaks one window (S25 r16)', () => {
+    const a = trendsAnswer({
+      ...base,
+      insights: week,
+      leadInsights: { avgUnderTarget: 100, avgCalories: 2000, avgProtein: 141.2 },
+      proteinFirst: pf,
+    });
+    if (a.kind !== 'sentence') throw new Error('expected sentences');
+    expect(plain(a.eating ?? '')).toBe(
+      'Over the last 4 weeks protein averaged 141 g a day; your target is 140 g. Calories are averaging 2,000, inside your 1,850–2,150 range.',
+    );
+    expect(a.coachQuestion).toMatch(/averaging 141 g of protein/);
+  });
+
   it('a range that is one number says only the protein sentence', () => {
     const a = trendsAnswer({ ...base, insights: week, proteinFirst: { ...pf, kcalMin: 1850, kcalMax: 1850 } });
     if (a.kind !== 'sentence') throw new Error('expected sentences');

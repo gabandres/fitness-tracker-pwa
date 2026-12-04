@@ -244,7 +244,7 @@ export function trendsAnswer(input: {
   /** The intake over the pace's 4 weeks (useTrends `leadInsights`): the
    *  eating sentence then reads the SAME window as the pace beside it (S25
    *  r15 TR-3). Absent → the 7-day `insights`, said as 7 days. */
-  leadInsights?: Pick<WeeklyInsights, 'avgUnderTarget'> | null;
+  leadInsights?: (Pick<WeeklyInsights, 'avgUnderTarget'> & Partial<Pick<WeeklyInsights, 'avgCalories' | 'avgProtein'>>) | null;
   loggedThisWeek: number;
   weighIns: number;
   hasTarget: boolean;
@@ -276,20 +276,27 @@ export function trendsAnswer(input: {
     qWeight = dir === 'steady' ? t('coach.q.steady') : t(dir === 'down' ? 'coach.q.down' : 'coach.q.up', { rate });
   }
   const pf = input.proteinFirst;
-  if (pf && insights.avgProtein != null && insights.avgCalories != null) {
+  // Protein-first reads the pace's 4 weeks too when they are there (S25 r16),
+  // so the whole card speaks one window.
+  const pfLead =
+    input.leadInsights?.avgProtein != null && input.leadInsights.avgCalories != null
+      ? { avgProtein: input.leadInsights.avgProtein, avgCalories: input.leadInsights.avgCalories }
+      : null;
+  const pfSrc = pfLead ?? (insights.avgProtein != null && insights.avgCalories != null ? { avgProtein: insights.avgProtein, avgCalories: insights.avgCalories } : null);
+  if (pf && pfSrc) {
     qEating = t('coach.q.protein', {
-      n: formatNumber(Math.round(insights.avgProtein), locale),
+      n: formatNumber(Math.round(pfSrc.avgProtein), locale),
       target: formatNumber(pf.proteinTarget, locale),
     });
-    const protein = t('trends.answer.pfProtein', {
-      n: formatNumber(Math.round(insights.avgProtein), locale),
+    const protein = t(pfLead ? 'trends.answer.pfProtein4w' : 'trends.answer.pfProtein', {
+      n: formatNumber(Math.round(pfSrc.avgProtein), locale),
       target: formatNumber(pf.proteinTarget, locale),
     });
-    const state = calorieRangeState(insights.avgCalories, pf);
+    const state = calorieRangeState(pfSrc.avgCalories, pf);
     const calories =
       pf.kcalMin < pf.kcalMax
         ? t(state === 'in' ? 'trends.answer.pfKcalIn' : state === 'below' ? 'trends.answer.pfKcalBelow' : 'trends.answer.pfKcalAbove', {
-            n: formatNumber(Math.round(insights.avgCalories), locale),
+            n: formatNumber(Math.round(pfSrc.avgCalories), locale),
             min: formatNumber(displayKcalRange(pf).min, locale),
             max: formatNumber(displayKcalRange(pf).max, locale),
           })
