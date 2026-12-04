@@ -460,7 +460,7 @@ export const ptBR: Record<I18nKey, string> = {
     'Dias seguidos em que você registrou algo. É um empurrãozinho, não uma nota — quebrar uma não custa nada.',
   'numbers.glossary.measured': 'Medido',
   'numbers.glossary.measuredBody':
-    'A palavra Medido abaixo de Manutenção significa que o número veio dos SEUS dados — o que você comeu contra como o seu peso realmente se moveu. "Melhora conforme você registra" significa que uma parte ainda é a estimativa por fórmula; essa parte diminui conforme as lacunas saem do seu histórico. Antes de haver dados seus suficientes, o Ignia usa a estimativa por fórmula, calculada com peso, altura, idade, sexo e atividade, e diz isso.',
+    'Medido significa que o número vem dos seus dados: o que você comeu e como o seu peso se moveu. "Melhora conforme você registra" significa que uma parte ainda é a estimativa por fórmula (do seu peso, altura, idade, sexo e atividade), e essa parte diminui conforme você registra mais dias.',
   'numbers.glossary.completeness': 'Completude do registro',
   'numbers.glossary.completenessBody':
     'Quantos dos últimos dias você realmente registrou. Acima de 70% confiamos no número medido; abaixo disso nos apoiamos na fórmula. Quanto mais alto, melhor.',
@@ -2150,7 +2150,7 @@ export const ptBR: Record<I18nKey, string> = {
   'settings.deleteAccount': 'Excluir conta',
   'settings.deleteAccountSub': 'Apagar permanentemente a sua conta e os seus dados',
   'settings.deleteAccountBusy': 'Excluindo a sua conta…',
-  'settings.deleteConfirmBody': 'Isto apaga permanentemente a sua conta e todos os registros, pesos, medidas e fotos que você salvou. Não dá para desfazer.',
+  'settings.deleteConfirmBody': 'Isto apaga permanentemente a sua conta e todas as refeições, pesos, medidas, treinos e fotos que você salvou. Não dá para desfazer.',
   'settings.deleteConfirmCta': 'Excluir conta…',
   'settings.deleteFinalTitle': 'Excluir a sua conta para sempre?',
   'settings.deleteFinalBody': 'Esta é a sua última chance de cancelar. Seus dados não poderão ser recuperados depois.',
@@ -3297,7 +3297,7 @@ export const ptBR: Record<I18nKey, string> = {
   'train.glossary.rotation': 'Rotação',
   'train.glossary.rotationBody': 'Uma passagem completa por todos os seus modelos, não importa quantos dias leve.',
   'train.glossary.zone2': 'Zona 2',
-  'train.glossary.zone2Body': 'Cardio leve: cerca de 60–70% da sua frequência cardíaca máxima, um ritmo em que daria para conversar. Seu programa define a faixa em uma média de 120–130 bpm, e Tendências mostra quantas sessões recentes ficaram nela.',
+  'train.glossary.zone2Body': 'Cardio leve: cerca de 60–70% da sua frequência cardíaca máxima, um ritmo em que daria para conversar. A faixa de Zona 2 do Ignia é uma média de 120–130 bpm, e Tendências mostra quantas sessões recentes ficaram nela.',
   // ── UX_AUDIT §S24 standards sweep (2026-11-19) ──
   // ── UX_AUDIT §S24 standards sweep (2026-11-19) ──
   'relog.open': 'Registrar de novo hoje…',

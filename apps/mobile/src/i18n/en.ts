@@ -505,7 +505,7 @@ export const en = {
     'Consecutive days you logged something. It is a nudge, not a score — breaking one costs you nothing.',
   'numbers.glossary.measured': 'Measured',
   'numbers.glossary.measuredBody':
-    'The word Measured under Maintenance means the number came from YOUR data — what you ate against how your weight actually moved. "Improves as you log" means part of it is still the formula estimate; that share shrinks as gaps roll off your record. Before there is enough of your data, Ignia uses the formula estimate, worked out from your weight, height, age, sex and activity, and says so.',
+    'Measured means the number comes from your data: what you ate and how your weight moved. "Improves as you log" means part of it is still the formula estimate (from your weight, height, age, sex and activity), and that part shrinks as you log more days.',
   'numbers.glossary.completeness': 'Logging completeness',
   'numbers.glossary.completenessBody':
     'How many of the last few weeks you actually logged. Above 70% we trust the measured number; below that we lean on the formula instead. Higher is better.',
@@ -2331,7 +2331,7 @@ export const en = {
   'settings.deleteAccount': 'Delete account',
   'settings.deleteAccountSub': 'Permanently erase your account and data',
   'settings.deleteAccountBusy': 'Deleting your account…',
-  'settings.deleteConfirmBody': 'This permanently erases your account and every log, weight, measurement and photo you have saved. It cannot be undone.',
+  'settings.deleteConfirmBody': 'This permanently erases your account and every meal, weight, measurement, workout and photo you have saved. It cannot be undone.',
   'settings.deleteConfirmCta': 'Delete account…',
   'settings.deleteFinalTitle': 'Delete your account forever?',
   'settings.deleteFinalBody': 'This is your last chance to cancel. Your data cannot be recovered afterwards.',
@@ -3511,7 +3511,7 @@ export const en = {
   'train.glossary.rotation': 'Rotation',
   'train.glossary.rotationBody': 'One pass through all of your templates, however many days that takes.',
   'train.glossary.zone2': 'Zone 2',
-  'train.glossary.zone2Body': 'Easy cardio: about 60–70% of your max heart rate, a pace you could hold a conversation at. Your program sets the band at an average of 120–130 bpm, and Trends shows how many recent sessions stayed in it.',
+  'train.glossary.zone2Body': 'Easy cardio: about 60–70% of your max heart rate, a pace you could hold a conversation at. Ignia\'s Zone 2 band is an average of 120–130 bpm, and Trends shows how many recent sessions stayed in it.',
   // ── UX_AUDIT §S24 standards sweep (2026-11-19) ──
   // ── UX_AUDIT §S24 standards sweep (2026-11-19) ──
   'relog.open': 'Log again today…',

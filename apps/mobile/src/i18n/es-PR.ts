@@ -462,7 +462,7 @@ export const esPR: Record<I18nKey, string> = {
     'Días seguidos que registraste algo. Es un empujón, no una nota — romperla no te cuesta nada.',
   'numbers.glossary.measured': 'Medido',
   'numbers.glossary.measuredBody':
-    'La palabra Medido debajo de Mantenimiento quiere decir que el número salió de TUS datos — lo que comiste contra cómo se movió tu peso de verdad. "Mejora según anotas" quiere decir que una parte todavía es el estimado por fórmula; esa parte se achica a medida que los huecos salen de tu historial. Antes de tener suficientes datos tuyos, Ignia usa el estimado por fórmula, calculado con tu peso, estatura, edad, sexo y actividad, y lo dice.',
+    'Medido quiere decir que el número sale de tus datos: lo que comiste y cómo se movió tu peso. "Mejora según anotas" quiere decir que una parte todavía es el estimado por fórmula (de tu peso, estatura, edad, sexo y actividad), y esa parte se achica según anotas más días.',
   'numbers.glossary.completeness': 'Constancia del registro',
   'numbers.glossary.completenessBody':
     'Cuántos de los últimos días realmente registraste. Sobre 70% confiamos en el número medido; por debajo nos apoyamos en la fórmula. Mientras más alto, mejor.',
@@ -2167,7 +2167,7 @@ export const esPR: Record<I18nKey, string> = {
   'settings.deleteAccount': 'Eliminar cuenta',
   'settings.deleteAccountSub': 'Borra permanentemente tu cuenta y datos',
   'settings.deleteAccountBusy': 'Eliminando tu cuenta…',
-  'settings.deleteConfirmBody': 'Esto borra permanentemente tu cuenta y cada registro, peso, medida y foto que hayas guardado. No se puede deshacer.',
+  'settings.deleteConfirmBody': 'Esto borra permanentemente tu cuenta y cada comida, peso, medida, entrenamiento y foto que hayas guardado. No se puede deshacer.',
   'settings.deleteConfirmCta': 'Eliminar cuenta…',
   'settings.deleteFinalTitle': '¿Eliminar tu cuenta para siempre?',
   'settings.deleteFinalBody': 'Esta es tu última oportunidad de cancelar. Después no se pueden recuperar tus datos.',
@@ -3314,7 +3314,7 @@ export const esPR: Record<I18nKey, string> = {
   'train.glossary.rotation': 'Rotación',
   'train.glossary.rotationBody': 'Una vuelta completa por todas tus plantillas, sin importar cuántos días tome.',
   'train.glossary.zone2': 'Zona 2',
-  'train.glossary.zone2Body': 'Cardio suave: cerca del 60–70% de tu ritmo cardíaco máximo, un ritmo en el que podrías conversar. Tu programa fija la banda en un promedio de 120–130 lpm, y Tendencias muestra cuántas sesiones recientes se mantuvieron en ella.',
+  'train.glossary.zone2Body': 'Cardio suave: cerca del 60–70% de tu ritmo cardíaco máximo, un ritmo en el que podrías conversar. La banda de Zona 2 de Ignia es un promedio de 120–130 lpm, y Tendencias muestra cuántas sesiones recientes se mantuvieron en ella.',
   // ── UX_AUDIT §S24 standards sweep (2026-11-19) ──
   // ── UX_AUDIT §S24 standards sweep (2026-11-19) ──
   'relog.open': 'Registrar otra vez hoy…',
