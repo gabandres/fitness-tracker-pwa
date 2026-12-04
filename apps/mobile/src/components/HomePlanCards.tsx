@@ -32,7 +32,14 @@ export function HomePlanTodayCard({
   estimatedMeal,
   estimatedDone = false,
   onEstimatedMeal,
+  weighedIn = null,
+  onOpenBody,
 }: {
+  /** Today's weigh-in, already formatted ("178.5 lb"), or null: the check-in
+   *  ticks it off (S25 r15 N7). */
+  weighedIn?: string | null;
+  /** The check-in's readings live on Body: the row opens it (S25 r15 N7). */
+  onOpenBody?: () => void;
   /** The plan's `label` ("No-gym week"); absent → "Home plan". */
   label?: string;
   checkIn: HomePlanCheckIn | null;
@@ -52,15 +59,31 @@ export function HomePlanTodayCard({
         {label ?? t('homePlan.defaultLabel')}
       </Text>
       {checkIn ? (
-        <View style={styles.row} testID="home-plan-checkin">
+        // The row opens Body, where the readings are (S25 r15 N7): "on Body"
+        // cost a tab hunt. Today's weigh-in shows as done.
+        <TouchableOpacity
+          style={[styles.row, styles.rowTap]}
+          onPress={onOpenBody ? () => { haptics.tap(); onOpenBody(); } : undefined}
+          disabled={!onOpenBody}
+          accessibilityRole={onOpenBody ? 'button' : undefined}
+          accessibilityHint={onOpenBody ? t('homePlan.checkInOpenHint') : undefined}
+          testID="home-plan-checkin"
+        >
           {/* A scale, in a neutral colour (S25 r14 F9): red diagonal arrows
               read as "expand", not "measure". */}
           <Ionicons name="scale-outline" size={18} color={colors.muted} />
           <View style={{ flex: 1 }}>
             <Text style={styles.title}>{checkIn.title}</Text>
-            <Text style={styles.line}>{checkIn.note ?? t('homePlan.checkInToday')}</Text>
+            {weighedIn ? (
+              <View style={styles.doneLine} testID="home-plan-checkin-weighed">
+                <Ionicons name="checkmark-circle" size={16} color={colors.protein} />
+                <Text style={[styles.line, { flex: 1 }]}>{t('homePlan.checkInWeighed', { weight: weighedIn })}</Text>
+              </View>
+            ) : null}
+            <Text style={styles.line}>{checkIn.note ?? t(weighedIn ? 'homePlan.checkInRest' : 'homePlan.checkInToday')}</Text>
           </View>
-        </View>
+          {onOpenBody ? <Ionicons name="chevron-forward" size={16} color={colors.faint} /> : null}
+        </TouchableOpacity>
       ) : null}
       {checkIn && estimatedMeal ? <View style={styles.divider} /> : null}
       {estimatedMeal && estimatedDone ? (
@@ -163,6 +186,9 @@ const createStyles = ({ colors }: Theme) =>
     eyebrow: { fontSize: font.tiny, letterSpacing: 0.8, textTransform: 'uppercase', color: colors.muted, fontWeight: '700' },
     divider: { height: StyleSheet.hairlineWidth, backgroundColor: colors.line, marginVertical: space.xs },
     row: { flexDirection: 'row', gap: space.sm, alignItems: 'flex-start' },
+    // The check-in row is a door to Body: a full target (S25 r15 N7).
+    rowTap: { minHeight: TARGET, alignItems: 'center' },
+    doneLine: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
     title: { fontSize: font.body, color: colors.ink, fontWeight: '700' },
     line: { fontSize: font.small, color: colors.muted },
     button: {

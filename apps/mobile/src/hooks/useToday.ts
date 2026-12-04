@@ -187,6 +187,10 @@ export interface TodayState extends LogWrites {
   /** A weigh-in on a day before today, from either source. Evidence for
    *  `freshToday`: a first weigh-in recorded today but made earlier. */
   weighedInBeforeToday: boolean;
+  /** Today's weigh-in in pounds (the daily weight, else the newest weight
+   *  riding on today's rows), or null. The home-plan check-in ticks it off
+   *  (S25 r15 N7). */
+  todayWeightLb: number | null;
 }
 
 export function useToday(): TodayState {
@@ -596,6 +600,19 @@ export function useToday(): TodayState {
       logs.some((l) => l.weight != null && dayKeyAt(l.date, boundary) < todayKey),
     [weights, logs, boundary, todayKey],
   );
+  const todayWeightLb = useMemo(() => {
+    if (weights[todayKey] != null) return weights[todayKey];
+    let lb: number | null = null;
+    let at = -Infinity;
+    for (const l of logs) {
+      if (l.weight == null || dayKeyAt(l.date, boundary) !== todayKey) continue;
+      if (l.date.getTime() > at) {
+        at = l.date.getTime();
+        lb = l.weight;
+      }
+    }
+    return lb;
+  }, [weights, logs, boundary, todayKey]);
 
   // Every logging surface's writes, shared with History so the two cannot
   // drift again (`useLogWrites`). The meal-slot default sits below even that,
@@ -754,5 +771,6 @@ export function useToday(): TodayState {
     mealTimes,
     loggedDays,
     weighedInBeforeToday,
+    todayWeightLb,
   };
 }

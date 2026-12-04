@@ -12,7 +12,7 @@ import Animated, {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { captureAndShare } from '@/lib/shareCapture';
 import type { DateKey, MealSlot, MealType } from '@macrolog/core';
-import { activeTravel, addDays, slotForTime, calendarDateKey, checkInToday, dayBefore, dayBoundaryOf, isTravelDay, estimatedMealDone, estimatedMealToday, estimatedMealType, fastLengthHours, homePlanOf, pastFastPrefill, maintenanceView, parseYmd, proteinFirstForDay, type ProteinFirstProfile, travelPeriodsOf, usualSteps, USUAL_STEPS_WINDOW_DAYS } from '@macrolog/core';
+import { activeTravel, addDays, formatBodyWeight, slotForTime, calendarDateKey, checkInToday, dayBefore, dayBoundaryOf, isTravelDay, estimatedMealDone, estimatedMealToday, estimatedMealType, fastLengthHours, homePlanOf, pastFastPrefill, maintenanceView, parseYmd, proteinFirstForDay, type ProteinFirstProfile, travelPeriodsOf, usualSteps, USUAL_STEPS_WINDOW_DAYS } from '@macrolog/core';
 import { HomePlanTodayCard } from '@/components/HomePlanCards';
 import { MedicationTodayCard } from '@/components/MedicationTodayCard';
 import { useActivityRange } from '@/hooks/useActivityRange';
@@ -293,6 +293,7 @@ function TodayScreen({ onRetry }: { onRetry: () => void }) {
     hasPriorLogs,
     loggedDays,
     weighedInBeforeToday,
+    todayWeightLb,
     mealTimes,
   } = useToday();
   // Activation (2026-11-19). "Never logged" is keyed on the log window this
@@ -1141,6 +1142,8 @@ function TodayScreen({ onRetry }: { onRetry: () => void }) {
               checkIn={checkInToday(homePlan, todayKey)}
               estimatedMeal={estimatedMeal}
               estimatedDone={estimatedMealDone(estimatedMeal, todayLogs)}
+              weighedIn={todayWeightLb != null ? formatBodyWeight(todayWeightLb, unitSystem) : null}
+              onOpenBody={() => router.navigate('/body' as Href)}
               onEstimatedMeal={() => {
                 setEyeballName(t('homePlan.estimatedName', { slot: estimatedMeal?.slot ?? '' }));
                 setEyeballOpen(true);

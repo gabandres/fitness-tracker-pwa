@@ -119,6 +119,22 @@ describe('the home-plan card (S25 r13 VAC-3)', () => {
     expect(open.getByTestId('home-plan-estimated-log')).toBeTruthy();
   });
 
+  it('the check-in row opens Body, and ticks off today\'s weigh-in (S25 r15 N7)', async () => {
+    const checkIn = { date: '2026-12-03', title: 'Tape + photo', baseline: { date: '2026-10-30', weightLb: 151.8 } };
+    const onOpenBody = jest.fn();
+    const before = await render(<HomePlanTodayCard checkIn={checkIn} estimatedMeal={null} onEstimatedMeal={jest.fn()} onOpenBody={onOpenBody} />);
+    const row = before.getByTestId('home-plan-checkin');
+    expect(row.props.accessibilityRole).toBe('button');
+    expect(row).toHaveTextContent(/Weigh in, tape waist and neck/);
+    expect(before.queryByTestId('home-plan-checkin-weighed')).toBeNull();
+    await fireEvent.press(row);
+    expect(onOpenBody).toHaveBeenCalledTimes(1);
+    const after = await render(<HomePlanTodayCard checkIn={checkIn} estimatedMeal={null} onEstimatedMeal={jest.fn()} onOpenBody={onOpenBody} weighedIn="178.5 lb" />);
+    expect(after.getByTestId('home-plan-checkin-weighed')).toHaveTextContent(/Weighed in · 178\.5\slb/);
+    expect(after.getByTestId('home-plan-checkin')).toHaveTextContent(/Tape waist and neck, take your photos/);
+    expect(after.getByTestId('home-plan-checkin')).not.toHaveTextContent(/Weigh in,/);
+  });
+
   it('falls back to "Home plan" with no label', async () => {
     const ui = await render(<HomePlanTodayCard checkIn={null} estimatedMeal={meal} onEstimatedMeal={jest.fn()} />);
     expect(ui.getByTestId('home-plan-label')).toHaveTextContent('Home plan');
