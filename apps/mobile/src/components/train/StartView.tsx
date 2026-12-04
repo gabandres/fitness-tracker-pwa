@@ -31,6 +31,8 @@ import {
   trailingAverageLb,
   travelPeriodsOf,
   withoutTravelWeights,
+  activeTravel,
+  altitudeNote,
   type TemplateDraftDoc,
   trainHeroStats,
   type VolumeCall,
@@ -49,6 +51,7 @@ import { lastDoneText } from '@/components/train/last-done';
 import { ExerciseMenuSheet, type ExerciseMenuAction } from '@/components/train/ExerciseMenuSheet';
 import { MenuButton } from '@/components/MenuButton';
 import { NextUpCard } from '@/components/train/NextUpCard';
+import { HomePlanWeekCard, TripTrainNote } from '@/components/train/VacationTrainCards';
 import { TemplateEditorModal } from '@/components/train/TemplateEditorModal';
 import type { TrainState } from '@/hooks/useTrain';
 import { type I18nKey, type Locale, type TFn, useLocale, useT } from '@/i18n';
@@ -216,6 +219,10 @@ export function StartView({
   // `volumeWaiver`, 2026-11-16): the audit says the week is OK instead of
   // marking muscles below range, and offers no "add a cluster".
   const waiver = useMemo(() => volumeWaiver(travelPeriodsOf(profile), today), [profile, today]);
+  // A trip on today, and its altitude-rest day — the same `altitudeNote` that
+  // writes Today's "walk only for the first 2–3 days" (S25 r14 F1).
+  const trip = useMemo(() => activeTravel(today, travelPeriodsOf(profile)), [profile, today]);
+  const altitude = altitudeNote(today, trip);
   const calls = useMemo(
     () => volumeCalls(audit, phase, muscleSignals(train.recentSessions, train.catalog, now)),
     [audit, phase, train.recentSessions, train.catalog, now],
@@ -442,8 +449,15 @@ export function StartView({
           full-width primary here used to be "Start workout", which starts an
           EMPTY session — the rarest path anyone takes, given the most
           prominent control on the tab. */}
+      {/* What the trip or the away week says about today, BEFORE the button
+          that starts a barbell session (S25 r14 F1, F8). */}
+      {trip ? <TripTrainNote trip={trip} altitude={altitude} /> : <HomePlanWeekCard now={now} />}
+
       {nextUp ? (
         <NextUpCard
+          // An altitude-rest day (Today: "walk only for the first 2–3 days"):
+          // Start stays, but as the secondary choice.
+          demoted={altitude != null}
           next={nextUp}
           // A deload week names itself on the card that starts it.
           tag={nextUp.template.id && train.deload?.active && train.deload.remaining.includes(nextUp.template.id)

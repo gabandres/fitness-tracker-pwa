@@ -31,6 +31,14 @@ describe('Today: "Day fully logged?"', () => {
     expect(view.getByTestId('day-logged-no').props.accessibilityState).toMatchObject({ checked: false });
   });
 
+  it('on a trip day gives a reason that is true: maintenance is held (S25 r14 F5)', async () => {
+    const view = await render(
+      <DailyMetrics water={0} sleep={8} dayLogged={null} onSetDayLogged={jest.fn()} activity={undefined} travelDay
+        fastStartedAt={null} onAddWater={noop} onSetSleep={noop} onStartFast={noop} onBreakFast={noop} />,
+    );
+    expect(view.getByTestId('day-logged-state')).toHaveTextContent('Complete days keep your weekly pace honest.');
+  });
+
   it('Yes and No answer the day', async () => {
     const onSet = jest.fn();
     const view = await today(null, onSet);

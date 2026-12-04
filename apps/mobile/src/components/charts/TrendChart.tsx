@@ -111,7 +111,14 @@ export interface TrendChartProps {
   lines: readonly ChartLine[];
   dots?: readonly ChartDots[];
   /** A horizontal reference (the daily target), labelled beside its line. */
-  reference?: { value: number; label: string; color?: string };
+  reference?: {
+    value: number;
+    label: string;
+    color?: string;
+    /** The bottom of a range whose top is `value` (S25 r14 F4): a protein-first
+     *  day's calorie range, shaded between its two ends. */
+    bandFrom?: number;
+  };
   /** Milestone ticks along the baseline. */
   markers?: readonly { index: number }[];
   /** A labelled vertical mark on a day (the day the estimate turned measured). */
@@ -235,7 +242,8 @@ function TrendChartImpl({
   const scale = useMemo(
     () =>
       chartScale(
-        lines.map((l) => l.values),
+        // A range's bottom is in sight too, or the band runs off the plot.
+        [...lines.map((l) => l.values), ...(reference?.bandFrom != null ? [[reference.bandFrom]] : [])],
         dots.map((d) => ({ values: d.values, clip: d.clipOutliers })),
         reference?.value,
       ),
@@ -280,6 +288,7 @@ function TrendChartImpl({
     const cursorYs = (lineYs[cursorLine] ?? []).map((y) => (y == null ? -1 : y));
     const lastIdx = lastIndexWithValue(lines[cursorLine]?.values ?? []);
     const refY = reference ? yAt(reference.value, domain, frame) : null;
+    const bandY = reference?.bandFrom != null ? yAt(reference.bandFrom, domain, frame) : null;
     const endDot = lastIdx >= 0 && cursorYs[lastIdx] >= 0 ? { x: xs[lastIdx], y: cursorYs[lastIdx] } : null;
     // Milestone diamonds sit ON the line on their day (S25 r5 TR-7). Pinned to
     // the chart floor they read as data at the axis minimum (r2 TB-5); lifted
@@ -338,6 +347,7 @@ function TrendChartImpl({
       })),
       dotPaths: dotPoints.map(({ dots: d, pts, off }) => ({ dots: d, d: dotsPath(pts.filter(uncovered), d.radius ?? 2.5), off: dotsPath(off, (d.radius ?? 2.5) + 0.5) })),
       refY,
+      bandY,
       refBox,
       markerPts,
       xs,
@@ -519,6 +529,17 @@ function TrendChartImpl({
                 fill={colors.line}
                 opacity={0.55}
                 testID={testID ? `${testID}-lead-band` : undefined}
+              />
+            ) : null}
+            {geometry.refY != null && geometry.bandY != null && geometry.bandY > geometry.refY ? (
+              <Rect
+                x={plotLeft}
+                y={geometry.refY}
+                width={Math.max(0, width - plotLeft)}
+                height={geometry.bandY - geometry.refY}
+                fill={colors.line}
+                opacity={0.55}
+                testID={testID ? `${testID}-ref-band` : undefined}
               />
             ) : null}
             {geometry.refY != null ? (

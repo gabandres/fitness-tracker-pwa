@@ -6,16 +6,19 @@ import { formatNumber } from '@/lib/date-format';
 import * as haptics from '@/lib/haptics';
 import { PressScale } from '@/lib/motion';
 import { useTheme, useThemedStyles, type Theme } from '@/lib/theme-context';
-import { font, radius, space, TARGET, type } from '@/theme';
+import { font, radius, space, TARGET } from '@/theme';
 
 /**
  * Today while a trip is on (travel mode, 2026-10-26, core `travel.ts`).
  *
- * Eyeballed food makes calories the softer number and protein the one worth
- * hitting, so the card leads with protein — big, against its target — and
- * shows calories after it as an approximation ("≈"). Then steps against the
- * user's usual count (Apple Watch keeps importing them), the altitude note for
- * the first days at a high stop, and the "Eyeballed meal" entry.
+ * Estimated food makes calories the softer number and protein the one worth
+ * hitting. Since S25 r13 VAC-1 the hero under this card reads protein first on
+ * a trip day, so the card no longer repeats protein (S25 r14 F3: protein was
+ * said three times above the fold). It states the day's terms: calories as an
+ * approximation against the SAME range the hero shows (`range`, the hero's
+ * `proteinFirstForDay` view — one source), steps against the user's usual
+ * count, the altitude note for the first days at a high stop, and the
+ * "Log an estimated meal" entry.
  *
  * Above the rings, not in the nudge slot: it states the day's terms rather
  * than asking for an action, and it must not wait behind an update banner.
@@ -23,20 +26,19 @@ import { font, radius, space, TARGET, type } from '@/theme';
 export function TravelCard({
   period,
   todayKey,
-  protein,
-  proteinTarget,
   kcal,
   kcalTarget,
+  range,
   steps,
   feet = false,
   onEyeballMeal,
 }: {
   period: TravelPeriod;
   todayKey: string;
-  protein: number;
-  proteinTarget: number;
   kcal: number;
   kcalTarget: number;
+  /** The hero's calorie range (its protein-first view). Null → "≈ eaten / target". */
+  range?: { kcalMin: number; kcalMax: number } | null;
   steps: number | null | undefined;
   /** An imperial profile: the altitude reads in feet (S25 r13 VAC-14). */
   feet?: boolean;
@@ -47,8 +49,6 @@ export function TravelCard({
   const styles = useThemedStyles(createStyles);
   const { colors } = useTheme();
   const n = (v: number) => formatNumber(Math.round(v), locale);
-  const left = Math.max(0, Math.round(proteinTarget - protein));
-  const pct = proteinTarget > 0 ? Math.min(1, protein / proteinTarget) : 0;
   const walk = stepsVsUsual(steps, period);
   const altitude = altitudeNote(todayKey, period);
 
@@ -58,19 +58,10 @@ export function TravelCard({
         {t('travel.banner', { label: period.label ?? t('travel.defaultLabel') })}
       </Text>
 
-      <View style={styles.proteinRow} accessible accessibilityLabel={t('travel.proteinA11y', { eaten: n(protein), target: n(proteinTarget), left: n(left) })}>
-        <Text style={styles.proteinBig} testID="travel-protein">
-          {n(protein)}
-          <Text style={styles.proteinOf}>{` / ${n(proteinTarget)} g`}</Text>
-        </Text>
-        <Text style={styles.proteinLabel}>{left > 0 ? t('travel.proteinLeft', { left: n(left) }) : t('travel.proteinHit')}</Text>
-      </View>
-      <View style={styles.track}>
-        <View style={[styles.fill, { width: `${Math.round(pct * 100)}%` }]} />
-      </View>
-
       <Text style={styles.kcal} testID="travel-kcal">
-        {t('travel.kcalApprox', { eaten: n(kcal), target: n(kcalTarget) })}
+        {range && range.kcalMin < range.kcalMax
+          ? t('travel.kcalRange', { eaten: n(kcal), min: n(range.kcalMin), max: n(range.kcalMax) })
+          : t('travel.kcalApprox', { eaten: n(kcal), target: n(range?.kcalMax ?? kcalTarget) })}
       </Text>
       <Text style={styles.line} testID="travel-steps">
         {walk.steps != null
@@ -82,7 +73,8 @@ export function TravelCard({
         // Plain text, read once in order (S25 r13 VAC-10): a role of "alert"
         // announced a standing note as if something had just gone wrong.
         <View style={styles.altitude} testID="travel-altitude">
-          <Ionicons name="trending-up-outline" size={16} color={colors.warn} />
+          {/* A peak, not a trend-up arrow (S25 r14 F14): the arrow read as "gaining". */}
+          <Ionicons name="triangle-outline" size={16} color={colors.muted} />
           <Text style={styles.altitudeText}>
             {t('travel.altitude', {
               place: altitude.place,
@@ -121,15 +113,7 @@ const createStyles = ({ colors }: Theme) =>
       color: colors.muted,
       fontWeight: '700',
     },
-    proteinRow: { marginTop: space.xs },
-    // Manrope — no `fontWeight` (ADR-0014).
-    proteinBig: { fontSize: font.h1, fontFamily: type.display, color: colors.ink },
-    proteinOf: { fontSize: font.h3, color: colors.muted },
-    proteinLabel: { fontSize: font.small, color: colors.muted },
-    track: { height: 6, borderRadius: 3, backgroundColor: colors.inputBg, overflow: 'hidden', marginVertical: space.xs },
-    // The protein ring's colour: this bar is the same number (VAC-9).
-    fill: { height: 6, borderRadius: 3, backgroundColor: colors.protein },
-    kcal: { fontSize: font.body, color: colors.ink },
+    kcal: { fontSize: font.body, color: colors.ink, marginTop: space.xs },
     line: { fontSize: font.small, color: colors.muted },
     altitude: { flexDirection: 'row', gap: space.xs, alignItems: 'flex-start', marginTop: space.xs },
     altitudeText: { flex: 1, fontSize: font.small, color: colors.ink },

@@ -14,6 +14,9 @@
 import { addDays, calendarDateKey, parseYmd } from './date';
 import { dayKeyAt, type DayBoundary } from './day-boundary';
 import type { WorkoutSession } from './workout';
+import type { LogEntry, MealType } from './types';
+import { parseMealType } from './meal-draft';
+import { isMealRow } from './meal-slots';
 
 export interface HomePlanNote {
   /** First day it shows, YYYY-MM-DD. */
@@ -198,6 +201,25 @@ export function activeHomeNotes(plan: HomePlan | null, today: string): HomePlanN
 /** The estimated-meal window covering today, or null. */
 export function estimatedMealToday(plan: HomePlan | null, today: string): HomePlanEstimatedMeal | null {
   return (plan?.estimatedMeals ?? []).find((m) => today >= m.from && today <= m.to) ?? null;
+}
+
+/**
+ * The diary slot an estimated meal files under ("Lunch" → `lunch`), or null
+ * when the plan's slot names none of the four (S25 r14 F2). Saved on the entry
+ * so an estimated Lunch logged in the evening is Lunch, not the clock's Dinner.
+ */
+export function estimatedMealType(meal: HomePlanEstimatedMeal | null): MealType | null {
+  return parseMealType(meal?.slot.trim().toLowerCase()) ?? null;
+}
+
+/** True once the estimated meal's slot has a food entry today: the card then
+ *  says "Lunch logged ✓" instead of offering to log it again. */
+export function estimatedMealDone(
+  meal: HomePlanEstimatedMeal | null,
+  todayLogs: readonly Pick<LogEntry, 'mealType' | 'exerciseCompleted' | 'weight'>[],
+): boolean {
+  const slot = estimatedMealType(meal);
+  return slot != null && todayLogs.some((l) => l.mealType === slot && isMealRow(l));
 }
 
 /** True while weight alerts are off (today is before `weightQuietUntil`). */

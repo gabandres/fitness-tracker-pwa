@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, StyleSheet, Switch, Text, type TextInput, TouchableOpacity, View } from 'react-native';
-import type { LogEntry } from '@macrolog/core';
+import type { LogEntry, MealType } from '@macrolog/core';
 import { BottomSheet } from '@/components/BottomSheet';
 import { KeyboardBar, useKeyboardBarId, useKeyboardBarProps } from '@/components/KeyboardBar';
 import { SheetHeader } from '@/components/SheetHeader';
@@ -29,11 +29,14 @@ export const EYEBALL_SIZES = {
 export type EyeballSize = keyof typeof EYEBALL_SIZES;
 
 /** The entry an eyeballed meal saves as. Exported for the test. */
-export function eyeballEntry(input: { name: string; kcal: number; protein: number; proteinFirst: boolean }): LogEntry {
+export function eyeballEntry(input: { name: string; kcal: number; protein: number; proteinFirst: boolean; mealType?: MealType | null }): LogEntry {
   return {
     calories: Math.round(input.kcal),
     protein: Math.round(input.protein),
     ...(input.name.trim() ? { mealLabel: input.name.trim() } : {}),
+    // The home plan's slot (S25 r14 F2): an estimated Lunch logged at 7 PM is
+    // Lunch. Without one the write path's clock default applies, as before.
+    ...(input.mealType ? { mealType: input.mealType } : {}),
     estimateQuality: 'eyeballed',
     ...(input.proteinFirst ? { proteinFirst: true } : {}),
   };
@@ -49,6 +52,8 @@ export function EyeballMealSheet({
   onClose,
   onSave,
   initialName = '',
+  mealType = null,
+  slotLabel,
 }: {
   visible: boolean;
   onClose: () => void;
@@ -56,6 +61,10 @@ export function EyeballMealSheet({
   /** The name the field opens with ("Lunch (estimated)", the home plan's
    *  estimated-meal days, 2026-11-18). */
   initialName?: string;
+  /** The diary slot the entry is filed under (the home plan's slot); null → the clock's. */
+  mealType?: MealType | null;
+  /** The plan's own name for that slot ("Lunch"), for the hint. */
+  slotLabel?: string;
 }) {
   const t = useT();
   const styles = useThemedStyles(createStyles);
@@ -67,7 +76,9 @@ export function EyeballMealSheet({
   const [size, setSize] = useState<EyeballSize>('M');
   const [kcal, setKcal] = useState(String(EYEBALL_SIZES.M.kcal));
   const [protein, setProtein] = useState(String(EYEBALL_SIZES.M.protein));
-  const [proteinFirst, setProteinFirst] = useState(true);
+  // Off until the user says so (S25 r14 F6): on by default it asserted a fact
+  // about the plate nobody had stated.
+  const [proteinFirst, setProteinFirst] = useState(false);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
   // ‹ › Done over the number pad (S25 r13 VAC-15): iOS number pads have no
@@ -93,7 +104,7 @@ export function EyeballMealSheet({
   function reset() {
     setName('');
     pick('M');
-    setProteinFirst(true);
+    setProteinFirst(false);
     setFailed(false);
   }
 
@@ -102,7 +113,7 @@ export function EyeballMealSheet({
     setBusy(true);
     setFailed(false);
     try {
-      await onSave(eyeballEntry({ name, kcal: k, protein: p, proteinFirst }));
+      await onSave(eyeballEntry({ name, kcal: k, protein: p, proteinFirst, mealType }));
       haptics.success();
       reset();
       onClose();
@@ -113,6 +124,9 @@ export function EyeballMealSheet({
     setBusy(false);
   }
 
+  // "Log it" on the number pad's bar (S25 r14 F7): the pad covered the CTA.
+  const logAction = { label: t('travel.eyeball.save'), onPress: () => void save(), disabled: !valid || busy };
+
   return (
     <BottomSheet visible={visible} onClose={onClose} native detents="fit" backdropTestID="eyeball-backdrop">
       {/* A visible Cancel (S25 r13 VAC-16), as every other sheet has. */}
@@ -120,7 +134,11 @@ export function EyeballMealSheet({
         title={t('travel.eyeball.title')}
         leading={{ label: t('common.cancel'), onPress: onClose, testID: 'eyeball-cancel' }}
       />
-      <Text style={styles.hint}>{t('travel.eyeball.hint')}</Text>
+      {/* The sizes, not the title again, and where it lands (S25 r14 F11). */}
+      <Text style={styles.hint} testID="eyeball-hint">
+        {mealType && slotLabel ? `${t('travel.eyeball.logsInto', { slot: slotLabel })} ` : ''}
+        {t('travel.eyeball.hint')}
+      </Text>
 
       {/* A visible label (S25 r13 VAC-7): the placeholder alone vanished
           once the field had a name in it. */}
@@ -169,7 +187,7 @@ export function EyeballMealSheet({
             testID="eyeball-kcal"
             {...kcalBar}
           />
-          <KeyboardBar nativeID={kcalBarId} onNext={() => proteinRef.current?.focus()} />
+          <KeyboardBar nativeID={kcalBarId} onNext={() => proteinRef.current?.focus()} action={logAction} />
         </View>
         <View style={styles.field}>
           <Text style={styles.label}>{t('travel.eyeball.protein')}</Text>
@@ -184,7 +202,7 @@ export function EyeballMealSheet({
             testID="eyeball-protein"
             {...proteinBar}
           />
-          <KeyboardBar nativeID={proteinBarId} onPrev={() => kcalRef.current?.focus()} />
+          <KeyboardBar nativeID={proteinBarId} onPrev={() => kcalRef.current?.focus()} action={logAction} />
         </View>
       </View>
 

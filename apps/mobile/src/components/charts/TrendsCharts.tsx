@@ -346,6 +346,10 @@ export interface ExpenditureCardProps {
   series: TdeeSeriesPoint[] | null;
   days: number;
   target: number;
+  /** A protein-first or trip day's calorie range (`proteinFirstForDay`, the
+   *  hero's own view): drawn as a band labelled "Range a–b" instead of the
+   *  target line, so the chart says what Today says (S25 r14 F4). */
+  calorieRange?: { kcalMin: number; kcalMax: number } | null;
   milestones: Record<string, Date>;
   /** The range chips moved to the page (S25 TB-6/TB-11): one control above
    *  the three charts. Kept optional so callers that still pass them type. */
@@ -360,7 +364,7 @@ export interface ExpenditureCardProps {
   locale: Locale;
 }
 
-function ExpenditureCardImpl({ keys, intake, series, days, target, milestones, onOpenDay, todayKey, t, locale }: ExpenditureCardProps) {
+function ExpenditureCardImpl({ keys, intake, series, days, target, calorieRange, milestones, onOpenDay, todayKey, t, locale }: ExpenditureCardProps) {
   const styles = useThemedStyles(createStyles);
   const { colors } = useTheme();
   // "Tap a day" — nothing said a day could be opened at all (review S20).
@@ -437,7 +441,9 @@ function ExpenditureCardImpl({ keys, intake, series, days, target, milestones, o
       head,
       eat.some((v) => v != null) ? t('trends.chart.expSummaryDots') : null,
       measured.length >= 2 && hasFormula ? t('trends.chart.expSummaryFormulaPart') : null,
-      target > 0 ? t('trends.chart.expSummaryTarget', { kcal: formatNumber(target, locale) }) : null,
+      calorieRange && calorieRange.kcalMin < calorieRange.kcalMax
+        ? t('trends.chart.expSummaryRange', { min: formatNumber(calorieRange.kcalMin, locale), max: formatNumber(calorieRange.kcalMax, locale) })
+        : target > 0 ? t('trends.chart.expSummaryTarget', { kcal: formatNumber(target, locale) }) : null,
     ]
       .filter(Boolean)
       .join(' ');
@@ -476,7 +482,7 @@ function ExpenditureCardImpl({ keys, intake, series, days, target, milestones, o
     // exactly when the chart draws one (S25 r8 TR-8).
     const offScale = (chartScale([kcal], [{ values: dots, clip: true }], target > 0 ? target : undefined)?.offScale ?? 0) > 0;
     return { k, kcal, isFormula, dots, labels, bubbles, summary, readout, readoutIsChange: from != null, empty, marks, hasFormula, annotations, leadNote, offScale };
-  }, [keys, intake, series, days, milestones, target, todayKey, t, locale]);
+  }, [keys, intake, series, days, milestones, target, calorieRange, todayKey, t, locale]);
 
   const lines = useMemo(
     () => [
@@ -515,12 +521,21 @@ function ExpenditureCardImpl({ keys, intake, series, days, target, milestones, o
   );
   const describeSpan = useDescribeSpan(t, t('trends.kcalUnit'));
 
+  const rangeMin = calorieRange && calorieRange.kcalMin < calorieRange.kcalMax ? calorieRange.kcalMin : null;
+  const rangeMax = rangeMin != null ? calorieRange?.kcalMax ?? null : null;
   const reference = useMemo(
     () =>
-      target > 0
-        ? { value: target, label: t('trends.chart.targetLabel', { kcal: formatNumber(target, locale) }), color: colors.muted }
-        : undefined,
-    [target, t, locale, colors.muted],
+      rangeMin != null && rangeMax != null
+        ? {
+            value: rangeMax,
+            bandFrom: rangeMin,
+            label: t('trends.chart.rangeLabel', { min: formatNumber(rangeMin, locale), max: formatNumber(rangeMax, locale) }),
+            color: colors.muted,
+          }
+        : target > 0
+          ? { value: target, label: t('trends.chart.targetLabel', { kcal: formatNumber(target, locale) }), color: colors.muted }
+          : undefined,
+    [target, rangeMin, rangeMax, t, locale, colors.muted],
   );
 
   return (
