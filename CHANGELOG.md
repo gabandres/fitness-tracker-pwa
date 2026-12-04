@@ -4,6 +4,15 @@ Entries below that cite "the row in `apps/mobile/AGENTS.md`" mean the OTA/build
 ledger, which moved verbatim to `apps/mobile/docs/fingerprint-ledger.md` on
 2026-09-14 (AGENTS.md keeps only the current-fingerprint table).
 
+## 2026-12-04 — S25 round 16: the eleventh UX OTA (two follow-ups to round 15; re-score pending)
+
+Gated on the full suites (mobile jest 4250/4250, core vitest 2980/2980, tsc).
+- **Trips:** a calorie range narrower than 50 kcal rounds to 10, then to whole calories, so it never prints
+  "2,300–2,300"; a range that really is one number still prints as one. Display only, as in N6.
+- **Trends:** protein-first "Where you stand" reads the same 4 weeks as the pace ("Over the last 4 weeks protein
+  averaged…"), and the Coach question uses the same numbers; with no 4-week averages it falls back to the 7 days.
+No native change. OTA from `OTA_SHA` (gated `ota-release.sh`): iOS group `IOS_GROUP`, Android `ANDROID_GROUP`.
+
 ## 2026-12-04 — S25 round 15: the tenth UX OTA (ten fixes from re-score 14 and the vacation round; re-score pending)
 
 Gated on the full suites (mobile jest 4249/4249, core vitest 2979/2979, tsc, React Compiler skips 6).
