@@ -645,7 +645,7 @@ export const en = {
   'entry.usualPortion': 'Last time · {g} g',
   'entry.usualPortionA11y': 'Use the amount from last time, {g} grams, {kcal} calories',
   'entry.portion': 'Servings',
-  'entry.portionWeight': 'Amount (g)',
+  'entry.portionWeight': 'Amount',
   'entry.portionLessA11y': 'Smaller portion',
   'entry.portionMoreA11y': 'Larger portion',
   'entry.portionCountA11y': 'Number of portions, like 1.5',

@@ -593,7 +593,7 @@ export const esPR: Record<I18nKey, string> = {
   'entry.usualPortion': 'La última vez · {g} g',
   'entry.usualPortionA11y': 'Usar la cantidad de la última vez, {g} gramos, {kcal} calorías',
   'entry.portion': 'Porciones',
-  'entry.portionWeight': 'Cantidad (g)',
+  'entry.portionWeight': 'Cantidad',
   'entry.portionLessA11y': 'Porción más pequeña',
   'entry.portionMoreA11y': 'Porción más grande',
   'entry.portionCountA11y': 'Número de porciones, como 1,5',

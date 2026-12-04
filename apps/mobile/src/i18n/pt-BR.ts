@@ -591,7 +591,7 @@ export const ptBR: Record<I18nKey, string> = {
   'entry.usualPortion': 'Da última vez · {g} g',
   'entry.usualPortionA11y': 'Usar a quantidade da última vez, {g} gramas, {kcal} calorias',
   'entry.portion': 'Porções',
-  'entry.portionWeight': 'Quantidade (g)',
+  'entry.portionWeight': 'Quantidade',
   'entry.portionLessA11y': 'Porção menor',
   'entry.portionMoreA11y': 'Porção maior',
   'entry.portionCountA11y': 'Número de porções, como 1,5',
