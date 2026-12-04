@@ -2319,6 +2319,7 @@ export const ptBR: Record<I18nKey, string> = {
   'targets.proteinUnit': 'g',
   'targets.measuredNote': 'O Ignia estima a sua manutenção em {n} kcal.',
   'targets.measuredNotYet': 'Ainda não há dados suficientes para medir a sua manutenção.',
+  'targets.measuredWithStatus': 'Seus registros colocam a manutenção em {n} kcal. {status}.',
   'targets.measuredSettling': 'Seus registros colocam a manutenção em cerca de {n} kcal. {status}.',
   'targets.autoProtein': 'Automático — acompanha o seu peso corporal',
   'targets.suggestedProtein': 'Sugerido: {n} g — calculado com os seus dados, não é aplicado enquanto o seu próprio número estiver definido.',

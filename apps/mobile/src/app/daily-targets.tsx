@@ -432,8 +432,13 @@ export default function DailyTargetsScreen() {
                 second opinion beside the user's own number, and in Automatic
                 it explains where the number above came from. */}
             <Text style={styles.note} testID="targets-measured">
-              {measured != null
-                ? t('targets.measuredNote', { n: formatNumber(measured, locale) })
+              {measured != null && computed
+                ? // Today's status word too (S25 r14 SET-12): "Ignia estimates…"
+                  // beside Today's "Measured · …" qualified one number two ways.
+                  t('targets.measuredWithStatus', {
+                    n: formatNumber(measured, locale),
+                    status: maintenanceStatusText(computed.tdee, t),
+                  })
                 : settling
                   ? // The status phrase Today and Trends print (S25 r13 SET-3).
                     t('targets.measuredSettling', {

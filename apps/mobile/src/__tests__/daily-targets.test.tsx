@@ -323,8 +323,8 @@ describe('below the calorie minimum', () => {
     expect(getByTestId('targets-open-floors')).toHaveTextContent('Open Minimums');
   });
 
-  it('says Ignia estimates the maintenance, not that it measures it', async () => {
+  it('says where the maintenance comes from, with the status word Today prints (S25 r14 SET-12), never "we"', async () => {
     const { getByTestId } = await render(<DailyTargetsScreen />);
-    expect(getByTestId('targets-measured')).toHaveTextContent('Ignia estimates your maintenance at 2,600 kcal.');
+    expect(getByTestId('targets-measured')).toHaveTextContent('Your logs put maintenance at 2,600 kcal. Measured.');
   });
 });

@@ -2337,6 +2337,7 @@ export const esPR: Record<I18nKey, string> = {
   'targets.proteinUnit': 'g',
   'targets.measuredNote': 'Ignia estima tu mantenimiento en {n} kcal.',
   'targets.measuredNotYet': 'Todavía no hay datos suficientes para medir tu mantenimiento.',
+  'targets.measuredWithStatus': 'Tus registros ponen el mantenimiento en {n} kcal. {status}.',
   'targets.measuredSettling': 'Tus registros ponen el mantenimiento en unas {n} kcal. {status}.',
   'targets.autoProtein': 'Automático — sigue tu peso corporal',
   'targets.suggestedProtein': 'Sugerido: {n} g — calculado con tus datos, no se aplica mientras tengas tu propio número.',

@@ -2504,6 +2504,7 @@ export const en = {
   'targets.proteinUnit': 'g',
   'targets.measuredNote': 'Ignia estimates your maintenance at {n} kcal.',
   'targets.measuredNotYet': 'Not enough data to measure your maintenance yet.',
+  'targets.measuredWithStatus': 'Your logs put maintenance at {n} kcal. {status}.',
   'targets.measuredSettling': 'Your logs put maintenance at about {n} kcal. {status}.',
   'targets.autoProtein': 'Automatic — follows your body weight',
   'targets.suggestedProtein': 'Suggested: {n} g — computed from your data, not applied while your own number is set.',
