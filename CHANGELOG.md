@@ -4,6 +4,29 @@ Entries below that cite "the row in `apps/mobile/AGENTS.md`" mean the OTA/build
 ledger, which moved verbatim to `apps/mobile/docs/fingerprint-ledger.md` on
 2026-09-14 (AGENTS.md keeps only the current-fingerprint table).
 
+## 2026-12-04 — S25 round 14: the ninth UX OTA (re-score 13: Today 88.9, Trends+Body 89.1, Train 89.2, Settings 89.9; vacation 90.2 / 89.9)
+
+Round 13's re-score (its build was shipped before it was scored) and two vacation-mode rounds. Scores above are the
+round-14 build before its last vacation fixes; the main surfaces sit just under 90 with Accessibility held at 8.5–8.7
+until a human VoiceOver/TalkBack listen. Gated on the full suites (mobile jest 4232/4232, core vitest 2970/2970, tsc,
+React Compiler skips 6).
+- **Vacation mode:** an estimated meal is filed under its slot (an estimated Lunch logged at 7 PM stays Lunch) and the
+  card shows "Lunch logged" once the slot has an entry; the trip sheet says which meal it logs into; "Log it" on the
+  keypad bar; the protein-first switch starts off with a one-line note; the trip card leaves protein and calories to
+  the hero and reads "Trip · Bolivia"; Trends' badge says "Held for travel" and its chart shows the calorie range on
+  protein-first and trip days; Train says the altitude advice above Start on altitude days and puts the home plan's
+  card above Start; the completeness question's trip-day reason is true; scale and altitude icons.
+- **Today/logging:** Write it in puts Time on the Meal line (no row half under Add, no edge fade); Edit entry's Save
+  waits for a change; Sleep's bedtime and wake time are the time pill; Quick add's list mode is Edit; "Amount".
+- **Trends/Body:** a weekly per-day share above the target says why; ◆ named in every legend; "No meals logged";
+  fasting as a compact card; Body's chart axis and waist change carry units.
+- **Train:** Finish's next-weight chips are measured from today's weight; the editor says where the next session
+  starts; rows under the editor's title fade; "heaviest of 2 sessions"; Ignia's Zone 2 band.
+- **Settings:** About you's Save waits for a change; Daily targets' maintenance carries Today's status word; History's
+  on-target dot at the triangles' size and a key for unmarked days; What's new links to Settings; the delete warning
+  names workouts; "Your only sign-in" is plain text.
+No native change.
+
 ## 2026-12-03 — S25 round 13: the eighth UX OTA, with vacation-mode fixes (shipped before its re-score)
 
 Fixes from the round-12 blind re-score and the first vacation-mode grade (home plan 8.0, trip 8.1). **Shipped
