@@ -1173,6 +1173,7 @@ export const en = {
   'trends.budgetUsedAssumedValue': '{used} + {assumed} assumed of {total} kcal',
   'trends.budgetLeftToday': 'Left today',
   'trends.budgetOverToday': 'Over today',
+  'trends.budgetAboveTargetWhy': 'Above your {target} kcal target because you ate under it earlier this week.',
   'trends.budgetThenRange': 'Each day, {range}',
   'trends.budgetThenOne': 'Then on {day}',
   'trends.budgetAbout': 'about {value}',

@@ -1049,6 +1049,7 @@ export const esPR: Record<I18nKey, string> = {
   'trends.budgetUsedAssumedValue': '{used} + {assumed} asumidas de {total} kcal',
   'trends.budgetLeftToday': 'Queda hoy',
   'trends.budgetOverToday': 'Exceso de hoy',
+  'trends.budgetAboveTargetWhy': 'Más que tu meta de {target} kcal porque comiste por debajo de ella antes esta semana.',
   'trends.budgetThenRange': 'Cada día, {range}',
   'trends.budgetThenOne': 'Luego el {day}',
   'trends.budgetAbout': 'unas {value}',

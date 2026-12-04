@@ -438,6 +438,16 @@ describe('the budget face', () => {
     // The sentence is the state; the figure is the row's alone (S25 r11 TB-2).
     expect(view.getByTestId('budget-takeaway')).toHaveTextContent(/^On track\.$/);
     expect(view.queryByTestId('budget-per-day-how')).toBeNull();
+    // 2,370 is above the 2,331 target: the card says why (S25 r14 TR-1).
+    expect(view.getByTestId('budget-above-target-why')).toHaveTextContent(
+      'Above your 2,331 kcal target because you ate under it earlier this week.',
+    );
+  });
+
+  it('says nothing extra when the per-day share is at or under the target', async () => {
+    mockTrends.mockReturnValue(state({ budget: budgetOf([2000, 2300], 2, 2000) }));
+    const view = await render(<Trends />);
+    expect(view.queryByTestId('budget-above-target-why')).toBeNull();
   });
 
   it('an over-target today shows how far over, as Today does, and keeps nothing for today', async () => {

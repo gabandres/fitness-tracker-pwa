@@ -1627,6 +1627,14 @@ function Budget({
           </Text>
         </AdaptiveRow>
       ) : null}
+      {/* A per-day share above the daily target says where it came from (S25
+          r14 TR-1): "Each day, Sat–Sun 2,783 kcal" sat under a 2,731
+          maintenance with no word on why, and read as "eat above maintenance". */}
+      {after != null && !over && !short && !budget.perDayBelowFloor && budget.perDaySuggested != null && budget.perDaySuggested > budget.dailyTarget ? (
+        <Text style={styles.sub} testID="budget-above-target-why">
+          {keepUnitsTogether(t('trends.budgetAboveTargetWhy', { target: formatNumber(budget.dailyTarget, locale) }))}
+        </Text>
+      ) : null}
     </View>
   );
 }
