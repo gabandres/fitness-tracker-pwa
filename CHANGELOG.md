@@ -11,7 +11,8 @@ Gated on the full suites (mobile jest 4250/4250, core vitest 2980/2980, tsc).
   "2,300–2,300"; a range that really is one number still prints as one. Display only, as in N6.
 - **Trends:** protein-first "Where you stand" reads the same 4 weeks as the pace ("Over the last 4 weeks protein
   averaged…"), and the Coach question uses the same numbers; with no 4-week averages it falls back to the 7 days.
-No native change. OTA from `OTA_SHA` (gated `ota-release.sh`): iOS group `IOS_GROUP`, Android `ANDROID_GROUP`.
+No native change. OTA from `2b33490c` (gated `ota-release.sh`): iOS group
+`4490efac-3a56-4c3a-b404-9093019b5942`, Android `ee0f2043-3dec-405d-b375-38fc08218388` (vc 53).
 
 ## 2026-12-04 — S25 round 15: the tenth UX OTA (ten fixes from re-score 14 and the vacation round; re-score pending)
 
