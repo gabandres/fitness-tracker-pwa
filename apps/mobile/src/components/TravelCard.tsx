@@ -58,11 +58,15 @@ export function TravelCard({
         {t('travel.banner', { label: period.label ?? t('travel.defaultLabel') })}
       </Text>
 
-      <Text style={styles.kcal} testID="travel-kcal">
-        {range && range.kcalMin < range.kcalMax
-          ? t('travel.kcalRange', { eaten: n(kcal), min: n(range.kcalMin), max: n(range.kcalMax) })
-          : t('travel.kcalApprox', { eaten: n(kcal), target: n(range?.kcalMax ?? kcalTarget) })}
-      </Text>
+      {/* With a range the hero above prints the same calories and range
+          (S25 r14 N2): the card's copy was a duplicate one inch below, and
+          its "≈" made the two look different. Only the approximate line,
+          which the hero does not show, stays. */}
+      {range && range.kcalMin < range.kcalMax ? null : (
+        <Text style={styles.kcal} testID="travel-kcal">
+          {t('travel.kcalApprox', { eaten: n(kcal), target: n(range?.kcalMax ?? kcalTarget) })}
+        </Text>
+      )}
       <Text style={styles.line} testID="travel-steps">
         {walk.steps != null
           ? t('travel.steps', { steps: n(walk.steps), usual: n(walk.usual) })

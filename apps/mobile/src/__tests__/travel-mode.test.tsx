@@ -132,7 +132,7 @@ describe('the Today travel card', () => {
 
   it('leaves protein to the hero, calls calories approximate, and compares steps with the usual', async () => {
     const ui = await render(card('2026-10-31', 12_400));
-    expect(ui.getByTestId('travel-banner')).toHaveTextContent('Travel · Bolivia · estimate mode');
+    expect(ui.getByTestId('travel-banner')).toHaveTextContent('Trip · Bolivia');
     // The hero is protein-first on a trip day: the card says protein no more (S25 r14 F3).
     expect(ui.queryByTestId('travel-protein')).toBeNull();
     expect(ui.getByTestId('travel-kcal')).toHaveTextContent('≈ 1,240 / 1,850 kcal (approximate)');
@@ -143,11 +143,11 @@ describe('the Today travel card', () => {
     expect(ui.getByText('Log an estimated meal')).toBeTruthy();
   });
 
-  it('reads calories against the SAME range the hero shows (S25 r14 F3)', async () => {
+  it('leaves calories to the hero when the hero shows the range (S25 r14 N2)', async () => {
     const ui = await render(
       <TravelCard period={BOLIVIA} todayKey="2026-10-31" kcal={1464} kcalTarget={2329} range={{ kcalMin: 1500, kcalMax: 2329 }} steps={null} onEyeballMeal={jest.fn()} />,
     );
-    expect(ui.getByTestId('travel-kcal')).toHaveTextContent('≈1,464 kcal · range 1,500–2,329');
+    expect(ui.queryByTestId('travel-kcal')).toBeNull();
   });
 
   it('says "no steps yet" rather than a dash (S25 r13 VAC-8)', async () => {

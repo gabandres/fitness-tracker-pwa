@@ -11,8 +11,8 @@ import Animated, {
 } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { captureAndShare } from '@/lib/shareCapture';
-import type { DateKey, MealSlot } from '@macrolog/core';
-import { activeTravel, addDays, calendarDateKey, checkInToday, dayBefore, dayBoundaryOf, isTravelDay, estimatedMealDone, estimatedMealToday, estimatedMealType, fastLengthHours, homePlanOf, pastFastPrefill, maintenanceView, parseYmd, proteinFirstForDay, type ProteinFirstProfile, travelPeriodsOf, usualSteps, USUAL_STEPS_WINDOW_DAYS } from '@macrolog/core';
+import type { DateKey, MealSlot, MealType } from '@macrolog/core';
+import { activeTravel, addDays, slotForTime, calendarDateKey, checkInToday, dayBefore, dayBoundaryOf, isTravelDay, estimatedMealDone, estimatedMealToday, estimatedMealType, fastLengthHours, homePlanOf, pastFastPrefill, maintenanceView, parseYmd, proteinFirstForDay, type ProteinFirstProfile, travelPeriodsOf, usualSteps, USUAL_STEPS_WINDOW_DAYS } from '@macrolog/core';
 import { HomePlanTodayCard } from '@/components/HomePlanCards';
 import { MedicationTodayCard } from '@/components/MedicationTodayCard';
 import { useActivityRange } from '@/hooks/useActivityRange';
@@ -425,6 +425,9 @@ function TodayScreen({ onRetry }: { onRetry: () => void }) {
     [todayKey, todayProfile, targets.calorieTarget, targets.proteinTarget, targets.proteinMinTarget],
   );
   const [eyeballName, setEyeballName] = useState('');
+  // The trip button's slot, the clock's at the tap (S25 r14 N3): the sheet says
+  // "Logs into Lunch" on a trip as it does for the home plan.
+  const [tripSlot, setTripSlot] = useState<MealType | null>(null);
   const [fastSheetOpen, setFastSheetOpen] = useState(false);
   /**
    * **Always subscribed, reversing the gating this shipped with.**
@@ -1128,6 +1131,7 @@ function TodayScreen({ onRetry }: { onRetry: () => void }) {
               feet={(todayProfile?.unitSystem ?? 'us') === 'us'}
               onEyeballMeal={() => {
                 setEyeballName('');
+                setTripSlot(slotForTime(new Date()));
                 setEyeballOpen(true);
               }}
             />
@@ -1388,8 +1392,8 @@ function TodayScreen({ onRetry }: { onRetry: () => void }) {
         initialName={eyeballName}
         // The home plan's slot rides on the entry (S25 r14 F2); the trip's
         // button has none — the clock files it, as before.
-        mealType={trip ? null : estimatedMealType(estimatedMeal)}
-        slotLabel={trip ? undefined : estimatedMeal?.slot}
+        mealType={trip ? tripSlot : estimatedMealType(estimatedMeal)}
+        slotLabel={trip ? (tripSlot ? capitalizeFirst(t(SLOT_LABEL[tripSlot]), locale) : undefined) : estimatedMeal?.slot}
       />
       <EntrySheet
         visible={diary.sheetOpen}

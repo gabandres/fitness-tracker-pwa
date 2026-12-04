@@ -419,7 +419,16 @@ function TrendsScreen({ onRetry }: { onRetry: () => void }) {
   // "Still settling" said nothing in place (S25 r12 TR-3): the badge says
   // what is still settling — the days missing from the record. The one
   // phrase Today and Daily targets print too (S25 r13 SET-3).
-  const statusText = maintenanceStatusText(tdee, t);
+  // A trip holds the number (S25 r14 N1): "Measured · improves as you log"
+  // sat over "Held at its value from Dec 2 while you travel", and the held
+  // number does not improve as you log. The badge says the hold, as Today's
+  // hero does; the sentence under it keeps the date.
+  const statusText =
+    tdee.travelHold?.state === 'frozen'
+      ? t('trends.statusHeldTravel')
+      : tdee.travelHold?.state === 'rebuilding'
+        ? t('today.maintenanceShortRebuilding', { valid: tdee.travelHold.valid, needed: tdee.travelHold.needed })
+        : maintenanceStatusText(tdee, t);
   const heroA11y = incomplete
     ? t('today.maintenanceIncomplete', { n: incomplete.valid, needed: incomplete.needed })
     : tdee.trueTdee > 0
