@@ -89,3 +89,13 @@ it('does not leave the entry\'s day: an hour back from 00:30 stops at midnight',
   await waitFor(() => expect(onSave).toHaveBeenCalled());
   expect(onSave.mock.calls[0][0].timestamp).toEqual(new Date(2026, 9, 1, 0, 0, 0));
 });
+
+it('Save waits for a change on an edit, and says so (S25 r14 EDIT-1)', async () => {
+  const { screen, onSave } = await open(cookie);
+  expect(screen.getByTestId('entry-save').props.accessibilityState).toMatchObject({ disabled: true });
+  expect(screen.getByText('Change something to save.')).toBeTruthy();
+  await fireEvent.press(screen.getByTestId('entry-save'));
+  expect(onSave).not.toHaveBeenCalled();
+  await press(screen, 'entry-time-plus-hour', 1);
+  expect(screen.getByTestId('entry-save').props.accessibilityState).toMatchObject({ disabled: false });
+});

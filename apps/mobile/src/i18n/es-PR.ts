@@ -603,6 +603,7 @@ export const esPR: Record<I18nKey, string> = {
   'entry.kbNext': 'Campo siguiente',
   'entry.quickLogFailed': 'No se pudo registrar. Intenta otra vez.',
   'entry.quickLogFailedNamed': 'No se pudo registrar {label}.',
+  'entry.saveHintNoChange': 'Cambia algo para guardar.',
   'entry.saveHintRange': 'Corrige el número marcado en rojo para añadir.',
   'entry.saveHintZero': 'Ponle nombre para registrar 0 kcal.',
   'entry.saveHintCalories': 'Escribe las calorías para añadir.',

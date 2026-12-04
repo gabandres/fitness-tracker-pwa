@@ -655,6 +655,7 @@ export const en = {
   'entry.kbNext': 'Next field',
   'entry.quickLogFailed': "Couldn't log that. Try again.",
   'entry.quickLogFailedNamed': "Couldn't log {label}.",
+  'entry.saveHintNoChange': 'Change something to save.',
   'entry.saveHintRange': 'Fix the number marked in red to add.',
   'entry.saveHintZero': 'Give it a name to log 0 kcal.',
   'entry.saveHintCalories': 'Enter calories to add.',

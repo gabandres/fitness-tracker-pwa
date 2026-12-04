@@ -1005,16 +1005,26 @@ export function EntrySheet({
   // Zero calories is a real entry once it is named (U7) — black coffee, a
   // diet soda, water with a note. Unnamed, it would be an empty row.
   const named = label.trim().length > 0;
-  const canSave = calNum != null && (calNum > 0 || named) && !outOfRange;
+  // An edit saves only once something changed (S25 r14 EDIT-1), as Daily
+  // targets and About you do: Save was black on an untouched entry.
+  const editUnchanged =
+    editing != null &&
+    formSig(label, calories, protein, carbs, fat, note) === baseline &&
+    mealType === editing.mealType &&
+    entryDate.getTime() === editing.date.getTime();
+  const valid = calNum != null && (calNum > 0 || named) && !outOfRange;
+  const canSave = valid && !editUnchanged;
   // Why Save is off, for the button's hint (A6) — a disabled button that gave
   // no reason was a dead end to a screen reader and a puzzle to everyone else.
   const saveBlocker = canSave
     ? null
-    : outOfRange
-      ? t('entry.saveHintRange')
-      : calNum === 0
-        ? t('entry.saveHintZero')
-        : t('entry.saveHintCalories');
+    : valid
+      ? t('entry.saveHintNoChange')
+      : outOfRange
+        ? t('entry.saveHintRange')
+        : calNum === 0
+          ? t('entry.saveHintZero')
+          : t('entry.saveHintCalories');
   // Calories vs macros, reconciled live. A note, never a gate: partial macro
   // logging is legitimate, and a number typed on purpose must save.
   const macroMiss = macroEnergyMismatch({

@@ -601,6 +601,7 @@ export const ptBR: Record<I18nKey, string> = {
   'entry.kbNext': 'Próximo campo',
   'entry.quickLogFailed': 'Não foi possível registrar. Tente de novo.',
   'entry.quickLogFailedNamed': 'Não foi possível registrar {label}.',
+  'entry.saveHintNoChange': 'Mude algo para salvar.',
   'entry.saveHintRange': 'Corrija o número marcado em vermelho para adicionar.',
   'entry.saveHintZero': 'Dê um nome para registrar 0 kcal.',
   'entry.saveHintCalories': 'Digite as calorias para adicionar.',
