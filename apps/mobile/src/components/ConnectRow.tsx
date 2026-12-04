@@ -198,14 +198,13 @@ const createStyles = ({ colors }: Theme) =>
     btnTextPrimary: { color: colors.onInk, fontWeight: '700', fontSize: font.body },
     btnTextQuiet: { color: colors.ink, fontWeight: '700', fontSize: font.body },
     // The locked tag: a pill on the field fill, quieter than any button.
+    // Plain muted text with its lock (S25 r14 ACC-2): a filled pill beside
+    // real buttons read as one more button to press.
     tag: {
       flexDirection: 'row',
       alignItems: 'center',
       gap: space.xs,
-      paddingHorizontal: space.md,
       paddingVertical: space.xs,
-      borderRadius: radius.pill,
-      backgroundColor: colors.inputBg,
     },
-    tagText: { fontSize: font.small, color: colors.muted, fontWeight: '600' },
+    tagText: { fontSize: font.small, color: colors.muted, fontWeight: '500' },
   });
