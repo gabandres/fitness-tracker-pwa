@@ -25,7 +25,8 @@ React Compiler skips 6).
 - **Settings:** About you's Save waits for a change; Daily targets' maintenance carries Today's status word; History's
   on-target dot at the triangles' size and a key for unmarked days; What's new links to Settings; the delete warning
   names workouts; "Your only sign-in" is plain text.
-No native change.
+No native change. OTA from `f47ac93b` (gated `ota-release.sh`): iOS group
+`caf5d82c-0ba5-4e72-88cb-f8001cc07afc`, Android `762f8c39-81b1-455d-ba85-3a17846a89c8` (vc 53).
 
 ## 2026-12-03 — S25 round 13: the eighth UX OTA, with vacation-mode fixes (shipped before its re-score)
 
