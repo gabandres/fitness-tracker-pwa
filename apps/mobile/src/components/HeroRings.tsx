@@ -378,6 +378,11 @@ export function HeroRings({
   const protRemaining = Math.max(0, Math.round(protGoal - protConsumed));
   const protMet = protGoal > 0 && protConsumed >= protGoal;
   const oneNumber = pf != null && pf.kcalMin === pf.kcalMax;
+  // Under the floor, ONE line names both distances (S25 r15 N12): the centre's
+  // "96 left" beside "66 to your 130 floor" read as two unnamed targets.
+  const toFloor = pf?.proteinFloor != null && !protMet && protConsumed < pf.proteinFloor
+    ? Math.round(pf.proteinFloor - protConsumed)
+    : null;
 
   // Celebration: hitting the protein target flares the inner ring once —
   // a glow halo swells and fades. Fires only on the crossing (null-first ref
@@ -481,7 +486,11 @@ export function HeroRings({
           proteinTarget: formatNumber(protGoal, locale),
           n: formatNumber(protRemaining, locale),
         }),
-        pf.proteinFloor != null ? t('a11y.heroPfFloor', { floor: formatNumber(pf.proteinFloor, locale) }) : null,
+        pf.proteinFloor == null
+          ? null
+          : toFloor != null
+            ? t('a11y.heroPfToFloor', { n: formatNumber(toFloor, locale), floor: formatNumber(pf.proteinFloor, locale) })
+            : t('a11y.heroPfFloor', { floor: formatNumber(pf.proteinFloor, locale) }),
         t(oneNumber ? 'a11y.heroPfKcalOne' : 'a11y.heroPfKcal', {
           kcal: formatNumber(calConsumed, locale),
           min: formatNumber(pf.kcalMin, locale),
@@ -596,7 +605,7 @@ export function HeroRings({
               adjustsFontSizeToFit
               minimumFontScale={0.7}
             >
-              {pf ? t(protMet ? 'today.pf.met' : 'today.pf.left') : `${t('today.kcal')} ${over ? t('today.over') : t('today.left')}`}
+              {pf ? t(protMet ? 'today.pf.met' : toFloor != null ? 'today.pf.toTarget' : 'today.pf.left') :`${t('today.kcal')} ${over ? t('today.over') : t('today.left')}`}
             </Text>
           </Animated.View>
         </View>
@@ -665,14 +674,13 @@ export function HeroRings({
             adjustsFontSizeToFit
             minimumFontScale={LEGEND_MIN_FIT}
           >
-            {t('today.ofProtein', { n: formatNumber(protConsumed, locale), target: g(protGoal) })}
-            {/* The floor said as a distance, like the centre's "left" (S25
-                r13 VAC-2): "at least 130" beside "45 left" read as two
-                different targets. */}
-            {pf?.proteinFloor != null && !protMet
-              ? protConsumed < pf.proteinFloor
-                ? t('today.pf.toFloor', { n: formatNumber(Math.round(pf.proteinFloor - protConsumed), locale), floor: formatNumber(pf.proteinFloor, locale) })
-                : t('today.pf.floorMet', { floor: formatNumber(pf.proteinFloor, locale) })
+            {/* Under the floor: "66 g to your floor · 96 g to target", one
+                line naming both distances (S25 r15 N12; r13 VAC-2 before). */}
+            {toFloor != null
+              ? t('today.pf.floorAndTarget', { floor: formatNumber(toFloor, locale), target: formatNumber(protRemaining, locale) })
+              : t('today.ofProtein', { n: formatNumber(protConsumed, locale), target: g(protGoal) })}
+            {pf?.proteinFloor != null && !protMet && toFloor == null
+              ? t('today.pf.floorMet', { floor: formatNumber(pf.proteinFloor, locale) })
               : ''}
             {/* What is left, as the day screen says it (S25 r5 TODAY-1):
                 "115 / 145 g" left the subtraction to the reader. */}
