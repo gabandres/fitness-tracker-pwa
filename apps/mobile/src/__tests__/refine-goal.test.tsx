@@ -120,6 +120,15 @@ describe('Refine targets — About you', () => {
     expect(sent).not.toHaveProperty('targetPaceLbsPerWeek');
   });
 
+  it('Save waits for a change, as Daily targets does (S25 r14 SET-10)', async () => {
+    const screen = await render(<RefineTargets />);
+    expect(screen.getByTestId('refine-save').props.accessibilityState?.disabled).toBe(true);
+    await fireEvent.press(screen.getByTestId('refine-save'));
+    expect(mockSaveRefined).not.toHaveBeenCalled();
+    await fireEvent.changeText(screen.getByTestId('refine-age'), '34');
+    expect(screen.getByTestId('refine-save').props.accessibilityState?.disabled).toBe(false);
+  });
+
   it('says what each activity level means (S25 SET-11)', async () => {
     const screen = await render(<RefineTargets />);
     expect(screen.getByTestId('refine-activity-sedentary')).toHaveTextContent(/Desk job, little walking/);

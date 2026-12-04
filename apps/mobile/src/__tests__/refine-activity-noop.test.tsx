@@ -101,6 +101,11 @@ describe('Refine targets — audit 2026-10-15', () => {
   it('re-tapping the selected activity row leaves the measured multiplier alone', async () => {
     const screen = await render(<RefineTargets />);
     await fireEvent.press(screen.getByTestId('refine-activity-moderate'));
+    // Nothing changed, so nothing saves (S25 r14 SET-10); a real edit elsewhere
+    // still leaves the multiplier alone.
+    await fireEvent.press(screen.getByTestId('refine-save'));
+    expect(mockSaveRefined).not.toHaveBeenCalled();
+    await fireEvent.changeText(screen.getByTestId('refine-age'), '34');
     await fireEvent.press(screen.getByTestId('refine-save'));
     expect(mockSaveRefined).toHaveBeenCalledTimes(1);
     expect(mockSaveRefined.mock.calls[0][1].activityMultiplier).toBeUndefined();
@@ -110,6 +115,7 @@ describe('Refine targets — audit 2026-10-15', () => {
     const screen = await render(<RefineTargets />);
     await fireEvent.press(screen.getByTestId('refine-activity-light'));
     await fireEvent.press(screen.getByTestId('refine-activity-moderate'));
+    await fireEvent.changeText(screen.getByTestId('refine-age'), '34');
     await fireEvent.press(screen.getByTestId('refine-save'));
     expect(mockSaveRefined.mock.calls[0][1].activityMultiplier).toBeUndefined();
   });

@@ -228,7 +228,14 @@ export default function RefineTargets() {
     setActivity(value);
   }
 
-  const canSave = sex != null && heightValid && ageValid && selected != null && !busy;
+  // Save waits for a change, as Daily targets' does (S25 r14 SET-10). Two
+  // openings count as a change with nothing typed: the Trends card's suggested
+  // bucket (accepting it is just Save) and a live activity pre-fill.
+  const hasChange =
+    refineDirty(initialForm, form) ||
+    showDisclosure ||
+    (suggested != null && suggested !== profile?.activityLevel);
+  const canSave = sex != null && heightValid && ageValid && selected != null && hasChange && !busy;
 
   async function onSave() {
     if (!canSave || !user || sex == null || heightIn == null || ageNum == null || selected == null) return;
