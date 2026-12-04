@@ -18,16 +18,30 @@ export const SCROLL_EDGE_FADE_HEIGHT = STEPS.length * BAND;
  * only while content continues below; touches and the screen reader pass
  * through.
  */
-export function ScrollEdgeFade({ color, visible, testID }: { color: string; visible: boolean; testID?: string }) {
+export function ScrollEdgeFade({
+  color,
+  visible,
+  testID,
+  edge = 'bottom',
+}: {
+  color: string;
+  visible: boolean;
+  testID?: string;
+  /** `top`: placed straight BEFORE the ScrollView, under a pinned title, solid
+   *  at the title and clear below (S25 r14 TRN-3: rows cut by the editor's
+   *  title read as stray "=" and "…" fragments). */
+  edge?: 'top' | 'bottom';
+}) {
+  const steps = edge === 'top' ? [...STEPS].reverse() : STEPS;
   return (
     <View
       pointerEvents="none"
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
-      style={[styles.wrap, !visible && styles.hidden]}
+      style={[edge === 'top' ? styles.wrapTop : styles.wrap, !visible && styles.hidden]}
       testID={testID}
     >
-      {STEPS.map((o) => (
+      {steps.map((o) => (
         <View key={o} style={[styles.band, { backgroundColor: color, opacity: o }]} />
       ))}
     </View>
@@ -36,6 +50,8 @@ export function ScrollEdgeFade({ color, visible, testID }: { color: string; visi
 
 const styles = StyleSheet.create({
   wrap: { height: SCROLL_EDGE_FADE_HEIGHT, marginTop: -SCROLL_EDGE_FADE_HEIGHT },
+  // Drawn over the ScrollView that follows it, so it is raised above it.
+  wrapTop: { height: SCROLL_EDGE_FADE_HEIGHT, marginBottom: -SCROLL_EDGE_FADE_HEIGHT, zIndex: 1, elevation: 1 },
   hidden: { opacity: 0 },
   band: { height: BAND },
 });

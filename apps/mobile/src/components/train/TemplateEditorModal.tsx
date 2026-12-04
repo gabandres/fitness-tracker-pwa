@@ -13,6 +13,7 @@ import { SheetHeader } from '@/components/SheetHeader';
 import { MenuButton, type MenuButtonAction } from '@/components/MenuButton';
 import { SheetTextInput } from '@/components/SheetTextInput';
 import { useDoneKeyProps } from '@/components/KeyboardBar';
+import { ScrollEdgeFade } from '@/components/ScrollEdgeFade';
 import Animated, { useAnimatedRef, useReducedMotion } from 'react-native-reanimated';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import Sortable from 'react-native-sortables';
@@ -536,7 +537,7 @@ export function TemplateEditorModal({
   const locale = useLocale();
   const styles = useThemedStyles(createStyles);
   const unitSystem = useUnitSystem();
-  const { colors } = useTheme();
+  const { colors, scheme } = useTheme();
   /** A number shown in an empty field is what the template will use (a rest
    *  default, the reps or load a set offers) — the same ink as a typed value
    *  (S25 Train-14, as Train-7 in the session). Prompts and "—" stay faint. */
@@ -1682,6 +1683,8 @@ export function TemplateEditorModal({
               {err}
             </Text>
           ) : null}
+          {/* Rows under the title fade out rather than stop cut (S25 r14 TRN-3). */}
+          <ScrollEdgeFade edge="top" color={scheme === 'dark' ? colors.card : colors.paper} visible={scrolled} testID="template-top-fade" />
           <Animated.ScrollView
             // Android: the native formSheet is a Material BottomSheetBehavior,
             // which lets a child scroll first ONLY if it has nested scrolling
