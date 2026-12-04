@@ -9,6 +9,7 @@ import {
   View,
 } from 'react-native';
 import { SheetTextInput } from '@/components/SheetTextInput';
+import { NativeDateField, hasNativeDateField } from '@/components/NativeDatePicker';
 import { HUNGER_MAX, HUNGER_MIN, clampWaterFlOz, fastHoursParts, formatSleepDuration, normalizeClockTime, type UnitSystem } from '@macrolog/core';
 import { BottomSheet } from '@/components/BottomSheet';
 import { SheetHeader } from '@/components/SheetHeader';
@@ -235,6 +236,72 @@ function usePadDoneProps() {
  * while every other time in the app is 12 h). `normalizeClockTime` reads any
  * of these back. Exported for test.
  */
+/**
+ * Bedtime / wake time as the app's time pill (S25 r14 SLEEP-1): they were
+ * typed boxes under a number pad with no colon or AM/PM, where every other
+ * time in the app is the system picker. Optional, so it starts as "Add"; a
+ * tap fills a typical time and opens the pill, and the × empties it again.
+ * The value stays the display string the typed field kept, so saving and
+ * validation are unchanged.
+ */
+function SleepClockPill({
+  value,
+  onChange,
+  start,
+  label,
+  testID,
+}: {
+  value: string;
+  onChange: (next: string) => void;
+  start: string;
+  label: string;
+  testID: string;
+}) {
+  const t = useT();
+  const locale = useLocale();
+  const { colors } = useTheme();
+  const styles = useThemedStyles(createStyles);
+  const hhmm = value.trim() === '' ? null : normalizeClockTime(value);
+  if (!hhmm) {
+    return (
+      <TouchableOpacity
+        style={[styles.input, styles.clockAdd]}
+        onPress={() => {
+          haptics.tap();
+          onChange(clockExample(start, locale));
+        }}
+        accessibilityRole="button"
+        accessibilityLabel={`${label}, ${t('metrics.clockAdd')}`}
+        testID={`${testID}-add`}
+      >
+        <Ionicons name="add" size={18} color={colors.teal} />
+        <Text style={styles.clockAddText}>{t('metrics.clockAdd')}</Text>
+      </TouchableOpacity>
+    );
+  }
+  const [h, m] = hhmm.split(':').map(Number);
+  return (
+    <View style={styles.clockRow}>
+      <NativeDateField
+        mode="time"
+        value={new Date(2000, 0, 1, h, m)}
+        onChange={(d) => onChange(clockExample(`${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`, locale))}
+        accessibilityLabel={label}
+        testID={testID}
+      />
+      <TouchableOpacity
+        onPress={() => onChange('')}
+        hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+        accessibilityRole="button"
+        accessibilityLabel={t('metrics.clockClear', { field: label })}
+        testID={`${testID}-clear`}
+      >
+        <Ionicons name="close-circle" size={20} color={colors.muted} />
+      </TouchableOpacity>
+    </View>
+  );
+}
+
 export function clockExample(hhmm: string, locale: Locale): string {
   const [h, m] = hhmm.split(':').map(Number);
   return formatTime(new Date(2000, 0, 1, h, m), locale, { hour: 'numeric', minute: '2-digit' });
@@ -1115,6 +1182,9 @@ function SleepModal({
       <View style={styles.inputRow}>
         <View style={styles.timeField}>
           <Text style={styles.fieldLabel}>{t('metrics.bedtimeOptional')}</Text>
+          {hasNativeDateField ? (
+            <SleepClockPill value={bed} onChange={setBed} start="23:00" label={t('metrics.bedtimeOptional')} testID="sleep-bedtime" />
+          ) : (
           <SheetTextInput
             style={styles.input}
             // An example, marked as one (S25 r5 SLEEP-1): "Optional" alone
@@ -1130,9 +1200,13 @@ function SleepModal({
             accessibilityLabel={t('metrics.bedtimeOptional')}
             testID="sleep-bedtime"
           />
+          )}
         </View>
         <View style={styles.timeField}>
           <Text style={styles.fieldLabel}>{t('metrics.wakeTimeOptional')}</Text>
+          {hasNativeDateField ? (
+            <SleepClockPill value={wake} onChange={setWake} start="07:00" label={t('metrics.wakeTimeOptional')} testID="sleep-wake" />
+          ) : (
           <SheetTextInput
             style={styles.input}
             placeholder={t('metrics.timeExample', { time: clockExample('07:00', locale) })}
@@ -1144,6 +1218,7 @@ function SleepModal({
             accessibilityLabel={t('metrics.wakeTimeOptional')}
             testID="sleep-wake"
           />
+          )}
         </View>
       </View>
       {!timesValid ? <Text style={[styles.sheetNote, styles.sheetNoteBad]} testID="sleep-times-invalid">{t('metrics.clockInvalid')}</Text> : null}
@@ -1385,6 +1460,10 @@ const createStyles = ({ colors, shadow }: Theme) => StyleSheet.create({
     color: colors.ink,
   },
   inputUnit: { fontSize: font.h3, color: colors.muted },
+  // The sleep times' pill and its empty "Add" (S25 r14 SLEEP-1).
+  clockAdd: { flex: 0, flexDirection: 'row', alignItems: 'center', gap: space.xs, minHeight: TARGET },
+  clockAddText: { fontSize: font.body, color: colors.teal, fontWeight: '600' },
+  clockRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: TARGET },
   hungerGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, justifyContent: 'center' },
   hungerWhy: { fontSize: font.body, color: colors.muted, marginTop: -space.sm, marginBottom: space.md },
   hungerEnds: { flexDirection: 'row', justifyContent: 'space-between', gap: space.md, marginTop: space.sm },

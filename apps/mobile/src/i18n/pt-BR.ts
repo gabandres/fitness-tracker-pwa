@@ -3044,6 +3044,8 @@ export const ptBR: Record<I18nKey, string> = {
   'cardio.rpeTooHighZone2': 'RPE alto demais para a Zona 2',
   'metrics.sleepActualHint': 'Horas realmente dormindo, não tempo na cama.',
   'metrics.timeExample': 'ex.: {time}',
+  'metrics.clockAdd': 'Adicionar',
+  'metrics.clockClear': 'Limpar {field}',
   'metrics.bedtimeOptional': 'Horário de dormir (opcional)',
   'metrics.wakeTimeOptional': 'Horário de acordar (opcional)',
   'metrics.sleepOverWindow': 'É mais que as {h} h {m} min entre a hora de dormir e a de acordar.',

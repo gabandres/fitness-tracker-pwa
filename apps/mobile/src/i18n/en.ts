@@ -505,7 +505,7 @@ export const en = {
     'Consecutive days you logged something. It is a nudge, not a score — breaking one costs you nothing.',
   'numbers.glossary.measured': 'Measured',
   'numbers.glossary.measuredBody':
-    'Measured means the number comes from your data: what you ate and how your weight moved. "Improves as you log" means part of it is still the formula estimate (from your weight, height, age, sex and activity), and that part shrinks as you log more days.',
+    'Measured means the number comes from your data: what you ate and how your weight moved. "Improves as you log" means part of it is still the formula estimate, worked out from your weight, height, age, sex and activity; that part shrinks as you log more days.',
   'numbers.glossary.completeness': 'Logging completeness',
   'numbers.glossary.completenessBody':
     'How many of the last few weeks you actually logged. Above 70% we trust the measured number; below that we lean on the formula instead. Higher is better.',
@@ -3258,6 +3258,8 @@ export const en = {
   'cardio.rpeTooHighZone2': 'RPE too high for Zone 2',
   'metrics.sleepActualHint': 'Hours actually asleep, not time in bed.',
   'metrics.timeExample': 'e.g. {time}',
+  'metrics.clockAdd': 'Add',
+  'metrics.clockClear': 'Clear {field}',
   'metrics.bedtimeOptional': 'Bedtime (optional)',
   'metrics.wakeTimeOptional': 'Wake time (optional)',
   'metrics.sleepOverWindow': 'That is more than the {h} h {m} min from bedtime to wake time.',

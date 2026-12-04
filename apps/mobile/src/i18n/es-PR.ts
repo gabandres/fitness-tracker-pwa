@@ -3061,6 +3061,8 @@ export const esPR: Record<I18nKey, string> = {
   'cardio.rpeTooHighZone2': 'RPE demasiado alto para Zona 2',
   'metrics.sleepActualHint': 'Horas dormido de verdad, no tiempo en la cama.',
   'metrics.timeExample': 'p. ej., {time}',
+  'metrics.clockAdd': 'Añadir',
+  'metrics.clockClear': 'Borrar {field}',
   'metrics.bedtimeOptional': 'Hora de acostarte (opcional)',
   'metrics.wakeTimeOptional': 'Hora de despertar (opcional)',
   'metrics.sleepOverWindow': 'Es más que las {h} h {m} min entre la hora de dormir y la de despertar.',
