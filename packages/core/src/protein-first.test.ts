@@ -147,8 +147,12 @@ describe('displayKcalRange (S25 r15 N6)', () => {
     expect(displayKcalRange({ kcalMin: 1526, kcalMax: 2399 })).toEqual({ min: 1550, max: 2350 });
     expect(displayKcalRange({ kcalMin: 1524, kcalMax: 2400 })).toEqual({ min: 1500, max: 2400 });
   });
-  it('never prints a low end above the high end', () => {
-    expect(displayKcalRange({ kcalMin: 2290, kcalMax: 2310 })).toEqual({ min: 2300, max: 2300 });
-    expect(displayKcalRange({ kcalMin: 2280, kcalMax: 2299 })).toEqual({ min: 2250, max: 2250 });
+  it('a range narrower than 50 rounds to 10, then to whole calories, never collapsing (S25 r16)', () => {
+    expect(displayKcalRange({ kcalMin: 2290, kcalMax: 2310 })).toEqual({ min: 2290, max: 2310 });
+    expect(displayKcalRange({ kcalMin: 2280, kcalMax: 2299 })).toEqual({ min: 2280, max: 2290 });
+    expect(displayKcalRange({ kcalMin: 2301, kcalMax: 2308 })).toEqual({ min: 2301, max: 2308 });
+  });
+  it('a range that really is one number prints as one', () => {
+    expect(displayKcalRange({ kcalMin: 2300, kcalMax: 2300 })).toEqual({ min: 2300, max: 2300 });
   });
 });

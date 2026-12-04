@@ -119,11 +119,20 @@ export function proteinFirstForDay(
  * The low end rounds to the nearest 50, the high end rounds DOWN to a 50, so
  * the printed top never promises more than the real one. Display only: the
  * ring, the band state and everything stored keep the exact numbers.
+ *
+ * A range narrower than the step would print as "2,300–2,300"; it then
+ * rounds to 10, and failing that to whole calories, so a real range always
+ * prints as two numbers (S25 r16).
  */
 export function displayKcalRange(view: Pick<ProteinFirstView, 'kcalMin' | 'kcalMax'>): { min: number; max: number } {
-  const max = Math.floor(view.kcalMax / 50) * 50;
-  const min = Math.min(Math.round(view.kcalMin / 50) * 50, max);
-  return { min, max };
+  let shown = { min: 0, max: 0 };
+  for (const step of [50, 10, 1]) {
+    const max = Math.floor(view.kcalMax / step) * step;
+    const min = Math.min(Math.round(view.kcalMin / step) * step, max);
+    shown = { min, max };
+    if (min < max || !(view.kcalMin < view.kcalMax)) break;
+  }
+  return shown;
 }
 
 /** Where today's calories sit against the range. */
