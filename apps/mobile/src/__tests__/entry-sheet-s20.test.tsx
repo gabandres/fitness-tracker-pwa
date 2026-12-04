@@ -361,7 +361,7 @@ describe('B6 — Manage, per section', () => {
         onHideRecent={jest.fn()}
       />,
     );
-    expect(screen.getByTestId('manage-quick-add').props.accessibilityLabel).toBe('Manage Quick add');
+    expect(screen.getByTestId('manage-quick-add').props.accessibilityLabel).toBe('Edit Quick add');
     // S25 r3 ADD-3: one "Manage" on the screen — Recent's toggle says Edit.
     expect(screen.getByTestId('manage-recents').props.accessibilityLabel).toBe('Edit recents');
     expect(screen.getByTestId('manage-recents')).toHaveTextContent('Edit');

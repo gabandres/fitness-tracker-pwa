@@ -609,7 +609,7 @@ export const ptBR: Record<I18nKey, string> = {
   'entry.discardBody': 'O que você digitou não vai ser salvo.',
   'entry.discardBodyNamed': '“{label}” e os números que você digitou não vão ser salvos.',
   'entry.keepEditing': 'Continuar editando',
-  'entry.manageQuickAdd': 'Gerenciar Registro rápido',
+  'entry.manageQuickAdd': 'Editar Registro rápido',
   'entry.manageQuickAddDone': 'Concluir edição do Registro rápido',
   'entry.manageQuickNote': '× tira o atalho do Registro rápido. Seu diário e Meus alimentos mantêm o alimento, e Desfazer devolve o atalho.',
   'entry.manageRecents': 'Editar recentes',

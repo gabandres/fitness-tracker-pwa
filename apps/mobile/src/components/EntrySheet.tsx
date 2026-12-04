@@ -2009,7 +2009,7 @@ export function EntrySheet({
                 testID="manage-quick-add"
               >
                 <Text style={[styles.manageText, manageQuick && styles.manageOn]} maxFontSizeMultiplier={2.2}>
-                  {manageQuick ? t('common.done') : t('common.manage')}
+                  {manageQuick ? t('common.done') : t('common.edit')}
                 </Text>
               </TouchableOpacity>
             ) : null}
