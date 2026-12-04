@@ -187,7 +187,7 @@ function TrendsScreen({ onRetry }: { onRetry: () => void }) {
   const [refreshKey, setRefreshKey] = useState(0);
   const [pulling, setPulling] = useState(false);
   const {
-    loading, error, insights, loggedThisWeek, proteinTarget, tdee, targetCalories, budget, basalKcal,
+    loading, error, insights, leadInsights, loggedThisWeek, proteinTarget, tdee, targetCalories, budget, basalKcal,
     activityLevel, sleep, fasting, water, composition, chartKeys, weightSeries, intakeSeries,
     proteinSeries, carbsSeries, fatSeries, todayKey, historyClip, insightWindow, streak, settledKey,
     expenditure, historyDays, milestones, progress, zone2, hunger, travelCheck, display, travelPeriods, proteinFirst, pace, paceBalance,
@@ -318,6 +318,7 @@ function TrendsScreen({ onRetry }: { onRetry: () => void }) {
     () =>
       trendsAnswer({
         insights,
+        leadInsights,
         loggedThisWeek,
         weighIns: weightSeries.reduce((n, p) => (p.scale != null ? n + 1 : n), 0),
         hasTarget: targetCalories > 0,
@@ -326,7 +327,7 @@ function TrendsScreen({ onRetry }: { onRetry: () => void }) {
         t,
         locale,
       }),
-    [insights, loggedThisWeek, weightSeries, targetCalories, proteinFirst, compUnits, t, locale],
+    [insights, leadInsights, loggedThisWeek, weightSeries, targetCalories, proteinFirst, compUnits, t, locale],
   );
   // Whether the answer card draws its "Ask the Coach about this" (its one
   // action once the weight direction is known) — mirrors `TrendsAnswerCard`.
@@ -494,7 +495,6 @@ function TrendsScreen({ onRetry }: { onRetry: () => void }) {
             answer={answer}
             onLogFood={logFood}
             onLogWeight={logWeight}
-            windowLabel={insightWindow?.from ? t('trends.answer.titleWindow', { range: dayRange(insightWindow.from, insightWindow.to, locale) }) : undefined}
             // The Coach from the answer it would be asked about (S25 TB-15 /
             // S24-11) — it was reachable only from the foot of this screen.
             // The question is prefilled, never sent: an ask costs a
@@ -504,6 +504,10 @@ function TrendsScreen({ onRetry }: { onRetry: () => void }) {
             {insights ? (
               <ThisWeek
                 insights={insights}
+                // The 7-day window is named inside "More about the last 7
+                // days" (S25 r15 TR-3): above the fold it was a third window
+                // beside the lead's 4 weeks.
+                windowLabel={insightWindow?.from ? t('trends.answer.titleWindow', { range: dayRange(insightWindow.from, insightWindow.to, locale) }) : t('trends.answer.week')}
                 streak={streak}
                 proteinTarget={proteinTarget}
                 proteinFirst={proteinFirst}
@@ -1108,6 +1112,7 @@ const panelTabsWrap = { marginTop: space.lg, marginBottom: space.xs } as const;
  */
 function ThisWeek({
   insights,
+  windowLabel,
   streak,
   proteinTarget,
   proteinFirst,
@@ -1122,6 +1127,8 @@ function ThisWeek({
    *  instead of being scored against the target. */
   proteinFirst?: ProteinFirstView | null;
   insights: WeeklyInsights;
+  /** "Last 7 days · Nov 27 – Dec 3": the first line of the expanded detail. */
+  windowLabel: string;
   /** Complete days in a row at or under target (`targetStreak`). */
   streak: number;
   proteinTarget: number;
@@ -1193,6 +1200,7 @@ function ThisWeek({
       </TouchableOpacity>
       {moreOpen ? (
         <View style={styles.weekFace} testID="insights-more-body">
+          <Text style={styles.sub} testID="trends-answer-window">{windowLabel}</Text>
           <View style={[styles.tileRow, stacked && styles.tileRowStacked]}>
             {proteinFirst ? proteinTile : intakeTile}
             <View style={stacked ? styles.divider : styles.tileDivider} />

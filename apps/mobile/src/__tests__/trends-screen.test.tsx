@@ -205,9 +205,17 @@ describe('the last-7-days tile', () => {
     expect(view.getByTestId('insights-card')).not.toHaveTextContent(/at or under your target|Off day/);
   });
 
-  it('names its window once, over the numbers it reads — not beside the pace\'s 4 weeks (S25 r3 TR-5)', async () => {
+  it('leads with the 4-week intake beside the 4-week pace (S25 r15 TR-3)', async () => {
+    mockTrends.mockReturnValue(state({ leadInsights: computeWeeklyInsights([day('a', 1600), day('b', 1600), day('c', 1600)], 1850) }));
+    const view = await render(<Trends />);
+    expect(view.getByTestId('trends-answer-eating')).toHaveTextContent(/^Over the last 4 weeks you ate about 250\skcal a day under your target\.$/);
+  });
+
+  it('names the 7-day window inside its expander, not beside the lead\'s 4 weeks (S25 r3 TR-5, r15 TR-3)', async () => {
     mockTrends.mockReturnValue(state());
     const view = await render(<Trends />);
+    expect(view.queryByTestId('trends-answer-window')).toBeNull();
+    await fireEvent.press(view.getByTestId('insights-more'));
     expect(view.getByTestId('trends-answer-window')).toHaveTextContent('Last 7 days · Sep 27 – Oct 3');
     expect(view.getByText('Where you stand')).toBeTruthy();
   });

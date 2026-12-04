@@ -121,6 +121,11 @@ export interface TrendsState {
   error: Error | null;
   /** 7-day calorie insights, or null below the logged-day gate. */
   insights: WeeklyInsights | null;
+  /** The same summary over the pace's window (the 28 complete days ending
+   *  yesterday), for the answer's lead sentence: it states the pace and the
+   *  intake over ONE window (S25 r15 TR-3). Null exactly when `insights` is
+   *  null or there is no calorie target. */
+  leadInsights: WeeklyInsights | null;
   /** Days logged in the last 7 (even below the insight gate) — powers the
    *  "N of 7 days" low-data state. */
   loggedThisWeek: number;
@@ -327,6 +332,14 @@ export function useTrends(rangeDays: number = 30, opts: TrendsOptions = {}): Tre
     const maintenance = targets.tdee.source === 'measured' ? targets.tdee.trueTdee : null;
     return computeWeeklyInsights(week7, targets.calorieTarget, points, targets.proteinTarget, maintenance);
   }, [week7, weights, targets, paceDayKey]);
+  // The lead sentence's intake over the pace's 4 weeks (S25 r15 TR-3): "Losing
+  // 0.5 lb a week (last 4 weeks)" beside a 7-day intake mixed two windows.
+  // Complete days only, ending yesterday, like the 7-day summary.
+  const leadInsights = useMemo(() => {
+    if (!insights) return null;
+    const keys = trailingDateKeys(PACE_WINDOW_DAYS + 1, focusDay, boundary).slice(0, -1);
+    return computeWeeklyInsights(summarizeDays(keys, logs, weights, boundary), targets.calorieTarget);
+  }, [insights, focusDay, boundary, logs, weights, targets]);
 
   const loggedThisWeek = useMemo(
     () => week7.filter((d) => d.mealCount > 0 && d.totalCalories > 0).length,
@@ -713,6 +726,7 @@ export function useTrends(rangeDays: number = 30, opts: TrendsOptions = {}): Tre
     loading,
     error,
     insights,
+    leadInsights,
     loggedThisWeek,
     proteinTarget: targets.proteinTarget,
     tdee: targets.tdee,

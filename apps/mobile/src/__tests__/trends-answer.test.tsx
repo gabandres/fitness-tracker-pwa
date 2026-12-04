@@ -30,6 +30,17 @@ describe('trendsAnswer', () => {
     expect(a.needsWeighIns).toBe(false);
   });
 
+  it('with the 4-week intake, the eating sentence reads the pace\'s window (S25 r15 TR-3)', () => {
+    const a = trendsAnswer({ ...base, insights: { avgUnderTarget: 148, weightSlopeLbPerWeek: -0.52 }, leadInsights: { avgUnderTarget: 212 } });
+    if (a.kind !== 'sentence') throw new Error('expected a sentence');
+    expect(plain(a.weight!)).toBe('Losing 0.5 lb a week (last 4 weeks).');
+    expect(plain(a.eating!)).toBe('Over the last 4 weeks you ate about 210 kcal a day under your target.');
+    expect(a.eating).not.toMatch(/7 days/);
+    const on = trendsAnswer({ ...base, insights: { avgUnderTarget: 148, weightSlopeLbPerWeek: -0.52 }, leadInsights: { avgUnderTarget: -5 } });
+    if (on.kind !== 'sentence') throw new Error('expected a sentence');
+    expect(on.eating).toBe('Over the last 4 weeks you ate right at your target.');
+  });
+
   it('shows the rate in kilograms to a metric user', () => {
     const a = trendsAnswer({ ...base, unitSystem: 'metric', insights: { avgUnderTarget: -210, weightSlopeLbPerWeek: 1.1 } });
     if (a.kind !== 'sentence') throw new Error('expected a sentence');
@@ -183,19 +194,17 @@ describe('TrendsAnswerCard', () => {
     expect(onAskCoach).toHaveBeenCalledWith('I’m losing 1.4 lb a week. What should I focus on?');
   });
 
-  it('carries the week inside it, under its window, with ONE action (S25 r2 structural)', async () => {
+  it('carries the week inside it, with ONE action (S25 r2 structural)', async () => {
     const ui = await render(
       <TrendsAnswerCard
         answer={{ kind: 'sentence', weight: 'Losing 1.4 lb a week (last 4 weeks).', eating: "You're eating about 240 kcal a day under your target.", needsWeighIns: false, coachQuestion: null }}
         onLogFood={jest.fn()}
         onLogWeight={jest.fn()}
         onAskCoach={jest.fn()}
-        windowLabel="Last 7 days · Nov 23–29"
       >
         <Text testID="week-stats">stats</Text>
       </TrendsAnswerCard>,
     );
-    expect(ui.getByText('Last 7 days · Nov 23–29')).toBeTruthy();
     expect(ui.getByTestId('week-stats')).toBeTruthy();
     expect(ui.getByTestId('trends-answer-coach')).toBeTruthy();
     expect(ui.queryByTestId('trends-answer-weigh')).toBeNull();

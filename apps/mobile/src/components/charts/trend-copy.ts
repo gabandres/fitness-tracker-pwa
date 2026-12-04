@@ -241,6 +241,10 @@ export function trendsAnswer(input: {
   /** Protein-first mode (core `protein-first.ts`): the eating sentence is
    *  about protein, and calories are placed in the range. */
   proteinFirst?: ProteinFirstView | null;
+  /** The intake over the pace's 4 weeks (useTrends `leadInsights`): the
+   *  eating sentence then reads the SAME window as the pace beside it (S25
+   *  r15 TR-3). Absent → the 7-day `insights`, said as 7 days. */
+  leadInsights?: Pick<WeeklyInsights, 'avgUnderTarget'> | null;
   loggedThisWeek: number;
   weighIns: number;
   hasTarget: boolean;
@@ -292,10 +296,14 @@ export function trendsAnswer(input: {
         : null;
     eating = calories ? `${protein} ${calories}` : protein;
   } else if (input.hasTarget) {
-    const v = balanceVerdict(insights.avgUnderTarget);
+    const lead = input.leadInsights;
+    const v = balanceVerdict((lead ?? insights).avgUnderTarget);
     const rounded = Math.max(10, Math.round(v.kcal / 10) * 10);
-    eating =
-      v.kind === 'on'
+    eating = lead
+      ? v.kind === 'on'
+        ? t('trends.answer.eatOn4w')
+        : t(v.kind === 'under' ? 'trends.answer.eatUnder4w' : 'trends.answer.eatOver4w', { n: formatNumber(rounded, locale) })
+      : v.kind === 'on'
         ? t('trends.answer.eatOn')
         : t(v.kind === 'under' ? 'trends.answer.eatUnder' : 'trends.answer.eatOver', {
             n: formatNumber(rounded, locale),
