@@ -140,7 +140,7 @@ describe('finish sheet — the engine calls, read with this session as the newes
     // A choice between two named numbers (S25 r4 TR-4), not a switch.
     expect(toggle.props.accessibilityRole).toBe('radio');
     expect(toggle.props.accessibilityLabel).toBe('105\u00a0lb · move up, Push A');
-    expect(ui.getByTestId('finish-keep-press').props.accessibilityLabel).toBe('100\u00a0lb · keep, Push A');
+    expect(ui.getByTestId('finish-keep-press').props.accessibilityLabel).toBe('100\u00a0lb · same as today, Push A');
     expect(ui.getByTestId('finish-change-press').props.children).toBe('Press next time');
     // The suggestion is the default, and its chip says so with a check as
     // well as its fill (A17).
@@ -168,12 +168,12 @@ describe('a lift logged in part (S25 Train-2)', () => {
     } as unknown as WorkoutSession;
     const ui = await open(train);
     // Why the template is the default here is said beside the choice (r5 TR-1).
-    expect(ui.getByTestId('finish-call-press-partial')).toHaveTextContent(/^You did 3 of 6 sets\. Keep 100\slb next time, or move up to 105\slb\.$/);
+    expect(ui.getByTestId('finish-call-press-partial')).toHaveTextContent(/^You did 3 of 6 sets\. Pick next time: the template's 100\slb, or 105\slb\.$/);
     expect(ui.getByTestId('finish-toggle-press').props.accessibilityState).toMatchObject({ checked: false });
     // A full lift says nothing of the kind.
     expect(ui.queryByTestId('finish-call-row-partial')).toBeNull();
     // Keeping is a named answer, picked (S25 r4 TR-4): no footnote to explain off.
-    expect(ui.getByTestId('finish-keep-press')).toHaveTextContent(/100\slb · keep$/);
+    expect(ui.getByTestId('finish-keep-press')).toHaveTextContent(/100\slb · same as today$/);
     expect(ui.getByTestId('finish-keep-press').props.accessibilityState).toMatchObject({ checked: true });
     expect(ui.getByTestId('finish-keep-press-check', { includeHiddenElements: true })).toBeTruthy();
     // Moving it is still one tap, and the check moves with it.

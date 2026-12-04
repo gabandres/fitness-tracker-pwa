@@ -1178,11 +1178,25 @@ function FinishCallRow({
         ? t('train.rec.finish.nextSame', { load: fmt(load) })
         : t(load > today ? 'train.rec.finish.nextUp' : 'train.rec.finish.nextDown', { load: fmt(load), today: fmt(today) });
   const why = text.call !== 'hold' || next == null;
+  // A chip's word is measured from TODAY's weight when there is one (S25 r14
+  // TRN-1): after 175 today, "170 lb · keep" read as staying put while it was a
+  // step down, and "175 lb · move up" as a step up while it was the same weight.
+  const relToday = (lb: number) =>
+    today == null
+      ? null
+      : t(
+        Math.abs(lb - today) < 0.01
+          ? 'train.rec.finish.optSameToday'
+          : lb > today
+            ? 'train.rec.finish.optMoveUp'
+            : 'train.rec.finish.optMoveDown',
+        { load: fmt(lb) },
+      );
   const choice = toggle && change && templateName != null
     ? {
       // Each chip says what it DOES (S25 r13 TRN-3): "· suggested" sat on the
       // chip that was not picked, beside "· template", and read as a clash.
-      update: t(
+      update: relToday(change.to) ?? t(
         change.from == null
           ? 'train.rec.finish.optSuggested'
           : change.to > change.from
@@ -1191,7 +1205,7 @@ function FinishCallRow({
         { load: fmt(change.to) },
       ),
       keep: change.from != null
-        ? t('train.rec.finish.optTemplate', { load: fmt(change.from) })
+        ? relToday(change.from) ?? t('train.rec.finish.optTemplate', { load: fmt(change.from) })
         : t('train.rec.finish.optTemplateAsIs'),
     }
     : null;
