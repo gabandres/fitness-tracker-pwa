@@ -19,7 +19,7 @@ import Animated, {
   withSequence,
   withTiming,
 } from 'react-native-reanimated';
-import { kcalLeft, parseYmd, type MaintenanceView, type MeasurementProgress, type ProteinFirstView, withUnit } from '@macrolog/core';
+import { displayKcalRange, kcalLeft, parseYmd, type MaintenanceView, type MeasurementProgress, type ProteinFirstView, withUnit } from '@macrolog/core';
 import { BottomSheet } from '@/components/BottomSheet';
 import { type TFn, useLocale, useT } from '@/i18n';
 import { plural } from '@/i18n/grammar';
@@ -493,8 +493,8 @@ export function HeroRings({
             : t('a11y.heroPfFloor', { floor: formatNumber(pf.proteinFloor, locale) }),
         t(oneNumber ? 'a11y.heroPfKcalOne' : 'a11y.heroPfKcal', {
           kcal: formatNumber(calConsumed, locale),
-          min: formatNumber(pf.kcalMin, locale),
-          max: formatNumber(pf.kcalMax, locale),
+          min: formatNumber(displayKcalRange(pf).min, locale),
+          max: formatNumber(displayKcalRange(pf).max, locale),
         }),
         t('a11y.heroMacros', { carbs: formatNumber(carbs, locale), fat: formatNumber(fat, locale) }),
       ]
@@ -653,7 +653,7 @@ export function HeroRings({
             minimumFontScale={LEGEND_MIN_FIT}
           >
             {pf && !oneNumber
-              ? t('today.pf.kcalRange', { kcal: formatNumber(calConsumed, locale), min: formatNumber(pf.kcalMin, locale), max: formatNumber(pf.kcalMax, locale) })
+              ? t('today.pf.kcalRange', { kcal: formatNumber(calConsumed, locale), min: formatNumber(displayKcalRange(pf).min, locale), max: formatNumber(displayKcalRange(pf).max, locale) })
               : // "of", as a past day writes the same fraction (S25 r6 TL-9);
                 // "target" named (S25 r12 TODAY-2), so the line cannot be read
                 // as a second maintenance figure.

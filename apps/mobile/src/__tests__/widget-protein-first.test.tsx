@@ -48,6 +48,11 @@ describe('the widget, protein first', () => {
     expect(t.join(' ')).not.toMatch(/kcal (left|over)/);
   });
 
+  it('rounds a trip range for display (S25 r15 N6)', () => {
+    const t = texts(TodayWidget({ view: ready({ proteinFirst: { ...pf, kcalMin: 1500, kcalMax: 2329 } }) }));
+    expect(t[2]).toBe('1,420 kcal · 1,500–2,300');
+  });
+
   it('shows the protein eaten, and says the target is met, once it is', () => {
     const t = texts(TodayWidget({ view: ready({ protein: { value: 11, over: true, progress: 1 }, proteinFirst: { ...pf, proteinConsumed: 151 } }) }));
     expect(t.slice(0, 2)).toEqual(['151', 'g protein · target met']);

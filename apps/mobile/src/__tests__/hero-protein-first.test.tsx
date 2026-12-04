@@ -62,6 +62,12 @@ describe('HeroRings — protein first', () => {
     expect(ui.getByTestId('hero-protein-first', hidden)).toHaveTextContent('Protein first while away.');
   });
 
+  it('prints a trip range rounded to 50, the top rounded down (S25 r15 N6)', async () => {
+    const ui = await render(<HeroRings {...base} proteinFirst={{ ...plan, kcalMin: 1510, kcalMax: 2329 }} />);
+    expect(ui.getByTestId('hero-legend', hidden)).toHaveTextContent(/1,420 kcal · range 1,500–2,300/);
+    expect(ui.getByTestId('hero-rings-open', hidden).props.accessibilityLabel).toContain('range 1,500 to 2,300');
+  });
+
   it('says when the floor is reached, short of the target (S25 r13 VAC-2)', async () => {
     const ui = await render(<HeroRings {...base} protConsumed={125} proteinFirst={plan} />);
     expect(ui.getByTestId('hero-legend', hidden)).toHaveTextContent(/125 of 140 g protein · 120 floor reached/);

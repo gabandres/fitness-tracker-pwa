@@ -8,6 +8,7 @@ import {
   sortMilestones,
   toDisplayWeight,
   typicalBand,
+  displayKcalRange,
 } from '@macrolog/core';
 import { type I18nKey, type Locale, type TFn } from '@/i18n';
 import { useDismissedStub } from '@/hooks/useDismissedStub';
@@ -442,7 +443,7 @@ function ExpenditureCardImpl({ keys, intake, series, days, target, calorieRange,
       eat.some((v) => v != null) ? t('trends.chart.expSummaryDots') : null,
       measured.length >= 2 && hasFormula ? t('trends.chart.expSummaryFormulaPart') : null,
       calorieRange && calorieRange.kcalMin < calorieRange.kcalMax
-        ? t('trends.chart.expSummaryRange', { min: formatNumber(calorieRange.kcalMin, locale), max: formatNumber(calorieRange.kcalMax, locale) })
+        ? t('trends.chart.expSummaryRange', { min: formatNumber(displayKcalRange(calorieRange).min, locale), max: formatNumber(displayKcalRange(calorieRange).max, locale) })
         : target > 0 ? t('trends.chart.expSummaryTarget', { kcal: formatNumber(target, locale) }) : null,
     ]
       .filter(Boolean)
@@ -529,7 +530,8 @@ function ExpenditureCardImpl({ keys, intake, series, days, target, calorieRange,
         ? {
             value: rangeMax,
             bandFrom: rangeMin,
-            label: t('trends.chart.rangeLabel', { min: formatNumber(rangeMin, locale), max: formatNumber(rangeMax, locale) }),
+            // The label prints the rounded range; the band keeps the exact one (S25 r15 N6).
+            label: t('trends.chart.rangeLabel', { min: formatNumber(displayKcalRange({ kcalMin: rangeMin, kcalMax: rangeMax }).min, locale), max: formatNumber(displayKcalRange({ kcalMin: rangeMin, kcalMax: rangeMax }).max, locale) }),
             color: colors.muted,
           }
         : target > 0

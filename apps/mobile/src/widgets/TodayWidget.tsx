@@ -1,7 +1,7 @@
 'use no memo';
 
 import { FlexWidget, TextWidget } from 'react-native-android-widget';
-import type { WidgetView } from '@macrolog/core';
+import { displayKcalRange, type WidgetView } from '@macrolog/core';
 import { QUICK_ADD_ACTION } from './actions';
 import { groupDigits, widgetStrings } from './strings';
 
@@ -196,7 +196,7 @@ export function TodayWidget({ view, width }: { view: WidgetView; width?: number 
               <TextWidget
                 text={`${groupDigits(view.proteinFirst.kcalConsumed)} ${s.kcal} · ${
                   view.proteinFirst.kcalMin < view.proteinFirst.kcalMax
-                    ? `${groupDigits(view.proteinFirst.kcalMin)}–${groupDigits(view.proteinFirst.kcalMax)}`
+                    ? `${groupDigits(displayKcalRange(view.proteinFirst).min)}–${groupDigits(displayKcalRange(view.proteinFirst).max)}`
                     : groupDigits(view.proteinFirst.kcalMax)
                 }`}
                 style={{ fontSize: 13, color: COLORS.muted, marginTop: wide ? 12 : 8 }}

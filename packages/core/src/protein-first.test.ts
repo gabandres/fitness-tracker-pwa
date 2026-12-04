@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { homePlanOf, nutritionWindowToday } from './home-plan';
-import { calorieRangeState, proteinFirstForDay, proteinFirstView, proteinState } from './protein-first';
+import { calorieRangeState, displayKcalRange, proteinFirstForDay, proteinFirstView, proteinState } from './protein-first';
 
 // 2026-11-20: protein-first mode. Two triggers (a dated plan window, the
 // profile's setting), one view; presentation only.
@@ -138,5 +138,17 @@ describe('proteinFirstForDay', () => {
 
   it('needs targets to say anything', () => {
     expect(proteinFirstForDay({ proteinFirst: true }, '2026-11-20', { calorieTarget: 0, proteinTarget: 0 })).toBeNull();
+  });
+});
+
+describe('displayKcalRange (S25 r15 N6)', () => {
+  it('rounds the low end to 50 and the high end down to 50', () => {
+    expect(displayKcalRange({ kcalMin: 1500, kcalMax: 2329 })).toEqual({ min: 1500, max: 2300 });
+    expect(displayKcalRange({ kcalMin: 1526, kcalMax: 2399 })).toEqual({ min: 1550, max: 2350 });
+    expect(displayKcalRange({ kcalMin: 1524, kcalMax: 2400 })).toEqual({ min: 1500, max: 2400 });
+  });
+  it('never prints a low end above the high end', () => {
+    expect(displayKcalRange({ kcalMin: 2290, kcalMax: 2310 })).toEqual({ min: 2300, max: 2300 });
+    expect(displayKcalRange({ kcalMin: 2280, kcalMax: 2299 })).toEqual({ min: 2250, max: 2250 });
   });
 });

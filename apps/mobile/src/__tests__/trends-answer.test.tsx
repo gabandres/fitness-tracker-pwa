@@ -105,6 +105,12 @@ describe('trendsAnswer — protein first', () => {
     expect(plain(above.eating ?? '')).toMatch(/above your 1,850–2,150 range/);
   });
 
+  it('prints a trip range rounded to 50, the top rounded down; the state uses the exact range (S25 r15 N6)', () => {
+    const a = trendsAnswer({ ...base, insights: { ...week, avgCalories: 2320 }, proteinFirst: { ...pf, kcalMin: 1500, kcalMax: 2329 } });
+    if (a.kind !== 'sentence') throw new Error('expected sentences');
+    expect(plain(a.eating ?? '')).toMatch(/inside your 1,500–2,300 range/);
+  });
+
   it('a range that is one number says only the protein sentence', () => {
     const a = trendsAnswer({ ...base, insights: week, proteinFirst: { ...pf, kcalMin: 1850, kcalMax: 1850 } });
     if (a.kind !== 'sentence') throw new Error('expected sentences');

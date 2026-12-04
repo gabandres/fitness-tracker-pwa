@@ -32,6 +32,7 @@ import {
   activityMultiplier as activityMultiplierFor,
   balanceVerdict,
   parseYmd,
+  displayKcalRange,
 } from '@macrolog/core';
 import { HeaderAvatar } from '@/components/HeaderAvatar';
 import { HeaderIconButton } from '@/components/HeaderIconButton';
@@ -576,12 +577,12 @@ function TrendsScreen({ onRetry }: { onRetry: () => void }) {
                 <View
                   style={[styles.trendChip, stacked && styles.trendChipStacked]}
                   accessible
-                  accessibilityLabel={t('trends.calorieRangeA11y', { min: formatNumber(proteinFirst.kcalMin, locale), max: formatNumber(proteinFirst.kcalMax, locale) })}
+                  accessibilityLabel={t('trends.calorieRangeA11y', { min: formatNumber(displayKcalRange(proteinFirst).min, locale), max: formatNumber(displayKcalRange(proteinFirst).max, locale) })}
                   testID="tdee-target-chip"
                 >
                   <Text style={styles.trendChipLabel}>{t('trends.calorieRange')}</Text>
                   <Text style={styles.trendChipValue}>
-                    {`${formatNumber(proteinFirst.kcalMin, locale)}–${formatNumber(proteinFirst.kcalMax, locale)} ${t('trends.kcalUnit')}`}
+                    {`${formatNumber(displayKcalRange(proteinFirst).min, locale)}–${formatNumber(displayKcalRange(proteinFirst).max, locale)} ${t('trends.kcalUnit')}`}
                   </Text>
                 </View>
               ) : (

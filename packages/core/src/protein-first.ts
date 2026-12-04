@@ -114,6 +114,18 @@ export function proteinFirstForDay(
   });
 }
 
+/**
+ * The range as it is PRINTED (S25 r15 N6): "1,500–2,300", not "1,500–2,329".
+ * The low end rounds to the nearest 50, the high end rounds DOWN to a 50, so
+ * the printed top never promises more than the real one. Display only: the
+ * ring, the band state and everything stored keep the exact numbers.
+ */
+export function displayKcalRange(view: Pick<ProteinFirstView, 'kcalMin' | 'kcalMax'>): { min: number; max: number } {
+  const max = Math.floor(view.kcalMax / 50) * 50;
+  const min = Math.min(Math.round(view.kcalMin / 50) * 50, max);
+  return { min, max };
+}
+
 /** Where today's calories sit against the range. */
 export type CalorieRangeState = 'below' | 'in' | 'above';
 

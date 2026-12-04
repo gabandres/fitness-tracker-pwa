@@ -12,6 +12,7 @@ import {
   paceDirection,
   toDisplayWeight,
   bindUnits,
+  displayKcalRange,
 } from '@macrolog/core';
 import type { Locale, TFn } from '@/i18n';
 import { formatNumber } from '@/lib/date-format';
@@ -226,10 +227,11 @@ export function rangeLine(
 ): string | null {
   if (!(view.kcalMin < view.kcalMax)) return null;
   const state = calorieRangeState(avgCalories, view);
+  const shown = displayKcalRange(view);
   return keepUnitsTogether(
     t(state === 'in' ? 'trends.pfRangeIn' : state === 'below' ? 'trends.pfRangeBelow' : 'trends.pfRangeAbove', {
-      min: formatNumber(view.kcalMin, locale),
-      max: formatNumber(view.kcalMax, locale),
+      min: formatNumber(shown.min, locale),
+      max: formatNumber(shown.max, locale),
     }),
   );
 }
@@ -284,8 +286,8 @@ export function trendsAnswer(input: {
       pf.kcalMin < pf.kcalMax
         ? t(state === 'in' ? 'trends.answer.pfKcalIn' : state === 'below' ? 'trends.answer.pfKcalBelow' : 'trends.answer.pfKcalAbove', {
             n: formatNumber(Math.round(insights.avgCalories), locale),
-            min: formatNumber(pf.kcalMin, locale),
-            max: formatNumber(pf.kcalMax, locale),
+            min: formatNumber(displayKcalRange(pf).min, locale),
+            max: formatNumber(displayKcalRange(pf).max, locale),
           })
         : null;
     eating = calories ? `${protein} ${calories}` : protein;
