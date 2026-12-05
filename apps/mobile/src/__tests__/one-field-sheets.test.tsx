@@ -190,4 +190,24 @@ describe('the one-field sheets save from the header', () => {
     await fireEvent.changeText(view.getByTestId('sleep-input'), '');
     expect(view.getByTestId('sleep-save').props.accessibilityState).toEqual(expect.objectContaining({ disabled: true }));
   });
+
+  // Owner, 2026-12-05: a tap on the faint confirm did nothing at all.
+  it('a tap on the faint confirm says what is missing and saves nothing', async () => {
+    const { StyleSheet } = require('react-native');
+    const onAddWater = jest.fn();
+    const view = await render(
+      <DailyMetrics water={16} sleep={7} activity={undefined} fastStartedAt={null} onAddWater={onAddWater} onSetSleep={noop} onStartFast={noop} onBreakFast={noop} />,
+    );
+    await fireEvent.press(view.getByTestId('water-open'));
+    await fireEvent.press(view.getByTestId('water-save'));
+    expect(onAddWater).not.toHaveBeenCalled();
+    expect(view.getByTestId('water-preview')).toHaveTextContent('Enter an amount');
+    expect(StyleSheet.flatten(view.getByTestId('water-input').props.style).borderWidth).toBe(2);
+    expect(view.getByTestId('water-save').props.accessibilityState).toEqual(expect.objectContaining({ disabled: true }));
+
+    const sleep = await openSleep();
+    await fireEvent.changeText(sleep.getByTestId('sleep-input'), '');
+    await fireEvent.press(sleep.getByTestId('sleep-save'));
+    expect(sleep.getByTestId('sleep-hours-empty')).toHaveTextContent('Enter the hours you slept.');
+  });
 });

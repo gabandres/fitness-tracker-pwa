@@ -939,6 +939,8 @@ function WaterModal({
   const padDoneProps = usePadDoneProps();
   const [mode, setMode] = useState<'add' | 'set'>('add');
   const [value, setValue] = useState('');
+  // The faint Add was tapped with no amount (owner, 2026-12-05): say so.
+  const [asked, setAsked] = useState(false);
   const unit = t(unitSystem === 'metric' ? 'water.unitMl' : 'water.unit');
   const currentShown = displayWater(current, unitSystem);
   const maxShown = waterMaxDisplay(unitSystem);
@@ -986,6 +988,16 @@ function WaterModal({
                   label: t(mode === 'add' ? 'common.add' : 'common.save'),
                   onPress: () => valid && onSave(clampWaterFlOz(nextTotal)),
                   disabled: !valid,
+                  // A tap on the faint Add with no amount marks the field and
+                  // puts the cursor there, instead of doing nothing.
+                  onDisabledPress: !parsed
+                    ? () => {
+                        setAsked(true);
+                        haptics.warning();
+                        inputRef.current?.focus();
+                        announce(t('water.enterAmount'));
+                      }
+                    : undefined,
                   // What an empty button waits for, to a reader (S25 r2 ADD-6).
                   accessibilityHint: !parsed ? t('water.enterAmount') : undefined,
                   testID: 'water-save',
@@ -997,7 +1009,7 @@ function WaterModal({
             <View style={styles.inputRow}>
               <SheetTextInput
                 ref={inputRef}
-                style={styles.input}
+                style={[styles.input, asked && !parsed && styles.inputBad]}
                 // Words, never a digit (S25 LOG-1): a grey "5" read as an
                 // amount already typed. No unit (S25 r6 TL-16): "Amount in
                 // fl oz" repeated the unit drawn beside the field.
@@ -1023,11 +1035,13 @@ function WaterModal({
                 S25 r5 SHEET-1; Save is in the header since S25 r17 SHEET-1.) */}
             <AdaptiveRow style={styles.waterNoteRow} gap={space.sm}>
               <Text
-                style={[styles.sheetNote, styles.waterNote, over && styles.sheetNoteBad]}
+                style={[styles.sheetNote, styles.waterNote, (over || (asked && !parsed)) && styles.sheetNoteBad]}
                 testID="water-preview"
               >
                 {over
                   ? t('water.tooMuch', { n: maxShown, unit })
+                  : asked && !parsed
+                    ? t('water.enterAmount')
                   : mode === 'set'
                     ? t('water.setHint')
                     : parsed
@@ -1066,6 +1080,8 @@ function SleepModal({
   const doneKeyProps = useDoneKeyProps();
   const padDoneProps = usePadDoneProps();
   const [value, setValue] = useState('');
+  // The faint Save was tapped with the hours empty: say so.
+  const [asked, setAsked] = useState(false);
   // Hours AND minutes (S25 r4 SLEEP-2): the sheet said "7.7 h" over a row
   // that says "7h 42m" — one night, two formats. The minutes field is the
   // row's format; a decimal typed into hours still works, and clears it.
@@ -1115,7 +1131,24 @@ function SleepModal({
           // Save in the header, as Log weight and Add measurement have it
           // (S25 r17 SHEET-1, the BD-1 pattern): the bottom button sat under
           // two optional clock fields and the keypad; faint until it can save.
-          trailing={{ label: t('common.save'), onPress: save, disabled: !valid, testID: 'sleep-save' }}
+          trailing={{
+            label: t('common.save'),
+            onPress: save,
+            disabled: !valid,
+            // Empty hours: a tap marks the field instead of doing nothing.
+            // Other reasons already have their red line under the fields.
+            onDisabledPress:
+              value.trim() === ''
+                ? () => {
+                    setAsked(true);
+                    haptics.warning();
+                    inputRef.current?.focus();
+                    announce(t('metrics.sleepEnterHours'));
+                  }
+                : undefined,
+            accessibilityHint: value.trim() === '' ? t('metrics.sleepEnterHours') : undefined,
+            testID: 'sleep-save',
+          }}
           testID="sleep-head"
         />
       </View>
@@ -1125,7 +1158,7 @@ function SleepModal({
         <View style={styles.hmPair}>
           <SheetTextInput
             ref={inputRef}
-            style={styles.input}
+            style={[styles.input, asked && value.trim() === '' && styles.inputBad]}
             placeholder="8"
             placeholderTextColor={colors.faint}
             // Hours take a decimal (7.5): the numeric pad has no point on iOS.
@@ -1165,6 +1198,11 @@ function SleepModal({
           <Text style={styles.inputUnit}>{t('metrics.minutesUnit')}</Text>
         </View>
       </View>
+      {asked && value.trim() === '' ? (
+        <Text style={[styles.sheetNote, styles.sheetNoteBad]} accessibilityLiveRegion="polite" testID="sleep-hours-empty">
+          {t('metrics.sleepEnterHours')}
+        </Text>
+      ) : null}
       {!minutesValid ? (
         <Text style={[styles.sheetNote, styles.sheetNoteBad]} accessibilityLiveRegion="polite" testID="sleep-minutes-invalid">
           {t('metrics.sleepMinutesRange')}
@@ -1406,6 +1444,7 @@ const createStyles = ({ colors, shadow }: Theme) => StyleSheet.create({
   sheetNote: { fontSize: font.small, color: colors.muted, marginTop: space.xs, textAlign: 'center' },
   sleepHint: { textAlign: 'left', marginBottom: space.md },
   sheetNoteBad: { color: colors.danger },
+  inputBad: { borderColor: colors.danger, borderWidth: 2 },
   sheetTitleRow: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' },
   // The shared sheet header (S25 r5 SHEET-1), spaced as the old title was.
   sheetHead: { marginBottom: space.sm },

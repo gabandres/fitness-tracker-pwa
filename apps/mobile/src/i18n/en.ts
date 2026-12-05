@@ -470,6 +470,7 @@ export const en = {
   'metrics.activeKcal': '{n} kcal active (device estimate)',
   'metrics.log': 'Log',
   'metrics.hoursSlept': 'Hours slept',
+  'metrics.sleepEnterHours': 'Enter the hours you slept.',
   'metrics.hoursUnit': 'h',
   'metrics.minutesUnit': 'min',
   'metrics.minutesSlept': 'Minutes slept',

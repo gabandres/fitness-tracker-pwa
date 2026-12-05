@@ -429,6 +429,7 @@ export const ptBR: Record<I18nKey, string> = {
   'metrics.activeKcal': '{n} kcal em atividade (estimativa do dispositivo)',
   'metrics.log': 'Registrar',
   'metrics.hoursSlept': 'Horas dormidas',
+  'metrics.sleepEnterHours': 'Digite as horas que você dormiu.',
   'metrics.hoursUnit': 'h',
   'metrics.minutesUnit': 'min',
   'metrics.minutesSlept': 'Minutos dormidos',

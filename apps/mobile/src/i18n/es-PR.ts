@@ -430,6 +430,7 @@ export const esPR: Record<I18nKey, string> = {
   'metrics.activeKcal': '{n} kcal activas (estimado del dispositivo)',
   'metrics.log': 'Registrar',
   'metrics.hoursSlept': 'Horas dormidas',
+  'metrics.sleepEnterHours': 'Escribe las horas que dormiste.',
   'metrics.hoursUnit': 'h',
   'metrics.minutesUnit': 'min',
   'metrics.minutesSlept': 'Minutos dormidos',
