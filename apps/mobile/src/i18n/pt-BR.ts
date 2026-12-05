@@ -1050,6 +1050,7 @@ export const ptBR: Record<I18nKey, string> = {
   'trends.budgetLeftToday': 'Resta hoje',
   'trends.budgetOverToday': 'Excesso de hoje',
   'trends.budgetAboveTargetWhy': 'Acima da sua meta de {target} kcal porque você comeu abaixo dela antes nesta semana.',
+  'trends.budgetAboveMaintenanceWhy': 'Acima da sua meta de {target} kcal e da sua manutenção de {maintenance} kcal, porque você comeu abaixo da meta antes nesta semana. A semana inteira ainda termina {kcal} kcal abaixo da manutenção, então ainda é perda.',
   'trends.budgetThenRange': 'Cada dia, {range}',
   'trends.budgetThenOne': 'Depois, {day}',
   'trends.budgetAbout': 'cerca de {value}',

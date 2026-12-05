@@ -884,7 +884,7 @@ function TrendsScreen({ onRetry }: { onRetry: () => void }) {
               answer card at the top, so this is the one weekly card left, under
               its own heading. */}
           <Animated.View entering={enterUp(3)} style={styles.budgetBlock}>
-            <Budget budget={budget} onOpenDay={openDay} styles={styles} colors={colors} t={t} locale={locale} />
+            <Budget budget={budget} maintenance={!incomplete && heroKcal > 0 ? Math.round(heroKcal) : null} onOpenDay={openDay} styles={styles} colors={colors} t={t} locale={locale} />
           </Animated.View>
 
           {/* 3. HABITS PANEL — Sleep ⇄ Fasting ⇄ Water.
@@ -1313,6 +1313,7 @@ function StatTile({
 // ─── Weekly budget ──────────────────────────────────────────────
 function Budget({
   budget,
+  maintenance,
   onOpenDay,
   styles,
   colors,
@@ -1320,6 +1321,8 @@ function Budget({
   locale,
 }: {
   budget: WeeklyBudget | null;
+  /** The maintenance the hero prints, or null when it prints none. */
+  maintenance: number | null;
   onOpenDay: (dateKey: string) => void;
   styles: ReturnType<typeof createStyles>;
   colors: Theme['colors'];
@@ -1649,9 +1652,22 @@ function Budget({
       {/* A per-day share above the daily target says where it came from (S25
           r14 TR-1): "Each day, Sat–Sun 2,783 kcal" sat under a 2,731
           maintenance with no word on why, and read as "eat above maintenance". */}
+      {/* Above MAINTENANCE too (S25 r17 TR-1b): "Each day, Sat–Sun 2,783"
+          under a 2,731 maintenance read as "eat at a surplus" to a user who
+          is losing. It is the week's budget, correctly redistributed (the
+          days before today were under target), so the line says the week as
+          a whole still ends under maintenance, with the number. */}
       {after != null && !over && !short && !budget.perDayBelowFloor && budget.perDaySuggested != null && budget.perDaySuggested > budget.dailyTarget ? (
         <Text style={styles.sub} testID="budget-above-target-why">
-          {keepUnitsTogether(t('trends.budgetAboveTargetWhy', { target: formatNumber(budget.dailyTarget, locale) }))}
+          {keepUnitsTogether(
+            maintenance != null && budget.perDaySuggested > maintenance && maintenance * 7 > budget.weeklyBudget
+              ? t('trends.budgetAboveMaintenanceWhy', {
+                  target: formatNumber(budget.dailyTarget, locale),
+                  maintenance: formatNumber(maintenance, locale),
+                  kcal: formatNumber(Math.round(maintenance * 7 - budget.weeklyBudget), locale),
+                })
+              : t('trends.budgetAboveTargetWhy', { target: formatNumber(budget.dailyTarget, locale) }),
+          )}
         </Text>
       ) : null}
     </View>

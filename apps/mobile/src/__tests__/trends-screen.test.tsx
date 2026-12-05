@@ -452,6 +452,18 @@ describe('the budget face', () => {
     );
   });
 
+  // S25 r17 TR-1b: Mon–Fri well under a 1,850 target leaves Sat–Sun a share
+  // above the 2,0xx maintenance. That is the week's budget redistributed, not
+  // a surplus: the line says the week still ends under maintenance, by how much.
+  it('a share above maintenance says the week as a whole is still a loss (S25 r17 TR-1b)', async () => {
+    mockTrends.mockReturnValue(state({ budget: budgetOf([1000, 1000, 1000, 1000, 1000], 5, 1850) }));
+    const view = await render(<Trends />);
+    const why = view.getByTestId('budget-above-target-why');
+    expect(why).toHaveTextContent(/^Above your 1,850 kcal target and your 2,0\d\d kcal maintenance, because you ate under target earlier this week\./);
+    // 7 × maintenance − 12,950 (7 × 1,850).
+    expect(why).toHaveTextContent(/The week as a whole still ends 1,\d\d\d kcal under maintenance, so it is still a loss\.$/);
+  });
+
   it('says nothing extra when the per-day share is at or under the target', async () => {
     mockTrends.mockReturnValue(state({ budget: budgetOf([2000, 2300], 2, 2000) }));
     const view = await render(<Trends />);
