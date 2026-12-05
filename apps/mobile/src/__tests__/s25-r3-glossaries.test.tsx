@@ -27,6 +27,17 @@ describe('S25 r3 glossaries', () => {
     expect(today.indexOf('On Today')).toBeLessThan(today.indexOf('On Trends'));
   });
 
+  // S25 r17 TR-8: in the order Trends shows them at rest; "Logging
+  // completeness" (only inside the hero's method) and the ◆ marks last.
+  it('lists the Trends terms in screen order, conditional ones last (S25 r17 TR-8)', async () => {
+    const all = text(await render(<NumbersGlossary visible onClose={() => undefined} from="trends" />));
+    const order = ['Likely range', 'Pace', 'On-target run', 'Solid and dashed lines', 'Weight trend', 'Weekly budget', 'Counted at target', 'Milestone marks (◆)', 'Logging completeness'].map((term) =>
+      all.indexOf(` ${term} `) >= 0 ? all.indexOf(` ${term} `) : all.indexOf(term),
+    );
+    expect(order.every((i) => i >= 0)).toBe(true);
+    expect([...order].sort((a, b) => a - b)).toEqual(order);
+  });
+
   it('one name and one ingredient list for the formula estimate, and the budget row named as on Trends (TR-4, TR-1)', async () => {
     const all = text(await render(<NumbersGlossary visible onClose={() => undefined} from="trends" />));
     expect(all).toMatch(/formula estimate, worked out from your weight, height, age, sex and activity/);
