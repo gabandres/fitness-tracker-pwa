@@ -15,6 +15,8 @@ export interface SheetHeaderAction {
   destructive?: boolean;
   testID?: string;
   accessibilityLabel?: string;
+  /** What a disabled confirm waits for, to a screen reader ("Enter an amount"). */
+  accessibilityHint?: string;
   /** Drawn as a ‹ chevron instead of its label (a pushed step's Back); the
    *  label is still its spoken name. */
   icon?: 'back';
@@ -83,6 +85,7 @@ export function SheetHeader({ title, leading, trailing, trailingNode, titleAcces
         disabled={!!a.disabled && !a.onDisabledPress}
         accessibilityRole="button"
         accessibilityLabel={a.accessibilityLabel ?? a.label}
+        accessibilityHint={a.accessibilityHint}
         accessibilityState={{ disabled: !!a.disabled }}
         hitSlop={4}
         testID={a.testID}

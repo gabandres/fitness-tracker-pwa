@@ -1,4 +1,4 @@
-import { fireEvent, renderWithProviders as render } from '@/test-utils';
+import { fireEvent, renderWithProviders as render, within } from '@/test-utils';
 import { DailyMetrics, sleepHM, sleepWindowMinutes } from '@/components/DailyMetrics';
 
 /**
@@ -162,5 +162,24 @@ describe("sleep in hours and minutes, the row's own format", () => {
     await fireEvent.changeText(view.getByTestId('sleep-input'), '6.5');
     expect(view.getByTestId('sleep-minutes').props.value).toBe('');
     expect(view.queryByTestId('sleep-minutes-invalid')).toBeNull();
+  });
+});
+
+// S25 r17 SHEET-1: Water and Sleep confirm from the header, as Log weight and
+// Add measurement do (S25 r15 BD-1): one Save, faint until it can save.
+describe('the one-field sheets save from the header', () => {
+  it('water: Add in the header, disabled until an amount, then saves', async () => {
+    const onAddWater = jest.fn();
+    const view = await render(
+      <DailyMetrics water={16} sleep={7} activity={undefined} fastStartedAt={null} onAddWater={onAddWater} onSetSleep={noop} onStartFast={noop} onBreakFast={noop} />,
+    );
+    await fireEvent.press(view.getByTestId('water-open'));
+    const save = within(view.getByTestId('water-head')).getByTestId('water-save');
+    expect(save).toHaveTextContent('Add');
+    expect(save.props.accessibilityState).toEqual(expect.objectContaining({ disabled: true }));
+    await fireEvent.changeText(view.getByTestId('water-input'), '8');
+    expect(view.getByTestId('water-save').props.accessibilityState).toEqual(expect.objectContaining({ disabled: false }));
+    await fireEvent.press(view.getByTestId('water-save'));
+    expect(onAddWater).toHaveBeenCalled();
   });
 });

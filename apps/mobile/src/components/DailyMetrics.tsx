@@ -977,6 +977,20 @@ function WaterModal({
               <SheetHeader
                 title={t(mode === 'add' ? 'water.addTitle' : 'water.setTitle')}
                 leading={{ label: t('common.cancel'), onPress: onClose, testID: 'water-cancel' }}
+                // Save in the header, as Log weight and Add measurement have it
+                // (S25 r17 SHEET-1, the BD-1 pattern): one place to confirm, the
+                // one the keypad cannot cover; faint until there is an amount.
+                // Named for what it does (S25 r6 TL-16): "Add" in add mode,
+                // "Save" when it replaces the total.
+                trailing={{
+                  label: t(mode === 'add' ? 'common.add' : 'common.save'),
+                  onPress: () => valid && onSave(clampWaterFlOz(nextTotal)),
+                  disabled: !valid,
+                  // What an empty button waits for, to a reader (S25 r2 ADD-6).
+                  accessibilityHint: !parsed ? t('water.enterAmount') : undefined,
+                  testID: 'water-save',
+                }}
+                testID="water-head"
               />
             </View>
 
@@ -1003,10 +1017,10 @@ function WaterModal({
 
             {/* The total is what is actually being changed, so the total is
                 what this line shows — which is why nobody has to do the sum. */}
-            {/* The mode switch sits beside this line, ABOVE Save, because the
-                keyboard opens with the sheet: anything below the primary
-                button is behind it. (It shared the title row until Cancel
-                took the header's lead, S25 r5 SHEET-1.) */}
+            {/* The mode switch sits beside this line, under the field, because
+                the keyboard opens with the sheet: anything lower is behind it.
+                (It shared the title row until Cancel took the header's lead,
+                S25 r5 SHEET-1; Save is in the header since S25 r17 SHEET-1.) */}
             <AdaptiveRow style={styles.waterNoteRow} gap={space.sm}>
               <Text
                 style={[styles.sheetNote, styles.waterNote, over && styles.sheetNoteBad]}
@@ -1027,22 +1041,6 @@ function WaterModal({
                 </Text>
               </TouchableOpacity>
             </AdaptiveRow>
-
-            <TouchableOpacity
-              style={[styles.save, !valid && styles.saveDisabled]}
-              onPress={() => valid && onSave(clampWaterFlOz(nextTotal))}
-              disabled={!valid}
-              accessibilityRole="button"
-              accessibilityState={{ disabled: !valid }}
-              // What an empty button waits for, to a reader (S25 r2 ADD-6).
-              accessibilityHint={!parsed ? t('water.enterAmount') : undefined}
-              testID="water-save"
-            >
-              {/* Named for what it does (S25 r6 TL-16): "Add" in add mode,
-                  "Save" when it replaces the total. A disabled "Enter an
-                  amount" read as an instruction, not a button. */}
-              <Text style={styles.saveText}>{t(mode === 'add' ? 'common.add' : 'common.save')}</Text>
-            </TouchableOpacity>
     </BottomSheet>
   );
 }
