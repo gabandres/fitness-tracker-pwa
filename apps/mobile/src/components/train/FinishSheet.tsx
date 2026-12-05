@@ -1243,10 +1243,19 @@ function FinishCallRow({
             accessibilityRole="radiogroup"
             accessibilityLabel={t('train.rec.finish.liftNext', { name: call.name })}
           >
-            {([
-              [true, choice.update, `finish-toggle-${call.exerciseId}`],
-              [false, choice.keep, `finish-keep-${call.exerciseId}`],
-            ] as const).map(([value, label, testID]) => {
+            {/* The default chip first (S25 r18 TRN-22): a lift logged in
+                part keeps its template by default (`isOn`), and with that
+                chip second the eye read the alternative first. */}
+            {(partial
+              ? ([
+                [false, choice.keep, `finish-keep-${call.exerciseId}`],
+                [true, choice.update, `finish-toggle-${call.exerciseId}`],
+              ] as const)
+              : ([
+                [true, choice.update, `finish-toggle-${call.exerciseId}`],
+                [false, choice.keep, `finish-keep-${call.exerciseId}`],
+              ] as const)
+            ).map(([value, label, testID]) => {
               const picked = on === value;
               return (
                 <Touchable

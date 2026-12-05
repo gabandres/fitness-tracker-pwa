@@ -204,6 +204,9 @@ describe('a lift logged in part (S25 Train-2)', () => {
     const ui = await open(train);
     expect(ui.getByTestId('finish-keep-press')).toHaveTextContent(/100\slb · your template$/);
     expect(ui.getByTestId('finish-keep-press').props.accessibilityState).toMatchObject({ checked: true });
+    // The default chip comes first (S25 r18 TRN-22).
+    const radios = ui.getAllByRole('radio').map((r) => r.props.testID);
+    expect(radios.indexOf('finish-keep-press')).toBeLessThan(radios.indexOf('finish-toggle-press'));
     expect(ui.queryByText(/move down/)).toBeNull();
     expect(ui.getByTestId('finish-call-press-partial')).toHaveTextContent(/too few to change the template, so it stays at 100\slb\./);
   });
