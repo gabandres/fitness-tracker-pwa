@@ -32,7 +32,8 @@ Gated on the full suites (mobile jest 4300/4300, core vitest 2981/2981, tsc, Rea
   "What you have earned" is a section header (MIL-1, part); Advanced's minimum drops the water-weight jargon and shows
   today's target (ADV-1); sign-out names the account; Units sits on its caption (SET-14); the trip card says "Trip
   name" and names the trip in its button labels (V17-2); the estimated-meal size chips say kcal (V16-6).
-No native change. OTA pending.
+No native change. OTA from `0ccf301a` (gated `ota-release.sh`): iOS group
+`278eefcd-c4fe-4078-abc0-5bd4ed8ac8f8`, Android `06dc82ce-9c07-4d06-876e-5b9ac246e9b1` (vc 53).
 
 ## 2026-12-05 — Write it in: the faint header Add says what is missing (OTA)
 
