@@ -428,6 +428,10 @@ describe('one-off templates (2026-11-16): stack positions and Gym busy on', () =
     mockTrain.active = live([{ ...bench([{ kind: 'working', done: false }]), cues: ['Retract scapula'] }]);
     const ui = await render(<TrainScreen />);
     expect(ui.getByTestId('cues-inline-0')).toHaveTextContent(/How to do it: Retract scapula$/);
+    // S25 r18 TRN-21: a tip glyph, not the "?" that promised a tap.
+    const glyphs = require('@expo/vector-icons/Ionicons').default.glyphMap;
+    expect(ui.getByTestId('cues-inline-icon-0', { includeHiddenElements: true })).toHaveTextContent(String.fromCodePoint(glyphs['bulb-outline']));
+    expect(ui.getByTestId('cues-inline-0').props.onPress).toBeUndefined();
     expect(ui.queryByTestId('cues-toggle-0')).toBeNull();
     expect(ui.queryByTestId('cues-list-0')).toBeNull();
   });

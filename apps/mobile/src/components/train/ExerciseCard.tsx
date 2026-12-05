@@ -383,7 +383,9 @@ export const ExerciseCard = memo(function ExerciseCard({
   // it" on Bench opened to one bullet.
   const cuesToggle = cues.length === 1 ? (
     <View style={styles.cuesToggle} accessible testID={`cues-inline-${exerciseIndex}`}>
-      <Ionicons name="help-circle-outline" size={16} color={colors.muted} />
+      {/* A tip glyph, not the "?" help icon (S25 r18 TRN-21): this row is
+          static text, and "?" promised a tap that did nothing. */}
+      <Ionicons name="bulb-outline" size={16} color={colors.muted} testID={`cues-inline-icon-${exerciseIndex}`} />
       <Text style={[styles.blockedText, { flexShrink: 1 }]}>{t('train.cueInline', { cue: cues[0] })}</Text>
     </View>
   ) : cues.length > 0 ? (
