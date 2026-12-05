@@ -4,6 +4,36 @@ Entries below that cite "the row in `apps/mobile/AGENTS.md`" mean the OTA/build
 ledger, which moved verbatim to `apps/mobile/docs/fingerprint-ledger.md` on
 2026-09-14 (AGENTS.md keeps only the current-fingerprint table).
 
+## 2026-12-05 — S25 round 17: the twelfth UX OTA (round-16 polish plus TalkBack fixes; re-score pending)
+
+Gated on the full suites (mobile jest 4281/4281, core vitest 2981/2981, tsc, React Compiler skips 6).
+- **Today/logging:** Water, Sleep and Write it in save from the header like Log weight, faint until there is something
+  to save; Check and add and Edit keep the bar with the totals (SHEET-1). Check and add tells imperial users the ounces
+  ("g (3.5 oz)", "for 100 g (3.5 oz)") and search no longer prints "4 oz crumbled (4 oz)" (UNIT-1, SRCH-2). A past day
+  reads "Yesterday · Thu, Dec 3", and its relog says "Copy to today" (PAST-1). The recipe builder starts with
+  "+ Add ingredient" (REC-1). The protein floor is called a "minimum", as in Settings (V16-2).
+- **Trends:** a per-day budget above maintenance says why and that the week still ends under maintenance (TR-1b, copy
+  only; the budget maths are unchanged). "Measured from here" sits over the measured line (TR-7). The eating sentence
+  after the pace says "In that time" (TR-10). The Coach question no longer quotes the 4-week figure (CO-1). The
+  protein-first line names its source, plan or trip (N10). The glossary follows screen order, and the run is defined
+  with its ±25 kcal (TR-8, GL-2).
+- **Train:** a part-logged lift's Finish chip reads "170 lb · your template" with the reason under it (TRN-1). A
+  demoted Start says only "Rest today." (V16-1). The template grid says a weight typed there wins over Ignia's next
+  start, which the code confirms: the edit is logged as the lifter's and `honourLifterLoad` holds it (TRN-16). Lift
+  settings has a subtitle (TRN-11), Edit reads "Rename or change muscles" and Delete says what it deletes (TRN-8), a
+  single cue shows inline (TRN-17), and the trip card reads "Trip · Bolivia" like Today (R3, R2).
+- **Settings:** Daily targets says maintenance status as a sentence and where the protein number comes from (DT-1),
+  and what a gap between the actual and the chosen pace means (DT-2). About you says the fields stop moving the target
+  once maintenance is measured (REF-2). Connected apps has its own "Apps" group (SET-13). Milestones names the next
+  streak milestone, with no count (the owner relaxed the rule for that one line).
+- **TalkBack** (from the 2026-12-04 emulator pass): the Today ring's number is no longer a second "Unlabelled" stop
+  (TB-1); closed swipe actions on Today and Body rows leave the focus order, and the rows carry them as actions (TB-2);
+  the budget's seven day columns are no longer bare stops (TB-3); the + drops "collapsed" and its silent focus stops
+  (TB-4); Body's goal bar and Health line each speak once (TB-6); the Train card leads with its name (TB-7). Open: TB-5
+  (the native sheet's dimming node, a binary) and TB-8 (the Water row order: the label already comes first in the tree
+  and on screen, and RN 0.86's `experimental_accessibilityOrder` sits behind a native flag that is off; needs a device).
+No native change. OTA from `HEAD_SHA` (gated `ota-release.sh`): iOS group `IOS_GROUP`, Android `ANDROID_GROUP` (vc 53).
+
 ## 2026-12-04 — Sentry: IGNIA-MOBILE-1D ignored as OS noise
 
 Headless Sentry auto-fix run. **IGNIA-MOBILE-1D** (1.2.11 / build 75, 1 event, iPhone 11, iOS 18.7.8): an iOS "App

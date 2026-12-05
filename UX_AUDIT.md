@@ -151,6 +151,7 @@ OnePlus cold start to first frame 0.92–1.16 s, sim cold start to the first dia
 | *Re-score 14 (round-14 build; ninth OTA adds the vacation N-fixes after it)* | | | | | Today 88.9 · Trends+Body 89.1 · Train 89.2 · Settings 89.9 · vacation 90.2 / 89.9 |
 | *Round 15 (tenth OTA): SRCH-1, SET-11, TRN-4, TR-3, BD-1, N4, N6, N7, N12, R1 done (`CHANGELOG.md` 2026-12-04)* | | | | | re-score pending |
 | *Round 16 (eleventh OTA): two round-15 follow-ups done: a narrow trip range no longer collapses to one number (N6); protein-first reads the 4 weeks too (TR-3) (`CHANGELOG.md` 2026-12-04)* | | | | | re-score pending |
+| *Round 17 (twelfth OTA): SRCH-2, UNIT-1, TRN-1, TR-1b (copy), TR-7, CO-1, V16-1, REF-2, DT-1, DT-2, SET-13, next milestone, TRN-11, TRN-8, TRN-16, TRN-17, TR-10, TR-8, GL-2, PAST-1, V16-2, R2, R3, REC-1, N8, N10, SHEET-1 done; TalkBack TB-1, 2, 3, 4, 6, 7 done (`CHANGELOG.md` 2026-12-05)* | | | | | re-score pending |
 
 \* the final Today grader scored Accessibility at 8 (not 8.5) and four screens captured for the first time.
 Shipped as one OTA — `CHANGELOG.md` 2026-12-01. Screens ≥90 at the end: Sign-out sheet, Send feedback; 89–90: Body and
@@ -179,7 +180,16 @@ Trends glossaries, weight sheet, Tour, Redo setup, What's new, Delete step 1.
 - [ ] **S25-R5 Settings/shell:** "Add a set once my weight's 7-day average reaches…"; one voice ("Ignia", "I" only on
   Feedback); notification action "End Workout" title case and body copy (A87); "Your only sign-in" tag; Connected apps
   footer; "Never leaves this phone"; header hairline on scroll; tab-bar fade height; Shortcuts empty-state wording.
-- [-] **A "next milestone" row with a countdown** — proposed by two graders; rejected, `milestones-copy.test.ts` is the decision.
+- [ ] **S25-TB · TalkBack pass, 2026-12-04 (emulator, keyboard navigation).** Done in round 17: TB-1 hero ring number,
+  TB-2 closed swipe actions, TB-3 budget day columns, TB-4 the + state and its silent stops, TB-6 Body double reads,
+  TB-7 Train card name first. **Open:** TB-5, sheets unreachable by keyboard and the unlabelled full-screen dimming node
+  (react-native-screens, native: a binary); TB-8, Water's −8 read before the row's name: the label precedes the pills in
+  the tree and on screen, and the one JS lever (`experimental_accessibilityOrder`) is behind a native flag that is off
+  in RN 0.86. Confirm on a device with TalkBack's own swipe navigation before changing anything.
+- [ ] **Round-17 leftovers:** TRN-19 ("Best" beside the in-row trophy, needs a device look); MIL-1 remainder (tints,
+  section headers, dates).
+- [-] **A "next milestone" row with a countdown** — proposed by two graders; rejected, `milestones-copy.test.ts` is the
+  decision. Relaxed by the owner in round 17 for ONE line that names the next streak milestone, with no count.
 
 ---
 
