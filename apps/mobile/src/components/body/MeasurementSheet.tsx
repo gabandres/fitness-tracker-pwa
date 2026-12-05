@@ -264,6 +264,31 @@ export function MeasurementSheet({
   const extraInUse = extra.some((f) => initial?.[f.key] != null || lastFor(f.key) != null);
   const showExtra = moreOpen || extraInUse;
   const shownFields = showExtra ? MEASURE_FIELDS : primary;
+  // "More: hip, bicep" (S25 r8 BD-6). One-way: once open the fields stay, so a
+  // typed value is never hidden behind a collapsed row. Beside "How to measure",
+  // or, when the fields in sight are odd (a man's waist, neck, chest), in the
+  // last one's empty half-row (S25 r18 BD-5b): Chest sat alone there.
+  const moreAvailable = !showExtra && extra.length > 0;
+  const moreInGrid = moreAvailable && shownFields.length % 2 === 1;
+  const moreInLinks = moreAvailable && !moreInGrid;
+  const moreButton = moreAvailable ? (
+    <TouchableOpacity
+      onPress={() => {
+        setMoreOpen(true);
+        // Into the first new field, once it has mounted.
+        const first = extra[0].key;
+        setTimeout(() => refs.current[first]?.focus(), 50);
+      }}
+      style={styles.moreRow}
+      accessibilityRole="button"
+      accessibilityState={{ expanded: false }}
+      testID="measure-more"
+    >
+      <Text style={styles.howText}>
+        {t('body.measureMore', { fields: extra.map((f) => t(f.labelKey).toLowerCase()).join(', ') })}
+      </Text>
+    </TouchableOpacity>
+  ) : null;
   const dayHasTape = !initial && latest.some((m) => dayKeyAt(m.date, MIDNIGHT) === dateKey);
   // One line before the fields (S25 r12 BD-3): "Adds to today's tape ·
   // waist + neck give body fat". It was three — the day's tape, the rule
@@ -398,26 +423,7 @@ export function MeasurementSheet({
         >
           <Text style={styles.howText}>{howOpen ? t('body.howToMeasureHide') : t('body.howToMeasure')}</Text>
         </TouchableOpacity>
-        {!showExtra && extra.length ? (
-          // One-way: once open the fields stay, so a typed value is never
-          // hidden behind a collapsed row.
-          <TouchableOpacity
-            onPress={() => {
-              setMoreOpen(true);
-              // Into the first new field, once it has mounted.
-              const first = extra[0].key;
-              setTimeout(() => refs.current[first]?.focus(), 50);
-            }}
-            style={styles.moreRow}
-            accessibilityRole="button"
-            accessibilityState={{ expanded: false }}
-            testID="measure-more"
-          >
-            <Text style={styles.howText}>
-              {t('body.measureMore', { fields: extra.map((f) => t(f.labelKey).toLowerCase()).join(', ') })}
-            </Text>
-          </TouchableOpacity>
-        ) : null}
+        {moreInLinks ? moreButton : null}
       </View>
       {howOpen ? (
         <View style={styles.howBox} testID="measure-sheet-how-body">
@@ -439,6 +445,7 @@ export function MeasurementSheet({
         hasBodyFat={showBodyFat}
         onSubmitLast={() => void save()}
         onFocusField={revealFocused}
+        trailing={moreInGrid ? <View style={[styles.measureField, styles.moreCell]}>{moreButton}</View> : null}
       />
       {showBodyFat ? (
         <View style={styles.bfBlock} testID="measure-bodyfat-block">
@@ -518,9 +525,12 @@ function MeasureFields({
   hasBodyFat,
   onSubmitLast,
   onFocusField,
+  trailing,
 }: {
   /** The fields in sight, in order — the ‹ › / Next chain walks these only. */
   fields: readonly MeasureFieldDef[];
+  /** A last grid cell after the fields ("More: hip, bicep" beside a lone Chest). */
+  trailing?: React.ReactNode;
   onSubmitLast: () => void;
   onFocusField: () => void;
   vals: Record<string, string>;
@@ -559,6 +569,7 @@ function MeasureFields({
           styles={styles}
         />
       ))}
+      {trailing}
     </View>
   );
 }
@@ -668,6 +679,9 @@ const createStyles = ({ colors }: Theme) =>
     sheetNoteBad: { color: colors.danger },
     measureGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: space.md },
     measureField: { width: '47%', gap: space.xs },
+    // "More: hip, bicep" in a lone field's empty half-row (S25 r18 BD-5b),
+    // level with that field's box.
+    moreCell: { justifyContent: 'flex-end' },
     fieldLabel: { fontSize: font.small, color: colors.muted, fontWeight: '600' },
     lastLine: { fontSize: font.small, color: colors.muted },
     bfSitesLine: { fontSize: font.small, color: colors.muted, marginTop: space.sm, marginBottom: space.md },
