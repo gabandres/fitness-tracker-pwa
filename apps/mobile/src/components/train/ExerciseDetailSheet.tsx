@@ -181,7 +181,9 @@ export const ExerciseDetailSheet = memo(function ExerciseDetailSheet({
       const when = t('train.prTopSetHint', { reps: hit.reps as number, date: formatDate(r.date, locale, { month: 'short', day: 'numeric' }) });
       // Out of how many (S25 r8 TRN-7): the tile stood half empty beside
       // the 1RM tile's two-line definition.
-      return rows.length >= 2 ? `${when} · ${t('train.prTopSetBestOf', { n: rows.length })}` : when;
+      // "× 8 on Dec 2 (best of 2 sessions)" (S25 r18 TRN-23): "heaviest
+      // of" after a dot read as a second fact.
+      return rows.length >= 2 ? `${when} ${t('train.prTopSetBestOf', { n: rows.length })}` : when;
     }
     return undefined;
   })();

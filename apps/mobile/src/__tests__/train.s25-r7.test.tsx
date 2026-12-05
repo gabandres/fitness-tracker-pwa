@@ -36,7 +36,7 @@ describe('TRN-12: the cluster split under an "Advanced" heading, and ranges that
     expect(heading).toBeGreaterThan(0);
     expect(ids.slice(heading + 1)).toEqual(['starter-row-chest-tri-sh-cluster']);
     expect(ui.getByTestId('starter-advanced-chest-tri-sh-cluster')).toHaveTextContent('Hard sets, each followed by a few short mini-sets.');
-    expect(ui.getByTestId('starter-desc-push-day').props.children).toContain('8⁠–⁠12');
+    expect(ui.getByTestId('starter-desc-push-day').props.children).toContain('8⁠–⁠15');
   });
   it('joins a number range at its dash', () => {
     expect(keepRangesWhole('Mostly 3 sets of 8–12 reps.')).toBe('Mostly 3 sets of 8⁠–⁠12 reps.');
@@ -68,9 +68,9 @@ describe('TRN-9— one key line over the set rows, and no "lb" hanging after eac
   });
 
   it('keys the rows "lb × reps @RIR" when a set logged RIR, "lb × reps" when none did', () => {
-    expect(setsKeyText([ex([2, 1])], 'us', tEn)).toBe('lb × reps @RIR');
+    expect(setsKeyText([ex([2, 1])], 'us', tEn)).toBe('lb × reps @ reps in reserve (RIR)');
     expect(setsKeyText([ex([undefined])], 'us', tEn)).toBe('lb × reps');
-    expect(setsKeyText([ex([2])], 'metric', tEn)).toBe('kg × reps @RIR');
+    expect(setsKeyText([ex([2])], 'metric', tEn)).toBe('kg × reps @ reps in reserve (RIR)');
     expect(setsKeyText([{ ...ex([2]), logStyle: 'bodyweight' }], 'us', tEn)).toBeNull();
   });
 
@@ -85,7 +85,7 @@ describe('TRN-9— one key line over the set rows, and no "lb" hanging after eac
     const ui = await render(
       <SessionDetailSheet visible session={session} history={[session]} onClose={() => {}} onEdit={() => {}} onShare={() => {}} onDelete={() => {}} />,
     );
-    expect(ui.getByTestId('session-detail-key')).toHaveTextContent('lb × reps @RIR');
+    expect(ui.getByTestId('session-detail-key')).toHaveTextContent('lb × reps @ reps in reserve (RIR)');
     expect(ui.getByText('170×8 @2   170×8 @1   170×8 @0')).toBeTruthy();
   });
 });
