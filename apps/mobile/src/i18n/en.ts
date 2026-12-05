@@ -1185,7 +1185,8 @@ export const en = {
   'trends.budgetOverToday': 'Over today',
   'trends.budgetAboveTargetWhy': 'Above your {target} kcal target because you ate under it earlier this week.',
   // S25 r17 TR-1b: the per-day share can pass maintenance after under-target days; the week is still a loss.
-  'trends.budgetAboveMaintenanceWhy': 'Above your {target} kcal target and your {maintenance} kcal maintenance, because you ate under target earlier this week. The week as a whole still ends {kcal} kcal under maintenance, so it is still a loss.',
+  'trends.budgetAboveMaintenanceWhy': 'The week still ends {kcal} kcal under your {maintenance} kcal maintenance, so it is a loss. The days after today can go above it only because you ate under your {target} kcal target earlier.',
+  'trends.budgetUpTo': 'up to {value}',
   'trends.budgetThenRange': 'Each day, {range}',
   'trends.budgetThenOne': 'Then on {day}',
   'trends.budgetAbout': 'about {value}',

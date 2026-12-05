@@ -459,9 +459,22 @@ describe('the budget face', () => {
     mockTrends.mockReturnValue(state({ budget: budgetOf([1000, 1000, 1000, 1000, 1000], 5, 1850) }));
     const view = await render(<Trends />);
     const why = view.getByTestId('budget-above-target-why');
-    expect(why).toHaveTextContent(/^Above your 1,850 kcal target and your 2,0\d\d kcal maintenance, because you ate under target earlier this week\./);
-    // 7 × maintenance − 12,950 (7 × 1,850).
-    expect(why).toHaveTextContent(/The week as a whole still ends 1,\d\d\d kcal under maintenance, so it is still a loss\.$/);
+    // 7 × maintenance − 12,950 (7 × 1,850). The loss LEADS (S25 r18 TR-1c).
+    expect(why).toHaveTextContent(/^The week still ends 1,\d\d\d kcal under your 2,0\d\d kcal maintenance, so it is a loss\./);
+    expect(why).toHaveTextContent(/only because you ate under your 1,850 kcal target earlier\.$/);
+    // …above the share, which reads as a muted ceiling, not a bold goal.
+    const perDay = view.getByTestId('budget-per-day');
+    expect(perDay).toHaveTextContent(/^up to [\d,]+\skcal$/);
+    const { StyleSheet } = require('react-native');
+    expect(StyleSheet.flatten(perDay.props.style).fontWeight).toBe('400');
+    const ids: string[] = [];
+    const walk = (n: { props?: { testID?: string }; children?: unknown[] } | string) => {
+      if (typeof n === 'string') return;
+      if (n.props?.testID) ids.push(n.props.testID);
+      (n.children ?? []).forEach((c) => walk(c as never));
+    };
+    walk(view.toJSON() as never);
+    expect(ids.indexOf('budget-above-target-why')).toBeLessThan(ids.indexOf('budget-per-day'));
   });
 
   it('says nothing extra when the per-day share is at or under the target', async () => {

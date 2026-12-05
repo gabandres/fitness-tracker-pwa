@@ -1464,6 +1464,25 @@ function Budget({
         ? t('trends.budgetThenOne', { day: weekdayShort(afterKeys[0], locale) })
         : '';
   const leftTodayLabel = t(budget.leftToday < 0 ? 'trends.budgetOverToday' : 'trends.budgetLeftToday');
+  // Where a share above the target comes from (S25 r14 TR-1, r17 TR-1b), and
+  // whether it passes maintenance while the week is still a loss (r18 TR-1c).
+  const aboveTarget =
+    after != null && !over && !short && !budget.perDayBelowFloor && budget.perDaySuggested != null && budget.perDaySuggested > budget.dailyTarget;
+  const aboveMaint =
+    aboveTarget && maintenance != null && budget.perDaySuggested! > maintenance && maintenance * 7 > budget.weeklyBudget;
+  const whyLine = aboveTarget ? (
+    <Text style={styles.sub} testID="budget-above-target-why">
+      {keepUnitsTogether(
+        aboveMaint
+          ? t('trends.budgetAboveMaintenanceWhy', {
+              target: formatNumber(budget.dailyTarget, locale),
+              maintenance: formatNumber(maintenance!, locale),
+              kcal: formatNumber(Math.round(maintenance! * 7 - budget.weeklyBudget), locale),
+            })
+          : t('trends.budgetAboveTargetWhy', { target: formatNumber(budget.dailyTarget, locale) }),
+      )}
+    </Text>
+  ) : null;
   return (
     <View style={styles.card} testID="budget-card">
       {/* The title INSIDE its card (S25 r3 TR-3), like every other card on
@@ -1642,17 +1661,24 @@ function Budget({
           {`${leftTodayText} ${t('trends.kcalUnit')}`}
         </Text>
       </AdaptiveRow>
+      {/* Above maintenance, the sentence LEADS (S25 r18 TR-1c): the bold
+          "3,558 kcal" sat 827 over the maintenance on the same tab, and a
+          first-timer read the number as permission before the grey reason. */}
+      {aboveMaint ? whyLine : null}
       {after != null ? (
         <AdaptiveRow style={styles.kv} testID="budget-per-day-row">
           <Text style={[styles.kvLabel, styles.kvLabelBlock]}>{thenLabel}</Text>
-          <Text style={[styles.kvValue, styles.kvValueKeep]} testID="budget-per-day">
+          <Text style={[styles.kvValue, styles.kvValueKeep, aboveMaint && styles.kvValueQuiet]} testID="budget-per-day">
             {/* "about" when the share is rounded (S25 r7 TR-11): 867 + 5 × 2,370
-                is 12,717 against Remaining's 12,716. */}
+                is 12,717 against Remaining's 12,716. "up to", muted, when it is
+                above maintenance (TR-1c): a ceiling, not a goal. */}
             {over || short
               ? t('trends.budgetOver')
-              : budget.perDayRounded
-                ? t('trends.budgetAbout', { value: `${perDay} ${t('trends.kcalUnit')}` })
-                : `${perDay} ${t('trends.kcalUnit')}`}
+              : aboveMaint
+                ? t('trends.budgetUpTo', { value: `${perDay} ${t('trends.kcalUnit')}` })
+                : budget.perDayRounded
+                  ? t('trends.budgetAbout', { value: `${perDay} ${t('trends.kcalUnit')}` })
+                  : `${perDay} ${t('trends.kcalUnit')}`}
           </Text>
         </AdaptiveRow>
       ) : null}
@@ -1664,19 +1690,7 @@ function Budget({
           is losing. It is the week's budget, correctly redistributed (the
           days before today were under target), so the line says the week as
           a whole still ends under maintenance, with the number. */}
-      {after != null && !over && !short && !budget.perDayBelowFloor && budget.perDaySuggested != null && budget.perDaySuggested > budget.dailyTarget ? (
-        <Text style={styles.sub} testID="budget-above-target-why">
-          {keepUnitsTogether(
-            maintenance != null && budget.perDaySuggested > maintenance && maintenance * 7 > budget.weeklyBudget
-              ? t('trends.budgetAboveMaintenanceWhy', {
-                  target: formatNumber(budget.dailyTarget, locale),
-                  maintenance: formatNumber(maintenance, locale),
-                  kcal: formatNumber(Math.round(maintenance * 7 - budget.weeklyBudget), locale),
-                })
-              : t('trends.budgetAboveTargetWhy', { target: formatNumber(budget.dailyTarget, locale) }),
-          )}
-        </Text>
-      ) : null}
+      {aboveTarget && !aboveMaint ? whyLine : null}
     </View>
   );
 }
@@ -1792,6 +1806,8 @@ const createStyles = ({ colors, shadow, scheme }: Theme) =>
     kvHint: { fontSize: font.small, color: colors.faint },
     kvValue: { fontSize: font.body, color: colors.ink, fontWeight: '700', flexShrink: 1, textAlign: 'right' },
     kvValueKeep: { flexShrink: 0 },
+    // A ceiling, not a goal (S25 r18 TR-1c): regular weight, muted.
+    kvValueQuiet: { color: colors.muted, fontWeight: '400' },
     sub: { fontSize: font.small, color: colors.faint },
     // Pro row / cards
     proRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: TARGET },
