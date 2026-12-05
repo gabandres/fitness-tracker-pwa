@@ -473,7 +473,7 @@ export const esPR: Record<I18nKey, string> = {
   'numbers.glossary.pace': 'Ritmo',
   'numbers.glossary.paceBody': 'Qué tan rápido se mueve tu peso por semana, calculado con tus pesajes de las últimas 4 semanas. Cada ritmo en Tendencias y en Cuerpo es este mismo número, y siempre dice el periodo al lado.',
   'numbers.glossary.targetRun': 'Días seguidos en tu meta',
-  'numbers.glossary.targetRunBody': 'Días completos seguidos en tu meta de calorías o por debajo. No es la llama de Hoy: esa es tu racha de registro, que cuenta los días en que registraste algo.',
+  'numbers.glossary.targetRunBody': 'Días completos seguidos en tu meta de calorías o por debajo, con un margen de 25 kcal: los días que Historial marca en la meta o bajo la meta. No es la llama de Hoy: esa es tu racha de registro, que cuenta los días en que registraste algo.',
   'numbers.glossary.range': 'Rango probable',
   'numbers.glossary.rangeBody': 'Qué tan seguro es el estimado de mantenimiento. «Probablemente {low}–{high} kcal» quiere decir que lo que quemas de verdad casi seguro está en ese rango (95% de seguridad). Se estrecha a medida que registras más días y te pesas más a menudo.',
   'numbers.glossary.formulaLine': 'Líneas sólidas y punteadas',

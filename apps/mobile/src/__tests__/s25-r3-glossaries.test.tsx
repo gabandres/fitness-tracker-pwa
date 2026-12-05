@@ -38,6 +38,13 @@ describe('S25 r3 glossaries', () => {
     expect([...order].sort((a, b) => a - b)).toEqual(order);
   });
 
+  // S25 r17 GL-2: History marks "on target (±25 kcal)" and "under target"
+  // apart; the run's definition names both and the same 25 kcal.
+  it('defines the on-target run in History\'s two marks and its 25 kcal (S25 r17 GL-2)', async () => {
+    const all = text(await render(<NumbersGlossary visible onClose={() => undefined} from="trends" />));
+    expect(all).toMatch(/at or under your calorie target, give or take 25(\s| )kcal: the days History marks on target or under target\./);
+  });
+
   it('one name and one ingredient list for the formula estimate, and the budget row named as on Trends (TR-4, TR-1)', async () => {
     const all = text(await render(<NumbersGlossary visible onClose={() => undefined} from="trends" />));
     expect(all).toMatch(/formula estimate, worked out from your weight, height, age, sex and activity/);

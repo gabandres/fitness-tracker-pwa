@@ -471,7 +471,7 @@ export const ptBR: Record<I18nKey, string> = {
   'numbers.glossary.pace': 'Ritmo',
   'numbers.glossary.paceBody': 'A velocidade com que o seu peso se move por semana, calculada com as suas pesagens das últimas 4 semanas. Todo ritmo em Tendências e em Corpo é este mesmo número, e o período sempre aparece ao lado.',
   'numbers.glossary.targetRun': 'Dias seguidos na meta',
-  'numbers.glossary.targetRunBody': 'Dias completos seguidos na sua meta de calorias ou abaixo dela. Não é a chama de Hoje: essa é a sua sequência de registro, que conta os dias em que você registrou algo.',
+  'numbers.glossary.targetRunBody': 'Dias completos seguidos na sua meta de calorias ou abaixo dela, com margem de 25 kcal: os dias que o Histórico marca na meta ou abaixo da meta. Não é a chama de Hoje: essa é a sua sequência de registro, que conta os dias em que você registrou algo.',
   'numbers.glossary.range': 'Faixa provável',
   'numbers.glossary.rangeBody': 'O quanto a estimativa de manutenção é segura. «Provavelmente {low}–{high} kcal» quer dizer que o seu gasto real quase certamente está nessa faixa (95% de certeza). Ela fica mais estreita conforme você registra mais dias e se pesa com mais frequência.',
   'numbers.glossary.formulaLine': 'Linhas contínuas e tracejadas',

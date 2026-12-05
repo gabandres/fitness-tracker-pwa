@@ -516,7 +516,9 @@ export const en = {
   'numbers.glossary.pace': 'Pace',
   'numbers.glossary.paceBody': 'How fast your weight is moving, per week, fitted over your last 4 weeks of weigh-ins. Every pace on Trends and Body is this one number, and the window is always named beside it.',
   'numbers.glossary.targetRun': 'On-target run',
-  'numbers.glossary.targetRunBody': 'Finished days in a row at or under your calorie target. Not the flame on Today: that is your logging streak, which counts days with anything logged.',
+  // S25 r17 GL-2: History has "on target (±25 kcal)" and "under target" as two marks; the run counts both,
+  // and says so with the same 25 kcal (core ON_TARGET_BAND_KCAL).
+  'numbers.glossary.targetRunBody': 'Finished days in a row at or under your calorie target, give or take 25 kcal: the days History marks on target or under target. Not the flame on Today: that is your logging streak, which counts days with anything logged.',
   'numbers.glossary.range': 'Likely range',
   'numbers.glossary.rangeBody': 'How sure the maintenance estimate is. "Likely {low}–{high} kcal" means your real burn is very likely inside that range (95% sure). It narrows as you log more days and weigh in more often.',
   'numbers.glossary.formulaLine': 'Solid and dashed lines',
