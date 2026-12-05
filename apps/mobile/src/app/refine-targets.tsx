@@ -487,10 +487,21 @@ const createStyles = ({ colors }: Theme) => StyleSheet.create({
   // 48 tall — it was ~33 (S21-6); 44pt iOS / 48dp Android is the floor, and
   // one number clears both. A teal text action since S25 R3 SET-3: as a solid
   // ink button it competed with Save, the page's one primary action, for a
-  // side door. Teal is the palette's secondary-action colour (Settings'
-  // `linkText`).
-  healthBtn: { minHeight: 48, justifyContent: 'center', paddingRight: space.lg, alignItems: 'flex-start' },
-  healthBtnText: { color: colors.teal, fontSize: font.body, fontWeight: '700' },
+  // side door. Since S25 r18 REF-1 the outlined secondary button Connected
+  // apps draws (`ConnectRow` btnSecondary): a bare teal line read as a link,
+  // not as the action it is. Still quieter than the filled Save.
+  healthBtn: {
+    minHeight: 48,
+    minWidth: 112,
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingHorizontal: space.lg,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: colors.lineStrong,
+    backgroundColor: colors.inputBg,
+  },
+  healthBtnText: { color: colors.ink, fontSize: font.body, fontWeight: '700' },
   error: { color: colors.danger, fontSize: font.small },
   footer: { ...contentColumn, paddingHorizontal: space.xl, paddingTop: space.md, paddingBottom: space.lg, borderTopWidth: 1, borderTopColor: colors.line },
   save: { backgroundColor: colors.ink, borderRadius: radius.md, paddingVertical: space.lg, alignItems: 'center' },
