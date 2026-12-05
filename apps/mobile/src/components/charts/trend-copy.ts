@@ -236,11 +236,20 @@ export function rangeLine(
   );
 }
 
+/** A name mid-sentence: "No-gym week" → "no-gym week". An acronym or a
+ *  name whose second letter is a capital ("DXA week") is left alone. */
+function inSentence(label: string): string {
+  return label.length > 1 && label[1] === label[1].toLowerCase() ? label[0].toLowerCase() + label.slice(1) : label;
+}
+
 export function trendsAnswer(input: {
   insights: (Pick<WeeklyInsights, 'avgUnderTarget' | 'weightSlopeLbPerWeek'> & Partial<Pick<WeeklyInsights, 'avgCalories' | 'avgProtein'>>) | null;
   /** Protein-first mode (core `protein-first.ts`): the eating sentence is
    *  about protein, and calories are placed in the range. */
   proteinFirst?: ProteinFirstView | null;
+  /** The home plan's own name ("No-gym week"), as Today and Train label it
+   *  (S25 r18 V17-1); its source sentence names it. */
+  planLabel?: string;
   /** The intake over the pace's 4 weeks (useTrends `leadInsights`): the
    *  eating sentence then reads the SAME window as the pace beside it (S25
    *  r15 TR-3). Absent → the 7-day `insights`, said as 7 days. */
@@ -308,7 +317,11 @@ export function trendsAnswer(input: {
     // Where a plan's or a trip's protein target comes from (S25 r17 N10): the
     // same account read 160 g on a home week and 145 g on a trip, unexplained.
     const sourceNote =
-      pf.source === 'plan' ? t('trends.answer.pfSourcePlan') : pf.source === 'trip' ? t('trends.answer.pfSourceTrip') : null;
+      pf.source === 'plan'
+        ? t('trends.answer.pfSourcePlan', { label: inSentence(input.planLabel ?? t('homePlan.defaultLabel')) })
+        : pf.source === 'trip'
+          ? t('trends.answer.pfSourceTrip')
+          : null;
     eating = [protein, sourceNote, calories].filter(Boolean).join(' ');
   } else if (input.hasTarget) {
     const lead = input.leadInsights;

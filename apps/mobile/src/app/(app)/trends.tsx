@@ -33,6 +33,7 @@ import {
   balanceVerdict,
   parseYmd,
   displayKcalRange,
+  homePlanOf,
 } from '@macrolog/core';
 import { HeaderAvatar } from '@/components/HeaderAvatar';
 import { HeaderIconButton } from '@/components/HeaderIconButton';
@@ -296,7 +297,9 @@ function TrendsScreen({ onRetry }: { onRetry: () => void }) {
   const activeHabit = habitFaces.includes(habitTab as (typeof HABIT_TABS)[number])
     ? habitTab
     : habitFaces[0];
-  const { user } = useAuth();
+  const { user, profile } = useAuth();
+  // The home plan's own name for the Trends sentence (S25 r18 V17-1).
+  const planLabel = useMemo(() => homePlanOf(profile as { homePlan?: unknown } | null)?.label ?? undefined, [profile]);
   const mode = TDEE_MODE[tdee.source];
   // The complete-day rule left this account short of 14 complete days
   // (2026-10-24): the hero says that INSTEAD of a number. The formula figure
@@ -323,11 +326,12 @@ function TrendsScreen({ onRetry }: { onRetry: () => void }) {
         weighIns: weightSeries.reduce((n, p) => (p.scale != null ? n + 1 : n), 0),
         hasTarget: targetCalories > 0,
         proteinFirst,
+        planLabel,
         unitSystem: compUnits,
         t,
         locale,
       }),
-    [insights, leadInsights, loggedThisWeek, weightSeries, targetCalories, proteinFirst, compUnits, t, locale],
+    [insights, leadInsights, loggedThisWeek, weightSeries, targetCalories, proteinFirst, planLabel, compUnits, t, locale],
   );
   // Whether the answer card draws its "Ask the Coach about this" (its one
   // action once the weight direction is known) — mirrors `TrendsAnswerCard`.
