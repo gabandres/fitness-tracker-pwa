@@ -241,6 +241,11 @@ describe('S25 r15 SRCH-1 — one serving style per unit system', () => {
     expect(label('1 serving (85 g)', 85, 'us')).toBe('1 serving (3 oz)');
     expect(label('1 unit (yield from 1 lb ready-to-cook chicken)', 136, 'us')).toBe('4.8 oz (136 g)');
   });
+  it('S25 r17 SRCH-2: a counted portion that already names its ounces is not suffixed twice', () => {
+    expect(label('4 oz crumbled (113 g)', 113, 'us')).toBe('4 oz crumbled');
+    expect(label('1 lb raw (454 g)', 454, 'us')).toBe('1 lb raw');
+    expect(label('4 oz crumbled (113 g)', 113, 'metric')).toBe('4 oz crumbled (113 g)');
+  });
   it('metric: grams', () => {
     expect(label('3 oz (85 g)', 85, 'metric')).toBe('85 g');
     expect(label('100 g', 100, 'metric')).toBe('100 g');

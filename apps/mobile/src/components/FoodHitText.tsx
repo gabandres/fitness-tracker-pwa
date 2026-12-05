@@ -75,9 +75,16 @@ export function shortServingLabel(s: Pick<ServingOption, 'label' | 'grams'>, loc
   if (WEIGHT_LABEL.test(s.label)) return weight;
   if (s.label.length > SERVING_LABEL_MAX || ONE_OF_PLURAL.test(s.label)) return weight;
   const counted = GRAMS_SUFFIX.exec(s.label);
-  if (counted && system === 'us') return `${counted[1]} (${withUnit(ozText(s.grams, locale), 'oz')})`;
+  if (counted && system === 'us') {
+    // "4 oz crumbled (113 g)" already names its ounces: a suffix would print
+    // "4 oz crumbled (4 oz)" (S25 r17 SRCH-2).
+    if (IMPERIAL_WEIGHT.test(counted[1])) return counted[1];
+    return `${counted[1]} (${withUnit(ozText(s.grams, locale), 'oz')})`;
+  }
   return s.label;
 }
+/** "4 oz crumbled", "1 lb": a portion name that already says an imperial weight. */
+const IMPERIAL_WEIGHT = /\d\s*(oz|lb)\b/i;
 /** "100 g", "3 oz (85 g)", "1.5 oz": a label that is only a weight. */
 const WEIGHT_LABEL = /^\s*[\d.,/]+\s*(g|oz)\b(\s*\([^)]*\))?\s*$/i;
 /** "1 serving (85 g)": a counted portion with its grams in parentheses. */
