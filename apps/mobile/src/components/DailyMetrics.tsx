@@ -1112,6 +1112,11 @@ function SleepModal({
         <SheetHeader
           title={t('metrics.hoursSlept')}
           leading={{ label: t('common.cancel'), onPress: onClose, testID: 'sleep-cancel' }}
+          // Save in the header, as Log weight and Add measurement have it
+          // (S25 r17 SHEET-1, the BD-1 pattern): the bottom button sat under
+          // two optional clock fields and the keypad; faint until it can save.
+          trailing={{ label: t('common.save'), onPress: save, disabled: !valid, testID: 'sleep-save' }}
+          testID="sleep-head"
         />
       </View>
       {/* Hours and minutes side by side; stacked at large text, where four
@@ -1231,15 +1236,6 @@ function SleepModal({
           })}
         </Text>
       ) : null}
-      <TouchableOpacity
-        style={[styles.save, !valid && styles.saveDisabled]}
-        onPress={save}
-        disabled={!valid}
-        accessibilityRole="button"
-        testID="sleep-save"
-      >
-        <Text style={styles.saveText}>{t('common.save')}</Text>
-      </TouchableOpacity>
     </BottomSheet>
   );
 }

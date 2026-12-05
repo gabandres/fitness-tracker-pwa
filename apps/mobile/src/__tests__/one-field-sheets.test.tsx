@@ -182,4 +182,12 @@ describe('the one-field sheets save from the header', () => {
     await fireEvent.press(view.getByTestId('water-save'));
     expect(onAddWater).toHaveBeenCalled();
   });
+
+  it('sleep: Save in the header, disabled while empty', async () => {
+    const view = await openSleep();
+    const save = within(view.getByTestId('sleep-head')).getByTestId('sleep-save');
+    expect(save).toHaveTextContent('Save');
+    await fireEvent.changeText(view.getByTestId('sleep-input'), '');
+    expect(view.getByTestId('sleep-save').props.accessibilityState).toEqual(expect.objectContaining({ disabled: true }));
+  });
 });
