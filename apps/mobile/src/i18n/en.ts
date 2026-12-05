@@ -2796,12 +2796,22 @@ export const en = {
   // feature was permitted at all is that it applies no pressure
   // (`UX_AUDIT.md` §S12 rejects shame-based gamification).
   //
+  // **Relaxed by the owner (S25 r17), one string wide:** `milestones.nextStreak`
+  // may name the next streak milestone ("Next milestone: Thirty days of
+  // logging."). It still gives no count, no "to go", no encouragement, and the
+  // screen still draws earned milestones only; the test exempts that key from
+  // the word "next" alone.
+  //
   // "Recorded", never "Achieved on" — for a derived milestone the date is when
   // Ignia noticed, not when it happened. See useMilestones.ts.
   'milestones.title': 'Milestones',
   'milestones.settingsSub': 'What you have earned',
   'milestones.streakValue': '{n}-day logging streak',
   'milestones.streakBody': 'Days in a row with at least one entry logged — the number beside the flame on Today.',
+  // The ONE forward-looking string the owner allows (S25 r17): it names the next streak
+  // milestone and stops. No count, no "to go", no encouragement. milestones-copy.test.ts exempts this
+  // key from the "next" word only; every other banned word still fails it.
+  'milestones.nextStreak': 'Next milestone: {title}.',
   'milestones.recorded': 'Recorded {date}',
   'milestones.earnedUndated': 'Earned',
   'milestones.earnedOn': 'Earned {date}',

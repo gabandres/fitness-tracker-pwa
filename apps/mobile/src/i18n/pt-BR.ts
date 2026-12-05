@@ -2585,6 +2585,7 @@ export const ptBR: Record<I18nKey, string> = {
   'milestones.settingsSub': 'O que você conquistou',
   'milestones.streakValue': 'Sequência de {n} dias registrando',
   'milestones.streakBody': 'Dias seguidos com pelo menos um registro: o número ao lado da chama em Hoje.',
+  'milestones.nextStreak': 'Próximo marco: {title}.',
   'milestones.recorded': 'Registrado em {date}',
   'milestones.earnedUndated': 'Conquistado',
   'milestones.earnedOn': 'Conquistado em {date}',

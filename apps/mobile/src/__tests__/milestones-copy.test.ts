@@ -32,6 +32,14 @@ const BANNED: Record<string, RegExp> = {
   'pt-BR': /\b(próximo|próxima|faltam?|restante|continue assim|quase|não perca|falta pouco)\b/i,
 };
 
+/** The owner's one relaxation (S25 r17): this key may say "next milestone". */
+const NEXT_ROW_KEY = 'milestones.nextStreak';
+const NEXT_WORD: Record<string, RegExp> = {
+  en: /^Next milestone/,
+  'es-PR': /^Próximo hito/,
+  'pt-BR': /^Próximo marco/,
+};
+
 const milestoneEntries = (locale: string): [string, string][] =>
   Object.entries(LOCALE_DEFS[locale as keyof typeof LOCALE_DEFS].dict).filter(([k]) =>
     k.startsWith('milestones.'),
@@ -54,10 +62,20 @@ describe('milestone copy is retrospective in every locale', () => {
     expect(BANNED).toHaveProperty(locale);
 
     const offenders = milestoneEntries(locale)
-      .filter(([, v]) => banned.test(v))
+      .filter(([k, v]) => banned.test(k === NEXT_ROW_KEY ? v.replace(NEXT_WORD[locale], '') : v))
       .map(([k, v]) => `${k}: ${v}`);
 
     expect(offenders).toEqual([]);
+  });
+
+  // The owner's one relaxation (S25 r17): a row that NAMES the next streak
+  // milestone. Only its "next" word is allowed; a count or a nudge still fails.
+  it('the next-milestone row names a milestone and nothing more', () => {
+    for (const locale of LOCALES) {
+      const v = (LOCALE_DEFS[locale as keyof typeof LOCALE_DEFS].dict as Record<string, string>)[NEXT_ROW_KEY];
+      expect(v).toMatch(NEXT_WORD[locale]);
+      expect(v.replace(/\{title\}/, '').replace(NEXT_WORD[locale], '')).toMatch(/^[\s:.]*$/u);
+    }
   });
 
   it('never promises a milestone the user has not earned', () => {

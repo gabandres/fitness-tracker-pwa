@@ -2602,6 +2602,7 @@ export const esPR: Record<I18nKey, string> = {
   'milestones.settingsSub': 'Lo que has logrado',
   'milestones.streakValue': 'Racha de {n} días registrando',
   'milestones.streakBody': 'Días seguidos con al menos una entrada registrada: el número junto a la llama en Hoy.',
+  'milestones.nextStreak': 'Próximo hito: {title}.',
   'milestones.recorded': 'Registrado el {date}',
   'milestones.earnedUndated': 'Logrado',
   'milestones.earnedOn': 'Logrado el {date}',

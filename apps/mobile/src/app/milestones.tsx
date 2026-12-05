@@ -3,7 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 import { useLocalSearchParams } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { type MilestoneKey, sortMilestones } from '@macrolog/core';
+import { type MilestoneKey, STREAK_MILESTONES, sortMilestones } from '@macrolog/core';
 import { DetailScrollView } from '@/components/DetailHeader';
 import { type I18nKey, useLocale, useT } from '@/i18n';
 import { useMilestoneRecord } from '@/hooks/useMilestones';
@@ -78,6 +78,11 @@ const WELL = 40;
  * (S21-7 asked for an "Up next" section — the next unearned milestones with
  * progress. Declined for the reason above: it is the ladder this screen was
  * permitted on condition of not being.)
+ *
+ * **Relaxed by the owner (S25 r17):** ONE "Next milestone" line under the
+ * streak, naming the next streak milestone and nothing more — no count of days
+ * to go, no progress bar, no locked rows. The list below still renders earned
+ * milestones only.
  */
 /**
  * Month + day + year, no weekday and no time.
@@ -107,6 +112,9 @@ export default function MilestonesScreen() {
   // From Settings there is no param: the streak Today last computed, so the
   // screen is the same from either door (S25 r6 TL-11).
   const streak = Math.max(0, Math.floor(Number(streakParam) || 0)) || knownStreak();
+  // The one streak milestone after the current streak, by NAME only (S25 r17,
+  // the owner relaxed the copy rule): no count of days to go, no locked rows.
+  const nextStreak = STREAK_MILESTONES.find((n) => n > streak && !(`streak-${n}` in earned)) ?? null;
   // The first run BACKFILLS: everything earned before milestones existed was
   // recorded the day they arrived, so several rows share that first date
   // (S25 LOG-4, "all dated today"). The date cannot be rewritten — the record
@@ -135,6 +143,11 @@ export default function MilestonesScreen() {
           <View style={styles.streakCard} accessible testID="milestones-streak">
             <Text style={styles.streakValue}>{t('milestones.streakValue', { n: formatNumber(streak, locale) })}</Text>
             <Text style={styles.streakBody}>{t('milestones.streakBody')}</Text>
+            {nextStreak ? (
+              <Text style={styles.streakNext} testID="milestones-next">
+                {t('milestones.nextStreak', { title: t(`milestones.streak-${nextStreak}` as I18nKey) })}
+              </Text>
+            ) : null}
           </View>
         ) : null}
         <Text style={styles.subtitle}>{t('milestones.settingsSub')}</Text>
@@ -230,4 +243,5 @@ const makeStyles = ({ colors }: Theme) =>
     // Manrope — never paired with `fontWeight` (ADR-0014).
     streakValue: { fontSize: font.h3, fontFamily: type.heading, color: colors.ink },
     streakBody: { fontSize: font.small, color: colors.muted, lineHeight: 20 },
+    streakNext: { fontSize: font.small, color: colors.ink, lineHeight: 20, marginTop: space.xs },
   });

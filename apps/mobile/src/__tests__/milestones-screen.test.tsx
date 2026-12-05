@@ -52,6 +52,24 @@ it('explains the streak the chip showed', async () => {
   expect(view.getByTestId('milestones-streak')).toHaveTextContent(/Days in a row/);
 });
 
+// S25 r17 (the owner relaxed the copy rule): under the streak, ONE line names
+// the next streak milestone — no count of days, no locked rows.
+it('names the next streak milestone under the streak, and no count', async () => {
+  mockParams = { streak: '21' };
+  mockEarned = { 'streak-7': backfill, 'streak-14': backfill };
+  const view = await render(<MilestonesScreen />);
+  expect(view.getByTestId('milestones-next')).toHaveTextContent(/^Next milestone: Thirty days of logging\.$/);
+  expect(view.queryByText(/\d+ (more|days to go)/)).toBeNull();
+  expect(view.queryByTestId('milestone-streak-30')).toBeNull();
+});
+
+it('past the last streak milestone, no next line', async () => {
+  mockParams = { streak: '120' };
+  mockEarned = { 'streak-100': backfill };
+  const view = await render(<MilestonesScreen />);
+  expect(view.queryByTestId('milestones-next')).toBeNull();
+});
+
 it('no streak handed over: no header', async () => {
   mockParams = {};
   mockEarned = { 'streak-7': backfill };
