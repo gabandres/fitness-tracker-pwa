@@ -498,6 +498,9 @@ describe('the home screen (bugs 6, 7, 9; items 8, 10, 14, 32)', () => {
     const at = ['exercise-edit', 'exercise-merge', 'exercise-delete'].map((id) => tree.indexOf(`"testID":"${id}"`));
     expect(at.every((i) => i >= 0)).toBe(true);
     expect([...at].sort((a, b) => a - b)).toEqual(at);
+    // S25 r17 TRN-8: Edit says what it edits; Delete says what it costs.
+    expect(ui.getByTestId('exercise-edit')).toHaveTextContent(/Rename or change muscles/);
+    expect(ui.getByTestId('exercise-delete-sub')).toHaveTextContent('Its lift settings and muscle tags are deleted. Past workouts keep the name.');
     await fireEvent.press(merge);
     await fireEvent.press(ui.getByTestId('merge-into-e2'));
     expect(mockTrain.mergeCatalogExercises).not.toHaveBeenCalled();

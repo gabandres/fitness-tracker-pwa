@@ -534,7 +534,9 @@ export const ExerciseDetailSheet = memo(function ExerciseDetailSheet({
               // "Delete" off the sheet (QA R2 iOS, AX5).
               <View style={styles.manageList}>
                 <TouchableOpacity style={styles.manageListRow} onPress={() => setMode('edit')} accessibilityRole="button" testID="exercise-edit">
-                  <Text style={[styles.manageListText, { flex: 1 }]}>{t('train.edit')}</Text>
+                  {/* Says what it edits (S25 r17 TRN-8): a bare "Edit" beside
+                      Merge and Delete left "edit what?" open. */}
+                  <Text style={[styles.manageListText, { flex: 1 }]}>{t('train.exerciseEditRow')}</Text>
                   <Ionicons name="chevron-forward" size={18} color={colors.muted} />
                 </TouchableOpacity>
                 <TouchableOpacity style={styles.manageListRow} onPress={() => setMode('merge')} accessibilityRole="button" testID="exercise-merge">
@@ -543,7 +545,12 @@ export const ExerciseDetailSheet = memo(function ExerciseDetailSheet({
                   <Ionicons name="chevron-forward" size={18} color={colors.muted} />
                 </TouchableOpacity>
                 <TouchableOpacity style={[styles.manageListRow, styles.manageListLast]} onPress={askDelete} disabled={busy} accessibilityRole="button" accessibilityState={{ disabled: busy }} testID="exercise-delete">
-                  <Text style={[styles.manageListText, styles.manageDanger]}>{t('train.delete')}</Text>
+                  {/* Its consequence under it (TRN-8), the sentence the
+                      confirmation says too. */}
+                  <View style={{ flex: 1, gap: 2 }}>
+                    <Text style={[styles.manageListText, styles.manageDanger]}>{t('train.delete')}</Text>
+                    <Text style={styles.sheetHint} testID="exercise-delete-sub">{t('train.deleteExerciseBody')}</Text>
+                  </View>
                 </TouchableOpacity>
               </View>
             )}

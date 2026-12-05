@@ -1888,6 +1888,7 @@ export const esPR: Record<I18nKey, string> = {
   'train.merge': 'Combinar',
   'train.mergeInto': 'Combinar con…',
   'train.mergeWith': 'Combinar con otro ejercicio…',
+  'train.exerciseEditRow': 'Renombrar o cambiar músculos',
   'train.deleteExercise': '¿Borrar este ejercicio? El historial conserva su nombre.',
   'train.deleteExerciseTitle': '¿Borrar {name}?',
   'train.deleteExerciseBody': 'Se borran sus ajustes y etiquetas de músculo. Los entrenamientos pasados conservan el nombre.',

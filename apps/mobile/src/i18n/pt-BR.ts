@@ -1881,6 +1881,7 @@ export const ptBR: Record<I18nKey, string> = {
   'train.merge': 'Mesclar',
   'train.mergeInto': 'Mesclar com…',
   'train.mergeWith': 'Mesclar com outro exercício…',
+  'train.exerciseEditRow': 'Renomear ou mudar músculos',
   'train.deleteExercise': 'Excluir este exercício? O histórico mantém o nome dele.',
   'train.deleteExerciseTitle': 'Excluir {name}?',
   'train.deleteExerciseBody': 'As configurações e etiquetas de músculo são excluídas. Treinos anteriores mantêm o nome.',
