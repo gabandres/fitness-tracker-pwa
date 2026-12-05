@@ -3362,8 +3362,9 @@ export const esPR: Record<I18nKey, string> = {
   'train.glossary.zone2Body': 'Cardio suave: cerca del 60–70% de tu ritmo cardíaco máximo, un ritmo en el que podrías conversar. La banda de Zona 2 de Ignia es un promedio de 120–130 lpm, y Tendencias muestra cuántas sesiones recientes se mantuvieron en ella.',
   // ── UX_AUDIT §S24 standards sweep (2026-11-19) ──
   // ── UX_AUDIT §S24 standards sweep (2026-11-19) ──
-  'relog.open': 'Registrar otra vez hoy…',
-  'relog.title': 'Registrar otra vez hoy',
+  'relog.open': 'Copiar a hoy…',
+  'relog.title': 'Copiar a hoy',
+  'history.titleYesterday': 'Ayer · {date}',
   'relog.selectAll': 'Seleccionar todo',
   'relog.selectNone': 'Quitar todo',
   'relog.kcal': '{n} kcal',

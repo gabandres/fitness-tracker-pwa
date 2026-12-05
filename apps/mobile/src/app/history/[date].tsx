@@ -248,10 +248,15 @@ function DayDetailScreen({ onRetry }: { onRetry: () => void }) {
     });
   }
 
-  const title = dayTitle(dateKey, locale);
   // Today by the day boundary — the arrows stop here, and a row on any other
   // day can be copied to it.
   const todayKey = dayKeyAt(new Date(), boundary);
+  // "Yesterday · Thu, Dec 3" (S25 r17 PAST-1): the date alone did not say which
+  // day the "+ Add" rows log to when it is the day before today.
+  const title =
+    calendarDateKey(addDays(parseYmd(todayKey), -1)) === dateKey
+      ? t('history.titleYesterday', { date: dayTitle(dateKey, locale) })
+      : dayTitle(dateKey, locale);
   const days = adjacentDays(dateKey, todayKey);
   /** Step a day without stacking a screen per step: the route's own param
    *  changes, so back still goes to the calendar (Today re-score — every

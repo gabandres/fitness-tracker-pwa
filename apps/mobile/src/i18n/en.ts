@@ -3588,8 +3588,11 @@ export const en = {
   'train.glossary.zone2Body': 'Easy cardio: about 60–70% of your max heart rate, a pace you could hold a conversation at. Ignia\'s Zone 2 band is an average of 120–130 bpm, and Trends shows how many recent sessions stayed in it.',
   // ── UX_AUDIT §S24 standards sweep (2026-11-19) ──
   // ── UX_AUDIT §S24 standards sweep (2026-11-19) ──
-  'relog.open': 'Log again today…',
-  'relog.title': 'Log again today',
+  // S25 r17 PAST-1: on a past day "+ Add" logs to THAT day; this copies to today, and says so.
+  'relog.open': 'Copy to today…',
+  'relog.title': 'Copy to today',
+  // S25 r17 PAST-1: the past day's header when it is yesterday.
+  'history.titleYesterday': 'Yesterday · {date}',
   'relog.selectAll': 'Select all',
   'relog.selectNone': 'Clear',
   'relog.kcal': '{n} kcal',

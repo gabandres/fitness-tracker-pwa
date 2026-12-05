@@ -6,7 +6,9 @@
  */
 import React from 'react';
 import { fireEvent, renderWithProviders as render } from '@/test-utils';
-import { type DailyLog, dayBoundaryOf } from '@macrolog/core';
+import { type DailyLog, addDays, calendarDateKey, dayBoundaryOf, dayKeyAt, parseYmd } from '@macrolog/core';
+
+let mockDateParam = '2026-09-20';
 
 const mockSetParams = jest.fn();
 const mockBack = jest.fn();
@@ -28,7 +30,7 @@ jest.mock('@/components/Toast', () => ({
 jest.mock('expo-router', () => ({
   ...jest.requireActual('expo-router'),
   useRouter: () => ({ push: jest.fn(), replace: jest.fn(), back: mockBack, canGoBack: () => true, setParams: mockSetParams }),
-  useLocalSearchParams: () => ({ date: '2026-09-20' }),
+  useLocalSearchParams: () => ({ date: mockDateParam }),
   // The day sets its native header through `Stack.Screen`, which needs a
   // navigator this test does not mount; its back button and title row are
   // drawn in place.
@@ -166,6 +168,24 @@ describe('History day — re-score', () => {
     const screen = await render(<DayDetail />);
     // Inside the totals card, as "Carbs 213 g · Fat 60 g" is (S25 r6 TL-9).
     expect(screen.getByTestId('day-weight')).toHaveTextContent(/^Weight 180/);
+  });
+
+  // S25 r17 PAST-1: "+ Add" logs to this day and the header button copies to
+  // today; the header says "Yesterday" when it is, and the button says "Copy".
+  it('names yesterday as Yesterday, and its copy button says where it copies', async () => {
+    mockDateParam = calendarDateKey(addDays(parseYmd(dayKeyAt(new Date(), mockBoundary)), -1));
+    try {
+      const screen = await render(<DayDetail />);
+      expect(screen.getByRole('header', { name: /^Yesterday · / })).toBeTruthy();
+    } finally {
+      mockDateParam = '2026-09-20';
+    }
+  });
+
+  it('an older day is its date alone', async () => {
+    const screen = await render(<DayDetail />);
+    expect(screen.queryByText(/^Yesterday · /)).toBeNull();
+    expect(screen.getByTestId('history-relog')).toHaveTextContent('Copy to today…');
   });
 
   it("offers a past day's row as Copy to today", async () => {
