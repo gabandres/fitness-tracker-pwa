@@ -602,7 +602,7 @@ export const esPR: Record<I18nKey, string> = {
   'entry.portionCountA11y': 'Número de porciones, como 1,5',
   'entry.portionOf': '{n} × {g} g',
   'entry.numbersFor': 'Estos números son para {g} g.',
-  'entry.numbersForOz': 'Estos números son para {g} g ({oz} oz).',
+  'entry.numbersForOz': 'Estos números son para {oz} oz ({g} g).',
   'entry.per100Ref': 'Por 100 g: {kcal} kcal · {protein} g proteína.',
   'entry.kbPrev': 'Campo anterior',
   'entry.kbNext': 'Campo siguiente',

@@ -88,7 +88,7 @@ describe('TL-4 — what the numbers on Check and add are for', () => {
     await fireEvent.press(await waitFor(() => screen.getByText('Banana, raw')));
     await fireEvent.press(screen.getByTestId('portion-0'));
     const basis = screen.getByTestId('entry-numbers-basis');
-    expect(nb(String(basis.props.children))).toBe('These numbers are for 118 g (4.2 oz). Per 100 g: 89 kcal · 1 g protein.');
+    expect(nb(String(basis.props.children))).toBe('These numbers are for 4.2 oz (118 g). Per 100 g: 89 kcal · 1 g protein.');
     // The old fragment is gone.
     expect(nb(String(basis.props.children))).not.toMatch(/the portion below/);
   });
@@ -118,7 +118,8 @@ describe('TL-4 — what the numbers on Check and add are for', () => {
     await fireEvent.changeText(screen.getByTestId('food-search-input'), 'banana');
     await fireEvent.press(await waitFor(() => screen.getByText('Banana, raw')));
     await fireEvent.press(screen.getByTestId('portion-1'));
-    expect(nb(String(screen.getByTestId('entry-numbers-basis').props.children))).toBe('These numbers are for 100 g (3.5 oz).');
+    expect(nb(String(screen.getByTestId('entry-numbers-basis').props.children))).toBe('These numbers are for 3.5 oz (100 g).');
+    // Ounces first, as Search said it one tap earlier (S25 r18 UNIT-2).
   });
 
   // S25 r17 UNIT-1: search said "Adds 3.5 oz (100 g)"; the amount box and the

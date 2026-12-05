@@ -656,7 +656,7 @@ export const en = {
   'entry.portionCountA11y': 'Number of portions, like 1.5',
   'entry.portionOf': '{n} × {g} g',
   'entry.numbersFor': 'These numbers are for {g} g.',
-  'entry.numbersForOz': 'These numbers are for {g} g ({oz} oz).',
+  'entry.numbersForOz': 'These numbers are for {oz} oz ({g} g).',
   'entry.per100Ref': 'Per 100 g: {kcal} kcal · {protein} g protein.',
   'entry.kbPrev': 'Previous field',
   'entry.kbNext': 'Next field',

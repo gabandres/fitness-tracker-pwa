@@ -50,7 +50,7 @@ describe('TL-21 — the per-100 g number agrees with the list', () => {
     await fireEvent.press(screen.getByTestId('portion-0'));
     // 20 g / 1.13 rounds to 18; the list's own 100 g row says 17.
     expect(nb(String(screen.getByTestId('entry-numbers-basis').props.children))).toBe(
-      'These numbers are for 113 g (4 oz). Per 100 g: 143 kcal · 17 g protein.',
+      'These numbers are for 4 oz (113 g). Per 100 g: 143 kcal · 17 g protein.',
     );
   });
 });

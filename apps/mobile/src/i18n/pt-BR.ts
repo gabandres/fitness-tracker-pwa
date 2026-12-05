@@ -600,7 +600,7 @@ export const ptBR: Record<I18nKey, string> = {
   'entry.portionCountA11y': 'Número de porções, como 1,5',
   'entry.portionOf': '{n} × {g} g',
   'entry.numbersFor': 'Estes números são para {g} g.',
-  'entry.numbersForOz': 'Estes números são para {g} g ({oz} oz).',
+  'entry.numbersForOz': 'Estes números são para {oz} oz ({g} g).',
   'entry.per100Ref': 'Por 100 g: {kcal} kcal · {protein} g proteína.',
   'entry.kbPrev': 'Campo anterior',
   'entry.kbNext': 'Próximo campo',

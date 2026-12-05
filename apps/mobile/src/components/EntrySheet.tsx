@@ -2842,7 +2842,8 @@ export function EntrySheet({
                         [
                           // An imperial user read "Adds 3.5 oz (100 g)" one tap
                           // earlier: the same weight says its ounces here too
-                          // (S25 r17 UNIT-1).
+                          // (S25 r17 UNIT-1), ounces first as Search said it
+                          // (r18 UNIT-2).
                           unitSystem === 'us'
                             ? t('entry.numbersForOz', {
                                 g: formatNumber(Math.round(gramCtx.grams * 10) / 10, locale),
