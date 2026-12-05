@@ -314,6 +314,17 @@ describe('sessionStartLoad: the load a preview shows is the one the session open
   it('one session at target: the template\'s 170, with no "from"', () => {
     expect(sessionStartLoad(row, [held('2026-10-09T12:00:00Z')], null)).toEqual({ load: 170 });
   });
+  // S25 r17 TRN-16: the template editor's grid says a typed load wins. It
+  // does: the edit moves `targetLoad` and logs it as the lifter's
+  // (`logUserLoadEdits`), and `honourLifterLoad` holds the next session there.
+  it('a load the lifter typed after the last session wins over the call', () => {
+    const typed = {
+      ...row,
+      targetLoad: 180,
+      loadLog: [{ at: '2026-10-10T12:00:00Z', from: 170, to: 180, by: 'user' as const, reason: 'edit' }],
+    };
+    expect(sessionStartLoad(typed, [held('2026-10-09T12:00:00Z'), held('2026-10-07T12:00:00Z')], null)).toEqual({ load: 180 });
+  });
   it('a row whose load is on its sets reads it from the first working set', () => {
     const perSet = { ...row, targetLoad: undefined, plannedSets: [{ kind: 'warmup' as const, weight: 95 }, ...[1, 2, 3].map(() => ({ kind: 'working' as const, reps: 8, weight: 170 }))] };
     expect(sessionStartLoad(perSet, [], null)).toEqual({ load: 170 });

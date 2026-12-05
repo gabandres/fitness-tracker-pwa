@@ -1504,8 +1504,10 @@ export const en = {
   'train.tplEditHint': 'Opens the template editor.',
   'train.tplPreviewHint': 'Shows its lifts, with Start and Edit.',
   'train.editor.nextStart': 'Next session starts at {load}',
-  // S25 r17 TRN-16: under the open grid, which number the next session uses.
-  'train.editor.gridNextStart': 'These are the template\'s weights. The next session starts at {load}, from how your last one went.',
+  // S25 r17 TRN-16: under the open grid, which number the next session uses. A load typed in a
+  // working row IS the lift's load (`targetLoad`), logged as the lifter's move, and core
+  // `honourLifterLoad` starts the next session at it over Ignia's call.
+  'train.editor.gridNextStart': 'These are the template\'s weights. The next session starts at {load}, from how your last one went. Type a new weight here and it starts at yours instead.',
   'train.preview.upFrom': 'up from {from}',
   'train.preview.downFrom': 'down from {from}',
   'train.startNamed': 'Start {name}',
