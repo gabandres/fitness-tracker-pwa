@@ -396,7 +396,9 @@ export default function DailyTargetsScreen() {
             onPick={pickMode}
             stacked={stacked}
           />
-          <Text style={styles.subtitle}>{t(custom ? 'targets.customBody' : 'targets.autoBody')}</Text>
+          {/* A caption under the segment, not a paragraph (S25 r18 DT-4): four
+              explanations stood between the screen's top and its first number. */}
+          <Text style={styles.note} testID="targets-mode-body">{t(custom ? 'targets.customBody' : 'targets.autoBody')}</Text>
 
           <View style={styles.field}>
             <Text style={styles.label} accessibilityRole="header">{t('targets.calories')}</Text>

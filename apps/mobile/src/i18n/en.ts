@@ -2534,7 +2534,7 @@ export const en = {
   'targets.modeLabel': 'How your targets are set',
   'targets.modeAuto': 'Automatic',
   'targets.modeCustom': 'Custom',
-  'targets.autoBody': 'Ignia sets your targets from your weight trend and what you log, and keeps adjusting them as you go.',
+  'targets.autoBody': 'Adjusts as you log, from your weight trend.',
   'targets.customBody': 'Your numbers. Ignia keeps measuring in the background, but it will not change what you set.',
   'targets.calories': 'Calories',
   'targets.protein': 'Protein',

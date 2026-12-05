@@ -2333,7 +2333,7 @@ export const ptBR: Record<I18nKey, string> = {
   'targets.modeLabel': 'Como suas metas são definidas',
   'targets.modeAuto': 'Automático',
   'targets.modeCustom': 'Personalizado',
-  'targets.autoBody': 'O Ignia define as suas metas pela tendência do seu peso e pelo que você registra, e vai ajustando conforme o tempo passa.',
+  'targets.autoBody': 'Ajustam conforme você registra, pela tendência do seu peso.',
   'targets.customBody': 'Seus números. O Ignia continua medindo em segundo plano, mas não vai mudar o que você definiu.',
   'targets.calories': 'Calorias',
   'targets.protein': 'Proteína',

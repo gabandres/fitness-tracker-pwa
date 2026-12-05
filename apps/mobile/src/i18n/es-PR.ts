@@ -2351,7 +2351,7 @@ export const esPR: Record<I18nKey, string> = {
   'targets.modeLabel': 'Cómo se fijan tus metas',
   'targets.modeAuto': 'Automático',
   'targets.modeCustom': 'Personalizado',
-  'targets.autoBody': 'Ignia calcula tus metas con tu tendencia de peso y lo que registras, y las va ajustando sola.',
+  'targets.autoBody': 'Se ajustan según registras, con tu tendencia de peso.',
   'targets.customBody': 'Tus números. Ignia sigue midiendo por detrás, pero no cambia lo que tú pusiste.',
   'targets.calories': 'Calorías',
   'targets.protein': 'Proteína',

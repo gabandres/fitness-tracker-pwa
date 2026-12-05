@@ -99,6 +99,12 @@ describe('Daily targets editor', () => {
     expect(getByTestId('targets-save').props.accessibilityState).toMatchObject({ disabled: false });
   });
 
+  it('Automatic says what it does in one short caption (S25 r18 DT-4)', async () => {
+    mockProfile = { targetMode: 'auto' };
+    const { getByTestId } = await render(<DailyTargetsScreen />);
+    expect(getByTestId('targets-mode-body')).toHaveTextContent(/^Adjusts as you log, from your weight trend\.$/);
+  });
+
   it('switching to Automatic writes the MODE and leaves the numbers alone', async () => {
     mockProfile = { targetMode: 'custom', manualCaloriesTarget: 2000 };
     const { getByTestId } = await render(<DailyTargetsScreen />);
