@@ -2378,6 +2378,7 @@ export const en = {
   'settings.deleteFailed': "Your account wasn't deleted. Check your connection and try again, or email support.",
   'settings.saveFailed': "Couldn't save that. Check your connection and try again.",
   'settings.signOutFailed': "Couldn't sign out. Try again.",
+  'settings.signOutAs': 'Signed in as {email}.',
   'settings.legal': 'Legal',
   'settings.privacyPolicy': 'Privacy policy',
   'settings.termsOfUse': 'Terms of use',

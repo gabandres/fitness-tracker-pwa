@@ -99,7 +99,8 @@ describe('SET-7 — Sign out says what stays and what goes', () => {
   }
 
   it('says every log stays in the account', async () => {
-    expect(await signOutBody()).toBe('Everything you logged stays in your account. Sign back in to pick up where you left off.');
+    // Which account first (S25 r18), then what stays.
+    expect(await signOutBody()).toBe('Signed in as a@example.com.\nEverything you logged stays in your account. Sign back in to pick up where you left off.');
   });
 
   it('names the medication log when only doses are on this phone', async () => {

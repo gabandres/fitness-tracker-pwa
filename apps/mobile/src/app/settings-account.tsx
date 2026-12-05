@@ -238,11 +238,18 @@ export default function SettingsAccount() {
       // log; a medication log lives only on this phone and sign-out removes
       // it — said HERE, where the choice is made, whenever there is one
       // (a medicine OR a dose on record).
-      body: t(
-        medication.log.medications.length > 0 || medication.log.doses.length > 0
-          ? 'settings.signOutMedication'
-          : 'settings.signOutConfirm',
-      ),
+      // Which account, first (S25 r18 sign-out): on a shared phone the
+      // question is whose data this is.
+      body: [
+        user?.email ? t('settings.signOutAs', { email: user.email }) : null,
+        t(
+          medication.log.medications.length > 0 || medication.log.doses.length > 0
+            ? 'settings.signOutMedication'
+            : 'settings.signOutConfirm',
+        ),
+      ]
+        .filter(Boolean)
+        .join('\n'),
       confirmText: t('settings.signOut'),
       // Ink, not red (r6 SET-3): signing out loses nothing and is undone by
       // signing in. Filled red here outranked step one of Delete account.

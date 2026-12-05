@@ -2183,6 +2183,7 @@ export const ptBR: Record<I18nKey, string> = {
   'settings.deleteFailed': 'A sua conta não foi excluída. Verifique a sua conexão e tente de novo, ou escreva para o suporte.',
   'settings.saveFailed': 'Não foi possível salvar. Verifique a sua conexão e tente de novo.',
   'settings.signOutFailed': 'Não foi possível sair. Tente de novo.',
+  'settings.signOutAs': 'Conectado como {email}.',
   'settings.legal': 'Jurídico',
   'settings.privacyPolicy': 'Política de privacidade',
   'settings.termsOfUse': 'Termos de uso',

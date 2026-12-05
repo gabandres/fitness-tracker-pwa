@@ -2200,6 +2200,7 @@ export const esPR: Record<I18nKey, string> = {
   'settings.deleteFailed': 'Tu cuenta no se eliminó. Revisa tu conexión e intenta de nuevo, o escribe a soporte.',
   'settings.saveFailed': 'No se pudo guardar. Revisa tu conexión e intenta de nuevo.',
   'settings.signOutFailed': 'No se pudo cerrar la sesión. Intenta de nuevo.',
+  'settings.signOutAs': 'Sesión iniciada como {email}.',
   'settings.legal': 'Legal',
   'settings.privacyPolicy': 'Política de privacidad',
   'settings.termsOfUse': 'Términos de uso',
