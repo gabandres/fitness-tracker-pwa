@@ -61,6 +61,11 @@ describe('Today: evening hunger row', () => {
     expect(view.getByTestId('hunger-chip-0').props.accessibilityLabel).toBe('0 of 10, full');
     expect(view.getByTestId('hunger-chip-7').props.accessibilityLabel).toBe('7 of 10');
     expect(view.getByTestId('hunger-chip-10').props.accessibilityLabel).toBe('10 of 10, starving');
+    // One row of 11 that reads left to right, never wrapped (S25 r18 HUNG-2).
+    const { StyleSheet } = require('react-native');
+    const grid = StyleSheet.flatten(view.getByTestId('hunger-chip-0').parent?.parent?.props.style ?? {});
+    expect(grid.flexWrap).toBeUndefined();
+    expect(StyleSheet.flatten(view.getByTestId('hunger-chip-5').props.style).flex).toBe(1);
   });
 
   it('opening the sheet saves nothing', async () => {

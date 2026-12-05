@@ -1354,7 +1354,7 @@ function HungerModal({
               )}
               testID={`hunger-chip-${n}`}
             >
-              <Text style={[styles.hungerChipText, on && styles.hungerChipTextOn]}>{n}</Text>
+              <Text style={[styles.hungerChipText, on && styles.hungerChipTextOn]} maxFontSizeMultiplier={1.3} numberOfLines={1}>{n}</Text>
             </PressScale>
           );
         })}
@@ -1500,17 +1500,20 @@ const createStyles = ({ colors, shadow }: Theme) => StyleSheet.create({
   clockAdd: { flex: 0, flexDirection: 'row', alignItems: 'center', gap: space.xs, minHeight: TARGET },
   clockAddText: { fontSize: font.body, color: colors.teal, fontWeight: '600' },
   clockRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: TARGET },
-  hungerGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, justifyContent: 'center' },
+  // One row of 11, a segmented track (S25 r18 HUNG-2): wrapped 6 + 5, the
+  // end labels sat under different rows. Each segment is a full-height
+  // target; the row is the screen's width.
+  hungerGrid: { flexDirection: 'row', gap: 3 },
   hungerWhy: { fontSize: font.body, color: colors.muted, marginTop: -space.sm, marginBottom: space.md },
   hungerEnds: { flexDirection: 'row', justifyContent: 'space-between', gap: space.md, marginTop: space.sm },
   hungerEnd: { fontSize: font.body, fontWeight: '600', color: colors.ink, flexShrink: 1 },
   hungerEndRight: { textAlign: 'right' },
   hungerChip: {
-    minWidth: TARGET,
-    minHeight: TARGET,
+    flex: 1,
+    minHeight: TARGET + 4,
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: radius.pill,
+    borderRadius: radius.sm,
     borderWidth: 1,
     borderColor: colors.lineStrong,
     backgroundColor: colors.inputBg,
