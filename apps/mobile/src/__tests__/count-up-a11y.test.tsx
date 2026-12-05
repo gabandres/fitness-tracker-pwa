@@ -47,3 +47,15 @@ it('gives the ghost a new text node when the number gains a character, and keeps
   await ui.rerender(<CountUpText value={2328} testID="n" />);
   expect(ui.getByTestId('n-ghost', { includeHiddenElements: true })).not.toBe(first);
 });
+
+it('`hidden`: out of the tree entirely, for a labelled parent that says it (S25 r17 TB-1)', async () => {
+  // TalkBack reached the Today ring's number as an "Unlabelled" stop: an
+  // Android TextInput escapes the parent's no-hide-descendants.
+  const ui = await render(<CountUpText value={1567} hidden testID="n" />);
+  expect(ui.queryByTestId('n')).toBeNull();
+  const input = ui.getByTestId('n', { includeHiddenElements: true });
+  expect(input.props.accessible).toBe(false);
+  expect(input.props.focusable).toBe(false);
+  expect(input.props.importantForAccessibility).toBe('no');
+  expect(input.props.accessibilityLabel).toBeUndefined();
+});

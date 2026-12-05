@@ -592,6 +592,8 @@ export function HeroRings({
               style={styles.centerValue}
               // Fits the ring's clear width (S25 r8 TODAY-1: "2,32" for 2,328).
               fitWidth={CENTER_MAX_W}
+              // The ring button's sentence says it (S25 r17 TB-1).
+              hidden
               testID="hero-kcal"
               // 1.3, not 1.2 (S25 r10, Apple's audit: Dynamic Type "partially
               // unsupported"): `fitWidth` already shrinks a number that would

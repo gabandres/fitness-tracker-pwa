@@ -871,6 +871,8 @@ function BodyScreen({ onRetry }: { onRetry: () => void }) {
                     value={toDisplayWeight(currentWeight, unitSystem)}
                     decimals={1}
                     style={styles.heroValue}
+                    // The hero button's label says it (S25 r17 TB-1).
+                    hidden
                     testID="current-weight"
                   />
                 ) : (

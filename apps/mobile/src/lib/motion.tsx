@@ -260,6 +260,14 @@ type CountUpProps = {
    * ghost too, so the measured width and the drawn text always agree.
    */
   maxFontSizeMultiplier?: number;
+  /**
+   * A labelled parent says this number in its sentence: take the input out of
+   * the accessibility tree outright. On Android a TextInput escapes the
+   * parent's `importantForAccessibility="no-hide-descendants"` and TalkBack
+   * reached it as a second, "Unlabelled" stop inside the Today rings (S25 r17
+   * TB-1, from a real TalkBack pass).
+   */
+  hidden?: boolean;
 };
 
 /**
@@ -349,6 +357,7 @@ export function CountUpText({
   accessibilityLabel,
   maxFontSizeMultiplier = 1.4,
   fitWidth,
+  hidden = false,
 }: CountUpProps) {
   const { fontScale } = useWindowDimensions();
   const reduce = useReducedMotion();
@@ -409,7 +418,12 @@ export function CountUpText({
     // loses a character, and a new node is always measured. Same length means
     // same box, so the common case never remounts; the animation's shared value
     // lives above this view and carries on.
-    <View key={widest.length} style={styles.countUpWrap} pointerEvents="none">
+    <View
+      key={widest.length}
+      style={styles.countUpWrap}
+      pointerEvents="none"
+      {...(hidden ? { importantForAccessibility: 'no-hide-descendants' as const, accessibilityElementsHidden: true } : null)}
+    >
       {/* Sizes the box and is never seen. `accessible={false}` keeps it out of
           the a11y tree, which would otherwise read every number twice. */}
       <Text
@@ -427,8 +441,9 @@ export function CountUpText({
         underlineColorAndroid="transparent"
         style={[styles.countUp, style, fitStyle, styles.countUpOverlay]}
         animatedProps={animatedProps}
-        accessibilityRole="text"
-        accessibilityLabel={a11yLabel}
+        {...(hidden
+          ? { accessible: false, focusable: false, importantForAccessibility: 'no' as const, accessibilityElementsHidden: true }
+          : { accessibilityRole: 'text' as const, accessibilityLabel: a11yLabel })}
         maxFontSizeMultiplier={maxFontSizeMultiplier}
         testID={testID}
       />
