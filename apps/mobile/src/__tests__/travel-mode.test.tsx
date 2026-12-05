@@ -96,6 +96,9 @@ describe('the estimated-meal sheet (S25 r13 VAC-4/7/16)', () => {
     expect(ui.getByText('What was it?')).toBeTruthy();
     expect(ui.getByTestId('eyeball-name').props.placeholder).toBe('e.g. Rice and chicken');
     expect(ui.getByText(/changes no number/)).toBeTruthy();
+    // S25 r17 N8: the export-only switch sits under "Log it", not before it.
+    const tree = JSON.stringify(ui.toJSON());
+    expect(tree.indexOf('"testID":"eyeball-save"')).toBeLessThan(tree.indexOf('"testID":"eyeball-protein-first"'));
     await fireEvent.press(ui.getByTestId('eyeball-cancel'));
     expect(onClose).toHaveBeenCalled();
   });

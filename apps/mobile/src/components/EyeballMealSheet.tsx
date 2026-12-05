@@ -206,6 +206,23 @@ export function EyeballMealSheet({
         </View>
       </View>
 
+      {failed ? (
+        <Text style={styles.err} accessibilityRole="alert">{t('travel.eyeball.saveErr')}</Text>
+      ) : null}
+
+      <TouchableOpacity
+        style={[styles.save, !valid && styles.saveDisabled]}
+        onPress={save}
+        disabled={!valid || busy}
+        accessibilityRole="button"
+        accessibilityState={{ disabled: !valid || busy, busy }}
+        testID="eyeball-save"
+      >
+        {busy ? <ActivityIndicator color={colors.onInk} /> : <Text style={styles.saveText}>{t('travel.eyeball.save')}</Text>}
+      </TouchableOpacity>
+
+      {/* Below "Log it", not between the numbers and it (S25 r17 N8): a
+          switch that changes no number sat three lines above the one action. */}
       <View style={styles.switchRow}>
         <View style={{ flex: 1 }}>
           <Text style={styles.switchLabel}>{t('travel.eyeball.proteinFirst')}</Text>
@@ -222,21 +239,6 @@ export function EyeballMealSheet({
           testID="eyeball-protein-first"
         />
       </View>
-
-      {failed ? (
-        <Text style={styles.err} accessibilityRole="alert">{t('travel.eyeball.saveErr')}</Text>
-      ) : null}
-
-      <TouchableOpacity
-        style={[styles.save, !valid && styles.saveDisabled]}
-        onPress={save}
-        disabled={!valid || busy}
-        accessibilityRole="button"
-        accessibilityState={{ disabled: !valid || busy, busy }}
-        testID="eyeball-save"
-      >
-        {busy ? <ActivityIndicator color={colors.onInk} /> : <Text style={styles.saveText}>{t('travel.eyeball.save')}</Text>}
-      </TouchableOpacity>
     </BottomSheet>
   );
 }
