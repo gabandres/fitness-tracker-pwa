@@ -42,6 +42,11 @@ const RIR_CHOICES: number[] = Array.from(
  */
 /** A kind row's name and description beside its check. */
 const KIND_ROW_LINE = { flexDirection: 'row', alignItems: 'center', gap: 8 } as const;
+/** The RIR chips as two even rows (S25 r18): sized by their words they
+ *  ragged ("0 · to failure" twice "1 left"). 4 + 3 with Skip; the quick
+ *  picker's six (no Skip) go 3 + 3. */
+const RIR_CHIP_EVEN = { flexBasis: '22%', flexGrow: 1, alignItems: 'center' } as const;
+const RIR_CHIP_EVEN_SIX = { ...RIR_CHIP_EVEN, flexBasis: '30%' } as const;
 
 /** What the closed sheet shows, in points at 100 % text: the header, the RIR
  *  label and two rows of chips, then either the type row and Remove or the
@@ -163,7 +168,7 @@ export function SetRowSheet({
               return (
                 <Touchable
                   key={v}
-                  style={[styles.kindChip, on && styles.kindChipOn]}
+                  style={[styles.kindChip, rirOnly ? RIR_CHIP_EVEN_SIX : RIR_CHIP_EVEN, on && styles.kindChipOn]}
                   accessibilityRole="radio"
                   accessibilityState={{ selected: on, checked: on }}
                   onPress={() => {
@@ -183,13 +188,13 @@ export function SetRowSheet({
             {/* Nothing preselected (S25 r4 TR-12): a blank RIR was drawn as
                 "Not tracking" already chosen, so the sheet opened on an
                 answer the lifter never gave. It is never drawn as picked,
-                because a blank is not a choice. "No RIR", LAST (S25 r7
-                TRN-4): first in the row, "Not tracking" read as a setting to
-                switch on, not as "clear this one". One tap clears a logged
-                RIR and closes the sheet. */}
+                because a blank is not a choice. "Skip", LAST (S25 r7
+                TRN-4; "No RIR" until r18): first in the row, "Not tracking"
+                read as a setting to switch on, not as "clear this one". One
+                tap clears a logged RIR and closes the sheet. */}
             {rirOnly ? null : (
             <Touchable
-              style={styles.kindChip}
+              style={[styles.kindChip, RIR_CHIP_EVEN]}
               onPress={() => {
                 haptics.tap();
                 onRir(undefined);

@@ -2096,7 +2096,7 @@ export const en = {
   'train.rirScale.3': '3 left',
   'train.rirScale.4': '4 left',
   'train.rirScale.5': '5+ · easy',
-  'train.rirClear': 'No RIR',
+  'train.rirClear': 'Skip',
   'train.rirCellA11y': 'Set {n} RIR, {value}',
   'train.rirNotSetA11y': 'not set',
   'train.kindDesc.warmup': 'Light prep. Never counts toward records or progression.',

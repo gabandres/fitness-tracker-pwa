@@ -72,7 +72,12 @@ describe('the RIR sheet preselects nothing (TR-12)', () => {
     const ids = ui.getAllByRole('radio').map((n) => n.props.testID);
     expect(ids.at(-1)).toBe('set-sheet-rir-none');
     expect(ids[0]).toBe('set-sheet-rir-0');
-    expect(ui.getByTestId('set-sheet-rir-none')).toHaveTextContent('No RIR');
+    expect(ui.getByTestId('set-sheet-rir-none')).toHaveTextContent('Skip');
+    // Two even rows, 4 + 3 (S25 r18): every chip grows from the same basis.
+    const { StyleSheet } = require('react-native');
+    for (const id of ['set-sheet-rir-0', 'set-sheet-rir-5', 'set-sheet-rir-none']) {
+      expect(StyleSheet.flatten(ui.getByTestId(id).props.style)).toMatchObject({ flexBasis: '22%', flexGrow: 1 });
+    }
   });
 });
 
