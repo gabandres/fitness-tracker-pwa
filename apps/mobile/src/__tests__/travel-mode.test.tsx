@@ -191,6 +191,8 @@ describe('Train on a trip (S25 r14 F1)', () => {
     expect(rest.getByTestId('train-trip-altitude')).toHaveTextContent(/Altitude day 2 in Cochabamba: walk only for the first 2–3 days/);
     const other = await render(<TripTrainNote trip={BOLIVIA} altitude={null} />);
     expect(other.getByTestId('train-trip-line')).toHaveTextContent('Travelling · lighter weights are fine');
+    // S25 r17 R3: the trip's one name, as Today's card prints it.
+    expect(other.getByTestId('train-trip-label')).toHaveTextContent('Trip · Bolivia');
   });
   it('StartView reads the same altitudeNote as Today, and demotes Start on it', () => {
     const src = require('fs').readFileSync(require('path').join(__dirname, '..', 'components/train/StartView.tsx'), 'utf8') as string;

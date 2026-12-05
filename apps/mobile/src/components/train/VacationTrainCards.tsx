@@ -39,7 +39,10 @@ export function TripTrainNote({
   const { colors } = useTheme();
   return (
     <View style={[styles.nextCard, { gap: space.xs }]} testID="train-trip-note">
-      <Text style={styles.nextCaption} accessibilityRole="header">{trip.label ?? t('travel.defaultLabel')}</Text>
+      {/* The trip's one name, as Today's card prints it (S25 r17 R3): "BOLIVIA" here, "TRIP · BOLIVIA" there. */}
+      <Text style={styles.nextCaption} accessibilityRole="header" testID="train-trip-label">
+        {t('travel.banner', { label: trip.label ?? t('travel.defaultLabel') })}
+      </Text>
       {altitude ? (
         <View style={{ flexDirection: 'row', gap: space.xs, alignItems: 'flex-start' }}>
           <Ionicons name="triangle-outline" size={16} color={colors.muted} />
