@@ -79,7 +79,10 @@ export function needsLoad(hasWeight: boolean, typed: string, previousSet: Workou
 }
 
 /** The PR badge inside the set-number cell: tighter than the standalone one. */
-const PR_IN_CELL = { alignSelf: 'flex-start', paddingHorizontal: 4, marginTop: 1 } as const;
+const PR_IN_CELL = { alignSelf: 'flex-start', alignItems: 'center', paddingHorizontal: 2, marginTop: 1 } as const;
+/** The trophy's word under it (S25 r18 TRN-19), small enough that the 30 pt
+ *  number cell does not widen; the cell's label already says it aloud. */
+const PR_CAPTION = { fontSize: font.tiny - 3, lineHeight: font.tiny - 1, fontWeight: '700' } as const;
 /** The swipe action's icon over its label, ~72pt wide. */
 const SWIPE_DELETE_BODY = { alignItems: 'center', gap: 2, minWidth: 56 } as const;
 
@@ -468,7 +471,17 @@ export const SetRow = memo(function SetRow({
           // A jade trophy, not a red "PR" pill (S25 Train-8): one term, "New
           // best", which the cell's label says aloud.
           <Animated.View style={[styles.prBadge, PR_IN_CELL, prPulse]} testID={`set-pr-${exerciseIndex}-${setIndex}`}>
-            <Ionicons name="trophy" size={12} color={colors.good} accessibilityElementsHidden importantForAccessibility="no" />
+            <Ionicons name="trophy" size={11} color={colors.good} accessibilityElementsHidden importantForAccessibility="no" />
+            <Text
+              style={[PR_CAPTION, { color: colors.good }]}
+              numberOfLines={1}
+              maxFontSizeMultiplier={1.2}
+              accessibilityElementsHidden
+              importantForAccessibility="no"
+              testID={`set-pr-caption-${exerciseIndex}-${setIndex}`}
+            >
+              {t('train.prCaption')}
+            </Text>
           </Animated.View>
         ) : null}
       </TouchableOpacity>

@@ -2720,6 +2720,7 @@ export const ptBR: Record<I18nKey, string> = {
   'train.repsDownA11y': 'Uma rep a menos',
   'train.repsUpA11y': 'Uma rep a mais',
   'train.prBadgeA11y': 'Novo recorde',
+  'train.prCaption': 'Melhor',
   'train.summaryTime': 'Tempo',
   'train.summaryMinutes': '{n} min',
   'train.elapsedSeconds': '{n} s',

@@ -191,6 +191,8 @@ describe('L-N3 / L-N4 — a record sits inside its row and is said with the tick
     const ui = await render(<TrainScreen />);
     const cell = ui.getByTestId('set-kind-0-0');
     expect(within(cell).getByTestId('set-pr-0-0')).toBeTruthy();
+    // S25 r18 TRN-19: the trophy carries its word.
+    expect(within(cell).getByTestId('set-pr-caption-0-0', { includeHiddenElements: true })).toHaveTextContent('Best');
     expect(cell.props.accessibilityLabel).toBe('Set 1, type: Working, New best');
   });
 

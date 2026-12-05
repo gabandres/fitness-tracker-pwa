@@ -2960,6 +2960,7 @@ export const en = {
   'train.repsDownA11y': 'One fewer rep',
   'train.repsUpA11y': 'One more rep',
   'train.prBadgeA11y': 'New best',
+  'train.prCaption': 'Best',
   'train.summaryTime': 'Time',
   'train.summaryMinutes': '{n} min',
   'train.elapsedSeconds': '{n} s',

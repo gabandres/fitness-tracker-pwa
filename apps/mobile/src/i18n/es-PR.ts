@@ -2737,6 +2737,7 @@ export const esPR: Record<I18nKey, string> = {
   'train.repsDownA11y': 'Una rep menos',
   'train.repsUpA11y': 'Una rep más',
   'train.prBadgeA11y': 'Nueva mejor marca',
+  'train.prCaption': 'Mejor',
   'train.summaryTime': 'Tiempo',
   'train.summaryMinutes': '{n} min',
   'train.elapsedSeconds': '{n} s',
