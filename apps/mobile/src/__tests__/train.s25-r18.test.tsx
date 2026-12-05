@@ -22,3 +22,15 @@ describe('TRN-9 — the rep range a starter names covers every lift in it', () =
     }
   });
 });
+
+describe('TRN-24 / TRN-20 — Training terms in plain words, clear of the scroll bar', () => {
+  it('no jargon, no awkward "as long as", and whose Zone 2 band it is', () => {
+    expect(en['train.glossary.prevBody']).toMatch(/When a lift is collapsed, it shows as/);
+    expect(en['train.glossary.restBody']).toBe('A timer that starts when you tick a set and runs for the rest time your template sets.');
+    expect(en['train.glossary.zone2Body']).toMatch(/A session counts as Zone 2 when its average heart rate is 120–130 bpm/);
+  });
+  it('the glossary text keeps a gap from the scroll indicator', () => {
+    const src = require('fs').readFileSync(require('path').join(__dirname, '..', 'components/Glossary.tsx'), 'utf8');
+    expect(src).toMatch(/scrollBody: \{ paddingBottom: space\.md, paddingRight: space\.sm \}/);
+  });
+});

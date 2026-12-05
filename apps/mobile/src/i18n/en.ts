@@ -2131,7 +2131,7 @@ export const en = {
   'train.glossary.myoRep': 'Myo-rep cluster',
   'train.glossary.myoRepBody': 'One hard set close to failure, then a few short sets at the same weight with brief rests. Sets per muscle counts these under Clusters; straight sets count under Sets.',
   'train.glossary.rest': 'Rest timer',
-  'train.glossary.restBody': 'A timer that starts when you tick a set, as long as the template says.',
+  'train.glossary.restBody': 'A timer that starts when you tick a set and runs for the rest time your template sets.',
   'train.glossary.progression': 'Auto-progression',
   'train.glossary.progressionBody': 'After each workout Ignia reads your reps against the lift\'s rep range and suggests next time\'s weight: more, the same, or less. Change the range in Lift settings.',
   'train.glossary.repRange': 'Rep range',
@@ -3577,7 +3577,7 @@ export const en = {
   'train.starterDesc.fullBody': 'One lift per movement, 3 sets of 8–12 reps. Good for 2 or 3 days a week.',
   'train.starterDesc.mobility': '8 stretches, 45 seconds each. After a workout or on its own.',
   'train.glossary.prev': "Last",
-  'train.glossary.prevBody': "What you did on that same set last time: match it or beat it. A closed lift shows it as “Last: {example}”.",
+  'train.glossary.prevBody': "What you did on that same set last time: match it or beat it. When a lift is collapsed, it shows as “Last: {example}”.",
   'train.glossary.gymBusy': 'Gym busy',
   'train.glossary.gymBusyBody': 'A switch at the top of a workout that lists the lifts you have left, so you can do them in any order when a machine is taken.',
   'train.glossary.calibration': 'First session / calibration',
@@ -3587,7 +3587,7 @@ export const en = {
   'train.glossary.rotation': 'Rotation',
   'train.glossary.rotationBody': 'One pass through all of your templates, however many days that takes.',
   'train.glossary.zone2': 'Zone 2',
-  'train.glossary.zone2Body': 'Easy cardio: about 60–70% of your max heart rate, a pace you could hold a conversation at. Ignia\'s Zone 2 band is an average of 120–130 bpm, and Trends shows how many recent sessions stayed in it.',
+  'train.glossary.zone2Body': 'Easy cardio: about 60–70% of your max heart rate, a pace you could hold a conversation at. A session counts as Zone 2 when its average heart rate is 120–130 bpm, and Trends shows how many recent sessions stayed in it.',
   // ── UX_AUDIT §S24 standards sweep (2026-11-19) ──
   // ── UX_AUDIT §S24 standards sweep (2026-11-19) ──
   // S25 r17 PAST-1: on a past day "+ Add" logs to THAT day; this copies to today, and says so.

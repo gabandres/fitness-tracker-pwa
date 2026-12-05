@@ -1961,7 +1961,7 @@ export const esPR: Record<I18nKey, string> = {
   'train.glossary.myoRep': 'Clúster myo-rep',
   'train.glossary.myoRepBody': 'Una serie dura cerca del fallo y luego unas series cortas con el mismo peso y descansos breves. Series por músculo las cuenta en Clústeres; las series normales cuentan en Series.',
   'train.glossary.rest': 'Temporizador de descanso',
-  'train.glossary.restBody': 'Un temporizador que empieza al marcar una serie y dura lo que diga la plantilla.',
+  'train.glossary.restBody': 'Un temporizador que empieza al marcar una serie y dura el descanso que fija tu plantilla.',
   'train.glossary.progression': 'Auto-progresión',
   'train.glossary.progressionBody': 'Después de cada entrenamiento, Ignia compara tus repeticiones con el rango del ejercicio y sugiere el peso de la próxima vez: más, igual o menos. Cambia el rango en Ajustes del ejercicio.',
   'train.glossary.repRange': 'Rango de repeticiones',
@@ -3348,7 +3348,7 @@ export const esPR: Record<I18nKey, string> = {
   'train.starterDesc.fullBody': 'Un ejercicio por movimiento, 3 series de 8–12 repeticiones. Bueno para 2 o 3 días por semana.',
   'train.starterDesc.mobility': 'Ocho estiramientos de 45 segundos cada uno. Después de entrenar o por separado.',
   'train.glossary.prev': "Última",
-  'train.glossary.prevBody': "Lo que hiciste en esa misma serie la última vez: iguálalo o supéralo. Un ejercicio cerrado lo muestra como “Última: {example}”.",
+  'train.glossary.prevBody': "Lo que hiciste en esa misma serie la última vez: iguálalo o supéralo. Con el ejercicio contraído, aparece como “Última: {example}”.",
   'train.glossary.gymBusy': 'Gimnasio lleno',
   'train.glossary.gymBusyBody': 'Un interruptor arriba del entrenamiento que lista los ejercicios que te faltan, para hacerlos en cualquier orden cuando una máquina está ocupada.',
   'train.glossary.calibration': 'Primera sesión / calibración',
@@ -3358,7 +3358,7 @@ export const esPR: Record<I18nKey, string> = {
   'train.glossary.rotation': 'Rotación',
   'train.glossary.rotationBody': 'Una vuelta completa por todas tus plantillas, sin importar cuántos días tome.',
   'train.glossary.zone2': 'Zona 2',
-  'train.glossary.zone2Body': 'Cardio suave: cerca del 60–70% de tu ritmo cardíaco máximo, un ritmo en el que podrías conversar. La banda de Zona 2 de Ignia es un promedio de 120–130 lpm, y Tendencias muestra cuántas sesiones recientes se mantuvieron en ella.',
+  'train.glossary.zone2Body': 'Cardio suave: cerca del 60–70% de tu ritmo cardíaco máximo, un ritmo en el que podrías conversar. Una sesión cuenta como Zona 2 cuando su ritmo cardíaco promedio es de 120–130 lpm, y Tendencias muestra cuántas sesiones recientes se mantuvieron en ella.',
   // ── UX_AUDIT §S24 standards sweep (2026-11-19) ──
   // ── UX_AUDIT §S24 standards sweep (2026-11-19) ──
   'relog.open': 'Copiar a hoy…',

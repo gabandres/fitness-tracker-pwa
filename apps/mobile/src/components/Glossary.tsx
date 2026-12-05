@@ -164,7 +164,8 @@ const createStyles = ({ colors }: Theme) => StyleSheet.create({
   // sheet past its own maxHeight and clipping the last terms.
   scroll: { maxHeight: 460, marginTop: space.xs },
   scrollNative: { flex: 1, marginTop: space.xs },
-  scrollBody: { paddingBottom: space.md },
+  // Clear of the scroll indicator (S25 r18 TRN-20): long lines ran under it.
+  scrollBody: { paddingBottom: space.md, paddingRight: space.sm },
   section: { marginBottom: space.lg },
   sectionToggle: { minHeight: TARGET, flexDirection: 'row', alignItems: 'center', gap: space.xs, marginBottom: space.xs },
   sectionLabel: {

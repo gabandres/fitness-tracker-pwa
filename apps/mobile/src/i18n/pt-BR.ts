@@ -1951,7 +1951,7 @@ export const ptBR: Record<I18nKey, string> = {
   'train.glossary.myoRep': 'Cluster myo-rep',
   'train.glossary.myoRepBody': 'Uma série pesada perto da falha e depois algumas séries curtas com a mesma carga e descansos breves. Séries por músculo conta essas em Clusters; séries normais contam em Séries.',
   'train.glossary.rest': 'Cronômetro de descanso',
-  'train.glossary.restBody': 'Um cronômetro que começa quando você marca uma série e dura o que o modelo indicar.',
+  'train.glossary.restBody': 'Um cronômetro que começa quando você marca uma série e dura o descanso definido no seu modelo.',
   'train.glossary.progression': 'Progressão automática',
   'train.glossary.progressionBody': 'Depois de cada treino, o Ignia compara suas repetições com a faixa do exercício e sugere o peso da próxima vez: mais, o mesmo ou menos. Mude a faixa em Ajustes do exercício.',
   'train.glossary.repRange': 'Faixa de repetições',
@@ -3331,7 +3331,7 @@ export const ptBR: Record<I18nKey, string> = {
   'train.starterDesc.fullBody': 'Um exercício por movimento, 3 séries de 8–12 repetições. Bom para 2 ou 3 dias por semana.',
   'train.starterDesc.mobility': 'Oito alongamentos de 45 segundos cada. Depois do treino ou sozinho.',
   'train.glossary.prev': "Último",
-  'train.glossary.prevBody': "O que você fez nessa mesma série da última vez: iguale ou supere. Um exercício fechado mostra isso como “Último: {example}”.",
+  'train.glossary.prevBody': "O que você fez nessa mesma série da última vez: iguale ou supere. Com o exercício recolhido, aparece como “Último: {example}”.",
   'train.glossary.gymBusy': 'Academia cheia',
   'train.glossary.gymBusyBody': 'Um interruptor no topo do treino que lista os exercícios que faltam, para fazê-los em qualquer ordem quando um aparelho está ocupado.',
   'train.glossary.calibration': 'Primeira sessão / calibração',
@@ -3341,7 +3341,7 @@ export const ptBR: Record<I18nKey, string> = {
   'train.glossary.rotation': 'Rotação',
   'train.glossary.rotationBody': 'Uma passagem completa por todos os seus modelos, não importa quantos dias leve.',
   'train.glossary.zone2': 'Zona 2',
-  'train.glossary.zone2Body': 'Cardio leve: cerca de 60–70% da sua frequência cardíaca máxima, um ritmo em que daria para conversar. A faixa de Zona 2 do Ignia é uma média de 120–130 bpm, e Tendências mostra quantas sessões recentes ficaram nela.',
+  'train.glossary.zone2Body': 'Cardio leve: cerca de 60–70% da sua frequência cardíaca máxima, um ritmo em que daria para conversar. Uma sessão conta como Zona 2 quando a frequência cardíaca média fica em 120–130 bpm, e Tendências mostra quantas sessões recentes ficaram nela.',
   // ── UX_AUDIT §S24 standards sweep (2026-11-19) ──
   // ── UX_AUDIT §S24 standards sweep (2026-11-19) ──
   'relog.open': 'Copiar para hoje…',
