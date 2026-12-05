@@ -1074,6 +1074,10 @@ function ProteinTrendCardImpl({ keys, protein, carbs, fat, days, target, milesto
           pointLabels={view.labels}
           bubbleLabels={view.bubbles}
           formatY={formatY}
+          // The top tick carries its unit, as the Weight chart's does (S25 r18
+          // TR-11): "180" stood bare. Not on Maintenance: "3,000 kcal" widens
+          // the gutter enough to push "Measured from here" off its stub (TR-7).
+          yUnit={t('unit.g')}
           xTickLabel={xTickLabel}
           openDay={openDay}
           audioGraph={audioGraph}

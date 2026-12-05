@@ -394,6 +394,9 @@ describe('the protein chart', () => {
     );
     // Today, the newest stop, is "in progress", not 20 g.
     expect(plot.props.accessibilityValue.text).toMatch(/today, still in progress/);
+    // The top tick carries the unit (S25 r18 TR-11).
+    await fireEvent(view.getByTestId('protein-trend-chart-plot'), 'layout', { nativeEvent: { layout: { width: 320, height: 132 } } });
+    expect(view.getByTestId('protein-trend-chart-tick-0', { includeHiddenElements: true })).toHaveTextContent(/\d g$/);
   });
 
   it('draws no milestone key row under the legend (S25 r12 TR-1)', async () => {
