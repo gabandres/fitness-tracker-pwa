@@ -1131,8 +1131,11 @@ function TodayScreen({ onRetry }: { onRetry: () => void }) {
               steps={activity?.steps}
               feet={(todayProfile?.unitSystem ?? 'us') === 'us'}
               onEyeballMeal={() => {
-                setEyeballName('');
-                setTripSlot(slotForTime(new Date()));
+                const slot = slotForTime(new Date());
+                // Prefilled as the home plan's sheet is, "Lunch (estimated)"
+                // (S25 r17 R2): one sheet, one default.
+                setEyeballName(t('homePlan.estimatedName', { slot: capitalizeFirst(t(SLOT_LABEL[slot]), locale) }));
+                setTripSlot(slot);
                 setEyeballOpen(true);
               }}
             />

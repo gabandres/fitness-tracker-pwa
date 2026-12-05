@@ -194,6 +194,14 @@ describe('Train on a trip (S25 r14 F1)', () => {
     // S25 r17 R3: the trip's one name, as Today's card prints it.
     expect(other.getByTestId('train-trip-label')).toHaveTextContent('Trip · Bolivia');
   });
+  // S25 r17 R2: the trip's sheet opens prefilled "Lunch (estimated)", as the
+  // home plan's does — one sheet, one default.
+  it("Today's trip card opens the sheet prefilled with the slot, as the home plan does", () => {
+    const src = require('fs').readFileSync(require('path').join(__dirname, '..', 'app/(app)/index.tsx'), 'utf8') as string;
+    expect(src).toMatch(
+      /onEyeballMeal=\{\(\) => \{\s*const slot = slotForTime\(new Date\(\)\);[\s\S]{0,200}setEyeballName\(t\('homePlan\.estimatedName', \{ slot: capitalizeFirst\(t\(SLOT_LABEL\[slot\]\), locale\) \}\)\);/,
+    );
+  });
   it('StartView reads the same altitudeNote as Today, and demotes Start on it', () => {
     const src = require('fs').readFileSync(require('path').join(__dirname, '..', 'components/train/StartView.tsx'), 'utf8') as string;
     expect(src).toMatch(/altitudeNote\(today, trip\)/);
