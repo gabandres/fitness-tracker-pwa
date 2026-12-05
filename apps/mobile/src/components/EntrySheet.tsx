@@ -473,8 +473,11 @@ export function EntrySheet({
   // The pinned Add row's height (S25 r11 LOG-2): the form's end pads by at
   // least that much, so the Time row and the note scroll fully clear of it.
   const [actionsH, setActionsH] = useState(0);
+  // Write it in confirms from its header (S25 r17 SHEET-1, the Log weight
+  // shape): no pinned Add row under the form, so nothing to pad past.
+  const headerConfirm = blankOpen && !editing;
   const formFit = useFormFit({
-    basePad: Math.max(FORM_PAD, actionsH),
+    basePad: Math.max(FORM_PAD, headerConfirm ? 0 : actionsH),
     minPad: space.sm,
     snaps: macroBox && !stackedRows ? [0, macroBox.y, macroBox.end + space.md] : null,
     frozen: () => kbFieldRef.current != null,
@@ -2385,6 +2388,15 @@ export function EntrySheet({
     : blankOpen
       ? t('entry.writeItYourself')
       : t('entry.reviewTitle');
+  // "calories" and "grams" as words (A5); "Add" first, as drawn.
+  const saveA11yLabel =
+    !editing && canSave && calNum != null && calNum > 0
+      ? [
+          t('entry.add'),
+          t('entry.caloriesA11y', { n: formatNumber(calNum, locale) }),
+          proteinNum != null && proteinNum > 0 ? spokenGrams(t, 'protein', formatNumber(proteinNum, locale)) : null,
+        ].filter(Boolean).join(', ')
+      : undefined;
   const stackMacros = fontScale > STACK_FONT_SCALE;
   const macroRangeLines = macrosTooHigh.map(([k]) =>
     t('entry.macroTooHigh', {
@@ -2563,6 +2575,23 @@ export function EntrySheet({
                     onClose={cancelSheet}
                     backTestID="custom-back"
                     closeTestID="entry-cancel"
+                    // Write it in: Add in the header, faint until the form can
+                    // log, as Log weight / Add measurement save (S25 r17
+                    // SHEET-1). Check and add and Edit keep the pinned bar,
+                    // whose label carries the totals and sits beside Delete.
+                    confirm={
+                      headerConfirm
+                        ? {
+                            label: t('entry.add'),
+                            onPress: save,
+                            disabled: !canSave,
+                            accessibilityLabel: saveA11yLabel,
+                            accessibilityHint: saveBlocker ?? undefined,
+                            testID: 'entry-save',
+                          }
+                        : undefined
+                    }
+                    testID="entry-form-head"
                   />
                 </View>
                 {/* Scrolls so the fields can never push Save/Delete out of the
@@ -3184,6 +3213,7 @@ export function EntrySheet({
                     {formError}
                   </Text>
                 ) : null}
+                {headerConfirm ? null : (
                 <View
                   style={styles.actions}
                   onLayout={(e) => {
@@ -3225,16 +3255,7 @@ export function EntrySheet({
                     accessibilityRole="button"
                     accessibilityState={{ disabled: !canSave }}
                     accessibilityHint={saveBlocker ?? undefined}
-                    // "calories" and "grams" as words (A5); "Add" first, as drawn.
-                    accessibilityLabel={
-                      !editing && canSave && calNum != null && calNum > 0
-                        ? [
-                            t('entry.add'),
-                            t('entry.caloriesA11y', { n: formatNumber(calNum, locale) }),
-                            proteinNum != null && proteinNum > 0 ? spokenGrams(t, 'protein', formatNumber(proteinNum, locale)) : null,
-                          ].filter(Boolean).join(', ')
-                        : undefined
-                    }
+                    accessibilityLabel={saveA11yLabel}
                     testID="entry-save"
                   >
                     {/* 2.0, not 1.6: the button has a min height, not a fixed
@@ -3254,6 +3275,7 @@ export function EntrySheet({
                     </Text>
                   </TouchableOpacity>
                 </View>
+                )}
                 {/* Every reason drawn as well as spoken (S25 ADD-6): a grey
                     "Add" over an empty form said nothing to a sighted user.
                     Out of range is marked at its field instead. */}

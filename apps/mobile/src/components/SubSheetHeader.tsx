@@ -1,6 +1,6 @@
 import type { ReactNode, Ref } from 'react';
 import { Text } from 'react-native';
-import { SheetHeader } from '@/components/SheetHeader';
+import { SheetHeader, type SheetHeaderAction } from '@/components/SheetHeader';
 import { useT } from '@/i18n';
 
 /**
@@ -30,6 +30,8 @@ export function SubSheetHeader({
   backTestID,
   closeTestID,
   trailing,
+  confirm,
+  testID,
 }: {
   title: string;
   /** Back to the search. Absent: no control (editing an entry has nowhere to go back to). */
@@ -42,6 +44,10 @@ export function SubSheetHeader({
   closeTestID?: string;
   /** A second, in-screen action on the right ("Start over"). */
   trailing?: ReactNode;
+  /** The screen's confirm ("Add"), in the trailing slot in place of Cancel —
+   *  the Log weight shape (S25 r17 SHEET-1). ‹ still leads back to the search. */
+  confirm?: SheetHeaderAction;
+  testID?: string;
 }) {
   const t = useT();
   const cancel = onClose ? { label: t('common.cancel'), onPress: onClose, testID: closeTestID } : undefined;
@@ -49,8 +55,9 @@ export function SubSheetHeader({
     <SheetHeader
       title={title}
       titleRef={titleRef}
+      testID={testID}
       leading={onBack ? { label: t('common.back'), icon: 'back', onPress: onBack, testID: backTestID } : cancel}
-      trailing={!trailing && onBack && cancel ? { ...cancel, quiet: true } : undefined}
+      trailing={confirm ?? (!trailing && onBack && cancel ? { ...cancel, quiet: true } : undefined)}
       trailingNode={trailing}
     />
   );

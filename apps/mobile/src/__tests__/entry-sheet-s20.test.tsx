@@ -564,13 +564,18 @@ describe('U8 — barcode', () => {
 });
 
 describe('S25 r5 FD-1 / SHEET-1 — what Add adds, and a way out', () => {
-  it('the button says what gets logged, and speaks it in words', async () => {
+  // Write it in confirms from its header since S25 r17 SHEET-1 (the Log weight
+  // shape): "Add", faint until it can log, its spoken name still the totals.
+  // The pinned bar with "Add · 450 kcal" is Check and add's and Edit's.
+  it('Write it in: Add in the header, faint until it can log, spoken in words', async () => {
     const { screen } = await openForm();
-    expect(screen.getByTestId('entry-save-label')).toHaveTextContent(/^Add$/);
+    const add = within(screen.getByTestId('entry-form-head')).getByTestId('entry-save');
+    expect(add).toHaveTextContent(/^Add$/);
+    expect(add.props.accessibilityState).toEqual(expect.objectContaining({ disabled: true }));
+    expect(screen.queryByTestId('entry-save-label')).toBeNull();
     await fireEvent.changeText(screen.getByTestId('entry-calories'), '450');
-    expect(screen.getByTestId('entry-save-label')).toHaveTextContent('Add · 450 kcal');
     await fireEvent.changeText(screen.getByTestId('entry-protein'), '30');
-    expect(screen.getByTestId('entry-save-label')).toHaveTextContent('Add · 450 kcal · 30 g protein');
+    expect(screen.getByTestId('entry-save').props.accessibilityState).toEqual(expect.objectContaining({ disabled: false }));
     expect(screen.getByTestId('entry-save').props.accessibilityLabel).toMatch(/^Add, 450 calories, 30 grams? (of )?protein$/);
   });
 
