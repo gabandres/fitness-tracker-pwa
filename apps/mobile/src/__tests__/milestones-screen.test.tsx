@@ -165,6 +165,8 @@ it('from Settings, the streak Today last computed', async () => {
     const view = await render(<MilestonesScreen />);
     expect(view.getByTestId('milestones-streak')).toHaveTextContent(/21-day logging streak/);
     expect(view.getByText('What you have earned')).toBeTruthy();
+    // A section heading, in Settings' style (S25 r18 MIL-1).
+    expect(view.getByText('What you have earned').props.accessibilityRole).toBe('header');
   } finally {
     noteStreak(0);
   }

@@ -5,6 +5,7 @@ import { useLocalSearchParams } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { type MilestoneKey, STREAK_MILESTONES, sortMilestones } from '@macrolog/core';
 import { DetailScrollView } from '@/components/DetailHeader';
+import { SettingsSection } from '@/components/settings/SettingsParts';
 import { type I18nKey, useLocale, useT } from '@/i18n';
 import { useMilestoneRecord } from '@/hooks/useMilestones';
 import { useMilestoneEvidenceDates } from '@/hooks/useMilestoneEvidenceDates';
@@ -150,7 +151,9 @@ export default function MilestonesScreen() {
             ) : null}
           </View>
         ) : null}
-        <Text style={styles.subtitle}>{t('milestones.settingsSub')}</Text>
+        {/* A section heading in Settings' own style (S25 r18 MIL-1): as grey
+            body text it read as a caption of the streak card above. */}
+        <SettingsSection>{t('milestones.settingsSub')}</SettingsSection>
 
         {/* `ready` gates the empty state, not the list. Showing "nothing here
             yet" for the half-second before the listener answers would tell a
@@ -213,7 +216,6 @@ const makeStyles = ({ colors }: Theme) =>
     // the tab group (S18-14). The `FAB_BAND` rule still applies to every tab —
     // `fab-band-clearance.test.ts` — this simply is not one any more.
     body: { ...contentColumn, paddingHorizontal: space.xl, paddingTop: space.md, paddingBottom: space.xl, gap: space.md },
-    subtitle: { fontSize: font.body, color: colors.muted, marginBottom: space.sm },
     empty: { fontSize: font.body, color: colors.muted, lineHeight: 24 },
     row: {
       flexDirection: 'row',
