@@ -1,6 +1,6 @@
 import Ionicons from '@/components/Icon';
 import type { ReactNode, Ref } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Touchable } from './Touchable';
 import { useTheme, useThemedStyles, type Theme } from '@/lib/theme-context';
 import { font, space, TARGET } from '@/theme';
@@ -78,11 +78,16 @@ export function SheetHeader({ title, leading, trailing, trailingNode, titleAcces
   const button = (a: SheetHeaderAction | undefined, side: 'leading' | 'trailing') => {
     if (side === 'trailing' && trailingNode) return <View style={[styles.slot, styles.slotTrailing]}>{trailingNode}</View>;
     if (!a) return <View style={styles.slot} />;
+    // Faint but still answering a tap (onDisabledPress): a Pressable, whose
+    // press follows only `disabled`, so it can be tapped and still read as
+    // dimmed. TouchableOpacity treats accessibilityState.disabled as
+    // disabled, and a `disabled={false}` overwrote the dimmed state.
+    const Btn = a.disabled && a.onDisabledPress ? Pressable : Touchable;
     return (
-      <Touchable
+      <Btn
         style={[styles.slot, side === 'trailing' ? styles.slotTrailing : a.icon ? styles.slotIcon : styles.slotLeading]}
         onPress={a.disabled ? a.onDisabledPress : a.onPress}
-        disabled={!!a.disabled && !a.onDisabledPress}
+        disabled={a.disabled && !a.onDisabledPress ? true : undefined}
         accessibilityRole="button"
         accessibilityLabel={a.accessibilityLabel ?? a.label}
         accessibilityHint={a.accessibilityHint}
@@ -106,7 +111,7 @@ export function SheetHeader({ title, leading, trailing, trailingNode, titleAcces
             {a.label}
           </Text>
         )}
-      </Touchable>
+      </Btn>
     );
   };
   const hasButtons = !!leading || !!trailing || !!trailingNode;

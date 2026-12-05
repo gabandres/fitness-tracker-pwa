@@ -70,6 +70,7 @@ import { RecipeImport } from '@/components/RecipeImport';
 import { type I18nKey, type Locale, useLocale, useT } from '@/i18n';
 import { spokenGrams } from '@/i18n/grammar';
 import { starterFoods } from '@/lib/starterFoods';
+import { announce } from '@/lib/a11y';
 import { productFromLibrary, setScanLibrary } from '@/lib/barcode';
 import { normalizeName } from '@/lib/libraryMatch';
 import { type GramBasis, parseGrams, rescaleFromBasis } from '@/lib/grams-rescale';
@@ -375,6 +376,9 @@ export function EntrySheet({
   // edit and 22 stepper taps). A today-add whose time was never touched still
   // saves at the moment of Save, not the moment the sheet opened.
   const [timeTouched, setTimeTouched] = useState(false);
+  // The faint header Add was tapped while the form could not log (owner,
+  // 2026-12-05: "Add didn't work" — nothing said Calories was missing).
+  const [addAsked, setAddAsked] = useState(false);
   // The typed-time field's text while it is open; null when the label shows.
   const [timeDraft, setTimeDraft] = useState<string | null>(null);
   // Whether the meal chips were tapped in THIS sheet. A time edit re-derives
@@ -1019,6 +1023,8 @@ export function EntrySheet({
         : calNum === 0
           ? t('entry.saveHintZero')
           : t('entry.saveHintCalories');
+  // Calories is what is missing (empty, or 0 on an unnamed row).
+  const needKcal = !valid && !outOfRange;
   // Calories vs macros, reconciled live. A note, never a gate: partial macro
   // logging is legitimate, and a number typed on purpose must save.
   const macroMiss = macroEnergyMismatch({
@@ -2585,6 +2591,16 @@ export function EntrySheet({
                             label: t('entry.add'),
                             onPress: save,
                             disabled: !canSave,
+                            // A tap on the faint Add shows what is missing
+                            // and puts the cursor there, instead of nothing.
+                            onDisabledPress: needKcal
+                              ? () => {
+                                  setAddAsked(true);
+                                  haptics.warning();
+                                  calRef.current?.focus();
+                                  if (saveBlocker) announce(saveBlocker);
+                                }
+                              : undefined,
                             accessibilityLabel: saveA11yLabel,
                             accessibilityHint: saveBlocker ?? undefined,
                             testID: 'entry-save',
@@ -2741,7 +2757,7 @@ export function EntrySheet({
                         {...kbBarProps.calories}
                         onFocus={() => onNumFocus('calories')}
                         onBlur={() => onNumBlur('calories')}
-                        style={[styles.input, kcalTooHigh && styles.inputInvalid]}
+                        style={[styles.input, (kcalTooHigh || (addAsked && needKcal)) && styles.inputInvalid]}
                         testID="entry-calories"
                       />
                       {macroBar('calories')}
@@ -2750,6 +2766,19 @@ export function EntrySheet({
                   {kcalTooHigh ? (
                     <Text style={[styles.fieldError, styles.headError]} accessibilityRole="alert" accessibilityLiveRegion="polite" testID="entry-kcal-error">
                       {t('entry.kcalTooHigh', { max: formatNumber(LOG_KCAL_LIMIT - 1, locale) })}
+                    </Text>
+                  ) : null}
+                  {/* With Add in the header, why it is faint sits under
+                      the field it waits for, not at the bottom of the
+                      sheet where nobody looked. Red once Add was tapped. */}
+                  {headerConfirm && needKcal ? (
+                    <Text
+                      style={[addAsked ? styles.fieldError : styles.kcalHint, styles.headError]}
+                      accessibilityLiveRegion="polite"
+                      testID="entry-save-hint"
+                      maxFontSizeMultiplier={2.2}
+                    >
+                      {saveBlocker}
                     </Text>
                   ) : null}
                   {/* Where a pick came from, in one line (FD-1) — a brand when the
@@ -3279,7 +3308,7 @@ export function EntrySheet({
                 {/* Every reason drawn as well as spoken (S25 ADD-6): a grey
                     "Add" over an empty form said nothing to a sighted user.
                     Out of range is marked at its field instead. */}
-                {!canSave && !outOfRange ? (
+                {!headerConfirm && !canSave && !outOfRange ? (
                   <Text style={styles.saveHint} testID="entry-save-hint" maxFontSizeMultiplier={2.2}>
                     {saveBlocker}
                   </Text>
@@ -3649,6 +3678,7 @@ const createStyles = ({ scheme, colors, shadow }: Theme) => StyleSheet.create({
   // A number past the rules' ceiling (B1): the field's edge and a line under it.
   inputInvalid: { borderColor: colors.danger, borderWidth: 2 },
   fieldError: { color: colors.danger, fontSize: font.small },
+  kcalHint: { color: colors.muted, fontSize: font.small },
   fieldLabel: { fontSize: font.small, color: colors.muted, fontWeight: '600' },
   mealTimeLabel: { flex: 1 },
   mealTimeRight: { flexDirection: 'row', alignItems: 'center', gap: space.md },

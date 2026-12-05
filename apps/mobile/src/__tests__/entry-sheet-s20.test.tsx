@@ -286,6 +286,19 @@ describe('S25 ADD-6 — a grey Add says why', () => {
     const { screen } = await openForm();
     expect(screen.getByTestId('entry-save-hint')).toHaveTextContent('Enter calories to add.');
   });
+
+  it('a tap on the faint header Add with protein but no calories outlines Calories and logs nothing', async () => {
+    const { screen, onSave } = await openForm();
+    await fireEvent.changeText(screen.getByTestId('entry-label'), 'Pea protein shake');
+    await fireEvent.changeText(screen.getByTestId('entry-protein'), '62');
+    const { StyleSheet } = require('react-native');
+    const kcalBorder = () => StyleSheet.flatten(screen.getByTestId('entry-calories').props.style).borderWidth;
+    expect(kcalBorder()).not.toBe(2);
+    await fireEvent.press(screen.getByTestId('entry-save'));
+    expect(onSave).not.toHaveBeenCalled();
+    expect(kcalBorder()).toBe(2);
+    expect(screen.getByTestId('entry-save-hint')).toHaveTextContent('Enter calories to add.');
+  });
 });
 
 describe('U3 — ⊕ on a search hit', () => {
