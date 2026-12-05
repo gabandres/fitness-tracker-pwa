@@ -1676,10 +1676,14 @@ export const en = {
   'train.rec.finish.optTemplate': '{load} · keep',
   'train.rec.finish.optSameToday': '{load} · same as today',
   'train.rec.finish.optTemplateAsIs': 'Template as is',
+  // S25 r17 TRN-1: a lift logged in part keeps its template by default; the chip names
+  // the template rather than "move down" from today's new best.
+  'train.rec.finish.optTemplateName': '{load} · your template',
   'train.rec.finish.optMoveUp': '{load} · move up',
   'train.rec.finish.optMoveDown': '{load} · move down',
-  'train.rec.finish.partialWhyUp': 'You did {done} of {planned} sets. Pick next time: the template\'s {from}, or {load}.',
-  'train.rec.finish.partialWhyDown': 'You did {done} of {planned} sets. Pick next time: the template\'s {from}, or {load}.',
+  // S25 r17 TRN-1: the REASON the template stays, in plain words.
+  'train.rec.finish.partialWhyUp': 'You did {done} of {planned} sets, too few to change the template, so it stays at {from}. Pick {load} to start there next time.',
+  'train.rec.finish.partialWhyDown': 'You did {done} of {planned} sets, too few to change the template, so it stays at {from}. Pick {load} to start there next time.',
   'train.rec.finish.partialWhyAsIs': 'You did {done} of {planned} sets. Keep the template as it is next time, or start at {load}.',
   'train.rec.finish.auto': 'Auto-apply is on — these changes go to {template} when you finish.',
   'train.rec.finish.updated': '{template} updated',

@@ -168,7 +168,9 @@ describe('a lift logged in part (S25 Train-2)', () => {
     } as unknown as WorkoutSession;
     const ui = await open(train);
     // Why the template is the default here is said beside the choice (r5 TR-1).
-    expect(ui.getByTestId('finish-call-press-partial')).toHaveTextContent(/^You did 3 of 6 sets\. Pick next time: the template's 100\slb, or 105\slb\.$/);
+    expect(ui.getByTestId('finish-call-press-partial')).toHaveTextContent(
+      /^You did 3 of 6 sets, too few to change the template, so it stays at 100\slb\. Pick 105\slb to start there next time\.$/,
+    );
     expect(ui.getByTestId('finish-toggle-press').props.accessibilityState).toMatchObject({ checked: false });
     // A full lift says nothing of the kind.
     expect(ui.queryByTestId('finish-call-row-partial')).toBeNull();
@@ -182,6 +184,28 @@ describe('a lift logged in part (S25 Train-2)', () => {
     expect(ui.getByTestId('finish-toggle-press-check', { includeHiddenElements: true })).toBeTruthy();
     expect(ui.queryByTestId('finish-keep-press-check', { includeHiddenElements: true })).toBeNull();
     expect(ui.getByTestId('finish-keep-press').props.accessibilityState).toMatchObject({ checked: false });
+  });
+
+  // S25 r17 TRN-1: after a heavier day than the template (a new best), the
+  // preselected template chip read "100 lb · move down" with no reason. It
+  // names the template, and the line under it says why it stays.
+  it('a template below today\'s weight is named as the template, never "move down"', async () => {
+    const train = makeTrain();
+    train.active = {
+      ...session,
+      exercises: [
+        {
+          ...session.exercises[0],
+          sets: [...cluster(105, 12, 1), { kind: 'activation', group: 2, weight: 105 }, { kind: 'mini', group: 2 }, { kind: 'mini', group: 2 }],
+        },
+        session.exercises[1],
+      ],
+    } as unknown as WorkoutSession;
+    const ui = await open(train);
+    expect(ui.getByTestId('finish-keep-press')).toHaveTextContent(/100\slb · your template$/);
+    expect(ui.getByTestId('finish-keep-press').props.accessibilityState).toMatchObject({ checked: true });
+    expect(ui.queryByText(/move down/)).toBeNull();
+    expect(ui.getByTestId('finish-call-press-partial')).toHaveTextContent(/too few to change the template, so it stays at 100\slb\./);
   });
 });
 

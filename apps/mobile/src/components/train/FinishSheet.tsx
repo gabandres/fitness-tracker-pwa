@@ -1204,8 +1204,14 @@ function FinishCallRow({
             : 'train.rec.finish.optMoveDown',
         { load: fmt(change.to) },
       ),
+      // A lift logged in part keeps its template by default (S25 Train-2).
+      // Measured from today, that default read "170 lb · move down" right
+      // after a new best at 175, with no reason (S25 r17 TRN-1): it names the
+      // template instead, and the line under the chips says why it stays.
       keep: change.from != null
-        ? relToday(change.from) ?? t('train.rec.finish.optTemplate', { load: fmt(change.from) })
+        ? (call.logged < call.planned && today != null && Math.abs(change.from - today) >= 0.01
+          ? t('train.rec.finish.optTemplateName', { load: fmt(change.from) })
+          : relToday(change.from)) ?? t('train.rec.finish.optTemplate', { load: fmt(change.from) })
         : t('train.rec.finish.optTemplateAsIs'),
     }
     : null;
