@@ -1885,7 +1885,6 @@ export const esPR: Record<I18nKey, string> = {
   'train.trendHold': 'Tendencia de aguante',
   'train.trendRange': '{from} → {to} en {n} sesiones',
   'train.trendRangeDated': '{from} el {fromDate} → {to} el {toDate}',
-  'train.edit': 'Editar',
   'train.merge': 'Combinar',
   'train.mergeInto': 'Combinar con…',
   'train.mergeWith': 'Combinar con otro ejercicio…',

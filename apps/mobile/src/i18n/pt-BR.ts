@@ -1878,7 +1878,6 @@ export const ptBR: Record<I18nKey, string> = {
   'train.trendHold': 'Tendência de tempo',
   'train.trendRange': '{from} → {to} em {n} sessões',
   'train.trendRangeDated': '{from} em {fromDate} → {to} em {toDate}',
-  'train.edit': 'Editar',
   'train.merge': 'Mesclar',
   'train.mergeInto': 'Mesclar com…',
   'train.mergeWith': 'Mesclar com outro exercício…',

@@ -2050,7 +2050,6 @@ export const en = {
   'train.trendHold': 'Hold trend',
   'train.trendRange': '{from} → {to} over {n} sessions',
   'train.trendRangeDated': '{from} on {fromDate} → {to} on {toDate}',
-  'train.edit': 'Edit',
   'train.merge': 'Merge',
   'train.mergeInto': 'Merge into…',
   'train.mergeWith': 'Merge with another exercise…',
