@@ -454,7 +454,7 @@ export const ptBR: Record<I18nKey, string> = {
     'O número a mirar hoje. Vem da sua manutenção e do seu objetivo, e você pode defini-lo em Ajustes, Metas diárias.',
   'numbers.glossary.maintenance': 'Manutenção',
   'numbers.glossary.maintenanceBody':
-    'O que você gasta num dia médio, tudo incluído — dormindo, andando, treinando. Coma isso e o peso fica estável. Coma abaixo e você emagrece. Tendências chama isso de sua estimativa de manutenção: a melhor resposta atual do Ignia, que muda conforme você registra mais. Trate uma variação de 50 ou 100 como ruído, não como notícia.',
+    'O que você gasta num dia médio, tudo incluído — dormindo, andando, treinando. Coma isso e o peso fica estável. Coma abaixo e você emagrece. Muda conforme você registra mais: trate uma variação de 50 ou 100 como ruído, não como notícia.',
   'numbers.glossary.protein': 'Meta de proteína',
   'numbers.glossary.proteinBody':
     'Gramas de proteína por dia. Acompanha o seu peso corporal, não as suas calorias, porque existe para proteger o músculo enquanto você perde gordura.',
@@ -463,7 +463,7 @@ export const ptBR: Record<I18nKey, string> = {
     'Dias seguidos em que você registrou algo. É um empurrãozinho, não uma nota — quebrar uma não custa nada.',
   'numbers.glossary.measured': 'Medido',
   'numbers.glossary.measuredBody':
-    'Medido significa que o número vem dos seus dados: o que você comeu e como o seu peso se moveu. "Melhora conforme você registra" significa que uma parte ainda é a estimativa por fórmula (do seu peso, altura, idade, sexo e atividade), e essa parte diminui conforme você registra mais dias.',
+    'Dos seus dados: o que você comeu e como o seu peso se moveu. "Melhora conforme você registra" significa que uma parte ainda é uma estimativa por fórmula, e essa parte diminui a cada dia registrado.',
   'numbers.glossary.completeness': 'Completude do registro',
   'numbers.glossary.completenessBody':
     'Quantos dos últimos dias você realmente registrou. Acima de 70% confiamos no número medido; abaixo disso nos apoiamos na fórmula. Quanto mais alto, melhor.',

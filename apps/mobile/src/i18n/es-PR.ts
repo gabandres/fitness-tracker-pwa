@@ -456,7 +456,7 @@ export const esPR: Record<I18nKey, string> = {
     'El número al que apuntas hoy. Sale de tu mantenimiento y de tu objetivo, y puedes ponerlo tú en Ajustes, Metas diarias.',
   'numbers.glossary.maintenance': 'Mantenimiento',
   'numbers.glossary.maintenanceBody':
-    'Lo que quemas en un día promedio, todo incluido — durmiendo, caminando, entrenando. Come eso y tu peso se mantiene. Come por debajo y bajas. Tendencias lo llama tu estimado de mantenimiento: la mejor respuesta de Ignia por ahora, que se mueve mientras registras más. Un cambio de 50 o 100 es ruido, no noticia.',
+    'Lo que quemas en un día promedio, todo incluido — durmiendo, caminando, entrenando. Come eso y tu peso se mantiene. Come por debajo y bajas. Se mueve mientras registras más: un cambio de 50 o 100 es ruido, no noticia.',
   'numbers.glossary.protein': 'Meta de proteína',
   'numbers.glossary.proteinBody':
     'Gramos de proteína al día. Sigue tu peso corporal y no tus calorías, porque está ahí para proteger el músculo mientras bajas grasa.',
@@ -465,7 +465,7 @@ export const esPR: Record<I18nKey, string> = {
     'Días seguidos que registraste algo. Es un empujón, no una nota — romperla no te cuesta nada.',
   'numbers.glossary.measured': 'Medido',
   'numbers.glossary.measuredBody':
-    'Medido quiere decir que el número sale de tus datos: lo que comiste y cómo se movió tu peso. "Mejora según anotas" quiere decir que una parte todavía es el estimado por fórmula (de tu peso, estatura, edad, sexo y actividad), y esa parte se achica según anotas más días.',
+    'De tus datos: lo que comiste y cómo se movió tu peso. "Mejora según anotas" quiere decir que una parte todavía es un estimado por fórmula, y esa parte se achica con cada día anotado.',
   'numbers.glossary.completeness': 'Constancia del registro',
   'numbers.glossary.completenessBody':
     'Cuántos de los últimos días realmente registraste. Sobre 70% confiamos en el número medido; por debajo nos apoyamos en la fórmula. Mientras más alto, mejor.',

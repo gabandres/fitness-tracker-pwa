@@ -47,8 +47,13 @@ describe('S25 r3 glossaries', () => {
 
   it('one name and one ingredient list for the formula estimate, and the budget row named as on Trends (TR-4, TR-1)', async () => {
     const all = text(await render(<NumbersGlossary visible onClose={() => undefined} from="trends" />));
-    expect(all).toMatch(/formula estimate, worked out from your weight, height, age, sex and activity/);
+    // "Measured" no longer lists the inputs (S25 r18 GLOS-1): the dashed line's
+    // entry is the one place that does.
+    expect(all).toMatch(/part of it is still a formula estimate, and that part shrinks with each logged day/);
     expect(all).toMatch(/dashed line is the formula estimate \(weight, height, age, sex and activity\)/);
+    expect(all.match(/weight, height, age, sex and activity/g)).toHaveLength(1);
+    // One name for maintenance (GLOS-3): no "Trends calls it…" alias.
+    expect(all).not.toMatch(/calls it your maintenance estimate/);
     expect(all).not.toMatch(/estimate from your profile/);
     // S25 r6 TR-1: the card's two rows, named as on Trends, and that the
     // first one IS Today's number.

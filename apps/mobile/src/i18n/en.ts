@@ -499,7 +499,7 @@ export const en = {
     'The number to aim for today. It comes from your maintenance and your goal, and you can set it yourself in Settings, Daily targets.',
   'numbers.glossary.maintenance': 'Maintenance',
   'numbers.glossary.maintenanceBody':
-    'What you burn on an average day, all in — sleeping, walking around, training. Eat that and your weight holds steady. Eat under it and you lose. Trends calls it your maintenance estimate: Ignia\'s best current answer, which moves as you log more. Treat a change of 50 or 100 as noise, not news.',
+    'What you burn on an average day, all in — sleeping, walking around, training. Eat that and your weight holds steady. Eat under it and you lose. It moves as you log more: treat a change of 50 or 100 as noise, not news.',
   'numbers.glossary.protein': 'Protein target',
   'numbers.glossary.proteinBody':
     'Grams of protein a day. It tracks your body weight rather than your calories, because it is there to protect muscle while you lose fat.',
@@ -508,7 +508,7 @@ export const en = {
     'Consecutive days you logged something. It is a nudge, not a score — breaking one costs you nothing.',
   'numbers.glossary.measured': 'Measured',
   'numbers.glossary.measuredBody':
-    'Measured means the number comes from your data: what you ate and how your weight moved. "Improves as you log" means part of it is still the formula estimate, worked out from your weight, height, age, sex and activity; that part shrinks as you log more days.',
+    'From your data: what you ate and how your weight moved. "Improves as you log" means part of it is still a formula estimate, and that part shrinks with each logged day.',
   'numbers.glossary.completeness': 'Logging completeness',
   'numbers.glossary.completenessBody':
     'How many of the last few weeks you actually logged. Above 70% we trust the measured number; below that we lean on the formula instead. Higher is better.',
