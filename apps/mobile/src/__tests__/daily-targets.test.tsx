@@ -70,12 +70,13 @@ const measured: TdeeResult = {
 };
 
 let mockTdee: TdeeResult = measured;
+let mockProteinTarget = 150;
 
 jest.mock('@/hooks/useDailyTargets', () => ({
   useDailyTargets: () => ({
     loaded: true,
     error: null,
-    targets: { calorieTarget: 2100, proteinTarget: 150, proteinMinTarget: 150, currentWeight: 190, tdee: mockTdee },
+    targets: { calorieTarget: 2100, proteinTarget: mockProteinTarget, proteinMinTarget: 150, currentWeight: 190, tdee: mockTdee },
   }),
 }));
 
@@ -86,6 +87,7 @@ beforeEach(() => {
   mockBack.mockClear();
   mockProfile = {};
   mockTdee = measured;
+  mockProteinTarget = 150;
 });
 
 describe('Daily targets editor', () => {
@@ -166,7 +168,7 @@ describe('Daily targets editor', () => {
     mockTdee = { ...measured, reliable: false, trueTdee: 2665, windowDays: 40, spanDays: 79, confidence: 0.8 } as TdeeResult;
     const { getByTestId } = await render(<DailyTargetsScreen />);
     expect(getByTestId('targets-measured').props.children).toBe(
-      'Your logs put maintenance at about 2,665\u00a0kcal. Measured · 40 of 79 days logged.',
+      'Your logs put maintenance at about 2,665\u00a0kcal. It gets sharper as you log more: 40 of the last 79 days are logged.',
     );
   });
 
@@ -325,6 +327,18 @@ describe('below the calorie minimum', () => {
 
   it('says where the maintenance comes from, with the status word Today prints (S25 r14 SET-12), never "we"', async () => {
     const { getByTestId } = await render(<DailyTargetsScreen />);
-    expect(getByTestId('targets-measured')).toHaveTextContent('Your logs put maintenance at 2,600 kcal. Measured.');
+    expect(getByTestId('targets-measured')).toHaveTextContent('Your logs put maintenance at 2,600 kcal. It is measured from what you log and weigh.');
+  });
+
+  // S25 r17 DT-1: Protein says where its number comes from, as Calories does
+  // — core's rule (1.6 g/kg of 190 lb → 140 g), and only when it IS the number.
+  it('says where the automatic protein comes from when the rule is the number shown', async () => {
+    mockProteinTarget = 140;
+    const view = await render(<DailyTargetsScreen />);
+    expect(view.getByTestId('targets-protein-basis')).toHaveTextContent(/^About 0\.73 g for each lb of your body weight \(190 lb\), rounded to 5 g\.$/);
+  });
+  it('says nothing about a basis that is not the number shown (a floor, a saved number)', async () => {
+    const view = await render(<DailyTargetsScreen />);
+    expect(view.queryByTestId('targets-protein-basis')).toBeNull();
   });
 });

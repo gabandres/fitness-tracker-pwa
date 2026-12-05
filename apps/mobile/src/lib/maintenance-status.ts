@@ -34,3 +34,26 @@ export function maintenanceStatusText(input: TdeeResult | MaintenanceView | null
   }
   return t(MAINTENANCE_STATUS_KEY[status]);
 }
+
+const STATUS_SENTENCE_KEY: Record<MaintenanceStatus, I18nKey> = {
+  measured: 'targets.statusSentence.measured',
+  settling: 'targets.statusSentence.settling',
+  holding: 'targets.statusSentence.holding',
+  estimate: 'targets.statusSentence.estimate',
+};
+
+/**
+ * The same status as {@link maintenanceStatusText}, as a sentence (S25 r17
+ * DT-1): Daily targets prints it after "Your logs put maintenance at 2,731
+ * kcal.", where the tag "Measured · improves as you log." read as a fragment.
+ * The status is still core's `maintenanceStatus`, so it cannot disagree with
+ * Today's or Trends' tag.
+ */
+export function maintenanceStatusSentence(input: TdeeResult | MaintenanceView | null | undefined, t: TFn): string {
+  const view = input && 'source' in input ? maintenanceView(input, 0) : input;
+  const status = maintenanceStatus(view);
+  if (status === 'settling' && view?.loggedDays != null && view.spanDays != null && view.loggedDays < view.spanDays) {
+    return t('targets.statusSentence.settlingCount', { logged: view.loggedDays, span: view.spanDays });
+  }
+  return t(STATUS_SENTENCE_KEY[status]);
+}

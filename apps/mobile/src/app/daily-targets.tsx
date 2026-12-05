@@ -15,6 +15,8 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 import {
   bodyWeightUnit,
+  computeProtein,
+  DEFAULT_PROTEIN_G_PER_KG,
   goalWeightIssue,
   maintenanceView,
   parseWeightToLb,
@@ -31,7 +33,7 @@ import {
 import { DetailScrollView } from '@/components/DetailHeader';
 import { useDailyTargets } from '@/hooks/useDailyTargets';
 import { type I18nKey, type Locale, useLocale, useT } from '@/i18n';
-import { maintenanceStatusText } from '@/lib/maintenance-status';
+import { maintenanceStatusSentence } from '@/lib/maintenance-status';
 import { formatNumber } from '@/lib/date-format';
 import { useAuth } from '@/lib/auth';
 import { saveTargetMode } from '@/lib/ledger';
@@ -240,6 +242,27 @@ export default function DailyTargetsScreen() {
   // of 14 complete days (2026-10-24) — said in the words Today and Trends use.
   const incomplete =
     computed && computed.tdee.source !== 'measured' ? (computed.tdee.notEnoughCompleteDays ?? null) : null;
+  // Where the automatic protein number comes from (S25 r17 DT-1): Calories
+  // said, Protein did not. Core's rule — g per kg of the newest weight, the
+  // account's own g/kg or the 1.6 default, rounded to 5 g — and said only when
+  // that rule IS the number shown (no floor lifted it, no saved number).
+  const proteinBasis =
+    computed?.proteinBasis ??
+    (computed?.currentWeight && !(profile?.manualProteinTarget && profile.manualProteinTarget > 0)
+      ? { weightLb: computed.currentWeight, perKg: DEFAULT_PROTEIN_G_PER_KG }
+      : null);
+  const proteinBasisLine =
+    computed && proteinBasis && computeProtein(proteinBasis.weightLb, proteinBasis.perKg) === computed.proteinTarget
+      ? unitSystem === 'metric'
+        ? t('targets.proteinBasisKg', {
+            perKg: formatNumber(proteinBasis.perKg, locale),
+            weight: `${formatNumber(toDisplayWeight(proteinBasis.weightLb, unitSystem), locale)} ${weightUnit}`,
+          })
+        : t('targets.proteinBasisLb', {
+            perLb: formatNumber(Math.round((proteinBasis.perKg / 2.20462) * 100) / 100, locale),
+            weight: `${formatNumber(toDisplayWeight(proteinBasis.weightLb, unitSystem), locale)} ${weightUnit}`,
+          })
+      : null;
 
   const kcalNum = numOrNull(kcal);
   const proteinNum = numOrNull(protein);
@@ -437,13 +460,13 @@ export default function DailyTargetsScreen() {
                   // beside Today's "Measured · …" qualified one number two ways.
                   t('targets.measuredWithStatus', {
                     n: formatNumber(measured, locale),
-                    status: maintenanceStatusText(computed.tdee, t),
+                    status: maintenanceStatusSentence(computed.tdee, t),
                   })
                 : settling
                   ? // The status phrase Today and Trends print (S25 r13 SET-3).
                     t('targets.measuredSettling', {
                       n: formatNumber(Math.round(settling.maintenance), locale),
-                      status: maintenanceStatusText(settling, t),
+                      status: maintenanceStatusSentence(settling, t),
                     })
                   : incomplete
                     ? t('today.maintenanceIncomplete', { n: incomplete.valid, needed: incomplete.needed })
@@ -472,6 +495,11 @@ export default function DailyTargetsScreen() {
                 {computed ? `${computed.proteinTarget} ${t('targets.proteinUnit')}` : '—'}
               </Text>
             )}
+            {!custom && proteinBasisLine ? (
+              <Text style={styles.note} testID="targets-protein-basis">
+                {proteinBasisLine}
+              </Text>
+            ) : null}
             {proteinBad ? (
               <Text style={[styles.note, styles.noteBad]} accessibilityRole="alert" accessibilityLiveRegion="polite" testID="targets-protein-note">
                 {belowProteinFloor && proteinFloorG != null
