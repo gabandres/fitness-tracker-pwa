@@ -13,3 +13,11 @@ describe('REF-1 — About you\'s Connect is a button, as on Connected apps', () 
     expect(src).toMatch(/healthBtnText: \{ color: colors\.ink,/);
   });
 });
+
+describe('SET-14 — Units sits on its caption like every other row', () => {
+  it('title and caption share one block, so the card gap is not between them', () => {
+    expect(read('app/settings.tsx')).toMatch(
+      /<View testID="settings-units-head">\s*<Text style=\{styles\.rowLabel\}>\{t\('settings\.portionDisplay'\)\}<\/Text>\s*<Text style=\{styles\.rowValue\}>\{t\('settings\.portionDisplaySub'\)\}<\/Text>\s*<\/View>/,
+    );
+  });
+});

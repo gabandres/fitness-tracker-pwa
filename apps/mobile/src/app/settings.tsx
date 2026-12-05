@@ -392,8 +392,13 @@ export default function Settings() {
             component. */}
         <SettingsSection>{t('settings.preferencesSection')}</SettingsSection>
         <View style={styles.card}>
-          <Text style={styles.rowLabel}>{t('settings.portionDisplay')}</Text>
-          <Text style={styles.rowValue}>{t('settings.portionDisplaySub')}</Text>
+          {/* Title and caption as one block (S25 r18 SET-14): as two children
+              of the card, its `gap` sat between them, wider than every other
+              title-to-caption gap. */}
+          <View testID="settings-units-head">
+            <Text style={styles.rowLabel}>{t('settings.portionDisplay')}</Text>
+            <Text style={styles.rowValue}>{t('settings.portionDisplaySub')}</Text>
+          </View>
           <ChoiceRow
             label={t('settings.portionDisplay')}
             options={(['us', 'metric'] as UnitSystem[]).map((u) => ({
