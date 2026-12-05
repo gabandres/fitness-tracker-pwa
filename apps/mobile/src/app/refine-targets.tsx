@@ -26,6 +26,7 @@ import { heightBandFor, inchesOutOfRange, parseHeightInput } from '@/app/onboard
 import { useUnitSystem } from '@/lib/use-unit-system';
 import { useActivitySuggestion } from '@/lib/activity-suggestion';
 import { useAuth } from '@/lib/auth';
+import { useDailyTargets } from '@/hooks/useDailyTargets';
 import { getLatestDailyWeight, saveRefinedTargets } from '@/lib/ledger';
 import { type I18nKey, useT } from '@/i18n';
 import * as haptics from '@/lib/haptics';
@@ -99,6 +100,10 @@ export default function RefineTargets() {
   const { colors } = useTheme();
   const router = useRouter();
   const { user, profile } = useAuth();
+  // Whether maintenance is measured from the logs now (REF-2): the same
+  // `useDailyTargets` Daily targets and Advanced read.
+  const targetsView = useDailyTargets();
+  const maintenanceMeasured = targetsView.loaded && targetsView.targets?.tdee.source === 'measured';
   // Set when the Trends correction card sends the user here: the screen opens
   // already on the suggested bucket, so accepting is just Save.
   // (Trends still passes `from=trends`; nothing needs it any more.)
@@ -292,7 +297,12 @@ export default function RefineTargets() {
           library measures where it is on screen rather than assuming the top. */}
       <KeyboardAvoidingView behavior="padding" automaticOffset style={styles.fill}>
         <DetailScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
-          <Text style={styles.subtitle}>{t('refine.subtitle')}</Text>
+          {/* Once maintenance is MEASURED these fields no longer move the
+              calorie target (ADR-0024: activity is a seed-only prior), and the
+              intro must not promise they do (S25 r17 REF-2). */}
+          <Text style={styles.subtitle} testID="refine-subtitle">
+            {t(maintenanceMeasured ? 'refine.subtitleMeasured' : 'refine.subtitle')}
+          </Text>
           {/* Refine changes the INPUTS to the automatic number. Saying so
               matters for a user on their own targets, who would otherwise read
               a save here as changing what they eat. */}

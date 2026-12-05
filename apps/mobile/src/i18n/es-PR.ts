@@ -2250,6 +2250,7 @@ export const esPR: Record<I18nKey, string> = {
   // ── refine targets ──
   'refine.title': 'Sobre ti',
   'refine.subtitle': 'Unos datos afinan tu meta de calorías y activan el estimado de grasa corporal.',
+  'refine.subtitleMeasured': 'Ignia ahora mide tu mantenimiento con tus registros, así que estos datos ya no cambian tu meta de calorías. Fijan el estimado inicial si alguna vez faltan registros, y el estimado de grasa corporal.',
   'refine.sex': 'Sexo',
   'refine.male': 'Hombre',
   'refine.female': 'Mujer',

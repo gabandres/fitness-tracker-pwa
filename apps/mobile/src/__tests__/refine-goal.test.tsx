@@ -139,6 +139,14 @@ describe('Refine targets — About you', () => {
     expect(screen.getByTestId('refine-custom-note')).toBeTruthy();
   });
 
+  // S25 r17 REF-2: on a measured maintenance these fields do not move the
+  // calorie target (ADR-0024), so the intro does not say they "sharpen" it.
+  it('on a measured maintenance, the intro says these no longer change the calorie target', async () => {
+    const screen = await render(<RefineTargets />);
+    expect(screen.getByTestId('refine-subtitle')).toHaveTextContent(/^Ignia now measures your maintenance from your logs, so these no longer change your calorie target\./);
+    expect(screen.queryByText(/sharpen your calorie target/)).toBeNull();
+  });
+
   it('says nothing of the sort to an automatic user', async () => {
     mockTargetMode = 'auto';
     const screen = await render(<RefineTargets />);
