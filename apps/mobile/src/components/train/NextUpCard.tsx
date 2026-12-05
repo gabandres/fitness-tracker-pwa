@@ -75,8 +75,13 @@ export function NextUpCard({
   // primary "Start Upper A" — two lines, the second pointing AWAY from the
   // button under it. Now "Done yesterday. Rest, or train again:" ends on
   // the button it introduces.
+  // A demoted Start (an altitude-rest day, a no-gym week) gets no "or train
+  // again" (S25 r17 V16-1): under "Lifting can wait" it was a second answer
+  // to "do I lift today?". Start stays below, outlined, for whoever insists.
   const restHint = recent
-    ? `${t(next.daysAgo === 0 ? 'train.nextDoneToday' : 'train.nextDoneYesterday')} ${t(othersBelow ? 'train.nextRestAgainOthers' : 'train.nextRestAgain')}`
+    ? `${t(next.daysAgo === 0 ? 'train.nextDoneToday' : 'train.nextDoneYesterday')} ${t(
+        demoted ? 'train.nextRestOnly' : othersBelow ? 'train.nextRestAgainOthers' : 'train.nextRestAgain',
+      )}`
     : null;
 
   return (

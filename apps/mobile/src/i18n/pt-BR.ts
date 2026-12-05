@@ -1348,6 +1348,7 @@ export const ptBR: Record<I18nKey, string> = {
   'train.nextDoneYesterday': 'Feito ontem.',
   'train.nextRestAgain': 'Descanse hoje, ou treine de novo.',
   'train.nextRestAgainOthers': 'Descanse hoje, escolha outro abaixo, ou treine de novo.',
+  'train.nextRestOnly': 'Descanse hoje.',
   'train.nextLast': 'última vez {day}',
   'train.nextDaysAgo': 'última vez há {n} dias',
   'train.nextEditA11y': 'Editar {name}',

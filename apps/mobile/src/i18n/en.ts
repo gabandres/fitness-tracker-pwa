@@ -1494,6 +1494,8 @@ export const en = {
   'train.nextDoneYesterday': 'Done yesterday.',
   'train.nextRestAgain': 'Rest today, or train again.',
   'train.nextRestAgainOthers': 'Rest today, pick another below, or train again.',
+  // S25 r17 V16-1: an altitude-rest day or a no-gym week: rest, with no "or train again".
+  'train.nextRestOnly': 'Rest today.',
   'train.nextLast': 'last done {day}',
   'train.nextDaysAgo': 'last done {n} days ago',
   'train.nextEditA11y': 'Edit {name}',

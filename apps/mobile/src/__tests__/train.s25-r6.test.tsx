@@ -80,6 +80,14 @@ describe('TR-15 — Next up, done under 48 h ago', () => {
     expect(ui.getByTestId('next-up-start')).toHaveTextContent('Start Upper A');
     expect(ui.queryByText(/another workout/)).toBeNull();
   });
+  // S25 r17 V16-1: under the trip's "Lifting can wait", "or train again" was a
+  // second answer. A demoted Start says rest, nothing else; Start stays below.
+  it('a demoted Start (altitude-rest day) says only "Rest today."', async () => {
+    const ui = await render(<NextUpCard next={next(1)} demoted onStart={() => {}} onEdit={() => {}} />);
+    expect(ui.getByTestId('next-up-rest-hint')).toHaveTextContent(/^Done yesterday\. Rest today\.$/);
+    expect(ui.queryByText(/train again/)).toBeNull();
+    expect(ui.getByTestId('next-up-start')).toHaveTextContent('Start Upper A');
+  });
   it('on a home-plan training day, done yesterday says no "Rest today" (S25 r15 R1)', async () => {
     const ui = await render(<NextUpCard next={next(1)} planDay onStart={() => {}} onEdit={() => {}} />);
     expect(ui.queryByTestId('next-up-rest-hint')).toBeNull();

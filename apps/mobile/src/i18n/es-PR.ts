@@ -1355,6 +1355,7 @@ export const esPR: Record<I18nKey, string> = {
   'train.nextDoneYesterday': 'Hecho ayer.',
   'train.nextRestAgain': 'Descansa hoy, o entrena otra vez.',
   'train.nextRestAgainOthers': 'Descansa hoy, escoge otra abajo, o entrena otra vez.',
+  'train.nextRestOnly': 'Descansa hoy.',
   'train.nextLast': 'última vez {day}',
   'train.nextDaysAgo': 'última vez hace {n} días',
   'train.nextEditA11y': 'Editar {name}',
