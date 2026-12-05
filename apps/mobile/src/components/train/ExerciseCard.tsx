@@ -379,7 +379,14 @@ export const ExerciseCard = memo(function ExerciseCard({
   // (S25 Train-5). Its name is spelled out (S25 AND-8): the icon glyphs sat
   // inside the button's accessible name.
   const cuesInNote = cues.length > 0 && !deload && !reentry && !sideRecs && engineHasCall;
-  const cuesToggle = cues.length > 0 ? (
+  // A lone cue is shown, not hidden behind a tap (S25 r17 TRN-17): "How to do
+  // it" on Bench opened to one bullet.
+  const cuesToggle = cues.length === 1 ? (
+    <View style={styles.cuesToggle} accessible testID={`cues-inline-${exerciseIndex}`}>
+      <Ionicons name="help-circle-outline" size={16} color={colors.muted} />
+      <Text style={[styles.blockedText, { flexShrink: 1 }]}>{t('train.cueInline', { cue: cues[0] })}</Text>
+    </View>
+  ) : cues.length > 0 ? (
     <Touchable
       style={styles.cuesToggle}
       onPress={() => setCuesOpen((v) => !v)}
@@ -587,7 +594,7 @@ export const ExerciseCard = memo(function ExerciseCard({
             <View testID={`cues-${exerciseIndex}`}>
               {/* On the call's footer row when there is a call (S25 Train-5). */}
               {cuesInNote ? null : cuesToggle}
-              {cuesOpen ? (
+              {cuesOpen && cues.length > 1 ? (
                 <View style={styles.cuesList} testID={`cues-list-${exerciseIndex}`}>
                   {cues.map((c, i) => (
                     <Text key={i} style={styles.blockedText}>{`• ${c}`}</Text>

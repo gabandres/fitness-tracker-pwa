@@ -3337,6 +3337,7 @@ export const esPR: Record<I18nKey, string> = {
   'train.rec.plain.stalled': 'Este ejercicio dejó de subir. Las notas de abajo dicen qué probar.',
   'train.rec.plain.start': 'Primera vez con este ejercicio: elige un peso que puedas levantar unas 10 veces y que te sobren 2 repeticiones. Ignia ajusta a partir de ahí.',
   'train.cuesShow': 'Cómo hacerlo',
+  'train.cueInline': 'Cómo hacerlo: {cue}',
   'train.unitSwitchMenu': 'Registrar este ejercicio en {unit}',
   'train.bundle.pplTitle': 'Empuje / Jalón / Piernas',
   'train.bundle.pplBody': 'Un plan completo en tres entrenamientos. Entrena de 3 a 6 días por semana y hazlos en orden.',

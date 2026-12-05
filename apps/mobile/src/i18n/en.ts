@@ -3560,6 +3560,8 @@ export const en = {
   'train.rec.plain.stalled': 'This lift has stopped moving up. The notes below say what to try.',
   'train.rec.plain.start': 'First time on this lift: pick a weight you can lift about 10 times with 2 reps to spare. Ignia adjusts from there.',
   'train.cuesShow': 'How to do it',
+  // S25 r17 TRN-17: a lift with ONE cue shows it in place of the "How to do it" toggle.
+  'train.cueInline': 'How to do it: {cue}',
   'train.unitSwitchMenu': 'Log this lift in {unit}',
   'train.bundle.pplTitle': 'Push / Pull / Legs',
   'train.bundle.pplBody': 'A full plan in three workouts. Train 3 to 6 days a week and do them in order.',

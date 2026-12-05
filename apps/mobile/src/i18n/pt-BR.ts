@@ -3320,6 +3320,7 @@ export const ptBR: Record<I18nKey, string> = {
   'train.rec.plain.stalled': 'Este exercício parou de subir. As notas abaixo dizem o que tentar.',
   'train.rec.plain.start': 'Primeira vez neste exercício: escolha um peso que você levante cerca de 10 vezes sobrando 2 repetições. O Ignia ajusta a partir daí.',
   'train.cuesShow': 'Como fazer',
+  'train.cueInline': 'Como fazer: {cue}',
   'train.unitSwitchMenu': 'Registrar este exercício em {unit}',
   'train.bundle.pplTitle': 'Empurrar / Puxar / Pernas',
   'train.bundle.pplBody': 'Um plano completo em três treinos. Treine de 3 a 6 dias por semana e faça-os em ordem.',

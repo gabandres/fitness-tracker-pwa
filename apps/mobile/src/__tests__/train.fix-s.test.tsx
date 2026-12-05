@@ -423,6 +423,15 @@ describe('one-off templates (2026-11-16): stack positions and Gym busy on', () =
     expect(ui.getByTestId('cues-toggle-0').props.accessibilityState).toMatchObject({ expanded: true });
   });
 
+  // S25 r17 TRN-17: one cue is shown in place, not behind a tap for one line.
+  it('a lift with ONE cue shows it inline, with no toggle', async () => {
+    mockTrain.active = live([{ ...bench([{ kind: 'working', done: false }]), cues: ['Retract scapula'] }]);
+    const ui = await render(<TrainScreen />);
+    expect(ui.getByTestId('cues-inline-0')).toHaveTextContent(/How to do it: Retract scapula$/);
+    expect(ui.queryByTestId('cues-toggle-0')).toBeNull();
+    expect(ui.queryByTestId('cues-list-0')).toBeNull();
+  });
+
   it('a lift with no cues has no "How to do it" row, and a plain lift has no kg | lb switch on its card', async () => {
     mockTrain.active = live([bench([{ kind: 'working', done: false }])]);
     const ui = await render(<TrainScreen />);
