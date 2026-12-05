@@ -50,6 +50,20 @@ beforeEach(() => {
 const openDial = (button: Parameters<typeof fireEvent>[0]) => fireEvent(button, 'longPress');
 
 describe('LogSpeedDial — dismissal', () => {
+  // S25 r17 TB-4: hidden from TalkBack is not hidden from keyboard focus. The
+  // closed backdrop and satellites were silent Tab stops around the +.
+  it('closed, the backdrop and satellites take no focus; open, they do', async () => {
+    const { getByTestId } = await render(<LogSpeedDial />);
+    const hidden = { includeHiddenElements: true };
+    for (const id of ['log-backdrop', 'log-scan', 'log-barcode', 'log-write']) {
+      expect(getByTestId(id, hidden).props.focusable).toBe(false);
+    }
+    await openDial(getByTestId('log-button'));
+    for (const id of ['log-backdrop', 'log-scan', 'log-barcode', 'log-write']) {
+      expect(getByTestId(id).props.focusable).toBe(true);
+    }
+  });
+
   it('acts on a tap that lands on the label pill, not only on the circle', async () => {
     const { getByTestId, getByText } = await render(<LogSpeedDial />);
     await openDial(getByTestId('log-button'));
@@ -74,9 +88,8 @@ describe('LogSpeedDial — dismissal', () => {
     mockPathname = '/scan';
     await rerender(<LogSpeedDial />);
 
-    expect(getByTestId('log-button').props.accessibilityState).toEqual(
-      expect.objectContaining({ expanded: false }),
-    );
+    // Closed carries no expanded state at all (S25 r17 TB-4).
+    expect(getByTestId('log-button').props.accessibilityState?.expanded).toBeUndefined();
   });
 
   it('takes hardware back while open, and lets it through while closed', async () => {
@@ -100,9 +113,8 @@ describe('LogSpeedDial — dismissal', () => {
       handled = handlers[0]();
     });
     expect(handled).toBe(true);
-    expect(getByTestId('log-button').props.accessibilityState).toEqual(
-      expect.objectContaining({ expanded: false }),
-    );
+    // Closed carries no expanded state at all (S25 r17 TB-4).
+    expect(getByTestId('log-button').props.accessibilityState?.expanded).toBeUndefined();
 
     spy.mockRestore();
   });

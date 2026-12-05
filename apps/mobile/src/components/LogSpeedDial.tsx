@@ -328,6 +328,10 @@ export function LogSpeedDial() {
         accessibilityLabel={t('a11y.close')}
         accessibilityElementsHidden={!open}
         importantForAccessibility={open ? 'auto' : 'no-hide-descendants'}
+        // Hidden from TalkBack is not hidden from keyboard focus: closed, the
+        // backdrop and the satellites were silent Tab stops around the +
+        // (S25 r17 TB-4). Focusable only while the dial is open.
+        focusable={open}
         testID="log-backdrop"
       />
 
@@ -342,7 +346,7 @@ export function LogSpeedDial() {
       >
         {/* The pill is INSIDE the Pressable so tapping the words works too — it
             was a dead target for as long as it was a sibling `View`. */}
-        <Pressable style={styles.satHit} onPress={() => choose('scan')} accessibilityRole="button" accessibilityLabel={t('log.scan')} testID="log-scan">
+        <Pressable style={styles.satHit} onPress={() => choose('scan')} focusable={open} accessibilityRole="button" accessibilityLabel={t('log.scan')} testID="log-scan">
           <Animated.View style={[styles.labelPill, camLabelStyle]}>
             <Text style={styles.labelText}>{t('log.scan')}</Text>
           </Animated.View>
@@ -357,7 +361,7 @@ export function LogSpeedDial() {
         accessibilityElementsHidden={!open}
         importantForAccessibility={open ? 'auto' : 'no-hide-descendants'}
       >
-        <Pressable style={styles.satHit} onPress={() => choose('barcode')} accessibilityRole="button" accessibilityLabel={t('entry.scanBarcode')} testID="log-barcode">
+        <Pressable style={styles.satHit} onPress={() => choose('barcode')} focusable={open} accessibilityRole="button" accessibilityLabel={t('entry.scanBarcode')} testID="log-barcode">
           <Animated.View style={[styles.labelPill, barLabelStyle]}>
             <Text style={styles.labelText}>{t('entry.scanBarcode')}</Text>
           </Animated.View>
@@ -375,7 +379,7 @@ export function LogSpeedDial() {
         accessibilityElementsHidden={!open}
         importantForAccessibility={open ? 'auto' : 'no-hide-descendants'}
       >
-        <Pressable style={styles.satHit} onPress={() => choose('write')} accessibilityRole="button" accessibilityLabel={t('entry.writeItYourself')} testID="log-write">
+        <Pressable style={styles.satHit} onPress={() => choose('write')} focusable={open} accessibilityRole="button" accessibilityLabel={t('entry.writeItYourself')} testID="log-write">
           <Animated.View style={[styles.labelPill, manLabelStyle]}>
             <Text style={styles.labelText}>{t('entry.writeItYourself')}</Text>
           </Animated.View>
@@ -391,9 +395,11 @@ export function LogSpeedDial() {
         accessibilityRole="button"
         accessibilityLabel={t('log.openA11y')}
         // No hint while open: the button is the dial's close then, and the
-        // expanded state already says so.
+        // expanded state already says so. Closed it carries NO state: a tap
+        // opens the search sheet, and TalkBack read "Log food, collapsed"
+        // (S25 r17 TB-4), a state for a button that opens no list.
         accessibilityHint={open ? undefined : t('log.fabHint')}
-        accessibilityState={{ expanded: open }}
+        accessibilityState={open ? { expanded: true } : {}}
         accessibilityActions={[{ name: 'longpress', label: t('log.moreA11y') }]}
         onAccessibilityAction={(e) => {
           if (e.nativeEvent.actionName === 'longpress') more();

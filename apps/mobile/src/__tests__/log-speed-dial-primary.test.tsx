@@ -27,6 +27,8 @@ jest.mock('@/lib/auth', () => ({ useAuth: () => ({ user: null, profile: null }) 
 
 import { LogSpeedDial } from '@/components/LogSpeedDial';
 
+// Closed, the + carries no expanded state: TalkBack read "Log food,
+// collapsed" on a button whose tap opens a sheet (S25 r17 TB-4).
 const expanded = (el: { props: { accessibilityState?: { expanded?: boolean } } }) =>
   el.props.accessibilityState?.expanded;
 
@@ -42,7 +44,7 @@ describe('LogSpeedDial — tap vs long-press', () => {
       pathname: '/(app)',
       params: { openAdd: expect.any(String) },
     });
-    expect(expanded(getByTestId('log-button'))).toBe(false);
+    expect(expanded(getByTestId('log-button'))).toBeUndefined();
   });
 
   it('a long-press fans the dial open without navigating', async () => {
@@ -58,7 +60,7 @@ describe('LogSpeedDial — tap vs long-press', () => {
     await fireEvent(getByTestId('log-button'), 'longPress');
     await fireEvent.press(getByTestId('log-button'));
 
-    expect(expanded(getByTestId('log-button'))).toBe(false);
+    expect(expanded(getByTestId('log-button'))).toBeUndefined();
     expect(mockNavigate).not.toHaveBeenCalled();
   });
 
