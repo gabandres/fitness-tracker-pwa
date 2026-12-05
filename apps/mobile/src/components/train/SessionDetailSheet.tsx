@@ -192,6 +192,11 @@ export function SessionDetailSheet({
             >
               <Text style={styles.manageLink}>{t('train.share')}</Text>
             </Touchable>
+          </View>
+          {/* Delete on its own row at the very end (S25 r18 TRN-26): beside
+              Share it was a bare link 70 pt from the tap people make most.
+              Its confirm names the session and the sets it removes. */}
+          <View style={[styles.manageRow, { marginTop: space.xl }]} testID="session-detail-delete-row">
             <Touchable
               style={styles.manageBtn}
               onPress={() => onDelete(session)}

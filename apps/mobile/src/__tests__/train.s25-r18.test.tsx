@@ -1,8 +1,18 @@
 /**
  * S25 round 18, Train: the re-score's small fixes that have no other home.
  */
+import React from 'react';
 import { STARTER_TEMPLATES } from '@macrolog/core';
+import { renderWithProviders as render, within } from '@/test-utils';
+import { SessionDetailSheet } from '@/components/train/SessionDetailSheet';
 import { en } from '@/i18n/en';
+import type { WorkoutSession } from '@/lib/workout';
+
+jest.mock('@/components/BottomSheet', () => {
+  const actual = jest.requireActual('@/components/BottomSheet');
+  return { ...actual, NATIVE_SHEETS: false, BottomSheet: (p: object) => actual.BottomSheet({ ...p, native: false }) };
+});
+jest.mock('@/lib/auth', () => ({ useAuth: () => ({ user: { uid: 'u1' }, profile: null }) }));
 
 describe('TRN-9 — the rep range a starter names covers every lift in it', () => {
   it.each([
@@ -32,5 +42,17 @@ describe('TRN-24 / TRN-20 — Training terms in plain words, clear of the scroll
   it('the glossary text keeps a gap from the scroll indicator', () => {
     const src = require('fs').readFileSync(require('path').join(__dirname, '..', 'components/Glossary.tsx'), 'utf8');
     expect(src).toMatch(/scrollBody: \{ paddingBottom: space\.md, paddingRight: space\.sm \}/);
+  });
+});
+
+describe('TRN-26 — a past session keeps Delete apart from Share', () => {
+  it('Delete is alone on the last row, not beside Share', async () => {
+    const session = { id: 's1', status: 'completed', date: new Date('2026-11-30T12:00:00Z'), templateName: 'Upper A', exercises: [] } as unknown as WorkoutSession;
+    const ui = await render(
+      <SessionDetailSheet visible session={session} history={[session]} onClose={() => {}} onEdit={() => {}} onShare={() => {}} onDelete={() => {}} />,
+    );
+    const row = ui.getByTestId('session-detail-delete-row');
+    expect(within(row).getByTestId('session-detail-delete')).toBeTruthy();
+    expect(within(row).queryByTestId('session-detail-share')).toBeNull();
   });
 });
