@@ -110,9 +110,12 @@ appId: fit.ignia.app
 # The earlier eliminations still stand and are still worth keeping: only one
 # node ever matched the regex, and flow 12's identical tap does open the
 # editor. Both were true. They just were not the question.
-- extendedWaitUntil:
-    visible:
+# Delete is the edit form's last row since S25 r18 SHEET-2 (Save moved to the
+# header), so it may sit below the fold: scroll the form to it.
+- scrollUntilVisible:
+    element:
       id: 'entry-delete'
+    direction: DOWN
     timeout: 15000
 - tapOn:
     id: 'entry-delete'

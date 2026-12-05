@@ -474,14 +474,12 @@ export function EntrySheet({
   // EDIT-1, r7 TL-1): with 0 they are the only places a drag may come to rest
   // before free scrolling, so no row sits cut in half at the top edge.
   const [macroBox, setMacroBox] = useState<{ y: number; end: number } | null>(null);
-  // The pinned Add row's height (S25 r11 LOG-2): the form's end pads by at
-  // least that much, so the Time row and the note scroll fully clear of it.
-  const [actionsH, setActionsH] = useState(0);
-  // Write it in confirms from its header (S25 r17 SHEET-1, the Log weight
-  // shape): no pinned Add row under the form, so nothing to pad past.
-  const headerConfirm = blankOpen && !editing;
+  // Every entry form confirms from its header (S25 r17 SHEET-1 for Write it
+  // in, r18 SHEET-2 for Check and add and Edit, the Log weight shape): no
+  // pinned Add row under the form, so the end pads by FORM_PAD only. (The
+  // pinned row's height used to be added here, S25 r11 LOG-2.)
   const formFit = useFormFit({
-    basePad: Math.max(FORM_PAD, headerConfirm ? 0 : actionsH),
+    basePad: FORM_PAD,
     minPad: space.sm,
     snaps: macroBox && !stackedRows ? [0, macroBox.y, macroBox.end + space.md] : null,
     frozen: () => kbFieldRef.current != null,
@@ -631,6 +629,7 @@ export function EntrySheet({
     setMealTouched(!editing && presetSlot != null);
     slotPicked.current = false;
     setTimeTouched(false);
+    setAddAsked(false);
     setTimeDraft(null);
     setEntryDate(openedAt);
     setRetimeOrigin({ mealType: slot, at: openedAt });
@@ -835,6 +834,7 @@ export function EntrySheet({
       const slot = presetSlot ?? slotForTime(at);
       setEntryDate(at);
       setTimeTouched(false);
+      setAddAsked(false);
       setTimeDraft(null);
       setMealType(slot);
       setMealTouched(presetSlot != null);
@@ -1038,8 +1038,8 @@ export function EntrySheet({
 
   function save() {
     if (!canSave) return;
-    // A typed time still open counts. Add is outside the form's scroll area,
-    // so tapping it does not blur the time field and `commitTypedTime` never
+    // A typed time still open counts. Add is in the header, outside the
+    // form's scroll area, so tapping it does not blur the time field and `commitTypedTime` never
     // ran: the entry saved at the old time while the field showed the new one.
     let at = entryDate;
     let slot = mealType;
@@ -2581,32 +2581,29 @@ export function EntrySheet({
                     onClose={cancelSheet}
                     backTestID="custom-back"
                     closeTestID="entry-cancel"
-                    // Write it in: Add in the header, faint until the form can
-                    // log, as Log weight / Add measurement save (S25 r17
-                    // SHEET-1). Check and add and Edit keep the pinned bar,
-                    // whose label carries the totals and sits beside Delete.
-                    confirm={
-                      headerConfirm
-                        ? {
-                            label: t('entry.add'),
-                            onPress: save,
-                            disabled: !canSave,
-                            // A tap on the faint Add shows what is missing
-                            // and puts the cursor there, instead of nothing.
-                            onDisabledPress: needKcal
-                              ? () => {
-                                  setAddAsked(true);
-                                  haptics.warning();
-                                  calRef.current?.focus();
-                                  if (saveBlocker) announce(saveBlocker);
-                                }
-                              : undefined,
-                            accessibilityLabel: saveA11yLabel,
-                            accessibilityHint: saveBlocker ?? undefined,
-                            testID: 'entry-save',
-                          }
-                        : undefined
-                    }
+                    // Add (Save on an edit) in the header, faint until the
+                    // form can log, as Log weight / Add measurement save. One
+                    // place for every entry form (S25 r17 SHEET-1, r18
+                    // SHEET-2): Check and add and Edit used a pinned bar.
+                    confirm={{
+                      label: editing ? t('common.save') : t('entry.add'),
+                      onPress: save,
+                      disabled: !canSave,
+                      // A tap on the faint button shows what is missing (and
+                      // puts the cursor in Calories when that is it), instead
+                      // of nothing. Out of range is already red at its field.
+                      onDisabledPress: outOfRange
+                        ? undefined
+                        : () => {
+                            setAddAsked(true);
+                            haptics.warning();
+                            if (needKcal) calRef.current?.focus();
+                            if (saveBlocker) announce(saveBlocker);
+                          },
+                      accessibilityLabel: saveA11yLabel,
+                      accessibilityHint: saveBlocker ?? undefined,
+                      testID: 'entry-save',
+                    }}
                     testID="entry-form-head"
                   />
                 </View>
@@ -2770,8 +2767,10 @@ export function EntrySheet({
                   ) : null}
                   {/* With Add in the header, why it is faint sits under
                       the field it waits for, not at the bottom of the
-                      sheet where nobody looked. Red once Add was tapped. */}
-                  {headerConfirm && needKcal ? (
+                      sheet where nobody looked. Red once Add was tapped.
+                      An untouched edit says so only after a tap on the
+                      faint Save: before that it is just the form. */}
+                  {needKcal || (addAsked && saveBlocker && !outOfRange) ? (
                     <Text
                       style={[addAsked ? styles.fieldError : styles.kcalHint, styles.headError]}
                       accessibilityLiveRegion="polite"
@@ -2995,6 +2994,18 @@ export function EntrySheet({
                         </Tappable>
                       ) : null}
                     </View>
+                  ) : null}
+                  {/* What Add logs, said once in words (S25 r18 SHEET-2): the
+                      pinned "Add · 450 kcal · 30 g protein" bar is gone with
+                      Add in the header, and a pick's totals follow the
+                      portion row above, so the line sits under it. Write it
+                      in has no line: its fields ARE what the user typed. */}
+                  {!editing && !blankOpen && canSave && calNum != null && calNum > 0 ? (
+                    <Text style={styles.addsLine} maxFontSizeMultiplier={2.2} testID="entry-adds-line">
+                      {proteinNum != null && proteinNum > 0
+                        ? t('entry.addsTotals', { kcal: formatNumber(calNum, locale), protein: formatNumber(proteinNum, locale) })
+                        : t('entry.addsKcal', { kcal: formatNumber(calNum, locale) })}
+                    </Text>
                   ) : null}
                   {macroMiss ? (
                     // Information, not an error (V2): the line says "you can
@@ -3230,32 +3241,13 @@ export function EntrySheet({
                         ))}
                     </View>
                   ) : null}
-                  {/* The content's natural end, for `useFormFit`. */}
-                  <View onLayout={(e) => formFit.onEnd(e.nativeEvent.layout.y)} testID="entry-form-end" />
-                </ScrollView>
-                {/* No edge fade (S25 r14): with Time on the Meal line nothing
-                    rests half under the Add bar, and the fade's bands striped
-                    the meal chips. */}
-
-                {formError ? (
-                  <Text style={styles.formError} accessibilityRole="alert" accessibilityLiveRegion="polite" testID="entry-form-error">
-                    {formError}
-                  </Text>
-                ) : null}
-                {headerConfirm ? null : (
-                <View
-                  style={styles.actions}
-                  onLayout={(e) => {
-                    const h = Math.round(e.nativeEvent.layout.height);
-                    setActionsH((v) => (v === h ? v : h));
-                  }}
-                >
                   {editing && onDelete ? (
-                    // Guarded one way or the other (S18-6): this button sits
-                    // beside Save at the bottom of a keyboard-driven form, which
-                    // is where a thumb lands by habit. Screens that offer Undo
-                    // pass `deleteUndoable` and the tap fires at once; the rest
-                    // get the confirm sheet. `ConfirmHost` is mounted in the tab
+                    // The form's last row, alone (S25 r18 SHEET-2): Save
+                    // moved to the header, so Delete no longer sits beside it
+                    // where a thumb lands by habit. Still guarded one way or
+                    // the other (S18-6): screens that offer Undo pass
+                    // `deleteUndoable` and the tap fires at once; the rest get
+                    // the confirm sheet. `ConfirmHost` is mounted in the tab
                     // layout; with no host the confirm performs nothing, which
                     // is the safe failure.
                     <TouchableOpacity
@@ -3274,43 +3266,18 @@ export function EntrySheet({
                       accessibilityRole="button"
                       testID="entry-delete"
                     >
-                      <Text style={styles.deleteText} maxFontSizeMultiplier={1.6}>{t('entry.delete')}</Text>
+                      <Text style={styles.deleteText} maxFontSizeMultiplier={2}>{t('entry.delete')}</Text>
                     </TouchableOpacity>
                   ) : null}
-                  <TouchableOpacity
-                    style={[styles.save, !canSave && styles.saveDisabled]}
-                    onPress={save}
-                    disabled={!canSave}
-                    accessibilityRole="button"
-                    accessibilityState={{ disabled: !canSave }}
-                    accessibilityHint={saveBlocker ?? undefined}
-                    accessibilityLabel={saveA11yLabel}
-                    testID="entry-save"
-                  >
-                    {/* 2.0, not 1.6: the button has a min height, not a fixed
-                        one, and the label wraps centred, so it grows rather
-                        than clips. */}
-                    {/* What gets logged, on the button that logs it (S25 r5
-                        FD-1): "Add · 112 kcal · 23 g protein". A note about
-                        "100 g" over a stepper left the total to arithmetic. */}
-                    <Text style={styles.saveText} maxFontSizeMultiplier={2} testID="entry-save-label">
-                      {editing
-                        ? t('common.save')
-                        : canSave && calNum != null && calNum > 0
-                          ? proteinNum != null && proteinNum > 0
-                            ? t('entry.addTotals', { kcal: formatNumber(calNum, locale), protein: formatNumber(proteinNum, locale) })
-                            : t('entry.addKcal', { kcal: formatNumber(calNum, locale) })
-                          : t('entry.add')}
-                    </Text>
-                  </TouchableOpacity>
-                </View>
-                )}
-                {/* Every reason drawn as well as spoken (S25 ADD-6): a grey
-                    "Add" over an empty form said nothing to a sighted user.
-                    Out of range is marked at its field instead. */}
-                {!headerConfirm && !canSave && !outOfRange ? (
-                  <Text style={styles.saveHint} testID="entry-save-hint" maxFontSizeMultiplier={2.2}>
-                    {saveBlocker}
+                  {/* The content's natural end, for `useFormFit`. */}
+                  <View onLayout={(e) => formFit.onEnd(e.nativeEvent.layout.y)} testID="entry-form-end" />
+                </ScrollView>
+                {/* No edge fade (S25 r14), and no pinned bar since S25 r18
+                    SHEET-2: Add / Save is the header's. */}
+
+                {formError ? (
+                  <Text style={styles.formError} accessibilityRole="alert" accessibilityLiveRegion="polite" testID="entry-form-error">
+                    {formError}
                   </Text>
                 ) : null}
               </View>
@@ -3751,11 +3718,9 @@ const createStyles = ({ scheme, colors, shadow }: Theme) => StyleSheet.create({
   noteInput: { minHeight: 72, paddingTop: space.sm, paddingBottom: space.sm, textAlignVertical: 'top' },
   // A hairline over the pinned row: a field scrolled under it reads as the
   // edge of a scrolling list, not as a control cut off (ADD-5).
-  actions: { flexDirection: 'row', gap: space.md, paddingTop: space.md, alignItems: 'center', borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line },
-  delete: { minHeight: 48, justifyContent: 'center', paddingHorizontal: space.lg, paddingVertical: space.md, borderRadius: radius.md, borderWidth: 1, borderColor: colors.danger },
+  // The form's last row on an edit (S25 r18 SHEET-2): full width, red outline,
+  // clear of the fields above it.
+  delete: { minHeight: 48, justifyContent: 'center', alignItems: 'center', marginTop: space.lg, paddingHorizontal: space.lg, paddingVertical: space.md, borderRadius: radius.md, borderWidth: 1, borderColor: colors.danger },
   deleteText: { color: colors.danger, fontWeight: '700', fontSize: font.body },
-  save: { flex: 1, minHeight: 56, backgroundColor: colors.ink, borderRadius: radius.md, paddingVertical: space.lg, alignItems: 'center', justifyContent: 'center' },
-  saveDisabled: { opacity: 0.4 },
-  saveText: { color: colors.onInk, fontWeight: '700', fontSize: font.h3, textAlign: 'center' },
-  saveHint: { color: colors.muted, fontSize: font.small, textAlign: 'center', paddingTop: space.xs },
+  addsLine: { color: colors.ink, fontSize: font.body, fontWeight: '600' },
 });

@@ -577,9 +577,9 @@ describe('U8 — barcode', () => {
 });
 
 describe('S25 r5 FD-1 / SHEET-1 — what Add adds, and a way out', () => {
-  // Write it in confirms from its header since S25 r17 SHEET-1 (the Log weight
-  // shape): "Add", faint until it can log, its spoken name still the totals.
-  // The pinned bar with "Add · 450 kcal" is Check and add's and Edit's.
+  // Every entry form confirms from its header (S25 r17 SHEET-1, r18 SHEET-2;
+  // the Log weight shape): "Add" / "Save", faint until it can save, its spoken
+  // name still the totals. No pinned bar under any of them.
   it('Write it in: Add in the header, faint until it can log, spoken in words', async () => {
     const { screen } = await openForm();
     const add = within(screen.getByTestId('entry-form-head')).getByTestId('entry-save');
@@ -590,6 +590,32 @@ describe('S25 r5 FD-1 / SHEET-1 — what Add adds, and a way out', () => {
     await fireEvent.changeText(screen.getByTestId('entry-protein'), '30');
     expect(screen.getByTestId('entry-save').props.accessibilityState).toEqual(expect.objectContaining({ disabled: false }));
     expect(screen.getByTestId('entry-save').props.accessibilityLabel).toMatch(/^Add, 450 calories, 30 grams? (of )?protein$/);
+  });
+
+  it('Edit: Save in the header, faint until something changes; Delete is the last row of the form', async () => {
+    const onSave = jest.fn().mockResolvedValue(undefined);
+    const onDelete = jest.fn().mockResolvedValue(undefined);
+    const log: DailyLog = { id: 'e1', calories: 452, protein: 33, mealLabel: 'Greek yogurt', date: new Date() };
+    const edit = await render(
+      <EntrySheet visible editing={log} onSave={onSave} onDelete={onDelete} deleteUndoable onClose={jest.fn()} />,
+    );
+    const head = edit.getByTestId('entry-form-head');
+    expect(within(head).getByTestId('entry-save').props.accessibilityState).toEqual(expect.objectContaining({ disabled: true }));
+    expect(within(head).queryByTestId('entry-delete')).toBeNull();
+    // Delete sits inside the form's scroll, after every field.
+    expect(within(edit.getByTestId('entry-form-scroll')).getByTestId('entry-delete')).toHaveTextContent('Delete');
+    // No hint before a tap; a tap on the faint Save says why and saves nothing.
+    expect(edit.queryByTestId('entry-save-hint')).toBeNull();
+    await fireEvent.press(edit.getByTestId('entry-save'));
+    expect(onSave).not.toHaveBeenCalled();
+    expect(edit.getByTestId('entry-save-hint')).toHaveTextContent('Change something to save.');
+    await fireEvent.changeText(edit.getByTestId('entry-calories'), '500');
+    expect(edit.queryByTestId('entry-save-hint')).toBeNull();
+    await fireEvent.press(edit.getByTestId('entry-save'));
+    await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1));
+    expect(onSave.mock.calls[0][0]).toMatchObject({ calories: 500 });
+    await fireEvent.press(edit.getByTestId('entry-delete'));
+    expect(onDelete).toHaveBeenCalledTimes(1);
   });
 
   it('browse and an edit each draw Cancel; an untouched sheet closes on it', async () => {
@@ -603,6 +629,6 @@ describe('S25 r5 FD-1 / SHEET-1 — what Add adds, and a way out', () => {
     const log: DailyLog = { id: 'e1', calories: 452, protein: 33, mealLabel: 'Greek yogurt', date: new Date() };
     const edit = await render(<EntrySheet visible editing={log} onSave={jest.fn()} onClose={jest.fn()} />);
     expect(edit.getByTestId('entry-cancel')).toHaveTextContent('Cancel');
-    expect(edit.getByTestId('entry-save-label')).toHaveTextContent(/^Save$/);
+    expect(within(edit.getByTestId('entry-form-head')).getByTestId('entry-save')).toHaveTextContent(/^Save$/);
   });
 });

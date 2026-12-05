@@ -10,7 +10,7 @@
  */
 import React from 'react';
 import { StyleSheet } from 'react-native';
-import { act, fireEvent, renderWithProviders as render, waitFor } from '@/test-utils';
+import { act, fireEvent, renderWithProviders as render, waitFor, within } from '@/test-utils';
 import type { DailyLog } from '@macrolog/core';
 
 const mockSearchFoods = jest.fn();
@@ -91,6 +91,25 @@ describe('TL-4 — what the numbers on Check and add are for', () => {
     expect(nb(String(basis.props.children))).toBe('These numbers are for 118 g (4.2 oz). Per 100 g: 89 kcal · 1 g protein.');
     // The old fragment is gone.
     expect(nb(String(basis.props.children))).not.toMatch(/the portion below/);
+  });
+
+  // S25 r18 SHEET-2: Check and add confirms from its header like Write it in;
+  // the totals the pinned bar carried are one plain line under the portion.
+  it('Add sits in the header; what it adds is a line in the form, no pinned bar', async () => {
+    mockSearchFoods.mockResolvedValue([bananaHit]);
+    const onSave = jest.fn().mockResolvedValue(undefined);
+    const screen = await render(<EntrySheet visible editing={null} onSave={onSave} onClose={jest.fn()} />);
+    await fireEvent.changeText(screen.getByTestId('food-search-input'), 'banana');
+    await fireEvent.press(await waitFor(() => screen.getByText('Banana, raw')));
+    await fireEvent.press(screen.getByTestId('portion-0'));
+    const add = within(screen.getByTestId('entry-form-head')).getByTestId('entry-save');
+    expect(add).toHaveTextContent(/^Add$/);
+    expect(add.props.accessibilityLabel).toMatch(/^Add, 105 calories/);
+    expect(nb(String(screen.getByTestId('entry-adds-line').props.children))).toMatch(/^Adds 105 kcal · 1(\.3)? g protein$/);
+    expect(screen.queryByTestId('entry-save-label')).toBeNull();
+    await fireEvent.press(add);
+    await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1));
+    expect(onSave.mock.calls[0][0]).toMatchObject({ calories: 105 });
   });
 
   it('at 100 g, just the weight', async () => {

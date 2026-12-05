@@ -93,9 +93,12 @@ it('does not leave the entry\'s day: an hour back from 00:30 stops at midnight',
 it('Save waits for a change on an edit, and says so (S25 r14 EDIT-1)', async () => {
   const { screen, onSave } = await open(cookie);
   expect(screen.getByTestId('entry-save').props.accessibilityState).toMatchObject({ disabled: true });
-  expect(screen.getByText('Change something to save.')).toBeTruthy();
+  expect(screen.getByTestId('entry-save').props.accessibilityHint).toBe('Change something to save.');
+  // Save sits in the header since S25 r18 SHEET-2; the line appears once the
+  // faint Save is tapped, not over an untouched form.
   await fireEvent.press(screen.getByTestId('entry-save'));
   expect(onSave).not.toHaveBeenCalled();
+  expect(screen.getByText('Change something to save.')).toBeTruthy();
   await press(screen, 'entry-time-plus-hour', 1);
   expect(screen.getByTestId('entry-save').props.accessibilityState).toMatchObject({ disabled: false });
 });
