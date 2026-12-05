@@ -21,6 +21,7 @@ import {
 } from 'react-native';
 import Animated from 'react-native-reanimated';
 import { SheetTextInput } from '@/components/SheetTextInput';
+import { ozText } from '@/components/FoodHitText';
 import {
   LOG_LABEL_MAX,
   LOG_NOTE_MAX,
@@ -2782,7 +2783,15 @@ export function EntrySheet({
                     <Text style={styles.basisLine} maxFontSizeMultiplier={2.2} testID="entry-numbers-basis">
                       {bindUnits(
                         [
-                          t('entry.numbersFor', { g: formatNumber(Math.round(gramCtx.grams * 10) / 10, locale) }),
+                          // An imperial user read "Adds 3.5 oz (100 g)" one tap
+                          // earlier: the same weight says its ounces here too
+                          // (S25 r17 UNIT-1).
+                          unitSystem === 'us'
+                            ? t('entry.numbersForOz', {
+                                g: formatNumber(Math.round(gramCtx.grams * 10) / 10, locale),
+                                oz: ozText(gramCtx.grams, locale),
+                              })
+                            : t('entry.numbersFor', { g: formatNumber(Math.round(gramCtx.grams * 10) / 10, locale) }),
                           per100 && Math.abs(gramCtx.grams - 100) > 0.05
                             ? t('entry.per100Ref', {
                                 kcal: formatNumber(per100.calories, locale),
@@ -2849,8 +2858,11 @@ export function EntrySheet({
                                 keyboardAppearance={scheme}
                                 testID="entry-grams"
                               />
-                              <Text style={styles.gramsUnit} importantForAccessibility="no" accessibilityElementsHidden>
-                                g
+                              <Text style={styles.gramsUnit} importantForAccessibility="no" accessibilityElementsHidden testID="entry-grams-unit">
+                                {/* The ounces the search row promised (S25 r17 UNIT-1). */}
+                                {unitSystem === 'us' && (gramCtx.grams ?? 0) > 0
+                                  ? `g (${withUnit(ozText(gramCtx.grams ?? 0, locale), 'oz')})`
+                                  : 'g'}
                               </Text>
                             </View>
                           ) : (

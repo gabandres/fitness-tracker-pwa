@@ -88,7 +88,7 @@ describe('TL-4 — what the numbers on Check and add are for', () => {
     await fireEvent.press(await waitFor(() => screen.getByText('Banana, raw')));
     await fireEvent.press(screen.getByTestId('portion-0'));
     const basis = screen.getByTestId('entry-numbers-basis');
-    expect(nb(String(basis.props.children))).toBe('These numbers are for 118 g. Per 100 g: 89 kcal · 1 g protein.');
+    expect(nb(String(basis.props.children))).toBe('These numbers are for 118 g (4.2 oz). Per 100 g: 89 kcal · 1 g protein.');
     // The old fragment is gone.
     expect(nb(String(basis.props.children))).not.toMatch(/the portion below/);
   });
@@ -99,6 +99,27 @@ describe('TL-4 — what the numbers on Check and add are for', () => {
     await fireEvent.changeText(screen.getByTestId('food-search-input'), 'banana');
     await fireEvent.press(await waitFor(() => screen.getByText('Banana, raw')));
     await fireEvent.press(screen.getByTestId('portion-1'));
+    expect(nb(String(screen.getByTestId('entry-numbers-basis').props.children))).toBe('These numbers are for 100 g (3.5 oz).');
+  });
+
+  // S25 r17 UNIT-1: search said "Adds 3.5 oz (100 g)"; the amount box and the
+  // basis line say the same ounces for an imperial user, grams only for metric.
+  it('the amount box says its ounces for an imperial user', async () => {
+    mockSearchFoods.mockResolvedValue([bananaHit]);
+    const screen = await render(<EntrySheet visible editing={null} unitSystem="us" onSave={jest.fn()} onClose={jest.fn()} />);
+    await fireEvent.changeText(screen.getByTestId('food-search-input'), 'banana');
+    await fireEvent.press(await waitFor(() => screen.getByText('Banana, raw')));
+    await fireEvent.press(screen.getByTestId('portion-1'));
+    expect(nb(String(screen.getByTestId('entry-grams-unit', { includeHiddenElements: true }).props.children))).toBe('g (3.5 oz)');
+  });
+
+  it('grams only for a metric user', async () => {
+    mockSearchFoods.mockResolvedValue([bananaHit]);
+    const screen = await render(<EntrySheet visible editing={null} unitSystem="metric" onSave={jest.fn()} onClose={jest.fn()} />);
+    await fireEvent.changeText(screen.getByTestId('food-search-input'), 'banana');
+    await fireEvent.press(await waitFor(() => screen.getByText('Banana, raw')));
+    await fireEvent.press(screen.getByTestId('portion-1'));
+    expect(screen.getByTestId('entry-grams-unit', { includeHiddenElements: true }).props.children).toBe('g');
     expect(nb(String(screen.getByTestId('entry-numbers-basis').props.children))).toBe('These numbers are for 100 g.');
   });
 });

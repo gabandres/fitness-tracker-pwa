@@ -89,8 +89,9 @@ const IMPERIAL_WEIGHT = /\d\s*(oz|lb)\b/i;
 const WEIGHT_LABEL = /^\s*[\d.,/]+\s*(g|oz)\b(\s*\([^)]*\))?\s*$/i;
 /** "1 serving (85 g)": a counted portion with its grams in parentheses. */
 const GRAMS_SUFFIX = /^(.*\S)\s*\(\s*[\d.,]+\s*g\s*\)\s*$/i;
-/** Ounces to one decimal, ".0" dropped: 85 g → "3", 100 g → "3.5", 12 g → "0.4". */
-function ozText(grams: number, locale: Locale): string {
+/** Ounces to one decimal, ".0" dropped: 85 g → "3", 100 g → "3.5", 12 g → "0.4".
+ *  Check and add says the same ounces beside its grams (S25 r17 UNIT-1). */
+export function ozText(grams: number, locale: Locale): string {
   const oz = Math.round((grams / 28.3495) * 10) / 10;
   return formatNumber(oz, locale);
 }
