@@ -72,7 +72,8 @@ describe('SET-13 — the pace asked for, beside the pace happening', () => {
   it('a faster actual pace says what the target is built for (S25 r17 DT-2)', async () => {
     const ui = await render(withTdee(-1.4, measuredTdee));
     expect(ui.getByTestId('refine-pace-gap')).toHaveTextContent(
-      /^That is faster than the 0\.8[\s ]lb a week you chose\. Your target is built for that pace: eating right at it would slow you to about 0\.8[\s ]lb a week\.$/,
+      // One plain sentence, the pace named once (S25 r18 DT-3).
+      /^That is faster than you chose, and eating at your target should slow you to about 0\.8[\s ]lb a week\.$/,
     );
   });
   it('a slower one says so; a near one, or no measured maintenance, says nothing', async () => {
