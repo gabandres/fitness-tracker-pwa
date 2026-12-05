@@ -2607,9 +2607,9 @@ export function EntrySheet({
                     testID="entry-form-head"
                   />
                 </View>
-                {/* Scrolls so the fields can never push Save/Delete out of the
-                    sheet when the keyboard is up — the actions row below is
-                    the ONLY fixed part (S25 r7 TL-1). `revealField` keeps the
+                {/* Scrolls so the fields can never push the header's Add /
+                    Save out of the sheet when the keyboard is up (S25 r7
+                    TL-1, r18 SHEET-2). `revealField` keeps the
                     focused field in view; KeyboardAwareScrollView was weighed
                     for it (F3) and left out, because it pads for the keyboard
                     itself and the native sheet's container already does — two
@@ -3717,8 +3717,6 @@ const createStyles = ({ scheme, colors, shadow }: Theme) => StyleSheet.create({
   // The native date pill between the steppers, centred where the label was.
   dateNative: { flex: 1 },
   noteInput: { minHeight: 72, paddingTop: space.sm, paddingBottom: space.sm, textAlignVertical: 'top' },
-  // A hairline over the pinned row: a field scrolled under it reads as the
-  // edge of a scrolling list, not as a control cut off (ADD-5).
   // The form's last row on an edit (S25 r18 SHEET-2): full width, red outline,
   // clear of the fields above it.
   delete: { minHeight: 48, justifyContent: 'center', alignItems: 'center', marginTop: space.lg, paddingHorizontal: space.lg, paddingVertical: space.md, borderRadius: radius.md, borderWidth: 1, borderColor: colors.danger },
