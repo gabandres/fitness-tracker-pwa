@@ -9,6 +9,15 @@ import { ptBR } from '@/i18n/pt-BR';
 
 const read = (p: string) => readFileSync(join(__dirname, '..', p), 'utf8');
 
+describe('TRN-16 — the open grid says which number the next session uses', () => {
+  it('a line under the grid, shown exactly when the row says the next session starts elsewhere', () => {
+    const src = read('components/train/TemplateEditorModal.tsx');
+    expect(src).toMatch(/\{nextStart && start\?\.load != null \? \(\s*<Text style=\{styles\.tplExMeta\} testID=\{`template-grid-next-\$\{i\}`\}>/);
+    expect(src).toMatch(/t\('train\.editor\.gridNextStart', \{ load: formatLoad\(start\.load, unitSystem\) \}\)/);
+    expect(en['train.editor.gridNextStart']).toBe("These are the template's weights. The next session starts at {load}, from how your last one went.");
+  });
+});
+
 describe('TRN-11 — Lift settings says what it holds', () => {
   it('the exercise menu row carries a subtitle, as Rest timer does', () => {
     expect(read('components/train/ActiveSession.tsx')).toMatch(

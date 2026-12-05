@@ -1502,6 +1502,8 @@ export const en = {
   'train.tplEditHint': 'Opens the template editor.',
   'train.tplPreviewHint': 'Shows its lifts, with Start and Edit.',
   'train.editor.nextStart': 'Next session starts at {load}',
+  // S25 r17 TRN-16: under the open grid, which number the next session uses.
+  'train.editor.gridNextStart': 'These are the template\'s weights. The next session starts at {load}, from how your last one went.',
   'train.preview.upFrom': 'up from {from}',
   'train.preview.downFrom': 'down from {from}',
   'train.startNamed': 'Start {name}',

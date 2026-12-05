@@ -2748,6 +2748,15 @@ export function TemplateEditorModal({
                       offer to break the declaration directly above it. */}
                   {/* Row 1 typed, two or more rows of its kind still blank:
                       one tap fills them rather than four fields each (T7). */}
+                  {/* Under the grid, which number wins (S25 r17 TRN-16): the
+                      grid edits the template's 170 while the row above says
+                      the next session starts at 175, and nothing said which
+                      one the next session uses. */}
+                  {nextStart && start?.load != null ? (
+                    <Text style={styles.tplExMeta} testID={`template-grid-next-${i}`}>
+                      {t('train.editor.gridNextStart', { load: formatLoad(start.load, unitSystem) })}
+                    </Text>
+                  ) : null}
                   {copyTargets.length > 0 ? (
                     <TouchableOpacity
                       onPress={() => copyFirstToAll(i)}

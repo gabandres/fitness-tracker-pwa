@@ -1362,6 +1362,7 @@ export const esPR: Record<I18nKey, string> = {
   'train.tplEditHint': 'Abre el editor de la plantilla.',
   'train.tplPreviewHint': 'Muestra sus ejercicios, con Empezar y Editar.',
   'train.editor.nextStart': 'La próxima sesión empieza en {load}',
+  'train.editor.gridNextStart': 'Estos son los pesos de la plantilla. La próxima sesión empieza en {load}, según cómo fue la última.',
   'train.preview.upFrom': 'sube de {from}',
   'train.preview.downFrom': 'baja de {from}',
   'train.startNamed': 'Empezar {name}',
