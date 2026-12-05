@@ -161,6 +161,23 @@ describe('TrendChart, sighted', () => {
     expect(flat.backgroundColor).toBeUndefined();
     expect(view.getByTestId('chart-annotation', { includeHiddenElements: true })).toHaveTextContent('Measured');
   });
+
+  // S25 r17 TR-7: "Measured" past the middle went LEFT of its divider, over
+  // the dashed formula line. An 'after' label sits right of it, over the
+  // measured days, unless the edge is too close; then it points right.
+  const annotationStyle = (v: Awaited<ReturnType<typeof laidOut>>) =>
+    Object.assign({}, ...[v.getByTestId('chart-annotation', { includeHiddenElements: true }).props.style].flat(3).filter(Boolean));
+  it('an "after" annotation past the middle still sits right of its mark when it fits', async () => {
+    const view = await laidOut({ annotations: [{ index: 16, label: 'Measured from here', labelBefore: 'Measured from here →', side: 'after' }] });
+    expect(annotationStyle(view).left).toBeGreaterThan(0);
+    expect(annotationStyle(view).right).toBeUndefined();
+    expect(view.getByTestId('chart-annotation', { includeHiddenElements: true })).toHaveTextContent(/^Measured from here$/);
+  });
+  it('an "after" annotation at the right edge goes left and points right', async () => {
+    const view = await laidOut({ annotations: [{ index: 29, label: 'Measured from here', labelBefore: 'Measured from here →', side: 'after' }] });
+    expect(annotationStyle(view).right).toBeGreaterThan(0);
+    expect(view.getByTestId('chart-annotation', { includeHiddenElements: true })).toHaveTextContent('Measured from here →');
+  });
 });
 
 describe('the maintenance card', () => {
@@ -186,7 +203,7 @@ describe('the maintenance card', () => {
     // The window in words — the chips moved above the charts (S25 TB-11).
     expect(view.getByTestId('expenditure-window')).toHaveTextContent('Last 5 days');
     await fireEvent(view.getByTestId('expenditure-chart-plot'), 'layout', { nativeEvent: { layout: { width: 320, height: 132 } } });
-    expect(view.getByTestId('expenditure-chart-annotation', { includeHiddenElements: true })).toHaveTextContent('Measured');
+    expect(view.getByTestId('expenditure-chart-annotation', { includeHiddenElements: true })).toHaveTextContent('Measured from here');
     // The flip day's sentence says so.
     const plot = view.getByTestId('expenditure-chart-plot');
     for (let i = 0; i < 2; i++) await fireEvent(view.getByTestId('expenditure-chart-plot'), 'accessibilityAction', { nativeEvent: { actionName: 'decrement' } });
@@ -301,7 +318,7 @@ describe('the macro card (U3)', () => {
   it('has the new copy in every locale', () => {
     const keysUsed = [
       'trends.chart.macroTakeBand', 'trends.chart.proteinHitTakeBeforeToday',
-      'trends.chart.expDownTake', 'trends.chart.expUpTake', 'trends.chart.expSteadyTake', 'trends.chart.ateSoFar', 'trends.chart.measuredMark', 'trends.chart.measuredFrom',
+      'trends.chart.expDownTake', 'trends.chart.expUpTake', 'trends.chart.expSteadyTake', 'trends.chart.ateSoFar', 'trends.chart.measuredMark', 'trends.chart.measuredMarkBefore', 'trends.chart.measuredFrom',
       'pace.down', 'pace.up', 'pace.steady', 'trends.chart.proteinHitTake', 'trends.chart.macroTake',
       'trends.chart.carbsName', 'trends.chart.fatName', 'trends.chart.macroPoint', 'trends.chart.bubbleMacro',
       'trends.chart.macroSummary', 'trends.chart.macroEmpty', 'trends.legendDaily', 'trends.chart.rangeMenuTitle',

@@ -1266,7 +1266,10 @@ export const en = {
   'trends.chart.proteinEmpty': 'No food logged in the last {days} days.',
   'trends.chart.proteinTargetLabel': 'Target {g} g',
   'trends.chart.ateSoFar': 'logged {kcal} kcal so far',
-  'trends.chart.measuredMark': 'Measured',
+  // S25 r17 TR-7: sits right of the divider, over the solid measured line.
+  'trends.chart.measuredMark': 'Measured from here',
+  // The same label when the divider is too near the right edge for it: it points right.
+  'trends.chart.measuredMarkBefore': 'Measured from here →',
   'trends.chart.leadNothingLogged': 'No meals logged',
   'trends.chart.measuredFrom': 'measured from your own data from here on',
   'trends.chart.expSteadyTake': 'Your maintenance held steady at about {kcal} kcal.',

@@ -468,7 +468,10 @@ function ExpenditureCardImpl({ keys, intake, series, days, target, calorieRange,
             });
     // Nothing to draw: no estimate on any day and nothing eaten.
     const empty = kcal.every((v) => v == null) && dots.every((v) => v == null);
-    const annotations = flip > 0 ? [{ index: flip, label: t('trends.chart.measuredMark') }] : [];
+    // Right of the divider, over the measured line it names (S25 r17 TR-7).
+    const annotations = flip > 0
+      ? [{ index: flip, label: t('trends.chart.measuredMark'), labelBefore: t('trends.chart.measuredMarkBefore'), side: 'after' as const }]
+      : [];
     // The line runs from the first day, the dots from the first logged one
     // (S25 r7 TR-8): the empty stretch between said nothing about itself.
     const firstDot = dots.findIndex((v) => v != null);

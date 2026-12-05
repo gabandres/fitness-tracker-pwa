@@ -122,7 +122,16 @@ export interface TrendChartProps {
   /** Milestone ticks along the baseline. */
   markers?: readonly { index: number }[];
   /** A labelled vertical mark on a day (the day the estimate turned measured). */
-  annotations?: readonly { index: number; label: string }[];
+  annotations?: readonly {
+    index: number;
+    label: string;
+    /** 'after': the label belongs to the days AFTER the mark, so it sits to
+     *  the right of it whenever it fits (S25 r17 TR-7: "Measured" left of the
+     *  divider sat over the dashed formula line). `labelBefore` is the text
+     *  used when it has to go left for want of room. */
+    side?: 'after';
+    labelBefore?: string;
+  }[];
   /** The leading `days` that have no dots, shaded, with `label` inside the
    *  band ("Nothing logged", S25 r7 TR-8): a line drawn across an empty
    *  stretch read as days the chart forgot. A bare note at the baseline read
@@ -187,6 +196,8 @@ const COVER_R = 8.5;
 /** Axis text scales with Dynamic Type, but only this far — it names a fixed-
  *  size plot. */
 const AXIS_MAX_SCALE = 1.3;
+/** The room an "after" annotation needs right of its mark before it moves left (TR-7). */
+const ANNOTATION_AFTER_MIN = 120;
 /** Hold still this long and the scrub starts without a sideways drag. Short
  *  enough to read as "press and drag", long enough that a scroll starting on
  *  the chart moves first and fails it. */
@@ -642,8 +653,9 @@ function TrendChartImpl({
             ) : null}
             {annotations.map((a) => {
               const x = geometry.xs[a.index] ?? 0;
-              // Beside the mark, on whichever side has the room.
-              const right = x > width / 2;
+              // Beside the mark, on whichever side has the room — or after
+              // it, over the days it names, whenever that fits (TR-7).
+              const right = a.side === 'after' ? width - x < ANNOTATION_AFTER_MIN : x > width / 2;
               return (
                 <Text
                   key={`al-${a.index}`}
@@ -654,7 +666,7 @@ function TrendChartImpl({
                   accessibilityElementsHidden
                   testID={testID ? `${testID}-annotation` : undefined}
                 >
-                  {a.label}
+                  {right && a.side === 'after' ? (a.labelBefore ?? a.label) : a.label}
                 </Text>
               );
             })}
