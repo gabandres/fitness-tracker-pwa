@@ -568,6 +568,13 @@ export default function SettingsAdvanced() {
             <View>
               <Text style={styles.rowLabel}>{t('settings.calorieFloor')}</Text>
               <Text style={styles.rowValue}>{t('settings.calorieFloorSub')}</Text>
+              {/* What the minimum sits under (S25 r18 ADV-1): 1,500 alone gave
+                  no sense of how far below today's target it is. */}
+              {targets?.calorieTarget ? (
+                <Text style={styles.rowValue} testID="calorie-floor-today">
+                  {t('settings.calorieFloorToday', { n: formatNumber(targets.calorieTarget, locale) })}
+                </Text>
+              ) : null}
             </View>
             <Stepper
               label={t('settings.calorieFloor')}

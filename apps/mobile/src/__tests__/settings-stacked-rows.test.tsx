@@ -29,7 +29,8 @@ jest.mock('@/lib/auth', () => ({
 jest.mock('firebase/firestore', () => require('@/test-support/memory-firestore').firestoreModule);
 jest.mock('@/lib/firebase', () => ({ db: {}, auth: {} }));
 jest.mock('@/lib/medication', () => ({ useMedicationLog: () => ({ log: { medications: [], doses: [] } }) }));
-jest.mock('@/hooks/useDailyTargets', () => ({ useDailyTargets: () => ({ loaded: false, error: null }) }));
+let mockTargetsView: object = { loaded: false, error: null };
+jest.mock('@/hooks/useDailyTargets', () => ({ useDailyTargets: () => mockTargetsView }));
 jest.mock('@/hooks/useProgram', () => ({
   useProgram: () => ({ version: undefined, rows: [], switchTo: jest.fn(), busy: false }),
 }));
@@ -45,6 +46,15 @@ import SettingsAdvanced from '@/app/settings-advanced';
 
 beforeEach(() => {
   mockProfile = { profileCompleted: true };
+  mockTargetsView = { loaded: false, error: null };
+});
+
+// S25 r18 ADV-1: the calorie minimum says what it sits under, in plain words.
+it('Advanced: the calorie minimum shows today\'s target, and no "water-weight" jargon', async () => {
+  mockTargetsView = { loaded: true, error: null, targets: { calorieTarget: 2331, proteinMinTarget: 110 } };
+  const ui = await renderPage(SettingsAdvanced);
+  expect(ui.getByTestId('calorie-floor-today')).toHaveTextContent(/^Today's target: 2,331 kcal$/);
+  expect(ui.queryByText(/water-weight/)).toBeNull();
 });
 
 async function renderPage(Page: React.ComponentType) {
