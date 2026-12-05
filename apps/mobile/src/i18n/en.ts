@@ -1259,6 +1259,7 @@ export const en = {
   'trends.chart.noWeighInsYet': '{date}: no weigh-ins yet',
   'trends.chart.bubbleWeighed': '{w} {u} · trend {trend}',
   'trends.chart.bubbleTrend': 'trend {trend} {u}',
+  'trends.weightTrendNow': 'Trend now {trend} {u}',
   'trends.chart.bubbleNoWeighIns': 'no weigh-ins yet',
   'trends.chart.proteinPoint': '{date}: {g} g protein',
   'trends.chart.proteinAvg': '7-day average {g} g',

@@ -23,7 +23,6 @@ import { useTheme, useThemedStyles, type Theme } from '@/lib/theme-context';
 import { font, radius, space, TARGET, type } from '@/theme';
 import { chartDate, chartNumber as formatNumber } from './chart-format';
 import { Glyph } from './Glyph';
-import { paceText } from './trend-copy';
 import { TrendChart, type TrendChartProps } from './TrendChart';
 import { chartScale } from './chart-geometry';
 import { SegmentedControl } from './SegmentedControl';
@@ -629,7 +628,9 @@ export interface WeightTrendCardProps {
   days: number;
   unitSystem: UnitSystem;
   milestones: Record<string, Date>;
-  /** THE pace (core `weightPace`), lb/week — the card's sentence. */
+  /** THE pace (core `weightPace`), lb/week. Unused since S25 r18 TR-13 (the
+   *  card reads the trend now; the pace is the lead's and Body's); kept so
+   *  callers need no change. */
   paceLbPerWeek?: number | null;
   onOpenBody: () => void;
   /** The empty state's next action (opens the weigh-in sheet). Omit and the
@@ -644,7 +645,7 @@ export interface WeightTrendCardProps {
   locale: Locale;
 }
 
-function WeightTrendCardImpl({ keys, series, days, unitSystem, milestones, paceLbPerWeek = null, onOpenBody, onLogWeight, onOpenDay, range, onRange, cap, t, locale }: WeightTrendCardProps) {
+function WeightTrendCardImpl({ keys, series, days, unitSystem, milestones, onOpenBody, onLogWeight, onOpenDay, range, onRange, cap, t, locale }: WeightTrendCardProps) {
   const styles = useThemedStyles(createStyles);
   const { colors } = useTheme();
   const unit = bodyWeightUnit(unitSystem);
@@ -698,12 +699,13 @@ function WeightTrendCardImpl({ keys, series, days, unitSystem, milestones, paceL
             trend: t(trendKey),
           })
         : t('trends.chart.weightEmpty', { days: k.length });
-    // THE pace since S25 r2 (TB-1), not the change across the drawn range:
-    // "Down 4.5 lb over the last 21 days" here beside Body's "Down 4.9 lb in
-    // 4 weeks" were two answers to one question.
-    const readout = paceLbPerWeek != null ? `${paceText(paceLbPerWeek, unitSystem, t, locale)}.` : null;
+    // Where the trend stands now (S25 r18 TR-13): the pace sentence was here
+    // word for word as Trends' lead says it and Body's hero says it, three
+    // times on two tabs. Never the change across the drawn range either (S25
+    // r2 TB-1): that was a second answer to the pace question.
+    const readout = last != null ? t('trends.weightTrendNow', { trend: formatNumber(last, locale, oneDecimal), u: unit }) : null;
     return { k, scale, trend, labels, bubbles, summary, readout, marks, weighIns };
-  }, [keys, series, days, unitSystem, milestones, paceLbPerWeek, t, locale, unit]);
+  }, [keys, series, days, unitSystem, milestones, t, locale, unit]);
 
   const lines = useMemo(() => [{ key: 'trend', values: view.trend, color: colors.teal, width: 2.5 }], [view, colors.teal]);
   const dots = useMemo(() => [{ key: 'scale', values: view.scale, color: colors.lineStrong, radius: 2.75 }], [view, colors.lineStrong]);
@@ -722,7 +724,7 @@ function WeightTrendCardImpl({ keys, series, days, unitSystem, milestones, paceL
     [t, locale, unit],
   );
   const describeSpan = useDescribeSpan(t, unit);
-  const paceShown = view.readout != null && view.weighIns > 0;
+  const readoutShown = view.readout != null && view.weighIns > 0;
 
   return (
     <View style={styles.card} testID="weight-trend-card">
@@ -749,13 +751,12 @@ function WeightTrendCardImpl({ keys, series, days, unitSystem, milestones, paceL
       <View style={styles.captionRow}>
         {range && onRange && cap ? (
           <RangeMenu range={range} onRange={onRange} cap={cap} days={view.k.length} t={t} testID="weight-trend-window" />
-        ) : paceShown ? null : (
-          // Not above the pace (S25 r3 TR-5): "Last 21 days" over "Losing
-          // 1.4 lb a week (last 4 weeks)" named two windows for one card. The
-          // pace names its own; the x-axis dates name the chart's.
+        ) : (
+          // The chart's window; the readout beside it names no other one
+          // since it stopped being the 4-week pace (S25 r3 TR-5, r18 TR-13).
           <Text style={styles.caption} testID="weight-trend-window">{windowCaption(view.k.length, t)}</Text>
         )}
-        {paceShown ? (
+        {readoutShown ? (
           <Text style={styles.readout} testID="weight-trend-readout">
             {view.readout}
           </Text>

@@ -1125,6 +1125,7 @@ export const ptBR: Record<I18nKey, string> = {
   'trends.chart.noWeighInsYet': '{date}: ainda sem pesagens',
   'trends.chart.bubbleWeighed': '{w} {u} · tendência {trend}',
   'trends.chart.bubbleTrend': 'tendência {trend} {u}',
+  'trends.weightTrendNow': 'Tendência atual: {trend} {u}',
   'trends.chart.bubbleNoWeighIns': 'ainda sem pesagens',
   'trends.chart.proteinPoint': '{date}: {g} g de proteína',
   'trends.chart.proteinAvg': 'média de 7 dias {g} g',

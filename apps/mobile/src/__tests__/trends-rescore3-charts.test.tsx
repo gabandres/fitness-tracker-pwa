@@ -250,7 +250,8 @@ describe('the weight card', () => {
         locale="en"
       />,
     );
-    expect(view.getByTestId('weight-trend-readout', { includeHiddenElements: true })).toHaveTextContent('Losing 1.4\u00a0lb a week (last 4 weeks).');
+    // The trend now, not the pace again (S25 r18 TR-13).
+    expect(view.getByTestId('weight-trend-readout', { includeHiddenElements: true })).toHaveTextContent(/^Trend now \d+\.\d\slb$/);
     expect(view.getByTestId('weight-trend-window')).toHaveTextContent('Last 10 days');
     // No native menu in jest: the caption steps to the next range.
     const menu = view.getByTestId('weight-trend-window-menu');

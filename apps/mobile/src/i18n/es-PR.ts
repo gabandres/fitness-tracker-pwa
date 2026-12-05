@@ -1132,6 +1132,7 @@ export const esPR: Record<I18nKey, string> = {
   'trends.chart.noWeighInsYet': '{date}: todavía sin pesajes',
   'trends.chart.bubbleWeighed': '{w} {u} · tendencia {trend}',
   'trends.chart.bubbleTrend': 'tendencia {trend} {u}',
+  'trends.weightTrendNow': 'Tendencia actual: {trend} {u}',
   'trends.chart.bubbleNoWeighIns': 'todavía sin pesajes',
   'trends.chart.proteinPoint': '{date}: {g} g de proteína',
   'trends.chart.proteinAvg': 'promedio de 7 días {g} g',

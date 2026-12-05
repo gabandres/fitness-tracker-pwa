@@ -440,10 +440,13 @@ describe('the weight card names one window (S25 r3 TR-5)', () => {
     t: tFor(en),
     locale: 'en' as const,
   };
-  it('the pace names its own window, so "Last 3 days" does not sit over it', async () => {
+  // S25 r18 TR-13: the pace is the lead's and Body's; this card says where
+  // the trend stands, beside the chart's own window.
+  it('says the trend weight now, not the pace a third time', async () => {
     const view = await render(<WeightTrendCard {...props} paceLbPerWeek={-1.4} />);
-    expect(view.getByTestId('weight-trend-readout')).toHaveTextContent(/Losing 1.4 lb a week \(last 4 weeks\)/);
-    expect(view.queryByTestId('weight-trend-window')).toBeNull();
+    expect(view.getByTestId('weight-trend-readout')).toHaveTextContent(/^Trend now \d+\.\d lb$/);
+    expect(view.queryByText(/Losing 1.4 lb a week/)).toBeNull();
+    expect(view.getByTestId('weight-trend-window')).toBeTruthy();
   });
   it('without a pace the window caption stays', async () => {
     const view = await render(<WeightTrendCard {...props} />);
