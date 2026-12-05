@@ -34,13 +34,17 @@ describe('trendsAnswer', () => {
     const a = trendsAnswer({ ...base, insights: { avgUnderTarget: 148, weightSlopeLbPerWeek: -0.52 }, leadInsights: { avgUnderTarget: 212 } });
     if (a.kind !== 'sentence') throw new Error('expected a sentence');
     expect(plain(a.weight!)).toBe('Losing 0.5 lb a week (last 4 weeks).');
-    expect(plain(a.eating!)).toBe('Over the last 4 weeks you ate about 210 kcal a day under your target.');
+    expect(plain(a.eating!)).toBe('In that time you ate about 210 kcal a day under your target.');
     expect(a.eating).not.toMatch(/7 days/);
     // S25 r17 CO-1: the Coach reads 14 days of meals; its question does not quote the 4-week 210.
     expect(plain(a.coachQuestion!)).toBe('I’m losing 0.5 lb a week. What should I focus on?');
     const on = trendsAnswer({ ...base, insights: { avgUnderTarget: 148, weightSlopeLbPerWeek: -0.52 }, leadInsights: { avgUnderTarget: -5 } });
     if (on.kind !== 'sentence') throw new Error('expected a sentence');
-    expect(on.eating).toBe('Over the last 4 weeks you ate right at your target.');
+    expect(on.eating).toBe('In that time you ate right at your target.');
+    // S25 r17 TR-10: with no pace sentence to point back to, it names the window itself.
+    const noPace = trendsAnswer({ ...base, insights: { avgUnderTarget: 148, weightSlopeLbPerWeek: null }, leadInsights: { avgUnderTarget: 212 } });
+    if (noPace.kind !== 'sentence') throw new Error('expected a sentence');
+    expect(plain(noPace.eating!)).toBe('Over the last 4 weeks you ate about 210 kcal a day under your target.');
   });
 
   it('shows the rate in kilograms to a metric user', () => {
@@ -133,7 +137,7 @@ describe('trendsAnswer — protein first', () => {
     });
     if (a.kind !== 'sentence') throw new Error('expected sentences');
     expect(plain(a.eating ?? '')).toBe(
-      'Over the last 4 weeks protein averaged 141 g a day; your target is 140 g. Calories are averaging 2,000, inside your 1,850–2,150 range.',
+      'In that time protein averaged 141 g a day; your target is 140 g. Calories are averaging 2,000, inside your 1,850–2,150 range.',
     );
     // The Coach reads 14 days: its question never quotes the 4-week figure (S25 r17 CO-1).
     expect(a.coachQuestion).not.toMatch(/141/);

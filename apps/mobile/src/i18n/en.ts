@@ -3498,6 +3498,11 @@ export const en = {
   'trends.answer.eatUnder4w': 'Over the last 4 weeks you ate about {n} kcal a day under your target.',
   'trends.answer.eatOver4w': 'Over the last 4 weeks you ate about {n} kcal a day over your target.',
   'trends.answer.eatOn4w': 'Over the last 4 weeks you ate right at your target.',
+  // S25 r17 TR-10: after the pace sentence, which already names "(last 4 weeks)", the eating
+  // sentence points back to that window instead of naming it a second time.
+  'trends.answer.eatUnderThen': 'In that time you ate about {n} kcal a day under your target.',
+  'trends.answer.eatOverThen': 'In that time you ate about {n} kcal a day over your target.',
+  'trends.answer.eatOnThen': 'In that time you ate right at your target.',
   'trends.answer.weighToSee': 'Weigh in twice to see where your weight is heading',
   'trends.answer.checklistTitle': 'Two things fill this screen in',
   'trends.answer.checklistBody': 'Then it says which way your weight is going and how your eating compares with your target.',
@@ -3633,6 +3638,7 @@ export const en = {
   'medication.todayOpen': 'Open medication',
   'trends.answer.pfProtein': 'Over the last 7 days protein averaged {n} g a day; your target is {target} g.',
   'trends.answer.pfProtein4w': 'Over the last 4 weeks protein averaged {n} g a day; your target is {target} g.',
+  'trends.answer.pfProteinThen': 'In that time protein averaged {n} g a day; your target is {target} g.',
   'trends.answer.pfKcalIn': 'Calories are averaging {n}, inside your {min}–{max} range.',
   'trends.answer.pfKcalBelow': 'Calories are averaging {n}, below your {min}–{max} range.',
   'trends.answer.pfKcalAbove': 'Calories are averaging {n}, above your {min}–{max} range.',

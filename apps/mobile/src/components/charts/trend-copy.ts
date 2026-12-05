@@ -291,7 +291,8 @@ export function trendsAnswer(input: {
         target: formatNumber(pf.proteinTarget, locale),
       });
     }
-    const protein = t(pfLead ? 'trends.answer.pfProtein4w' : 'trends.answer.pfProtein', {
+    // After a pace sentence that names the 4 weeks, "In that time" (TR-10).
+    const protein = t(pfLead ? (weight ? 'trends.answer.pfProteinThen' : 'trends.answer.pfProtein4w') : 'trends.answer.pfProtein', {
       n: formatNumber(Math.round(pfSrc.avgProtein), locale),
       target: formatNumber(pf.proteinTarget, locale),
     });
@@ -309,10 +310,14 @@ export function trendsAnswer(input: {
     const lead = input.leadInsights;
     const v = balanceVerdict((lead ?? insights).avgUnderTarget);
     const rounded = Math.max(10, Math.round(v.kcal / 10) * 10);
+    // The pace sentence before it already says "(last 4 weeks)": the eating
+    // one points back to it rather than naming the window twice (S25 r17 TR-10).
     eating = lead
       ? v.kind === 'on'
-        ? t('trends.answer.eatOn4w')
-        : t(v.kind === 'under' ? 'trends.answer.eatUnder4w' : 'trends.answer.eatOver4w', { n: formatNumber(rounded, locale) })
+        ? t(weight ? 'trends.answer.eatOnThen' : 'trends.answer.eatOn4w')
+        : weight
+          ? t(v.kind === 'under' ? 'trends.answer.eatUnderThen' : 'trends.answer.eatOverThen', { n: formatNumber(rounded, locale) })
+          : t(v.kind === 'under' ? 'trends.answer.eatUnder4w' : 'trends.answer.eatOver4w', { n: formatNumber(rounded, locale) })
       : v.kind === 'on'
         ? t('trends.answer.eatOn')
         : t(v.kind === 'under' ? 'trends.answer.eatUnder' : 'trends.answer.eatOver', {
