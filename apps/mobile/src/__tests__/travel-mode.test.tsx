@@ -58,6 +58,8 @@ describe('the eyeballed meal', () => {
     const onClose = jest.fn();
     const ui = await render(<EyeballMealSheet visible onClose={onClose} onSave={onSave} />);
     await fireEvent.changeText(ui.getByTestId('eyeball-name'), 'Pique macho');
+    // Each size says its unit (S25 r18 V16-6).
+    expect(ui.getByTestId('eyeball-size-S')).toHaveTextContent(/300 kcal · 20 g/);
     await fireEvent.press(ui.getByTestId('eyeball-size-L'));
     expect(ui.getByTestId('eyeball-kcal').props.value).toBe('850');
     await fireEvent.changeText(ui.getByTestId('eyeball-protein'), '55');
