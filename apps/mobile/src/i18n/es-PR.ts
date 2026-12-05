@@ -1544,6 +1544,7 @@ export const esPR: Record<I18nKey, string> = {
   'train.rec.finish.askAdd': 'Añadir {name}',
   'train.rec.finish.askRemove': 'Quitar {name}',
   'train.lift.title': 'Ajustes del ejercicio',
+  'train.lift.menuDesc': 'Esfuerzo, pasos de carga, discos y calentamiento, kg o lb',
   'train.lift.thisWorkout': 'Este entrenamiento',
   'train.lift.backTo': 'Volver a {name}',
   'train.lift.scopeHint': 'Se guarda en {name} — aplica en todas las plantillas desde ya.',

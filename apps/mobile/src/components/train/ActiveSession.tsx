@@ -202,7 +202,8 @@ function exerciseMenuActions(shape: ExerciseMenuShape, run: (key: ExerciseMenuKe
     // A superset done unpaired for ONE workout — the load-test advice the
     // template editor gives, actionable without editing the template.
     ...(shape.unpairToday ? [row('unpair-today', 'git-branch-outline', 'train.superset.unpairToday', { desc: shape.unpairToday })] : []),
-    ...(shape.lift ? [row('lift', 'options-outline', 'train.lift.title')] : []),
+    // What is inside, as Rest timer says (S25 r17 TRN-11): a bare "Lift settings" hinted at nothing.
+    ...(shape.lift ? [row('lift', 'options-outline', 'train.lift.title', { descKey: 'train.lift.menuDesc' })] : []),
     ...(shape.unitSwitch && !shape.lift ? [row('unit', 'scale-outline', 'train.unitSwitchMenu', { label: shape.unitSwitch.label })] : []),
     row('remove', 'trash-outline', 'train.removeExercise', { destructive: true }),
   ];

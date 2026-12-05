@@ -1703,6 +1703,8 @@ export const en = {
   'train.rec.finish.askAdd': 'Add {name}',
   'train.rec.finish.askRemove': 'Remove {name}',
   'train.lift.title': 'Lift settings',
+  // S25 r17 TRN-11: what Lift settings holds, under its row in the exercise menu.
+  'train.lift.menuDesc': 'Effort, load steps, plates and warm-up, kg or lb',
   'train.lift.thisWorkout': 'This workout',
   'train.lift.backTo': 'Back to {name}',
   'train.lift.scopeHint': 'Saved to {name} itself — applies in every template and right away.',

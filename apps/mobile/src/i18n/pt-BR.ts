@@ -1537,6 +1537,7 @@ export const ptBR: Record<I18nKey, string> = {
   'train.rec.finish.askAdd': 'Adicionar {name}',
   'train.rec.finish.askRemove': 'Remover {name}',
   'train.lift.title': 'Ajustes do exercício',
+  'train.lift.menuDesc': 'Esforço, passos de carga, anilhas e aquecimento, kg ou lb',
   'train.lift.thisWorkout': 'Este treino',
   'train.lift.backTo': 'Voltar para {name}',
   'train.lift.scopeHint': 'Salvo no próprio {name} — vale em todos os modelos na hora.',
