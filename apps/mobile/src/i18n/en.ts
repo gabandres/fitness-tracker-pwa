@@ -2440,6 +2440,9 @@ export const en = {
   'refine.paceGainWords': 'Gain {rate} a week',
   'refine.paceCustomHint': 'Custom: the calories you set below decide your pace.',
   'refine.paceActual': 'Your weight lately: {pace}',
+  // S25 r17 DT-2: what the gap between the actual and the chosen pace means (measured maintenance only).
+  'refine.paceGapFaster': 'That is faster than the {rate} a week you chose. Your target is built for that pace: eating right at it would slow you to about {rate} a week.',
+  'refine.paceGapSlower': 'That is slower than the {rate} a week you chose. Your target is built for that pace: eating right at it would bring you to about {rate} a week.',
   'refine.paceSpokenLose': "losing {amount} {unit} a week",
   'refine.paceSpokenGain': "gaining {amount} {unit} a week",
   'refine.customNote': "You're on your own targets (Settings → Daily targets). Saving here updates the automatic suggestion, not the targets you set.",

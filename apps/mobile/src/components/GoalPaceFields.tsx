@@ -19,6 +19,8 @@ import { ChoiceRow } from '@/components/settings/SettingsParts';
 import { font, space, TARGET } from '@/theme';
 
 const GOALS: GoalDirection[] = ['lose', 'maintain', 'gain'];
+/** A gap between the actual and the chosen pace worth a sentence (S25 r17 DT-2). */
+const PACE_GAP_LB = 0.25;
 
 /** The stepper's pace for a goal. Not `onboardingPace`: that rounds to the
  *  stored 0.1 precision, and this stepper moves in quarter-pounds — a stored
@@ -77,6 +79,19 @@ export function GoalPaceFields({
   // A cut only: a surplus moves away from the floor and Maintain has no pace.
   const reality = tdee && goal === 'lose' ? paceReality(tdee, pace, { ...profile, goalDirection: goal }) : null;
   const paceLimit = reality?.floorBinding ? reality : null;
+  // The actual pace against the chosen one, in the goal's direction (DT-2).
+  // Only on a measured maintenance (the claim rests on it), never under a
+  // floor that already explains a slower pace, and not inside a quarter-pound.
+  const actualInGoalDir =
+    actualLbPerWeek == null ? null : goal === 'lose' ? -actualLbPerWeek : goal === 'gain' ? actualLbPerWeek : null;
+  const paceGap: 'faster' | 'slower' | null =
+    paceLocked || paceLimit || tdee?.source !== 'measured' || actualInGoalDir == null || actualInGoalDir <= 0
+      ? null
+      : actualInGoalDir - pace >= PACE_GAP_LB
+        ? 'faster'
+        : pace - actualInGoalDir >= PACE_GAP_LB
+          ? 'slower'
+          : null;
 
   // The pace as the user reads it: their weight unit, their decimal separator,
   // ONE decimal as Body and Trends print a pace ("0.8 lb/wk"; S25 r12 SET-3 —
@@ -191,6 +206,15 @@ export function GoalPaceFields({
         {actualLbPerWeek != null ? (
           <Text style={styles.hint} testID="refine-pace-actual">
             {t('refine.paceActual', { pace: weightPaceText(actualLbPerWeek, unitSystem, t, locale) })}
+          </Text>
+        ) : null}
+        {/* What the gap between the two means (S25 r17 DT-2): "Losing 1.4 lb a
+            week" under a chosen 0.8 said nothing about which one the target
+            follows. On a measured maintenance the target IS maintenance minus
+            the chosen pace, so eating right at it lands near that pace. */}
+        {paceGap ? (
+          <Text style={styles.hint} testID="refine-pace-gap">
+            {t(paceGap === 'faster' ? 'refine.paceGapFaster' : 'refine.paceGapSlower', { rate: paceAmount(pace) })}
           </Text>
         ) : null}
         {paceLimit ? (

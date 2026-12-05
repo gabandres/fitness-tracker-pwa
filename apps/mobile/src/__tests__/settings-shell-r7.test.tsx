@@ -59,6 +59,31 @@ describe('SET-13 — the pace asked for, beside the pace happening', () => {
     expect(read('components/GoalPaceFields.tsx')).toMatch(/weightPaceText\(actualLbPerWeek, unitSystem, t, locale\)/);
   });
 
+  // S25 r17 DT-2: losing 1.4 under a chosen 0.8 says what the gap means, on a
+  // measured maintenance only (the target is maintenance minus the pace).
+  const measuredTdee = {
+    trueTdee: 2600, newDailyTarget: 2200, weightChangeTrend: -0.2, source: 'measured', reliable: true, loggingCompletenessPct: 90,
+    windowDays: 40, intakeDays: 40, spanDays: 42, outliersDropped: 0, measuredTdee: 2600, confidence: 1, avgDailyIntake: 2000,
+    weightSlopeLbsPerDay: -0.2, dailyDeficitAchieved: 600,
+  } as never;
+  const withTdee = (actual: number, tdee: unknown) => (
+    <GoalPaceFields goal="lose" pace={0.8} onGoal={jest.fn()} onPace={jest.fn()} unitSystem="us" tdee={tdee as never} profile={null} actualLbPerWeek={actual} />
+  );
+  it('a faster actual pace says what the target is built for (S25 r17 DT-2)', async () => {
+    const ui = await render(withTdee(-1.4, measuredTdee));
+    expect(ui.getByTestId('refine-pace-gap')).toHaveTextContent(
+      /^That is faster than the 0\.8[\s ]lb a week you chose\. Your target is built for that pace: eating right at it would slow you to about 0\.8[\s ]lb a week\.$/,
+    );
+  });
+  it('a slower one says so; a near one, or no measured maintenance, says nothing', async () => {
+    const slower = await render(withTdee(-0.3, measuredTdee));
+    expect(slower.getByTestId('refine-pace-gap')).toHaveTextContent(/^That is slower than/);
+    const near = await render(withTdee(-0.9, measuredTdee));
+    expect(near.queryByTestId('refine-pace-gap')).toBeNull();
+    const formula = await render(withTdee(-1.4, null));
+    expect(formula.queryByTestId('refine-pace-gap')).toBeNull();
+  });
+
   it('no line without a pace', async () => {
     const ui = await render(fields(null));
     expect(ui.queryByTestId('refine-pace-actual')).toBeNull();

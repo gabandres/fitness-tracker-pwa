@@ -2252,6 +2252,8 @@ export const ptBR: Record<I18nKey, string> = {
   'refine.paceGainWords': 'Ganhar {rate} por semana',
   'refine.paceCustomHint': 'Personalizado: as calorias que você define abaixo decidem o seu ritmo.',
   'refine.paceActual': 'Seu peso ultimamente: {pace}',
+  'refine.paceGapFaster': 'Isso é mais rápido que os {rate} por semana que você escolheu. Sua meta é feita para esse ritmo: comer exatamente nela levaria você a cerca de {rate} por semana.',
+  'refine.paceGapSlower': 'Isso é mais lento que os {rate} por semana que você escolheu. Sua meta é feita para esse ritmo: comer exatamente nela levaria você a cerca de {rate} por semana.',
   'refine.paceSpokenLose': "perdendo {amount} {unit} por semana",
   'refine.paceSpokenGain': "ganhando {amount} {unit} por semana",
   'refine.customNote': "Você está usando suas próprias metas (Ajustes → Metas diárias). Salvar aqui atualiza a sugestão automática, não as metas que você definiu.",
