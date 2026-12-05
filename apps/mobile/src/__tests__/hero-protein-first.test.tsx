@@ -57,7 +57,7 @@ describe('HeroRings — protein first', () => {
     // Under the floor, one line names both distances, and the centre names
     // its number as the target's (S25 r15 N12).
     expect(ui.getByText('g protein to target', hidden)).toBeTruthy();
-    expect(ui.getByTestId('hero-legend', hidden)).toHaveTextContent(/28 g to your floor · 48 g to target/);
+    expect(ui.getByTestId('hero-legend', hidden)).toHaveTextContent(/28 g to your minimum · 48 g to target/);
     expect(ui.getByTestId('hero-legend', hidden)).not.toHaveTextContent(/92 of 140/);
     expect(ui.getByTestId('hero-protein-first', hidden)).toHaveTextContent('Protein first while away.');
   });
@@ -70,14 +70,14 @@ describe('HeroRings — protein first', () => {
 
   it('says when the floor is reached, short of the target (S25 r13 VAC-2)', async () => {
     const ui = await render(<HeroRings {...base} protConsumed={125} proteinFirst={plan} />);
-    expect(ui.getByTestId('hero-legend', hidden)).toHaveTextContent(/125 of 140 g protein · 120 floor reached/);
+    expect(ui.getByTestId('hero-legend', hidden)).toHaveTextContent(/125 of 140 g protein · 120 g minimum reached/);
     expect(ui.getByText('g protein left', hidden)).toBeTruthy();
   });
 
   it('says the same to a screen reader, in words', async () => {
     const ui = await render(<HeroRings {...base} proteinFirst={plan} />);
     expect(ui.getByTestId('hero-rings-open', hidden).props.accessibilityLabel).toBe(
-      'Protein 92 of 140 grams, 48 left, 28 grams to your floor of 120, 1,420 calories, range 1,850 to 2,150, 80 grams carbs, 30 grams fat',
+      'Protein 92 of 140 grams, 48 left, 28 grams to your minimum of 120, 1,420 calories, range 1,850 to 2,150, 80 grams carbs, 30 grams fat',
     );
   });
 
