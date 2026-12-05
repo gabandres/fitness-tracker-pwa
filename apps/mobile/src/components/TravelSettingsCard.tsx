@@ -184,6 +184,8 @@ export function TravelSettingsCard({ uid, profile, offline }: { uid: string; pro
                   onPress={() => setEditing({ original: shown, draft: toDraft(shown, today, feet) })}
                   disabled={offline || busy}
                   accessibilityRole="button"
+                  // The object in the name (S25 r18 V17-2): "Edit" alone.
+                  accessibilityLabel={t('settings.travel.editA11y')}
                   testID="settings-travel-edit"
                 >
                   <Text style={styles.linkText}>{t('settings.travel.edit')}</Text>
@@ -193,6 +195,7 @@ export function TravelSettingsCard({ uid, profile, offline }: { uid: string; pro
                   onPress={() => remove(shown)}
                   disabled={offline || busy}
                   accessibilityRole="button"
+                  accessibilityLabel={t('settings.travel.removeA11y')}
                   testID="settings-travel-remove"
                 >
                   <Text style={[styles.linkText, styles.danger]}>{t('settings.travel.remove')}</Text>
@@ -202,7 +205,8 @@ export function TravelSettingsCard({ uid, profile, offline }: { uid: string; pro
           ) : (
             <Text style={styles.rowValue}>{t('settings.travel.none')}</Text>
           )}
-          <Text style={styles.explain}>{t('settings.travel.explain')}</Text>
+          {/* Three short lines, not one 40-word block (S25 r18 V17-2). */}
+          <Text style={styles.explain} testID="settings-travel-explain">{t('settings.travel.explain')}</Text>
           <TouchableOpacity
             style={styles.button}
             onPress={() => setEditing({ original: null, draft: toDraft(null, today) })}

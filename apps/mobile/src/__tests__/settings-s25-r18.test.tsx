@@ -21,3 +21,14 @@ describe('SET-14 — Units sits on its caption like every other row', () => {
     );
   });
 });
+
+describe('V17-2 — the Settings trip card names its field and its buttons', () => {
+  it('"Trip name", "Edit trip" / "Remove trip", and three short lines', () => {
+    const { en } = require('@/i18n/en');
+    expect(en['settings.travel.label']).toBe('Trip name');
+    expect(en['settings.travel.explain'].split('\n')).toHaveLength(3);
+    const src = read('components/TravelSettingsCard.tsx');
+    expect(src).toMatch(/accessibilityLabel=\{t\('settings\.travel\.editA11y'\)\}\s*testID="settings-travel-edit"/);
+    expect(src).toMatch(/accessibilityLabel=\{t\('settings\.travel\.removeA11y'\)\}\s*testID="settings-travel-remove"/);
+  });
+});
