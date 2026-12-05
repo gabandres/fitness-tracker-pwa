@@ -34,6 +34,7 @@ import {
   parseYmd,
   displayKcalRange,
   homePlanOf,
+  travelWeightNoteTrip,
 } from '@macrolog/core';
 import { HeaderAvatar } from '@/components/HeaderAvatar';
 import { HeaderIconButton } from '@/components/HeaderIconButton';
@@ -298,6 +299,7 @@ function TrendsScreen({ onRetry }: { onRetry: () => void }) {
     ? habitTab
     : habitFaces[0];
   const { user, profile } = useAuth();
+  const tripNote = useMemo(() => (todayKey ? travelWeightNoteTrip(todayKey, travelPeriods ?? []) : null), [todayKey, travelPeriods]);
   // The home plan's own name for the Trends sentence (S25 r18 V17-1).
   const planLabel = useMemo(() => homePlanOf(profile as { homePlan?: unknown } | null)?.label ?? undefined, [profile]);
   const mode = TDEE_MODE[tdee.source];
@@ -860,6 +862,14 @@ function TrendsScreen({ onRetry }: { onRetry: () => void }) {
               t={t}
               locale={locale}
             />
+            {/* On a trip, the same footnote Body gives (S25 r18 V16-5): the
+                line flattened while the trip's dots kept falling, and the
+                reason was only on Body. */}
+            {tripNote ? (
+              <Text style={[styles.sub, { marginTop: space.sm, paddingHorizontal: space.xs }]} testID="trends-travel-note">
+                {t('body.travelWeighIns', { range: formatDayRange(parseYmd(tripNote.start), parseYmd(tripNote.end), locale) })}
+              </Text>
+            ) : null}
           </Animated.View>
 
           {/* 1e. Macros over time, on the same range — protein first, the half

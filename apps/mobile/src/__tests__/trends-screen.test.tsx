@@ -553,6 +553,20 @@ describe('the budget face', () => {
   });
 });
 
+// S25 r18 V16-5: on a trip, Trends says what Body says about the flat line.
+describe('a trip on Trends', () => {
+  it('footnotes the weight chart with the trip days, as Body does', async () => {
+    mockTrends.mockReturnValue(state({ todayKey: '2026-10-05', travelPeriods: [{ start: '2026-10-03', end: '2026-10-10', label: 'Bolivia' }] }));
+    const view = await render(<Trends />);
+    expect(view.getByTestId('trends-travel-note')).toHaveTextContent(/^Weigh-ins from your trip \(Oct.3.10\) show as dots but stay out of the trend/);
+  });
+  it('says nothing with no trip', async () => {
+    mockTrends.mockReturnValue(state({ todayKey: '2026-10-05', travelPeriods: [] }));
+    const view = await render(<Trends />);
+    expect(view.queryByTestId('trends-travel-note')).toBeNull();
+  });
+});
+
 describe('every pressable on Trends announces a role', () => {
   const SRC = join(__dirname, '..');
   it.each([
