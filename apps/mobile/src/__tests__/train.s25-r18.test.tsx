@@ -56,3 +56,10 @@ describe('TRN-26 — a past session keeps Delete apart from Share', () => {
     expect(within(row).queryByTestId('session-detail-share')).toBeNull();
   });
 });
+
+describe('TRN-3b — no half sheet of blank scroll under "Delete template"', () => {
+  it('the Sortable slack is added only while a card is open', () => {
+    const src = require('fs').readFileSync(require('path').join(__dirname, '..', 'components/train/TemplateEditorModal.tsx'), 'utf8');
+    expect(src).toMatch(/paddingBottom: liftOpen \|\| \(openEx == null && moreEx == null && structuresOpen == null\) \? space\.xl : 360/);
+  });
+});

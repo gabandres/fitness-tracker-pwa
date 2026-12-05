@@ -1720,8 +1720,10 @@ export function TemplateEditorModal({
                where opening "More options" put the unit selector, the cues box
                and auto-progression permanently off-screen with no way to scroll
                to them. Padding adds real contentSize, which is what restores
-               the scroll range. */
-            contentContainerStyle={{ paddingBottom: liftOpen ? space.xl : 360 }}
+               the scroll range. Only while a card IS open (S25 r18 TRN-3b):
+               with every card shut the reported height is true, and the slack
+               was half a sheet of blank scroll under "Delete template". */
+            contentContainerStyle={{ paddingBottom: liftOpen || (openEx == null && moreEx == null && structuresOpen == null) ? space.xl : 360 }}
           >
             {/* Content y = 0, measured beside the focused field so the reveal
                 reads the offset off the same layout (regression 18). */}
