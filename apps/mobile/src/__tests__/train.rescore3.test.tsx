@@ -185,7 +185,8 @@ describe('the header clock (a11y)', () => {
     expect(meta.props.accessibilityLabel).toMatch(/^12 minutes 3\d seconds elapsed, 500\slb volume, 1 of 2 sets$/);
     // The pill's words (S25 r5 TR-6) and a labelled volume (TR-5); "1/2
     // sets" keeps the line to one line (S25 r6 TR-6).
-    expect(meta).toHaveTextContent(/^12 min · 500\slb volume · 1\/2 sets$/);
+    // After the timer glyph (S25 r18 TRN-25).
+    expect(meta).toHaveTextContent(/^\S ?12 min · 500\slb volume · 1\/2 sets$/u);
     expect(meta.props.numberOfLines).toBe(1);
   });
 });
