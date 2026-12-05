@@ -575,12 +575,15 @@ export default function Settings() {
           </>
         ) : null}
 
-        {/* ── Apps & records ── what comes in (Connected apps), what it has
+        {/* ── Apps, then Records ── what comes in (Connected apps), what it has
             added up to (Milestones), and the medication log kept on this
             phone. Connected apps is its own SCREEN: its row is static,
             deliberately — live status here would mean Settings holding an
             Oura listener for one line of text, which ADR-0016 rules out. */}
-        <SettingsSection>{t('settings.recordsSection')}</SettingsSection>
+        {/* Connected apps in a group of its own (S25 r17 SET-13): under
+            "Apps & records" it sat with Milestones and Medication, which are
+            records, and was hard to find. */}
+        <SettingsSection>{t('settings.appsSection')}</SettingsSection>
         <View style={styles.card}>
           <NavRow
             label={t('settings.connectedApps')}
@@ -589,8 +592,10 @@ export default function Settings() {
             onPress={() => router.push('/connected-apps')}
             testID="settings-connected-apps"
           />
+        </View>
+        <SettingsSection>{t('settings.recordsSection')}</SettingsSection>
+        <View style={styles.card}>
           <NavRow
-            divided
             label={t('milestones.title')}
             sub={t('milestones.settingsSub')}
             // `as Href`: `typedRoutes` regenerates from a running dev server.

@@ -2739,7 +2739,9 @@ export const en = {
   'settings.helpFeedbackSection': 'Help & feedback',
   'settings.aboutLegalSection': 'About & legal',
   'settings.yourDataSection': 'Your data',
-  'settings.recordsSection': 'Apps & records',
+  // S25 r17 SET-13: Connected apps has its own group now; this one holds Milestones and Medication.
+  'settings.recordsSection': 'Records',
+  'settings.appsSection': 'Apps',
   'settings.stepLower': 'Lower {what}',
   'settings.stepRaise': 'Raise {what}',
   'settings.stepEarlier': '{what} reminder earlier',
