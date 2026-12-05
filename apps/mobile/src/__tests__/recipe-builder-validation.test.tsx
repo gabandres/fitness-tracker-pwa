@@ -9,7 +9,8 @@ type View = Awaited<ReturnType<typeof render>>;
 /** Name ingredient `i` (adding its row past the first): its number fields
  *  appear once the row has a name of its own (S25 r6 TL-2). */
 async function named(view: View, i: number, name = `Item ${i + 1}`) {
-  if (i > 0) await act(async () => { fireEvent.press(view.getByTestId('recipe-add-ing')); });
+  // Every row is added by "+ Add ingredient", the first one too (S25 r17 REC-1).
+  await act(async () => { fireEvent.press(view.getByTestId('recipe-add-ing')); });
   await act(async () => { fireEvent.changeText(view.getByTestId(`recipe-ing-name-${i}`), name); });
 }
 

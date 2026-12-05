@@ -63,6 +63,7 @@ describe('REC-1 — no "Per serving 0 kcal" before an ingredient', () => {
     const { RecipeBuilder } = require('@/components/RecipeBuilder');
     const view = await render(<RecipeBuilder onApply={jest.fn()} onCancel={jest.fn()} />);
     expect(view.queryByTestId('recipe-per-serving')).toBeNull();
+    await fireEvent.press(view.getByTestId('recipe-add-ing'));
     await fireEvent.changeText(view.getByTestId('recipe-ing-name-0'), 'Rice');
     expect(view.queryByTestId('recipe-per-serving')).toBeNull();
     await fireEvent.changeText(view.getByTestId('recipe-ing-kcal-0'), '200');

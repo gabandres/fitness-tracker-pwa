@@ -99,6 +99,9 @@ describe('TL-25 — one way to start a recipe', () => {
     const { RecipeBuilder } = require('@/components/RecipeBuilder');
     const view = await render(<RecipeBuilder onApply={jest.fn()} onCancel={jest.fn()} />);
     expect(view.getByTestId('recipe-ingredients-head')).toHaveTextContent('Ingredients');
+    // S25 r17 REC-1: "+ Add ingredient" is the form's first action; no bare search field.
+    expect(view.queryByTestId('recipe-ing-name-0')).toBeNull();
+    await fireEvent.press(view.getByTestId('recipe-add-ing'));
     expect(view.queryByTestId('recipe-add-ing')).toBeNull();
     await fireEvent.changeText(view.getByTestId('recipe-ing-name-0'), 'Rice');
     expect(view.getByTestId('recipe-add-ing')).toBeTruthy();

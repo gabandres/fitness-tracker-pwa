@@ -96,8 +96,12 @@ export function RecipeBuilder({ onApply, onCancel, onClose, onDirtyChange }: Pro
   const [name, setName] = useState('');
   const [servings, setServings] = useState('1');
   const unitSystem = useUnitSystem();
-  // One row to start (S25 r6 TL-2): a second, empty one only drew another ×.
-  const [ingredients, setIngredients] = useState<Ingredient[]>([EMPTY]);
+  // No ingredient row until asked for (S25 r17 REC-1): a bare "Search a food" in the
+  // middle of the form was the screen's only action and did not say so. The
+  // "+ Add ingredient" row is, and the list grows under it.
+  const [ingredients, setIngredients] = useState<Ingredient[]>([]);
+  /** The row "+ Add ingredient" just made: its name field takes the focus. */
+  const [addedAt, setAddedAt] = useState<number | null>(null);
   // The row whose name field has focus: its typed name searches the food
   // index (S25 r5 REC-1). Null when no name is being typed.
   const [active, setActive] = useState<number | null>(null);
@@ -220,6 +224,7 @@ export function RecipeBuilder({ onApply, onCancel, onClose, onDirtyChange }: Pro
     setGrams(idx, formatDecimal(next, locale));
   }
   function addIng() {
+    setAddedAt(ingredients.length);
     setIngredients((list) => [...list, EMPTY]);
   }
   function removeIng(idx: number) {
@@ -294,6 +299,7 @@ export function RecipeBuilder({ onApply, onCancel, onClose, onDirtyChange }: Pro
                   onFocus={() => onNameFocus(i)}
                   onBlur={() => setActive((a) => (a === i ? null : a))}
                   autoCorrect={false}
+                  autoFocus={addedAt === i}
                   accessibilityLabel={t('recipe.ingredientA11y', { n: i + 1 })}
                   accessibilityHint={t('recipe.ingredientHint')}
                   testID={`recipe-ing-name-${i}`}
@@ -429,8 +435,9 @@ export function RecipeBuilder({ onApply, onCancel, onClose, onDirtyChange }: Pro
         })}
         {/* Only once the last row holds something (S25 r7 TL-25): beside an
             empty first row it was a second way to start, and a second empty
-            row was all it could make. */}
-        {lastFilled ? (
+            row was all it could make. With no row yet it IS the way to start
+            (S25 r17 REC-1). */}
+        {ingredients.length === 0 || lastFilled ? (
           <TouchableOpacity style={styles.addIng} onPress={addIng} accessibilityRole="button" testID="recipe-add-ing">
             <Text style={styles.addIngText}>{t('recipe.addIngredient')}</Text>
           </TouchableOpacity>

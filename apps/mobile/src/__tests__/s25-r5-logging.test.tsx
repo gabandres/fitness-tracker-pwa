@@ -53,6 +53,7 @@ beforeEach(() => {
 describe('REC-1 — ingredients come from the food index', () => {
   it('a typed name offers foods; a pick fills kcal, protein and the portion', async () => {
     const view = await render(<RecipeBuilder onApply={jest.fn()} onCancel={jest.fn()} />);
+    await act(async () => { fireEvent.press(view.getByTestId('recipe-add-ing')); });
     await act(async () => { fireEvent(view.getByTestId('recipe-ing-name-0'), 'focus'); });
     await act(async () => { fireEvent.changeText(view.getByTestId('recipe-ing-name-0'), 'chicken'); });
     expect(mockLocalSearch).toHaveBeenCalledWith('chicken', 3);
@@ -92,6 +93,7 @@ describe('REC-1 — ingredients come from the food index', () => {
 
   it('a name under two characters asks nothing of the index', async () => {
     const view = await render(<RecipeBuilder onApply={jest.fn()} onCancel={jest.fn()} />);
+    await act(async () => { fireEvent.press(view.getByTestId('recipe-add-ing')); });
     await act(async () => { fireEvent(view.getByTestId('recipe-ing-name-0'), 'focus'); });
     await act(async () => { fireEvent.changeText(view.getByTestId('recipe-ing-name-0'), 'c'); });
     expect(mockLocalSearch).not.toHaveBeenCalled();
