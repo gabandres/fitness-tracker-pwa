@@ -270,7 +270,7 @@ describe('History calendar', () => {
     const legend = screen.getByTestId('history-legend');
     expect(legend.props.accessible).toBe(true);
     expect(legend.props.accessibilityLabel).toBe(
-      'Calendar marks: over target, under target, on target, within 25 calories, weigh-in, no mark: no meals logged, or today (not over yet)',
+      'Calendar marks: over target, under target, on target, within 25 calories, weigh-in, no mark: nothing logged, or today',
     );
     // The legend's carets and dot draw from the icon font's private-use area.
     expect(screen.queryAllByText(/[\uE000-\uF8FF]/)).toHaveLength(0);

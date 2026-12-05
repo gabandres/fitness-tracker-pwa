@@ -531,7 +531,7 @@ export const ptBR: Record<I18nKey, string> = {
   'history.prevMonthA11y': 'Mês anterior',
   'history.recentWeeks': 'Últimas {n} semanas',
   'history.nextMonthA11y': 'Próximo mês',
-  'history.legendNone': 'sem marca: nenhuma refeição registrada, ou hoje (ainda não acabou)',
+  'history.legendNone': 'sem marca: nada registrado, ou hoje',
   'history.legendWeighed': 'pesagem',
   'common.back': 'Voltar',
   'today.savePresetTitle': 'Adicionar ao Registro rápido?',

@@ -585,7 +585,7 @@ export const en = {
   'history.prevMonthA11y': 'Previous month',
   'history.recentWeeks': 'Last {n} weeks',
   'history.nextMonthA11y': 'Next month',
-  'history.legendNone': 'no mark: no meals logged, or today (not over yet)',
+  'history.legendNone': 'no mark: nothing logged, or today',
   'history.legendWeighed': 'weigh-in',
   'common.back': 'Back',
   'today.savePresetTitle': 'Add to Quick add?',
