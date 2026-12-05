@@ -36,6 +36,8 @@ describe('trendsAnswer', () => {
     expect(plain(a.weight!)).toBe('Losing 0.5 lb a week (last 4 weeks).');
     expect(plain(a.eating!)).toBe('Over the last 4 weeks you ate about 210 kcal a day under your target.');
     expect(a.eating).not.toMatch(/7 days/);
+    // S25 r17 CO-1: the Coach reads 14 days of meals; its question does not quote the 4-week 210.
+    expect(plain(a.coachQuestion!)).toBe('I’m losing 0.5 lb a week. What should I focus on?');
     const on = trendsAnswer({ ...base, insights: { avgUnderTarget: 148, weightSlopeLbPerWeek: -0.52 }, leadInsights: { avgUnderTarget: -5 } });
     if (on.kind !== 'sentence') throw new Error('expected a sentence');
     expect(on.eating).toBe('Over the last 4 weeks you ate right at your target.');
@@ -133,7 +135,8 @@ describe('trendsAnswer — protein first', () => {
     expect(plain(a.eating ?? '')).toBe(
       'Over the last 4 weeks protein averaged 141 g a day; your target is 140 g. Calories are averaging 2,000, inside your 1,850–2,150 range.',
     );
-    expect(a.coachQuestion).toMatch(/averaging 141 g of protein/);
+    // The Coach reads 14 days: its question never quotes the 4-week figure (S25 r17 CO-1).
+    expect(a.coachQuestion).not.toMatch(/141/);
   });
 
   it('a range that is one number says only the protein sentence', () => {

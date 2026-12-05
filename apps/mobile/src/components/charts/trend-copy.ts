@@ -284,10 +284,13 @@ export function trendsAnswer(input: {
       : null;
   const pfSrc = pfLead ?? (insights.avgProtein != null && insights.avgCalories != null ? { avgProtein: insights.avgProtein, avgCalories: insights.avgCalories } : null);
   if (pf && pfSrc) {
-    qEating = t('coach.q.protein', {
-      n: formatNumber(Math.round(pfSrc.avgProtein), locale),
-      target: formatNumber(pf.proteinTarget, locale),
-    });
+    // Never the 4-week figure (S25 r17 CO-1): the Coach says it reads 14 days.
+    if (!pfLead) {
+      qEating = t('coach.q.protein', {
+        n: formatNumber(Math.round(pfSrc.avgProtein), locale),
+        target: formatNumber(pf.proteinTarget, locale),
+      });
+    }
     const protein = t(pfLead ? 'trends.answer.pfProtein4w' : 'trends.answer.pfProtein', {
       n: formatNumber(Math.round(pfSrc.avgProtein), locale),
       target: formatNumber(pf.proteinTarget, locale),
@@ -315,8 +318,12 @@ export function trendsAnswer(input: {
         : t(v.kind === 'under' ? 'trends.answer.eatUnder' : 'trends.answer.eatOver', {
             n: formatNumber(rounded, locale),
           });
-    qEating =
-      v.kind === 'on'
+    // The Coach reads the last 14 days of meals (coach.intro): a question
+    // quoting the card's 4-week figure disagreed with it one screen later
+    // (S25 r17 CO-1). With the 4-week lead it asks without the number.
+    qEating = lead
+      ? null
+      : v.kind === 'on'
         ? t('coach.q.on')
         : t(v.kind === 'under' ? 'coach.q.under' : 'coach.q.over', { n: formatNumber(rounded, locale) });
   }
