@@ -327,9 +327,9 @@ describe('read-only sheets (N6, N8)', () => {
     const info = ui.getByTestId('starter-info-push-day');
     expect(info.props.accessible).toBe(true);
     // The plain line (muscles, sets × reps) comes before the count (S24-13).
-    expect(info.props.accessibilityLabel).toMatch(/^Push Day, Chest, shoulders and triceps. Mostly 3 sets of 8–12 reps., \d+ exercises, .+/);
+    expect(info.props.accessibilityLabel).toMatch(/^Push Day, Chest, shoulders and triceps. Mostly 3 sets of 8–15 reps., \d+ exercises, .+/);
     // On screen the range is joined at its dash (S25 r7 TRN-12).
-    expect(ui.getByTestId('starter-desc-push-day')).toHaveTextContent('Chest, shoulders and triceps. Mostly 3 sets of 8⁠–⁠12 reps.');
+    expect(ui.getByTestId('starter-desc-push-day')).toHaveTextContent('Chest, shoulders and triceps. Mostly 3 sets of 8⁠–⁠15 reps.');
     const add = ui.getByTestId('use-starter-push-day');
     expect(add.props.accessibilityLabel).toBe('Add Push Day');
     expect(add.props.accessibilityHint).toBeUndefined();
