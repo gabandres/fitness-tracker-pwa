@@ -14,7 +14,9 @@ describe('TRN-16 — the open grid says which number the next session uses', () 
     const src = read('components/train/TemplateEditorModal.tsx');
     expect(src).toMatch(/\{nextStart && start\?\.load != null \? \(\s*<Text style=\{styles\.tplExMeta\} testID=\{`template-grid-next-\$\{i\}`\}>/);
     expect(src).toMatch(/t\('train\.editor\.gridNextStart', \{ load: formatLoad\(start\.load, unitSystem\) \}\)/);
-    expect(en['train.editor.gridNextStart']).toBe("These are the template's weights. The next session starts at {load}, from how your last one went. Type a new weight here and it starts at yours instead.");
+    // One sentence since S25 r18 TRN-16b; the row above names both weights.
+    expect(en['train.editor.gridNextStart']).toBe('Type a weight here to start at it next time instead of {load}.');
+    expect(en['train.editor.nextStart']).toBe('Next session: {load} (template {from})');
   });
 });
 

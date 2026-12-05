@@ -2106,7 +2106,9 @@ export function TemplateEditorModal({
                 const savedRow = template?.exercises.find((e) => e.exerciseId === d.exerciseId);
                 const start = savedRow && startLoad ? startLoad(savedRow) : null;
                 const nextStart = start?.from != null && start.load != null && Math.abs(start.load - start.from) > 0.01
-                  ? t('train.editor.nextStart', { load: formatLoad(start.load, unitSystem) })
+                  // Next first, the template's in brackets (S25 r18 TRN-16b),
+                  // in the preview's order ("175 lb · up from 170 lb").
+                  ? t('train.editor.nextStart', { load: formatLoad(start.load, unitSystem), from: formatLoad(start.from, unitSystem) })
                   : null;
                 /* ONE ⋯ per card (S25 r3 TR-1/TR-2). A collapsed card had three
                    bare glyphs — chevron, link, ⋯ — and the link (superset) was
