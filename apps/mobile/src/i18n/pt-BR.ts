@@ -2235,7 +2235,7 @@ export const ptBR: Record<I18nKey, string> = {
   // ── refine targets ──
   'refine.title': 'Sobre você',
   'refine.subtitle': 'Alguns detalhes deixam a sua meta de calorias mais precisa e liberam a estimativa de gordura corporal.',
-  'refine.subtitleMeasured': 'O Ignia agora mede sua manutenção pelos seus registros, então estes dados não mudam mais sua meta de calorias. Eles definem a estimativa inicial se os registros faltarem, e a estimativa de gordura corporal.',
+  'refine.subtitleMeasured': 'Sua meta de calorias vem dos seus registros. Estes dados definem a estimativa inicial e a estimativa de gordura corporal.',
   'refine.sex': 'Sexo',
   'refine.male': 'Masculino',
   'refine.female': 'Feminino',

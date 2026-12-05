@@ -143,7 +143,9 @@ describe('Refine targets — About you', () => {
   // calorie target (ADR-0024), so the intro does not say they "sharpen" it.
   it('on a measured maintenance, the intro says these no longer change the calorie target', async () => {
     const screen = await render(<RefineTargets />);
-    expect(screen.getByTestId('refine-subtitle')).toHaveTextContent(/^Ignia now measures your maintenance from your logs, so these no longer change your calorie target\./);
+    expect(screen.getByTestId('refine-subtitle')).toHaveTextContent(/^Your calorie target comes from your logs\. These set the starting estimate and the body-fat estimate\.$/);
+    // No "now" (S25 r18 REF-3): a new user never saw it work another way.
+    expect(screen.getByTestId('refine-subtitle')).not.toHaveTextContent(/\bnow\b/);
     expect(screen.queryByText(/sharpen your calorie target/)).toBeNull();
   });
 

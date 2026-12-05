@@ -2431,7 +2431,7 @@ export const en = {
   'refine.title': 'About you',
   'refine.subtitle': 'A few details sharpen your calorie target and unlock the body-fat estimate.',
   // S25 r17 REF-2: once maintenance is measured these fields no longer move the calorie target (ADR-0024).
-  'refine.subtitleMeasured': 'Ignia now measures your maintenance from your logs, so these no longer change your calorie target. They set the starting estimate if your logs ever run short, and the body-fat estimate.',
+  'refine.subtitleMeasured': 'Your calorie target comes from your logs. These set the starting estimate and the body-fat estimate.',
   'refine.sex': 'Sex',
   'refine.male': 'Male',
   'refine.female': 'Female',
