@@ -1500,7 +1500,6 @@ export const en = {
   'train.nextRestOnly': 'Rest today.',
   'train.nextLast': 'last done {day}',
   'train.nextDaysAgo': 'last done {n} days ago',
-  'train.nextEditA11y': 'Edit {name}',
   'train.tplEditHint': 'Opens the template editor.',
   'train.tplPreviewHint': 'Shows its lifts, with Start and Edit.',
   'train.editor.nextStart': 'Next session starts at {load}',

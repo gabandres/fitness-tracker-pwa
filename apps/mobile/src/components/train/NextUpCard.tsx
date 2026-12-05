@@ -91,11 +91,13 @@ export function NextUpCard({
       {othersBelow ? <Text style={styles.nextCaption} accessibilityRole="header">{t('train.nextUp')}</Text> : null}
       {/* The label replaces the children for a screen reader, so "last done
           65 days ago" — the card's whole case for this template — has to be
-          in it (train-ux H8). */}
+          in it (train-ux H8). It leads with the NAME, the text drawn (S25 r17
+          TB-7): "Edit Upper A, …" put the verb before the card's name, and
+          the hint already says a tap opens the editor. */}
       <Touchable
         onPress={onEdit}
         accessibilityRole="button"
-        accessibilityLabel={[t('train.nextEditA11y', { name: next.template.name }), tag, restHint ?? when]
+        accessibilityLabel={[next.template.name, tag, restHint ?? when]
           .filter(Boolean)
           .join(', ')}
         accessibilityHint={t('train.tplEditHint')}

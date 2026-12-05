@@ -87,6 +87,11 @@ describe('TR-15 — Next up, done under 48 h ago', () => {
     expect(ui.getByTestId('next-up-rest-hint')).toHaveTextContent(/^Done yesterday\. Rest today\.$/);
     expect(ui.queryByText(/train again/)).toBeNull();
     expect(ui.getByTestId('next-up-start')).toHaveTextContent('Start Upper A');
+    // TalkBack heard "Edit Upper A, …": the label leads with the card's name,
+    // and the hint says a tap edits (S25 r17 TB-7).
+    const card = ui.getByTestId('next-up-edit');
+    expect(card.props.accessibilityLabel).toBe('Upper A, Done yesterday. Rest today.');
+    expect(card.props.accessibilityHint).toBe('Opens the template editor.');
   });
   it('on a home-plan training day, done yesterday says no "Rest today" (S25 r15 R1)', async () => {
     const ui = await render(<NextUpCard next={next(1)} planDay onStart={() => {}} onEdit={() => {}} />);
