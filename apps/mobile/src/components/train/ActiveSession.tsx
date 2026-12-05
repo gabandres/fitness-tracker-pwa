@@ -102,7 +102,7 @@ import {
   spokenDuration,
 } from './train-summary';
 import { createStyles, TARGET } from './train-styles';
-import { space } from '@/theme';
+import { font, space } from '@/theme';
 import { MenuButton, hasNativeMenuButton } from '@/components/MenuButton';
 import { toMenuButtonActions } from './exercise-menu-native';
 
@@ -2395,6 +2395,7 @@ function ElapsedClock({ startedAt, parts, spokenParts }: {
   const t = useT();
   const locale = useLocale();
   const styles = useThemedStyles(createStyles);
+  const { colors } = useTheme();
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     const id = setInterval(() => setNow(Date.now()), 1000);
@@ -2416,7 +2417,10 @@ function ElapsedClock({ startedAt, parts, spokenParts }: {
       testID="session-elapsed"
     >
       {/* The pill's words, not a stopwatch (S25 r5 TR-6): the pill said
-          "56 s" on Today and this said "0:57" for the same workout. */}
+          "56 s" on Today and this said "0:57" for the same workout. A timer
+          glyph says what the bare "7 s" is (S25 r18 TRN-25). */}
+      <Ionicons name="timer-outline" size={font.small} color={colors.muted} testID="session-elapsed-icon" />
+      {' '}
       {[elapsedText(secs, t), ...parts].join(' · ')}
     </Text>
   );

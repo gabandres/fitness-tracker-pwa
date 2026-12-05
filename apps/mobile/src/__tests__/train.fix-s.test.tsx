@@ -228,6 +228,8 @@ describe('L-N8 / J-N5 — the session header stays compact at large text', () =>
     const meta = ui.getByTestId('session-elapsed');
     expect(meta.props.numberOfLines).toBe(1);
     expect(meta.props.adjustsFontSizeToFit).toBe(true);
+    // S25 r18 TRN-25: a timer glyph labels the bare elapsed time.
+    expect(ui.getByTestId('session-elapsed-icon', { includeHiddenElements: true })).toBeTruthy();
   });
 });
 
