@@ -4,6 +4,17 @@ Entries below that cite "the row in `apps/mobile/AGENTS.md`" mean the OTA/build
 ledger, which moved verbatim to `apps/mobile/docs/fingerprint-ledger.md` on
 2026-09-14 (AGENTS.md keeps only the current-fingerprint table).
 
+## 2026-12-05 — Write it in: the faint header Add says what is missing (OTA)
+
+Owner report: with protein typed and Calories empty, the faint header Add (round 17 SHEET-1) did nothing and the only
+reason sat at the bottom of the sheet. Now "Enter calories to add." sits under Calories, and a tap on the faint Add
+outlines Calories in red, focuses it, buzzes a warning and announces the reason. `SheetHeader` draws a faint but
+tappable action with `Pressable`, so it still reads as dimmed (Add measurement gets the same). Calories are NOT derived
+from macros: protein alone would log a shake at 248 kcal. Gated on mobile jest 4282/4282, core 2981/2981, tsc,
+compiler skips 6. `7a7eca46`; iOS group `d206f439-862f-4634-92ee-78313c47ffd1`, Android
+`27f36790-90a6-49a3-89e7-7e451474063c` (vc 53; the first Android try died in hermesc with 0xC0000142 on a loaded PC,
+re-published alone).
+
 ## 2026-12-05 — S25 round 17: the twelfth UX OTA (round-16 polish plus TalkBack fixes; re-score pending)
 
 Gated on the full suites (mobile jest 4281/4281, core vitest 2981/2981, tsc, React Compiler skips 6).
