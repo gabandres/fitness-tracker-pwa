@@ -413,9 +413,9 @@ describe('S25 Body (TB-4, TB-8, TB-9)', () => {
     });
     const s = await render(<BodyScreen />);
     // Neither "points" nor a percent of a percent (S25 r12 BD-5): the old value.
-    expect(s.getByTestId('bodyfat-since')).toHaveTextContent(/^From your Sep.20 tape · down from 15\.7% on Sep.3$/);
+    expect(s.getByTestId('bodyfat-since')).toHaveTextContent(/^From your Sep.20 measurements · down from 15\.7% on Sep.3$/);
     // Today is Sep 28 in this harness: due Oct 4.
-    expect(s.getByTestId('bodyfat-next')).toHaveTextContent(/^Next tape around Oct.4/);
+    expect(s.getByTestId('bodyfat-next')).toHaveTextContent(/^Measure again around Oct.4/);
   });
 
   it('the body-fat sheet says its own thing, once, with Done in the header', async () => {
@@ -466,7 +466,7 @@ describe('S25 Body (TB-4, TB-8, TB-9)', () => {
     const s = await render(<BodyScreen />);
     await fireEvent.press(s.getByTestId('add-measurement'));
     // One line with the sites (S25 r12 BD-3).
-    expect(s.getByTestId('measure-bf-sites')).toHaveTextContent("Adds to today's tape · waist + neck give body fat");
+    expect(s.getByTestId('measure-bf-sites')).toHaveTextContent("Adds to today's measurements · waist + neck give body fat");
   });
 
   it('Add measurement on a day with no tape says nothing extra', async () => {
