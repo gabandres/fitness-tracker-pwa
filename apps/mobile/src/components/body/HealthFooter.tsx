@@ -58,11 +58,17 @@ export function HealthFooter() {
       style={styles.row}
       onPress={() => router.push('/connected-apps')}
       accessibilityRole="link"
+      // The line as the ONE label, the text node out of the tree: TalkBack
+      // read the sentence twice, once merged from the child and once from the
+      // text itself (S25 r17 TB-6).
+      accessibilityLabel={line}
       accessibilityHint={t('body.healthFooterA11y')}
       testID="body-health-footer"
     >
       <BodyIcon sf="heart.text.square" ion="heart-outline" size={16} color={colors.muted} />
-      <Text style={styles.text}>{line}</Text>
+      <Text style={styles.text} importantForAccessibility="no" accessibilityElementsHidden>
+        {line}
+      </Text>
       <BodyIcon sf="chevron.right" ion="chevron-forward" size={14} color={colors.muted} />
     </TouchableOpacity>
   );

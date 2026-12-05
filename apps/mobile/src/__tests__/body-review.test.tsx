@@ -246,6 +246,8 @@ describe('the hero says what it is showing (bug 5, U3, D1, A10)', () => {
     const bar = s.getByTestId('goal-progress');
     expect(bar.props.accessibilityRole).toBe('progressbar');
     expect(bar.props.accessibilityValue).toEqual(expect.objectContaining({ min: 0, max: 100, now: 50 }));
+    // The range alone: TalkBack spoke a `text` AND the range (S25 r17 TB-6).
+    expect(bar.props.accessibilityValue.text).toBeUndefined();
   });
 
   it('"to go" names the trend it counts from when the weigh-in differs (S25 r4 BD-1)', async () => {

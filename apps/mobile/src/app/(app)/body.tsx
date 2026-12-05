@@ -962,7 +962,10 @@ function BodyScreen({ onRetry }: { onRetry: () => void }) {
                     accessible
                     accessibilityRole="progressbar"
                     accessibilityLabel={t('body.goalProgressA11y')}
-                    accessibilityValue={{ min: 0, max: 100, now: goalProgress.pct, text: `${formatNumber(goalProgress.pct, locale)}%` }}
+                    // The range only, no `text`: TalkBack spoke the text AND the
+                    // range ("40%", then "40.", S25 r17 TB-6). Both readers say a
+                    // 0–100 range as a percentage.
+                    accessibilityValue={{ min: 0, max: 100, now: goalProgress.pct }}
                     testID="goal-progress"
                   >
                     <View style={styles.goalTrack}>
