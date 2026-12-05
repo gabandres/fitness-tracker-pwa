@@ -150,10 +150,12 @@ describe('SET-2 — no solid-black buttons on Your data & account', () => {
 });
 
 describe('SET-3 / SET-5 / SET-8 — the other Settings pages', () => {
-  it('About you: Connect Health is a teal text action, not a second filled button beside Save', () => {
+  // Since S25 r18 REF-1 an outlined secondary button (Connected apps' shape):
+  // still never a second FILLED (ink) button beside Save.
+  it('About you: Connect Health is not a second filled button beside Save', () => {
     const src = read('app/refine-targets.tsx');
-    expect(src).toMatch(/healthBtnText: \{ color: colors\.teal/);
-    expect(src).not.toMatch(/healthBtn: \{ backgroundColor/);
+    expect(src).not.toMatch(/healthBtn: \{[^}]*backgroundColor: colors\.ink/);
+    expect(src).toMatch(/healthBtn: \{[^}]*borderWidth: 1,/);
   });
 
   it('Advanced: Phase says what it is, and an empty weight field shows an example, not "Not set lb" (r6 SET-2)', () => {
