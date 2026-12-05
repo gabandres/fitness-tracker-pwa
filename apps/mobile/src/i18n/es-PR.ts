@@ -3451,6 +3451,8 @@ export const esPR: Record<I18nKey, string> = {
   'medication.todayOpen': 'Abrir medicamentos',
   'trends.answer.pfProtein': 'En los últimos 7 días la proteína promedió {n} g al día; tu meta es {target} g.',
   'trends.answer.pfProtein4w': 'En las últimas 4 semanas la proteína promedió {n} g al día; tu meta es {target} g.',
+  'trends.answer.pfSourcePlan': 'La semana de tu plan en casa usa esa meta.',
+  'trends.answer.pfSourceTrip': 'Es tu meta de siempre, mantenida en el viaje.',
   'trends.answer.pfProteinThen': 'En ese tiempo la proteína promedió {n} g al día; tu meta es {target} g.',
   'trends.answer.pfKcalIn': 'Las calorías promedian {n}, dentro de tu rango de {min}–{max}.',
   'trends.answer.pfKcalBelow': 'Las calorías promedian {n}, por debajo de tu rango de {min}–{max}.',

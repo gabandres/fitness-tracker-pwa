@@ -3434,6 +3434,8 @@ export const ptBR: Record<I18nKey, string> = {
   'medication.todayOpen': 'Abrir medicamentos',
   'trends.answer.pfProtein': 'Nos últimos 7 dias a proteína ficou em média {n} g por dia; sua meta é {target} g.',
   'trends.answer.pfProtein4w': 'Nas últimas 4 semanas a proteína ficou em média {n} g por dia; sua meta é {target} g.',
+  'trends.answer.pfSourcePlan': 'A semana do seu plano em casa usa essa meta.',
+  'trends.answer.pfSourceTrip': 'É a sua meta de sempre, mantida na viagem.',
   'trends.answer.pfProteinThen': 'Nesse período a proteína teve média de {n} g por dia; sua meta é {target} g.',
   'trends.answer.pfKcalIn': 'As calorias estão em média {n}, dentro da sua faixa de {min}–{max}.',
   'trends.answer.pfKcalBelow': 'As calorias estão em média {n}, abaixo da sua faixa de {min}–{max}.',

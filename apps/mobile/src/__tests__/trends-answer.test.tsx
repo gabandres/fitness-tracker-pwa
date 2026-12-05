@@ -102,7 +102,7 @@ describe('trendsAnswer', () => {
 });
 
 describe('trendsAnswer — protein first', () => {
-  const pf = { source: 'plan' as const, proteinTarget: 140, proteinFloor: 120, kcalMin: 1850, kcalMax: 2150 };
+  const pf = { source: 'setting' as const, proteinTarget: 140, proteinFloor: 120, kcalMin: 1850, kcalMax: 2150 };
   const week = { avgUnderTarget: 300, weightSlopeLbPerWeek: -0.6, avgCalories: 1550, avgProtein: 127.6 };
 
   it('talks about protein, and places the calories in the range', () => {
@@ -147,6 +147,16 @@ describe('trendsAnswer — protein first', () => {
     const a = trendsAnswer({ ...base, insights: week, proteinFirst: { ...pf, kcalMin: 1850, kcalMax: 1850 } });
     if (a.kind !== 'sentence') throw new Error('expected sentences');
     expect(plain(a.eating ?? '')).toBe('Over the last 7 days protein averaged 128 g a day; your target is 140 g.');
+  });
+
+  // S25 r17 N10: 160 g on a home week, 145 g on a trip, and nothing said why.
+  it('says where a plan\'s or a trip\'s protein target comes from', () => {
+    const plan = trendsAnswer({ ...base, insights: week, proteinFirst: { ...pf, source: 'plan', kcalMin: 1850, kcalMax: 1850 } });
+    if (plan.kind !== 'sentence') throw new Error('expected sentences');
+    expect(plain(plan.eating ?? '')).toBe("Over the last 7 days protein averaged 128 g a day; your target is 140 g. Your home plan's week uses that target.");
+    const trip = trendsAnswer({ ...base, insights: week, proteinFirst: { ...pf, source: 'trip', kcalMin: 1850, kcalMax: 1850 } });
+    if (trip.kind !== 'sentence') throw new Error('expected sentences');
+    expect(plain(trip.eating ?? '')).toMatch(/That is your usual target, kept on the trip\.$/);
   });
 
   it('without the mode, the sentence is the one it always was', () => {

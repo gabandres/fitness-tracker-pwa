@@ -305,7 +305,11 @@ export function trendsAnswer(input: {
             max: formatNumber(displayKcalRange(pf).max, locale),
           })
         : null;
-    eating = calories ? `${protein} ${calories}` : protein;
+    // Where a plan's or a trip's protein target comes from (S25 r17 N10): the
+    // same account read 160 g on a home week and 145 g on a trip, unexplained.
+    const sourceNote =
+      pf.source === 'plan' ? t('trends.answer.pfSourcePlan') : pf.source === 'trip' ? t('trends.answer.pfSourceTrip') : null;
+    eating = [protein, sourceNote, calories].filter(Boolean).join(' ');
   } else if (input.hasTarget) {
     const lead = input.leadInsights;
     const v = balanceVerdict((lead ?? insights).avgUnderTarget);
