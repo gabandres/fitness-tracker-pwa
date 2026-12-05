@@ -32,7 +32,8 @@ Gated on the full suites (mobile jest 4281/4281, core vitest 2981/2981, tsc, Rea
   (TB-4); Body's goal bar and Health line each speak once (TB-6); the Train card leads with its name (TB-7). Open: TB-5
   (the native sheet's dimming node, a binary) and TB-8 (the Water row order: the label already comes first in the tree
   and on screen, and RN 0.86's `experimental_accessibilityOrder` sits behind a native flag that is off; needs a device).
-No native change. OTA from `HEAD_SHA` (gated `ota-release.sh`): iOS group `IOS_GROUP`, Android `ANDROID_GROUP` (vc 53).
+No native change. OTA from `d9cfb764` (gated `ota-release.sh`): iOS group
+`66a758b4-3ed2-470c-b1cf-658d7d7b47d0`, Android `6f3dbf3d-df95-4246-9e4c-4e9f49c2ba54` (vc 53).
 
 ## 2026-12-04 — Sentry: IGNIA-MOBILE-1D ignored as OS noise
 
