@@ -4,6 +4,36 @@ Entries below that cite "the row in `apps/mobile/AGENTS.md`" mean the OTA/build
 ledger, which moved verbatim to `apps/mobile/docs/fingerprint-ledger.md` on
 2026-09-14 (AGENTS.md keeps only the current-fingerprint table).
 
+## 2026-12-05 — S25 round 18: the thirteenth UX OTA (every entry form confirms from the header; re-score pending)
+
+Gated on the full suites (mobile jest 4300/4300, core vitest 2981/2981, tsc, React Compiler skips 6).
+- **Today/logging:** Check and add and Edit entry now confirm from the header like Write it in and Log weight, faint
+  until they can save; the pinned bar is gone (SHEET-2). A tap on the faint button says what is missing (Calories
+  outlined and focused; an untouched edit says "Change something to save."). Check and add shows "Adds 105 kcal · 1 g
+  protein" under the portion row, and the header's spoken label still carries the totals. Delete is the edit form's
+  last row, alone, with its confirm/undo unchanged. A US user's basis line leads with ounces (UNIT-2). The 0–10 hunger
+  scale is one row of 11 segments (HUNG-2). The faint Water Add / Sleep Save now say what is missing when tapped, as
+  Write it in does (r17 SHEET-1 follow-up, `cb6e5d70`). Numbers explained gives maintenance one name and shortens
+  Measured (GLOS-1/3); the History legend's "no mark" line is shorter (HIS-2, part).
+- **Trends/Body:** a per-day share above maintenance now leads with why the week is still a loss and reads "up to …
+  kcal" in muted text (TR-1c, display only: the budget maths are unchanged). The Protein chart's top tick says "g"
+  (TR-11, part); the Weight trend card says where the trend stands (TR-13); the protein-first sentence names the home
+  plan by its own label (V17-1); on a trip the weight chart carries Body's trip footnote (V16-5, copy). Body says
+  "measurements", not "tape" (BD-7); a lone Chest's half-row holds "More: hip, bicep" (BD-5b); the body-fat source is
+  plain muted text (BD-6).
+- **Train:** Push, Pull and Legs starters say 8–15 reps (TRN-9); the inline tip uses a tip glyph (TRN-21); Training
+  terms say collapsed, the rest your template sets, and whose Zone 2 band (TRN-24, TRN-20); exercise detail says "best
+  of N sessions", "Best est. 1RM" and spells out RIR (TRN-23); a timer glyph labels the session clock (TRN-25); Finish
+  lists the default chip first (TRN-22); the RIR sheet's clear reads Skip and its chips sit in two even rows; a past
+  session's Delete sits alone (TRN-26); the editor row names the next weight first (TRN-16b); the editor's bottom slack
+  only applies while a card is open (TRN-3b); "Best" sits under the set's trophy (TRN-19).
+- **Settings:** the Daily targets pace-gap line is one sentence (DT-3) and Automatic a one-line caption (DT-4); About
+  you's intro drops "now" (REF-3) and Connect is an outlined button (REF-1); streak milestones use numerals (MIL-2) and
+  "What you have earned" is a section header (MIL-1, part); Advanced's minimum drops the water-weight jargon and shows
+  today's target (ADV-1); sign-out names the account; Units sits on its caption (SET-14); the trip card says "Trip
+  name" and names the trip in its button labels (V17-2); the estimated-meal size chips say kcal (V16-6).
+No native change. OTA pending.
+
 ## 2026-12-05 — Write it in: the faint header Add says what is missing (OTA)
 
 Owner report: with protein typed and Calories empty, the faint header Add (round 17 SHEET-1) did nothing and the only
