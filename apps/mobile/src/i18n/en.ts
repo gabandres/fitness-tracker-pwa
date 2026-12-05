@@ -2806,8 +2806,8 @@ export const en = {
   // (`UX_AUDIT.md` §S12 rejects shame-based gamification).
   //
   // **Relaxed by the owner (S25 r17), one string wide:** `milestones.nextStreak`
-  // may name the next streak milestone ("Next milestone: Thirty days of
-  // logging."). It still gives no count, no "to go", no encouragement, and the
+  // may name the next streak milestone ("Next milestone: 30 days of
+  // logging."; numerals beside the "21-day logging streak" since S25 r18 MIL-2). It still gives no count, no "to go", no encouragement, and the
   // screen still draws earned milestones only; the test exempts that key from
   // the word "next" alone.
   //
@@ -2829,9 +2829,9 @@ export const en = {
   'milestones.empty': 'Nothing here yet. Milestones appear as you log.',
   'milestones.streak-7': 'A week of logging',
   'milestones.streak-14': 'Two weeks of logging',
-  'milestones.streak-30': 'Thirty days of logging',
-  'milestones.streak-60': 'Sixty days of logging',
-  'milestones.streak-100': 'A hundred days of logging',
+  'milestones.streak-30': '30 days of logging',
+  'milestones.streak-60': '60 days of logging',
+  'milestones.streak-100': '100 days of logging',
   'milestones.first-weigh-in': 'First weigh-in',
   'milestones.first-scan': 'First meal scanned',
   'milestones.first-fast': 'First fast recorded',

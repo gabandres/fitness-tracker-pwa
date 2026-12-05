@@ -58,7 +58,7 @@ it('names the next streak milestone under the streak, and no count', async () =>
   mockParams = { streak: '21' };
   mockEarned = { 'streak-7': backfill, 'streak-14': backfill };
   const view = await render(<MilestonesScreen />);
-  expect(view.getByTestId('milestones-next')).toHaveTextContent(/^Next milestone: Thirty days of logging\.$/);
+  expect(view.getByTestId('milestones-next')).toHaveTextContent(/^Next milestone: 30 days of logging\.$/);
   expect(view.queryByText(/\d+ (more|days to go)/)).toBeNull();
   expect(view.queryByTestId('milestone-streak-30')).toBeNull();
 });
