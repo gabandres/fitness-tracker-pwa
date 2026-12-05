@@ -196,6 +196,11 @@ const EntryRow = memo(function EntryRow({
   // `scheduleOnRN` as the drag crosses `FULL_SWIPE`, read on release — never
   // during render.
   const armed = useRef<'delete' | 'preset' | null>(null);
+  // Whether a swipe has revealed the actions (S25 r17 TB-2). Closed, they are
+  // out of the accessibility tree: TalkBack stopped on "Save to Quick add" and
+  // "Delete" BEFORE each entry's own label. The row's `accessibilityActions`
+  // carry the same actions for a screen reader.
+  const [revealed, setRevealed] = useState(false);
   const label = log.mealLabel || t('today.entry');
   const kcal = formatNumber(log.calories, locale);
   const sub = [timeOf(log.date, locale), macroLine(log, t, locale)].filter(Boolean).join('  ·  ');
@@ -399,7 +404,9 @@ const EntryRow = memo(function EntryRow({
       leftThreshold={40}
       overshootRight={!!onDelete}
       overshootLeft={canSavePreset}
+      onSwipeableClose={() => setRevealed(false)}
       onSwipeableWillOpen={() => {
+        setRevealed(true);
         const run = armed.current;
         armed.current = null;
         if (run === 'delete') remove();
@@ -419,6 +426,7 @@ const EntryRow = memo(function EntryRow({
                   if (on) haptics.selection();
                 }}
                 onPress={remove}
+                hidden={!revealed}
                 testID={`entry-swipe-delete-${log.id}`}
               />
             )
@@ -439,6 +447,7 @@ const EntryRow = memo(function EntryRow({
                   if (on) haptics.selection();
                 }}
                 onPress={savePreset}
+                hidden={!revealed}
                 testID={`entry-swipe-preset-${log.id}`}
               />
             )
@@ -468,6 +477,7 @@ function SwipeAction({
   color,
   onArm,
   onPress,
+  hidden,
   testID,
 }: {
   side: 'left' | 'right';
@@ -478,6 +488,8 @@ function SwipeAction({
   color: string;
   onArm: (armed: boolean) => void;
   onPress: () => void;
+  /** Closed behind the row: out of the a11y tree (TB-2). */
+  hidden: boolean;
   testID: string;
 }) {
   const styles = useThemedStyles(createStyles);
@@ -495,6 +507,8 @@ function SwipeAction({
   return (
     <Animated.View
       style={[styles.swipeAction, { backgroundColor: color }, side === 'right' ? styles.swipeRight : styles.swipeLeft, fill]}
+      importantForAccessibility={hidden ? 'no-hide-descendants' : 'auto'}
+      accessibilityElementsHidden={hidden}
     >
       <TouchableOpacity
         style={styles.swipeActionBtn}

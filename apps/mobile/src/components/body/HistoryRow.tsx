@@ -81,6 +81,14 @@ export function HistoryRow({
   const stacked = useStacked();
   const swipe = useRef<SwipeableMethods>(null);
   const [menuOpen, setMenuOpen] = useState(false);
+  // Closed, the swipe buttons are out of the a11y tree (S25 r17 TB-2):
+  // TalkBack read "Edit", "Remove" before each row's own label, two extra
+  // stops per weigh-in. The row's `accessibilityActions` carry both.
+  const [revealed, setRevealed] = useState(false);
+  const hideClosed = {
+    importantForAccessibility: revealed ? ('auto' as const) : ('no-hide-descendants' as const),
+    accessibilityElementsHidden: !revealed,
+  };
 
   /** Close the Android menu, then act — after its exit, so the editor's
    *  sheet does not open under a menu still on its way out. */
@@ -104,6 +112,8 @@ export function HistoryRow({
       overshootLeft={false}
       overshootRight={false}
       containerStyle={styles.swipeContainer}
+      onSwipeableWillOpen={() => setRevealed(true)}
+      onSwipeableClose={() => setRevealed(false)}
       renderLeftActions={() => (
         <TouchableOpacity
           style={[styles.action, styles.actionEdit]}
@@ -114,6 +124,7 @@ export function HistoryRow({
           }}
           accessibilityRole="button"
           accessibilityLabel={t('common.edit')}
+          {...hideClosed}
         >
           <BodyIcon sf="pencil" ion="pencil" size={20} color={colors.onFill} />
         </TouchableOpacity>
@@ -128,6 +139,7 @@ export function HistoryRow({
           }}
           accessibilityRole="button"
           accessibilityLabel={t('common.remove')}
+          {...hideClosed}
           testID={deleteTestID ? `${deleteTestID}-swipe` : undefined}
         >
           <BodyIcon sf="trash" ion="trash-outline" size={20} color={colors.onFill} />

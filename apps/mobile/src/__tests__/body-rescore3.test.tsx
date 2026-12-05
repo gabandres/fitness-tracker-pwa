@@ -160,7 +160,9 @@ describe('bug 6 — Undo of a weigh-in that came from Health', () => {
     mockDeleteWeighIn.mockResolvedValue({ landed: Promise.resolve('saved'), fromHealth: Promise.resolve(fromHealth) });
     mockSetWeight.mockResolvedValue({ landed: Promise.resolve('saved'), trend: { beforeLb: null, afterLb: null } });
     const s = await render(<BodyScreen />);
-    await fireEvent.press(s.getByTestId(`weighin-delete-${TODAY}-swipe`));
+    // Closed, the swipe button is out of the a11y tree (S25 r17 TB-2).
+    expect(s.queryByTestId(`weighin-delete-${TODAY}-swipe`)).toBeNull();
+    await fireEvent.press(s.getByTestId(`weighin-delete-${TODAY}-swipe`, { includeHiddenElements: true }));
     await waitFor(() => expect(mockShowToast).toHaveBeenCalled());
     const opts = mockShowToast.mock.calls[0][1] as { action: { onPress: () => void } };
     await act(async () => opts.action.onPress());

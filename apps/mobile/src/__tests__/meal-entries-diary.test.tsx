@@ -67,7 +67,21 @@ describe('MealEntries diary', () => {
     const view = await render(
       <MealEntries logs={[lunch]} onPress={() => {}} onDelete={() => {}} onSavePreset={() => {}} />,
     );
-    expect(view.getByTestId('entry-swipe-delete-l1').props.accessibilityLabel).toBe('Delete');
-    expect(view.getByTestId('entry-swipe-preset-l1').props.accessibilityLabel).toBe('Save to Quick add');
+    const hidden = { includeHiddenElements: true };
+    expect(view.getByTestId('entry-swipe-delete-l1', hidden).props.accessibilityLabel).toBe('Delete');
+    expect(view.getByTestId('entry-swipe-preset-l1', hidden).props.accessibilityLabel).toBe('Save to Quick add');
+  });
+
+  // S25 r17 TB-2: TalkBack stopped on "Save to Quick add" and "Delete" before
+  // each entry's label. Closed, the swipe buttons are out of the tree; the row
+  // carries the same actions for a screen reader.
+  it('closed swipe actions are hidden from a screen reader; the row carries them', async () => {
+    const view = await render(
+      <MealEntries logs={[lunch]} onPress={() => {}} onDelete={() => {}} onSavePreset={() => {}} />,
+    );
+    expect(view.queryByTestId('entry-swipe-delete-l1')).toBeNull();
+    expect(view.queryByTestId('entry-swipe-preset-l1')).toBeNull();
+    const names = (view.getByTestId('entry-l1').props.accessibilityActions as { name: string }[]).map((a) => a.name);
+    expect(names).toEqual(expect.arrayContaining(['savePreset', 'delete']));
   });
 });
