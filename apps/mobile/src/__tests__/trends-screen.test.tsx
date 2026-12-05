@@ -524,8 +524,19 @@ describe('the budget face', () => {
   it('a TAP on a day opens it in History (it was long-press only)', async () => {
     mockTrends.mockReturnValue(state());
     const view = await render(<Trends />);
-    await fireEvent.press(view.getByTestId('budget-bar-2026-09-30'));
+    await fireEvent.press(view.getByTestId('budget-bar-2026-09-30', { includeHiddenElements: true }));
     expect(mockPush).toHaveBeenCalledWith('/history/2026-09-30');
+  });
+
+  // S25 r17 TB-3: TalkBack read MON…SUN as seven stops with the day name only.
+  // The columns are out of the tree; the strip's sentence and stepper say each day.
+  it('the day columns are no screen-reader stops; the strip is one', async () => {
+    mockTrends.mockReturnValue(state());
+    const view = await render(<Trends />);
+    expect(view.queryByTestId('budget-bar-2026-09-30')).toBeNull();
+    const col = view.getByTestId('budget-bar-2026-09-30', { includeHiddenElements: true });
+    expect(col.props.importantForAccessibility).toBe('no-hide-descendants');
+    expect(view.getByTestId('budget-strip').props.accessibilityLabel).toBeTruthy();
   });
 });
 

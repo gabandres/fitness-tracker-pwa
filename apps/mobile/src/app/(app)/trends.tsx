@@ -1533,7 +1533,14 @@ function Budget({
                 onPress={() => onOpenDay(b.dateKey)}
                 onLongPress={CONTEXT_MENUS ? undefined : () => { haptics.tap(); setMenuKey(b.dateKey); }}
                 // Inside the adjustable element above, so never a separate stop.
+                // `accessible={false}` alone is not enough on Android: a
+                // pressable column stays focusable and TalkBack read MON…SUN as
+                // seven stops with only the day name (S25 r17 TB-3). The
+                // strip's own sentence and stepper carry each day.
                 accessible={false}
+                focusable={false}
+                importantForAccessibility="no-hide-descendants"
+                accessibilityElementsHidden
                 testID={`budget-bar-${b.dateKey}`}
               >
                 <View style={styles.barTrack}>
