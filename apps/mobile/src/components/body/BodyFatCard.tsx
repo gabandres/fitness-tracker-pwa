@@ -133,11 +133,12 @@ export function BodyFatCard({
         >
           {shown ? `${formatNumber(shown.pct, locale)}%` : '—'}
         </Text>
-        <View style={[styles.chip, shown ? styles.chipOn : styles.chipOff]}>
-          <Text style={[styles.chipText, shown ? styles.chipTextOn : styles.chipTextOff]} testID="bodyfat-source">
-            {source}
-          </Text>
-        </View>
+        {/* Plain muted text, not a teal pill (S25 r18 BD-6): teal is the
+            link colour ("See in Body", "Show all"), and this names the source;
+            it does nothing when tapped. */}
+        <Text style={styles.sourceText} testID="bodyfat-source">
+          {source}
+        </Text>
       </View>
       {/* When, what changed, and what next (S25 r2 TB-7): "15.1%" alone said
           neither how old it was nor whether it was moving. */}
@@ -212,12 +213,7 @@ const createStyles = ({ colors, scheme }: Theme) =>
     // "15.1%" → "15." clip, from the other direction.
     valueRow: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: space.md },
     value: { fontFamily: type.display, fontSize: font.h1, color: colors.ink },
-    chip: { flexShrink: 1, borderRadius: radius.pill, paddingHorizontal: space.md, paddingVertical: 4 },
-    chipOn: { backgroundColor: colors.tealSoft },
-    chipOff: { backgroundColor: colors.inputBg },
-    chipText: { fontSize: font.small, fontWeight: '700' },
-    chipTextOn: { color: colors.tealSolid },
-    chipTextOff: { color: colors.muted },
+    sourceText: { flexShrink: 1, fontSize: font.small, fontWeight: '600', color: colors.muted },
     hint: { fontSize: font.small, color: colors.muted },
     // The same bordered 44 pt button as Body's "Add" (V3 / A7).
     fixBtn: {

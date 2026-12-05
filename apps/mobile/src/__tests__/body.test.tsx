@@ -108,6 +108,10 @@ describe('Body screen — the body-fat card (ADR-0043)', () => {
     const screen = await render(<BodyScreen />);
     expect(screen.getByTestId('bodyfat-value').props.children).toBe('18.2%');
     expect(screen.getByTestId('bodyfat-source').props.children).toBe('U.S. Navy estimate');
+    // Muted text, not a teal pill (S25 r18 BD-6): it is a source, not a link.
+    const { palettes } = require('@/theme');
+    const src = require('react-native').StyleSheet.flatten(screen.getByTestId('bodyfat-source').props.style);
+    expect([palettes.light.colors.muted, palettes.dark.colors.muted]).toContain(src.color);
   });
 
   it('a newer DXA wins — with its method and date, and the tape estimate kept beside it', async () => {
