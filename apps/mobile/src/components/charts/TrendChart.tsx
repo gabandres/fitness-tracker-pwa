@@ -419,10 +419,25 @@ function TrendChartImpl({
       height,
       padT: PAD.padT,
       padB: PAD.padB,
-      lines: lineYs.map((ys) => ys.map((y, i) => (y == null ? null : { x: xs[i], y }))),
+      lines: [
+        ...lineYs.map((ys) => ys.map((y, i) => (y == null ? null : { x: xs[i], y }))),
+        // The target line too (review): a label with it through the words
+        // reads as badly as one on the maintenance line.
+        ...(refStepPath && steps
+          ? [steps.map((v, i) => ({ x: xs[i], y: yAt(v, domain, frame) }))]
+          : refY != null
+            ? [[{ x: refLeft ?? frame.padL, y: refY }, { x: width, y: refY }]]
+            : []),
+      ],
       marks: covers,
       dots: dotPoints.flatMap((d) => d.pts),
-      avoid: refBox ? [refBox] : [],
+      avoid: [
+        ...(refBox ? [refBox] : []),
+        // The unlogged lead band's label ("No logs yet") is placed first.
+        ...(leadBand && leadNote
+          ? [{ left: leadBand.x + 4, top: leadBand.labelTop, width: labelWidth(leadNote.label, axisFont), height: Math.ceil(axisFont * 1.35) }]
+          : []),
+      ],
     });
     const annotationLabels = notes.map((nt, i) => ({ ...nt, top: tops[i] }));
     return {
