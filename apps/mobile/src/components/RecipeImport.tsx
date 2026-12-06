@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SheetTextInput } from '@/components/SheetTextInput';
 import { parseRecipeFromHtml, type ParsedRecipe, withUnit } from '@macrolog/core';
 import { useLocale, useT } from '@/i18n';
@@ -125,7 +125,37 @@ export function RecipeImport({ onApply, onCancel, onClose, onDirtyChange }: Prop
 
   return (
     <View style={styles.wrap}>
-      <SubSheetHeader title={t('recipeImport.title')} onBack={onCancel} onClose={onClose} backTestID="recipe-import-back" closeTestID="recipe-import-close" />
+      <SubSheetHeader
+        title={t('recipeImport.title')}
+        onBack={onCancel}
+        onClose={onClose}
+        backTestID="recipe-import-back"
+        closeTestID="recipe-import-close"
+        // One confirm, top right, as every logging sheet's (S25 r21 SAVE-1):
+        // Import while there is no recipe, then Use this. They were an inline
+        // pill beside the field and a slab at the foot.
+        confirm={
+          result
+            ? { label: t('recipeImport.useThis'), onPress: apply, disabled: !canApply, testID: 'recipe-import-apply' }
+            : {
+                label: loading ? t('recipeImport.fetching') : t('recipeImport.fetch'),
+                onPress: () => void fetchRecipe(),
+                disabled: loading || noUrl,
+                // The fetch can take up to 8 s; "busy" tells a screen reader
+                // the tap landed (audit #19).
+                busy: loading,
+                // A faint tap says what is missing (DT-6's pattern).
+                onDisabledPress: loading
+                  ? undefined
+                  : () => {
+                      haptics.tap();
+                      setError(t('recipeImport.errEmpty'));
+                    },
+                accessibilityHint: noUrl ? t('recipeImport.errEmpty') : undefined,
+                testID: 'recipe-import-fetch',
+              }
+        }
+      />
       {/* ONE instruction, with its example (S25 r4 IMP-2): the sheet said
           "paste a recipe URL" and then, under the field, "paste a link to a
           recipe page" — the same sentence twice, the first in jargon. The
@@ -151,27 +181,9 @@ export function RecipeImport({ onApply, onCancel, onClose, onDirtyChange }: Prop
           accessibilityLabel={t('recipeImport.urlA11y')}
           testID="recipe-import-url"
         />
-        {/* Off until there is a link (S25 r3 IMP-1), with its reason drawn
-            under the row and spoken as the hint — live-but-useless was the
-            r2 answer and the reviewer read it as broken. */}
-        <TouchableOpacity
-          style={[styles.fetchBtn, stacked && styles.fetchBtnStacked, (loading || noUrl) && styles.btnDisabled]}
-          onPress={fetchRecipe}
-          disabled={loading || noUrl}
-          accessibilityRole="button"
-          accessibilityHint={noUrl ? t('recipeImport.errEmpty') : undefined}
-          // The fetch can take up to 8 s; "busy" is what tells a screen
-          // reader the tap landed (audit #19).
-          accessibilityState={{ disabled: loading || noUrl, busy: loading }}
-          testID="recipe-import-fetch"
-        >
-          <Text style={styles.fetchText}>
-            {loading ? t('recipeImport.fetching') : t('recipeImport.fetch')}
-          </Text>
-        </TouchableOpacity>
       </View>
 
-      {/* Why Import is off is the line above (and Import's spoken hint). */}
+      {/* Why Import is off: a faint tap on it writes the reason here (and it is Import's spoken hint). */}
       {error ? (
         <Text style={styles.error} accessibilityRole="alert" accessibilityLiveRegion="polite">
           {error}
@@ -224,18 +236,6 @@ export function RecipeImport({ onApply, onCancel, onClose, onDirtyChange }: Prop
           {t('recipeImport.noKcal')}
         </Text>
       ) : null}
-      {result ? (
-        <TouchableOpacity
-          style={[styles.apply, !canApply && styles.btnDisabled]}
-          onPress={apply}
-          disabled={!canApply}
-          accessibilityRole="button"
-          accessibilityState={{ disabled: !canApply }}
-          testID="recipe-import-apply"
-        >
-          <Text style={styles.applyText}>{t('recipeImport.useThis')}</Text>
-        </TouchableOpacity>
-      ) : null}
     </View>
   );
 }
@@ -260,20 +260,6 @@ const createStyles = ({ colors }: Theme) => StyleSheet.create({
   urlInput: { flex: 1 },
   rowStacked: { flexDirection: 'column', alignItems: 'stretch', gap: space.sm },
   urlInputStacked: { flex: 0 },
-  fetchBtnStacked: { alignSelf: 'flex-start' },
-  fetchBtn: {
-    // A full target (#19): it measured ~34 dp tall with only its padding.
-    minHeight: TARGET,
-    justifyContent: 'center',
-    backgroundColor: colors.card,
-    borderWidth: 1,
-    borderColor: colors.ink,
-    borderRadius: radius.pill,
-    paddingHorizontal: space.lg,
-    paddingVertical: space.sm,
-  },
-  btnDisabled: { opacity: 0.4 },
-  fetchText: { fontSize: font.small, fontWeight: '800', color: colors.ink },
   error: { fontSize: font.small, color: colors.danger, lineHeight: 18 },
   resultScroll: { maxHeight: 180 },
   how: { marginTop: space.md, gap: space.sm, padding: space.md, borderRadius: radius.md, backgroundColor: colors.card },
@@ -293,11 +279,4 @@ const createStyles = ({ colors }: Theme) => StyleSheet.create({
   resultName: { fontSize: font.body, color: colors.ink, fontWeight: '700' },
   resultMeta: { fontSize: font.small, color: colors.muted },
   resultIng: { fontSize: font.small, color: colors.faint, marginTop: 2 },
-  apply: {
-    backgroundColor: colors.accent,
-    borderRadius: radius.pill,
-    paddingVertical: space.md,
-    alignItems: 'center',
-  },
-  applyText: { fontSize: font.body, fontWeight: '800', color: colors.onFill },
 });

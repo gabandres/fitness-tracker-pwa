@@ -276,11 +276,16 @@ describe('TL-8 — a pushed step can close the whole sheet', () => {
     expect(onBack).toHaveBeenCalled();
   });
 
-  it('the recipe builder passes its close through', async () => {
-    const onClose = jest.fn();
-    const view = await render(<RecipeBuilder onApply={jest.fn()} onCancel={jest.fn()} onClose={onClose} />);
-    await fireEvent.press(view.getByTestId('recipe-close'));
-    expect(onClose).toHaveBeenCalled();
+  // S25 r21 SAVE-1: the builder's confirm moved to the header's right slot,
+  // so it has Write it in's shape: ‹ back to the search, Use this top right
+  // (the sheet still closes by its grabber / a swipe down).
+  it('the recipe builder: ‹ steps back, its confirm sits top right', async () => {
+    const onCancel = jest.fn();
+    const view = await render(<RecipeBuilder onApply={jest.fn()} onCancel={onCancel} onClose={jest.fn()} />);
+    expect(view.queryByTestId('recipe-close')).toBeNull();
+    expect(view.getByTestId('recipe-apply').props.accessibilityState).toMatchObject({ disabled: true });
+    await fireEvent.press(view.getByTestId('recipe-back'));
+    expect(onCancel).toHaveBeenCalled();
   });
 });
 

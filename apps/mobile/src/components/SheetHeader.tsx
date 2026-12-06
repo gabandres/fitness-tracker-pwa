@@ -27,6 +27,8 @@ export interface SheetHeaderAction {
    *  screen reader, but a tap says why (S25 r12 BD-3) instead of doing
    *  nothing. */
   onDisabledPress?: () => void;
+  /** Working (a fetch in flight): said to a screen reader as busy. */
+  busy?: boolean;
 }
 
 interface Props {
@@ -91,7 +93,7 @@ export function SheetHeader({ title, leading, trailing, trailingNode, titleAcces
         accessibilityRole="button"
         accessibilityLabel={a.accessibilityLabel ?? a.label}
         accessibilityHint={a.accessibilityHint}
-        accessibilityState={{ disabled: !!a.disabled }}
+        accessibilityState={a.busy != null ? { disabled: !!a.disabled, busy: a.busy } : { disabled: !!a.disabled }}
         hitSlop={4}
         testID={a.testID}
       >

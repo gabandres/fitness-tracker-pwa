@@ -11,6 +11,7 @@ import { localSearch, warmFoodIndex } from '@/lib/localFoodSearch';
 import { useUnitSystem } from '@/lib/use-unit-system';
 import { formatNumber } from '@/lib/date-format';
 import * as haptics from '@/lib/haptics';
+import { announce } from '@/lib/a11y';
 import { useStacked } from '@/lib/font-scale';
 import { stepPortion } from '@/lib/portion-step';
 import { useA11yFocus } from '@/lib/use-a11y-focus';
@@ -250,7 +251,28 @@ export function RecipeBuilder({ onApply, onCancel, onClose, onDirtyChange }: Pro
 
   return (
     <View style={styles.wrap}>
-      <SubSheetHeader title={t('recipe.title')} titleRef={titleRef} onBack={onCancel} onClose={onClose} backTestID="recipe-back" closeTestID="recipe-close" />
+      <SubSheetHeader
+        title={t('recipe.title')}
+        titleRef={titleRef}
+        onBack={onCancel}
+        onClose={onClose}
+        backTestID="recipe-back"
+        closeTestID="recipe-close"
+        // The confirm top right, as every logging sheet's (S25 r21 SAVE-1):
+        // it was a faint slab at the foot. Faint until a serving has
+        // calories; a faint tap says what is missing.
+        confirm={{
+          label: t('recipe.useThis'),
+          onPress: apply,
+          disabled: !canApply,
+          onDisabledPress: () => {
+            haptics.tap();
+            announce(anyInvalid ? invalidMessages.join(' ') : totals.kcal > 0 ? t('recipe.roundsToZero') : t('recipe.applyHint'));
+          },
+          accessibilityHint: !canApply && !anyInvalid && totals.kcal <= 0 ? t('recipe.applyHint') : undefined,
+          testID: 'recipe-apply',
+        }}
+      />
 
       {/* A visible label (WCAG 3.3.2): the placeholder was the only one, and
           it went the moment anything was typed. */}
@@ -485,17 +507,6 @@ export function RecipeBuilder({ onApply, onCancel, onClose, onDirtyChange }: Pro
       {!canApply && !anyInvalid && totals.kcal <= 0 ? (
         <Text style={styles.applyHint} testID="recipe-apply-hint">{t('recipe.applyHint')}</Text>
       ) : null}
-      <TouchableOpacity
-        style={[styles.apply, !canApply && styles.applyDisabled]}
-        onPress={apply}
-        disabled={!canApply}
-        accessibilityRole="button"
-        accessibilityState={{ disabled: !canApply }}
-        accessibilityHint={!canApply && !anyInvalid && totals.kcal <= 0 ? t('recipe.applyHint') : undefined}
-        testID="recipe-apply"
-      >
-        <Text style={styles.applyText}>{t('recipe.useThis')}</Text>
-      </TouchableOpacity>
     </View>
   );
 }
@@ -577,8 +588,5 @@ const createStyles = ({ colors }: Theme) => StyleSheet.create({
   perServing: { alignItems: 'flex-end', gap: space.xs },
   perServingStacked: { alignItems: 'flex-start' },
   perValue: { fontSize: font.body, color: colors.ink, fontWeight: '700' },
-  apply: { backgroundColor: colors.ink, borderRadius: radius.md, paddingVertical: space.lg, alignItems: 'center', marginTop: space.sm },
-  applyDisabled: { opacity: 0.4 },
   applyHint: { fontSize: font.small, color: colors.muted },
-  applyText: { color: colors.onInk, fontWeight: '700', fontSize: font.h3 },
 });

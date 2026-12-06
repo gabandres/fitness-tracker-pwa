@@ -43,8 +43,12 @@ describe('RelogSheet', () => {
   it('starts with nothing picked, and its button says so and does nothing', async () => {
     const onConfirm = jest.fn();
     const ui = await render(<RelogSheet visible logs={LOGS} onClose={jest.fn()} onConfirm={onConfirm} />);
+    // Add sits in the header since S25 r21 SAVE-1: faint, and the line over
+    // the list says what to do.
     const cta = ui.getByTestId('relog-confirm');
-    expect(cta).toHaveTextContent('Pick what to add');
+    expect(cta).toHaveTextContent('Add');
+    expect(cta.props.accessibilityState).toMatchObject({ disabled: true });
+    expect(ui.getByTestId('relog-summary')).toHaveTextContent('Pick what to add');
     await fireEvent.press(cta);
     expect(onConfirm).not.toHaveBeenCalled();
     expect(ui.getByTestId('relog-row-0').props.accessibilityState).toEqual({ checked: false });
@@ -54,10 +58,12 @@ describe('RelogSheet', () => {
     const onConfirm = jest.fn();
     const ui = await render(<RelogSheet visible logs={LOGS} onClose={jest.fn()} onConfirm={onConfirm} />);
     await fireEvent.press(ui.getByTestId('relog-row-2'));
-    expect(ui.getByTestId('relog-confirm')).toHaveTextContent('Add 1 entry · 150 kcal');
+    expect(ui.getByTestId('relog-summary')).toHaveTextContent('1 entry · 150 kcal');
+    expect(ui.getByTestId('relog-confirm').props.accessibilityLabel).toMatch(/^Add 1 entry · 150\skcal$/);
     await fireEvent.press(ui.getByTestId('relog-row-0'));
     expect(ui.getByTestId('relog-row-0').props.accessibilityState).toEqual({ checked: true });
-    expect(ui.getByTestId('relog-confirm')).toHaveTextContent('Add 2 entries · 450 kcal');
+    expect(ui.getByTestId('relog-summary')).toHaveTextContent('2 entries · 450 kcal');
+    expect(ui.getByTestId('relog-confirm').props.accessibilityLabel).toMatch(/^Add 2 entries · 450\skcal$/);
     await fireEvent.press(ui.getByTestId('relog-confirm'));
     expect(onConfirm).toHaveBeenCalledTimes(1);
     expect((onConfirm.mock.calls[0][0] as DailyLog[]).map((l) => l.id)).toEqual(['a', 'c']);
@@ -66,9 +72,9 @@ describe('RelogSheet', () => {
   it('Select all picks every row, and the same button then clears them', async () => {
     const ui = await render(<RelogSheet visible logs={LOGS} onClose={jest.fn()} onConfirm={jest.fn()} />);
     await fireEvent.press(ui.getByTestId('relog-select-all'));
-    expect(ui.getByTestId('relog-confirm')).toHaveTextContent('Add 3 entries · 1,100 kcal');
+    expect(ui.getByTestId('relog-summary')).toHaveTextContent('3 entries · 1,100 kcal');
     await fireEvent.press(ui.getByTestId('relog-select-all'));
-    expect(ui.getByTestId('relog-confirm')).toHaveTextContent('Pick what to add');
+    expect(ui.getByTestId('relog-summary')).toHaveTextContent('Pick what to add');
   });
 
   it('a row says its name, its meal and its calories to a screen reader', async () => {

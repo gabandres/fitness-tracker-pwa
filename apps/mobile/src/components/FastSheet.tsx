@@ -447,6 +447,8 @@ export function FastSheet({
   }
 
   const note = notice();
+  // A tap on the faint header Save with a time still unpicked (S25 r21 SAVE-1).
+  const [saveAsked, setSaveAsked] = useState(false);
   const editingStart = mode === 'running' || field === 'start';
   const startNow = mode === 'add' ? onStartNow : undefined;
 
@@ -485,6 +487,22 @@ export function FastSheet({
                 : 'fast.addTitle',
         )}
         leading={{ label: t('common.cancel'), onPress: () => requestClose('backdrop'), testID: 'fast-cancel' }}
+        // Save top right, as every logging sheet's (S25 r21 SAVE-1): it was a
+        // slab under the fields. Faint until both times are picked and the
+        // fast fits; a faint tap says what is missing.
+        trailing={{
+          label: t(startNow ? 'fast.savePast' : 'common.save'),
+          onPress: () => void save(),
+          disabled: !valid,
+          onDisabledPress: saving
+            ? undefined
+            : () => {
+                haptics.tap();
+                setSaveAsked(true);
+                announce(noteText || t('fast.saveHintPick'));
+              },
+          testID: 'fast-save',
+        }}
       />
 
       {startNow ? (
@@ -595,22 +613,11 @@ export function FastSheet({
         </Text>
       ) : null}
 
-      {/* Under "Start a fast now" the past fast's Save is the SECOND action
-          (S25 r5 FAST-1), outlined and named for what it saves: two equal
-          black buttons read as one choice made twice. */}
-      <PressScale
-        scaleTo={0.98}
-        style={[styles.save, startNow && styles.saveSecondary, !valid && styles.saveDisabled]}
-        onPress={save}
-        disabled={!valid}
-        accessibilityRole="button"
-        accessibilityState={{ disabled: !valid }}
-        testID="fast-save"
-      >
-        <Text style={[styles.saveText, startNow && styles.saveSecondaryText]}>
-          {t(startNow ? 'fast.savePast' : 'common.save')}
+      {saveAsked && blank ? (
+        <Text style={[styles.notice, styles.noticeNote]} accessibilityLiveRegion="polite" testID="fast-save-hint">
+          {t('fast.saveHintPick')}
         </Text>
-      </PressScale>
+      ) : null}
 
       {mode === 'edit' && onDelete ? (
         <PressScale
@@ -1091,17 +1098,6 @@ const createStyles = ({ colors }: Theme) => StyleSheet.create({
   // A note is something to know, not something blocking the button. Colouring
   // it like an error taught the reader that red means nothing in particular.
   noticeNote: { color: colors.muted },
-  save: {
-    backgroundColor: colors.ink,
-    borderRadius: radius.md,
-    paddingVertical: space.lg,
-    alignItems: 'center',
-    marginTop: space.lg,
-  },
-  saveDisabled: { opacity: 0.4 },
-  saveText: { color: colors.onInk, fontWeight: '700', fontSize: font.h3 },
-  saveSecondary: { backgroundColor: 'transparent', borderWidth: 1.5, borderColor: colors.ink },
-  saveSecondaryText: { color: colors.ink },
   delete: { alignItems: 'center', paddingVertical: space.md, marginTop: space.xs },
   deleteText: { color: colors.danger, fontWeight: '700', fontSize: font.small },
 });
