@@ -3,6 +3,9 @@
  */
 import React from 'react';
 import { fireEvent, renderWithProviders as render } from '@/test-utils';
+import { en } from '@/i18n/en';
+import { esPR } from '@/i18n/es-PR';
+import { ptBR } from '@/i18n/pt-BR';
 
 const mockBack = jest.fn();
 const mockReplace = jest.fn();
@@ -41,5 +44,13 @@ describe('WN-4 — What\'s new\'s Settings link does not stack a second Settings
     await fireEvent.press(view.getByText('Turn on Protein first in Settings'));
     expect(mockReplace).toHaveBeenCalledWith('/settings');
     expect(mockBack).not.toHaveBeenCalled();
+  });
+});
+
+describe('ADV-3 — one name for the program rules', () => {
+  it('the Advanced row names its section as the page does', () => {
+    for (const dict of [en, esPR, ptBR] as Record<string, string>[]) {
+      expect(dict['settings.advancedSub'].startsWith(`${dict['settings.programRules']},`)).toBe(true);
+    }
   });
 });

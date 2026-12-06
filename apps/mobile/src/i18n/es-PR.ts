@@ -2080,7 +2080,7 @@ export const esPR: Record<I18nKey, string> = {
   'settings.redoSetup': 'Repetir la configuración',
   'settings.redoSetupSub': 'Todas las preguntas otra vez. Tus registros se quedan; las metas cambian solo cuando termines.',
   'settings.advanced': 'Avanzado',
-  'settings.advancedSub': 'Reglas de entrenamiento, mínimos diarios, cuándo empieza tu día, repetir la configuración',
+  'settings.advancedSub': 'Reglas del programa, mínimos diarios, cuándo empieza tu día, repetir la configuración',
   'settings.dataAccount': 'Tus datos y tu cuenta',
   'settings.dataAccountSub': 'Exportar, importar, inicio de sesión, privacidad y términos, cerrar sesión, eliminar la cuenta',
   'settings.moreSection': 'Más',

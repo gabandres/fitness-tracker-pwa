@@ -2066,7 +2066,7 @@ export const ptBR: Record<I18nKey, string> = {
   'settings.redoSetup': 'Refazer a configuração',
   'settings.redoSetupSub': 'Todas as perguntas de novo. Seus registros ficam; as metas só mudam quando você terminar.',
   'settings.advanced': 'Avançado',
-  'settings.advancedSub': 'Regras de treino, mínimos diários, quando seu dia começa, refazer a configuração',
+  'settings.advancedSub': 'Regras do programa, mínimos diários, quando seu dia começa, refazer a configuração',
   'settings.dataAccount': 'Seus dados e sua conta',
   'settings.dataAccountSub': 'Exportar, importar, login, privacidade e termos, sair, excluir a conta',
   'settings.moreSection': 'Mais',

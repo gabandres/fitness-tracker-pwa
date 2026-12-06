@@ -2249,7 +2249,7 @@ export const en = {
   'settings.redoSetup': 'Redo setup',
   'settings.redoSetupSub': 'Every question again. Your logs stay; targets change only when you finish.',
   'settings.advanced': 'Advanced',
-  'settings.advancedSub': 'Training rules, daily minimums, when your day starts, redo setup',
+  'settings.advancedSub': 'Program rules, daily minimums, when your day starts, redo setup',
   'settings.dataAccount': 'Your data & account',
   'settings.dataAccountSub': 'Export, import, sign-in, privacy and terms, sign out, delete account',
   'settings.moreSection': 'More',
