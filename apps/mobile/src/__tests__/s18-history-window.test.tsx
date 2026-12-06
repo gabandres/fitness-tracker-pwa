@@ -293,6 +293,27 @@ describe('History calendar', () => {
     expect(row.props.accessibilityLabel).toMatch(/, 1,464 calories logged, 3 entries, trained, weighed 178\.5 pounds$/);
   });
 
+  // S25 r26 HIS-7: "4 entries · trained · 179.1 lb" wrapped the weight alone
+  // onto a second line, so only trained days' rows grew. Weight first,
+  // "trained" last, tighter dots.
+  it('a recent row reads weight, entries, then trained, on one tight line', async () => {
+    const key = yesterdayKey();
+    (mockHistory as { days: unknown[] }).days = [
+      { dateKey: key, totalCalories: 2137, totalProtein: 0, totalCarbs: 0, totalFat: 0, mealCount: 4, weightLb: 179.1, exercised: true },
+    ];
+    const screen = await render(<HistoryCalendar />);
+    expect(screen.getByTestId(`recent-sub-${key}`)).toHaveTextContent(/^179\.1 lb · 4 entries · trained$/);
+  });
+
+  it('a trained-only day still opens with a capital', async () => {
+    const key = yesterdayKey();
+    (mockHistory as { days: unknown[] }).days = [
+      { dateKey: key, totalCalories: 0, totalProtein: 0, totalCarbs: 0, totalFat: 0, mealCount: 0, weightLb: null, exercised: true },
+    ];
+    const screen = await render(<HistoryCalendar />);
+    expect(screen.getByTestId(`recent-sub-${key}`)).toHaveTextContent(/^Trained$/);
+  });
+
   it('the legend is one stop that says its marks in words, no glyph of its own (S25 r10)', async () => {
     (mockHistory as { days: unknown[] }).days = [];
     const screen = await render(<HistoryCalendar />);

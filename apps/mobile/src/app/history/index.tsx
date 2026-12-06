@@ -440,18 +440,22 @@ function HistoryCalendarScreen({ onRetry }: { onRetry: () => void }) {
                   >
                     <View style={styles.recentLeft}>
                       <Text style={styles.recentDate}>{dayLabel(d.dateKey, locale)}</Text>
-                      <Text style={styles.recentSub}>
+                      <Text style={styles.recentSub} testID={`recent-sub-${d.dateKey}`}>
                         {/* A trained-only or weigh-in-only day has no food
-                            rows: say what it has, not "0 entries" (HIST-1). */}
+                            rows: say what it has, not "0 entries" (HIST-1).
+                            The weight first, "trained" last, one space each
+                            side of the dot (S25 r26 HIS-7): a trained day's
+                            weight wrapped alone onto a second line, and only
+                            those rows grew. */}
                         {[
+                          d.weightLb != null ? formatBodyWeight(d.weightLb, unitSystem) : null,
                           d.mealCount > 0
                             ? `${d.mealCount} ${d.mealCount === 1 ? t('history.entryOne') : t('history.entryMany')}`
                             : null,
                           d.exercised ? t('history.exercised') : null,
-                          d.weightLb != null ? formatBodyWeight(d.weightLb, unitSystem) : null,
                         ]
                           .filter(Boolean)
-                          .join('  ·  ')
+                          .join(' · ')
                           .replace(/^[a-z]/, (c) => c.toLocaleUpperCase(locale))}
                       </Text>
                     </View>
