@@ -1573,7 +1573,9 @@ const createStyles = ({ colors, shadow }: Theme) => StyleSheet.create({
     backgroundColor: colors.tealSoft,
   },
   pillText: { fontSize: font.small, color: colors.teal, fontWeight: '700' },
-  pillMinus: { backgroundColor: colors.inputBg, borderColor: colors.line },
+  // A neutral TINT, as the add pills are a teal one (S25 r23 WAT-3): white
+  // (`inputBg`) beside teal-filled pills read as the selected chip.
+  pillMinus: { backgroundColor: colors.line, borderColor: colors.line },
   pillMinusText: { color: colors.ink },
   pillMinusUnit: { color: colors.muted },
   // NB: no backdrop / sheetWrap / sheet / handle styles here any more. Water
