@@ -393,8 +393,8 @@ describe('the charts', () => {
 
 describe('the budget face', () => {
   const WEEK = ['2026-11-30', '2026-12-01', '2026-12-02', '2026-12-03', '2026-12-04', '2026-12-05', '2026-12-06'];
-  const budgetOf = (cals: number[], elapsed: number, target: number) =>
-    computeWeeklyBudget(WEEK.map((k, i) => day(k, cals[i] ?? 0)), elapsed, target);
+  const budgetOf = (cals: number[], elapsed: number, target: number, maintenance?: number) =>
+    computeWeeklyBudget(WEEK.map((k, i) => day(k, cals[i] ?? 0)), elapsed, target, undefined, maintenance);
 
   it('counts an unlogged day at the target and says so; today keeps its own "left"', async () => {
     mockTrends.mockReturnValue(state());
@@ -457,30 +457,27 @@ describe('the budget face', () => {
     );
   });
 
-  // S25 r17 TR-1b: Mon–Fri well under a 1,850 target leaves Sat–Sun a share
-  // above the 2,0xx maintenance. That is the week's budget redistributed, not
-  // a surplus: the line says the week still ends under maintenance, by how much.
-  it('a share above maintenance says the week as a whole is still a loss (S25 r17 TR-1b)', async () => {
-    mockTrends.mockReturnValue(state({ budget: budgetOf([1000, 1000, 1000, 1000, 1000], 5, 1850) }));
+  // TR-1c (owner decision A, 2026-12-06; was r17 TR-1b … r20 TR-15b): Mon–Fri
+  // well under a 1,850 target left Sat–Sun 3,550 each, past the 2,017
+  // maintenance. A day's share now stops at maintenance, and one line says the
+  // rest of the week's room is not one day's to eat.
+  it('a share above maintenance is capped at it, and the card says so once (TR-1c)', async () => {
+    mockTrends.mockReturnValue(state({ budget: budgetOf([1000, 1000, 1000, 1000, 1000], 5, 1850, 2017) }));
     const view = await render(<Trends />);
-    // One plain line leads (S25 r18 TR-1c, r20 TR-15b); the arithmetic is
-    // behind "Why?".
-    expect(view.getByTestId('budget-above-target-why')).toHaveTextContent(
-      /^Still a loss for the week, because you ate under target earlier\.$/,
+    expect(view.getByTestId('budget-capped')).toHaveTextContent(
+      /^No day goes above your 2,017 kcal maintenance: the rest of the week’s room is not for one day\.$/,
     );
-    expect(view.queryByTestId('budget-above-maintenance-detail')).toBeNull();
-    await fireEvent.press(view.getByTestId('budget-why-toggle'));
-    expect(view.getByTestId('budget-why-toggle')).toHaveTextContent(/Hide why/);
-    const why = view.getByTestId('budget-above-maintenance-detail');
-    // 7 × maintenance − 12,950 (7 × 1,850).
-    // No 'it' that could be maintenance or the target (S25 r19 TR-15).
-    expect(why).toHaveTextContent(/^The week still ends 1,\d\d\d kcal under your (2,0\d\d) kcal maintenance: still a loss\. The days after today can go above \1 kcal only/);
-    expect(why).toHaveTextContent(/only because you ate under your 1,850 kcal target earlier\.$/);
-    // …above the share, which reads as a muted ceiling, not a bold goal.
+    // The figure is the cap, a muted ceiling, never the 3,550 share.
     const perDay = view.getByTestId('budget-per-day');
-    expect(perDay).toHaveTextContent(/^up to [\d,]+\skcal$/);
+    expect(perDay).toHaveTextContent(/^up to 2,017\skcal$/);
+    expect(view.queryByText(/3,550/)).toBeNull();
     const { StyleSheet } = require('react-native');
     expect(StyleSheet.flatten(perDay.props.style).fontWeight).toBe('400');
+    // The week's own number stays true: 12,950 − 5,000.
+    expect(view.getByTestId('budget-remaining-row')).toHaveTextContent(/7,950/);
+    // One line, not two: the above-target reason and the r20 "Why?" are gone.
+    expect(view.queryByTestId('budget-above-target-why')).toBeNull();
+    expect(view.queryByTestId('budget-why-toggle')).toBeNull();
     const ids: string[] = [];
     const walk = (n: { props?: { testID?: string }; children?: unknown[] } | string) => {
       if (typeof n === 'string') return;
@@ -488,7 +485,25 @@ describe('the budget face', () => {
       (n.children ?? []).forEach((c) => walk(c as never));
     };
     walk(view.toJSON() as never);
-    expect(ids.indexOf('budget-above-target-why')).toBeLessThan(ids.indexOf('budget-per-day'));
+    expect(ids.indexOf('budget-capped')).toBeLessThan(ids.indexOf('budget-per-day'));
+  });
+
+  it('without a maintenance estimate the share is not capped (TR-1c)', async () => {
+    mockTrends.mockReturnValue(state({ budget: budgetOf([1000, 1000, 1000, 1000, 1000], 5, 1850) }));
+    const view = await render(<Trends />);
+    expect(view.queryByTestId('budget-capped')).toBeNull();
+    expect(view.getByTestId('budget-per-day')).toHaveTextContent(/^3,550\skcal$/);
+  });
+
+  // TR-1c on the last day: the week's 6,450 is not today's to eat. Today's
+  // own "left" still leads (Today and Trends agree on today's number).
+  it('on Sunday with a big surplus, today is capped at maintenance and the card says the rest is not for one day (TR-1c)', async () => {
+    mockTrends.mockReturnValue(state({ budget: budgetOf([1000, 1000, 1000, 1000, 1000, 1000, 500], 7, 1850, 2017) }));
+    const view = await render(<Trends />);
+    expect(view.getByTestId('budget-takeaway')).toHaveTextContent(/^Last day: 1,350 kcal left today\./);
+    expect(view.getByTestId('budget-capped')).toHaveTextContent(/2,017 kcal maintenance/);
+    expect(view.queryByText(/6,450/)).toBeNull();
+    expect(view.queryByTestId('budget-per-day')).toBeNull();
   });
 
   it('says nothing extra when the per-day share is at or under the target', async () => {

@@ -379,17 +379,6 @@ export function useTrends(rangeDays: number = 30, opts: TrendsOptions = {}): Tre
     [week7],
   );
 
-  const budget = useMemo<WeeklyBudget | null>(() => {
-    // ISO-local week (Monday-start): the seven Mon→Sun date keys and today's
-    // 1-based position. Monday is at most 6 days back, so the log window covers
-    // the elapsed week.
-    const week = isoWeek(focusDay, boundary);
-    const days = summarizeDays(week.keys, logs, weights, boundary);
-    // The floor rides along so a per-day figure below it is flagged rather
-    // than presented as a plan (audit 2026-10-15).
-    return computeWeeklyBudget(days, week.daysElapsed, targets.calorieTarget, calorieFloor(profile));
-  }, [logs, weights, targets, boundary, focusDay, profile]);
-
   // ── Chart series ──
   // Keyed at MIDNIGHT (the default) because the estimator is: `dailyTargets`
   // calls `calculateTdee` at MIDNIGHT, and a chart whose days disagree with
@@ -644,6 +633,24 @@ export function useTrends(rangeDays: number = 30, opts: TrendsOptions = {}): Tre
     [displayOn, targets.tdee, displayRecords, todayKey],
   );
 
+  const budget = useMemo<WeeklyBudget | null>(() => {
+    // ISO-local week (Monday-start): the seven Mon→Sun date keys and today's
+    // 1-based position. Monday is at most 6 days back, so the log window covers
+    // the elapsed week.
+    const week = isoWeek(focusDay, boundary);
+    const days = summarizeDays(week.keys, logs, weights, boundary);
+    // The floor rides along so a per-day figure below it is flagged rather
+    // than presented as a plan (audit 2026-10-15). The maintenance the hero
+    // prints caps any one day's share (TR-1c); none while the hero prints none.
+    return computeWeeklyBudget(
+      days,
+      week.daysElapsed,
+      targets.calorieTarget,
+      calorieFloor(profile),
+      shownMaintenance(targets.tdee, display),
+    );
+  }, [logs, weights, targets, boundary, focusDay, profile, display]);
+
   // Zone 2 (Program v2.1). Trends holds no workout listener and gets none for
   // one card (ADR-0016): each focus reads Train's `workoutSessions` cache
   // slice once — the bounded window Train's own subscription keeps — as Train
@@ -832,6 +839,19 @@ export interface BackfillNeed {
 export interface BackfillPlan extends BackfillNeed {
   base: Backfill | null;
   ranges: { fromKey: DateKey; toKey: DateKey }[];
+}
+
+/**
+ * The maintenance Trends' hero prints, rounded, or null while it prints none
+ * (short of complete days: the formula figure there is not this user's
+ * maintenance). The same rule as the hero's `heroKcal` / `incomplete` in
+ * `app/(app)/trends.tsx`; the weekly budget caps a day's share at it (TR-1c).
+ * Display-side only: nothing here feeds the estimate (ADR-0024).
+ */
+export function shownMaintenance(tdee: TdeeResult, display: MaintenanceDisplay | null): number | null {
+  const incomplete = tdee.source !== 'measured' ? (tdee.notEnoughCompleteDays ?? null) : null;
+  const kcal = display?.displayed ?? tdee.trueTdee;
+  return !incomplete && kcal > 0 ? Math.round(kcal) : null;
 }
 
 function dayBefore(key: DateKey): DateKey {

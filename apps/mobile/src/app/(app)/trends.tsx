@@ -900,7 +900,7 @@ function TrendsScreen({ onRetry }: { onRetry: () => void }) {
               answer card at the top, so this is the one weekly card left, under
               its own heading. */}
           <Animated.View entering={enterUp(3)} style={styles.budgetBlock}>
-            <Budget budget={budget} maintenance={!incomplete && heroKcal > 0 ? Math.round(heroKcal) : null} onOpenDay={openDay} styles={styles} colors={colors} t={t} locale={locale} />
+            <Budget budget={budget} onOpenDay={openDay} styles={styles} colors={colors} t={t} locale={locale} />
           </Animated.View>
 
           {/* 3. HABITS PANEL — Sleep ⇄ Fasting ⇄ Water.
@@ -1329,7 +1329,6 @@ function StatTile({
 // ─── Weekly budget ──────────────────────────────────────────────
 function Budget({
   budget,
-  maintenance,
   onOpenDay,
   styles,
   colors,
@@ -1337,8 +1336,6 @@ function Budget({
   locale,
 }: {
   budget: WeeklyBudget | null;
-  /** The maintenance the hero prints, or null when it prints none. */
-  maintenance: number | null;
   onOpenDay: (dateKey: string) => void;
   styles: ReturnType<typeof createStyles>;
   colors: Theme['colors'];
@@ -1346,8 +1343,6 @@ function Budget({
   locale: Locale;
 }) {
   const [menuKey, setMenuKey] = useState<string | null>(null);
-  // The above-maintenance arithmetic, one tap away (S25 r20 TR-15b).
-  const [whyOpen, setWhyOpen] = useState(false);
   const menuLabel = menuKey ? t('trends.chart.openDay', { date: dayLabel(menuKey, locale) }) : null;
   // The pill, announced — the same rule as the line charts' pill.
   useEffect(() => {
@@ -1497,48 +1492,21 @@ function Budget({
         ? t('trends.budgetThenOne', { day: weekdayShort(afterKeys[0], locale) })
         : '';
   const leftTodayLabel = t(budget.leftToday < 0 ? 'trends.budgetOverToday' : 'trends.budgetLeftToday');
-  // Where a share above the target comes from (S25 r14 TR-1, r17 TR-1b), and
-  // whether it passes maintenance while the week is still a loss (r18 TR-1c).
+  // No day's share passes maintenance (TR-1c, owner decision A, 2026-12-06):
+  // core caps it and says when the cap binds. Then the card says, once, that
+  // the rest of the week's room is not one day's to eat — never an amount.
+  // This replaces r20 TR-15b's "Still a loss… Why?" above-maintenance copy:
+  // the share can no longer pass maintenance.
+  const capped = budget.capped && budget.maintenanceCap != null;
+  // Where a share above the target comes from (S25 r14 TR-1, r17 TR-1b).
   const aboveTarget =
-    after != null && !over && !short && !budget.perDayBelowFloor && budget.perDaySuggested != null && budget.perDaySuggested > budget.dailyTarget;
-  const aboveMaint =
-    aboveTarget && maintenance != null && budget.perDaySuggested! > maintenance && maintenance * 7 > budget.weeklyBudget;
-  // Above maintenance it says ONE thing (S25 r20 TR-15b): the week is still
-  // a loss, and why. Its arithmetic (the 2,800 under the 2,731 maintenance)
-  // was a four-line grey caption among five kcal figures; it now sits behind
-  // "Why?". Display only: the budget maths is unchanged (TR-1c is open).
-  const whyLine = aboveTarget ? (
-    aboveMaint ? (
-      <View style={styles.weekFace}>
-        <Text style={styles.sub} testID="budget-above-target-why">{t('trends.budgetAboveMaintenanceShort')}</Text>
-        <TouchableOpacity
-          onPress={() => { haptics.tap(); setWhyOpen((v) => !v); }}
-          style={styles.weekMore}
-          accessibilityRole="button"
-          accessibilityState={{ expanded: whyOpen }}
-          testID="budget-why-toggle"
-        >
-          <Text style={styles.weekMoreText}>{t(whyOpen ? 'trends.budgetWhyHide' : 'trends.budgetWhy')}</Text>
-          <Glyph ios={whyOpen ? 'chevron.up' : 'chevron.down'} android={whyOpen ? 'chevron-up' : 'chevron-down'} size={14} color={colors.teal} />
-        </TouchableOpacity>
-        {whyOpen ? (
-          <Text style={styles.sub} testID="budget-above-maintenance-detail">
-            {keepUnitsTogether(
-              t('trends.budgetAboveMaintenanceWhy', {
-                target: formatNumber(budget.dailyTarget, locale),
-                maintenance: formatNumber(maintenance!, locale),
-                kcal: formatNumber(Math.round(maintenance! * 7 - budget.weeklyBudget), locale),
-              }),
-            )}
-          </Text>
-        ) : null}
-      </View>
-    ) : (
-      <Text style={styles.sub} testID="budget-above-target-why">
-        {keepUnitsTogether(t('trends.budgetAboveTargetWhy', { target: formatNumber(budget.dailyTarget, locale) }))}
-      </Text>
-    )
-  ) : null;
+    after != null &&
+    !over &&
+    !short &&
+    !capped &&
+    !budget.perDayBelowFloor &&
+    budget.perDaySuggested != null &&
+    budget.perDaySuggested > budget.dailyTarget;
   return (
     <View style={styles.card} testID="budget-card">
       {/* The title INSIDE its card (S25 r3 TR-3), like every other card on
@@ -1552,6 +1520,14 @@ function Budget({
           {onTrack ? <OnTrackCheck color={colors.good} /> : null}
           <Text style={styles.budgetTake}>{keepUnitsTogether(takeaway)}</Text>
         </View>
+      ) : null}
+      {/* Right under the takeaway (TR-1c): on the last day there is no row
+          below to carry it, and mid-week it must come before the capped
+          "up to" figure is read as a goal. */}
+      {capped ? (
+        <Text style={styles.sub} testID="budget-capped">
+          {keepUnitsTogether(t('trends.budgetCapped', { maintenance: formatNumber(budget.maintenanceCap!, locale) }))}
+        </Text>
       ) : null}
       {/* Names the window: the Mon–Sun week, not the trailing seven days the
           card at the top reads — and where the week's total comes from
@@ -1731,20 +1707,16 @@ function Budget({
           </Text>
         </AdaptiveRow>
       )}
-      {/* Above maintenance, the sentence LEADS (S25 r18 TR-1c): the bold
-          "3,558 kcal" sat 827 over the maintenance on the same tab, and a
-          first-timer read the number as permission before the grey reason. */}
-      {aboveMaint ? whyLine : null}
       {after != null ? (
         <AdaptiveRow style={styles.kv} testID="budget-per-day-row">
           <Text style={[styles.kvLabel, styles.kvLabelBlock]}>{thenLabel}</Text>
-          <Text style={[styles.kvValue, styles.kvValueKeep, aboveMaint && styles.kvValueQuiet]} testID="budget-per-day">
+          <Text style={[styles.kvValue, styles.kvValueKeep, capped && styles.kvValueQuiet]} testID="budget-per-day">
             {/* "about" when the share is rounded (S25 r7 TR-11): 867 + 5 × 2,370
                 is 12,717 against Remaining's 12,716. "up to", muted, when it is
-                above maintenance (TR-1c): a ceiling, not a goal. */}
+                capped at maintenance (TR-1c): a ceiling, not a goal. */}
             {over || short
               ? t('trends.budgetOver')
-              : aboveMaint
+              : capped
                 ? t('trends.budgetUpTo', { value: `${perDay} ${t('trends.kcalUnit')}` })
                 : budget.perDayRounded
                   ? t('trends.budgetAbout', { value: `${perDay} ${t('trends.kcalUnit')}` })
@@ -1755,12 +1727,14 @@ function Budget({
       {/* A per-day share above the daily target says where it came from (S25
           r14 TR-1): "Each day, Sat–Sun 2,783 kcal" sat under a 2,731
           maintenance with no word on why, and read as "eat above maintenance". */}
-      {/* Above MAINTENANCE too (S25 r17 TR-1b): "Each day, Sat–Sun 2,783"
-          under a 2,731 maintenance read as "eat at a surplus" to a user who
-          is losing. It is the week's budget, correctly redistributed (the
-          days before today were under target), so the line says the week as
-          a whole still ends under maintenance, with the number. */}
-      {aboveTarget && !aboveMaint ? whyLine : null}
+      {/* Above MAINTENANCE it was "eat at a surplus" to a user who is losing
+          (S25 r17 TR-1b … r20 TR-15b); since TR-1c the share stops at
+          maintenance and the capped line above says so instead. */}
+      {aboveTarget ? (
+        <Text style={styles.sub} testID="budget-above-target-why">
+          {keepUnitsTogether(t('trends.budgetAboveTargetWhy', { target: formatNumber(budget.dailyTarget, locale) }))}
+        </Text>
+      ) : null}
     </View>
   );
 }
