@@ -51,6 +51,9 @@ export type RevealMeasure = {
   inputBottom: number;
   /** Room to leave between the input and either edge. */
   margin: number;
+  /** Extra room to keep clear BELOW the input (e.g. the next field of a
+   *  stacked form, S25 r22 MS-3). Never moves the input past the top edge. */
+  belowRoom?: number;
   /** Whether the input is IN this ScrollView's content, when the caller
    *  knows (ancestry, or its position against the content's top). Unknown →
    *  geometry alone: an input wholly above the top edge is taken as outside. */
@@ -80,7 +83,7 @@ export function revealTarget(m: RevealMeasure): number | null {
   // How far the input may move up before its top meets the top edge (negative
   // when it is already clipped there).
   const room = m.inputTop - (m.viewTop + m.margin);
-  const below = m.inputBottom + m.margin - visibleBottom;
+  const below = m.inputBottom + m.margin + (m.belowRoom ?? 0) - visibleBottom;
   const delta = room < 0 ? room : Math.min(Math.max(below, 0), room);
   if (delta === 0) return null;
   return Math.max(0, m.offset + delta);
@@ -92,6 +95,7 @@ function revealIos(
   contentTopRef: RefObject<View | null>,
   input: Measurable,
   kbTop: number,
+  belowRoom = 0,
 ): void {
   const scroller = scrollRef.current;
   const marker = contentTopRef.current;
@@ -107,6 +111,7 @@ function revealIos(
           inputTop: y,
           inputBottom: y + h,
           margin: space.md,
+          belowRoom,
           inside: inputInside(scroller, input, { inputTop: y, inputBottom: y + h, viewTop: sy, contentTop: my }),
         });
         if (target != null) scroller.scrollTo({ y: target, animated: true });
@@ -152,7 +157,8 @@ function revealIos(
  * and the ref for a `collapsable={false}` zero-height View placed FIRST in its
  * content.
  */
-export function useRevealFocusedInput(scrollRef: RefObject<Scrollable | null>) {
+export function useRevealFocusedInput(scrollRef: RefObject<Scrollable | null>, opts: { belowRoom?: number } = {}) {
+  const belowRoom = opts.belowRoom ?? 0;
   const offsetY = useRef(0);
   const contentTopRef = useRef<View>(null);
   /** iOS: the input the last reveal was for, re-checked once the keyboard
@@ -170,18 +176,18 @@ export function useRevealFocusedInput(scrollRef: RefObject<Scrollable | null>) {
       if (!input || !scroller) return;
       if (ios) {
         lastRef.current = input;
-        revealIos(scrollRef, contentTopRef, input, kbTop);
+        revealIos(scrollRef, contentTopRef, input, kbTop, belowRoom);
         return;
       }
       (scroller as unknown as Measurable).measureInWindow((_sx, sy, _sw, sh) => {
         input.measureInWindow((_x, y, _w, h) => {
           if (y < sy) return;
-          const overlap = y + h + space.md - Math.min(kbTop, sy + sh);
+          const overlap = y + h + space.md + belowRoom - Math.min(kbTop, sy + sh);
           if (overlap > 0) scroller.scrollTo({ y: offsetY.current + overlap, animated: true });
         });
       });
     },
-    [scrollRef],
+    [scrollRef, belowRoom],
   );
   /**
    * For an input's `onFocus`: moving field to field with the keyboard already

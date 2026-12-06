@@ -76,6 +76,10 @@ describe('TL-8 — one sheet header', () => {
     expect(screen.getByTestId('entry-cancel')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('open-more'));
     expect(screen.getByTestId('entry-keep-open')).toBeTruthy();
+    // Below the list of actions, out of its card (S25 r22 MORE-2).
+    const { within } = require('@testing-library/react-native');
+    expect(within(screen.getByTestId('entry-more-list')).queryByTestId('entry-keep-open')).toBeNull();
+    expect(within(screen.getByTestId('entry-more-list')).getByTestId('open-recipe')).toBeTruthy();
     const water = await render(<SheetHeader title="Add water" leading={{ label: 'Cancel', onPress: jest.fn() }} />);
     expect(title.fontSize).toBe(StyleSheet.flatten(water.getByText('Add water').props.style).fontSize);
   });

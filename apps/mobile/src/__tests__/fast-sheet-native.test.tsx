@@ -111,4 +111,13 @@ describe('DayStepper on a binary with the native picker (re-score 3, A11y)', () 
     await s.rerender(<DayStepper dateKey="2026-10-01" maxKey="2026-10-05" onChange={jest.fn()} testIDPrefix="w" />);
     expect(s.getByTestId('w-day').props.accessibilityLabel).toBe('Date');
   });
+
+  it('drops the "Today" caption when the sheet title already says today (S25 r22 BW-1)', async () => {
+    const s = await render(<DayStepper dateKey="2026-10-05" maxKey="2026-10-05" onChange={jest.fn()} testIDPrefix="w" />);
+    expect(s.getByTestId('w-day-today', { includeHiddenElements: true })).toHaveTextContent('Today');
+    await s.rerender(<DayStepper dateKey="2026-10-05" maxKey="2026-10-05" onChange={jest.fn()} testIDPrefix="w" titleSaysToday />);
+    expect(s.queryByTestId('w-day-today', { includeHiddenElements: true })).toBeNull();
+    // Still spoken on the picker itself.
+    expect(s.getByTestId('w-day').props.accessibilityLabel).toBe('Date, Today');
+  });
 });

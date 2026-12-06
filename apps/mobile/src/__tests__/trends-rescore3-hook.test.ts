@@ -1,5 +1,5 @@
 import { act, renderHook, waitFor } from '@testing-library/react-native';
-import { LOG_WINDOW_ROWS, MIDNIGHT, type DailyLog, type DateKey } from '@macrolog/core';
+import { LOG_WINDOW_ROWS, MIDNIGHT, type DailyLog, type DateKey, weightTrendSeries } from '@macrolog/core';
 
 /**
  * Trends re-score 3, the data layer: the backfill reads only the gap when the
@@ -184,5 +184,50 @@ describe('the day in progress is the user’s own day (B4)', () => {
     expect(result.current.carbsSeries[n - 2]).toBe(60);
     expect(result.current.fatSeries[n - 2]).toBeNull();
     expect(result.current.carbsSeries[n - 3]).toBeNull();
+  });
+});
+
+describe('trip weigh-ins reach the chart, not the trend (S25 r22 V16-5)', () => {
+  it('keeps a trip day’s reading as a hollow-dot scale and leaves the trend exactly the home-only line', async () => {
+    const home: Record<string, number> = { [key(10)]: 181, [key(8)]: 180.6, [key(6)]: 180.2, [key(5)]: 180 };
+    const trip = { [key(3)]: 178.9, [key(0)]: 178.5 };
+    mockSnapshot = {
+      logs: [],
+      weights: { ...home, ...trip },
+      profile: { travelPeriods: [{ start: key(4), end: key(0), label: 'Bolivia' }] },
+      loaded: true,
+      error: null,
+    };
+    const { result } = await renderHook(() => useTrends(30));
+    const { chartKeys, weightSeries } = result.current;
+    const at = (k: string) => weightSeries[chartKeys.indexOf(k as DateKey)];
+    expect(at(key(0))).toMatchObject({ scale: 178.5, onTrip: true });
+    expect(at(key(3))).toMatchObject({ scale: 178.9, onTrip: true });
+    expect(at(key(5)).scale).toBe(180);
+    expect(at(key(5)).onTrip).toBeUndefined();
+    // The trend never reads a trip weigh-in: it is the series built from home days only.
+    const homeOnly = weightTrendSeries(home, chartKeys);
+    expect(weightSeries.map((p) => p.trend)).toEqual(homeOnly.map((p) => p.trend));
+  });
+});
+
+describe('the protein chart reads each day’s own target (S25 r22 V21-1)', () => {
+  it('gives a home-plan day the plan’s protein target, and other days the usual one', async () => {
+    mockSnapshot = {
+      logs: [],
+      weights: {},
+      profile: { homePlan: { nutrition: [{ from: key(4), to: key(0), kcalMin: 1800, kcalMax: 2300, proteinTarget: 160 }] } },
+      loaded: true,
+      error: null,
+    };
+    const { result } = await renderHook(() => useTrends(30));
+    const { chartKeys, proteinTargetSeries, proteinFirst, proteinTarget } = result.current;
+    const at = (k: string) => proteinTargetSeries[chartKeys.indexOf(k as DateKey)];
+    expect(proteinTargetSeries).toHaveLength(chartKeys.length);
+    expect(at(key(0))).toBe(160);
+    expect(at(key(4))).toBe(160);
+    expect(at(key(5))).toBe(proteinTarget);
+    // Today's entry is the number the answer card and Today's ring use.
+    expect(proteinFirst?.proteinTarget).toBe(at(key(0)));
   });
 });

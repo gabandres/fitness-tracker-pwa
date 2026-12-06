@@ -400,6 +400,28 @@ describe('the protein chart', () => {
     expect(view.getByTestId('protein-trend-chart-tick-0', { includeHiddenElements: true })).toHaveTextContent(/\d g$/);
   });
 
+  it('shows today’s plan target and counts each day against its own target (S25 r22 V21-1)', async () => {
+    const keys = ['2026-10-01', '2026-10-02', '2026-10-03', '2026-10-04'];
+    const view = await render(
+      <ProteinTrendCard
+        keys={keys}
+        // Oct 1 is before the plan (usual 145 g): 150 is a hit. Oct 2–3 sit in
+        // the plan (160 g): 155 is a miss, 165 a hit. Oct 4 is today.
+        protein={[150, 155, 165, 20]}
+        days={4}
+        target={160}
+        dayTargets={[145, 160, 160, 160]}
+        milestones={{}}
+        onOpenDay={jest.fn()}
+        todayKey="2026-10-04"
+        t={tFor(en)}
+        locale="en"
+      />,
+    );
+    const plot = view.getByTestId('protein-trend-chart-plot');
+    expect(plot.props.accessibilityLabel).toMatch(/The dotted line is your 160 g target; you reached it on 2 of 3 logged days\./);
+  });
+
   it('draws no milestone key row under the legend (S25 r12 TR-1)', async () => {
     const keys = ['2026-10-01', '2026-10-02', '2026-10-03', '2026-10-04'];
     const card = (when: Date) => (

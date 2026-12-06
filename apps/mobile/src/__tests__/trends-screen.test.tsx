@@ -516,19 +516,24 @@ describe('the budget face', () => {
     expect(view.queryByTestId('budget-per-day')).toBeNull();
     expect(view.queryByTestId('budget-remaining-row')).toBeNull();
     expect(view.queryByText('Remaining')).toBeNull();
-    expect(view.getByTestId('budget-left-today')).toHaveTextContent('1,850 kcal');
+    // S25 r22 TR-19b: today's number leads (Today's own 1,850); the week's
+    // 2,150 is never offered as an amount to eat today. The earlier days'
+    // saving (2,150 − 1,850 = 300) is the reason, and no row repeats today.
+    expect(view.queryByTestId('budget-left-today-row')).toBeNull();
     expect(view.getByTestId('budget-takeaway')).toHaveTextContent(
-      /^Last day: 1,850 kcal left today\. Eating up to 2,150 kcal more today still keeps the week on budget\.$/,
+      /^Last day: 1,850 kcal left today\. Your earlier days came in 300 kcal under, so the week is on budget\.$/,
     );
+    expect(view.getByTestId('budget-takeaway')).not.toHaveTextContent(/2,150|Eating up to/);
   });
 
   it('on Sunday over today\'s target, it says how far over and what the week still allows (S25 r21 TR-19)', async () => {
     mockTrends.mockReturnValue(state({ budget: budgetOf([1500, 1500, 1500, 1500, 1500, 1500, 2050], 7, 1850) }));
     const view = await render(<Trends />);
-    expect(view.getByText('Over today')).toBeTruthy();
+    // The sentence says the 200 over; no row repeats it (S25 r22 TR-19b).
+    expect(view.queryByTestId('budget-left-today-row')).toBeNull();
     // 12,950 − 11,050 = 1,900 left in the week.
     expect(view.getByTestId('budget-takeaway')).toHaveTextContent(
-      /^Last day: 200 kcal over today's target\. Eating up to 1,900 kcal more today still keeps the week on budget\.$/,
+      /^Last day: 200 kcal over today's target\. The week is still 1,900 kcal under budget\.$/,
     );
   });
 

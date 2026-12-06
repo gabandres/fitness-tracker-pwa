@@ -917,7 +917,12 @@ export interface ProteinTrendCardProps {
   carbs?: readonly (number | null)[];
   fat?: readonly (number | null)[];
   days: number;
+  /** The target the dotted line shows: today's (the plan's or trip's own
+   *  while one is on, the same number as Today's ring). */
   target: number;
+  /** Each day's own target (g), aligned with `keys`; a day's hit counts
+   *  against it (S25 r22 V21-1). Omit and every day uses `target`. */
+  dayTargets?: readonly number[];
   milestones: Record<string, Date>;
   onOpenDay: (dateKey: string) => void;
   /** The empty state's next action (opens the food sheet). Omit and the
@@ -932,7 +937,7 @@ export interface ProteinTrendCardProps {
   locale: Locale;
 }
 
-function ProteinTrendCardImpl({ keys, protein, carbs, fat, days, target, milestones, onOpenDay, onLogFood, todayKey, range, onRange, cap, t, locale }: ProteinTrendCardProps) {
+function ProteinTrendCardImpl({ keys, protein, carbs, fat, days, target, dayTargets, milestones, onOpenDay, onLogFood, todayKey, range, onRange, cap, t, locale }: ProteinTrendCardProps) {
   const styles = useThemedStyles(createStyles);
   const { colors, scheme } = useTheme();
   const openDay = useOpenDay(onOpenDay, t);
@@ -989,7 +994,8 @@ function ProteinTrendCardImpl({ keys, protein, carbs, fat, days, target, milesto
     });
     const logged = g.filter((v): v is number => v != null);
     const mean = logged.length ? Math.round(logged.reduce((s, v) => s + v, 0) / logged.length) : 0;
-    const hit = goal > 0 ? logged.filter((v) => v >= goal).length : 0;
+    const dayGoals = dayTargets?.slice(-days);
+    const hit = goal > 0 ? g.filter((v, i) => v != null && v >= (dayGoals?.[i] || goal)).length : 0;
     const summary = [
       logged.length
         ? isProtein
@@ -1033,7 +1039,7 @@ function ProteinTrendCardImpl({ keys, protein, carbs, fat, days, target, milesto
           : t('trends.chart.macroTake', { g: formatNumber(mean, locale) })
       : null;
     return { k, g, avg, labels, bubbles, summary, readout, marks, markLegend: milestoneLegend(marks, names, t), logged: logged.length, title };
-  }, [keys, protein, carbs, fat, macro, isProtein, days, goal, milestones, todayKey, t, locale]);
+  }, [keys, protein, carbs, fat, macro, isProtein, days, goal, dayTargets, milestones, todayKey, t, locale]);
 
   // `good`, not the macro `protein` green: that one is tuned for fills and
   // measures under 3:1 as a thin line on light paper (UX_AUDIT S18-2). Carbs

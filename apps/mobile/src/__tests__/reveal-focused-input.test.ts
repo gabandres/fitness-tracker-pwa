@@ -17,6 +17,15 @@ describe('revealTarget', () => {
     expect(revealTarget({ ...base, inputTop: 476, inputBottom: 520 })).toBe(232);
   });
 
+  it('keeps room below for the next field (S25 r22 MS-3), and the top edge still wins', () => {
+    // A field ending 52 above the visible bottom (500): alone, it stays; with
+    // 60 of room for the next field it rises 448 + 12 + 60 − 500 = 20.
+    expect(revealTarget({ ...base, inputTop: 404, inputBottom: 448 })).toBeNull();
+    expect(revealTarget({ ...base, inputTop: 404, inputBottom: 448, belowRoom: 60 })).toBe(220);
+    // Never past the top edge for it.
+    expect(revealTarget({ ...base, keyboardTop: 300, inputTop: 170, inputBottom: 250, belowRoom: 200 })).toBe(228);
+  });
+
   it('leaves a field already in the visible band alone', () => {
     expect(revealTarget({ ...base, inputTop: 300, inputBottom: 344 })).toBeNull();
   });

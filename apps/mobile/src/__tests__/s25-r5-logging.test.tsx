@@ -132,6 +132,10 @@ describe('FAST-1 / SHEET-1 — the fasting sheet', () => {
     const start = StyleSheet.flatten(view.getByTestId('fast-start-now').props.style);
     expect(inks).toContain(start.backgroundColor);
     expect(accents).not.toContain(start.backgroundColor);
+    // No header Save until a past-fast row is touched (S25 r22 FAST-3): Start
+    // now is the one ask on arrival.
+    expect(view.queryByTestId('fast-save')).toBeNull();
+    await fireEvent.press(view.getByTestId('fast-start-row'));
     const save = view.getByTestId('fast-save');
     expect(save).toHaveTextContent('Save past fast');
     // Top right since S25 r21 SAVE-1, a text button with no fill; faint until
@@ -154,8 +158,9 @@ describe('FAST-1 / SHEET-1 — the fasting sheet', () => {
     expect(view.getByTestId('fast-start-row')).toHaveTextContent(/Pick a day and time/);
     expect(view.getByTestId('fast-end-row')).toHaveTextContent(/Pick a day and time/);
     expect(view.queryByTestId('fast-duration')).toBeNull();
-    expect(view.getByTestId('fast-save').props.accessibilityState).toMatchObject({ disabled: true });
+    expect(view.queryByTestId('fast-save')).toBeNull();
     await fireEvent.press(view.getByTestId('fast-start-row'));
+    expect(view.getByTestId('fast-save').props.accessibilityState).toMatchObject({ disabled: true });
     await fireEvent.press(view.getByTestId('fast-end-row'));
     expect(view.getByTestId('fast-start-row')).not.toHaveTextContent(/Pick a day and time/);
     expect(view.getByTestId('fast-duration')).toBeTruthy();

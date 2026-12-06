@@ -149,7 +149,9 @@ export function MeasurementSheet({
   // bring them up. The focused field is scrolled above the pad on arrival
   // and on every ‹ › / Next move.
   const scrollRef = useRef<ScrollView>(null);
-  const { onScroll, contentTopRef, revealFocused } = useRevealFocusedInput(scrollRef);
+  // …with the NEXT field clear of the keyboard's ‹ › bar too (S25 r22 MS-3):
+  // Chest sat half under the bar while Neck had the cursor, a field cut in two.
+  const { onScroll, contentTopRef, revealFocused } = useRevealFocusedInput(scrollRef, { belowRoom: TARGET + space.lg });
   const unitName = t(measureUnit(unitSystem) === 'cm' ? 'body.unitCmLong' : 'body.unitInLong');
   const initialKey = initial ? dayKeyAt(initial.date, MIDNIGHT) : todayKey;
 

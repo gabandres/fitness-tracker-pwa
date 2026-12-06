@@ -154,7 +154,8 @@ describe('why the maintenance number is what it is', () => {
 
   it('ends on the hero\'s number: blended with the formula while it settles, else weighed with the longer record', () => {
     const thin = maintenanceBreakdown({ ...MEASURED, confidence: 0.7 } as unknown as TdeeResult, BALANCE, 2100, 'us', t, 'en');
-    expect(plain(thin?.blended)).toBe('Blended with your longer record and the formula estimate');
+    // Plain words for the one line a first-timer could not follow (S25 r22 TDEE-1).
+    expect(plain(thin?.blended)).toBe('Smoothed with your earlier weeks and the formula');
     // The blend is a row, signed, so the working adds up to the hero
     // (S25 r11 TB-3) — no lone "→".
     const blendRow = thin?.working.rows.find((r) => r.key === 'blend');
@@ -162,7 +163,7 @@ describe('why the maintenance number is what it is', () => {
     expect(plain(blendRow?.value)).toBe('+ 80 kcal');
     expect(plain(thin?.working.final?.value)).toBe('2,100 kcal');
     const long = maintenanceBreakdown({ ...MEASURED, windowUsedDays: 42 } as unknown as TdeeResult, BALANCE, 2100, 'us', t, 'en');
-    expect(plain(long?.blended)).toBe('Weighed with your longer record (42 logged days)');
+    expect(plain(long?.blended)).toBe('Smoothed with your earlier weeks (42 logged days)');
   });
 
   it('is absent outside measured mode, or without a balance', () => {

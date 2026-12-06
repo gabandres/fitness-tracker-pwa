@@ -113,10 +113,13 @@ describe('Daily targets editor', () => {
     expect(getByTestId('targets-save-reason')).toHaveTextContent('Change something to save.');
     expect(getByTestId('targets-save').props.accessibilityState).toMatchObject({ disabled: true });
     expect(mockSaveTargetMode).not.toHaveBeenCalled();
-    // An edit that fails a check: the reason points at the red number.
+    // The first edit clears "Change something" (S25 r22 FORM-2: it stayed
+    // under the header once the user had started). One that fails a check:
+    // the next faint tap points at the red number.
     await fireEvent.changeText(getByTestId('targets-kcal'), '300');
-    expect(getByTestId('targets-save-reason')).toHaveTextContent('Fix the number marked in red to save.');
+    expect(queryByTestId('targets-save-reason')).toBeNull();
     await fireEvent.press(getByTestId('targets-save'));
+    expect(getByTestId('targets-save-reason')).toHaveTextContent('Fix the number marked in red to save.');
     expect(mockSaveTargetMode).not.toHaveBeenCalled();
     // A valid edit: the reason goes and Save writes.
     await fireEvent.changeText(getByTestId('targets-kcal'), '2050');

@@ -122,6 +122,16 @@ env:
 - tapOn:
     id: 'sleep-save'
     optional: true
+# A re-run on an account that already holds 7.5 h tonight: Save stays faint
+# with nothing changed (S25 r22 SAVE-2) and the sheet stays up. Close it; the
+# row assert below still checks the 7.5 h that is there.
+- runFlow:
+    when:
+      visible:
+        id: 'sleep-save'
+    commands:
+      - tapOn:
+          id: 'sleep-cancel'
 # The row's value arrives via the Firestore subscription round-trip, not the
 # tap — give it time.
 # 2026-10-04: the value is locale-formatted now ("7.5 h", with a space) and on

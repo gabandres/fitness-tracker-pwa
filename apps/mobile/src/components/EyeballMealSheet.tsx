@@ -166,10 +166,15 @@ export function EyeballMealSheet({
             testID={`eyeball-size-${s}`}
           >
             <Text style={[styles.sizeLetter, size === s && styles.sizeLetterOn]}>{s}</Text>
+            {/* "300 kcal" over "20 g protein": a bare "300" carried no unit
+                (S25 r18 V16-6), "20 g" did not say of what (S25 r21 V20-3),
+                and the one-line form wrapped against the chip's left edge
+                (S25 r22 V21-2). Two centred lines, one per number. */}
             <Text style={[styles.sizeSub, size === s && styles.sizeLetterOn]}>
-              {/* "300 kcal · 20 g protein": a bare "300" carried no unit (S25
-                  r18 V16-6), and "20 g" did not say of what (S25 r21 V20-3). */}
-              {`${EYEBALL_SIZES[s].kcal} ${t('trends.kcalUnit')} · ${t('entry.proteinAmount', { n: EYEBALL_SIZES[s].protein })}`}
+              {`${EYEBALL_SIZES[s].kcal} ${t('trends.kcalUnit')}`}
+            </Text>
+            <Text style={[styles.sizeSub, size === s && styles.sizeLetterOn]}>
+              {t('entry.proteinAmount', { n: EYEBALL_SIZES[s].protein })}
             </Text>
           </TouchableOpacity>
         ))}
@@ -263,6 +268,7 @@ const createStyles = ({ colors }: Theme) =>
       flex: 1,
       alignItems: 'center',
       paddingVertical: space.sm,
+      paddingHorizontal: space.xs,
       borderRadius: radius.md,
       borderWidth: 1,
       borderColor: colors.lineStrong,
@@ -272,7 +278,7 @@ const createStyles = ({ colors }: Theme) =>
     sizeOn: { backgroundColor: colors.ink, borderColor: colors.ink },
     sizeLetter: { fontSize: font.h3, fontWeight: '800', color: colors.ink },
     sizeLetterOn: { color: colors.onInk },
-    sizeSub: { fontSize: font.tiny, color: colors.muted },
+    sizeSub: { fontSize: font.tiny, color: colors.muted, textAlign: 'center' },
     numbers: { flexDirection: 'row', gap: space.sm, marginTop: space.md },
     field: { flex: 1, gap: space.xs },
     label: { fontSize: font.small, color: colors.muted },

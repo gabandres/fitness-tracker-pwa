@@ -391,6 +391,25 @@ export function askDayLoggedNow(input: { now: Date; eveningIsYesterday: boolean;
   return input.answered || input.eveningIsYesterday || input.now.getHours() >= DAY_LOGGED_FROM_HOUR;
 }
 
+/**
+ * The two evening questions, gated alike (S25 r22 HUNG-5): at 5:58 AM Today
+ * asked "How hungry are you tonight?", a question nobody can answer at
+ * breakfast. Hunger now follows TODAY-3's rule: from the evening on, after
+ * midnight about last night, and always once answered (so it can be changed).
+ */
+export function eveningAsks(input: {
+  now: Date;
+  eveningIsYesterday: boolean;
+  hunger: number | null;
+  dayLogged: boolean | null;
+}): { hunger: boolean; dayLogged: boolean } {
+  const { now, eveningIsYesterday } = input;
+  return {
+    hunger: askDayLoggedNow({ now, eveningIsYesterday, answered: input.hunger != null }),
+    dayLogged: askDayLoggedNow({ now, eveningIsYesterday, answered: input.dayLogged != null }),
+  };
+}
+
 /** The clock {@link askDayLoggedNow} reads: re-read when the day changes and
  *  once more at {@link DAY_LOGGED_FROM_HOUR}, so the question appears at 5 PM
  *  on a Today left open, without a per-minute tick. */
@@ -1121,6 +1140,8 @@ function SleepModal({
   const [value, setValue] = useState('');
   // The faint Save was tapped with the hours empty: say so.
   const [asked, setAsked] = useState(false);
+  // …or on an untouched night: say why (shown only while still untouched).
+  const [askedNoChange, setAskedNoChange] = useState(false);
   // Hours AND minutes (S25 r4 SLEEP-2): the sheet said "7.7 h" over a row
   // that says "7h 42m" — one night, two formats. The minutes field is the
   // row's format; a decimal typed into hours still works, and clears it.
@@ -1138,6 +1159,7 @@ function SleepModal({
       setMinutes(parts && parts.m > 0 ? String(parts.m) : '');
       setBed(initialTimes?.bedtime ? clockExample(initialTimes.bedtime, locale) : '');
       setWake(initialTimes?.wakeTime ? clockExample(initialTimes.wakeTime, locale) : '');
+      setAskedNoChange(false);
     }
   }, [visible, initial, initialTimes, locale]);
 
@@ -1154,7 +1176,17 @@ function SleepModal({
   // Said, not only enforced: past 24 Save just went grey with no reason.
   const hoursOutOfRange = value.trim() !== '' && Number.isFinite(n) && (n < 0 || n > 24);
   const valid = value.trim() !== '' && Number.isFinite(n) && n >= 0 && n <= 24 && minutesValid && timesValid;
-  const save = () => valid && onSave(n, { bedtime: bedTime ?? null, wakeTime: wakeTime ?? null });
+  // Tonight's logged sleep, untouched: saving it would write the same night
+  // again. Faint, as Edit entry is until something changes (S25 r22 SAVE-2,
+  // the one Save rule). Half a minute of slack: h + m/60 round-trips to 2 dp.
+  const unchanged =
+    valid &&
+    initial != null &&
+    Math.abs(n - initial) < 1 / 120 &&
+    (bedTime ?? null) === (initialTimes?.bedtime ?? null) &&
+    (wakeTime ?? null) === (initialTimes?.wakeTime ?? null);
+  const canSave = valid && !unchanged;
+  const save = () => canSave && onSave(n, { bedtime: bedTime ?? null, wakeTime: wakeTime ?? null });
   // Asleep longer than in bed (S25 r2 SLEEP-1): 7.7 h against an 11:30 PM →
   // 6:45 AM window saved without a word. Said, not blocked — one of the two
   // numbers is wrong and only the user knows which.
@@ -1173,9 +1205,10 @@ function SleepModal({
           trailing={{
             label: t('common.save'),
             onPress: save,
-            disabled: !valid,
+            disabled: !canSave,
             // Empty hours: a tap marks the field instead of doing nothing.
-            // Other reasons already have their red line under the fields.
+            // Untouched: a tap says a change is what it waits for. Other
+            // reasons already have their red line under the fields.
             onDisabledPress:
               value.trim() === ''
                 ? () => {
@@ -1184,8 +1217,15 @@ function SleepModal({
                     inputRef.current?.focus();
                     announce(t('metrics.sleepEnterHours'));
                   }
-                : undefined,
-            accessibilityHint: value.trim() === '' ? t('metrics.sleepEnterHours') : undefined,
+                : unchanged
+                  ? () => {
+                      setAskedNoChange(true);
+                      haptics.warning();
+                      announce(t('entry.saveHintNoChange'));
+                    }
+                  : undefined,
+            accessibilityHint:
+              value.trim() === '' ? t('metrics.sleepEnterHours') : unchanged ? t('entry.saveHintNoChange') : undefined,
             testID: 'sleep-save',
           }}
           testID="sleep-head"
@@ -1240,6 +1280,11 @@ function SleepModal({
       {asked && value.trim() === '' ? (
         <Text style={[styles.sheetNote, styles.sheetNoteBad]} accessibilityLiveRegion="polite" testID="sleep-hours-empty">
           {t('metrics.sleepEnterHours')}
+        </Text>
+      ) : null}
+      {askedNoChange && unchanged ? (
+        <Text style={styles.sheetNote} accessibilityLiveRegion="polite" testID="sleep-no-change">
+          {t('entry.saveHintNoChange')}
         </Text>
       ) : null}
       {!minutesValid ? (

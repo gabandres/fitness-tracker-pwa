@@ -143,9 +143,11 @@ describe('display precision (bug 3)', () => {
     await fireEvent.press(s.getByTestId('log-weight'));
     await waitFor(() => expect(s.getByTestId('weight-input').props.value).toBe('81.6'));
     expect(noteOf(s)).not.toContain('→');
+    // Saving 81.6 used to rewrite 180 lb as 179.897. Now Save is faint until
+    // something changes, and a tap says so (S25 r22 SAVE-2).
+    expect(s.getByTestId('weight-save').props.accessibilityState).toEqual(expect.objectContaining({ disabled: true }));
     await fireEvent.press(s.getByTestId('weight-save'));
-    await waitFor(() => expect(s.queryByTestId('weight-input')).toBeNull());
-    // Saving 81.6 used to rewrite 180 lb as 179.897.
+    expect(s.getByTestId('weight-no-change')).toHaveTextContent('Change something to save.');
     expect(mockSetWeight).not.toHaveBeenCalled();
   });
 });
@@ -173,6 +175,16 @@ describe('the outlier check (U7)', () => {
     await fireEvent.changeText(s.getByTestId('weight-input'), '181');
     expect(s.queryByText('Save anyway')).toBeNull();
     expect(s.getByText('Save')).toBeTruthy();
+  });
+
+  it('an existing day: "Save", faint until the weight changes (S25 r22 SAVE-2)', async () => {
+    mockState = body({ weights: { '2026-09-20': 181.5, [TODAY]: 181 } });
+    const s = await render(<BodyScreen />);
+    await fireEvent.press(s.getByTestId('log-weight'));
+    expect(s.getByText('Save')).toBeTruthy();
+    expect(s.getByTestId('weight-save').props.accessibilityState).toEqual(expect.objectContaining({ disabled: true }));
+    await fireEvent.changeText(s.getByTestId('weight-input'), '180.5');
+    expect(s.getByTestId('weight-save').props.accessibilityState).toEqual(expect.objectContaining({ disabled: false }));
   });
 });
 

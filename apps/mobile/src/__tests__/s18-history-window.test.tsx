@@ -13,6 +13,7 @@ import React from 'react';
 import { StyleSheet } from 'react-native';
 import { fireEvent, renderWithProviders as render, within } from '@/test-utils';
 import { type DailyLog, dayBoundaryOf } from '@macrolog/core';
+import { en } from '@/i18n/en';
 
 const mockPush = jest.fn();
 const mockNavigate = jest.fn();
@@ -34,8 +35,9 @@ jest.mock('expo-router', () => ({
     },
   },
 }));
+let mockAuthProfile: Record<string, unknown> | null = null;
 jest.mock('@/lib/auth', () => ({
-  useAuth: () => ({ user: { uid: 'u1' }, profile: null }),
+  useAuth: () => ({ user: { uid: 'u1' }, profile: mockAuthProfile }),
 }));
 // `useHistory` reaches `@/lib/ledger` → firebase's untranspiled ESM; the hook
 // is the seam this screen reads through, so it is what gets replaced.
@@ -90,6 +92,33 @@ beforeEach(() => {
   mockHistory.error = null;
   mockHistory.logs = [];
   mockHistory.olderMonths = { loading: false, error: null };
+  mockAuthProfile = null;
+});
+
+// S25 r22 HIS-3: the calendar marked a day under / on target; its Recent-days
+// row did not. The row now carries the same mark, and says it.
+describe('Recent days rows carry the calendar mark', () => {
+  it('marks an under-target day ▼ and speaks it', async () => {
+    const key = yesterdayKey();
+    mockAuthProfile = { profileCompleted: true, manualCaloriesTarget: 2100 };
+    mockHistory.logs = rows(1, yesterday());
+    (mockHistory as { days: unknown[] }).days = [
+      { dateKey: key, totalCalories: 1500, totalProtein: 0, totalCarbs: 0, totalFat: 0, mealCount: 1, weightLb: null, exercised: false },
+    ];
+    const screen = await render(<HistoryCalendar />);
+    expect(screen.getByTestId(`recent-mark-${key}-under`, { includeHiddenElements: true })).toBeTruthy();
+    expect(screen.getByTestId(`recent-${key}`).props.accessibilityLabel).toContain(en['history.markUnder']);
+  });
+
+  it('a day with no verdict (no profile) gets no row mark', async () => {
+    const key = yesterdayKey();
+    mockHistory.logs = rows(1, yesterday());
+    (mockHistory as { days: unknown[] }).days = [
+      { dateKey: key, totalCalories: 1500, totalProtein: 0, totalCarbs: 0, totalFat: 0, mealCount: 1, weightLb: null, exercised: false },
+    ];
+    const screen = await render(<HistoryCalendar />);
+    expect(screen.queryByTestId(`recent-mark-${key}-logged`, { includeHiddenElements: true })).toBeNull();
+  });
 });
 
 describe('olderThanLoaded', () => {

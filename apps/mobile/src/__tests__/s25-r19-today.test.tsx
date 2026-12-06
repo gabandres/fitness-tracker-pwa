@@ -18,7 +18,8 @@ describe('GLOS-4: Maintenance in Numbers explained is short', () => {
 
 describe('BAR-1: the scanner says what a scan does', () => {
   it('a new food opens to check; a saved one is added right away', () => {
-    expect(en['barcode.pointNext']).toBe('It scans by itself. A new food opens for you to check; one in My Foods is added right away.');
+    // Trimmed in S25 r22 (Barcode): the review of a new food speaks for itself.
+    expect(en['barcode.pointNext']).toBe('It scans by itself. A food in My Foods is added at once.');
     const src = require('fs').readFileSync(require('path').join(__dirname, '..', 'components/BarcodeScanner.tsx'), 'utf8') as string;
     expect(src).toContain("<Text style={styles.hintNext}>{t('barcode.pointNext')}</Text>");
   });

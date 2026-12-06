@@ -90,6 +90,25 @@ it('folds the program rules into one closed disclosure, so redo setup is on the 
   expect(ui.getByTestId('settings-volume-gate-row')).toHaveTextContent(/Add a set when I reach…/);
 });
 
+// S25 r22 ADV-4: the folded row says what is SET, not only what it covers.
+it('the folded Program rules row shows the current choices', async () => {
+  const ui = await renderSettings({ open: false });
+  expect(ui.getByTestId('settings-program-rules-summary')).toHaveTextContent(
+    'Phase: Lose fat · Weight increases: you choose · 2.5-lb dumbbell steps',
+  );
+  expect(ui.getByTestId('settings-program-rules').props.accessibilityLabel).toBe(
+    'Program rules, Phase: Lose fat · Weight increases: you choose · 2.5-lb dumbbell steps',
+  );
+});
+
+it('the summary names a build phase, auto-apply, 5-lb steps and the gate', async () => {
+  mockProfile = { profileCompleted: true, trainingPhase: 'bulk', autoApplyProgression: true, dumbbellHalfSteps: false, volumeGateLb: 175 };
+  const ui = await renderSettings({ open: false });
+  expect(ui.getByTestId('settings-program-rules-summary')).toHaveTextContent(
+    'Phase: Build · Weight increases: automatic · 5-lb dumbbell steps · Extra set at 175 lb',
+  );
+});
+
 it('reads an untouched profile as cut, auto-apply off and no gate', async () => {
   const ui = await renderSettings();
   // S25 R2 SET-3: one line naming the goal it follows, no second goal picker.

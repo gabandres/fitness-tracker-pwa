@@ -24,7 +24,7 @@ import { Flame } from '@/components/Flame';
 import { useToast } from '@/components/Toast';
 import { useAddReceipt } from '@/hooks/useAddReceipt';
 import { useSetParamsWhenReady } from '@/lib/route-params';
-import { askDayLoggedNow, DailyMetrics, metricRows, useDayLoggedClock } from '@/components/DailyMetrics';
+import { DailyMetrics, eveningAsks, metricRows, useDayLoggedClock } from '@/components/DailyMetrics';
 import { SkeletonMetricsCard, SkeletonRows } from '@/components/DaySkeleton';
 import { HeaderAvatar } from '@/components/HeaderAvatar';
 import { HeaderIconButton } from '@/components/HeaderIconButton';
@@ -297,9 +297,11 @@ function TodayScreen({ onRetry }: { onRetry: () => void }) {
     todayWeightLb,
     mealTimes,
   } = useToday();
-  // "Did you log everything today?" from the evening on (S25 r20 TODAY-3).
+  // "Did you log everything today?" from the evening on (S25 r20 TODAY-3),
+  // and hunger with it (S25 r22 HUNG-5: "How hungry are you tonight?" at 6 AM).
   const dayLoggedClock = useDayLoggedClock(todayKey);
-  const askDayLogged = askDayLoggedNow({ now: dayLoggedClock, eveningIsYesterday, answered: dayLogged != null });
+  const asks = eveningAsks({ now: dayLoggedClock, eveningIsYesterday, hunger, dayLogged });
+  const askDayLogged = asks.dayLogged;
   // Activation (2026-11-19). "Never logged" is keyed on the log window this
   // screen already holds — a food row today or on an earlier day — and is
   // unknown (null) until the rows are in, so neither card below can flash for
@@ -1334,7 +1336,7 @@ function TodayScreen({ onRetry }: { onRetry: () => void }) {
           {/* After the diary (S25 TODAY-2): the meals are what Today is for, and
               the trackers used to push the first meal row to the third screen.
               Every tracker switched off and nothing live: no empty frame. */}
-          {metricRows({ shown: shownTrackers, fastStartedAt, activity, hasHunger: true, hasDayLogged: askDayLogged }).any ? (
+          {metricRows({ shown: shownTrackers, fastStartedAt, activity, hasHunger: asks.hunger, hasDayLogged: askDayLogged }).any ? (
           <Animated.View entering={enterUp(1)}>
             <DailyMetrics
               water={water}
@@ -1348,7 +1350,7 @@ function TodayScreen({ onRetry }: { onRetry: () => void }) {
               sleepTimes={sleepTimes}
               onSetSleep={(v, times) => void setSleep(v, times).catch((e) => metricFailed(e, 'today.sleep'))}
               hunger={hunger}
-              onSetHunger={(v) => void setHunger(v).catch((e) => metricFailed(e, 'today.hunger'))}
+              onSetHunger={asks.hunger ? (v) => void setHunger(v).catch((e) => metricFailed(e, 'today.hunger')) : undefined}
               dayLogged={dayLogged}
               eveningIsYesterday={eveningIsYesterday}
               // Estimates count toward a complete day (S25 r19 V18-1).

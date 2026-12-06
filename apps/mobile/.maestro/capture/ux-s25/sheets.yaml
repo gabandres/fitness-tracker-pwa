@@ -156,6 +156,8 @@ env:
 - waitForAnimationToEnd: {timeout: 3000}
 - takeScreenshot: ${OUT}/s-sleep
 - runFlow: reset.yaml
+# Hunger is asked from 5 PM (S25 r22 HUNG-5, like TODAY-3), or once answered:
+# a morning capture with no hunger seeded for today has no row to open.
 - scrollUntilVisible: {element: {id: 'hunger-value'}, direction: DOWN, timeout: 15000, optional: true}
 - tapOn: {id: 'hunger-value', optional: true}
 - waitForAnimationToEnd: {timeout: 3000}

@@ -191,7 +191,7 @@ function TrendsScreen({ onRetry }: { onRetry: () => void }) {
   const {
     loading, error, insights, leadInsights, loggedThisWeek, proteinTarget, tdee, targetCalories, budget, basalKcal,
     activityLevel, sleep, fasting, water, composition, chartKeys, weightSeries, intakeSeries,
-    proteinSeries, carbsSeries, fatSeries, todayKey, historyClip, insightWindow, streak, settledKey,
+    proteinSeries, proteinTargetSeries, carbsSeries, fatSeries, todayKey, historyClip, insightWindow, streak, settledKey,
     expenditure, historyDays, milestones, progress, zone2, hunger, travelCheck, display, travelPeriods, proteinFirst, pace, paceBalance,
   } = useTrends(requestedDays, { maxDays: cap, refreshKey });
   // A new account opened on "1M" and saw 27 blank days of a 30-day axis (sim
@@ -325,7 +325,7 @@ function TrendsScreen({ onRetry }: { onRetry: () => void }) {
         insights,
         leadInsights,
         loggedThisWeek,
-        weighIns: weightSeries.reduce((n, p) => (p.scale != null ? n + 1 : n), 0),
+        weighIns: weightSeries.reduce((n, p) => (p.scale != null && !p.onTrip ? n + 1 : n), 0),
         hasTarget: targetCalories > 0,
         proteinFirst,
         planLabel,
@@ -883,7 +883,8 @@ function TrendsScreen({ onRetry }: { onRetry: () => void }) {
               carbs={carbsSeries}
               fat={fatSeries}
               days={shownDays}
-              target={proteinTarget}
+              target={proteinFirst?.proteinTarget || proteinTarget}
+              dayTargets={proteinTargetSeries}
               milestones={milestones}
               onOpenDay={openDay}
               onLogFood={logFood}
@@ -1472,9 +1473,18 @@ function Budget({
           // "left" are different numbers (2,314 vs 867: the earlier days'
           // savings), and the card printed both as "left". One sentence
           // names both; the Remaining row is not drawn. Display only.
+          // S25 r22 TR-19b: "Eating up to 2,314 kcal more today" read as
+          // permission to eat 1,447 over the target. It leads with today's
+          // number (Today's own) and gives the earlier days' saving as the
+          // reason the week is on budget, never as an amount to eat.
           budget.remaining < budget.leftToday
           ? t('trends.budgetTakeShort', { kcal: remainingText, left: leftTodayText })
-          : t(budget.leftToday < 0 ? 'trends.budgetTakeLastOver' : 'trends.budgetTakeLast', { kcal: remainingText, left: leftTodayText })
+          : budget.leftToday < 0
+            ? t('trends.budgetTakeLastOver', { kcal: remainingText, left: leftTodayText })
+            : t('trends.budgetTakeLast', {
+                left: leftTodayText,
+                saved: formatNumber(Math.round(budget.remaining - budget.leftToday), locale),
+              })
         : budget.perDayBelowFloor
           ? t('trends.budgetBelowFloor', { kcal: formatNumber(after, locale), floor: perDay })
           : t(onTrack ? 'trends.budgetTakeOnTrack' : 'trends.budgetTakeTighter', { kcal: perDay });
@@ -1694,7 +1704,10 @@ function Budget({
           {plural(t, locale, 'trends.budgetAssumed', budget.unloggedDays)}
         </Text>
       ) : null}
-      <View style={styles.divider} />
+      {/* The last day, within budget (S25 r22 TR-19b): the sentence above
+          already leads with today's number, so no row repeats it and the
+          card ends at the bars. */}
+      {after == null && !over ? null : <View style={styles.divider} />}
       {after == null && !over ? null : (
       <View style={styles.kv} testID="budget-remaining-row">
         <Text style={styles.kvLabel}>{t('trends.budgetRemaining')}</Text>
@@ -1710,12 +1723,14 @@ function Budget({
           (S25 r6 TR-1): today's "left" exactly as Today prints it, then the
           per-day figure for each day after today. The value keeps its width
           and a long label wraps (S25 r5 TR-4). */}
-      <AdaptiveRow style={styles.kv} testID="budget-left-today-row">
-        <Text style={[styles.kvLabel, styles.kvLabelBlock]}>{leftTodayLabel}</Text>
-        <Text style={[styles.kvValue, styles.kvValueKeep]} testID="budget-left-today">
-          {`${leftTodayText} ${t('trends.kcalUnit')}`}
-        </Text>
-      </AdaptiveRow>
+      {after == null && !over ? null : (
+        <AdaptiveRow style={styles.kv} testID="budget-left-today-row">
+          <Text style={[styles.kvLabel, styles.kvLabelBlock]}>{leftTodayLabel}</Text>
+          <Text style={[styles.kvValue, styles.kvValueKeep]} testID="budget-left-today">
+            {`${leftTodayText} ${t('trends.kcalUnit')}`}
+          </Text>
+        </AdaptiveRow>
+      )}
       {/* Above maintenance, the sentence LEADS (S25 r18 TR-1c): the bold
           "3,558 kcal" sat 827 over the maintenance on the same tab, and a
           first-timer read the number as permission before the grey reason. */}

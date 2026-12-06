@@ -326,6 +326,17 @@ export default function SettingsAdvanced() {
   // the first screen, and "redo setup" sat two screens down. Every control is
   // still here, one tap away.
   const [rulesOpen, setRulesOpen] = useState(false);
+  // What is SET, at rest (S25 r22 ADV-4): the folded row listed only what the
+  // rules cover ("Phase, weight increases, dumbbells, extra sets"), so a
+  // first-time user had to open it to see any choice. Same order as inside.
+  const rulesSummary = [
+    t('settings.rulesSumPhase', { phase: t(PHASE_LABEL[trainingPhase]) }),
+    t(profile?.autoApplyProgression === true ? 'settings.rulesSumAuto' : 'settings.rulesSumAsk'),
+    t(profile?.dumbbellHalfSteps !== false ? 'settings.rulesSumDbHalf' : 'settings.rulesSumDbFull'),
+    ...(gateLb != null && !gatePaused
+      ? [t('settings.rulesSumGate', { w: formatNumber(toDisplayWeight(gateLb, unit), locale), unit: bodyWeightUnit(unit) })]
+      : []),
+  ].join(' · ');
   const gatePausedText = !gatePaused
     ? null
     : phaseOverridden
@@ -400,13 +411,13 @@ export default function SettingsAdvanced() {
                 style={styles.navRow}
                 onPress={() => setRulesOpen((o) => !o)}
                 accessibilityRole="button"
-                accessibilityLabel={[t('settings.programRules'), t('settings.programRulesSub')].join(', ')}
+                accessibilityLabel={[t('settings.programRules'), rulesSummary].join(', ')}
                 accessibilityState={{ expanded: rulesOpen }}
                 testID="settings-program-rules"
               >
                 <View style={styles.rowText}>
                   <Text style={styles.rowLabel}>{t('settings.programRules')}</Text>
-                  <Text style={styles.rowValue}>{t('settings.programRulesSub')}</Text>
+                  <Text style={styles.rowValue} testID="settings-program-rules-summary">{rulesSummary}</Text>
                 </View>
                 <Ionicons
                   importantForAccessibility="no-hide-descendants"

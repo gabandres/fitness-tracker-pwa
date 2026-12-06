@@ -39,12 +39,16 @@ export function DayStepper({
   maxKey,
   minKey,
   testIDPrefix,
+  titleSaysToday = false,
 }: {
   dateKey: string;
   onChange: (next: string) => void;
   maxKey: string;
   minKey?: string;
   testIDPrefix: string;
+  /** The sheet's title already names today ("Today's weight"): no "Today"
+   *  caption under the pill as well (S25 r22 BW-1, the day said three times). */
+  titleSaysToday?: boolean;
 }) {
   const t = useT();
   const locale = useLocale();
@@ -103,7 +107,7 @@ export function DayStepper({
           writes "Dec 1, 2026" in UIKit's own format and never says Today.
           The pill's text is native; a label over it would be a custom
           picker. Spoken by the field's own label, so hidden here. */}
-      {dateKey === maxKey ? (
+      {dateKey === maxKey && !titleSaysToday ? (
         <Text
           style={styles.todayCaption}
           accessibilityElementsHidden

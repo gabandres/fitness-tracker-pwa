@@ -257,7 +257,7 @@ describe('TL-18 — managing Quick add says what × removes', () => {
     );
     expect(screen.queryByTestId('quick-manage-note')).toBeNull();
     await fireEvent.press(screen.getByTestId('manage-quick-add'));
-    expect(screen.getByTestId('quick-manage-note')).toHaveTextContent(/keep the food, and Undo brings the shortcut back/);
+    expect(screen.getByTestId('quick-manage-note')).toHaveTextContent(/removes the shortcut only. Undo brings it back/);
   });
 });
 

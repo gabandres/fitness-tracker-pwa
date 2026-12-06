@@ -80,8 +80,14 @@ export function Glossary({
   const t = useT();
   const styles = useThemedStyles(createStyles);
   const [opened, setOpened] = useState<ReadonlySet<string>>(() => new Set());
+  // Scrolled: a hairline under the title (S25 r22 TRN-43), as the tab headers
+  // have — terms ran under "Training terms" with no edge, a heading cut in two.
+  const [scrolled, setScrolled] = useState(false);
   useEffect(() => {
-    if (!visible) setOpened(new Set());
+    if (!visible) {
+      setOpened(new Set());
+      setScrolled(false);
+    }
   }, [visible]);
 
   // `backdropTestID` is the same affordance EntrySheet has carried since it was
@@ -118,7 +124,18 @@ export function Glossary({
       />
       {/* The intro scrolls WITH the terms (S25 r12 GLOS-1): pinned above
           the scroll, the definitions slid under it and read as cut mid-line. */}
-      <ScrollView nestedScrollEnabled style={NATIVE_SHEETS ? styles.scrollNative : styles.scroll} contentContainerStyle={styles.scrollBody}>
+      <View style={[styles.edge, scrolled && styles.edgeOn]} testID={scrolled ? 'glossary-header-edge' : undefined} />
+      <ScrollView
+        nestedScrollEnabled
+        style={NATIVE_SHEETS ? styles.scrollNative : styles.scroll}
+        contentContainerStyle={styles.scrollBody}
+        scrollEventThrottle={32}
+        onScroll={(e) => {
+          const next = e.nativeEvent.contentOffset.y > 2;
+          if (next !== scrolled) setScrolled(next);
+        }}
+        testID={testID ? `${testID}-scroll` : undefined}
+      >
         {lead ? <Text style={styles.lead} testID="glossary-lead">{lead}</Text> : null}
         <Text style={styles.intro}>{t(introKey)}</Text>
         {sections.map((section) => {
@@ -180,6 +197,8 @@ const createStyles = ({ colors }: Theme) => StyleSheet.create({
   // sheet past its own maxHeight and clipping the last terms.
   scroll: { maxHeight: 460, marginTop: space.xs },
   scrollNative: { flex: 1, marginTop: space.xs },
+  edge: { height: StyleSheet.hairlineWidth, marginTop: space.xs, backgroundColor: 'transparent' },
+  edgeOn: { backgroundColor: colors.line },
   // Clear of the scroll indicator (S25 r18 TRN-20): long lines ran under it.
   scrollBody: { paddingBottom: space.md, paddingRight: space.sm },
   section: { marginBottom: space.lg },

@@ -81,6 +81,7 @@ jest.mock('@/hooks/useRestTimer', () => ({
 }));
 
 import TrainScreen from '@/app/(app)/train';
+import { touchTemplateName } from '@/test-support/touch-template-name';
 
 beforeEach(() => {
   mockShowToast.mockClear();
@@ -105,6 +106,8 @@ function undoLastToast() {
 }
 
 async function savedDraft(ui: Awaited<ReturnType<typeof openEditor>>) {
+  // An unedited draft's Save is faint (S25 r22 TRN-42): a no-op edit first.
+  await touchTemplateName(ui);
   await fireEvent.press(ui.getByTestId('save-template'));
   await waitFor(() => expect(mockSaveTemplate).toHaveBeenCalled());
   return mockSaveTemplate.mock.calls.at(-1)![0];
@@ -381,6 +384,7 @@ describe('final round (train-ux E-N3/N5/N6/N8/N10/N12)', () => {
     haptics.warning.mockClear();
     mockSaveTemplate.mockRejectedValueOnce(new Error('denied'));
     const ui = await openEditor();
+    await touchTemplateName(ui);
     await fireEvent.press(ui.getByTestId('save-template'));
     const msg = "Couldn't save the template. Check your connection and try again.";
     await waitFor(() => expect(ui.getByTestId('template-save-error')).toHaveTextContent(msg));

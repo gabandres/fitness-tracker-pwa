@@ -490,7 +490,10 @@ export function FastSheet({
         // Save top right, as every logging sheet's (S25 r21 SAVE-1): it was a
         // slab under the fields. Faint until both times are picked and the
         // fast fits; a faint tap says what is missing.
-        trailing={{
+        // With Start now on the sheet, the header Save appears only once a
+        // past-fast row is touched (S25 r22 FAST-3): a faint "Save past
+        // fast" up top competed with the big Start button as the first ask.
+        trailing={startNow && unset.start && unset.end ? undefined : {
           label: t(startNow ? 'fast.savePast' : 'common.save'),
           onPress: () => void save(),
           disabled: !valid,
