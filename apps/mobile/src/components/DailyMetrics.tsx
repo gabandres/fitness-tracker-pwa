@@ -1420,12 +1420,7 @@ function HungerModal({
           never said what it was for. */}
       <Text style={styles.hungerWhy} testID="hunger-why">{t(lastNight ? 'metrics.hungerWhyLastNight' : 'metrics.hungerWhy')}</Text>
       {/* Two rows, 0–5 over 6–10 (S25 r20 HUNG-3): one row of 11 left each
-          segment ≈28 pt wide, under the 44 pt floor. Each end's word sits by
-          its number: "0 · Full" over 0, "10 · Starving" under 10 (r18 HUNG-2
-          was the two words under different rows). */}
-      <View style={styles.hungerEnds} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden testID="hunger-end-full">
-        <Text style={styles.hungerEnd}>{t('metrics.hungerFull')}</Text>
-      </View>
+          segment ≈28 pt wide, under the 44 pt floor. */}
       <View style={styles.hungerGrid} accessibilityRole="radiogroup">
         {HUNGER_ROWS.map((row, r) => (
         <View key={r} style={styles.hungerRow} testID={`hunger-row-${r}`}>
@@ -1462,21 +1457,15 @@ function HungerModal({
         </View>
         ))}
       </View>
-      {/* The two ends in readable words, by their ends of the scale
-          (HUN-1): "0 = full · 10 = starving" was a tiny caption. Each chip
-          speaks its own meaning already; these are for the eye. "10 ·
-          Starving" ends under 10, the fifth column (HUN-6): the same six
-          slots as the grid, the word right-aligned in 10's. */}
-      <View style={[styles.hungerRow, styles.hungerEndsRow]} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden testID="hunger-end-starving">
-        {[0, 1, 2, 3, 4, 5].map((c) => (
-          <View key={c} style={styles.hungerSlot}>
-            {c === 4 ? (
-              <Text style={[styles.hungerEnd, styles.hungerEndUnder]} numberOfLines={1} testID="hunger-end-starving-text">
-                {t('metrics.hungerStarving')}
-              </Text>
-            ) : null}
-          </View>
-        ))}
+      {/* The two ends in readable words (HUN-1), as one scale line under the
+          grid (S25 r26 HUN-7): "0 · Full" over 0 and "10 · Starving" under 10
+          split the legend, and the second floated mid-sheet under a short
+          row. Each chip speaks its own meaning already; this is for the eye. */}
+      <View style={styles.hungerEnds} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden testID="hunger-ends">
+        <Text style={styles.hungerEnd} numberOfLines={1} testID="hunger-end-full">{t('metrics.hungerFull')}</Text>
+        <Text style={[styles.hungerEnd, styles.hungerEndRight]} numberOfLines={1} testID="hunger-end-starving">
+          {t('metrics.hungerStarving')}
+        </Text>
       </View>
       {/* A tap saves; nothing said so (HUNG-4). */}
       <Text style={styles.hungerWhy} testID="hunger-tap-hint">{t('metrics.hungerTapToSave')}</Text>
@@ -1625,12 +1614,9 @@ const createStyles = ({ colors, shadow }: Theme) => StyleSheet.create({
   hungerRow: { flexDirection: 'row', gap: space.sm },
   hungerSlot: { flex: 1, minWidth: TARGET },
   hungerWhy: { fontSize: font.body, color: colors.muted, marginTop: -space.sm, marginBottom: space.md },
-  hungerEnds: { flexDirection: 'row', marginVertical: space.sm },
+  hungerEnds: { flexDirection: 'row', gap: space.sm, marginVertical: space.sm },
   hungerEnd: { flex: 1, fontSize: font.body, fontWeight: '600', color: colors.ink },
-  // Its text is absolute (below), so the row keeps a line's height itself.
-  hungerEndsRow: { marginVertical: space.sm, minHeight: 24 },
-  // Wider than its column: anchored at 10's right edge, it runs left.
-  hungerEndUnder: { position: 'absolute', right: 0, top: 0, width: 240, textAlign: 'right' },
+  hungerEndRight: { textAlign: 'right' },
   hungerChip: {
     flex: 1,
     minWidth: TARGET,

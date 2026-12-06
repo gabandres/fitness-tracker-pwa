@@ -81,11 +81,15 @@ describe('Today: evening hunger row', () => {
     expect(slots).toHaveLength(6);
     expect(slots[0].props.testID).toBe('hunger-chip-6');
     expect(slots[5].props.testID).toBe('hunger-row-spacer');
-    // "10 · Starving" sits in 10's column (the fifth), not the sixth.
-    const ends = view.getByTestId('hunger-end-starving', { includeHiddenElements: true });
-    const cols = ends.children as { children: unknown[] }[];
-    expect(cols).toHaveLength(6);
-    expect(cols.map((c) => c.children.length)).toEqual([0, 0, 0, 0, 1, 0]);
+    // Both ends on one scale line under the grid (S25 r26 HUN-7): "0 · Full"
+    // at the left, "10 · Starving" right-aligned; nothing above the grid.
+    const ends = view.getByTestId('hunger-ends', { includeHiddenElements: true });
+    const words = within(ends).getAllByText(/·/, { includeHiddenElements: true });
+    expect(words.map((w) => w.props.testID)).toEqual(['hunger-end-full', 'hunger-end-starving']);
+    expect(StyleSheet.flatten(words[1].props.style).textAlign).toBe('right');
+    const json = JSON.stringify(view.toJSON());
+    expect(json.indexOf('"hunger-row-1"')).toBeLessThan(json.indexOf('"hunger-ends"'));
+    expect(json.indexOf('"hunger-row-0"')).toBeLessThan(json.indexOf('"hunger-end-full"'));
     // And a tap saves, said once.
     expect(view.getByTestId('hunger-tap-hint')).toHaveTextContent('Tap a number to save it.');
   });
