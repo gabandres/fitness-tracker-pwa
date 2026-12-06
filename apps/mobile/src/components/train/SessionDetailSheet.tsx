@@ -201,13 +201,16 @@ export function SessionDetailSheet({
               the taps people make most. Its confirm names the session and the
               sets it removes. */}
           <View style={styles.manageRow} testID="session-detail-delete-row">
+            {/* The editor's destructive row (S25 r20 TRN-34): trash icon and
+                "Delete workout", as "🗑 Delete template" is. */}
             <Touchable
-              style={styles.manageBtn}
+              style={styles.moreRemove}
               onPress={() => onDelete(session)}
               accessibilityRole="button"
               testID="session-detail-delete"
             >
-              <Text style={[styles.manageLink, styles.manageDanger]}>{t('train.delete')}</Text>
+              <Ionicons name="trash-outline" size={16} color={colors.danger} />
+              <Text style={styles.moreRemoveText}>{t('train.deleteWorkout')}</Text>
             </Touchable>
           </View>
         </ScrollView>

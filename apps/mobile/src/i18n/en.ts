@@ -2936,6 +2936,7 @@ export const en = {
   'train.sessionRowHint': 'Opens this workout.',
   'train.delete': 'Delete',
   'train.deleteTemplate': 'Delete template',
+  'train.deleteWorkout': 'Delete workout',
   'train.deleteTemplateTitle': 'Delete {name}?',
   'train.deleteTemplateBody': 'Workouts you logged from it are kept.',
   'train.templateDeleteErr': "Couldn't delete the template. Check your connection and try again.",
