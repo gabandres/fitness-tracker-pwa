@@ -329,10 +329,18 @@ export default function SettingsAdvanced() {
   // What is SET, at rest (S25 r22 ADV-4): the folded row listed only what the
   // rules cover ("Phase, weight increases, dumbbells, extra sets"), so a
   // first-time user had to open it to see any choice. Same order as inside.
+  // The dumbbell step in the user's own unit (S25 r23 ADV-6): every locale
+  // said "2.5-lb" to a metric user too. The engine's steps are 2.5 / 5 lb,
+  // about 1 / 2 kg, the steps a metric gym's rack has.
+  const kg = unit === 'metric';
   const rulesSummary = [
     t('settings.rulesSumPhase', { phase: t(PHASE_LABEL[trainingPhase]) }),
     t(profile?.autoApplyProgression === true ? 'settings.rulesSumAuto' : 'settings.rulesSumAsk'),
-    t(profile?.dumbbellHalfSteps !== false ? 'settings.rulesSumDbHalf' : 'settings.rulesSumDbFull'),
+    t(
+      profile?.dumbbellHalfSteps !== false
+        ? kg ? 'settings.rulesSumDbHalfKg' : 'settings.rulesSumDbHalf'
+        : kg ? 'settings.rulesSumDbFullKg' : 'settings.rulesSumDbFull',
+    ),
     ...(gateLb != null && !gatePaused
       ? [t('settings.rulesSumGate', { w: formatNumber(toDisplayWeight(gateLb, unit), locale), unit: bodyWeightUnit(unit) })]
       : []),
@@ -510,8 +518,8 @@ export default function SettingsAdvanced() {
               {/* Available dumbbell weights (Program v2.1). Absent is ON. */}
               <SwitchRow
                 divided
-                label={t('settings.dumbbellHalfSteps')}
-                sub={t('settings.dumbbellHalfStepsSub')}
+                label={t(kg ? 'settings.dumbbellHalfStepsKg' : 'settings.dumbbellHalfSteps')}
+                sub={t(kg ? 'settings.dumbbellHalfStepsSubKg' : 'settings.dumbbellHalfStepsSub')}
                 value={profile?.dumbbellHalfSteps !== false}
                 onValueChange={toggleDumbbellHalfSteps}
                 disabled={offline}

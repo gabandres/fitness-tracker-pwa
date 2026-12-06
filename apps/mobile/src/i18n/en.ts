@@ -2006,6 +2006,9 @@ export const en = {
   'settings.rulesSumAsk': 'Weight increases: you choose',
   'settings.rulesSumDbHalf': '2.5-lb dumbbell steps',
   'settings.rulesSumDbFull': '5-lb dumbbell steps',
+  // S25 r23 ADV-6: a metric user's dumbbell steps, in kg.
+  'settings.rulesSumDbHalfKg': '1-kg dumbbell steps',
+  'settings.rulesSumDbFullKg': '2-kg dumbbell steps',
   'settings.rulesSumGate': 'Extra set at {w} {unit}',
   'settings.trainingPhase': 'Training phase',
   'settings.trainingPhaseInfoA11y': 'What a training phase does',
@@ -2019,6 +2022,8 @@ export const en = {
   'settings.autoApplySub': 'On: the template updates itself after each workout. Off: you choose at Finish.',
   'settings.dumbbellHalfSteps': 'My gym has 2.5-lb dumbbell steps',
   'settings.dumbbellHalfStepsSub': 'On: dumbbell lifts can go up 2.5 lb at a time (small clip-on plates count — 1.25 lb a side). Off: 5-lb steps.',
+  'settings.dumbbellHalfStepsKg': 'My gym has 1-kg dumbbell steps',
+  'settings.dumbbellHalfStepsSubKg': 'On: dumbbell lifts can go up about 1 kg at a time (small clip-on plates count — 0.5 kg a side). Off: about 2-kg steps.',
   'settings.volumeGate': 'Add a set when I reach…',
   'settings.volumeGateSub': 'Optional. When your 7-day average weight is at or under this, your program may add one set a week.',
   'settings.volumeGatePausedGoal': 'Paused while your goal is {goal}. Set it now; it turns on when your goal is Maintain or Build.',

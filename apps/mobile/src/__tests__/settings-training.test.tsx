@@ -109,6 +109,24 @@ it('the summary names a build phase, auto-apply, 5-lb steps and the gate', async
   );
 });
 
+// S25 r23 ADV-6: a metric user's dumbbell steps are said in kg, at rest and
+// on the switch; "2.5-lb" reached every unit system before.
+it('says the dumbbell steps in kg to a metric user', async () => {
+  mockProfile = { profileCompleted: true, unitSystem: 'metric' };
+  const ui = await renderSettings({ open: false });
+  expect(ui.getByTestId('settings-program-rules-summary')).toHaveTextContent(/· 1-kg dumbbell steps$/);
+  expect(ui.getByTestId('settings-program-rules-summary')).not.toHaveTextContent(/lb/);
+});
+
+it('names the kg switch and 2-kg steps when half steps are off (metric)', async () => {
+  mockProfile = { profileCompleted: true, unitSystem: 'metric', dumbbellHalfSteps: false };
+  const ui = await renderSettings();
+  expect(ui.getByTestId('settings-program-rules-summary')).toHaveTextContent(/· 2-kg dumbbell steps$/);
+  expect(ui.getByTestId('settings-dumbbell-half-steps')).toBeTruthy();
+  expect(ui.getByText('My gym has 1-kg dumbbell steps')).toBeTruthy();
+  expect(ui.queryByText(/2\.5-lb|5-lb/)).toBeNull();
+});
+
 it('reads an untouched profile as cut, auto-apply off and no gate', async () => {
   const ui = await renderSettings();
   // S25 R2 SET-3: one line naming the goal it follows, no second goal picker.
