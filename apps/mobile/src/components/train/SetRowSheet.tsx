@@ -47,6 +47,9 @@ const KIND_ROW_LINE = { flexDirection: 'row', alignItems: 'center', gap: 8 } as 
  *  picker's six (no Skip) go 3 + 3. */
 /** Six chips, two even rows of three. */
 const RIR_CHIP_EVEN_SIX = { flexBasis: '30%', flexGrow: 1, alignItems: 'center' } as const;
+/** Last time's RIR chip: an ink outline, not a fill — it is a hint, not a
+ *  pick (S25 r24 TRN-47). */
+const RIR_CHIP_LAST = (ink: string) => ({ borderColor: ink, borderWidth: 2 });
 
 /** What the closed sheet shows, in points at 100 % text: the header, the RIR
  *  label and two rows of chips, then either the type row and Remove or the
@@ -76,7 +79,12 @@ export function SetRowSheet({
   kinds,
   moreKinds,
   rirOnly = false,
+  lastRir,
 }: {
+  /** Last session's RIR on this set (same position, same kind), when it had
+   *  one: its chip is outlined and a line names it, so a first-timer has an
+   *  anchor among six equal chips (S25 r24 TRN-47). Never preselected. */
+  lastRir?: number;
   visible: boolean;
   /** The quick RIR picker (S-v2, 2026-10-24): opened by the tick on the LAST
    *  working set of a straight rir1/rir2 lift (core `lastSetRirRequired`).
@@ -162,15 +170,23 @@ export function SetRowSheet({
               ("0 · to failure", "2 left") carry the scale. */}
           <Text style={styles.fieldLabel}>{t(rirOnly ? 'train.rirTank' : 'train.rirTankOptional')}</Text>
           {rirOnly ? <Text style={styles.sheetHint}>{t('train.rirRequiredHint')}</Text> : null}
+          {lastRir != null && set.rir == null ? (
+            <Text style={styles.sheetHint} testID="set-sheet-rir-last">
+              {t('train.rirLastTime', { value: t(`train.rirScale.${clampRir(lastRir)}` as I18nKey) })}
+            </Text>
+          ) : null}
           <View style={[styles.kindChips, { marginTop: 8 }]} accessibilityRole="radiogroup">
             {RIR_CHOICES.map((v) => {
               const on = set.rir === v;
+              // Last time's answer, outlined while nothing is picked (TRN-47).
+              const wasLast = !on && set.rir == null && lastRir != null && clampRir(lastRir) === v;
               return (
                 <Touchable
                   key={v}
-                  style={[styles.kindChip, RIR_CHIP_EVEN_SIX, on && styles.kindChipOn]}
+                  style={[styles.kindChip, RIR_CHIP_EVEN_SIX, on && styles.kindChipOn, wasLast && RIR_CHIP_LAST(colors.ink)]}
                   accessibilityRole="radio"
                   accessibilityState={{ selected: on, checked: on }}
+                  accessibilityHint={wasLast ? t('train.rirLastHint') : undefined}
                   onPress={() => {
                     haptics.tap();
                     // Still through the shared 0–5 clamp (@macrolog/core) so

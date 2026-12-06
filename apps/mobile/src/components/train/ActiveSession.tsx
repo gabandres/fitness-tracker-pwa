@@ -30,6 +30,8 @@ import {
   gymKeyOf,
   relabelRows,
   previousHistory,
+  previousSets,
+  previousToAccept,
   clockStart,
   roundRestWithFloor,
   CLUSTER_ESTIMATE_SEC,
@@ -1537,6 +1539,16 @@ export function ActiveSession({
   const sheetEx = setSheet ? session.exercises[setSheet.exerciseIndex] : undefined;
   const sheetSet = setSheet ? sheetEx?.sets[setSheet.setIndex] ?? null : null;
   const sheetLabel = setSheet && sheetEx ? setRowLabels(sheetEx.sets)[setSheet.setIndex] ?? '' : '';
+  // Last session's RIR on this row, when it was the same kind of set — the
+  // RIR sheet's anchor (S25 r24 TRN-47), from the history the card's Last
+  // column reads.
+  const sheetLastRir =
+    setSheet && sheetEx && sheetSet
+      ? previousToAccept(
+          previousSets(previousHistory(train.recentSessions, { exerciseId: sheetEx.exerciseId, awayGym: sheetEx.awayGym, linkedHome: sheetEx.linkedHome }))[setSheet.setIndex],
+          sheetSet,
+        )?.rir
+      : undefined;
   const liftEx = liftFor != null ? session.exercises[liftFor] : undefined;
   const liftCatalogEx = liftEx ? train.catalog.find((e) => e.id === liftEx.exerciseId) ?? null : null;
   const restEx = restPickerFor != null ? session.exercises[restPickerFor] : undefined;
@@ -2021,6 +2033,7 @@ export function ActiveSession({
         kinds={setSheet ? setKindsFor(setSheet.exerciseIndex).kinds : undefined}
         moreKinds={setSheet ? setKindsFor(setSheet.exerciseIndex).more : undefined}
         rirOnly={setSheet?.rirOnly === true}
+        lastRir={sheetLastRir}
         onClose={() => setSetSheet(null)}
         onKind={(kind) => {
           if (setSheet) void dispatch({ type: 'setSetKind', exerciseIndex: setSheet.exerciseIndex, setIndex: setSheet.setIndex, kind });

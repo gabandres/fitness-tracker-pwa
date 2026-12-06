@@ -2144,6 +2144,8 @@ export const en = {
   'train.rirScale.4': '4 left',
   'train.rirScale.5': '5+ · easy',
   'train.rirTapToClear': 'Tap the picked one again to clear it.',
+  'train.rirLastTime': 'Last time: {value}.',
+  'train.rirLastHint': 'Your answer last time',
   'train.rirCellA11y': 'Set {n} RIR, {value}',
   'train.rirNotSetA11y': 'not set',
   'train.kindDesc.warmup': 'Light prep. Never counts toward records or progression.',

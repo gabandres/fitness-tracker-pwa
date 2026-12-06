@@ -1960,6 +1960,8 @@ export const ptBR: Record<I18nKey, string> = {
   'train.rirScale.4': 'sobravam 4',
   'train.rirScale.5': '5+ · tranquilo',
   'train.rirTapToClear': 'Toque de novo no escolhido para limpar.',
+  'train.rirLastTime': 'Da última vez: {value}.',
+  'train.rirLastHint': 'Sua resposta da última vez',
   'train.rirCellA11y': 'RIR da série {n}, {value}',
   'train.rirNotSetA11y': 'não anotado',
   'train.kindDesc.warmup': 'Preparação leve. Nunca conta para recordes nem para a progressão.',
