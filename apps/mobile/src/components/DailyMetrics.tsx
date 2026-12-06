@@ -376,6 +376,40 @@ export function nextPendingWater(
   return { stale, latest: next, at: now };
 }
 
+/** From this local hour "Did you log everything today?" is asked (S25 r20
+ *  TODAY-3). */
+export const DAY_LOGGED_FROM_HOUR = 17;
+
+/**
+ * Whether Today asks "Did you log everything today?" now (S25 r20 TODAY-3):
+ * one card held fasting, water, sleep, hunger, that question and a link, and
+ * the question cannot be answered at breakfast. Asked from the evening on;
+ * after midnight it is about yesterday (`eveningIsYesterday`), so it stays;
+ * an answer already given always shows, so it can be changed.
+ */
+export function askDayLoggedNow(input: { now: Date; eveningIsYesterday: boolean; answered: boolean }): boolean {
+  return input.answered || input.eveningIsYesterday || input.now.getHours() >= DAY_LOGGED_FROM_HOUR;
+}
+
+/** The clock {@link askDayLoggedNow} reads: re-read when the day changes and
+ *  once more at {@link DAY_LOGGED_FROM_HOUR}, so the question appears at 5 PM
+ *  on a Today left open, without a per-minute tick. */
+export function useDayLoggedClock(dayKey: string): Date {
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    setNow(new Date());
+  }, [dayKey]);
+  const before = now.getHours() < DAY_LOGGED_FROM_HOUR;
+  useEffect(() => {
+    if (!before) return;
+    const at = new Date(now);
+    at.setHours(DAY_LOGGED_FROM_HOUR, 0, 0, 0);
+    const id = setTimeout(() => setNow(new Date()), Math.max(0, at.getTime() - Date.now()) + 1000);
+    return () => clearTimeout(id);
+  }, [before, now]);
+  return now;
+}
+
 /**
  * Which rows of the metrics card draw (2026-11-19, `lib/tracker-prefs.ts`).
  * Pure and exported so Today can drop the card's wrapper when nothing is left.
