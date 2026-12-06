@@ -3581,7 +3581,7 @@ export const en = {
   'train.cueInline': 'How to do it: {cue}',
   'train.unitSwitchMenu': 'Log this lift in {unit}',
   'train.bundle.pplTitle': 'Push / Pull / Legs',
-  'train.bundle.pplBody': 'A full plan in three workouts. Train 3 to 6 days a week and do them in order.',
+  'train.bundle.pplBody': 'Adds the 3 days below as one plan. Train 3 to 6 days a week and do them in order.',
   'train.bundle.addAll': 'Add all 3',
   'train.bundle.pplAdded': 'Added Push, Pull and Leg Day. Start with Push Day.',
   'train.starterDesc.push': 'Chest, shoulders and triceps. Mostly 3 sets of 8–15 reps.',

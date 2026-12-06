@@ -106,3 +106,9 @@ describe('TRN-29: a past session\'s Share is a full row, Delete at the foot unde
     expect(ids.indexOf('session-detail-delete-rule')).toBeLessThan(ids.indexOf('session-detail-delete-row'));
   });
 });
+
+describe('Starters: the PPL card says it is the 3 days below', () => {
+  it('so Add all 3 and the single-day cards do not read as duplicates', () => {
+    expect(en['train.bundle.pplBody']).toMatch(/^Adds the 3 days below as one plan\./);
+  });
+});

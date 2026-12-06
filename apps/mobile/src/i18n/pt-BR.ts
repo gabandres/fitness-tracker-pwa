@@ -3335,7 +3335,7 @@ export const ptBR: Record<I18nKey, string> = {
   'train.cueInline': 'Como fazer: {cue}',
   'train.unitSwitchMenu': 'Registrar este exercício em {unit}',
   'train.bundle.pplTitle': 'Empurrar / Puxar / Pernas',
-  'train.bundle.pplBody': 'Um plano completo em três treinos. Treine de 3 a 6 dias por semana e faça-os em ordem.',
+  'train.bundle.pplBody': 'Adiciona os 3 dias abaixo como um plano. Treine de 3 a 6 dias por semana e faça-os em ordem.',
   'train.bundle.addAll': 'Adicionar os 3',
   'train.bundle.pplAdded': 'Os dias de Empurrar, Puxar e Pernas foram adicionados. Comece pelo de Empurrar.',
   'train.starterDesc.push': 'Peito, ombros e tríceps. Na maioria, 3 séries de 8–15 repetições.',

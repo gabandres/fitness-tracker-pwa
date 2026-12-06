@@ -3352,7 +3352,7 @@ export const esPR: Record<I18nKey, string> = {
   'train.cueInline': 'Cómo hacerlo: {cue}',
   'train.unitSwitchMenu': 'Registrar este ejercicio en {unit}',
   'train.bundle.pplTitle': 'Empuje / Jalón / Piernas',
-  'train.bundle.pplBody': 'Un plan completo en tres entrenamientos. Entrena de 3 a 6 días por semana y hazlos en orden.',
+  'train.bundle.pplBody': 'Añade los 3 días de abajo como un plan. Entrena de 3 a 6 días por semana y hazlos en orden.',
   'train.bundle.addAll': 'Añadir los 3',
   'train.bundle.pplAdded': 'Se añadieron los días de Empuje, Jalón y Piernas. Empieza con el de Empuje.',
   'train.starterDesc.push': 'Pecho, hombros y tríceps. Mayormente 3 series de 8–15 repeticiones.',
