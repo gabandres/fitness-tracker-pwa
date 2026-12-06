@@ -1111,6 +1111,7 @@ export const esPR: Record<I18nKey, string> = {
   'trends.legendTarget': 'Meta',
   'trends.legendMilestoneNamed': '◆ Logro: {name}',
   'trends.legendMilestones': '◆ Logros: deja uno presionado para leerlo',
+  'trends.legendMilestonesBare': '◆ Logros',
   'trends.legendTrend': 'Tendencia',
   'trends.legendTripWeighIns': 'Pesajes de viaje',
   'trends.weightTripNote': 'Los pesajes de viaje (puntos huecos) quedan fuera de la línea de tendencia.',

@@ -160,12 +160,15 @@ export function milestoneLegend(
   marks: readonly { index: number }[],
   names: readonly (readonly string[] | undefined)[],
   t: TFn,
+  /** The first chart's hint is on screen and already says how to read a ◆
+   *  (S25 r23 TR-21): three instruction lines on one tab became one. */
+  hintShown = false,
 ): string | null {
   if (marks.length === 0) return null;
   const shown = [...new Set(marks.flatMap((m) => names[m.index] ?? []))];
   return shown.length === 1
     ? t('trends.legendMilestoneNamed', { name: t(`milestones.${shown[0]}` as I18nKey) })
-    : t('trends.legendMilestones');
+    : t(hintShown ? 'trends.legendMilestonesBare' : 'trends.legendMilestones');
 }
 
 /** "milestone: A week of logging" for each milestone on a day. */
@@ -667,6 +670,8 @@ export interface WeightTrendCardProps {
 }
 
 function WeightTrendCardImpl({ keys, series, days, unitSystem, milestones, onOpenBody, onLogWeight, onOpenDay, range, onRange, cap, tripPeriods, t, locale }: WeightTrendCardProps) {
+  // While the first chart's hint shows, it is the one line on how to read a ◆.
+  const [hintSeen] = useDismissedStub('trends.hint.openDay.seen');
   const styles = useThemedStyles(createStyles);
   const { colors } = useTheme();
   const unit = bodyWeightUnit(unitSystem);
@@ -732,8 +737,8 @@ function WeightTrendCardImpl({ keys, series, days, unitSystem, milestones, onOpe
     // times on two tabs. Never the change across the drawn range either (S25
     // r2 TB-1): that was a second answer to the pace question.
     const readout = last != null ? t('trends.weightTrendNow', { trend: formatNumber(last, locale, oneDecimal), u: unit }) : null;
-    return { k, scale, homeScale, tripScale, hasTrip, trend, labels, bubbles, summary, readout, marks, markLegend: milestoneLegend(marks, names, t), weighIns };
-  }, [keys, series, days, unitSystem, milestones, tripPeriods, t, locale, unit]);
+    return { k, scale, homeScale, tripScale, hasTrip, trend, labels, bubbles, summary, readout, marks, markLegend: milestoneLegend(marks, names, t, !hintSeen), weighIns };
+  }, [keys, series, days, unitSystem, milestones, tripPeriods, t, locale, unit, hintSeen]);
 
   const lines = useMemo(() => [{ key: 'trend', values: view.trend, color: colors.teal, width: 2.5 }], [view, colors.teal]);
   const dots = useMemo(
@@ -938,6 +943,7 @@ export interface ProteinTrendCardProps {
 }
 
 function ProteinTrendCardImpl({ keys, protein, carbs, fat, days, target, dayTargets, milestones, onOpenDay, onLogFood, todayKey, range, onRange, cap, t, locale }: ProteinTrendCardProps) {
+  const [hintSeen] = useDismissedStub('trends.hint.openDay.seen');
   const styles = useThemedStyles(createStyles);
   const { colors, scheme } = useTheme();
   const openDay = useOpenDay(onOpenDay, t);
@@ -1040,8 +1046,8 @@ function ProteinTrendCardImpl({ keys, protein, carbs, fat, days, target, dayTarg
             })
           : t('trends.chart.macroTake', { g: formatNumber(mean, locale) })
       : null;
-    return { k, g, avg, labels, bubbles, summary, readout, marks, markLegend: milestoneLegend(marks, names, t), logged: logged.length, title };
-  }, [keys, protein, carbs, fat, macro, isProtein, days, goal, dayTargets, milestones, todayKey, t, locale]);
+    return { k, g, avg, labels, bubbles, summary, readout, marks, markLegend: milestoneLegend(marks, names, t, !hintSeen), logged: logged.length, title };
+  }, [keys, protein, carbs, fat, macro, isProtein, days, goal, dayTargets, milestones, todayKey, t, locale, hintSeen]);
 
   // `good`, not the macro `protein` green: that one is tuned for fills and
   // measures under 3:1 as a thin line on light paper (UX_AUDIT S18-2). Carbs

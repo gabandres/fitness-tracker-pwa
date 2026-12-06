@@ -1239,6 +1239,8 @@ export const en = {
   'trends.legendTarget': 'Target',
   'trends.legendMilestoneNamed': '◆ Milestone: {name}',
   'trends.legendMilestones': '◆ Milestones: touch and hold one to read it',
+  // S25 r23 TR-21: while the first chart's hint says how to read them.
+  'trends.legendMilestonesBare': '◆ Milestones',
   'trends.legendTrend': 'Trend',
   'trends.legendScale': 'Weigh-ins',
   'trends.legendTripWeighIns': 'Trip weigh-ins',

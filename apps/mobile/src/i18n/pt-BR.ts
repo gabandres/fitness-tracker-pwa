@@ -1104,6 +1104,7 @@ export const ptBR: Record<I18nKey, string> = {
   'trends.legendTarget': 'Meta',
   'trends.legendMilestoneNamed': '◆ Conquista: {name}',
   'trends.legendMilestones': '◆ Conquistas: toque e segure uma para ler',
+  'trends.legendMilestonesBare': '◆ Conquistas',
   'trends.legendTrend': 'Tendência',
   'trends.legendTripWeighIns': 'Pesagens de viagem',
   'trends.weightTripNote': 'As pesagens de viagem (pontos vazados) ficam fora da linha de tendência.',

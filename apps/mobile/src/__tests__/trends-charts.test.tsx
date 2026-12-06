@@ -490,6 +490,13 @@ describe('the ◆ legend names its milestone (S25 r20 TR-16)', () => {
     expect(milestoneLegend([{ index: 0 }], [['first-weigh-in', 'streak-7']], t)).toBe('◆ Milestones: touch and hold one to read it');
     expect(milestoneLegend([], [['first-weigh-in']], t)).toBeNull();
   });
+
+  // S25 r23 TR-21: while the first chart's hint shows (it says how to read a
+  // ◆), the legends below do not say it again.
+  it('says the gesture once: bare while the first chart\'s hint is on screen', () => {
+    expect(milestoneLegend([{ index: 0 }], [['first-weigh-in', 'streak-7']], t, true)).toBe('◆ Milestones');
+    expect(milestoneLegend([{ index: 1 }], [undefined, ['first-weigh-in']], t, true)).toBe('◆ Milestone: First weigh-in');
+  });
 });
 
 describe('the weight card names one window (S25 r3 TR-5)', () => {
