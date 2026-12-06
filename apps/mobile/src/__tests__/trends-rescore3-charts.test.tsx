@@ -450,3 +450,41 @@ describe('the held mark stays clear of the line and the diamond (V25-1)', () => 
     expect(other.bottom <= held.top || held.bottom <= other.top || other.right <= held.left || held.right <= other.left).toBe(true);
   });
 });
+
+// S25 r26 V25-2: the held stretch is dashed, and the legend said dashed =
+// "Formula" — a reader took the trip's held days for the formula again.
+describe('the dashed legend entry names the held stretch (V25-2)', () => {
+  const keys = keysEnding('2026-10-04', 5);
+  const base = {
+    keys,
+    intake: [1800, 1900, null, 2000, 400],
+    days: 5,
+    target: 1850,
+    milestones: {},
+    range: '1m' as const,
+    onRange: jest.fn(),
+    cap: 365,
+    onOpenDay: jest.fn(),
+    t,
+    locale: 'en' as const,
+  };
+  const withFormula = [pt(keys[0], 2300, 'formula'), pt(keys[1], 2380, 'measured'), pt(keys[2], 2420, 'measured'), pt(keys[3], 2460, 'measured'), pt(keys[4], 2500, 'measured')];
+  const allMeasured = withFormula.map((p) => ({ ...p, source: 'measured' as const }));
+
+  it.each([
+    ['formula and held', withFormula, { from: keys[3], kcal: 2420 }, 'Formula or held', 'Formula'],
+    ['held only', allMeasured, { from: keys[3], kcal: 2420 }, 'Held', 'Formula'],
+    ['formula only', withFormula, null, 'Formula', 'Formula or held'],
+  ] as const)('%s', async (_name, series, held, shown, absent) => {
+    const view = await render(<ExpenditureCard {...base} series={series} held={held} />);
+    expect(view.getByText(shown, { includeHiddenElements: true })).toBeTruthy();
+    expect(view.queryByText(absent, { includeHiddenElements: true })).toBeNull();
+  });
+
+  it('has the words in every locale', () => {
+    for (const dict of [en, esPR, ptBR] as Record<string, string>[]) {
+      expect(dict['trends.legendFormulaHeld']).toBeTruthy();
+      expect(dict['trends.legendHeld']).toBeTruthy();
+    }
+  });
+});

@@ -1100,6 +1100,8 @@ export const ptBR: Record<I18nKey, string> = {
   'trends.rangeAllA11y': 'Todo o histórico, até {n} dias',
   'trends.legendMaintenance': 'Manutenção',
   'trends.legendFormula': 'Fórmula',
+  'trends.legendFormulaHeld': 'Fórmula ou pausado',
+  'trends.legendHeld': 'Pausado',
   'trends.legendIntake': 'Calorias registradas',
   'trends.legendIntakeShort': 'Registrado',
   'trends.legendOffScale': 'Fora da escala',

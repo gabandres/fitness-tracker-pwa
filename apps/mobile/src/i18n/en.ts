@@ -1237,6 +1237,10 @@ export const en = {
   'trends.rangeAllA11y': 'All history, up to {n} days',
   'trends.legendMaintenance': 'Maintenance',
   'trends.legendFormula': 'Formula',
+  // The held stretch is dashed too (S25 r26 V25-2): "Formula" alone read
+  // a trip's held days as back to the formula.
+  'trends.legendFormulaHeld': 'Formula or held',
+  'trends.legendHeld': 'Held',
   'trends.legendIntake': 'Calories logged',
   'trends.legendIntakeShort': 'Logged',
   'trends.legendOffScale': 'Off the scale',

@@ -1107,6 +1107,8 @@ export const esPR: Record<I18nKey, string> = {
   'trends.rangeAllA11y': 'Todo el historial, hasta {n} días',
   'trends.legendMaintenance': 'Mantenimiento',
   'trends.legendFormula': 'Fórmula',
+  'trends.legendFormulaHeld': 'Fórmula o en pausa',
+  'trends.legendHeld': 'En pausa',
   'trends.legendIntake': 'Calorías registradas',
   'trends.legendIntakeShort': 'Registrado',
   'trends.legendOffScale': 'Fuera de escala',

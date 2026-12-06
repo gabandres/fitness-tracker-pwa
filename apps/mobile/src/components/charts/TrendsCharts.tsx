@@ -530,7 +530,7 @@ function ExpenditureCardImpl({ keys, intake, series, days, target, calorieRange,
     // The chart's own axis maths, so the legend names the hollow pinned dot
     // exactly when the chart draws one (S25 r8 TR-8).
     const offScale = (chartScale([kcal], [{ values: dots, clip: true }], target > 0 ? target : undefined)?.offScale ?? 0) > 0;
-    return { k, kcal, isFormula, isHeldDay: k.map((_, i) => isHeld(i)), dots, labels, bubbles, summary, readout, readoutIsChange: from != null, empty, marks, hasFormula, annotations, leadNote, offScale };
+    return { k, kcal, isFormula, isHeldDay: k.map((_, i) => isHeld(i)), hasHeld: heldIdx >= 0, dots, labels, bubbles, summary, readout, readoutIsChange: from != null, empty, marks, hasFormula, annotations, leadNote, offScale };
   }, [keys, intake, series, days, milestones, target, calorieRange, held, todayKey, t, locale]);
 
   const lines = useMemo(
@@ -639,7 +639,15 @@ function ExpenditureCardImpl({ keys, intake, series, days, target, calorieRange,
       {view.empty && series != null ? null : (
         <View style={styles.legend} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
           <LegendItem color={colors.ink} label={t('trends.legendMaintenance')} />
-          {view.hasFormula ? <LegendItem color={colors.ink} label={t('trends.legendFormula')} dashed /> : null}
+          {/* One dashed entry naming both dashed stretches (S25 r26 V25-2):
+              a trip's held days under "Formula" read as back to the formula. */}
+          {view.hasFormula || view.hasHeld ? (
+            <LegendItem
+              color={colors.ink}
+              label={t(view.hasHeld ? (view.hasFormula ? 'trends.legendFormulaHeld' : 'trends.legendHeld') : 'trends.legendFormula')}
+              dashed
+            />
+          ) : null}
           {/* Short names, one row (S25 r7 TR-8): "Formula estimate" and
               "Calories logged" beside "Maintenance" wrapped to two rows. The
               audio graph keeps the long names. */}
