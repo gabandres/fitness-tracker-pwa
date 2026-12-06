@@ -1993,7 +1993,7 @@ export const esPR: Record<I18nKey, string> = {
   'train.glossary.myoRep': 'Clúster myo-rep',
   'train.glossary.myoRepBody': 'Una serie dura cerca del fallo y luego unas series cortas con el mismo peso y descansos breves. Series por músculo las cuenta en Clústeres; las series normales cuentan en Series.',
   'train.glossary.rest': 'Temporizador de descanso',
-  'train.glossary.restBody': 'Un temporizador que empieza al marcar una serie y dura el descanso que fija tu plantilla.',
+  'train.glossary.restBody': 'Un temporizador que empieza al marcar una serie y dura el descanso que fija tu plantilla, o el del ejercicio (⋯ › Descanso).',
   'train.glossary.progression': 'Auto-progresión',
   'train.glossary.progressionBody': 'Después de cada entrenamiento, Ignia compara tus repeticiones con el rango del ejercicio y sugiere el peso de la próxima vez: más, igual o menos. Cambia el rango en Ajustes del ejercicio.',
   'train.glossary.repRange': 'Rango de repeticiones',

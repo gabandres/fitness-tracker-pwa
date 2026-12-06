@@ -1983,7 +1983,7 @@ export const ptBR: Record<I18nKey, string> = {
   'train.glossary.myoRep': 'Cluster myo-rep',
   'train.glossary.myoRepBody': 'Uma série pesada perto da falha e depois algumas séries curtas com a mesma carga e descansos breves. Séries por músculo conta essas em Clusters; séries normais contam em Séries.',
   'train.glossary.rest': 'Cronômetro de descanso',
-  'train.glossary.restBody': 'Um cronômetro que começa quando você marca uma série e dura o descanso definido no seu modelo.',
+  'train.glossary.restBody': 'Um cronômetro que começa quando você marca uma série e dura o descanso definido no seu modelo, ou o do exercício (⋯ › Descanso).',
   'train.glossary.progression': 'Progressão automática',
   'train.glossary.progressionBody': 'Depois de cada treino, o Ignia compara suas repetições com a faixa do exercício e sugere o peso da próxima vez: mais, o mesmo ou menos. Mude a faixa em Ajustes do exercício.',
   'train.glossary.repRange': 'Faixa de repetições',

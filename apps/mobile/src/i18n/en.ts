@@ -2161,7 +2161,7 @@ export const en = {
   'train.glossary.myoRep': 'Myo-rep cluster',
   'train.glossary.myoRepBody': 'One hard set close to failure, then a few short sets at the same weight with brief rests. Sets per muscle counts these under Clusters; straight sets count under Sets.',
   'train.glossary.rest': 'Rest timer',
-  'train.glossary.restBody': 'A timer that starts when you tick a set and runs for the rest time your template sets.',
+  'train.glossary.restBody': 'A timer that starts when you tick a set and runs for the rest time your template sets, or the lift\'s own (⋯ › Rest timer).',
   'train.glossary.progression': 'Auto-progression',
   'train.glossary.progressionBody': 'After each workout Ignia reads your reps against the lift\'s rep range and suggests next time\'s weight: more, the same, or less. Change the range in Lift settings.',
   'train.glossary.repRange': 'Rep range',
