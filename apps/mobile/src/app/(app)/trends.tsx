@@ -191,7 +191,7 @@ function TrendsScreen({ onRetry }: { onRetry: () => void }) {
   const {
     loading, error, insights, leadInsights, loggedThisWeek, proteinTarget, tdee, targetCalories, budget, basalKcal,
     activityLevel, sleep, fasting, water, composition, chartKeys, weightSeries, intakeSeries,
-    proteinSeries, proteinTargetSeries, carbsSeries, fatSeries, todayKey, historyClip, insightWindow, streak, settledKey,
+    proteinSeries, proteinTargetSeries, rangeFrom, carbsSeries, fatSeries, todayKey, historyClip, insightWindow, streak, settledKey,
     expenditure, historyDays, milestones, progress, zone2, hunger, travelCheck, display, travelPeriods, proteinFirst, pace, paceBalance,
   } = useTrends(requestedDays, { maxDays: cap, refreshKey });
   // A new account opened on "1M" and saw 27 blank days of a 30-day axis (sim
@@ -316,6 +316,18 @@ function TrendsScreen({ onRetry }: { onRetry: () => void }) {
     [tdee, paceBalance, heroKcal, compUnits, t, locale],
   );
 
+  // The range's own days (S25 r25 V23-3): a trip's or a plan's range set
+  // against a 4-week average mostly from before it. The finished days from
+  // its first day (today's running total left out), at most the 4 weeks.
+  const rangeSince = useMemo(() => {
+    if (!rangeFrom) return null;
+    const end = chartKeys.lastIndexOf(todayKey);
+    const start = chartKeys.indexOf(rangeFrom);
+    if (start < 0 || end < 0) return null;
+    const vals = intakeSeries.slice(Math.max(start, end - 28), end).filter((v): v is number => v != null && v > 0);
+    return { from: rangeFrom, avgCalories: vals.length ? vals.reduce((s, v) => s + v, 0) / vals.length : null };
+  }, [rangeFrom, chartKeys, todayKey, intakeSeries]);
+
   // The answer before the method (UX_AUDIT S24-5): which way the weight is
   // going and how the eating compares with the target, or — below the insight
   // gate — the two things that produce that sentence.
@@ -330,11 +342,12 @@ function TrendsScreen({ onRetry }: { onRetry: () => void }) {
         proteinFirst,
         planLabel,
         usualProteinTarget: proteinTarget,
+        rangeSince,
         unitSystem: compUnits,
         t,
         locale,
       }),
-    [insights, leadInsights, loggedThisWeek, weightSeries, targetCalories, proteinFirst, planLabel, proteinTarget, compUnits, t, locale],
+    [insights, leadInsights, loggedThisWeek, weightSeries, targetCalories, proteinFirst, planLabel, proteinTarget, rangeSince, compUnits, t, locale],
   );
   // Whether the answer card draws its "Ask the Coach about this" (its one
   // action once the weight direction is known) — mirrors `TrendsAnswerCard`.
@@ -751,6 +764,7 @@ function TrendsScreen({ onRetry }: { onRetry: () => void }) {
               days={shownDays}
               target={targetCalories}
               calorieRange={proteinFirst}
+              rangeFrom={rangeFrom}
               held={heldForTravel}
               milestones={milestones}
               onOpenDay={openDay}

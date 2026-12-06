@@ -189,6 +189,20 @@ describe('trendsAnswer — protein first', () => {
     expect(plain(unknown.eating ?? '')).toMatch(/your target is 160 g\./);
   });
 
+  // S25 r25 V23-3: a 4-week average, mostly before the trip, set against the
+  // trip's range. Only the range's own days are averaged, and it says since when.
+  it('a range that began inside the window averages only its own days, and says since when', () => {
+    const trip = { ...pf, source: 'trip' as const };
+    const a = trendsAnswer({ ...base, insights: week, proteinFirst: trip, rangeSince: { from: '2026-12-04', avgCalories: 2410 } });
+    if (a.kind !== 'sentence') throw new Error('expected sentences');
+    expect(plain(a.eating ?? '')).toMatch(/Since Dec 4, calories are averaging 2,410, above your 1,850–2,150 range\.$/);
+    expect(plain(a.eating ?? '')).not.toMatch(/1,550/);
+    // No finished day in the range yet: no calories sentence at all.
+    const none = trendsAnswer({ ...base, insights: week, proteinFirst: trip, rangeSince: { from: '2026-12-06', avgCalories: null } });
+    if (none.kind !== 'sentence') throw new Error('expected sentences');
+    expect(plain(none.eating ?? '')).not.toMatch(/Calories|calories are/);
+  });
+
   it('without the mode, the sentence is the one it always was', () => {
     const a = trendsAnswer({ ...base, insights: week, proteinFirst: null });
     if (a.kind !== 'sentence') throw new Error('expected sentences');

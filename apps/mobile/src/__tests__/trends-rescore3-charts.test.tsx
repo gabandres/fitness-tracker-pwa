@@ -236,6 +236,20 @@ describe('the maintenance card', () => {
     expect(plain.getByTestId('expenditure-chart-plot').props.accessibilityValue.text).toMatch(/maintenance 2,500 kcal/);
   });
 
+  // S25 r25 V23-3: a trip's range was shaded across the whole window, though
+  // the trip began on its last days. The band starts where the range does.
+  it('shades the calorie range only from the day it applies', async () => {
+    const series = keys.map((k) => pt(k, 2400, 'measured'));
+    const range = { kcalMin: 1500, kcalMax: 2300 };
+    const all = await render(<ExpenditureCard {...base} series={series} calorieRange={range} />);
+    await fireEvent(all.getByTestId('expenditure-chart-plot'), 'layout', { nativeEvent: { layout: { width: 320, height: 132 } } });
+    const fullX = all.getByTestId('expenditure-chart-ref-band', { includeHiddenElements: true }).props.x;
+    const part = await render(<ExpenditureCard {...base} series={series} calorieRange={range} rangeFrom={keys[3]} />);
+    await fireEvent(part.getByTestId('expenditure-chart-plot'), 'layout', { nativeEvent: { layout: { width: 320, height: 132 } } });
+    const partX = part.getByTestId('expenditure-chart-ref-band', { includeHiddenElements: true }).props.x;
+    expect(partX).toBeGreaterThan(fullX + 320 / 2);
+  });
+
   it('a seed-only account with nothing logged reads its sentence instead of an empty box (C2)', async () => {
     const series = keys.map((k) => pt(k, null, 'seed'));
     const view = await render(<ExpenditureCard {...base} intake={[null, null, null, null, null]} target={0} series={series} />);

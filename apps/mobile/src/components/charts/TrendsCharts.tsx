@@ -371,6 +371,9 @@ export interface ExpenditureCardProps {
    *  hero's own view): drawn as a band labelled "Range a–b" instead of the
    *  target line, so the chart says what Today says (S25 r14 F4). */
   calorieRange?: { kcalMin: number; kcalMax: number } | null;
+  /** The first day `calorieRange` applied (useTrends `rangeFrom`); the band
+   *  starts there (S25 r25 V23-3). Null = every day in the window. */
+  rangeFrom?: string | null;
   /** A trip holding maintenance (`tdee.travelHold`, frozen): from `from` on,
    *  the line is drawn flat at the held `kcal`, dashed, under a "Held for
    *  travel" mark (S25 r25 V24-2). The hero said "Held for travel… from
@@ -390,7 +393,7 @@ export interface ExpenditureCardProps {
   locale: Locale;
 }
 
-function ExpenditureCardImpl({ keys, intake, series, days, target, calorieRange, held, milestones, onOpenDay, todayKey, t, locale }: ExpenditureCardProps) {
+function ExpenditureCardImpl({ keys, intake, series, days, target, calorieRange, rangeFrom, held, milestones, onOpenDay, todayKey, t, locale }: ExpenditureCardProps) {
   const styles = useThemedStyles(createStyles);
   const { colors } = useTheme();
   // "Tap a day" — nothing said a day could be opened at all (review S20).
@@ -571,12 +574,15 @@ function ExpenditureCardImpl({ keys, intake, series, days, target, calorieRange,
 
   const rangeMin = calorieRange && calorieRange.kcalMin < calorieRange.kcalMax ? calorieRange.kcalMin : null;
   const rangeMax = rangeMin != null ? calorieRange?.kcalMax ?? null : null;
+  // Where the band starts in the shown window (V23-3): 0 or not found = all.
+  const rangeIdx = rangeFrom ? view.k.findIndex((key) => key >= rangeFrom) : -1;
   const reference = useMemo(
     () =>
       rangeMin != null && rangeMax != null
         ? {
             value: rangeMax,
             bandFrom: rangeMin,
+            ...(rangeIdx > 0 ? { from: rangeIdx } : {}),
             // The label prints the rounded range; the band keeps the exact one (S25 r15 N6).
             label: t('trends.chart.rangeLabel', { min: formatNumber(displayKcalRange({ kcalMin: rangeMin, kcalMax: rangeMax }).min, locale), max: formatNumber(displayKcalRange({ kcalMin: rangeMin, kcalMax: rangeMax }).max, locale) }),
             color: colors.muted,
@@ -584,7 +590,7 @@ function ExpenditureCardImpl({ keys, intake, series, days, target, calorieRange,
         : target > 0
           ? { value: target, label: t('trends.chart.targetLabel', { kcal: formatNumber(target, locale) }), color: colors.muted }
           : undefined,
-    [target, rangeMin, rangeMax, t, locale, colors.muted],
+    [target, rangeMin, rangeMax, rangeIdx, t, locale, colors.muted],
   );
 
   return (

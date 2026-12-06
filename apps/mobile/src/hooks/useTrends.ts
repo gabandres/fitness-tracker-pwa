@@ -181,6 +181,11 @@ export interface TrendsState {
    *  chart counts a day's hit against this, so it agrees with the answer card
    *  and Today's ring (S25 r22 V21-1). */
   proteinTargetSeries: number[];
+  /** The first chart day of the run, ending today, on which today's
+   *  protein-first calorie range applied (a trip's or a plan's first day in
+   *  the window); null when it covers the whole window or there is no range
+   *  (S25 r25 V23-3). The chart shades and the answer averages only from it. */
+  rangeFrom: DateKey | null;
   /**
    * Carbs / fat (g) per chart day, null on a day without them. A logged day
    * at ZERO reads as null too: both fields are optional on `DailyLog` (rows
@@ -277,6 +282,30 @@ export interface TrendsOptions {
   maxDays?: number;
   /** Bump to re-fetch the older rows and re-run the replay (pull-to-refresh). */
   refreshKey?: number;
+}
+
+/**
+ * The first of `keys` in the run ending on `todayKey` whose every day reads
+ * today's calorie range (S25 r25 V23-3), or null when the run covers all of
+ * `keys`, today has no range, or today is not in `keys`. `viewFor` is the
+ * day's protein-first view (core `proteinFirstForDay`).
+ */
+export function rangeStartKey<K extends string>(
+  keys: readonly K[],
+  todayKey: K,
+  today: Pick<ProteinFirstView, 'kcalMin' | 'kcalMax'> | null,
+  viewFor: (key: K) => Pick<ProteinFirstView, 'kcalMin' | 'kcalMax'> | null,
+): K | null {
+  if (!today || !(today.kcalMin < today.kcalMax)) return null;
+  const end = keys.lastIndexOf(todayKey);
+  if (end < 0) return null;
+  let i = end;
+  while (i > 0) {
+    const v = viewFor(keys[i - 1]);
+    if (!v || v.kcalMin !== today.kcalMin || v.kcalMax !== today.kcalMax) break;
+    i--;
+  }
+  return i > 0 ? keys[i] : null;
 }
 
 /**
@@ -770,6 +799,18 @@ export function useTrends(rangeDays: number = 30, opts: TrendsOptions = {}): Tre
       ),
     [chartKeys, profile, targets.calorieTarget, targets.proteinTarget, targets.proteinMinTarget],
   );
+  // Walk back from today while each day reads the same calorie range (V23-3).
+  const rangeFrom = useMemo(
+    () =>
+      rangeStartKey(chartKeys, todayKey, proteinFirst, (k) =>
+        proteinFirstForDay(profile as ProteinFirstProfile | null, k, {
+          calorieTarget: targets.calorieTarget,
+          proteinTarget: targets.proteinTarget,
+          proteinMin: targets.proteinMinTarget,
+        }),
+      ),
+    [proteinFirst, chartKeys, todayKey, profile, targets.calorieTarget, targets.proteinTarget, targets.proteinMinTarget],
+  );
 
   return {
     proteinFirst,
@@ -790,6 +831,7 @@ export function useTrends(rangeDays: number = 30, opts: TrendsOptions = {}): Tre
     intakeSeries,
     proteinSeries,
     proteinTargetSeries,
+    rangeFrom,
     carbsSeries,
     fatSeries,
     todayKey,
