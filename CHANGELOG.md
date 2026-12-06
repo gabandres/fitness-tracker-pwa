@@ -4,6 +4,30 @@ Entries below that cite "the row in `apps/mobile/AGENTS.md`" mean the OTA/build
 ledger, which moved verbatim to `apps/mobile/docs/fingerprint-ledger.md` on
 2026-09-14 (AGENTS.md keeps only the current-fingerprint table).
 
+## 2026-12-06 — S25 round 25: the twentieth UX OTA (a trip's or plan's calories read only from its first day; a stepped protein target says when it moved; re-score pending)
+
+Gated on the full suites (mobile jest 4427/4427, core vitest 2991/2991, tsc, React Compiler skips 6). No core change.
+- **Trends, vacation (V23-3, V24-1, V24-2):** a trip's or a plan's calorie range is shaded on the maintenance chart only
+  from the day it began, and the answer card says "Since Dec 4, calories are averaging N, inside your a–b range." over
+  that range's finished days only (today left out, at most 4 weeks; on its first day, or with no finished logged day,
+  no calories sentence). A range covering the whole window (the profile setting) is unchanged. The protein chart's
+  stepped target names both values and the day it moved ("Target 145 g, 160 g from Dec 3"); a plan with its own
+  protein target sets the average against the usual one and names the plan's apart. On a trip the maintenance line is
+  drawn flat at the held number, dashed, under a "Held for travel" mark (a second label row under "Measured from here").
+- **Body:** the measurement sheet's sites sentence sits under the tape fields, and the pinned header draws a hairline
+  once the fields scroll (MS-5); the home-plan check-in says "baseline", as Today's card does (V24-3); the glossary says
+  each weigh-in row's change is from the one before it (BD-13).
+- **Today/History/Settings:** the fasting sheet's header action reads "Save" (spoken "Save past fast" while Start now
+  is on the sheet, FAST-6); an empty past day without a target reads "0 kcal" on one line (DAY-4 / HIS-6); an undated
+  streak milestone reads "Earned · 7 days in a row" (MIL-2).
+- **Train:** the set sheet opens tall enough for the "Last time" line, so "Type: Working" is whole (TRN-50); last
+  time's RIR chip has a dashed outline, a hint and not a pick (TRN-51).
+- **Seed, SEED-1:** `scripts/seed-demo-account.mjs --reset` replaces each seeded document below the profile instead of
+  merging (stale fields such as the Lower A sessions' old `templateId` go); the profile is still merged and nothing the
+  seed does not write is touched. Not run here. **Capture, CAP-2:** s-budget-day scrolls to and taps `budget-bar-area`,
+  a plain View around the weekly bars (unverified until the next capture).
+No review fixes on merge. No native change.
+
 ## 2026-12-06 — S25 round 24: the nineteenth UX OTA (Milestones shows "21 of 30 days"; the fasting sheet's Save is there from the start; re-score pending)
 
 Gated on the full suites (mobile jest 4417/4417, core vitest 2991/2991, tsc, React Compiler skips 6). No core change.
