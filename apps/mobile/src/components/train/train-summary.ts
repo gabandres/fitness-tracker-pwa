@@ -207,6 +207,18 @@ export function elapsedText(totalSec: number, t: TFn): string {
 }
 
 /**
+ * A planned or usual length in whole minutes, in the one format every Train
+ * duration uses (S25 r20 TRN-33): "45 min", "1 h 1 min". "usually 61 min"
+ * sat beside "1 h 1 min" for the same workout.
+ */
+export function durationMinutes(min: number, t: TFn): string {
+  const m = Math.max(0, Math.round(min));
+  return m >= 60
+    ? t('train.summaryHoursMinutes', { h: Math.floor(m / 60), m: m % 60 })
+    : t('train.summaryMinutes', { n: m });
+}
+
+/**
  * A duration as a screen reader should say it: "12 minutes 34 seconds", not
  * the "12:34" {@link clock} draws, which VoiceOver reads as a time of day
  * (Train re-score 3). Past an hour the seconds are dropped — nobody needs

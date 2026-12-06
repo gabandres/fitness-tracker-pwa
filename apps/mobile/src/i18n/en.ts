@@ -1550,8 +1550,8 @@ export const en = {
   'train.trip.note': 'Travelling · lighter weights are fine',
   'train.homePlan.reviewWhy': '{n} full rotations done. Nothing changes until you change it.',
   'train.homePlan.reviewDone': 'Reviewed',
-  'train.tplMinutes': '≈ {n} min',
-  'train.tplMinutesUsual': "usually {n} min",
+  'train.tplMinutes': '≈ {d}',
+  'train.tplMinutesUsual': 'usually {d}',
   'train.unarchiveTag': 'Restore all “{tag}” ({n})',
   // The exercise library — the catalog plus the ~70 shipped movements that
   // carry muscle groups and cues. Reachable from the home screen and from both

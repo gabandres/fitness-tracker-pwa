@@ -79,6 +79,7 @@ import { setCountText } from './template-draft';
 import { StarterTemplatesSheet } from './StarterTemplatesSheet';
 import {
   countsLine,
+  durationMinutes,
   lastHint,
   lastHintA11y,
   sessionSummary,
@@ -896,7 +897,9 @@ const TemplateCard = memo(function TemplateCard({
       ?? atPace(estimateTemplateDuration(tpl, (id) => train.catalog.find((e) => e.id === id)?.muscles).minutes, pace),
     [usual, tpl, train.catalog, pace],
   );
-  const minutesText = usual != null ? t('train.tplMinutesUsual', { n: usual }) : t('train.tplMinutes', { n: minutes });
+  const minutesText = usual != null
+    ? t('train.tplMinutesUsual', { d: durationMinutes(usual, t) })
+    : t('train.tplMinutes', { d: durationMinutes(minutes, t) });
   // "last done yesterday", in the Next up card's words (S25 round 2, Train-11).
   const sub = `${templateSummary(tpl, t)} · ${minutes > 0 ? `${minutesText} · ` : ''}${
     lastDoneText(daysAgo, last, t, locale)

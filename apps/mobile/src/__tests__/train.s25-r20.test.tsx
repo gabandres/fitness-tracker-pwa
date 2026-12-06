@@ -1,0 +1,18 @@
+/**
+ * S25 round 20, Train.
+ */
+import { en } from '@/i18n/en';
+import type { I18nKey, TFn } from '@/i18n';
+import { durationMinutes } from '@/components/train/train-summary';
+
+const t: TFn = ((key: I18nKey, vars?: Record<string, string | number>) =>
+  en[key].replace(/\{(\w+)\}/g, (_, k: string) => String(vars?.[k] ?? `{${k}}`))) as TFn;
+
+describe('TRN-33: one duration format across Train', () => {
+  it('a usual or planned length past an hour reads "1 h 1 min", as the session does', () => {
+    expect(durationMinutes(61, t)).toBe('1 h 1 min');
+    expect(durationMinutes(45, t)).toBe('45 min');
+    expect(t('train.tplMinutesUsual', { d: durationMinutes(61, t) })).toBe('usually 1 h 1 min');
+    expect(t('train.tplMinutes', { d: durationMinutes(66, t) })).toBe('≈ 1 h 6 min');
+  });
+});
