@@ -1431,8 +1431,8 @@ function HungerModal({
         <View key={r} style={styles.hungerRow} testID={`hunger-row-${r}`}>
         {/* Six equal columns on both rows (S25 r21 HUNG-4): the five chips of
             6–10 grew wider than 0–5's six, and the columns did not line up.
-            An empty first slot keeps 10 at the right edge, by "Starving". */}
-        {r === 1 ? <View style={styles.hungerSlot} testID="hunger-row-spacer" /> : null}
+            The empty slot is the LAST one (S25 r24 HUN-6): first, it pushed
+            6–10 to the right, out of line with where 0–5 starts. */}
         {levels.filter((n) => n >= row[0] && n <= row[1]).map((n) => {
           const on = picked === n;
           return (
@@ -1458,14 +1458,25 @@ function HungerModal({
             </PressScale>
           );
         })}
+        {r === 1 ? <View style={styles.hungerSlot} testID="hunger-row-spacer" /> : null}
         </View>
         ))}
       </View>
       {/* The two ends in readable words, by their ends of the scale
           (HUN-1): "0 = full · 10 = starving" was a tiny caption. Each chip
-          speaks its own meaning already; these are for the eye. */}
-      <View style={styles.hungerEnds} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden testID="hunger-end-starving">
-        <Text style={[styles.hungerEnd, styles.hungerEndRight]}>{t('metrics.hungerStarving')}</Text>
+          speaks its own meaning already; these are for the eye. "10 ·
+          Starving" ends under 10, the fifth column (HUN-6): the same six
+          slots as the grid, the word right-aligned in 10's. */}
+      <View style={[styles.hungerRow, styles.hungerEndsRow]} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden testID="hunger-end-starving">
+        {[0, 1, 2, 3, 4, 5].map((c) => (
+          <View key={c} style={styles.hungerSlot}>
+            {c === 4 ? (
+              <Text style={[styles.hungerEnd, styles.hungerEndUnder]} numberOfLines={1} testID="hunger-end-starving-text">
+                {t('metrics.hungerStarving')}
+              </Text>
+            ) : null}
+          </View>
+        ))}
       </View>
       {/* A tap saves; nothing said so (HUNG-4). */}
       <Text style={styles.hungerWhy} testID="hunger-tap-hint">{t('metrics.hungerTapToSave')}</Text>
@@ -1616,7 +1627,10 @@ const createStyles = ({ colors, shadow }: Theme) => StyleSheet.create({
   hungerWhy: { fontSize: font.body, color: colors.muted, marginTop: -space.sm, marginBottom: space.md },
   hungerEnds: { flexDirection: 'row', marginVertical: space.sm },
   hungerEnd: { flex: 1, fontSize: font.body, fontWeight: '600', color: colors.ink },
-  hungerEndRight: { textAlign: 'right' },
+  // Its text is absolute (below), so the row keeps a line's height itself.
+  hungerEndsRow: { marginVertical: space.sm, minHeight: 24 },
+  // Wider than its column: anchored at 10's right edge, it runs left.
+  hungerEndUnder: { position: 'absolute', right: 0, top: 0, width: 240, textAlign: 'right' },
   hungerChip: {
     flex: 1,
     minWidth: TARGET,
