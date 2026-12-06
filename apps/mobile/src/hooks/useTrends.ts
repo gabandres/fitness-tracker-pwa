@@ -176,6 +176,11 @@ export interface TrendsState {
   intakeSeries: (number | null)[];
   /** Protein (g) logged per chart day, null on a day with no food logged. */
   proteinSeries: (number | null)[];
+  /** Each chart day's protein target (g): the home plan's or trip's own target
+   *  on a day inside one (core `proteinFirstForDay`), else the usual one. The
+   *  chart counts a day's hit against this, so it agrees with the answer card
+   *  and Today's ring (S25 r22 V21-1). */
+  proteinTargetSeries: number[];
   /**
    * Carbs / fat (g) per chart day, null on a day without them. A logged day
    * at ZERO reads as null too: both fields are optional on `DailyLog` (rows
@@ -746,6 +751,18 @@ export function useTrends(rangeDays: number = 30, opts: TrendsOptions = {}): Tre
       }),
     [profile, todayKey, targets.calorieTarget, targets.proteinTarget, targets.proteinMinTarget],
   );
+  const proteinTargetSeries = useMemo(
+    () =>
+      chartKeys.map(
+        (k) =>
+          proteinFirstForDay(profile as ProteinFirstProfile | null, k, {
+            calorieTarget: targets.calorieTarget,
+            proteinTarget: targets.proteinTarget,
+            proteinMin: targets.proteinMinTarget,
+          })?.proteinTarget ?? targets.proteinTarget,
+      ),
+    [chartKeys, profile, targets.calorieTarget, targets.proteinTarget, targets.proteinMinTarget],
+  );
 
   return {
     proteinFirst,
@@ -765,6 +782,7 @@ export function useTrends(rangeDays: number = 30, opts: TrendsOptions = {}): Tre
     weightSeries,
     intakeSeries,
     proteinSeries,
+    proteinTargetSeries,
     carbsSeries,
     fatSeries,
     todayKey,

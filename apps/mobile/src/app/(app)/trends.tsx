@@ -191,7 +191,7 @@ function TrendsScreen({ onRetry }: { onRetry: () => void }) {
   const {
     loading, error, insights, leadInsights, loggedThisWeek, proteinTarget, tdee, targetCalories, budget, basalKcal,
     activityLevel, sleep, fasting, water, composition, chartKeys, weightSeries, intakeSeries,
-    proteinSeries, carbsSeries, fatSeries, todayKey, historyClip, insightWindow, streak, settledKey,
+    proteinSeries, proteinTargetSeries, carbsSeries, fatSeries, todayKey, historyClip, insightWindow, streak, settledKey,
     expenditure, historyDays, milestones, progress, zone2, hunger, travelCheck, display, travelPeriods, proteinFirst, pace, paceBalance,
   } = useTrends(requestedDays, { maxDays: cap, refreshKey });
   // A new account opened on "1M" and saw 27 blank days of a 30-day axis (sim
@@ -883,7 +883,8 @@ function TrendsScreen({ onRetry }: { onRetry: () => void }) {
               carbs={carbsSeries}
               fat={fatSeries}
               days={shownDays}
-              target={proteinTarget}
+              target={proteinFirst?.proteinTarget || proteinTarget}
+              dayTargets={proteinTargetSeries}
               milestones={milestones}
               onOpenDay={openDay}
               onLogFood={logFood}

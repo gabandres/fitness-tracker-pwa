@@ -210,3 +210,24 @@ describe('trip weigh-ins reach the chart, not the trend (S25 r22 V16-5)', () => 
     expect(weightSeries.map((p) => p.trend)).toEqual(homeOnly.map((p) => p.trend));
   });
 });
+
+describe('the protein chart reads each day’s own target (S25 r22 V21-1)', () => {
+  it('gives a home-plan day the plan’s protein target, and other days the usual one', async () => {
+    mockSnapshot = {
+      logs: [],
+      weights: {},
+      profile: { homePlan: { nutrition: [{ from: key(4), to: key(0), kcalMin: 1800, kcalMax: 2300, proteinTarget: 160 }] } },
+      loaded: true,
+      error: null,
+    };
+    const { result } = await renderHook(() => useTrends(30));
+    const { chartKeys, proteinTargetSeries, proteinFirst, proteinTarget } = result.current;
+    const at = (k: string) => proteinTargetSeries[chartKeys.indexOf(k)];
+    expect(proteinTargetSeries).toHaveLength(chartKeys.length);
+    expect(at(key(0))).toBe(160);
+    expect(at(key(4))).toBe(160);
+    expect(at(key(5))).toBe(proteinTarget);
+    // Today's entry is the number the answer card and Today's ring use.
+    expect(proteinFirst?.proteinTarget).toBe(at(key(0)));
+  });
+});
