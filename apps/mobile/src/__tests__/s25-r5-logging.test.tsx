@@ -157,6 +157,20 @@ describe('FAST-1 / SHEET-1 — the fasting sheet', () => {
     expect(save.props.accessibilityState).toMatchObject({ disabled: true });
   });
 
+  it('a faint tap from an earlier opening leaves no outline on the next (r24 review)', async () => {
+    const sheet = (visible: boolean) => (
+      <FastSheet visible={visible} mode="add" onStartNow={jest.fn()} onSave={jest.fn()} onClose={jest.fn()} />
+    );
+    const view = await render(sheet(true));
+    await fireEvent.press(view.getByTestId('fast-save'));
+    expect(view.getByTestId('fast-save-hint')).toBeTruthy();
+    await view.rerender(sheet(false));
+    await view.rerender(sheet(true));
+    expect(view.queryByTestId('fast-save-hint')).toBeNull();
+    expect(StyleSheet.flatten(view.getByTestId('fast-start-row').props.style).borderWidth).toBe(1);
+    expect(StyleSheet.flatten(view.getByTestId('fast-end-row').props.style).borderWidth).toBe(1);
+  });
+
   it('the past fast opens blank — no guessed times — until each row is picked (S25 r13 FAST-1)', async () => {
     const view = await render(
       <FastSheet

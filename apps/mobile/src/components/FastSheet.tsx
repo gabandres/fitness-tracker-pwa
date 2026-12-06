@@ -206,6 +206,10 @@ export function FastSheet({
    *  picked once it is opened — the picker then shows, and saves, its time. */
   const [unset, setUnset] = useState<{ start: boolean; end: boolean }>({ start: false, end: false });
   const blankPast = mode === 'add' && onStartNow != null;
+  // A tap on the faint header Save with a time still unpicked (S25 r21 SAVE-1).
+  // Cleared on each opening (r24 review): the sheet stays mounted, so a tap
+  // from an earlier visit drew FAST-5's red outlines before any new tap.
+  const [saveAsked, setSaveAsked] = useState(false);
 
   // A running fast's end is the present, so it moves while the sheet is open.
   // Same 30s cadence as the Today row this was opened from — matching it means
@@ -249,6 +253,7 @@ export function FastSheet({
   useEffect(() => {
     if (!visible) return;
     setSaving(false);
+    setSaveAsked(false);
     setNow(Date.now());
     // Start is the field a correction almost always lands on — a forgotten
     // fast is "I started at eight", and a running one has nothing else to
@@ -447,8 +452,6 @@ export function FastSheet({
   }
 
   const note = notice();
-  // A tap on the faint header Save with a time still unpicked (S25 r21 SAVE-1).
-  const [saveAsked, setSaveAsked] = useState(false);
   const editingStart = mode === 'running' || field === 'start';
   const startNow = mode === 'add' ? onStartNow : undefined;
 
