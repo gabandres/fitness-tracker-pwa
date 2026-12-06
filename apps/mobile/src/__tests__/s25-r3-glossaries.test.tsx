@@ -122,3 +122,13 @@ describe('S25 r3 glossaries', () => {
     expect(without).not.toMatch(/Goal progress/);
   });
 });
+
+describe('S25 r22 TRN-43: a hairline under the title once the terms scroll', () => {
+  it('no edge at rest; an edge after a scroll, as the tab headers have', async () => {
+    const { fireEvent } = require('@testing-library/react-native');
+    const view = await render(<NumbersGlossary visible onClose={() => undefined} />);
+    expect(view.queryByTestId('glossary-header-edge')).toBeNull();
+    await fireEvent.scroll(view.getByTestId('numbers-glossary-title-scroll'), { nativeEvent: { contentOffset: { y: 40 } } });
+    expect(view.getByTestId('glossary-header-edge')).toBeTruthy();
+  });
+});
