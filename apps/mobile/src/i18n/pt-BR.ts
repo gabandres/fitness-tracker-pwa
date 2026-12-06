@@ -2444,6 +2444,7 @@ export const ptBR: Record<I18nKey, string> = {
   'tour.map.settings': 'Sua foto, no canto superior direito',
   'tour.map.settingsSub': 'Abre os Ajustes: suas metas, unidades, lembretes e conta.',
 
+  'tour.numbers.example': 'Um dia de exemplo. Seus próprios números estão em Hoje.',
   'tour.numbers.title': 'O que os números em Hoje significam',
   'tour.numbers.calories': '760 de 2.000 kcal',
   'tour.numbers.caloriesSub': 'Calorias que você comeu, e depois a sua meta do dia. "kcal" é só a caloria comum dos alimentos — a mesma de qualquer rótulo nutricional.',

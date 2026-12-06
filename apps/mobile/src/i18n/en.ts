@@ -2648,6 +2648,7 @@ export const en = {
   'tour.map.settingsSub': 'Opens Settings: your targets, units, reminders and account.',
 
   'tour.numbers.title': 'What the numbers on Today mean',
+  'tour.numbers.example': 'An example day. Your own numbers are on Today.',
   'tour.numbers.calories': '760 of 2,000 kcal',
   'tour.numbers.caloriesSub': 'Calories you have eaten, then your target for the day. "kcal" is just the normal food calorie — the one on every nutrition label.',
   'tour.numbers.protein': '45 of 120 g protein',

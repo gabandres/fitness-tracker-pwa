@@ -2460,6 +2460,7 @@ export const esPR: Record<I18nKey, string> = {
   'tour.map.settings': 'Tu foto, arriba a la derecha',
   'tour.map.settingsSub': 'Abre Ajustes: tus metas, unidades, recordatorios y tu cuenta.',
 
+  'tour.numbers.example': 'Un día de ejemplo. Tus propios números están en Hoy.',
   'tour.numbers.title': 'Qué significan los números de Hoy',
   'tour.numbers.calories': '760 de 2,000 kcal',
   'tour.numbers.caloriesSub': 'Las calorías que has comido, y luego tu meta del día. "kcal" es la caloría normal de la comida — la misma que aparece en cualquier etiqueta.',

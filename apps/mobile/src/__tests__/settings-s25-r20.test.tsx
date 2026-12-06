@@ -11,6 +11,15 @@ import { TravelSettingsCard } from '@/components/TravelSettingsCard';
 
 const dayFromToday = (n: number) => calendarDateKey(addDays(new Date(), n));
 
+describe('TOUR-2: the tour says its numbers are an example', () => {
+  it('the numbers step leads with "An example day"', () => {
+    const { en } = jest.requireActual('@/i18n/en');
+    expect(en['tour.numbers.example']).toBe('An example day. Your own numbers are on Today.');
+    const src = jest.requireActual('fs').readFileSync(jest.requireActual('path').join(__dirname, '..', 'app/tour.tsx'), 'utf8');
+    expect(src).toMatch(/titleKey: 'tour\.numbers\.title',[\s\S]{0,200}bodyKey: 'tour\.numbers\.example'/);
+  });
+});
+
 describe('COPY-1: one medical disclaimer, one wording', () => {
   it('Daily targets, Data & account and Medication all say "not medical advice"; two name the same check', () => {
     const { en } = jest.requireActual('@/i18n/en');
