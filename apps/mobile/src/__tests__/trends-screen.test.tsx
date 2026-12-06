@@ -244,7 +244,9 @@ describe('the last-7-days tile', () => {
     // ONE window: maintenance and protein said "Last 21 days" beside it.
     expect(view.getByTestId('protein-trend-chart-plot').props.accessibilityLabel).toMatch(/last 28 days/);
     expect(view.queryByText('Last 21 days')).toBeNull();
-    expect(view.getAllByText('Last 28 days').length).toBeGreaterThanOrEqual(2);
+    // Named as the pace names it, "4 weeks" (S25 r21 TR-20).
+    expect(view.queryByText('Last 28 days')).toBeNull();
+    expect(view.getAllByText('Last 4 weeks').length).toBeGreaterThanOrEqual(2);
   });
 
   it('without a pace a young account keeps its own window', async () => {

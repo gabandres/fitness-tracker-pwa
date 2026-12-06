@@ -104,6 +104,22 @@ export function keepUnitsTogether(s: string): string {
  * that does not land on the figure above it. Null outside measured mode or
  * without a balance to state.
  */
+/**
+ * A window's name, said ONE way on Trends (S25 r21 TR-20): the pace and
+ * "Where you stand" say "last 4 weeks", and the maintenance working, the
+ * charts' captions said "Last 28 days" for the same window. 28 days is "4
+ * weeks"; any other window keeps its days. `form`: the bare phrase ("last 4
+ * weeks"), the phrase after a verb ("in the last 4 weeks", with es/pt's
+ * article), or a caption ("Last 4 weeks").
+ */
+export function windowWords(days: number, t: TFn, form: 'bare' | 'in' | 'caption'): string {
+  const weeks = days === 28;
+  const n = weeks ? 4 : days;
+  if (form === 'caption') return t(weeks ? 'trends.chart.lastWeeks' : 'trends.chart.lastDays', { n });
+  if (form === 'in') return t(weeks ? 'trends.window.inLastWeeks' : 'trends.window.inLastDays', { n });
+  return t(weeks ? 'trends.window.lastWeeks' : 'trends.window.lastDays', { n });
+}
+
 export function maintenanceBreakdown(
   tdee: TdeeResult,
   balance: PaceBalance | null | undefined,
@@ -124,8 +140,8 @@ export function maintenanceBreakdown(
   const rate = `${formatNumber(toDisplayWeight(Math.abs(balance.lbPerWeek), unitSystem), locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 })} ${bodyWeightUnit(unitSystem)}`;
   const line =
     direction === 'steady'
-      ? t('trends.breakdownSteady', { n, days, intake, burn })
-      : t(direction === 'down' ? 'trends.breakdownDown' : 'trends.breakdownUp', { n, days, intake, rate, burn });
+      ? t('trends.breakdownSteady', { n, window: windowWords(days, t, 'in'), intake, burn })
+      : t(direction === 'down' ? 'trends.breakdownDown' : 'trends.breakdownUp', { n, window: windowWords(days, t, 'in'), intake, rate, burn });
   const hero = Math.round(heroKcal);
   const blended =
     Math.abs(hero - Math.round(balance.burn)) >= 10
@@ -142,7 +158,7 @@ export function maintenanceBreakdown(
   const delta = burnR - intakeR;
   const kcal = (v: number) => keepUnitsTogether(`${formatNumber(v, locale)} ${t('trends.kcalUnit')}`);
   const working: BreakdownWorking = {
-    intro: t('trends.breakdownIntro', { n, days }),
+    intro: t('trends.breakdownIntro', { n, window: windowWords(days, t, 'bare') }),
     rows: [
       { key: 'eaten', label: t('trends.breakdownEaten'), value: kcal(intakeR) },
       {
