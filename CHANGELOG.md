@@ -4,6 +4,32 @@ Entries below that cite "the row in `apps/mobile/AGENTS.md`" mean the OTA/build
 ledger, which moved verbatim to `apps/mobile/docs/fingerprint-ledger.md` on
 2026-09-14 (AGENTS.md keeps only the current-fingerprint table).
 
+## 2026-12-06 — S25 round 23: the eighteenth UX OTA (an unlogged past day says so; Finish says a seen step goes back; re-score pending)
+
+Gated on the full suites (mobile jest 4402/4402, core vitest 2991/2991, tsc, React Compiler skips 6). No core change.
+- **History, DAY-3 (+HIS-4):** a past day with no calories logged reads "Nothing logged" in both columns instead of
+  "2,180 kcal under target", by the same test as the calendar, Trends' shading and the weekly budget; in the current
+  week it adds "Counted at target in this week's budget", and the carbs/fat line goes.
+- **Train, TRN-45:** when the card, editor and session already showed "175 lb · up from 170 lb", a part-logged Finish
+  says "…not enough to keep the step up to 175 lb, so next time goes back to 170 lb. Pick 175 lb to stay there." Finish
+  reads the shown load from core `sessionStartLoad` over the earlier sessions; no write changes (TRN-28's hold stands).
+- **Trends:** the last capped day says "Today stops at your 2,731 kcal maintenance: 1,267 kcal more at most." (TR-24,
+  display only; TR-1c's maths untouched); the protein target line steps with each day's own target and the summary says
+  so (V22-1); the ◆ legends say "◆ Milestones" while the open-day hint already explains them (TR-21, copy half).
+- **Body:** trip weigh-ins are hollow dots on Body's chart too (V22-2); a focused tape field keeps the whole next row in
+  sight (MS-3b).
+- **Today/logging:** the reminders ask waits for the day's first log (TODAY-4); the trip's estimated-meal button says
+  Snack when the clock's meal is already logged (V19-3); the −8 water chip is a neutral tint (WAT-3); "Or log a past
+  fast" says where Save appears (FAST-4); Describe a meal shows "Matching foods…" (DESC-1); Import from a link says it is
+  reading the page (IMP-3).
+- **Settings/Coach:** dumbbell steps in kg for a metric profile (ADV-6); "Weight increases: you approve each one"
+  (ADV-5); the save reason also clears on scroll (FORM-2b); What's new's label-scan item opens Add food (WN-3); the Coach
+  intro says its trend and maintenance are Trends' (CO-4).
+Review fixes on merge: a past day whose only rows are 0 kcal with protein kept "Nothing logged" off the protein column;
+the step-line summary uses the drawn line's own length test. No native change. OTA from `OTA_SHA` (gated
+`ota-release.sh`): iOS group `IOS_GROUP` (`e6d2973e…`), Android vc 54 `A54_GROUP` (`6f26faa4…`), Android vc 53
+`A53_GROUP` (`e989353d…`).
+
 ## 2026-12-06 — S25 round 22: the seventeenth UX OTA (a day's share of the weekly budget stops at maintenance; re-score pending)
 
 Gated on the full suites (mobile jest 4385/4385, core vitest 2991/2991, tsc, React Compiler skips 6).
