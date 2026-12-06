@@ -114,6 +114,27 @@ it('keeps Name and Calories IN the scroll, only Save fixed, and brings them back
   delete ScrollView.prototype.scrollTo;
 });
 
+it('opened from Add food, a scroll nobody dragged goes back to the top (S25 r19 WRITE-2)', async () => {
+  // The search keyboard is already up, so no keyboardDidShow re-pins the top;
+  // the system's scroll to the newly focused Calories left Name and Calories
+  // under the header, only the hint showing.
+  const screen = await setup();
+  await fireEvent.changeText(screen.getByTestId('food-search-input'), 'soup');
+  await fireEvent.press(await waitFor(() => screen.getByTestId('create-from-query')));
+  const { ScrollView } = require('react-native');
+  const scrollTo = jest.fn();
+  ScrollView.prototype.scrollTo = scrollTo;
+  const scroll = screen.getByTestId('entry-form-scroll');
+  await fireEvent.scroll(scroll, { nativeEvent: { contentOffset: { y: 45 } } });
+  expect(scrollTo).toHaveBeenLastCalledWith({ y: 0, animated: false });
+  // A drag is the user's: it is left where they put it.
+  await fireEvent(scroll, 'scrollBeginDrag');
+  scrollTo.mockClear();
+  await fireEvent.scroll(scroll, { nativeEvent: { contentOffset: { y: 45 } } });
+  expect(scrollTo).not.toHaveBeenCalled();
+  delete ScrollView.prototype.scrollTo;
+});
+
 it('calls the name optional only on the blank form (S25 r3 FD-1)', async () => {
   const screen = await setup();
   await fireEvent.press(screen.getByTestId('open-manual'));

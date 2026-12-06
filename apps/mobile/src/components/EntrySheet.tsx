@@ -2638,6 +2638,16 @@ export function EntrySheet({
                   onScroll={(e) => {
                     formScroll.current.y = e.nativeEvent.contentOffset.y;
                     const scrolled = e.nativeEvent.contentOffset.y > 1;
+                    // A scroll nobody dragged while the blank form holds its
+                    // top goes straight back (S25 r19 WRITE-2): opened from
+                    // Add food the keyboard is already up, so no
+                    // keyboardDidShow re-pins it, and the system's scroll to
+                    // the newly focused Calories left Name and Calories under
+                    // the header. A drag clears the pin first.
+                    if (scrolled && pinTop.current) {
+                      keepTop();
+                      return;
+                    }
                     setFormScrolled((v) => (v === scrolled ? v : scrolled));
                   }}
                   onScrollBeginDrag={() => {
