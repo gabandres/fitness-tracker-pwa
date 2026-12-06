@@ -33,7 +33,10 @@ Gated on the full suites (mobile jest 4385/4385, core vitest 2991/2991, tsc, Rea
 - **Train/Settings:** the Rest timer definition names the lift's own (TRN-44); Program rules reads "Phase: Lose fat ·
   Weight increases: you choose · 2.5-lb dumbbell steps" (ADV-4).
 Review fix on merge: the last day with the earlier days exactly on target (or unlogged, counted at it) said "came in 0
-kcal under"; it now reads "…left today, and the week is on budget." No native change.
+kcal under"; it now reads "…left today, and the week is on budget." No native change. OTA from `cde4d1f4`
+(gated `ota-release.sh`): iOS group `6706f2b1-9538-4af2-ba05-a73149c02954` (`e6d2973e…`), Android vc 54
+`8af3a347-6330-4d34-8c1d-6af84f7ccc8d` (`6f26faa4…`), Android vc 53 `c1504107-3879-41c3-8a71-4c970d2d2271`
+(`e989353d…`).
 
 ## 2026-12-06 — S25 round 21: the sixteenth UX OTA (the template editor opens at the next session's load; re-score pending)
 
