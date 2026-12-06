@@ -2911,7 +2911,8 @@ export const en = {
   'train.durMinutes.other': '{n} minutes',
   'train.durSeconds.one': '{n} second',
   'train.durSeconds.other': '{n} seconds',
-  'train.volumeA11y': '{volume} volume',
+  // S25 r20 TRN-35: label first, as the Train tab's "Volume 30,735 lb".
+  'train.volumeA11y': 'Volume {volume}',
   'train.restPlusA11y': 'Add 30 seconds',
   'train.restMinusA11y': 'Subtract 30 seconds',
   'train.restStartedA11y': 'Rest, {time}',

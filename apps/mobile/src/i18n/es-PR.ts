@@ -2690,7 +2690,7 @@ export const esPR: Record<I18nKey, string> = {
   'train.durMinutes.other': '{n} minutos',
   'train.durSeconds.one': '{n} segundo',
   'train.durSeconds.other': '{n} segundos',
-  'train.volumeA11y': '{volume} de volumen',
+  'train.volumeA11y': 'Volumen {volume}',
   'train.restPlusA11y': 'Añadir 30 segundos',
   'train.restMinusA11y': 'Quitar 30 segundos',
   'train.restStartedA11y': 'Descanso, {time}',
