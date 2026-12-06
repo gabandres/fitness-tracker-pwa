@@ -266,6 +266,13 @@ function DayDetailScreen({ onRetry }: { onRetry: () => void }) {
   // glossary all treat it as not logged. In the current week the budget
   // counts it at target, and the card says so.
   const unlogged = dateKey < todayKey && dayLogs.length === 0;
+  // No "of 2,180 kcal" on a day with nothing logged (S25 r24 HIS-5): that
+  // figure is reconstructed (`dailyTargetsOn`), and Trends draws the same day
+  // at today's target, so the two screens gave one day two targets. With
+  // nothing to hold against it, "Nothing logged" says all there is.
+  const showKcalTarget = !!calorieTarget && !unlogged;
+  const proteinLogged = summary.totalProtein > 0;
+  const showProteinTarget = !!proteinTarget && (!unlogged || proteinLogged);
   const countedAtTarget = unlogged && isoWeek(new Date(), boundary).keys.includes(dateKey);
   /** Step a day without stacking a screen per step: the route's own param
    *  changes, so back still goes to the calendar (Today re-score — every
@@ -400,8 +407,8 @@ function DayDetailScreen({ onRetry }: { onRetry: () => void }) {
               <Goal
                 name={t('today.calories')}
                 value={formatNumber(summary.totalCalories, locale)}
-                of={calorieTarget ? t('history.ofTarget', { n: formatNumber(calorieTarget, locale) }) : t('today.kcal')}
-                ofTestID={calorieTarget ? 'day-calorie-target' : undefined}
+                of={showKcalTarget ? t('history.ofTarget', { n: formatNumber(calorieTarget!, locale) }) : t('today.kcal')}
+                ofTestID={showKcalTarget ? 'day-calorie-target' : undefined}
                 status={
                   calorieTarget && unlogged
                     ? { text: t('history.nothingLogged'), tone: 'left' }
@@ -426,8 +433,8 @@ function DayDetailScreen({ onRetry }: { onRetry: () => void }) {
               <Goal
                 name={t('history.protein')}
                 value={g(summary.totalProtein)}
-                of={proteinTarget ? t('history.ofGrams', { n: formatNumber(proteinTarget, locale) }) : null}
-                ofTestID={proteinTarget ? 'day-protein-target' : undefined}
+                of={showProteinTarget ? t('history.ofGrams', { n: formatNumber(proteinTarget!, locale) }) : null}
+                ofTestID={showProteinTarget ? 'day-protein-target' : undefined}
                 status={
                   // A 0-kcal row with protein still logged protein: only a
                   // truly empty column says "Nothing logged" (r23 review).
