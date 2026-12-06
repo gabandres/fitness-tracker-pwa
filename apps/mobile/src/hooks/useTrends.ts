@@ -55,6 +55,7 @@ import { readCache } from '@/lib/offline-cache';
 import { type HungerWeek, type ProteinFirstProfile, type ProteinFirstView, proteinFirstForDay, zone2Summary } from '@macrolog/core';
 import {
   activeTravel,
+  isTravelDay,
   travelMaintenanceCheck,
   volumeWaiver,
   travelPeriodsOf,
@@ -94,6 +95,31 @@ const BACKFILL_TIMEOUT_MS = 15_000;
 /** Replay chunk: days computed per idle callback. ~30 `calculateTdee` runs is
  *  tens of ms on a mid-range phone — one chunk never holds a frame long. */
 const REPLAY_CHUNK_DAYS = 30;
+
+/** One chart day of the weight card. `onTrip`: the weigh-in was logged on a
+ *  trip day, so it is drawn but is not part of `trend`. */
+export type TrendWeightPoint = WeightSeriesPoint & { onTrip?: true };
+
+/**
+ * The weight card's series: the trend line from the home weigh-ins only
+ * (trip days are another scale, ADR travel rules), with each trip day's own
+ * reading put back as `scale` for the hollow dots (S25 r22 V16-5). The trend
+ * is exactly `weightTrendSeries` over the home weigh-ins.
+ */
+export function tripAwareWeightSeries(
+  weights: Readonly<Record<string, number>>,
+  periods: readonly TravelPeriod[],
+  keys: readonly DateKey[],
+): TrendWeightPoint[] {
+  const home = weightTrendSeries(withoutTravelWeights(weights, periods), keys);
+  if (periods.length === 0) return home;
+  return home.map((p) => {
+    if (!isTravelDay(p.dateKey, periods)) return p;
+    const v = weights[p.dateKey];
+    const scale = typeof v === 'number' && Number.isFinite(v) && v > 0 ? v : null;
+    return scale == null ? p : { ...p, scale, onTrip: true };
+  });
+}
 
 /** "Zone 2 in band: n of last 6" (core `zone2Summary`, Program v2.1). */
 export type Zone2Trends = ReturnType<typeof zone2Summary>;
@@ -142,8 +168,10 @@ export interface TrendsState {
    * the tail.
    */
   chartKeys: DateKey[];
-  /** Scale readings + trend line per chart day. Gaps stay null. */
-  weightSeries: WeightSeriesPoint[];
+  /** Scale readings + trend line per chart day. Gaps stay null. A trip day's
+   *  weigh-in keeps its `scale` (the card draws it hollow) and is marked
+   *  `onTrip`; it never feeds `trend` (`tripAwareWeightSeries`). */
+  weightSeries: TrendWeightPoint[];
   /** Calories logged per chart day, null on a day with no food logged. */
   intakeSeries: (number | null)[];
   /** Protein (g) logged per chart day, null on a day with no food logged. */
@@ -364,9 +392,11 @@ export function useTrends(rangeDays: number = 30, opts: TrendsOptions = {}): Tre
   // later day start. Intake is still attributed by the user's boundary, which
   // is what every other number on this screen does.
   const chartKeys = useMemo(() => trailingDateKeys(maxDays, focusDay), [maxDays, focusDay]);
-  // Travel-day weigh-ins (another scale) stay out of the trend line.
+  // Travel-day weigh-ins (another scale) stay out of the trend line, but the
+  // chart still draws them, hollow (S25 r22 V16-5: stripping them here left
+  // the card's trip series always empty).
   const weightSeries = useMemo(
-    () => weightTrendSeries(withoutTravelWeights(weights, travelPeriodsOf(profile)), chartKeys),
+    () => tripAwareWeightSeries(weights, travelPeriodsOf(profile), chartKeys),
     [weights, chartKeys, profile],
   );
 

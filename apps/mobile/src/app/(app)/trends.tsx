@@ -325,7 +325,7 @@ function TrendsScreen({ onRetry }: { onRetry: () => void }) {
         insights,
         leadInsights,
         loggedThisWeek,
-        weighIns: weightSeries.reduce((n, p) => (p.scale != null ? n + 1 : n), 0),
+        weighIns: weightSeries.reduce((n, p) => (p.scale != null && !p.onTrip ? n + 1 : n), 0),
         hasTarget: targetCalories > 0,
         proteinFirst,
         planLabel,
