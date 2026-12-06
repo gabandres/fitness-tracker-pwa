@@ -4,6 +4,35 @@ Entries below that cite "the row in `apps/mobile/AGENTS.md`" mean the OTA/build
 ledger, which moved verbatim to `apps/mobile/docs/fingerprint-ledger.md` on
 2026-09-14 (AGENTS.md keeps only the current-fingerprint table).
 
+## 2026-12-06 — S25 round 20: the fifteenth UX OTA (the day-complete question waits for the evening; re-score pending)
+
+Gated on the full suites (mobile jest 4338/4338, core vitest 2983/2983, tsc, React Compiler skips 6).
+- **Today/logging:** "Did you log everything today?" shows from 5 PM local, after midnight (it is about yesterday) or
+  once answered (TODAY-3, display only, `DAY_LOGGED_FROM_HOUR`); the hunger sheet is two rows, 0–5 over 6–10, every
+  chip ≥ 44 pt, each end's word by its number (HUNG-3); Add food's Write it in draws the pencil, as the dial does
+  (DIAL-1); Edit entry's › is faint as a whole on today (EDIT-1); Build a recipe's "+ Add ingredient" is an outlined
+  full-width row (REC-2); a past day's "Copy to today…" is "Log again today" (LOGA-2); a past day's ◀ ▶ are drawn round
+  buttons (BD-13); the home-plan meal note reads "Plan note: Eating out" (V19-2).
+- **Train:** on an altitude-rest day or a home-plan week the Next up card is headed "Next gym day" and has no Start (the
+  template list still starts it), and during a week note "Empty workout" is hidden behind the plan card's bodyweight
+  start (V19-1, V16-1b: reverses r15/r17's outlined Start); a part-logged lift's Finish chips both read "Start at …"
+  (TRN-28b); durations read "usually 1 h 1 min" (TRN-33); a past workout's Delete is the editor's trash row "Delete
+  workout" with one hairline (TRN-34, TRN-32); the live header says "Volume 1,400 lb" (TRN-35); Zone 2 keeps only the
+  bpm band (TRN-24c).
+- **Trends:** trip weigh-ins are their own hollow series, "○ Trip weigh-ins" in the legend and the audio graph (V16-5);
+  the ◆ legend names its milestone, or says to touch and hold for several, on its own line (TR-16); above maintenance
+  the budget card says one line, "Still a loss for the week…", with the arithmetic behind "Why?" (TR-15b, display only:
+  TR-1c stays the owner's); today's weekly bar is labelled "Today" (TR-18); Numbers explained's range keeps its dash
+  joined (GL-2).
+- **Settings:** a tap on the faint Save of Daily targets or About you says why, above it and announced, and saves
+  nothing (DT-6); Daily targets labels its Automatic/Custom switch and the protein rule is one short sentence (DT-7);
+  the Travel card lists an active home-plan week note with its end date (V17-2 rest); one "not medical advice" wording
+  on Data & account and Medication (COPY-1); the tour opens with "An example day…" (TOUR-2); Connected apps' privacy
+  note follows the cards (CON-1); Import's icon mirrors Export's (DA-1).
+No native change in the OTA. TB-5 (the formSheet scrim out of TalkBack's tree, `b2e202b6`) is merged as an Android
+build step and ships with vc 54, built next; TB-8 stays open. OTA from `MERGE_SHA` (gated `ota-release.sh`): iOS group
+`IOS_GROUP`, Android `ANDROID_GROUP` (vc 53).
+
 ## 2026-12-05 — S25 round 19: the fourteenth UX OTA (a kept Finish load holds next session; re-score pending)
 
 Gated on the full suites (mobile jest 4319/4319, core vitest 2983/2983, tsc, React Compiler skips 6).

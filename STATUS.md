@@ -49,7 +49,9 @@ rendered check is the app in a browser (`test-mobile-web` skill).
 
 ## 2. Merged, on `main`, and not delivered everywhere
 
-- Nothing: iOS build 75 and Android vc 53 carry everything on `main`.
+- **TB-5, Android only (`b2e202b6`):** the formSheet scrim out of TalkBack's tree, an Android build step
+  (`patch-android-release.mjs` step 6), so no OTA carries it: **vc 54 pending**. iOS build 75 carries everything
+  else on `main`, and vc 53 everything but TB-5.
 
 **iOS regression suite: 21 of 21** (2026-09-22, simulator). It predates every
 Train change since and **cannot be re-run without a Mac**
