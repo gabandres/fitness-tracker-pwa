@@ -151,13 +151,13 @@ describe('FAST-1 / SHEET-1 — the fasting sheet', () => {
         onClose={jest.fn()}
       />,
     );
-    expect(view.getByTestId('fast-start-row')).toHaveTextContent(/Pick a time/);
-    expect(view.getByTestId('fast-end-row')).toHaveTextContent(/Pick a time/);
+    expect(view.getByTestId('fast-start-row')).toHaveTextContent(/Pick a day and time/);
+    expect(view.getByTestId('fast-end-row')).toHaveTextContent(/Pick a day and time/);
     expect(view.queryByTestId('fast-duration')).toBeNull();
     expect(view.getByTestId('fast-save').props.accessibilityState).toMatchObject({ disabled: true });
     await fireEvent.press(view.getByTestId('fast-start-row'));
     await fireEvent.press(view.getByTestId('fast-end-row'));
-    expect(view.getByTestId('fast-start-row')).not.toHaveTextContent(/Pick a time/);
+    expect(view.getByTestId('fast-start-row')).not.toHaveTextContent(/Pick a day and time/);
     expect(view.getByTestId('fast-duration')).toBeTruthy();
     expect(view.getByTestId('fast-save').props.accessibilityState).toMatchObject({ disabled: false });
   });
