@@ -29,7 +29,7 @@ const mockBack = jest.fn();
 let mockProfile: Record<string, unknown> = {};
 
 jest.mock('expo-router/react-navigation', () => ({
-  useNavigation: () => ({ dispatch: jest.fn() }),
+  useNavigation: () => ({ dispatch: jest.fn(), setOptions: (o: object) => require('@/test-support/native-header').setHeaderOptions(o) }),
   usePreventRemove: () => {},
 }));
 jest.mock('expo-router', () => ({
@@ -74,6 +74,10 @@ jest.mock('@/hooks/useDailyTargets', () => ({
 }));
 
 import DailyTargetsScreen from '@/app/daily-targets';
+import { HeaderSlot, resetHeaderOptions } from '@/test-support/native-header';
+
+// Save is in the native header since S25 r21 FORM-1: rendered by HeaderSlot.
+beforeEach(() => resetHeaderOptions());
 
 beforeEach(() => {
   mockSaveTargetMode.mockClear();
@@ -86,7 +90,7 @@ beforeEach(() => {
 describe('custom protein vs the protein floor', () => {
   it('refuses a number under the floor, says why, and writes nothing', async () => {
     mockProfile = { targetMode: 'custom', manualCaloriesTarget: 2000, proteinFloor: 140 };
-    const screen = await render(<DailyTargetsScreen />);
+    const screen = await render(<><DailyTargetsScreen /><HeaderSlot /></>);
     await fireEvent.changeText(screen.getByTestId('targets-protein'), '120');
     expect(screen.getByTestId('targets-protein-note')).toHaveTextContent(/140 g protein minimum/);
     await act(async () => {
@@ -97,7 +101,7 @@ describe('custom protein vs the protein floor', () => {
 
   it('accepts a number at the floor', async () => {
     mockProfile = { targetMode: 'custom', manualCaloriesTarget: 2000, proteinFloor: 140 };
-    const screen = await render(<DailyTargetsScreen />);
+    const screen = await render(<><DailyTargetsScreen /><HeaderSlot /></>);
     await fireEvent.changeText(screen.getByTestId('targets-protein'), '140');
     expect(screen.queryByTestId('targets-protein-note')).toBeNull();
     await act(async () => {
@@ -108,7 +112,7 @@ describe('custom protein vs the protein floor', () => {
 
   it('has no opinion when no floor is set', async () => {
     mockProfile = { targetMode: 'custom', manualCaloriesTarget: 2000 };
-    const screen = await render(<DailyTargetsScreen />);
+    const screen = await render(<><DailyTargetsScreen /><HeaderSlot /></>);
     await fireEvent.changeText(screen.getByTestId('targets-protein'), '60');
     expect(screen.queryByTestId('targets-protein-note')).toBeNull();
   });

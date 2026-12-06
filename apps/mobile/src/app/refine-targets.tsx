@@ -4,7 +4,6 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Platform,
-  Pressable,
   StyleSheet,
   Text,
   TextInput,
@@ -36,6 +35,7 @@ import { useStacked } from '@/lib/font-scale';
 import { useTheme, useThemedStyles, type Theme } from '@/lib/theme-context';
 import { contentColumn, font, radius, space, TARGET } from '@/theme';
 import { Touchable } from '@/components/Touchable';
+import { useHeaderSave } from '@/components/HeaderSaveButton';
 import { ConfirmHost, confirm } from '@/components/ConfirmSheet';
 import { OptionChip } from '@/components/settings/OptionChip';
 import { ChoiceRow } from '@/components/settings/SettingsParts';
@@ -248,7 +248,6 @@ export default function RefineTargets() {
   const [saveAsked, setSaveAsked] = useState(false);
   const saveReason: I18nKey = !hasChange ? 'entry.saveHintNoChange' : 'refine.saveHintFix';
   const saveFaint = !canSave && !busy;
-  const SaveButton = saveFaint ? Pressable : Touchable;
   function onFaintSave() {
     haptics.tap();
     setSaveAsked(true);
@@ -303,12 +302,31 @@ export default function RefineTargets() {
       });
   }
 
+  // Save in the header's right slot, as Daily targets' and every sheet's
+  // (S25 r21 FORM-1 / SAVE-1, owner pick); a faint tap says why (DT-6).
+  useHeaderSave({
+    label: t('refine.save'),
+    onPress: () => void onSave(),
+    disabled: !canSave,
+    onDisabledPress: onFaintSave,
+    accessibilityHint: t(saveReason),
+    busy,
+    testID: 'refine-save',
+  });
+
   // The header is the shared native one (root `_layout.tsx`, S21-9).
   return (
     <SafeAreaView style={styles.screen} edges={['bottom']}>
       {/* `automaticOffset`: the view now sits under a native header, and the
           library measures where it is on screen rather than assuming the top. */}
       <KeyboardAvoidingView behavior="padding" automaticOffset style={styles.fill}>
+        {/* Why the header's faint Save did nothing (S25 r20 DT-6), under the
+            header it was tapped in. */}
+        {saveFaint && saveAsked ? (
+          <Text style={styles.saveReason} accessibilityLiveRegion="polite" testID="refine-save-reason">
+            {t(saveReason)}
+          </Text>
+        ) : null}
         <DetailScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
           {/* Once maintenance is MEASURED these fields no longer move the
               calorie target (ADR-0024: activity is a seed-only prior), and the
@@ -448,28 +466,6 @@ export default function RefineTargets() {
           ) : null}
         </DetailScrollView>
 
-        <View style={styles.footer}>
-          {saveFaint && saveAsked ? (
-            <Text style={styles.saveReason} accessibilityLiveRegion="polite" testID="refine-save-reason">
-              {t(saveReason)}
-            </Text>
-          ) : null}
-          {/* Faint and disabled to a screen reader, but a tap says why: a
-              Pressable then (TouchableOpacity drops the press). */}
-          <SaveButton
-            style={[styles.save, !canSave && styles.saveDisabled]}
-            onPress={canSave ? onSave : onFaintSave}
-            disabled={busy || undefined}
-            accessibilityRole="button"
-            // Named while the label is swapped for a spinner, too.
-            accessibilityLabel={t('refine.save')}
-            accessibilityHint={saveFaint ? t(saveReason) : undefined}
-            accessibilityState={{ disabled: !canSave, busy }}
-            testID="refine-save"
-          >
-            {busy ? <ActivityIndicator color={colors.onInk} /> : <Text style={styles.saveText}>{t('refine.save')}</Text>}
-          </SaveButton>
-        </View>
       </KeyboardAvoidingView>
       {/* A root stack route over the tabs: the tab layout's host would draw
           the discard confirm beneath this screen (as in settings.tsx). */}
@@ -523,10 +519,15 @@ const createStyles = ({ colors }: Theme) => StyleSheet.create({
     backgroundColor: colors.inputBg,
   },
   healthBtnText: { color: colors.ink, fontSize: font.body, fontWeight: '700' },
+  saveReason: {
+    ...contentColumn,
+    fontSize: font.small,
+    color: colors.muted,
+    textAlign: 'center',
+    paddingHorizontal: space.xl,
+    paddingVertical: space.sm,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.line,
+  },
   error: { color: colors.danger, fontSize: font.small },
-  footer: { ...contentColumn, paddingHorizontal: space.xl, paddingTop: space.md, paddingBottom: space.lg, borderTopWidth: 1, borderTopColor: colors.line },
-  save: { backgroundColor: colors.ink, borderRadius: radius.md, paddingVertical: space.lg, alignItems: 'center' },
-  saveDisabled: { opacity: 0.4 },
-  saveReason: { fontSize: font.small, color: colors.muted, textAlign: 'center', marginBottom: space.sm },
-  saveText: { color: colors.onInk, fontWeight: '700', fontSize: font.h3 },
 });

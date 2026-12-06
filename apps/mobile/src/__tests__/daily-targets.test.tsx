@@ -32,7 +32,7 @@ jest.mock('@/components/ConfirmSheet', () => ({
   confirm: (o: unknown) => mockConfirm(o),
 }));
 jest.mock('expo-router/react-navigation', () => ({
-  useNavigation: () => ({ dispatch: mockDispatch }),
+  useNavigation: () => ({ dispatch: mockDispatch, setOptions: (o: object) => require('@/test-support/native-header').setHeaderOptions(o) }),
   usePreventRemove: (on: boolean, cb: (e: { data: { action: unknown } }) => void) => {
     mockGuard.on = on;
     mockGuard.cb = cb;
@@ -81,6 +81,10 @@ jest.mock('@/hooks/useDailyTargets', () => ({
 }));
 
 import DailyTargetsScreen, { targetsDirty } from '@/app/daily-targets';
+import { HeaderSlot, resetHeaderOptions } from '@/test-support/native-header';
+
+// Save is in the native header since S25 r21 FORM-1: rendered by HeaderSlot.
+beforeEach(() => resetHeaderOptions());
 
 beforeEach(() => {
   mockSaveTargetMode.mockClear();
@@ -93,7 +97,7 @@ beforeEach(() => {
 describe('Daily targets editor', () => {
   it('Save waits for a change (S25 r13 SET-6)', async () => {
     mockProfile = { targetMode: 'custom', manualCaloriesTarget: 2000 };
-    const { getByTestId } = await render(<DailyTargetsScreen />);
+    const { getByTestId } = await render(<><DailyTargetsScreen /><HeaderSlot /></>);
     expect(getByTestId('targets-save').props.accessibilityState).toMatchObject({ disabled: true });
     await fireEvent.press(getByTestId('targets-mode-auto'));
     expect(getByTestId('targets-save').props.accessibilityState).toMatchObject({ disabled: false });
@@ -101,7 +105,7 @@ describe('Daily targets editor', () => {
 
   it('a tap on the faint Save says why, and saves nothing (S25 r20 DT-6)', async () => {
     mockProfile = { targetMode: 'custom', manualCaloriesTarget: 2000 };
-    const { getByTestId, queryByTestId } = await render(<DailyTargetsScreen />);
+    const { getByTestId, queryByTestId } = await render(<><DailyTargetsScreen /><HeaderSlot /></>);
     // Not before the tap (SHEET-2), but a screen reader hears it as the hint.
     expect(queryByTestId('targets-save-reason')).toBeNull();
     expect(getByTestId('targets-save').props.accessibilityHint).toBe('Change something to save.');
@@ -125,7 +129,7 @@ describe('Daily targets editor', () => {
 
   it('Automatic says what it does in one short caption (S25 r18 DT-4)', async () => {
     mockProfile = { targetMode: 'auto' };
-    const { getByTestId } = await render(<DailyTargetsScreen />);
+    const { getByTestId } = await render(<><DailyTargetsScreen /><HeaderSlot /></>);
     expect(getByTestId('targets-mode-body')).toHaveTextContent(/^Calories and protein adjust as you log, from your weight trend\.$/);
     // A visible label over the switch (S25 r20 DT-7).
     expect(getByTestId('targets-mode-label')).toHaveTextContent('How your targets are set');
@@ -133,7 +137,7 @@ describe('Daily targets editor', () => {
 
   it('switching to Automatic writes the MODE and leaves the numbers alone', async () => {
     mockProfile = { targetMode: 'custom', manualCaloriesTarget: 2000 };
-    const { getByTestId } = await render(<DailyTargetsScreen />);
+    const { getByTestId } = await render(<><DailyTargetsScreen /><HeaderSlot /></>);
 
     await fireEvent.press(getByTestId('targets-mode-auto'));
     await act(async () => {
@@ -146,7 +150,7 @@ describe('Daily targets editor', () => {
   });
 
   it('saves a custom calorie target', async () => {
-    const { getByTestId } = await render(<DailyTargetsScreen />);
+    const { getByTestId } = await render(<><DailyTargetsScreen /><HeaderSlot /></>);
     await fireEvent.press(getByTestId('targets-mode-custom'));
     await fireEvent.changeText(getByTestId('targets-kcal'), '2000');
     await act(async () => {
@@ -156,7 +160,7 @@ describe('Daily targets editor', () => {
   });
 
   it('blocks a below-floor number instead of clamping it silently', async () => {
-    const { getByTestId } = await render(<DailyTargetsScreen />);
+    const { getByTestId } = await render(<><DailyTargetsScreen /><HeaderSlot /></>);
     await fireEvent.press(getByTestId('targets-mode-custom'));
     await fireEvent.changeText(getByTestId('targets-kcal'), '1300');
 
@@ -168,7 +172,7 @@ describe('Daily targets editor', () => {
   });
 
   it('warns about a steep cut but still saves it', async () => {
-    const { getByTestId } = await render(<DailyTargetsScreen />);
+    const { getByTestId } = await render(<><DailyTargetsScreen /><HeaderSlot /></>);
     await fireEvent.press(getByTestId('targets-mode-custom'));
     // 1800 against a measured 2600 is 31% under — advisory, not blocking.
     await fireEvent.changeText(getByTestId('targets-kcal'), '1800');
@@ -180,7 +184,7 @@ describe('Daily targets editor', () => {
   });
 
   it('shows the measured estimate beside the custom number, not instead of it', async () => {
-    const { getByTestId } = await render(<DailyTargetsScreen />);
+    const { getByTestId } = await render(<><DailyTargetsScreen /><HeaderSlot /></>);
     await fireEvent.press(getByTestId('targets-mode-custom'));
     // The estimator keeps running in custom mode; that is what makes the
     // second opinion on screen truthful rather than a stale cache.
@@ -188,7 +192,7 @@ describe('Daily targets editor', () => {
   });
 
   it('seeds the field from the current target rather than opening blank', async () => {
-    const { getByTestId } = await render(<DailyTargetsScreen />);
+    const { getByTestId } = await render(<><DailyTargetsScreen /><HeaderSlot /></>);
     await fireEvent.press(getByTestId('targets-mode-custom'));
     expect(getByTestId('targets-kcal').props.value).toBe('2100');
   });
@@ -198,7 +202,7 @@ describe('Daily targets editor', () => {
     // 79 days logged", and this line "Not enough data to measure your
     // maintenance yet" — all about the same estimate.
     mockTdee = { ...measured, reliable: false, trueTdee: 2665, windowDays: 40, spanDays: 79, confidence: 0.8 } as TdeeResult;
-    const { getByTestId } = await render(<DailyTargetsScreen />);
+    const { getByTestId } = await render(<><DailyTargetsScreen /><HeaderSlot /></>);
     expect(getByTestId('targets-measured').props.children).toBe(
       'Your logs put maintenance at about 2,665\u00a0kcal. It gets sharper as you log more: 40 of the last 79 days are logged.',
     );
@@ -206,7 +210,7 @@ describe('Daily targets editor', () => {
 
   it('says "not enough data" only when nothing is measured', async () => {
     mockTdee = { trueTdee: 2400, newDailyTarget: 1900, source: 'formula' } as unknown as TdeeResult;
-    const { getByTestId } = await render(<DailyTargetsScreen />);
+    const { getByTestId } = await render(<><DailyTargetsScreen /><HeaderSlot /></>);
     expect(getByTestId('targets-measured').props.children).toBe('Not enough data to measure your maintenance yet.');
   });
 
@@ -218,7 +222,7 @@ describe('Daily targets editor', () => {
       source: 'formula',
       notEnoughCompleteDays: { valid: 9, needed: 14 },
     } as TdeeResult;
-    const { getByTestId } = await render(<DailyTargetsScreen />);
+    const { getByTestId } = await render(<><DailyTargetsScreen /><HeaderSlot /></>);
     expect(getByTestId('targets-measured').props.children).toBe('Maintenance: not enough complete days (9 of 14)');
   });
 });
@@ -227,13 +231,13 @@ describe('Daily targets editor', () => {
 describe('goal weight', () => {
   it('has no field for a maintain goal', async () => {
     mockProfile = { goalDirection: 'maintain' };
-    const { queryByTestId } = await render(<DailyTargetsScreen />);
+    const { queryByTestId } = await render(<><DailyTargetsScreen /><HeaderSlot /></>);
     expect(queryByTestId('targets-goal-weight')).toBeNull();
   });
 
   it('saves a typed goal weight in pounds, in either mode', async () => {
     mockProfile = { goalDirection: 'lose' };
-    const { getByTestId } = await render(<DailyTargetsScreen />);
+    const { getByTestId } = await render(<><DailyTargetsScreen /><HeaderSlot /></>);
     await fireEvent.changeText(getByTestId('targets-goal-weight'), '165');
     await act(async () => {
       await fireEvent.press(getByTestId('targets-save'));
@@ -243,7 +247,7 @@ describe('goal weight', () => {
 
   it('converts a metric goal weight to pounds', async () => {
     mockProfile = { goalDirection: 'lose', unitSystem: 'metric' };
-    const { getByTestId } = await render(<DailyTargetsScreen />);
+    const { getByTestId } = await render(<><DailyTargetsScreen /><HeaderSlot /></>);
     await fireEvent.changeText(getByTestId('targets-goal-weight'), '75');
     await act(async () => {
       await fireEvent.press(getByTestId('targets-save'));
@@ -254,7 +258,7 @@ describe('goal weight', () => {
 
   it('clearing the field clears the stored goal weight', async () => {
     mockProfile = { goalDirection: 'lose', targetWeightLbs: 165 };
-    const { getByTestId } = await render(<DailyTargetsScreen />);
+    const { getByTestId } = await render(<><DailyTargetsScreen /><HeaderSlot /></>);
     expect(getByTestId('targets-goal-weight').props.value).toBe('165');
     await fireEvent.changeText(getByTestId('targets-goal-weight'), '');
     await act(async () => {
@@ -265,7 +269,7 @@ describe('goal weight', () => {
 
   it('refuses a loss goal at or above the current weight (190)', async () => {
     mockProfile = { goalDirection: 'lose' };
-    const { getByTestId } = await render(<DailyTargetsScreen />);
+    const { getByTestId } = await render(<><DailyTargetsScreen /><HeaderSlot /></>);
     await fireEvent.changeText(getByTestId('targets-goal-weight'), '200');
     expect(getByTestId('targets-goal-weight-note')).toBeTruthy();
     await act(async () => {
@@ -277,7 +281,7 @@ describe('goal weight', () => {
   it('an untouched goal the trend has passed does not lock Save, and is not rewritten', async () => {
     // Stored 195 on a loss goal at 190 lb: stale, but not what this visit edits.
     mockProfile = { goalDirection: 'lose', targetWeightLbs: 195, targetMode: 'custom', manualCaloriesTarget: 2000 };
-    const { getByTestId, queryByTestId } = await render(<DailyTargetsScreen />);
+    const { getByTestId, queryByTestId } = await render(<><DailyTargetsScreen /><HeaderSlot /></>);
     expect(queryByTestId('targets-goal-weight-note')).toBeNull();
     await fireEvent.press(getByTestId('targets-mode-auto'));
     await act(async () => {
@@ -311,7 +315,7 @@ describe('discard guard', () => {
   it('clean on open; dirty after an edit; back asks Discard / Keep editing', async () => {
     mockConfirm.mockClear();
     mockDispatch.mockClear();
-    const { getByTestId } = await render(<DailyTargetsScreen />);
+    const { getByTestId } = await render(<><DailyTargetsScreen /><HeaderSlot /></>);
     expect(mockGuard.on).toBe(false);
     await fireEvent.press(getByTestId('targets-mode-custom'));
     expect(mockGuard.on).toBe(true);
@@ -328,15 +332,17 @@ describe('discard guard', () => {
   it('a successful save leaves without asking', async () => {
     mockConfirm.mockClear();
     mockDispatch.mockClear();
-    const { getByTestId } = await render(<DailyTargetsScreen />);
+    const { getByTestId } = await render(<><DailyTargetsScreen /><HeaderSlot /></>);
     await fireEvent.press(getByTestId('targets-mode-custom'));
     await fireEvent.changeText(getByTestId('targets-kcal'), '2000');
     await act(async () => {
       await fireEvent.press(getByTestId('targets-save'));
     });
-    // S25 R3 delight: the button says it worked, then the screen closes.
-    expect(getByTestId('targets-saved')).toHaveTextContent(/Targets saved\./);
-    expect(getByTestId('targets-save').props.accessibilityLabel).toBe('Targets saved.');
+    // S25 R3 delight: the button says it worked, then the screen closes. In
+    // the header since S25 r21 FORM-1: a tick and "Saved" (spoken: "Targets
+    // saved." is announced).
+    expect(getByTestId('targets-save-done')).toHaveTextContent(/Saved$/);
+    expect(getByTestId('targets-save').props.accessibilityLabel).toBe('Saved');
     expect(mockBack).not.toHaveBeenCalled();
     await waitFor(() => expect(mockBack).toHaveBeenCalled());
     // The pop the save triggers reaches the guard while the form still differs.
@@ -349,7 +355,7 @@ describe('discard guard', () => {
 
 describe('below the calorie minimum', () => {
   it('names Minimums (Settings → Advanced) and offers the way there', async () => {
-    const { getByTestId } = await render(<DailyTargetsScreen />);
+    const { getByTestId } = await render(<><DailyTargetsScreen /><HeaderSlot /></>);
     await fireEvent.press(getByTestId('targets-mode-custom'));
     await fireEvent.changeText(getByTestId('targets-kcal'), '1300');
     expect(getByTestId('targets-kcal-note')).toHaveTextContent(/Settings \u2192 Advanced \u2192 Minimums/);
@@ -358,7 +364,7 @@ describe('below the calorie minimum', () => {
   });
 
   it('says where the maintenance comes from, with the status word Today prints (S25 r14 SET-12), never "we"', async () => {
-    const { getByTestId } = await render(<DailyTargetsScreen />);
+    const { getByTestId } = await render(<><DailyTargetsScreen /><HeaderSlot /></>);
     expect(getByTestId('targets-measured')).toHaveTextContent('Your logs put maintenance at 2,600 kcal. It is measured from what you log and weigh.');
   });
 
@@ -366,11 +372,11 @@ describe('below the calorie minimum', () => {
   // — core's rule (1.6 g/kg of 190 lb → 140 g), and only when it IS the number.
   it('says where the automatic protein comes from when the rule is the number shown', async () => {
     mockProteinTarget = 140;
-    const view = await render(<DailyTargetsScreen />);
+    const view = await render(<><DailyTargetsScreen /><HeaderSlot /></>);
     expect(view.getByTestId('targets-protein-basis')).toHaveTextContent(/^About 0\.73 g per lb of body weight\.$/);
   });
   it('says nothing about a basis that is not the number shown (a floor, a saved number)', async () => {
-    const view = await render(<DailyTargetsScreen />);
+    const view = await render(<><DailyTargetsScreen /><HeaderSlot /></>);
     expect(view.queryByTestId('targets-protein-basis')).toBeNull();
   });
 });

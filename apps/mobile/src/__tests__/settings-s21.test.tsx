@@ -192,10 +192,12 @@ describe('S21-5 — Connected apps names the health store', () => {
 describe('S21-6 — the targets screens', () => {
   it.each(['app/daily-targets.tsx', 'app/refine-targets.tsx'])('%s: Save is a button with a disabled state', (file) => {
     const src = read(file);
-    // SaveButton: Touchable, or a Pressable while faint so a tap says why (S25 r20 DT-6).
-    const save = openingTags(src, ['TouchableOpacity', 'Touchable', 'SaveButton']).find((tag) => /testID="(targets|refine)-save"/.test(tag.attrs));
-    expect(save?.attrs).toMatch(/accessibilityRole="button"/);
-    expect(save?.attrs).toMatch(/accessibilityState=\{\{ disabled:/);
+    // In the native header since S25 r21 FORM-1 (`useHeaderSave`); the button
+    // itself is HeaderSaveButton's: a role and a disabled state.
+    expect(src).toMatch(/useHeaderSave\(\{[\s\S]*?disabled: !canSave,[\s\S]*?testID: '(targets|refine)-save',/);
+    const btn = openingTags(read('components/HeaderSaveButton.tsx'), ['Btn']).find((tag) => /testID=\{testID\}/.test(tag.attrs));
+    expect(btn?.attrs).toMatch(/accessibilityRole="button"/);
+    expect(btn?.attrs).toMatch(/accessibilityState=\{\{ disabled:/);
   });
 
   it.each(['app/daily-targets.tsx', 'app/refine-targets.tsx'])('%s: field borders are lineStrong', (file) => {

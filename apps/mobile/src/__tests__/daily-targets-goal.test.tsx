@@ -17,7 +17,7 @@ let mockProfile: Record<string, unknown> = {};
 const mockGuard: { on: boolean } = { on: false };
 jest.mock('@/components/ConfirmSheet', () => ({ ConfirmHost: () => null, confirm: jest.fn() }));
 jest.mock('expo-router/react-navigation', () => ({
-  useNavigation: () => ({ dispatch: jest.fn() }),
+  useNavigation: () => ({ dispatch: jest.fn(), setOptions: (o: object) => require('@/test-support/native-header').setHeaderOptions(o) }),
   usePreventRemove: (on: boolean) => {
     mockGuard.on = on;
   },
@@ -60,6 +60,10 @@ jest.mock('@/hooks/useDailyTargets', () => ({
 }));
 
 import DailyTargetsScreen from '@/app/daily-targets';
+import { HeaderSlot, resetHeaderOptions } from '@/test-support/native-header';
+
+// Save is in the native header since S25 r21 FORM-1: rendered by HeaderSlot.
+beforeEach(() => resetHeaderOptions());
 
 beforeEach(() => {
   mockSaveTargetMode.mockClear();
@@ -74,7 +78,7 @@ async function save(ui: Awaited<ReturnType<typeof render>>) {
 
 describe('Daily targets — the goal and its pace', () => {
   it('opens on the stored goal; Maintain has no pace to set', async () => {
-    const ui = await render(<DailyTargetsScreen />);
+    const ui = await render(<><DailyTargetsScreen /><HeaderSlot /></>);
     expect(ui.getByTestId('refine-goal-maintain').props.accessibilityState.selected).toBe(true);
     expect(ui.getByTestId('refine-pace-maintain')).toBeTruthy();
     expect(ui.queryByTestId('refine-pace')).toBeNull();
@@ -83,7 +87,7 @@ describe('Daily targets — the goal and its pace', () => {
   });
 
   it('an untouched form has nothing to save (S25 r13 SET-6)', async () => {
-    const ui = await render(<DailyTargetsScreen />);
+    const ui = await render(<><DailyTargetsScreen /><HeaderSlot /></>);
     expect(mockGuard.on).toBe(false);
     expect(ui.getByTestId('targets-save').props.accessibilityState?.disabled).toBe(true);
     await save(ui);
@@ -91,7 +95,7 @@ describe('Daily targets — the goal and its pace', () => {
   });
 
   it('Lose brings back the stored pace, signed, and saves the goal with it', async () => {
-    const ui = await render(<DailyTargetsScreen />);
+    const ui = await render(<><DailyTargetsScreen /><HeaderSlot /></>);
     await fireEvent.press(ui.getByTestId('refine-goal-lose'));
     expect(mockGuard.on).toBe(true);
     expect(ui.getByTestId('refine-pace').props.children).toBe('Lose 0.8\u00a0lb a week');
@@ -102,7 +106,7 @@ describe('Daily targets — the goal and its pace', () => {
   });
 
   it('a Lose pace cannot step down to 0 — that is Maintain, the button beside it', async () => {
-    const ui = await render(<DailyTargetsScreen />);
+    const ui = await render(<><DailyTargetsScreen /><HeaderSlot /></>);
     await fireEvent.press(ui.getByTestId('refine-goal-lose'));
     for (let i = 0; i < 5; i++) await fireEvent.press(ui.getByTestId('refine-pace-minus'));
     expect(ui.getByTestId('refine-pace').props.children).toBe('Lose 0.3\u00a0lb a week');
@@ -110,14 +114,14 @@ describe('Daily targets — the goal and its pace', () => {
 
   it('back to Maintain saves the goal; the ledger stores pace 0 for it', async () => {
     mockProfile = { goalDirection: 'lose', targetPaceLbsPerWeek: 0.8, calorieFloor: 1200 };
-    const ui = await render(<DailyTargetsScreen />);
+    const ui = await render(<><DailyTargetsScreen /><HeaderSlot /></>);
     await fireEvent.press(ui.getByTestId('refine-goal-maintain'));
     await save(ui);
     expect(mockSaveTargetMode.mock.calls[0][2]).toEqual({ goalDirection: 'maintain', paceLbsPerWeek: 0 });
   });
 
   it('says it is not medical advice, where the number is set (A73)', async () => {
-    const ui = await render(<DailyTargetsScreen />);
+    const ui = await render(<><DailyTargetsScreen /><HeaderSlot /></>);
     expect(ui.getByTestId('targets-doctor-note')).toHaveTextContent(/not medical advice/);
   });
 });
@@ -135,12 +139,12 @@ describe('Daily targets — the floor-vs-pace conflict', () => {
   });
 
   it('names the pace the floor actually leaves', async () => {
-    const ui = await render(<DailyTargetsScreen />);
+    const ui = await render(<><DailyTargetsScreen /><HeaderSlot /></>);
     expect(ui.getByTestId('refine-pace-floor').props.children).toContain('0.04');
   });
 
   it('tracks the stepper, not the saved profile', async () => {
-    const ui = await render(<DailyTargetsScreen />);
+    const ui = await render(<><DailyTargetsScreen /><HeaderSlot /></>);
     await fireEvent.press(ui.getByTestId('refine-pace-minus'));
     await fireEvent.press(ui.getByTestId('refine-pace-minus'));
     expect(ui.getByTestId('refine-pace-floor').props.children).toContain('0.04');
@@ -148,13 +152,13 @@ describe('Daily targets — the floor-vs-pace conflict', () => {
 
   it('says nothing when the floor is not costing anything', async () => {
     mockProfile = { goalDirection: 'lose', targetPaceLbsPerWeek: 0.75, calorieFloor: 1200 };
-    const ui = await render(<DailyTargetsScreen />);
+    const ui = await render(<><DailyTargetsScreen /><HeaderSlot /></>);
     expect(ui.queryByTestId('refine-pace-floor')).toBeNull();
   });
 
   it('calls out a floor at or above maintenance as no deficit at all', async () => {
     mockProfile = { goalDirection: 'lose', targetPaceLbsPerWeek: 0.75, calorieFloor: 2100 };
-    const ui = await render(<DailyTargetsScreen />);
+    const ui = await render(<><DailyTargetsScreen /><HeaderSlot /></>);
     expect(ui.getByTestId('refine-pace-floor').props.children).toContain('deficit');
   });
 });

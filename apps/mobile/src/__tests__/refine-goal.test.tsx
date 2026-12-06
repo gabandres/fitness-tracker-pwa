@@ -81,7 +81,7 @@ jest.mock('@/components/ConfirmSheet', () => ({
   confirm: (o: unknown) => mockConfirm(o),
 }));
 jest.mock('expo-router/react-navigation', () => ({
-  useNavigation: () => ({ dispatch: mockDispatch }),
+  useNavigation: () => ({ dispatch: mockDispatch, setOptions: (o: object) => require('@/test-support/native-header').setHeaderOptions(o) }),
   usePreventRemove: (on: boolean, cb: (e: { data: { action: unknown } }) => void) => {
     mockGuard.on = on;
     mockGuard.cb = cb;
@@ -95,6 +95,10 @@ jest.mock('expo-router', () => ({
 }));
 
 import RefineTargets, { refineDirty } from '@/app/refine-targets';
+import { HeaderSlot, resetHeaderOptions } from '@/test-support/native-header';
+
+// Save is in the native header since S25 r21 FORM-1: rendered by HeaderSlot.
+beforeEach(() => resetHeaderOptions());
 
 beforeEach(() => {
   mockSaveRefined.mockClear();
@@ -103,14 +107,14 @@ beforeEach(() => {
 
 describe('Refine targets — About you', () => {
   it('has no goal or pace of its own any more', async () => {
-    const screen = await render(<RefineTargets />);
+    const screen = await render(<><RefineTargets /><HeaderSlot /></>);
     expect(screen.queryByTestId('refine-goal-lose')).toBeNull();
     expect(screen.queryByTestId('refine-pace')).toBeNull();
     expect(screen.queryByTestId('refine-pace-maintain')).toBeNull();
   });
 
   it('a save sends neither the goal nor the pace, so both stay as stored', async () => {
-    const screen = await render(<RefineTargets />);
+    const screen = await render(<><RefineTargets /><HeaderSlot /></>);
     await fireEvent.changeText(screen.getByTestId('refine-age'), '34');
     await fireEvent.press(screen.getByTestId('refine-save'));
     expect(mockSaveRefined).toHaveBeenCalledTimes(1);
@@ -121,7 +125,7 @@ describe('Refine targets — About you', () => {
   });
 
   it('Save waits for a change, as Daily targets does (S25 r14 SET-10)', async () => {
-    const screen = await render(<RefineTargets />);
+    const screen = await render(<><RefineTargets /><HeaderSlot /></>);
     expect(screen.getByTestId('refine-save').props.accessibilityState?.disabled).toBe(true);
     expect(screen.queryByTestId('refine-save-reason')).toBeNull();
     await fireEvent.press(screen.getByTestId('refine-save'));
@@ -136,19 +140,19 @@ describe('Refine targets — About you', () => {
   });
 
   it('says what each activity level means (S25 SET-11)', async () => {
-    const screen = await render(<RefineTargets />);
+    const screen = await render(<><RefineTargets /><HeaderSlot /></>);
     expect(screen.getByTestId('refine-activity-sedentary')).toHaveTextContent(/Desk job, little walking/);
   });
 
   it('tells a user on their own targets that this changes the suggestion, not their targets', async () => {
-    const screen = await render(<RefineTargets />);
+    const screen = await render(<><RefineTargets /><HeaderSlot /></>);
     expect(screen.getByTestId('refine-custom-note')).toBeTruthy();
   });
 
   // S25 r17 REF-2: on a measured maintenance these fields do not move the
   // calorie target (ADR-0024), so the intro does not say they "sharpen" it.
   it('on a measured maintenance, the intro says these no longer change the calorie target', async () => {
-    const screen = await render(<RefineTargets />);
+    const screen = await render(<><RefineTargets /><HeaderSlot /></>);
     expect(screen.getByTestId('refine-subtitle')).toHaveTextContent(/^Your calorie target comes from your logs\. These set the starting estimate and the body-fat estimate\.$/);
     // No "now" (S25 r18 REF-3): a new user never saw it work another way.
     expect(screen.getByTestId('refine-subtitle')).not.toHaveTextContent(/\bnow\b/);
@@ -157,7 +161,7 @@ describe('Refine targets — About you', () => {
 
   it('says nothing of the sort to an automatic user', async () => {
     mockTargetMode = 'auto';
-    const screen = await render(<RefineTargets />);
+    const screen = await render(<><RefineTargets /><HeaderSlot /></>);
     expect(screen.queryByTestId('refine-custom-note')).toBeNull();
   });
 });
@@ -175,7 +179,7 @@ describe('Refine targets — discard guard and the sex reason', () => {
   it('clean on open, dirty after a change, and a save goes straight through', async () => {
     mockConfirm.mockClear();
     mockDispatch.mockClear();
-    const screen = await render(<RefineTargets />);
+    const screen = await render(<><RefineTargets /><HeaderSlot /></>);
     expect(mockGuard.on).toBe(false);
     await fireEvent.press(screen.getByTestId('refine-activity-light'));
     expect(mockGuard.on).toBe(true);
@@ -192,7 +196,7 @@ describe('Refine targets — discard guard and the sex reason', () => {
   });
 
   it('says why sex is asked, under the control', async () => {
-    const screen = await render(<RefineTargets />);
+    const screen = await render(<><RefineTargets /><HeaderSlot /></>);
     // Not the intro again (S25 r19 REF-4): what the field changes, in new words.
     expect(screen.getByTestId('refine-sex-why')).toHaveTextContent('The calorie and body-fat formulas differ by sex.');
   });
