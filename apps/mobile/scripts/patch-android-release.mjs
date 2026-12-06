@@ -564,3 +564,53 @@ const REJECTED_PERMISSIONS = ['android.permission.health.READ_STEPS'];
     console.log('MainActivity.kt: Health Connect permission delegate wired into onCreate');
   }
 }
+
+// --- 6. react-native-screens: the formSheet scrim leaves the accessibility tree (TB-5) ---
+// With a native sheet up, the sheet's `DimmingView` (react-native-screens 4.26,
+// `bottomsheet/DimmingView.kt`) is a full-window, clickable, unlabelled node.
+// TalkBack focused it first ("Double-tap to activate", the focus rectangle
+// framing the whole window) and keyboard Tab never reached the sheet's own
+// controls (UX_AUDIT S25-TB, TB-5; 2026-12-04 emulator pass). Upstream fixed
+// it in 4.31.0 (software-mansion/react-native-screens#4933, closes #4723) with
+// the one line below, as Material's BottomSheetDialog does for `touch_outside`;
+// screen-reader users close the sheet with Back or its own Close button.
+//
+// Patched HERE, on the Android build host, and NOT by patch-package or a
+// version bump: `node_modules/react-native-screens` is hashed WHOLE into the
+// iOS fingerprint too (`rncoreAutolinkingIos`), so either would move iOS off
+// build 75's `e6d2973e…`. Written into the build host's node_modules just
+// before Gradle compiles the library; the PC (where OTAs are gated and
+// published) never carries it, and `build-android` Step 3b's `npm ci` after
+// the build takes it back out before any iOS gate or build on that host.
+// The Android artifact's fingerprint includes it, which changes nothing:
+// Android OTAs are pinned to the ARTIFACT value (`apps/mobile/AGENTS.md`).
+// Delete this step with the bump to react-native-screens >= 4.31 (the file
+// then lives under `legacy/bottomsheet/` and carries the line itself).
+{
+  const screensRoot = dirname(fileURLToPath(import.meta.resolve('react-native-screens/package.json')));
+  const dimmingPath = resolve(
+    screensRoot,
+    'android/src/main/java/com/swmansion/rnscreens/bottomsheet/DimmingView.kt',
+  );
+  const A11Y_LINE = 'importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO';
+  if (!existsSync(dimmingPath)) {
+    console.error(
+      `react-native-screens DimmingView.kt not at ${dimmingPath} — the library moved it (4.31+ fixed TB-5 itself). ` +
+        'Check legacy/bottomsheet/DimmingView.kt carries the line, then delete step 6.',
+    );
+    process.exit(1);
+  }
+  let kt = readFileSync(dimmingPath, 'utf8');
+  if (kt.includes(A11Y_LINE)) {
+    console.log('react-native-screens DimmingView.kt: already out of the accessibility tree');
+  } else {
+    const anchor = /^([ \t]*)setFocusable\(false\)[ \t]*\r?\n/m;
+    if (!anchor.test(kt)) {
+      console.error('react-native-screens DimmingView.kt: no `setFocusable(false)` in its init — library changed; patch by hand.');
+      process.exit(1);
+    }
+    kt = kt.replace(anchor, (line, indent) => `${line}${indent}${A11Y_LINE} // Ignia TB-5, upstream #4933\n`);
+    writeFileSync(dimmingPath, kt);
+    console.log('react-native-screens DimmingView.kt: scrim taken out of the accessibility tree (TB-5)');
+  }
+}

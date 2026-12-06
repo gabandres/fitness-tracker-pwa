@@ -330,7 +330,13 @@ in place (AGP 8 drops the `package=` attribute). Android does not care — its
 gate is the artifact. **iOS does**: that package is hashed whole, so the next
 iOS fingerprint gate reads a new hash on a clean tree and an iOS OTA is blocked
 (or, worse, published on a runtime nobody has), and an iOS build on that tree
-embeds a runtime the PC does not compute. On the machine that ran Gradle,
+embeds a runtime the PC does not compute. `patch-android-release.mjs` step 6
+also edits `node_modules/react-native-screens` on purpose (TB-5, the sheet
+scrim out of TalkBack's tree; hashed whole into iOS too: `e6d2973e…` →
+`21ca988d…` while it is there), so the same restore is what takes it back
+out. It also means the tree hash never matches the artifact's for the
+*When to skip `--clean`* rule: compare after running the patch script, or
+just prebuild `--clean`. On the machine that ran Gradle,
 before any iOS gate or iOS build there:
 
 ```sh
