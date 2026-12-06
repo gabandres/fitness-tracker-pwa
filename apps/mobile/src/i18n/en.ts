@@ -1562,7 +1562,8 @@ export const en = {
   'homePlan.estimatedDone': '{slot} logged',
   'homePlan.estimatedName': '{slot} (estimated)',
   'homePlan.weightLine': '7-day average {avg} lb ({n} weigh-ins){vs}',
-  'homePlan.weightChange': 'Average {delta} vs your {base} lb start ({date})',
+  // "baseline", the word Today's check-in card uses for the same number (S25 r25 V24-3).
+  'homePlan.weightChange': 'Average {delta} vs your {base} lb baseline ({date})',
   'homePlan.weightAvgFrom': '7-day average {avg} lb ({n} weigh-ins), from {base} lb',
   'homePlan.noWeights': 'No weigh-ins in the last 7 days yet.',
   'homePlan.tapeLine': '{site} {now} in ({delta} vs {base})',

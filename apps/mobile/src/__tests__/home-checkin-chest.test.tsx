@@ -47,7 +47,8 @@ describe('check-in card: chest (2026-11-26)', () => {
       <HomeCheckInCard checkIn={checkIn} todayKey="2026-11-30" weights={weights} measurements={[]} boundary={MIDNIGHT} />,
     );
     // Names it an average (S25 r22 V20-1): it sat under a single-weigh-in hero.
-    expect(getByTestId('home-checkin-change')).toHaveTextContent(/^Average −0\.9 lb vs your [\d.]+ lb start \(Oct 30\)$/);
+    // "baseline", as the Today card names it (S25 r25 V24-3; it said "start").
+    expect(getByTestId('home-checkin-change')).toHaveTextContent(/^Average −0\.9 lb vs your [\d.]+ lb baseline \(Oct 30\)$/);
     expect(getByTestId('home-checkin-weight')).toHaveTextContent('7-day average 150.9 lb (3 weigh-ins), from 151.8 lb');
     const noBase = await render(
       <HomeCheckInCard checkIn={{ ...checkIn, baseline: { ...checkIn.baseline, weightLb: undefined } }} todayKey="2026-11-30" weights={weights} measurements={[]} boundary={MIDNIGHT} />,

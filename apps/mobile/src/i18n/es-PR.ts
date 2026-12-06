@@ -1410,7 +1410,7 @@ export const esPR: Record<I18nKey, string> = {
   'homePlan.estimatedDone': '{slot} registrado',
   'homePlan.estimatedName': '{slot} (estimado)',
   'homePlan.weightLine': 'Promedio de 7 días {avg} lb ({n} pesajes){vs}',
-  'homePlan.weightChange': 'Promedio {delta} frente a tus {base} lb del inicio ({date})',
+  'homePlan.weightChange': 'Promedio {delta} frente a tu base de {base} lb ({date})',
   'homePlan.weightAvgFrom': 'Promedio de 7 días {avg} lb ({n} pesajes), desde {base} lb',
   'homePlan.noWeights': 'Aún no hay pesajes en los últimos 7 días.',
   'homePlan.tapeLine': '{site} {now} in ({delta} vs {base})',
