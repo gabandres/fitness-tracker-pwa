@@ -8,6 +8,13 @@ import { durationMinutes } from '@/components/train/train-summary';
 const t: TFn = ((key: I18nKey, vars?: Record<string, string | number>) =>
   en[key].replace(/\{(\w+)\}/g, (_, k: string) => String(vars?.[k] ?? `{${k}}`))) as TFn;
 
+describe('TRN-24c: Zone 2 names one band, not a percentage beside it', () => {
+  it('drops the % of max heart rate clause', () => {
+    expect(en['train.glossary.zone2Body']).not.toMatch(/%/);
+    expect(en['train.glossary.zone2Body']).toMatch(/^Easy cardio: a pace you could hold a conversation at\. A session counts as Zone 2 when its average heart rate is 120–130 bpm/);
+  });
+});
+
 describe('TRN-33: one duration format across Train', () => {
   it('a usual or planned length past an hour reads "1 h 1 min", as the session does', () => {
     expect(durationMinutes(61, t)).toBe('1 h 1 min');
