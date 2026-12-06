@@ -200,7 +200,7 @@ describe('trip weigh-ins reach the chart, not the trend (S25 r22 V16-5)', () => 
     };
     const { result } = await renderHook(() => useTrends(30));
     const { chartKeys, weightSeries } = result.current;
-    const at = (k: string) => weightSeries[chartKeys.indexOf(k)];
+    const at = (k: string) => weightSeries[chartKeys.indexOf(k as DateKey)];
     expect(at(key(0))).toMatchObject({ scale: 178.5, onTrip: true });
     expect(at(key(3))).toMatchObject({ scale: 178.9, onTrip: true });
     expect(at(key(5)).scale).toBe(180);
@@ -222,7 +222,7 @@ describe('the protein chart reads each day’s own target (S25 r22 V21-1)', () =
     };
     const { result } = await renderHook(() => useTrends(30));
     const { chartKeys, proteinTargetSeries, proteinFirst, proteinTarget } = result.current;
-    const at = (k: string) => proteinTargetSeries[chartKeys.indexOf(k)];
+    const at = (k: string) => proteinTargetSeries[chartKeys.indexOf(k as DateKey)];
     expect(proteinTargetSeries).toHaveLength(chartKeys.length);
     expect(at(key(0))).toBe(160);
     expect(at(key(4))).toBe(160);
