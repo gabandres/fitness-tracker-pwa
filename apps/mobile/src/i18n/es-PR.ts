@@ -929,7 +929,7 @@ export const esPR: Record<I18nKey, string> = {
   'fast.runningFor': 'ayunando {h}h {m}m',
   'fast.started': 'Empezó',
   'fast.ended': 'Terminó',
-  'fast.pickTime': 'Elige la hora',
+  'fast.pickTime': 'Elige el día y la hora',
   'fast.runningNote': 'Todavía sigue — termínalo en Hoy cuando lo rompas.',
   'fast.hour': 'Hora',
   'fast.minute': 'Minuto',

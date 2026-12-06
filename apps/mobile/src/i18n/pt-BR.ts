@@ -922,7 +922,7 @@ export const ptBR: Record<I18nKey, string> = {
   'fast.runningFor': 'jejuando há {h}h {m}m',
   'fast.started': 'Começou',
   'fast.ended': 'Terminou',
-  'fast.pickTime': 'Escolha o horário',
+  'fast.pickTime': 'Escolha o dia e o horário',
   'fast.runningNote': 'Ainda em andamento — encerre em Hoje quando quebrá-lo.',
   'fast.hour': 'Hora',
   'fast.minute': 'Minuto',

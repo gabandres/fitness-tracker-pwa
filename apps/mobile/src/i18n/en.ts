@@ -1033,7 +1033,7 @@ export const en = {
   'fast.runningFor': 'fasting {h}h {m}m',
   'fast.started': 'Started',
   'fast.ended': 'Ended',
-  'fast.pickTime': 'Pick a time',
+  'fast.pickTime': 'Pick a day and time',
   // Says why there is no end row, rather than leaving a one-field sheet
   // looking like a two-field sheet that failed to load.
   'fast.runningNote': 'Still going — end it on Today when you break it.',

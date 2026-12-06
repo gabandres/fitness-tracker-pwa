@@ -29,3 +29,9 @@ describe('MEAL-2: Describe a meal opens with the keyboard up', () => {
     expect(src).toMatch(/ref=\{inputRef\}\s*style=\{styles\.input\}/);
   });
 });
+
+describe('FAST-2: a blank fast row asks for the day too', () => {
+  it('"Pick a day and time": a fast that crosses midnight needs both (the rows stay blank, r13 FAST-1)', () => {
+    expect(en['fast.pickTime']).toBe('Pick a day and time');
+  });
+});
