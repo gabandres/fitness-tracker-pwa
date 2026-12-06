@@ -440,6 +440,8 @@ describe('the protein chart', () => {
     // lower on the 145 one.
     expect(Math.abs(box.top - lastY)).toBeLessThanOrEqual(30);
     expect(Math.abs(box.top - ys[0])).toBeGreaterThan(60);
+    // S25 r25 V24-1: the legend says why the line steps, and when.
+    expect(view.getByTestId('protein-legend-target-step', { includeHiddenElements: true })).toHaveTextContent('Target 145 g, 160 g from Oct 2');
   });
 
   it('a target that did not move keeps one flat line (S25 r23 V22-1)', async () => {
@@ -462,6 +464,7 @@ describe('the protein chart', () => {
     expect(plot.props.accessibilityLabel).toMatch(/The dotted line is your 160 g target/);
     await fireEvent(plot, 'layout', { nativeEvent: { layout: { width: 320, height: 132 } } });
     expect(view.queryByTestId('protein-trend-chart-ref-steps', { includeHiddenElements: true })).toBeNull();
+    expect(view.queryByTestId('protein-legend-target-step', { includeHiddenElements: true })).toBeNull();
   });
 
   it('draws no milestone key row under the legend (S25 r12 TR-1)', async () => {

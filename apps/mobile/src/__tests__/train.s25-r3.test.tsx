@@ -34,6 +34,14 @@ describe('the set sheet opens at the height of what it shows (TR-10)', () => {
     expect(setSheetDetents(false, 2000, 1)).toEqual([0.3, 1]);
   });
 
+  // S25 r25 TRN-50: the "Last time: 2 left." line (r24 TRN-47) pushed
+  // "Type: Working" half under the bottom edge; the opening height counts it.
+  it('opens taller by the last-time line when it shows', () => {
+    expect(setSheetDetents(false, 852, 1, true)).toEqual([0.42, 1]);
+    expect(setSheetDetents(false, 852, 1, true)[0]).toBeGreaterThan(setSheetDetents(false, 852, 1)[0]);
+    expect(setSheetDetents(true, 852, 1, true)).toEqual([0.39, 1]);
+  });
+
   it('falls back to the old half detent when the window is unknown', () => {
     expect(setSheetDetents(false, 0, 1)).toEqual([0.5, 1]);
   });

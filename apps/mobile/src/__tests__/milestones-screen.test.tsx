@@ -101,6 +101,8 @@ it('a backfilled row says "Earned", no date — the backfill day was never when 
   expect(view.getByTestId('milestone-first-weigh-in')).toHaveTextContent(/Earned$/);
   expect(view.getByTestId('milestone-first-weigh-in')).not.toHaveTextContent(/Nov 30/);
   expect(view.getByTestId('milestone-streak-7').props.accessibilityLabel).toMatch(/Earned/);
+  // S25 r25 MIL-2: an undated streak row says what it took, no guessed date.
+  expect(view.getByTestId('milestone-streak-7')).toHaveTextContent(/Earned · 7 days in a row$/);
   expect(view.queryByText(/on or before/)).toBeNull();
   // One earned after the backfill keeps its own date, as recorded.
   expect(view.getByTestId('milestone-streak-14')).toHaveTextContent(/Recorded Dec 3, 2026/);
@@ -143,7 +145,7 @@ it('each earned row carries its own mark, and only earned rows exist (S25 r7 TL-
 });
 
 // S25 r5: where the data holds the day it happened, a backfilled row shows it.
-it('a backfilled row with a real date in the data shows that date; streaks stay "Earned"', async () => {
+it('a backfilled row with a real date in the data shows that date; streaks stay undated (S25 r25 MIL-2: with what they took)', async () => {
   mockParams = {};
   mockEarned = { 'first-weigh-in': backfill, 'first-workout': backfill, 'streak-7': backfill };
   mockDates = { firstWeighInKey: '2026-10-02', firstWorkoutAt: new Date(2026, 9, 5, 18) };
@@ -152,7 +154,7 @@ it('a backfilled row with a real date in the data shows that date; streaks stay 
   expect(view.getByTestId('milestone-first-weigh-in')).toHaveTextContent(/Earned Oct 2, 2026$/);
   expect(view.getByTestId('milestone-first-workout')).toHaveTextContent(/Earned Oct 5, 2026$/);
   expect(view.getByTestId('milestone-first-workout').props.accessibilityLabel).toBe('First workout finished, Earned Oct 5, 2026');
-  expect(view.getByTestId('milestone-streak-7')).toHaveTextContent(/Earned$/);
+  expect(view.getByTestId('milestone-streak-7')).toHaveTextContent(/Earned · 7 days in a row$/);
 });
 
 it('a data date from before the account existed is not shown', async () => {

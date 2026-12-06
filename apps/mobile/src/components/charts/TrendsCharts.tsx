@@ -371,6 +371,14 @@ export interface ExpenditureCardProps {
    *  hero's own view): drawn as a band labelled "Range a–b" instead of the
    *  target line, so the chart says what Today says (S25 r14 F4). */
   calorieRange?: { kcalMin: number; kcalMax: number } | null;
+  /** The first day `calorieRange` applied (useTrends `rangeFrom`); the band
+   *  starts there (S25 r25 V23-3). Null = every day in the window. */
+  rangeFrom?: string | null;
+  /** A trip holding maintenance (`tdee.travelHold`, frozen): from `from` on,
+   *  the line is drawn flat at the held `kcal`, dashed, under a "Held for
+   *  travel" mark (S25 r25 V24-2). The hero said "Held for travel… from
+   *  Dec 4" over a solid line still moving to today. */
+  held?: { from: string; kcal: number } | null;
   milestones: Record<string, Date>;
   /** The range chips moved to the page (S25 TB-6/TB-11): one control above
    *  the three charts. Kept optional so callers that still pass them type. */
@@ -385,7 +393,7 @@ export interface ExpenditureCardProps {
   locale: Locale;
 }
 
-function ExpenditureCardImpl({ keys, intake, series, days, target, calorieRange, milestones, onOpenDay, todayKey, t, locale }: ExpenditureCardProps) {
+function ExpenditureCardImpl({ keys, intake, series, days, target, calorieRange, rangeFrom, held, milestones, onOpenDay, todayKey, t, locale }: ExpenditureCardProps) {
   const styles = useThemedStyles(createStyles);
   const { colors } = useTheme();
   // "Tap a day" — nothing said a day could be opened at all (review S20).
@@ -403,14 +411,18 @@ function ExpenditureCardImpl({ keys, intake, series, days, target, calorieRange,
     // previous (shorter or longer) series in place for a frame.
     const byKey = new Map((pts ?? []).map((p) => [p.dateKey as string, p]));
     const aligned = k.map((key) => byKey.get(key) ?? null);
-    const kcal = aligned.map((p) => p?.kcal ?? null);
+    // The held stretch (V24-2): from the trip's first day in the window, flat
+    // at the held value — the number the hero shows, not one still moving.
+    const heldIdx = held && held.kcal > 0 ? k.findIndex((key) => key >= held.from) : -1;
+    const isHeld = (i: number) => heldIdx >= 0 && i >= heldIdx;
+    const kcal = aligned.map((p, i) => (isHeld(i) ? (held as { kcal: number }).kcal : (p?.kcal ?? null)));
     // Dashed means FORMULA, the prior before any measured day (S25 r11
     // TB-1). A formula day AFTER the line turned measured — the live day
     // while the estimate falls back — drew the newest segment dashed red
     // beside a "Formula" legend that meant the early stretch; it rides the
     // measured line's style, and its words still say "formula".
     const firstMeasured = aligned.findIndex((p) => p?.source === 'measured');
-    const isFormula = aligned.map((p, i) => p?.source === 'formula' && (firstMeasured < 0 || i < firstMeasured));
+    const isFormula = aligned.map((p, i) => !isHeld(i) && p?.source === 'formula' && (firstMeasured < 0 || i < firstMeasured));
     const eat = intake.slice(-days);
     const live = liveIndex(k, todayKey);
     // The day the dashed formula stretch turns solid — the estimate's first
@@ -422,9 +434,10 @@ function ExpenditureCardImpl({ keys, intake, series, days, target, calorieRange,
     k.forEach((key, i) => {
       const date = longDate(key, locale);
       const p = aligned[i];
-      const kcalText = p?.kcal != null ? formatNumber(p.kcal, locale) : '';
-      const est =
-        p?.kcal == null
+      const kcalText = kcal[i] != null ? formatNumber(kcal[i] as number, locale) : '';
+      const est = isHeld(i)
+        ? t('trends.chart.expHeld', { date, kcal: kcalText })
+        : p?.kcal == null
           ? t('trends.chart.expNone', { date })
           : t(p.source === 'formula' ? 'trends.chart.expFormula' : 'trends.chart.expMeasured', { date, kcal: kcalText });
       // The live day's intake is a running total, and is said as one — the
@@ -438,8 +451,9 @@ function ExpenditureCardImpl({ keys, intake, series, days, target, calorieRange,
       labels.push([est, ate, ...flipWords, ...ms].join(' · '));
       // The bubble's short form: date and numbers, the milestone named — a
       // diamond on the baseline is otherwise anonymous.
-      const shortEst =
-        p?.kcal == null
+      const shortEst = isHeld(i)
+        ? t('trends.chart.bubbleHeld', { kcal: kcalText })
+        : p?.kcal == null
           ? t('trends.chart.bubbleNone')
           : t(p.source === 'formula' ? 'trends.chart.bubbleFormula' : 'trends.chart.bubbleMaint', { kcal: kcalText });
       bubbles.push([shortDate(key, locale), shortEst, ate, ...ms].join(' · '));
@@ -489,9 +503,20 @@ function ExpenditureCardImpl({ keys, intake, series, days, target, calorieRange,
     // Nothing to draw: no estimate on any day and nothing eaten.
     const empty = kcal.every((v) => v == null) && dots.every((v) => v == null);
     // Right of the divider, over the measured line it names (S25 r17 TR-7).
-    const annotations = flip > 0
+    const annotations: { index: number; label: string; labelBefore: string; side: 'after'; row?: number }[] = flip > 0
       ? [{ index: flip, label: t('trends.chart.measuredMark'), labelBefore: t('trends.chart.measuredMarkBefore'), side: 'after' as const }]
       : [];
+    // The held mark, a line under "Measured from here" when both are drawn
+    // (V24-2): both sit near the right edge on a trip.
+    if (heldIdx > 0) {
+      annotations.push({
+        index: heldIdx,
+        label: t('trends.statusHeldTravel'),
+        labelBefore: t('trends.chart.heldMarkBefore'),
+        side: 'after',
+        ...(annotations.length ? { row: 1 } : {}),
+      });
+    }
     // The line runs from the first day, the dots from the first logged one
     // (S25 r7 TR-8): the empty stretch between said nothing about itself.
     const firstDot = dots.findIndex((v) => v != null);
@@ -505,8 +530,8 @@ function ExpenditureCardImpl({ keys, intake, series, days, target, calorieRange,
     // The chart's own axis maths, so the legend names the hollow pinned dot
     // exactly when the chart draws one (S25 r8 TR-8).
     const offScale = (chartScale([kcal], [{ values: dots, clip: true }], target > 0 ? target : undefined)?.offScale ?? 0) > 0;
-    return { k, kcal, isFormula, dots, labels, bubbles, summary, readout, readoutIsChange: from != null, empty, marks, hasFormula, annotations, leadNote, offScale };
-  }, [keys, intake, series, days, milestones, target, calorieRange, todayKey, t, locale]);
+    return { k, kcal, isFormula, isHeldDay: k.map((_, i) => isHeld(i)), dots, labels, bubbles, summary, readout, readoutIsChange: from != null, empty, marks, hasFormula, annotations, leadNote, offScale };
+  }, [keys, intake, series, days, milestones, target, calorieRange, held, todayKey, t, locale]);
 
   const lines = useMemo(
     () => [
@@ -517,7 +542,9 @@ function ExpenditureCardImpl({ keys, intake, series, days, target, calorieRange,
         // maintenance is no alarm.
         color: colors.ink,
         width: 2.5,
-        dashedAt: (i: number) => view.isFormula[i],
+        // Dashed: the formula stretch, and a trip's held stretch (V24-2),
+        // which the "Held for travel" mark names.
+        dashedAt: (i: number) => view.isFormula[i] || view.isHeldDay[i],
       },
     ],
     [view, colors.ink],
@@ -547,12 +574,15 @@ function ExpenditureCardImpl({ keys, intake, series, days, target, calorieRange,
 
   const rangeMin = calorieRange && calorieRange.kcalMin < calorieRange.kcalMax ? calorieRange.kcalMin : null;
   const rangeMax = rangeMin != null ? calorieRange?.kcalMax ?? null : null;
+  // Where the band starts in the shown window (V23-3): 0 or not found = all.
+  const rangeIdx = rangeFrom ? view.k.findIndex((key) => key >= rangeFrom) : -1;
   const reference = useMemo(
     () =>
       rangeMin != null && rangeMax != null
         ? {
             value: rangeMax,
             bandFrom: rangeMin,
+            ...(rangeIdx > 0 ? { from: rangeIdx } : {}),
             // The label prints the rounded range; the band keeps the exact one (S25 r15 N6).
             label: t('trends.chart.rangeLabel', { min: formatNumber(displayKcalRange({ kcalMin: rangeMin, kcalMax: rangeMax }).min, locale), max: formatNumber(displayKcalRange({ kcalMin: rangeMin, kcalMax: rangeMax }).max, locale) }),
             color: colors.muted,
@@ -560,7 +590,7 @@ function ExpenditureCardImpl({ keys, intake, series, days, target, calorieRange,
         : target > 0
           ? { value: target, label: t('trends.chart.targetLabel', { kcal: formatNumber(target, locale) }), color: colors.muted }
           : undefined,
-    [target, rangeMin, rangeMax, t, locale, colors.muted],
+    [target, rangeMin, rangeMax, rangeIdx, t, locale, colors.muted],
   );
 
   return (
@@ -1006,6 +1036,23 @@ function ProteinTrendCardImpl({ keys, protein, carbs, fat, days, target, dayTarg
     // Same length test as the drawn steps, or the summary names a step line
     // the chart did not draw (r23 review).
     const moved = goal > 0 && dayGoals != null && dayGoals.length === k.length && dayGoals.some((v) => Math.abs((v || goal) - goal) >= 0.5);
+    // The last step, said in the legend (S25 r25 V24-1): the dotted line
+    // jumped 145 → 160 near Dec 3 with nothing saying why, under a headline
+    // that counts each day against its own target.
+    let targetStep: string | null = null;
+    if (moved && dayGoals) {
+      const own = dayGoals.map((v) => v || goal);
+      for (let i = own.length - 1; i > 0; i--) {
+        if (Math.abs(own[i] - own[i - 1]) >= 0.5) {
+          targetStep = t('trends.legendTargetStep', {
+            before: formatNumber(Math.round(own[i - 1]), locale),
+            after: formatNumber(Math.round(own[i]), locale),
+            date: shortDate(k[i], locale),
+          });
+          break;
+        }
+      }
+    }
     const summary = [
       logged.length
         ? isProtein
@@ -1048,7 +1095,7 @@ function ProteinTrendCardImpl({ keys, protein, carbs, fat, days, target, dayTarg
             })
           : t('trends.chart.macroTake', { g: formatNumber(mean, locale) })
       : null;
-    return { k, g, avg, labels, bubbles, summary, readout, marks, markLegend: milestoneLegend(marks, names, t, !hintSeen), logged: logged.length, title };
+    return { k, g, avg, labels, bubbles, summary, readout, marks, markLegend: milestoneLegend(marks, names, t, !hintSeen), logged: logged.length, title, targetStep };
   }, [keys, protein, carbs, fat, macro, isProtein, days, goal, dayTargets, milestones, todayKey, t, locale, hintSeen]);
 
   // `good`, not the macro `protein` green: that one is tuned for fills and
@@ -1162,7 +1209,11 @@ function ProteinTrendCardImpl({ keys, protein, carbs, fat, days, target, dayTarg
       <View style={styles.legend} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
         <LegendItem color={lineColor} label={t('trends.legendProteinAvg')} />
         <LegendItem color={colors.lineStrong} label={dailyLegend} dot />
-        {goal > 0 ? <LegendItem color={colors.muted} label={t('trends.legendTarget')} dotted /> : null}
+        {goal > 0 && !view.targetStep ? <LegendItem color={colors.muted} label={t('trends.legendTarget')} dotted /> : null}
+        {/* A stepped target names both values and the day it moved (V24-1). */}
+        {goal > 0 && view.targetStep ? (
+          <LegendItem color={colors.muted} label={view.targetStep} dotted testID="protein-legend-target-step" />
+        ) : null}
         {/* Every chart that draws a ◆ names it (S25 r14 TR-2), by its name,
             on a line of its own (r20 TR-16). */}
         {view.markLegend ? (

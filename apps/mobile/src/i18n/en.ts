@@ -1165,6 +1165,8 @@ export const en = {
   'body.glossary.chartOneBody': 'On the chart the dots are your weigh-ins and the line is the trend. A dash continues the line at your current pace: to your goal date if it is within about three months, otherwise four weeks ahead. A projection, not a promise.',
   'body.glossary.chartPlain': 'Dots and line',
   'body.glossary.chartPlainBody': 'On the chart the dots are your weigh-ins and the line is the trend.',
+  'body.glossary.change': 'Change on each weigh-in',
+  'body.glossary.changeBody': 'In the weigh-in list, each row\'s change is from the weigh-in before it, not from your start.',
   'body.glossary.consistency': 'Weigh-ins',
   'body.glossary.consistencyBody': 'You weighed in on {n} of the last {days} days. The trend needs readings, not a streak: a missed morning costs nothing.',
   'body.glossary.goal': 'Goal progress',
@@ -1239,6 +1241,7 @@ export const en = {
   'trends.legendIntakeShort': 'Logged',
   'trends.legendOffScale': 'Off the scale',
   'trends.legendTarget': 'Target',
+  'trends.legendTargetStep': 'Target {before} g, {after} g from {date}',
   'trends.legendMilestoneNamed': '◆ Milestone: {name}',
   'trends.legendMilestones': '◆ Milestones: touch and hold one to read it',
   // S25 r23 TR-21: while the first chart's hint says how to read them.
@@ -1303,6 +1306,9 @@ export const en = {
   'trends.chart.measuredMark': 'Measured from here',
   // The same label when the divider is too near the right edge for it: it points right.
   'trends.chart.measuredMarkBefore': 'Measured from here →',
+  'trends.chart.heldMarkBefore': 'Held for travel →',
+  'trends.chart.expHeld': '{date}: maintenance held at {kcal} kcal while you travel',
+  'trends.chart.bubbleHeld': 'maintenance held at {kcal}',
   'trends.chart.leadNothingLogged': 'No meals logged',
   'trends.chart.measuredFrom': 'measured from your own data from here on',
   'trends.chart.expSteadyTake': 'Your maintenance held steady at about {kcal} kcal.',
@@ -1558,7 +1564,8 @@ export const en = {
   'homePlan.estimatedDone': '{slot} logged',
   'homePlan.estimatedName': '{slot} (estimated)',
   'homePlan.weightLine': '7-day average {avg} lb ({n} weigh-ins){vs}',
-  'homePlan.weightChange': 'Average {delta} vs your {base} lb start ({date})',
+  // "baseline", the word Today's check-in card uses for the same number (S25 r25 V24-3).
+  'homePlan.weightChange': 'Average {delta} vs your {base} lb baseline ({date})',
   'homePlan.weightAvgFrom': '7-day average {avg} lb ({n} weigh-ins), from {base} lb',
   'homePlan.noWeights': 'No weigh-ins in the last 7 days yet.',
   'homePlan.tapeLine': '{site} {now} in ({delta} vs {base})',
@@ -2889,6 +2896,8 @@ export const en = {
   'milestones.footer': 'New milestones appear here on their own as you log, weigh in and train.',
   'milestones.recorded': 'Recorded {date}',
   'milestones.earnedUndated': 'Earned',
+  // S25 r25 MIL-2: an undated streak row names what it took, not a bare "Earned".
+  'milestones.earnedStreak': 'Earned · {n} days in a row',
   'milestones.earnedOn': 'Earned {date}',
   'milestones.todayLine': 'Recorded today: {title}',
   'milestones.todayLineMore': 'Recorded today: {title} and {n} more',
@@ -3768,9 +3777,19 @@ export const en = {
   'trends.answer.pfSourcePlanUsual': 'That is your usual target, kept during your {label}.',
   'trends.answer.pfSourceTrip': 'That is your usual target, kept on the trip.',
   'trends.answer.pfProteinThen': 'In that time protein averaged {n} g a day; your target is {target} g.',
+  // S25 r25 V24-1: a plan with its own protein target, read over days that were
+  // mostly counted against the usual one: the average is set against the usual
+  // target and the plan's is named apart, so 155 g no longer reads as short of 160 g.
+  'trends.answer.pfProteinUsual': 'Over the last 7 days protein averaged {n} g a day; your usual target is {usual} g.',
+  'trends.answer.pfProteinUsual4w': 'Over the last 4 weeks protein averaged {n} g a day; your usual target is {usual} g.',
+  'trends.answer.pfProteinUsualThen': 'In that time protein averaged {n} g a day; your usual target is {usual} g.',
+  'trends.answer.pfSourcePlanTarget': "Your {label}'s own target is {target} g.",
   'trends.answer.pfKcalIn': 'Calories are averaging {n}, inside your {min}–{max} range.',
   'trends.answer.pfKcalBelow': 'Calories are averaging {n}, below your {min}–{max} range.',
   'trends.answer.pfKcalAbove': 'Calories are averaging {n}, above your {min}–{max} range.',
+  'trends.answer.pfKcalInSince': 'Since {date}, calories are averaging {n}, inside your {min}–{max} range.',
+  'trends.answer.pfKcalBelowSince': 'Since {date}, calories are averaging {n}, below your {min}–{max} range.',
+  'trends.answer.pfKcalAboveSince': 'Since {date}, calories are averaging {n}, above your {min}–{max} range.',
   'trends.pfRangeIn': 'Inside your {min}–{max} range',
   'trends.pfRangeBelow': 'Below your {min}–{max} range',
   'trends.pfRangeAbove': 'Above your {min}–{max} range',

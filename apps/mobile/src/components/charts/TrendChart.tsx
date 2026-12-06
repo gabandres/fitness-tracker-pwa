@@ -126,6 +126,11 @@ export interface TrendChartProps {
      *  said "under" for days counted at target. Drawn as a step, changing
      *  halfway between two days; the label stays on `value` (the last). */
     steps?: readonly number[];
+    /** The first day the reference applies (S25 r25 V23-3): a trip's or a
+     *  plan's calorie range was shaded across four weeks that were mostly
+     *  before it. The band and line start halfway into the day before; the
+     *  label then sits at the right, over the days it names. */
+    from?: number;
   };
   /** Milestone ticks along the baseline. */
   markers?: readonly { index: number }[];
@@ -139,6 +144,10 @@ export interface TrendChartProps {
      *  used when it has to go left for want of room. */
     side?: 'after';
     labelBefore?: string;
+    /** A second label line under the first (S25 r25 V24-2): two marks near
+     *  the right edge ("Measured from here →", "Held for travel →") both
+     *  sat at the plot's top and ran into each other. */
+    row?: number;
   }[];
   /** The leading `days` that have no dots, shaded, with `label` inside the
    *  band ("Nothing logged", S25 r7 TR-8): a line drawn across an empty
@@ -206,6 +215,8 @@ const COVER_R = 8.5;
 const AXIS_MAX_SCALE = 1.3;
 /** The room an "after" annotation needs right of its mark before it moves left (TR-7). */
 const ANNOTATION_AFTER_MIN = 120;
+/** One annotation line's height, for `row` (V24-2). */
+const ANNOTATION_ROW_H = 14;
 /** Hold still this long and the scrub starts without a sideways drag. Short
  *  enough to read as "press and drag", long enough that a scroll starting on
  *  the chart moves first and fails it. */
@@ -333,6 +344,8 @@ function TrendChartImpl({
       refStepPath = parts.join(' ');
     }
     const bandY = reference?.bandFrom != null ? yAt(reference.bandFrom, domain, frame) : null;
+    const refFrom = reference?.from;
+    const refLeft = refFrom != null && refFrom > 0 && refFrom < n ? (xAt(refFrom - 1, n, frame) + xAt(refFrom, n, frame)) / 2 : null;
     const endDot = lastIdx >= 0 && cursorYs[lastIdx] >= 0 ? { x: xs[lastIdx], y: cursorYs[lastIdx] } : null;
     // Milestone diamonds sit ON the line on their day (S25 r5 TR-7). Pinned to
     // the chart floor they read as data at the axis minimum (r2 TB-5); lifted
@@ -377,7 +390,7 @@ function TrendChartImpl({
         // A stepped line names its LAST step, at the right end (S25 r24
         // V23-1): at the left, "Target 160 g" sat over the 145 g step.
         refY: refStepPath && steps ? yAt(steps[n - 1], domain, frame) : refY,
-        rightOnly: refStepPath != null,
+        rightOnly: refStepPath != null || refLeft != null,
         labelW: labelWidth(reference.label, axisFont) + 6,
         labelH: Math.ceil(axisFont * 1.35),
         width,
@@ -396,6 +409,7 @@ function TrendChartImpl({
       refY,
       refStepPath,
       bandY,
+      refLeft,
       refBox,
       markerPts,
       xs,
@@ -581,9 +595,9 @@ function TrendChartImpl({
             ) : null}
             {geometry.refY != null && geometry.bandY != null && geometry.bandY > geometry.refY ? (
               <Rect
-                x={plotLeft}
+                x={geometry.refLeft ?? plotLeft}
                 y={geometry.refY}
-                width={Math.max(0, width - plotLeft)}
+                width={Math.max(0, width - (geometry.refLeft ?? plotLeft))}
                 height={geometry.bandY - geometry.refY}
                 fill={colors.line}
                 opacity={0.55}
@@ -602,7 +616,7 @@ function TrendChartImpl({
               />
             ) : geometry.refY != null ? (
               <Line
-                x1={plotLeft}
+                x1={geometry.refLeft ?? plotLeft}
                 x2={width}
                 y1={geometry.refY}
                 y2={geometry.refY}
@@ -706,7 +720,7 @@ function TrendChartImpl({
               return (
                 <Text
                   key={`al-${a.index}`}
-                  style={[styles.annotation, right ? { right: width - x + 3 } : { left: x + 3 }, { top: PAD.padT }]}
+                  style={[styles.annotation, right ? { right: width - x + 3 } : { left: x + 3 }, { top: PAD.padT + (a.row ?? 0) * ANNOTATION_ROW_H }]}
                   maxFontSizeMultiplier={AXIS_MAX_SCALE}
                   numberOfLines={1}
                   importantForAccessibility="no"

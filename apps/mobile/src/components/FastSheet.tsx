@@ -497,8 +497,12 @@ export function FastSheet({
         // (S25 r24 FAST-5): hidden until a row was touched (r22 FAST-3), it
         // was the one form whose confirm did not exist, and a line had to say
         // where it would appear. A faint tap outlines the row still to pick.
+        // Drawn as plain "Save" (S25 r25 FAST-6): "Save past fast", three
+        // words wide, read as a second confirm beside Start now. The section
+        // title "Or log a past fast" scopes it; its spoken name still says
+        // what it saves, since a reader meets it before that title.
         trailing={{
-          label: t(startNow ? 'fast.savePast' : 'common.save'),
+          label: t('common.save'),
           onPress: () => void save(),
           disabled: !valid,
           onDisabledPress: saving
@@ -509,7 +513,11 @@ export function FastSheet({
                 announce(noteText || t('fast.saveHintPick'));
               },
           // Faint for want of a time: its reason is in its name.
-          accessibilityLabel: blank ? `${t(startNow ? 'fast.savePast' : 'common.save')}. ${t('fast.saveHintPick')}` : undefined,
+          accessibilityLabel: blank
+            ? `${t(startNow ? 'fast.savePast' : 'common.save')}. ${t('fast.saveHintPick')}`
+            : startNow
+              ? t('fast.savePast')
+              : undefined,
           testID: 'fast-save',
         }}
       />

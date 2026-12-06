@@ -13,9 +13,10 @@ import {
   toDisplayWeight,
   bindUnits,
   displayKcalRange,
+  parseYmd,
 } from '@macrolog/core';
 import type { Locale, TFn } from '@/i18n';
-import { formatNumber } from '@/lib/date-format';
+import { formatDate, formatNumber } from '@/lib/date-format';
 
 /**
  * Trends sentences that need a little logic — kept out of the route file so
@@ -266,6 +267,16 @@ export function trendsAnswer(input: {
   /** The home plan's own name ("No-gym week"), as Today and Train label it
    *  (S25 r18 V17-1); its source sentence names it. */
   planLabel?: string;
+  /** The profile's own protein target (useTrends `proteinTarget`). A plan
+   *  with its own target that differs from it reads the average against this
+   *  one and names the plan's apart (S25 r25 V24-1). */
+  usualProteinTarget?: number;
+  /** The range's first day and the average over its finished days (S25 r25
+   *  V23-3): "Calories are averaging 2,080, inside your range" set a 4-week
+   *  average, mostly before the trip, against the trip's range. With this the
+   *  calories sentence reads only those days, and says since when; a null
+   *  average (no finished day yet) drops it. */
+  rangeSince?: { from: string; avgCalories: number | null } | null;
   /** The intake over the pace's 4 weeks (useTrends `leadInsights`): the
    *  eating sentence then reads the SAME window as the pace beside it (S25
    *  r15 TR-3). Absent → the 7-day `insights`, said as 7 days. */
@@ -316,16 +327,34 @@ export function trendsAnswer(input: {
         target: formatNumber(pf.proteinTarget, locale),
       });
     }
+    // A plan that sets its own protein target, over a window that mostly
+    // predates it (S25 r25 V24-1): "averaged 155 g; your target is 160 g"
+    // read as short, beside a chart counting each day against its own target
+    // (145 g before the plan). The average is set against the usual target and
+    // the plan's is named apart.
+    const usual = Math.round(input.usualProteinTarget ?? 0);
+    const vsUsual = pf.source === 'plan' && pf.ownTarget === true && usual > 0 && usual !== Math.round(pf.proteinTarget);
     // After a pace sentence that names the 4 weeks, "In that time" (TR-10).
-    const protein = t(pfLead ? (weight ? 'trends.answer.pfProteinThen' : 'trends.answer.pfProtein4w') : 'trends.answer.pfProtein', {
-      n: formatNumber(Math.round(pfSrc.avgProtein), locale),
-      target: formatNumber(pf.proteinTarget, locale),
-    });
-    const state = calorieRangeState(pfSrc.avgCalories, pf);
+    const protein = vsUsual
+      ? t(pfLead ? (weight ? 'trends.answer.pfProteinUsualThen' : 'trends.answer.pfProteinUsual4w') : 'trends.answer.pfProteinUsual', {
+          n: formatNumber(Math.round(pfSrc.avgProtein), locale),
+          usual: formatNumber(usual, locale),
+        })
+      : t(pfLead ? (weight ? 'trends.answer.pfProteinThen' : 'trends.answer.pfProtein4w') : 'trends.answer.pfProtein', {
+          n: formatNumber(Math.round(pfSrc.avgProtein), locale),
+          target: formatNumber(pf.proteinTarget, locale),
+        });
+    const since = input.rangeSince ?? null;
+    const kcalAvg = since ? since.avgCalories : pfSrc.avgCalories;
+    const state = kcalAvg != null ? calorieRangeState(kcalAvg, pf) : 'in';
+    const kcalKey = since
+      ? state === 'in' ? 'trends.answer.pfKcalInSince' : state === 'below' ? 'trends.answer.pfKcalBelowSince' : 'trends.answer.pfKcalAboveSince'
+      : state === 'in' ? 'trends.answer.pfKcalIn' : state === 'below' ? 'trends.answer.pfKcalBelow' : 'trends.answer.pfKcalAbove';
     const calories =
-      pf.kcalMin < pf.kcalMax
-        ? t(state === 'in' ? 'trends.answer.pfKcalIn' : state === 'below' ? 'trends.answer.pfKcalBelow' : 'trends.answer.pfKcalAbove', {
-            n: formatNumber(Math.round(pfSrc.avgCalories), locale),
+      pf.kcalMin < pf.kcalMax && kcalAvg != null
+        ? t(kcalKey, {
+            date: since ? formatDate(parseYmd(since.from), locale, { month: 'short', day: 'numeric' }) : '',
+            n: formatNumber(Math.round(kcalAvg), locale),
             // Word joiners hold "1,500–2,300" on one line (S25 r19 V18-3): it
             // broke after the dash, "1,500–" / "2,300 range".
             min: `${formatNumber(displayKcalRange(pf).min, locale)}\u2060`,
@@ -334,9 +363,11 @@ export function trendsAnswer(input: {
         : null;
     // Where a plan's or a trip's protein target comes from (S25 r17 N10): the
     // same account read 160 g on a home week and 145 g on a trip, unexplained.
-    const sourceNote =
-      pf.source === 'plan'
-        ? t(pf.ownTarget ? 'trends.answer.pfSourcePlan' : 'trends.answer.pfSourcePlanUsual', { label: inSentence(input.planLabel ?? t('homePlan.defaultLabel')) })
+    const planName = inSentence(input.planLabel ?? t('homePlan.defaultLabel'));
+    const sourceNote = vsUsual
+      ? t('trends.answer.pfSourcePlanTarget', { label: planName, target: formatNumber(pf.proteinTarget, locale) })
+      : pf.source === 'plan'
+        ? t(pf.ownTarget ? 'trends.answer.pfSourcePlan' : 'trends.answer.pfSourcePlanUsual', { label: planName })
         : pf.source === 'trip'
           ? t('trends.answer.pfSourceTrip')
           : null;

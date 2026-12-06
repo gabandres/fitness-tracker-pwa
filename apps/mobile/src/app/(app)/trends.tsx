@@ -191,7 +191,7 @@ function TrendsScreen({ onRetry }: { onRetry: () => void }) {
   const {
     loading, error, insights, leadInsights, loggedThisWeek, proteinTarget, tdee, targetCalories, budget, basalKcal,
     activityLevel, sleep, fasting, water, composition, chartKeys, weightSeries, intakeSeries,
-    proteinSeries, proteinTargetSeries, carbsSeries, fatSeries, todayKey, historyClip, insightWindow, streak, settledKey,
+    proteinSeries, proteinTargetSeries, rangeFrom, carbsSeries, fatSeries, todayKey, historyClip, insightWindow, streak, settledKey,
     expenditure, historyDays, milestones, progress, zone2, hunger, travelCheck, display, travelPeriods, proteinFirst, pace, paceBalance,
   } = useTrends(requestedDays, { maxDays: cap, refreshKey });
   // A new account opened on "1M" and saw 27 blank days of a 30-day axis (sim
@@ -316,6 +316,18 @@ function TrendsScreen({ onRetry }: { onRetry: () => void }) {
     [tdee, paceBalance, heroKcal, compUnits, t, locale],
   );
 
+  // The range's own days (S25 r25 V23-3): a trip's or a plan's range set
+  // against a 4-week average mostly from before it. The finished days from
+  // its first day (today's running total left out), at most the 4 weeks.
+  const rangeSince = useMemo(() => {
+    if (!rangeFrom) return null;
+    const end = chartKeys.lastIndexOf(todayKey);
+    const start = chartKeys.indexOf(rangeFrom);
+    if (start < 0 || end < 0) return null;
+    const vals = intakeSeries.slice(Math.max(start, end - 28), end).filter((v): v is number => v != null && v > 0);
+    return { from: rangeFrom, avgCalories: vals.length ? vals.reduce((s, v) => s + v, 0) / vals.length : null };
+  }, [rangeFrom, chartKeys, todayKey, intakeSeries]);
+
   // The answer before the method (UX_AUDIT S24-5): which way the weight is
   // going and how the eating compares with the target, or — below the insight
   // gate — the two things that produce that sentence.
@@ -329,11 +341,13 @@ function TrendsScreen({ onRetry }: { onRetry: () => void }) {
         hasTarget: targetCalories > 0,
         proteinFirst,
         planLabel,
+        usualProteinTarget: proteinTarget,
+        rangeSince,
         unitSystem: compUnits,
         t,
         locale,
       }),
-    [insights, leadInsights, loggedThisWeek, weightSeries, targetCalories, proteinFirst, planLabel, compUnits, t, locale],
+    [insights, leadInsights, loggedThisWeek, weightSeries, targetCalories, proteinFirst, planLabel, proteinTarget, rangeSince, compUnits, t, locale],
   );
   // Whether the answer card draws its "Ask the Coach about this" (its one
   // action once the weight direction is known) — mirrors `TrendsAnswerCard`.
@@ -431,6 +445,13 @@ function TrendsScreen({ onRetry }: { onRetry: () => void }) {
   // sat over "Held at its value from Dec 2 while you travel", and the held
   // number does not improve as you log. The badge says the hold, as Today's
   // hero does; the sentence under it keeps the date.
+  // The chart draws the held stretch too (S25 r25 V24-2), from the trip's
+  // first day, at the hero's held number.
+  const heldFrom = tdee.travelHold?.state === 'frozen' ? tdee.travelHold.start : null;
+  const heldForTravel = useMemo(
+    () => (heldFrom && heroKcal > 0 ? { from: heldFrom, kcal: Math.round(heroKcal) } : null),
+    [heldFrom, heroKcal],
+  );
   const statusText =
     tdee.travelHold?.state === 'frozen'
       ? t('trends.statusHeldTravel')
@@ -743,6 +764,8 @@ function TrendsScreen({ onRetry }: { onRetry: () => void }) {
               days={shownDays}
               target={targetCalories}
               calorieRange={proteinFirst}
+              rangeFrom={rangeFrom}
+              held={heldForTravel}
               milestones={milestones}
               onOpenDay={openDay}
               todayKey={todayKey}
@@ -1585,7 +1608,12 @@ function Budget({
           outline AT the target, because that is what the arithmetic assumed.
           Tap a day to open it in History (it was long-press only, and nothing
           said so); long-press is the system context menu on iOS. */}
-      <View style={styles.barArea}>
+      {/* A plain View with an id for the capture flow (S25 r25 CAP-2): the
+          r24 scroll to 'budget-strip', which sits on the native
+          accessible-chart view, never arrived (the frame was the Protein
+          card) and its tap went nowhere. A plain View's id is what every
+          other capture step finds. Not flattened, so the id exists. */}
+      <View style={styles.barArea} collapsable={false} testID="budget-bar-area">
         {/* The target, named once at the top of the bar area (S25 r11 TB-2):
             in a gutter beside Sunday it wrapped to "Target / 2,331", its top
             line clipped above the strip, with the gutter's tick left as a

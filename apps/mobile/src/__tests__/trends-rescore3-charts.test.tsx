@@ -215,6 +215,41 @@ describe('the maintenance card', () => {
     expect(plot).toBeTruthy();
   });
 
+  // S25 r25 V24-2: on a trip the hero said "Held for travel" over a solid line
+  // still moving to today. The held days are drawn flat at the held number,
+  // dashed, under their own mark, on a line below "Measured from here".
+  it('a trip draws the held stretch flat, dashed and named', async () => {
+    const series = [pt(keys[0], 2300, 'formula'), pt(keys[1], 2380, 'measured'), pt(keys[2], 2420, 'measured'), pt(keys[3], 2460, 'measured'), pt(keys[4], 2500, 'measured')];
+    const view = await render(<ExpenditureCard {...base} series={series} held={{ from: keys[3], kcal: 2420 }} />);
+    await fireEvent(view.getByTestId('expenditure-chart-plot'), 'layout', { nativeEvent: { layout: { width: 320, height: 132 } } });
+    const marks = view.getAllByTestId('expenditure-chart-annotation', { includeHiddenElements: true });
+    expect(marks.map((m) => m.props.children)).toEqual(['Measured from here', 'Held for travel →']);
+    const top = (i: number) => Object.assign({}, ...[marks[i].props.style].flat(3).filter(Boolean)).top;
+    expect(top(1)).toBeGreaterThan(top(0));
+    // The held days read the held number, said as held.
+    const plot = view.getByTestId('expenditure-chart-plot');
+    expect(plot.props.accessibilityValue.text).toMatch(/maintenance held at 2,420 kcal while you travel/);
+    // Without a hold: no held mark, and the last day reads its own number.
+    const plain = await render(<ExpenditureCard {...base} series={series} />);
+    await fireEvent(plain.getByTestId('expenditure-chart-plot'), 'layout', { nativeEvent: { layout: { width: 320, height: 132 } } });
+    expect(plain.getAllByTestId('expenditure-chart-annotation', { includeHiddenElements: true })).toHaveLength(1);
+    expect(plain.getByTestId('expenditure-chart-plot').props.accessibilityValue.text).toMatch(/maintenance 2,500 kcal/);
+  });
+
+  // S25 r25 V23-3: a trip's range was shaded across the whole window, though
+  // the trip began on its last days. The band starts where the range does.
+  it('shades the calorie range only from the day it applies', async () => {
+    const series = keys.map((k) => pt(k, 2400, 'measured'));
+    const range = { kcalMin: 1500, kcalMax: 2300 };
+    const all = await render(<ExpenditureCard {...base} series={series} calorieRange={range} />);
+    await fireEvent(all.getByTestId('expenditure-chart-plot'), 'layout', { nativeEvent: { layout: { width: 320, height: 132 } } });
+    const fullX = all.getByTestId('expenditure-chart-ref-band', { includeHiddenElements: true }).props.x;
+    const part = await render(<ExpenditureCard {...base} series={series} calorieRange={range} rangeFrom={keys[3]} />);
+    await fireEvent(part.getByTestId('expenditure-chart-plot'), 'layout', { nativeEvent: { layout: { width: 320, height: 132 } } });
+    const partX = part.getByTestId('expenditure-chart-ref-band', { includeHiddenElements: true }).props.x;
+    expect(partX).toBeGreaterThan(fullX + 320 / 2);
+  });
+
   it('a seed-only account with nothing logged reads its sentence instead of an empty box (C2)', async () => {
     const series = keys.map((k) => pt(k, null, 'seed'));
     const view = await render(<ExpenditureCard {...base} intake={[null, null, null, null, null]} target={0} series={series} />);

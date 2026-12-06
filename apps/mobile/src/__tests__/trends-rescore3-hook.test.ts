@@ -26,7 +26,7 @@ jest.mock('@/hooks/useCompositionTrends', () => ({
   useCompositionTrends: () => ({ enabled: false, composition: null, recomp: null, lastTapeAt: null, female: false }),
 }));
 
-import { mergeBackfill, planBackfill, useTrends, type Backfill } from '@/hooks/useTrends';
+import { mergeBackfill, planBackfill, rangeStartKey, useTrends, type Backfill } from '@/hooks/useTrends';
 
 const BASE = new Date(2026, 9, 4, 15, 0);
 
@@ -229,5 +229,23 @@ describe('the protein chart reads each day’s own target (S25 r22 V21-1)', () =
     expect(at(key(5))).toBe(proteinTarget);
     // Today's entry is the number the answer card and Today's ring use.
     expect(proteinFirst?.proteinTarget).toBe(at(key(0)));
+    // S25 r25 V23-3: the range applies from the plan's first day, not all 4 weeks.
+    expect(result.current.rangeFrom).toBe(key(4));
+  });
+});
+
+describe('rangeStartKey (S25 r25 V23-3)', () => {
+  const keys = ['d1', 'd2', 'd3', 'd4', 'd5'];
+  const r = { kcalMin: 1500, kcalMax: 2300 };
+  it('is the first day of the run ending today that reads today’s range', () => {
+    expect(rangeStartKey(keys, 'd5', r, (k) => (k >= 'd3' ? r : null))).toBe('d3');
+    // Another range before it ends the run too.
+    expect(rangeStartKey(keys, 'd5', r, (k) => (k >= 'd4' ? r : { kcalMin: 1800, kcalMax: 2400 }))).toBe('d4');
+  });
+  it('is null when the run covers the window, today has no range, or today is not shown', () => {
+    expect(rangeStartKey(keys, 'd5', r, () => r)).toBeNull();
+    expect(rangeStartKey(keys, 'd5', null, () => r)).toBeNull();
+    expect(rangeStartKey(keys, 'd5', { kcalMin: 2000, kcalMax: 2000 }, () => r)).toBeNull();
+    expect(rangeStartKey(keys, 'd9', r, () => r)).toBeNull();
   });
 });

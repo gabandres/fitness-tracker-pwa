@@ -212,6 +212,10 @@ describe('History day — re-score 3', () => {
       expect(view.queryByTestId('day-calorie-target')).toBeNull();
       expect(view.queryByTestId('day-protein-target')).toBeNull();
       expect(view.queryByText(/^of 2,100/)).toBeNull();
+      // S25 r25 DAY-4: "0 kcal" on one line, as Protein's "0 g"; no lone "kcal".
+      expect(view.getByText('0\u00a0kcal')).toBeTruthy();
+      expect(view.queryByText(/^kcal$/)).toBeNull();
+      expect(view.getByText('0 g')).toBeTruthy();
     });
 
     it('a past week says "Nothing logged" with no budget line', async () => {

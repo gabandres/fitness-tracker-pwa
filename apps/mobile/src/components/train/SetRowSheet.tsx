@@ -48,8 +48,9 @@ const KIND_ROW_LINE = { flexDirection: 'row', alignItems: 'center', gap: 8 } as 
 /** Six chips, two even rows of three. */
 const RIR_CHIP_EVEN_SIX = { flexBasis: '30%', flexGrow: 1, alignItems: 'center' } as const;
 /** Last time's RIR chip: an ink outline, not a fill — it is a hint, not a
- *  pick (S25 r24 TRN-47). */
-const RIR_CHIP_LAST = (ink: string) => ({ borderColor: ink, borderWidth: 2 });
+ *  pick (S25 r24 TRN-47). DASHED (S25 r25 TRN-51): a solid 2-pt ink border
+ *  read as a selection; only the caption said it was not one. */
+const RIR_CHIP_LAST = (ink: string) => ({ borderColor: ink, borderWidth: 1.5, borderStyle: 'dashed' as const });
 
 /** What the closed sheet shows, in points at 100 % text: the header, the RIR
  *  label and two rows of chips, then either the type row and Remove or the
@@ -57,12 +58,16 @@ const RIR_CHIP_LAST = (ink: string) => ({ borderColor: ink, borderWidth: 2 });
  *  frames (~310pt on a 393×852 iPhone). */
 const SET_SHEET_PT = 330;
 const RIR_ONLY_SHEET_PT = 300;
+/** The "Last time: 2 left." line and its gap (S25 r25 TRN-50): added in r24
+ *  without growing the estimate, it pushed "Type: Working", the one way to
+ *  warm-up or drop from here, half under the sheet's bottom edge. */
+const LAST_LINE_PT = 30;
 
 /** The opening detent as a fraction of the window, with full height above it.
  *  Larger text grows the content (the chips wrap), up to twice. Pure — tested. */
-export function setSheetDetents(rirOnly: boolean, windowHeight: number, fontScale: number): number[] {
+export function setSheetDetents(rirOnly: boolean, windowHeight: number, fontScale: number, lastLine = false): number[] {
   if (!(windowHeight > 0)) return [0.5, 1];
-  const est = (rirOnly ? RIR_ONLY_SHEET_PT : SET_SHEET_PT) * Math.min(2, Math.max(1, fontScale || 1));
+  const est = ((rirOnly ? RIR_ONLY_SHEET_PT : SET_SHEET_PT) + (lastLine ? LAST_LINE_PT : 0)) * Math.min(2, Math.max(1, fontScale || 1));
   const frac = Math.round((est / windowHeight) * 100) / 100;
   return frac >= 0.9 ? [1] : [Math.max(0.3, frac), 1];
 }
@@ -129,6 +134,7 @@ export function SetRowSheet({
   const showRir = rirOnly
     || set?.kind === 'working' || set?.kind === 'activation'
     || set?.kind === 'mini' || set?.kind === 'continuation';
+  const showLastLine = showRir && lastRir != null && set?.rir == null;
 
   // The sheet is ALWAYS rendered, and only its content depends on `set`: a
   // native sheet is dismissed by its owner's `visible` turning false, and an
@@ -142,7 +148,7 @@ export function SetRowSheet({
     // RIR question, its chips, the type row and Remove are ~a third of a
     // phone, and the half detent opened on ~35 % blank. A HEIGHT detent and
     // not `'fit'`: the type list opens in place and needs room to grow into.
-    <BottomSheet native detents={setSheetDetents(rirOnly, height, fontScale)} visible={visible && set != null} onClose={onClose} contentStyle={styles.sheetBody} maxHeight="80%">
+    <BottomSheet native detents={setSheetDetents(rirOnly, height, fontScale, showLastLine)} visible={visible && set != null} onClose={onClose} contentStyle={styles.sheetBody} maxHeight="80%">
       {set ? (
       <>
       {/* `BottomSheet` CLAMPS height and does not scroll — every other sheet
@@ -170,7 +176,7 @@ export function SetRowSheet({
               ("0 · to failure", "2 left") carry the scale. */}
           <Text style={styles.fieldLabel}>{t(rirOnly ? 'train.rirTank' : 'train.rirTankOptional')}</Text>
           {rirOnly ? <Text style={styles.sheetHint}>{t('train.rirRequiredHint')}</Text> : null}
-          {lastRir != null && set.rir == null ? (
+          {showLastLine && lastRir != null ? (
             <Text style={styles.sheetHint} testID="set-sheet-rir-last">
               {t('train.rirLastTime', { value: t(`train.rirScale.${clampRir(lastRir)}` as I18nKey) })}
             </Text>

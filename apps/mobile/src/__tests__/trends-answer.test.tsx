@@ -171,6 +171,38 @@ describe('trendsAnswer — protein first', () => {
     expect(plain(trip.eating ?? '')).toMatch(/That is your usual target, kept on the trip\.$/);
   });
 
+  // S25 r25 V24-1: "averaged 155 g; your target is 160 g" read as short of the
+  // plan's target, beside a chart counting most days against the usual 145 g.
+  it('a plan with its own target sets the average against the usual one and names the plan\'s apart', () => {
+    const own = { ...pf, source: 'plan' as const, ownTarget: true, proteinTarget: 160, kcalMin: 1850, kcalMax: 1850 };
+    const a = trendsAnswer({ ...base, insights: week, planLabel: 'No-gym week', usualProteinTarget: 145, proteinFirst: own });
+    if (a.kind !== 'sentence') throw new Error('expected sentences');
+    expect(plain(a.eating ?? '')).toBe(
+      "Over the last 7 days protein averaged 128 g a day; your usual target is 145 g. Your no-gym week's own target is 160 g.",
+    );
+    // The same target as the usual one, or no usual known: the sentence it was.
+    const same = trendsAnswer({ ...base, insights: week, planLabel: 'No-gym week', usualProteinTarget: 160, proteinFirst: own });
+    if (same.kind !== 'sentence') throw new Error('expected sentences');
+    expect(plain(same.eating ?? '')).toMatch(/your target is 160 g\. That is your no-gym week's own target, not your usual one\.$/);
+    const unknown = trendsAnswer({ ...base, insights: week, planLabel: 'No-gym week', proteinFirst: own });
+    if (unknown.kind !== 'sentence') throw new Error('expected sentences');
+    expect(plain(unknown.eating ?? '')).toMatch(/your target is 160 g\./);
+  });
+
+  // S25 r25 V23-3: a 4-week average, mostly before the trip, set against the
+  // trip's range. Only the range's own days are averaged, and it says since when.
+  it('a range that began inside the window averages only its own days, and says since when', () => {
+    const trip = { ...pf, source: 'trip' as const };
+    const a = trendsAnswer({ ...base, insights: week, proteinFirst: trip, rangeSince: { from: '2026-12-04', avgCalories: 2410 } });
+    if (a.kind !== 'sentence') throw new Error('expected sentences');
+    expect(plain(a.eating ?? '')).toMatch(/Since Dec 4, calories are averaging 2,410, above your 1,850–2,150 range\.$/);
+    expect(plain(a.eating ?? '')).not.toMatch(/1,550/);
+    // No finished day in the range yet: no calories sentence at all.
+    const none = trendsAnswer({ ...base, insights: week, proteinFirst: trip, rangeSince: { from: '2026-12-06', avgCalories: null } });
+    if (none.kind !== 'sentence') throw new Error('expected sentences');
+    expect(plain(none.eating ?? '')).not.toMatch(/Calories|calories are/);
+  });
+
   it('without the mode, the sentence is the one it always was', () => {
     const a = trendsAnswer({ ...base, insights: week, proteinFirst: null });
     if (a.kind !== 'sentence') throw new Error('expected sentences');
