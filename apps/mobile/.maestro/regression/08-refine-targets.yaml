@@ -28,9 +28,12 @@ appId: fit.ignia.app
 # further down than it used to and a slow scroll under full-suite timing does
 # not always reach it. A flow that is green alone and red in sequence is the
 # worst kind of red: it gets re-run, passes, and teaches everyone to ignore it.
+# Since S25 r21 FORM-1 `refine-save` sits in the native header, always visible,
+# so reaching it proves nothing about the form's end: the scroll targets the
+# last activity chip, `refine-activity-very_active` (always drawn), instead.
 - scrollUntilVisible:
     element:
-      id: 'refine-save'
+      id: 'refine-activity-very_active'
     direction: DOWN
     timeout: 15000
     centerElement: true
@@ -39,11 +42,13 @@ appId: fit.ignia.app
     times: 10
     while:
       notVisible:
-        id: 'refine-save'
+        id: 'refine-activity-very_active'
     commands:
       - swipe:
           start: 10%, 80%
           end: 10%, 45%
+- assertVisible:
+    id: 'refine-activity-very_active'
 - assertVisible:
     id: 'refine-save'
 - assertVisible: 'Save'
