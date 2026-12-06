@@ -460,7 +460,8 @@ describe('the budget face', () => {
     const view = await render(<Trends />);
     const why = view.getByTestId('budget-above-target-why');
     // 7 × maintenance − 12,950 (7 × 1,850). The loss LEADS (S25 r18 TR-1c).
-    expect(why).toHaveTextContent(/^The week still ends 1,\d\d\d kcal under your 2,0\d\d kcal maintenance, so it is a loss\./);
+    // No 'it' that could be maintenance or the target (S25 r19 TR-15).
+    expect(why).toHaveTextContent(/^The week still ends 1,\d\d\d kcal under your (2,0\d\d) kcal maintenance: still a loss\. The days after today can go above \1 kcal only/);
     expect(why).toHaveTextContent(/only because you ate under your 1,850 kcal target earlier\.$/);
     // …above the share, which reads as a muted ceiling, not a bold goal.
     const perDay = view.getByTestId('budget-per-day');
