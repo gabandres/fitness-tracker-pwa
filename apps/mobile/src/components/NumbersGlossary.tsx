@@ -60,7 +60,10 @@ export function NumbersGlossary({
   lead?: string;
 }) {
   const locale = useLocale();
-  const example = range ?? { low: formatNumber(2600, locale), high: formatNumber(2850, locale) };
+  const raw = range ?? { low: formatNumber(2600, locale), high: formatNumber(2850, locale) };
+  // Word joiners hold "2,607–2,855" on one line (S25 r20 GL-2), as the
+  // Trends answer's range does (r19 V18-3): it broke after the dash.
+  const example = { low: `${raw.low}\u2060`, high: `\u2060${raw.high}` };
   const withComp = composition
     ? SECTIONS.map((s) =>
         s.title === 'numbers.glossary.sectionTrends' ? { ...s, terms: [...s.terms, ...COMPOSITION_TERMS] } : s,

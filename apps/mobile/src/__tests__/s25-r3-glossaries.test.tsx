@@ -18,6 +18,13 @@ function text(view: Awaited<ReturnType<typeof render>>): string {
   return view.getAllByText(/./).map((n) => String(n.props.children)).join(' | ');
 }
 
+describe('S25 r20 GL-2: the glossary\'s range example cannot break at its dash', () => {
+  it('holds "2,607–2,855" with word joiners, as the Trends answer does', async () => {
+    const all = text(await render(<NumbersGlossary visible onClose={() => undefined} from="trends" range={{ low: '2,607', high: '2,855' }} />));
+    expect(all).toMatch(/Likely\s2,607\u2060–\u20602,855\skcal/);
+  });
+});
+
 describe('S25 r3 glossaries', () => {
   it('from Trends the sheet opens on its own section, not "On Today" (TR-9)', async () => {
     const trends = text(await render(<NumbersGlossary visible onClose={() => undefined} from="trends" />));
