@@ -1506,10 +1506,15 @@ function Budget({
   // number for today (S25 r23 TR-24). It says how much more today can take:
   // maintenance less what today already holds (target − left, Today's own
   // figures). Display only; the cap maths is core's (owner decision A).
+  // Only once today is past its target (S25 r24 TR-24b): on an on-pace last
+  // day it was a fourth number ("1,267 more at most") beside "867 left
+  // today", and a first-timer could not tell which one to eat to.
   const capLine = !capped
     ? null
     : after == null
-      ? (() => {
+      ? budget.leftToday >= 0
+        ? null
+        : (() => {
           const room = Math.max(0, Math.round(budget.maintenanceCap! - (budget.dailyTarget - budget.leftToday)));
           const maintenance = formatNumber(budget.maintenanceCap!, locale);
           return room > 0
