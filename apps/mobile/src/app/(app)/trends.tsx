@@ -432,6 +432,13 @@ function TrendsScreen({ onRetry }: { onRetry: () => void }) {
   // sat over "Held at its value from Dec 2 while you travel", and the held
   // number does not improve as you log. The badge says the hold, as Today's
   // hero does; the sentence under it keeps the date.
+  // The chart draws the held stretch too (S25 r25 V24-2), from the trip's
+  // first day, at the hero's held number.
+  const heldFrom = tdee.travelHold?.state === 'frozen' ? tdee.travelHold.start : null;
+  const heldForTravel = useMemo(
+    () => (heldFrom && heroKcal > 0 ? { from: heldFrom, kcal: Math.round(heroKcal) } : null),
+    [heldFrom, heroKcal],
+  );
   const statusText =
     tdee.travelHold?.state === 'frozen'
       ? t('trends.statusHeldTravel')
@@ -744,6 +751,7 @@ function TrendsScreen({ onRetry }: { onRetry: () => void }) {
               days={shownDays}
               target={targetCalories}
               calorieRange={proteinFirst}
+              held={heldForTravel}
               milestones={milestones}
               onOpenDay={openDay}
               todayKey={todayKey}

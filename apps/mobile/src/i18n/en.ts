@@ -1304,6 +1304,9 @@ export const en = {
   'trends.chart.measuredMark': 'Measured from here',
   // The same label when the divider is too near the right edge for it: it points right.
   'trends.chart.measuredMarkBefore': 'Measured from here →',
+  'trends.chart.heldMarkBefore': 'Held for travel →',
+  'trends.chart.expHeld': '{date}: maintenance held at {kcal} kcal while you travel',
+  'trends.chart.bubbleHeld': 'maintenance held at {kcal}',
   'trends.chart.leadNothingLogged': 'No meals logged',
   'trends.chart.measuredFrom': 'measured from your own data from here on',
   'trends.chart.expSteadyTake': 'Your maintenance held steady at about {kcal} kcal.',

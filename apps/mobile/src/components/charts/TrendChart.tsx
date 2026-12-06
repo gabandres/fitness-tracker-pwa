@@ -139,6 +139,10 @@ export interface TrendChartProps {
      *  used when it has to go left for want of room. */
     side?: 'after';
     labelBefore?: string;
+    /** A second label line under the first (S25 r25 V24-2): two marks near
+     *  the right edge ("Measured from here →", "Held for travel →") both
+     *  sat at the plot's top and ran into each other. */
+    row?: number;
   }[];
   /** The leading `days` that have no dots, shaded, with `label` inside the
    *  band ("Nothing logged", S25 r7 TR-8): a line drawn across an empty
@@ -206,6 +210,8 @@ const COVER_R = 8.5;
 const AXIS_MAX_SCALE = 1.3;
 /** The room an "after" annotation needs right of its mark before it moves left (TR-7). */
 const ANNOTATION_AFTER_MIN = 120;
+/** One annotation line's height, for `row` (V24-2). */
+const ANNOTATION_ROW_H = 14;
 /** Hold still this long and the scrub starts without a sideways drag. Short
  *  enough to read as "press and drag", long enough that a scroll starting on
  *  the chart moves first and fails it. */
@@ -706,7 +712,7 @@ function TrendChartImpl({
               return (
                 <Text
                   key={`al-${a.index}`}
-                  style={[styles.annotation, right ? { right: width - x + 3 } : { left: x + 3 }, { top: PAD.padT }]}
+                  style={[styles.annotation, right ? { right: width - x + 3 } : { left: x + 3 }, { top: PAD.padT + (a.row ?? 0) * ANNOTATION_ROW_H }]}
                   maxFontSizeMultiplier={AXIS_MAX_SCALE}
                   numberOfLines={1}
                   importantForAccessibility="no"
