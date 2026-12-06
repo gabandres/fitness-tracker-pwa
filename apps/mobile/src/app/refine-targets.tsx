@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Platform,
+  Pressable,
   StyleSheet,
   Text,
   TextInput,
@@ -30,6 +31,7 @@ import { useDailyTargets } from '@/hooks/useDailyTargets';
 import { getLatestDailyWeight, saveRefinedTargets } from '@/lib/ledger';
 import { type I18nKey, useT } from '@/i18n';
 import * as haptics from '@/lib/haptics';
+import { announce } from '@/lib/a11y';
 import { useStacked } from '@/lib/font-scale';
 import { useTheme, useThemedStyles, type Theme } from '@/lib/theme-context';
 import { contentColumn, font, radius, space, TARGET } from '@/theme';
@@ -241,6 +243,17 @@ export default function RefineTargets() {
     showDisclosure ||
     (suggested != null && suggested !== profile?.activityLevel);
   const canSave = sex != null && heightValid && ageValid && selected != null && hasChange && !busy;
+  // A tap on the faint Save says why (S25 r20 DT-6), as Daily targets' does:
+  // nothing changed yet, or an answer to fix. Shown only after that tap.
+  const [saveAsked, setSaveAsked] = useState(false);
+  const saveReason: I18nKey = !hasChange ? 'entry.saveHintNoChange' : 'refine.saveHintFix';
+  const saveFaint = !canSave && !busy;
+  const SaveButton = saveFaint ? Pressable : Touchable;
+  function onFaintSave() {
+    haptics.tap();
+    setSaveAsked(true);
+    announce(t(saveReason));
+  }
 
   async function onSave() {
     if (!canSave || !user || sex == null || heightIn == null || ageNum == null || selected == null) return;
@@ -436,18 +449,26 @@ export default function RefineTargets() {
         </DetailScrollView>
 
         <View style={styles.footer}>
-          <Touchable
+          {saveFaint && saveAsked ? (
+            <Text style={styles.saveReason} accessibilityLiveRegion="polite" testID="refine-save-reason">
+              {t(saveReason)}
+            </Text>
+          ) : null}
+          {/* Faint and disabled to a screen reader, but a tap says why: a
+              Pressable then (TouchableOpacity drops the press). */}
+          <SaveButton
             style={[styles.save, !canSave && styles.saveDisabled]}
-            onPress={onSave}
-            disabled={!canSave}
+            onPress={canSave ? onSave : onFaintSave}
+            disabled={busy || undefined}
             accessibilityRole="button"
             // Named while the label is swapped for a spinner, too.
             accessibilityLabel={t('refine.save')}
+            accessibilityHint={saveFaint ? t(saveReason) : undefined}
             accessibilityState={{ disabled: !canSave, busy }}
             testID="refine-save"
           >
             {busy ? <ActivityIndicator color={colors.onInk} /> : <Text style={styles.saveText}>{t('refine.save')}</Text>}
-          </Touchable>
+          </SaveButton>
         </View>
       </KeyboardAvoidingView>
       {/* A root stack route over the tabs: the tab layout's host would draw
@@ -506,5 +527,6 @@ const createStyles = ({ colors }: Theme) => StyleSheet.create({
   footer: { ...contentColumn, paddingHorizontal: space.xl, paddingTop: space.md, paddingBottom: space.lg, borderTopWidth: 1, borderTopColor: colors.line },
   save: { backgroundColor: colors.ink, borderRadius: radius.md, paddingVertical: space.lg, alignItems: 'center' },
   saveDisabled: { opacity: 0.4 },
+  saveReason: { fontSize: font.small, color: colors.muted, textAlign: 'center', marginBottom: space.sm },
   saveText: { color: colors.onInk, fontWeight: '700', fontSize: font.h3 },
 });

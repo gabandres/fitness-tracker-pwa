@@ -2275,6 +2275,7 @@ export const ptBR: Record<I18nKey, string> = {
   'refine.paceFloorNoDeficit': 'Seu mínimo de {floor} kcal está igual ou acima da sua manutenção estimada de {maintenance} kcal, então esse ritmo não consegue criar déficit.',
   'refine.maintain': 'Manter',
   'refine.save': 'Salvar',
+  'refine.saveHintFix': 'Preencha ou corrija as respostas acima para salvar.',
   'refine.saveErr': 'Não foi possível salvar. Verifique a sua conexão e tente de novo.',
   'activity.sedentary': 'Sedentário',
   'activity.light': 'Levemente ativo',

@@ -2292,6 +2292,7 @@ export const esPR: Record<I18nKey, string> = {
   'refine.paceFloorNoDeficit': 'Tu mínimo de {floor} kcal está en o por encima de tu mantenimiento estimado de {maintenance} kcal, así que este ritmo no puede crear déficit.',
   'refine.maintain': 'Mantener',
   'refine.save': 'Guardar',
+  'refine.saveHintFix': 'Completa o corrige las respuestas de arriba para guardar.',
   'refine.saveErr': 'No se pudo guardar. Revisa tu conexión e inténtalo de nuevo.',
   'activity.sedentary': 'Sedentario',
   'activity.light': 'Ligeramente activo',

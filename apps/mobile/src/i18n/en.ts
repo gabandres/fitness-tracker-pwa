@@ -2472,6 +2472,7 @@ export const en = {
   'refine.paceFloorNoDeficit': 'Your {floor} kcal minimum is at or above your estimated maintenance of {maintenance} kcal, so this pace can\'t create a deficit.',
   'refine.maintain': 'Maintain',
   'refine.save': 'Save',
+  'refine.saveHintFix': 'Fill in or fix the answers above to save.',
   'refine.saveErr': 'Could not save. Check your connection and try again.',
   'activity.sedentary': 'Sedentary',
   'activity.light': 'Lightly active',
