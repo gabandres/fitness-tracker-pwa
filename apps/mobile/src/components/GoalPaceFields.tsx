@@ -203,7 +203,9 @@ export function GoalPaceFields({
             stepper said −0.80 lb/wk while Body and Trends said "Losing 1.4 lb
             a week", and nothing tied the two. Same words, same helper, same
             number as those screens. */}
-        {actualLbPerWeek != null ? (
+        {/* With a gap, ONE sentence carries both paces (S25 r19 DT-5): two
+            lines above the fold said the chosen pace twice. */}
+        {actualLbPerWeek != null && !paceGap ? (
           <Text style={styles.hint} testID="refine-pace-actual">
             {t('refine.paceActual', { pace: weightPaceText(actualLbPerWeek, unitSystem, t, locale) })}
           </Text>
@@ -214,7 +216,10 @@ export function GoalPaceFields({
             the chosen pace, so eating right at it lands near that pace. */}
         {paceGap ? (
           <Text style={styles.hint} testID="refine-pace-gap">
-            {t(paceGap === 'faster' ? 'refine.paceGapFaster' : 'refine.paceGapSlower', { rate: paceAmount(pace) })}
+            {t(paceGap === 'faster' ? 'refine.paceGapFaster' : 'refine.paceGapSlower', {
+              pace: actualLbPerWeek != null ? weightPaceText(actualLbPerWeek, unitSystem, t, locale) : '',
+              rate: paceAmount(pace),
+            })}
           </Text>
         ) : null}
         {paceLimit ? (

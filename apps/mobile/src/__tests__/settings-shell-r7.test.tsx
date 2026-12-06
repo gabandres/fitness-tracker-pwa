@@ -71,14 +71,16 @@ describe('SET-13 — the pace asked for, beside the pace happening', () => {
   );
   it('a faster actual pace says what the target is built for (S25 r17 DT-2)', async () => {
     const ui = await render(withTdee(-1.4, measuredTdee));
+    // ONE sentence for both paces (S25 r19 DT-5; r18 DT-3 named the chosen
+    // pace once): no separate "Your weight lately" line above it.
     expect(ui.getByTestId('refine-pace-gap')).toHaveTextContent(
-      // One plain sentence, the pace named once (S25 r18 DT-3).
-      /^That is faster than you chose, and eating at your target should slow you to about 0\.8[\s ]lb a week\.$/,
+      /^Losing 1\.4[\s ]lb a week \(last 4 weeks\); eating at your target should slow that to about 0\.8[\s ]lb a week\.$/,
     );
+    expect(ui.queryByTestId('refine-pace-actual')).toBeNull();
   });
   it('a slower one says so; a near one, or no measured maintenance, says nothing', async () => {
     const slower = await render(withTdee(-0.3, measuredTdee));
-    expect(slower.getByTestId('refine-pace-gap')).toHaveTextContent(/^That is slower than/);
+    expect(slower.getByTestId('refine-pace-gap')).toHaveTextContent(/; eating at your target should bring that up to about 0\.8/);
     const near = await render(withTdee(-0.9, measuredTdee));
     expect(near.queryByTestId('refine-pace-gap')).toBeNull();
     const formula = await render(withTdee(-1.4, null));
