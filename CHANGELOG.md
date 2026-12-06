@@ -35,7 +35,10 @@ Gated on the full suites (mobile jest 4362/4362, core vitest 2983/2983, tsc, Rea
   "Turn on Protein first" pops back to Settings when opened from there (WN-4, part); Advanced's subtitle leads with
   "Program rules" (ADV-3).
 Review fixes on merge: the header-Save reason line's style typed as a Text (tsc on `main`), and regression flow 08
-scrolls to the last activity chip now that `refine-save` is always visible. No native change.
+scrolls to the last activity chip now that `refine-save` is always visible. No native change. OTA from `ec3c5f51`
+(gated `ota-release.sh`, the first run publishing Android to both pinned runtimes): iOS group
+`bc468b17-558d-41f0-8789-4241b51fdb0d` (`e6d2973e…`), Android vc 54 `7ceb68ab-28c1-4349-aaba-6edaddfec231`
+(`6f26faa4…`), Android vc 53 `cd674091-3933-4e49-b8e3-883f2c2c3366` (`e989353d…`).
 
 ## 2026-12-06 — Android vc 54 / 1.2.11: sheets reachable by TalkBack (TB-5), to Play alpha and production
 
