@@ -243,7 +243,7 @@ describe('a lift logged in part (S25 Train-2)', () => {
     expect(ui.getByTestId('finish-keep-press')).toHaveTextContent(/Start at 100\slb$/);
     expect(ui.getByTestId('finish-toggle-press')).toHaveTextContent(/Start at 105\slb$/);
     expect(ui.getByTestId('finish-call-press-partial')).toHaveTextContent(
-      /^You did 3 of 6 sets, not enough to keep the step up to 105\slb, so next time goes back to 100\slb\. Pick 105\slb to stay there\.$/,
+      /^Only 3 of 6 sets done, so next time goes back to 100\slb\.$/,
     );
     expect(ui.queryByText(/too few to change the template/)).toBeNull();
   });
