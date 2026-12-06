@@ -188,10 +188,16 @@ export default function MilestonesScreen() {
             const name = t(`milestones.${key}` as I18nKey);
             const date = formatDate(earned[key], locale, MILESTONE_DATE);
             const real = isBackfilled(key) ? realEarnedDate(key, earned[key], evidence, created) : null;
+            // An undated streak row says what it took (S25 r25 MIL-2): four
+            // bare "Earned" rows read as a receipt. No date is known for a
+            // streak, so none is guessed.
+            const streakDays = /^streak-(\d+)$/.exec(key)?.[1];
             const recorded = real
               ? t('milestones.earnedOn', { date: formatDate(real, locale, MILESTONE_DATE) })
               : isBackfilled(key)
-                ? t('milestones.earnedUndated')
+                ? streakDays
+                  ? t('milestones.earnedStreak', { n: formatNumber(Number(streakDays), locale) })
+                  : t('milestones.earnedUndated')
                 : t('milestones.recorded', { date });
             return (
             // One element per row for a screen reader — "A week of logging,

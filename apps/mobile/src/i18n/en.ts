@@ -2896,6 +2896,8 @@ export const en = {
   'milestones.footer': 'New milestones appear here on their own as you log, weigh in and train.',
   'milestones.recorded': 'Recorded {date}',
   'milestones.earnedUndated': 'Earned',
+  // S25 r25 MIL-2: an undated streak row names what it took, not a bare "Earned".
+  'milestones.earnedStreak': 'Earned · {n} days in a row',
   'milestones.earnedOn': 'Earned {date}',
   'milestones.todayLine': 'Recorded today: {title}',
   'milestones.todayLineMore': 'Recorded today: {title} and {n} more',

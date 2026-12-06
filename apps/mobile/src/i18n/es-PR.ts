@@ -2669,6 +2669,7 @@ export const esPR: Record<I18nKey, string> = {
   'milestones.footer': 'Los hitos nuevos aparecen aquí solos según registras, te pesas y entrenas.',
   'milestones.recorded': 'Registrado el {date}',
   'milestones.earnedUndated': 'Logrado',
+  'milestones.earnedStreak': 'Logrado · {n} días seguidos',
   'milestones.earnedOn': 'Logrado el {date}',
   'milestones.todayLine': 'Registrado hoy: {title}',
   'milestones.todayLineMore': 'Registrado hoy: {title} y {n} más',

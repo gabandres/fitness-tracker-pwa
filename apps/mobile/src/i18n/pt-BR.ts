@@ -2652,6 +2652,7 @@ export const ptBR: Record<I18nKey, string> = {
   'milestones.footer': 'Novos marcos aparecem aqui sozinhos conforme você registra, se pesa e treina.',
   'milestones.recorded': 'Registrado em {date}',
   'milestones.earnedUndated': 'Conquistado',
+  'milestones.earnedStreak': 'Conquistado · {n} dias seguidos',
   'milestones.earnedOn': 'Conquistado em {date}',
   'milestones.todayLine': 'Registrado hoje: {title}',
   'milestones.todayLineMore': 'Registrado hoje: {title} e mais {n}',
