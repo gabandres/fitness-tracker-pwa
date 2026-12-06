@@ -1223,6 +1223,7 @@ export const esPR: Record<I18nKey, string> = {
   'coach.unlimited': 'Sin límite hoy',
   'coach.notMedical': 'Orientación general, no consejo médico.',
   'coach.placeholder': 'ej. ¿Voy bien para llegar a mi objetivo esta semana?',
+  'coach.suggested': 'Pregunta sugerida: edítala o toca Preguntar.',
   'coach.ask': 'Preguntar',
   'coach.replyStamp': 'Asesor',
   'coach.suggestOnTrack': '¿Voy bien?',

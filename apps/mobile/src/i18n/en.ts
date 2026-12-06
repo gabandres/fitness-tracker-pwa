@@ -1352,6 +1352,7 @@ export const en = {
   'coach.unlimited': 'Unlimited today',
   'coach.notMedical': 'General guidance, not medical advice.',
   'coach.placeholder': 'e.g. Am I on track to hit my goal this week?',
+  'coach.suggested': 'Suggested question: edit it, or tap Ask.',
   'coach.ask': 'Ask',
   'coach.replyStamp': 'Coach',
   'coach.suggestOnTrack': 'Am I on track?',

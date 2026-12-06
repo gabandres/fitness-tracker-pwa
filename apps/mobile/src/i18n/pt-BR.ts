@@ -1216,6 +1216,7 @@ export const ptBR: Record<I18nKey, string> = {
   'coach.unlimited': 'Ilimitado hoje',
   'coach.notMedical': 'Orientação geral, não é aconselhamento médico.',
   'coach.placeholder': 'ex.: Estou no caminho para alcançar o meu objetivo nesta semana?',
+  'coach.suggested': 'Pergunta sugerida: edite ou toque em Perguntar.',
   'coach.ask': 'Perguntar',
   'coach.replyStamp': 'Coach',
   'coach.suggestOnTrack': 'Estou no caminho certo?',
