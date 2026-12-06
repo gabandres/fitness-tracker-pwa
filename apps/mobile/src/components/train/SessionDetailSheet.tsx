@@ -1,6 +1,6 @@
 import Ionicons from '@/components/Icon';
 import { useMemo } from 'react';
-import { ScrollView, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Touchable } from './Touchable';
 import { finishSummary, formatLoad, otherSetCells, rowUnitSystem, sessionCardioSec, sessionCounts } from '@macrolog/core';
 import { BottomSheet } from '@/components/BottomSheet';
@@ -183,20 +183,26 @@ export function SessionDetailSheet({
           >
             <Text style={styles.cancelText}>{t('train.detailEdit')}</Text>
           </Touchable>
-          <View style={[styles.manageRow, { marginTop: space.xs }]}>
-            <Touchable
-              style={styles.manageBtn}
-              onPress={() => onShare(session)}
-              accessibilityRole="button"
-              testID="session-detail-share"
-            >
-              <Text style={styles.manageLink}>{t('train.share')}</Text>
-            </Touchable>
-          </View>
-          {/* Delete on its own row at the very end (S25 r18 TRN-26): beside
-              Share it was a bare link 70 pt from the tap people make most.
-              Its confirm names the session and the sets it removes. */}
-          <View style={[styles.manageRow, { marginTop: space.xl }]} testID="session-detail-delete-row">
+          {/* Share is a full row under Edit, icon and label (S25 r19 TRN-29):
+              a lone link with 70 pt of nothing under it read as broken
+              spacing once Delete moved down. */}
+          <Touchable
+            style={[styles.cancelBtn, { paddingVertical: space.md, flexDirection: 'row', justifyContent: 'center', gap: space.sm }]}
+            onPress={() => onShare(session)}
+            accessibilityRole="button"
+            testID="session-detail-share"
+          >
+            <Ionicons name="share-outline" size={18} color={colors.ink} />
+            <Text style={styles.cancelText}>{t('train.share')}</Text>
+          </Touchable>
+          {/* Delete on its own row at the foot, under a hairline (S25 r18
+              TRN-26, r19 TRN-29): away from the taps people make most. Its
+              confirm names the session and the sets it removes. */}
+          <View
+            style={{ height: StyleSheet.hairlineWidth, backgroundColor: colors.line, marginTop: space.lg }}
+            testID="session-detail-delete-rule"
+          />
+          <View style={styles.manageRow} testID="session-detail-delete-row">
             <Touchable
               style={styles.manageBtn}
               onPress={() => onDelete(session)}

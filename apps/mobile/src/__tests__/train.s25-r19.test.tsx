@@ -5,11 +5,17 @@ import React from 'react';
 
 const mockProfile: { current: Record<string, unknown> | null } = { current: null };
 jest.mock('@/lib/auth', () => ({ useAuth: () => ({ user: { uid: 'u1' }, profile: mockProfile.current, isAdmin: false }) }));
+jest.mock('@/components/BottomSheet', () => {
+  const actual = jest.requireActual('@/components/BottomSheet');
+  return { ...actual, NATIVE_SHEETS: false, BottomSheet: (p: object) => actual.BottomSheet({ ...p, native: false }) };
+});
 import { fireEvent, renderWithProviders as render } from '@/test-utils';
 import { HomePlanWeekCard, TripTrainNote } from '@/components/train/VacationTrainCards';
 import { en } from '@/i18n/en';
 import { esPR } from '@/i18n/es-PR';
 import { ptBR } from '@/i18n/pt-BR';
+import { SessionDetailSheet } from '@/components/train/SessionDetailSheet';
+import type { WorkoutSession } from '@/lib/workout';
 
 const plan = {
   label: 'No-gym week',
@@ -79,5 +85,24 @@ describe('TRN-24b: Zone 2 says the band is the default, and the heading is plain
   it('names the band as Ignia\'s default and the heading "Cardio type"', () => {
     expect(en['train.glossary.zone2Body']).toMatch(/120–130 bpm \(Ignia's default band, the same for everyone\)/);
     expect(en['train.glossary.modality']).toBe('Cardio type');
+  });
+});
+
+describe('TRN-29: a past session\'s Share is a full row, Delete at the foot under a rule', () => {
+  it('Share carries an icon in an outlined row; Delete sits after a hairline', async () => {
+    const session = { id: 's1', status: 'completed', date: new Date('2026-11-30T12:00:00Z'), templateName: 'Upper A', exercises: [] } as unknown as WorkoutSession;
+    const ui = await render(
+      <SessionDetailSheet visible session={session} history={[session]} onClose={() => {}} onEdit={() => {}} onShare={() => {}} onDelete={() => {}} />,
+    );
+    expect(ui.getByTestId('session-detail-share')).toHaveTextContent(/Share$/);
+    const ids: string[] = [];
+    const walk = (n: { props?: { testID?: string }; children?: unknown[] } | string) => {
+      if (typeof n === 'string') return;
+      if (n.props?.testID) ids.push(n.props.testID);
+      (n.children ?? []).forEach((c) => walk(c as never));
+    };
+    walk(ui.toJSON() as never);
+    expect(ids.indexOf('session-detail-share')).toBeLessThan(ids.indexOf('session-detail-delete-rule'));
+    expect(ids.indexOf('session-detail-delete-rule')).toBeLessThan(ids.indexOf('session-detail-delete-row'));
   });
 });
