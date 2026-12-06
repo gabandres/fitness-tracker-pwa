@@ -406,7 +406,7 @@ const createStyles = ({ colors }: Theme) => StyleSheet.create({
   // the gutter every other screen uses (it was 16 dp against 24, S22).
   body: { ...contentColumn, paddingHorizontal: space.xl, paddingTop: space.md, paddingBottom: space.xl },
   intro: { fontSize: font.body, color: colors.ink, lineHeight: 21 },
-  counter: { fontSize: font.small, color: colors.teal, marginTop: space.xs, fontVariant: ['tabular-nums'] },
+  counter: { fontSize: font.small, color: colors.muted, marginTop: space.xs, fontVariant: ['tabular-nums'] },
   disclaimer: { fontSize: font.tiny, color: colors.faint, marginTop: space.xs },
   offline: { fontSize: font.small, color: colors.muted, marginTop: space.md, lineHeight: 20 },
   chips: { gap: space.sm, marginTop: space.xs },
