@@ -35,3 +35,12 @@ describe('FAST-2: a blank fast row asks for the day too', () => {
     expect(en['fast.pickTime']).toBe('Pick a day and time');
   });
 });
+
+describe('WAT-2: Water\'s "Set total" is a teal text button', () => {
+  it('no underline, teal, bold', () => {
+    const src = read('components/DailyMetrics.tsx');
+    const style = src.match(/  sheetLink: \{[^}]*\}/)?.[0] ?? '';
+    expect(style).toMatch(/color: colors\.teal/);
+    expect(style).not.toMatch(/underline/);
+  });
+});

@@ -1501,7 +1501,9 @@ const createStyles = ({ colors, shadow }: Theme) => StyleSheet.create({
   // The shared sheet header (S25 r5 SHEET-1), spaced as the old title was.
   sheetHead: { marginBottom: space.sm },
   // Muted and small on purpose: it is a way out, not a second primary action.
-  sheetLink: { fontSize: font.small, color: colors.muted, textDecorationLine: 'underline' },
+  // A teal text button, as every sheet's secondary action (S25 r21 WAT-2):
+  // an underlined grey link read as a web page's.
+  sheetLink: { fontSize: font.small, color: colors.teal, fontWeight: '700' },
   sheetLinkBtn: { minHeight: TARGET, minWidth: TARGET, justifyContent: 'center', alignItems: 'flex-end' },
   waterNoteRow: { justifyContent: 'space-between', marginTop: space.xs },
   waterNote: { flex: 1, textAlign: 'left', marginTop: 0 },
