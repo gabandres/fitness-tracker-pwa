@@ -135,6 +135,27 @@ it('opened from Add food, a scroll nobody dragged goes back to the top (S25 r19 
   delete ScrollView.prototype.scrollTo;
 });
 
+it('says "Enter calories to add." in the Calories column, not under Name (S25 r19 WRITE-3)', async () => {
+  const screen = await setup();
+  await fireEvent.press(screen.getByTestId('open-manual'));
+  const hint = screen.getByTestId('entry-save-hint');
+  expect(hint).toHaveTextContent('Enter calories to add.');
+  // Inside the Calories field's own column: the head row's child that holds
+  // the Calories input also holds the hint, and the Name column does not.
+  const head = screen.getByTestId('entry-fixed-head');
+  const columnOf = (el: ReturnType<typeof screen.getByTestId>) => {
+    let p = el;
+    while (p.parent && p.parent !== head) p = p.parent;
+    return p.parent === head ? p : null;
+  };
+  expect(columnOf(hint)).not.toBeNull();
+  expect(columnOf(hint)).toBe(columnOf(screen.getByTestId('entry-calories')));
+  expect(columnOf(hint)).not.toBe(columnOf(screen.getByTestId('entry-label')));
+  // A reason about the form, not the field, keeps the full row.
+  await fireEvent.changeText(screen.getByTestId('entry-calories'), '0');
+  expect(columnOf(screen.getByTestId('entry-save-hint'))).toBeNull();
+});
+
 it('calls the name optional only on the blank form (S25 r3 FD-1)', async () => {
   const screen = await setup();
   await fireEvent.press(screen.getByTestId('open-manual'));

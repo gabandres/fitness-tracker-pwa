@@ -1025,6 +1025,20 @@ export function EntrySheet({
           : t('entry.saveHintCalories');
   // Calories is what is missing (empty, or 0 on an unnamed row).
   const needKcal = !valid && !outOfRange;
+  /** "Enter calories to add." sits in the Calories column (S25 r19 WRITE-3);
+   *  the other reasons ("Give it a name to log 0 kcal.", "Change something
+   *  to save.") are about the form, and keep the full row under it. */
+  const kcalHintInField = needKcal && calNum !== 0;
+  const saveHint = (inField: boolean) => (
+    <Text
+      style={[addAsked ? styles.fieldError : styles.kcalHint, !inField && styles.headError]}
+      accessibilityLiveRegion="polite"
+      testID="entry-save-hint"
+      maxFontSizeMultiplier={2.2}
+    >
+      {saveBlocker}
+    </Text>
+  );
   // Calories vs macros, reconciled live. A note, never a gate: partial macro
   // logging is legitimate, and a number typed on purpose must save.
   const macroMiss = macroEnergyMismatch({
@@ -2768,6 +2782,9 @@ export function EntrySheet({
                         testID="entry-calories"
                       />
                       {macroBar('calories')}
+                      {/* Under the Calories box itself, in its own column (S25
+                          r19 WRITE-3): as a full row it sat under Name. */}
+                      {kcalHintInField ? saveHint(true) : null}
                     </Field>
                   </View>
                   {kcalTooHigh ? (
@@ -2780,16 +2797,7 @@ export function EntrySheet({
                       sheet where nobody looked. Red once Add was tapped.
                       An untouched edit says so only after a tap on the
                       faint Save: before that it is just the form. */}
-                  {needKcal || (addAsked && saveBlocker && !outOfRange) ? (
-                    <Text
-                      style={[addAsked ? styles.fieldError : styles.kcalHint, styles.headError]}
-                      accessibilityLiveRegion="polite"
-                      testID="entry-save-hint"
-                      maxFontSizeMultiplier={2.2}
-                    >
-                      {saveBlocker}
-                    </Text>
-                  ) : null}
+                  {!kcalHintInField && (needKcal || (addAsked && saveBlocker && !outOfRange)) ? saveHint(false) : null}
                   {/* Where a pick came from, in one line (FD-1) — a brand when the
                       product has one. */}
                   {!editing && pendingServing?.ctx.brand ? (
