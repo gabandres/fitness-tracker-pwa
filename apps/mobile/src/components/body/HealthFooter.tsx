@@ -65,7 +65,9 @@ export function HealthFooter() {
       accessibilityHint={t('body.healthFooterA11y')}
       testID="body-health-footer"
     >
-      <BodyIcon sf="heart.text.square" ion="heart-outline" size={16} color={colors.muted} />
+      {/* A heart, the Health app's own sign (S25 r22 BD-14): `heart.text.square`
+          drew as a generic document at 16 pt. */}
+      <BodyIcon sf="heart.fill" ion="heart" size={16} color={colors.muted}/>
       <Text style={styles.text} importantForAccessibility="no" accessibilityElementsHidden>
         {line}
       </Text>
