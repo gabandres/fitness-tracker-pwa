@@ -58,8 +58,10 @@ describe('the eyeballed meal', () => {
     const onClose = jest.fn();
     const ui = await render(<EyeballMealSheet visible onClose={onClose} onSave={onSave} />);
     await fireEvent.changeText(ui.getByTestId('eyeball-name'), 'Pique macho');
-    // Each size says its unit (S25 r18 V16-6).
-    expect(ui.getByTestId('eyeball-size-S')).toHaveTextContent(/300 kcal · 20\sg protein/);
+    // Each size says its unit (S25 r18 V16-6), one number per centred line
+    // (S25 r22 V21-2: the one-line form wrapped against the chip's edge).
+    expect(ui.getByTestId('eyeball-size-S')).toHaveTextContent(/S\s*300 kcal\s*20\sg protein/);
+    expect(ui.getAllByText('300 kcal')).toHaveLength(1);
     // S25 r21 V20-3: the toggle says what it does.
     expect(ui.getByText('Mark as protein-first')).toBeTruthy();
     await fireEvent.press(ui.getByTestId('eyeball-size-L'));
