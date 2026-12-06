@@ -3627,7 +3627,7 @@ export const en = {
   'train.glossary.rotation': 'Rotation',
   'train.glossary.rotationBody': 'One pass through all of your templates, however many days that takes.',
   'train.glossary.zone2': 'Zone 2',
-  'train.glossary.zone2Body': 'Easy cardio: a pace you could hold a conversation at. A session counts as Zone 2 when its average heart rate is 120–130 bpm (Ignia\'s default band, the same for everyone), and Trends shows how many recent sessions stayed in it.',
+  'train.glossary.zone2Body': 'Easy cardio: a pace you could hold a conversation at. A session counts as Zone 2 when its average heart rate is 120–130 bpm (a rough guide: your own zone may differ), and Trends shows how many recent sessions stayed in it.',
   // ── UX_AUDIT §S24 standards sweep (2026-11-19) ──
   // ── UX_AUDIT §S24 standards sweep (2026-11-19) ──
   // S25 r17 PAST-1: on a past day "+ Add" logs to THAT day; this copies to today, and says so.

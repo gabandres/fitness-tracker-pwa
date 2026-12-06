@@ -3397,7 +3397,7 @@ export const esPR: Record<I18nKey, string> = {
   'train.glossary.rotation': 'Rotación',
   'train.glossary.rotationBody': 'Una vuelta completa por todas tus plantillas, sin importar cuántos días tome.',
   'train.glossary.zone2': 'Zona 2',
-  'train.glossary.zone2Body': 'Cardio suave: un ritmo en el que podrías conversar. Una sesión cuenta como Zona 2 cuando su ritmo cardíaco promedio es de 120–130 lpm (la banda por defecto de Ignia, la misma para todos), y Tendencias muestra cuántas sesiones recientes se mantuvieron en ella.',
+  'train.glossary.zone2Body': 'Cardio suave: un ritmo en el que podrías conversar. Una sesión cuenta como Zona 2 cuando su ritmo cardíaco promedio es de 120–130 lpm (una guía aproximada: tu propia zona puede ser otra), y Tendencias muestra cuántas sesiones recientes se mantuvieron en ella.',
   // ── UX_AUDIT §S24 standards sweep (2026-11-19) ──
   // ── UX_AUDIT §S24 standards sweep (2026-11-19) ──
   'relog.open': 'Registrar otra vez hoy…',
