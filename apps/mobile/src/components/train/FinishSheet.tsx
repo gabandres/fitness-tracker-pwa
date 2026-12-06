@@ -1197,8 +1197,16 @@ function FinishCallRow({
             : 'train.rec.finish.optMoveDown',
         { load: fmt(lb) },
       );
+  // A lift logged in part (S25 r20 TRN-28b): both chips name the load the
+  // next session STARTS at, as the line under them does ("…so next time
+  // starts at 170 lb. Pick 175 lb to start there instead."). "170 lb · your
+  // template" named storage, and "template" meant 175 on the template card.
+  const startAt = (lb: number) => t('train.rec.finish.optStartAt', { load: fmt(lb) });
+  const partialKeep = change?.from != null && call.logged < call.planned;
   const choice = toggle && change && templateName != null
-    ? {
+    ? partialKeep
+      ? { update: startAt(change.to), keep: startAt(change.from!) }
+      : {
       // Each chip says what it DOES (S25 r13 TRN-3): "· suggested" sat on the
       // chip that was not picked, beside "· template", and read as a clash.
       update: relToday(change.to) ?? t(
@@ -1214,9 +1222,7 @@ function FinishCallRow({
       // after a new best at 175, with no reason (S25 r17 TRN-1): it names the
       // template instead, and the line under the chips says why it stays.
       keep: change.from != null
-        ? (call.logged < call.planned && today != null && Math.abs(change.from - today) >= 0.01
-          ? t('train.rec.finish.optTemplateName', { load: fmt(change.from) })
-          : relToday(change.from)) ?? t('train.rec.finish.optTemplate', { load: fmt(change.from) })
+        ? relToday(change.from) ?? t('train.rec.finish.optTemplate', { load: fmt(change.from) })
         : t('train.rec.finish.optTemplateAsIs'),
     }
     : null;

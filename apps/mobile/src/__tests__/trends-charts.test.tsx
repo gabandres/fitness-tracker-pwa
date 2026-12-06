@@ -22,6 +22,7 @@ import { chartScale, domainOf, indexAtX, linePaths, xAt } from '@/components/cha
 import { maintenanceLine, slopeLabel, targetLine } from '@/components/charts/trend-copy';
 import {
   ExpenditureCard,
+  milestoneLegend,
   ProteinTrendCard,
   rangeDays,
   rangesFor,
@@ -420,10 +421,21 @@ describe('the protein chart', () => {
     expect(earlier.queryByTestId('protein-milestone-key', { includeHiddenElements: true })).toBeNull();
     expect(earlier.queryByText(/touch and hold, then drag to it/, { includeHiddenElements: true })).toBeNull();
     // …but the legend names the mark it draws, as the maintenance hint does (S25 r14 TR-2).
-    expect(earlier.getByTestId('protein-legend-milestone', { includeHiddenElements: true })).toHaveTextContent('◆ Milestone');
+    // By its name, not a bare "◆ Milestone" (S25 r20 TR-16).
+    expect(earlier.getByTestId('protein-legend-milestone', { includeHiddenElements: true })).toHaveTextContent('◆ Milestone: First weigh-in');
     // No diamond on screen, no word for it.
     const none = await render(card(new Date(2026, 8, 1, 9)));
     expect(none.queryByTestId('protein-legend-milestone', { includeHiddenElements: true })).toBeNull();
+  });
+});
+
+describe('the ◆ legend names its milestone (S25 r20 TR-16)', () => {
+  const t = tFor(en);
+  it('one milestone on the chart: its name; several: how to read them; none: nothing', () => {
+    expect(milestoneLegend([{ index: 1 }], [undefined, ['first-weigh-in']], t)).toBe('◆ Milestone: First weigh-in');
+    expect(milestoneLegend([{ index: 0 }, { index: 1 }], [['first-weigh-in'], ['first-weigh-in']], t)).toBe('◆ Milestone: First weigh-in');
+    expect(milestoneLegend([{ index: 0 }], [['first-weigh-in', 'streak-7']], t)).toBe('◆ Milestones: touch and hold one to read it');
+    expect(milestoneLegend([], [['first-weigh-in']], t)).toBeNull();
   });
 });
 
@@ -451,6 +463,22 @@ describe('the weight card names one window (S25 r3 TR-5)', () => {
   it('without a pace the window caption stays', async () => {
     const view = await render(<WeightTrendCard {...props} />);
     expect(view.getByTestId('weight-trend-window')).toHaveTextContent('Last 3 days');
+  });
+  // S25 r20 V16-5: weigh-ins logged on a trip stay out of the trend; they are
+  // drawn hollow, as their own series, and the legend names them.
+  it('draws trip weigh-ins hollow and names them in the legend', async () => {
+    const trip = [{ start: '2026-10-03', end: '2026-10-09' }] as never;
+    const view = await render(<WeightTrendCard {...props} tripPeriods={trip} />);
+    expect(view.getByTestId('weight-legend-trip', { includeHiddenElements: true })).toHaveTextContent('Trip weigh-ins');
+    await fireEvent(view.getByTestId('weight-trend-chart-plot'), 'layout', { nativeEvent: { layout: { width: 320, height: 132 } } });
+    // A hollow series has only the stroked path (its filled one is empty).
+    const tripDots = view.getAllByTestId('trend-chart-dots-trip', { includeHiddenElements: true });
+    expect(JSON.stringify(tripDots.map((n) => n.props))).toMatch(/strokeWidth/);
+    // The home weigh-ins stay filled dots.
+    expect(view.getAllByTestId('trend-chart-dots-scale', { includeHiddenElements: true }).length).toBeGreaterThan(0);
+    // No trip in the window: no legend entry, one series.
+    const none = await render(<WeightTrendCard {...props} tripPeriods={[{ start: '2026-11-01', end: '2026-11-05' }] as never} />);
+    expect(none.queryByTestId('weight-legend-trip', { includeHiddenElements: true })).toBeNull();
   });
 });
 

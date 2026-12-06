@@ -175,7 +175,9 @@ describe('a lift logged in part (S25 Train-2)', () => {
     // A full lift says nothing of the kind.
     expect(ui.queryByTestId('finish-call-row-partial')).toBeNull();
     // Keeping is a named answer, picked (S25 r4 TR-4): no footnote to explain off.
-    expect(ui.getByTestId('finish-keep-press')).toHaveTextContent(/100\slb · same as today$/);
+    // Both chips name where next time starts (S25 r20 TRN-28b).
+    expect(ui.getByTestId('finish-keep-press')).toHaveTextContent(/Start at 100\slb$/);
+    expect(ui.getByTestId('finish-toggle-press')).toHaveTextContent(/Start at 105\slb$/);
     expect(ui.getByTestId('finish-keep-press').props.accessibilityState).toMatchObject({ checked: true });
     expect(ui.getByTestId('finish-keep-press-check', { includeHiddenElements: true })).toBeTruthy();
     // Moving it is still one tap, and the check moves with it.
@@ -202,7 +204,9 @@ describe('a lift logged in part (S25 Train-2)', () => {
       ],
     } as unknown as WorkoutSession;
     const ui = await open(train);
-    expect(ui.getByTestId('finish-keep-press')).toHaveTextContent(/100\slb · your template$/);
+    // Both chips name where next time starts (S25 r20 TRN-28b).
+    expect(ui.getByTestId('finish-keep-press')).toHaveTextContent(/Start at 100\slb$/);
+    expect(ui.getByTestId('finish-toggle-press')).toHaveTextContent(/Start at 110\slb$/);
     expect(ui.getByTestId('finish-keep-press').props.accessibilityState).toMatchObject({ checked: true });
     // The default chip comes first (S25 r18 TRN-22).
     const radios = ui.getAllByRole('radio').map((r) => r.props.testID);

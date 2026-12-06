@@ -553,8 +553,19 @@ const createStyles = ({ colors }: Theme) => StyleSheet.create({
   },
   inputInvalid: { borderColor: colors.danger, borderWidth: 2 },
   invalidText: { fontSize: font.small, color: colors.danger },
-  addIng: { minHeight: TARGET, justifyContent: 'center', alignSelf: 'flex-start' },
-  addIngText: { fontSize: font.small, color: colors.teal, fontWeight: '700' },
+  // An outlined full-width row, not a teal text link (S25 r20 REC-2): on an
+  // empty recipe it is the screen's only action, and read as a footnote.
+  addIng: {
+    minHeight: 48,
+    justifyContent: 'center',
+    alignItems: 'center',
+    borderWidth: 1,
+    borderColor: colors.lineStrong,
+    borderRadius: radius.md,
+    backgroundColor: colors.inputBg,
+    marginTop: space.xs,
+  },
+  addIngText: { fontSize: font.body, color: colors.ink, fontWeight: '700' },
   footer: { alignItems: 'flex-end', justifyContent: 'space-between', marginTop: space.xs },
   footerStacked: { justifyContent: 'flex-start' },
   nameBox: { gap: space.xs },

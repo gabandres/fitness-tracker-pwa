@@ -1,6 +1,6 @@
 import Ionicons from '@/components/Icon';
 import { useMemo } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, Text, View } from 'react-native';
 import { Touchable } from './Touchable';
 import { finishSummary, formatLoad, otherSetCells, rowUnitSystem, sessionCardioSec, sessionCounts } from '@macrolog/core';
 import { BottomSheet } from '@/components/BottomSheet';
@@ -195,21 +195,22 @@ export function SessionDetailSheet({
             <Ionicons name="share-outline" size={18} color={colors.ink} />
             <Text style={styles.cancelText}>{t('train.share')}</Text>
           </Touchable>
-          {/* Delete on its own row at the foot, under a hairline (S25 r18
-              TRN-26, r19 TRN-29): away from the taps people make most. Its
-              confirm names the session and the sets it removes. */}
-          <View
-            style={{ height: StyleSheet.hairlineWidth, backgroundColor: colors.line, marginTop: space.lg }}
-            testID="session-detail-delete-rule"
-          />
+          {/* Delete on its own row at the foot, under ONE hairline: the row's
+              own top border (S25 r18 TRN-26, r19 TRN-29, r20 TRN-32: a second
+              rule View drew two lines with an empty band between). Away from
+              the taps people make most. Its confirm names the session and the
+              sets it removes. */}
           <View style={styles.manageRow} testID="session-detail-delete-row">
+            {/* The editor's destructive row (S25 r20 TRN-34): trash icon and
+                "Delete workout", as "🗑 Delete template" is. */}
             <Touchable
-              style={styles.manageBtn}
+              style={styles.moreRemove}
               onPress={() => onDelete(session)}
               accessibilityRole="button"
               testID="session-detail-delete"
             >
-              <Text style={[styles.manageLink, styles.manageDanger]}>{t('train.delete')}</Text>
+              <Ionicons name="trash-outline" size={16} color={colors.danger} />
+              <Text style={styles.moreRemoveText}>{t('train.deleteWorkout')}</Text>
             </Touchable>
           </View>
         </ScrollView>

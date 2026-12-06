@@ -86,6 +86,9 @@ const STEPS: Step[] = [
   {
     id: 'numbers',
     titleKey: 'tour.numbers.title',
+    // The figures below are a sample day (S25 r20 TOUR-2): beside the user's
+    // own 2,331 kcal target they read as wrong numbers.
+    bodyKey: 'tour.numbers.example',
     rows: [
       // Today's own keys (S25 r8 SET-19): "kcal left" sits inside the orange
       // ring, and the legend marks eaten kcal and protein with an orange and

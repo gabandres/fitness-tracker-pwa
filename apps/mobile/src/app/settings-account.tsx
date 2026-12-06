@@ -308,7 +308,9 @@ export default function SettingsAccount() {
               accessibilityLabel={t('settings.importTitle')}
               testID="settings-import"
             >
-              <Ionicons name="cloud-upload-outline" size={18} color={colors.ink} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" />
+              {/* The mirror of Export's download glyph (S25 r20 DA-1): the cloud glyph
+                  drew with more inner space, so the two rows' icons sat unevenly. */}
+              <Ionicons name="push-outline" size={18} color={colors.ink} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" />
               <Text style={styles.secondaryBtnText}>{t('settings.importButton')}</Text>
             </Touchable>
           </View>

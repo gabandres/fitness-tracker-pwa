@@ -17,7 +17,7 @@ import { useTheme, useThemedStyles } from '@/lib/theme-context';
 import type { WorkoutTemplate } from '@/lib/workout';
 import { createStyles } from './train-styles';
 import { isClusterSeed, orderStarters, prescriptionText, starterExerciseName, starterPreview } from './template-draft';
-import { countsLine, equipmentNeeded } from './train-summary';
+import { countsLine, durationMinutes, equipmentNeeded } from './train-summary';
 
 /** The shipped starter splits — the cold-start helper. */
 /** What a starter IS, in one plain line under its name (UX_AUDIT S24-13):
@@ -184,7 +184,7 @@ export function StarterTemplatesSheet({
     } as unknown as Parameters<typeof estimateTemplateDuration>[0], (id) => findSeedExercise(id)?.muscles).minutes, pace);
     const totals = [
       countsLine({ exercises: previewSeed.exercises.length, sets: setTotal }, t),
-      minutes > 0 ? t('train.tplMinutes', { n: minutes }) : null,
+      minutes > 0 ? t('train.tplMinutes', { d: durationMinutes(minutes, t) }) : null,
     ].filter(Boolean).join(' · ');
     // The kit, from the library's English names (`inferEquipment` reads those).
     const needs = equipmentNeeded(previewSeed.exercises.map((ex) => findSeedExercise(ex.key)?.name ?? ex.key), t);

@@ -99,10 +99,36 @@ describe('Daily targets editor', () => {
     expect(getByTestId('targets-save').props.accessibilityState).toMatchObject({ disabled: false });
   });
 
+  it('a tap on the faint Save says why, and saves nothing (S25 r20 DT-6)', async () => {
+    mockProfile = { targetMode: 'custom', manualCaloriesTarget: 2000 };
+    const { getByTestId, queryByTestId } = await render(<DailyTargetsScreen />);
+    // Not before the tap (SHEET-2), but a screen reader hears it as the hint.
+    expect(queryByTestId('targets-save-reason')).toBeNull();
+    expect(getByTestId('targets-save').props.accessibilityHint).toBe('Change something to save.');
+    await fireEvent.press(getByTestId('targets-save'));
+    expect(getByTestId('targets-save-reason')).toHaveTextContent('Change something to save.');
+    expect(getByTestId('targets-save').props.accessibilityState).toMatchObject({ disabled: true });
+    expect(mockSaveTargetMode).not.toHaveBeenCalled();
+    // An edit that fails a check: the reason points at the red number.
+    await fireEvent.changeText(getByTestId('targets-kcal'), '300');
+    expect(getByTestId('targets-save-reason')).toHaveTextContent('Fix the number marked in red to save.');
+    await fireEvent.press(getByTestId('targets-save'));
+    expect(mockSaveTargetMode).not.toHaveBeenCalled();
+    // A valid edit: the reason goes and Save writes.
+    await fireEvent.changeText(getByTestId('targets-kcal'), '2050');
+    expect(queryByTestId('targets-save-reason')).toBeNull();
+    await act(async () => {
+      await fireEvent.press(getByTestId('targets-save'));
+    });
+    expect(mockSaveTargetMode).toHaveBeenCalledTimes(1);
+  });
+
   it('Automatic says what it does in one short caption (S25 r18 DT-4)', async () => {
     mockProfile = { targetMode: 'auto' };
     const { getByTestId } = await render(<DailyTargetsScreen />);
-    expect(getByTestId('targets-mode-body')).toHaveTextContent(/^Adjusts as you log, from your weight trend\.$/);
+    expect(getByTestId('targets-mode-body')).toHaveTextContent(/^Calories and protein adjust as you log, from your weight trend\.$/);
+    // A visible label over the switch (S25 r20 DT-7).
+    expect(getByTestId('targets-mode-label')).toHaveTextContent('How your targets are set');
   });
 
   it('switching to Automatic writes the MODE and leaves the numbers alone', async () => {
@@ -341,7 +367,7 @@ describe('below the calorie minimum', () => {
   it('says where the automatic protein comes from when the rule is the number shown', async () => {
     mockProteinTarget = 140;
     const view = await render(<DailyTargetsScreen />);
-    expect(view.getByTestId('targets-protein-basis')).toHaveTextContent(/^About 0\.73 g for each lb of your body weight \(190 lb\), rounded to 5 g\.$/);
+    expect(view.getByTestId('targets-protein-basis')).toHaveTextContent(/^About 0\.73 g per lb of body weight\.$/);
   });
   it('says nothing about a basis that is not the number shown (a floor, a saved number)', async () => {
     const view = await render(<DailyTargetsScreen />);

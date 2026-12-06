@@ -123,10 +123,16 @@ describe('Refine targets — About you', () => {
   it('Save waits for a change, as Daily targets does (S25 r14 SET-10)', async () => {
     const screen = await render(<RefineTargets />);
     expect(screen.getByTestId('refine-save').props.accessibilityState?.disabled).toBe(true);
+    expect(screen.queryByTestId('refine-save-reason')).toBeNull();
     await fireEvent.press(screen.getByTestId('refine-save'));
     expect(mockSaveRefined).not.toHaveBeenCalled();
+    // The faint tap says why (S25 r20 DT-6).
+    expect(screen.getByTestId('refine-save-reason')).toHaveTextContent('Change something to save.');
+    await fireEvent.changeText(screen.getByTestId('refine-age'), '3');
+    expect(screen.getByTestId('refine-save-reason')).toHaveTextContent('Fill in or fix the answers above to save.');
     await fireEvent.changeText(screen.getByTestId('refine-age'), '34');
     expect(screen.getByTestId('refine-save').props.accessibilityState?.disabled).toBe(false);
+    expect(screen.queryByTestId('refine-save-reason')).toBeNull();
   });
 
   it('says what each activity level means (S25 SET-11)', async () => {

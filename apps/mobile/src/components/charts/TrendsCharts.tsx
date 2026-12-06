@@ -2,9 +2,11 @@ import { memo, useCallback, useMemo } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import {
   type TdeeSeriesPoint,
+  type TravelPeriod,
   type UnitSystem,
   type WeightSeriesPoint,
   bodyWeightUnit,
+  isTravelDay,
   sortMilestones,
   toDisplayWeight,
   typicalBand,
@@ -148,6 +150,21 @@ function milestoneMarks(milestones: Record<string, Date>, keys: readonly string[
     return hit;
   });
   return { marks, names };
+}
+
+/** The legend's ◆ entry, named (S25 r20 TR-16): a bare "◆ Milestone" was
+ *  read only by touch-and-hold. One milestone on the chart: its name. More:
+ *  how to read them. Null with no diamond drawn. */
+export function milestoneLegend(
+  marks: readonly { index: number }[],
+  names: readonly (readonly string[] | undefined)[],
+  t: TFn,
+): string | null {
+  if (marks.length === 0) return null;
+  const shown = [...new Set(marks.flatMap((m) => names[m.index] ?? []))];
+  return shown.length === 1
+    ? t('trends.legendMilestoneNamed', { name: t(`milestones.${shown[0]}` as I18nKey) })
+    : t('trends.legendMilestones');
 }
 
 /** "milestone: A week of logging" for each milestone on a day. */
@@ -641,11 +658,14 @@ export interface WeightTrendCardProps {
   range?: TrendRange;
   onRange?: (r: TrendRange) => void;
   cap?: number;
+  /** The account's trips: a weigh-in logged on one is drawn hollow and named
+   *  in the legend (S25 r20 V16-5), because it stays out of the trend. */
+  tripPeriods?: readonly TravelPeriod[];
   t: TFn;
   locale: Locale;
 }
 
-function WeightTrendCardImpl({ keys, series, days, unitSystem, milestones, onOpenBody, onLogWeight, onOpenDay, range, onRange, cap, t, locale }: WeightTrendCardProps) {
+function WeightTrendCardImpl({ keys, series, days, unitSystem, milestones, onOpenBody, onLogWeight, onOpenDay, range, onRange, cap, tripPeriods, t, locale }: WeightTrendCardProps) {
   const styles = useThemedStyles(createStyles);
   const { colors } = useTheme();
   const unit = bodyWeightUnit(unitSystem);
@@ -659,6 +679,13 @@ function WeightTrendCardImpl({ keys, series, days, unitSystem, milestones, onOpe
     const oneDecimal = { minimumFractionDigits: 1, maximumFractionDigits: 1 };
     const show = (lb: number) => formatNumber(toDisplayWeight(lb, unitSystem), locale, oneDecimal);
     const scale = s.map((p) => (p.scale == null ? null : toDisplayWeight(p.scale, unitSystem)));
+    // Trip weigh-ins as their own hollow series (S25 r20 V16-5): the trend
+    // flattened while the trip's dots kept falling, and nothing on the chart
+    // said those dots were different.
+    const onTrip = k.map((key) => (tripPeriods?.length ? isTravelDay(key, tripPeriods) : false));
+    const homeScale = scale.map((v, i) => (onTrip[i] ? null : v));
+    const tripScale = scale.map((v, i) => (onTrip[i] ? v : null));
+    const hasTrip = tripScale.some((v) => v != null);
     const trend = s.map((p) => (p.trend == null ? null : toDisplayWeight(p.trend, unitSystem)));
     const { marks, names } = milestoneMarks(milestones, k, trend);
     const labels: string[] = [];
@@ -704,11 +731,20 @@ function WeightTrendCardImpl({ keys, series, days, unitSystem, milestones, onOpe
     // times on two tabs. Never the change across the drawn range either (S25
     // r2 TB-1): that was a second answer to the pace question.
     const readout = last != null ? t('trends.weightTrendNow', { trend: formatNumber(last, locale, oneDecimal), u: unit }) : null;
-    return { k, scale, trend, labels, bubbles, summary, readout, marks, weighIns };
-  }, [keys, series, days, unitSystem, milestones, t, locale, unit]);
+    return { k, scale, homeScale, tripScale, hasTrip, trend, labels, bubbles, summary, readout, marks, markLegend: milestoneLegend(marks, names, t), weighIns };
+  }, [keys, series, days, unitSystem, milestones, tripPeriods, t, locale, unit]);
 
   const lines = useMemo(() => [{ key: 'trend', values: view.trend, color: colors.teal, width: 2.5 }], [view, colors.teal]);
-  const dots = useMemo(() => [{ key: 'scale', values: view.scale, color: colors.lineStrong, radius: 2.75 }], [view, colors.lineStrong]);
+  const dots = useMemo(
+    () =>
+      view.hasTrip
+        ? [
+            { key: 'scale', values: view.homeScale, color: colors.lineStrong, radius: 2.75 },
+            { key: 'trip', values: view.tripScale, color: colors.lineStrong, radius: 2.75, hollow: true },
+          ]
+        : [{ key: 'scale', values: view.scale, color: colors.lineStrong, radius: 2.75 }],
+    [view, colors.lineStrong],
+  );
   // Same as the expenditure card's: legend names, display unit, one decimal —
   // the precision the per-day sentences already read weights at.
   const audioGraph = useMemo(
@@ -719,7 +755,7 @@ function WeightTrendCardImpl({ keys, series, days, unitSystem, milestones, onOpe
       unit,
       decimals: 1,
       xLabel: (key: string) => longDate(key, locale),
-      seriesNames: { trend: t('trends.legendTrend'), scale: t('trends.legendScale') },
+      seriesNames: { trend: t('trends.legendTrend'), scale: t('trends.legendScale'), trip: t('trends.legendTripWeighIns') },
     }),
     [t, locale, unit],
   );
@@ -803,9 +839,13 @@ function WeightTrendCardImpl({ keys, series, days, unitSystem, milestones, onOpe
           <View style={styles.legend} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
             <LegendItem color={colors.teal} label={t('trends.legendTrend')} />
             <LegendItem color={colors.lineStrong} label={t('trends.legendScale')} dot />
-            {/* Every chart that draws a ◆ names it (S25 r14 TR-2). */}
-            {view.marks.length > 0 ? (
-              <Text style={styles.legendText} testID="weight-legend-milestone">{t('trends.legendMilestone')}</Text>
+            {view.hasTrip ? (
+              <LegendItem color={colors.lineStrong} label={t('trends.legendTripWeighIns')} hollow testID="weight-legend-trip" />
+            ) : null}
+            {/* Every chart that draws a ◆ names it (S25 r14 TR-2), by its
+                name, on a line of its own (r20 TR-16). */}
+            {view.markLegend ? (
+              <Text style={[styles.legendText, styles.legendMilestone]} testID="weight-legend-milestone">{view.markLegend}</Text>
             ) : null}
           </View>
         </>
@@ -982,7 +1022,7 @@ function ProteinTrendCardImpl({ keys, protein, carbs, fat, days, target, milesto
             })
           : t('trends.chart.macroTake', { g: formatNumber(mean, locale) })
       : null;
-    return { k, g, avg, labels, bubbles, summary, readout, marks, logged: logged.length, title };
+    return { k, g, avg, labels, bubbles, summary, readout, marks, markLegend: milestoneLegend(marks, names, t), logged: logged.length, title };
   }, [keys, protein, carbs, fat, macro, isProtein, days, goal, milestones, todayKey, t, locale]);
 
   // `good`, not the macro `protein` green: that one is tuned for fills and
@@ -1090,9 +1130,10 @@ function ProteinTrendCardImpl({ keys, protein, carbs, fat, days, target, milesto
         <LegendItem color={lineColor} label={t('trends.legendProteinAvg')} />
         <LegendItem color={colors.lineStrong} label={dailyLegend} dot />
         {goal > 0 ? <LegendItem color={colors.muted} label={t('trends.legendTarget')} dotted /> : null}
-        {/* Every chart that draws a ◆ names it (S25 r14 TR-2). */}
-        {view.marks.length > 0 ? (
-          <Text style={styles.legendText} testID="protein-legend-milestone">{t('trends.legendMilestone')}</Text>
+        {/* Every chart that draws a ◆ names it (S25 r14 TR-2), by its name,
+            on a line of its own (r20 TR-16). */}
+        {view.markLegend ? (
+          <Text style={[styles.legendText, styles.legendMilestone]} testID="protein-legend-milestone">{view.markLegend}</Text>
         ) : null}
       </View>
     </View>
@@ -1135,6 +1176,7 @@ const createStyles = ({ colors }: Theme) =>
     legendItem: { flexDirection: 'row', alignItems: 'center', gap: 6 },
     legendDot: { width: 6, height: 6, borderRadius: 3 },
     legendText: { fontSize: font.small, color: colors.muted, flexShrink: 1 },
+    legendMilestone: { flexBasis: '100%' },
     link: { minHeight: TARGET, justifyContent: 'center', paddingHorizontal: space.xs },
     linkText: { fontSize: font.small, color: colors.teal, fontWeight: '700' },
   });

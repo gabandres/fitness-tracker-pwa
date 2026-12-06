@@ -102,8 +102,12 @@ describe('TRN-29: a past session\'s Share is a full row, Delete at the foot unde
       (n.children ?? []).forEach((c) => walk(c as never));
     };
     walk(ui.toJSON() as never);
-    expect(ids.indexOf('session-detail-share')).toBeLessThan(ids.indexOf('session-detail-delete-rule'));
-    expect(ids.indexOf('session-detail-delete-rule')).toBeLessThan(ids.indexOf('session-detail-delete-row'));
+    expect(ids.indexOf('session-detail-share')).toBeLessThan(ids.indexOf('session-detail-delete-row'));
+    // r20 TRN-32: one rule only, the row's own top border; no separate rule View.
+    expect(ids).not.toContain('session-detail-delete-rule');
+    expect(ui.getByTestId('session-detail-delete-row')).toHaveStyle({ borderTopWidth: 1 });
+    // r20 TRN-34: the editor's destructive row, icon and object named.
+    expect(ui.getByTestId('session-detail-delete')).toHaveTextContent(/Delete workout$/);
   });
 });
 

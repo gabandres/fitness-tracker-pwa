@@ -1188,6 +1188,10 @@ export const en = {
   'trends.budgetAboveTargetWhy': 'Above your {target} kcal target because you ate under it earlier this week.',
   // S25 r17 TR-1b: the per-day share can pass maintenance after under-target days; the week is still a loss.
   'trends.budgetAboveMaintenanceWhy': 'The week still ends {kcal} kcal under your {maintenance} kcal maintenance: still a loss. The days after today can go above {maintenance} kcal only because you ate under your {target} kcal target earlier.',
+  'trends.budgetAboveMaintenanceShort': 'Still a loss for the week, because you ate under target earlier.',
+  'trends.budgetWhy': 'Why?',
+  'trends.budgetTodayBar': 'Today',
+  'trends.budgetWhyHide': 'Hide why',
   'trends.budgetUpTo': 'up to {value}',
   'trends.budgetThenRange': 'Each day, {range}',
   'trends.budgetThenOne': 'Then on {day}',
@@ -1225,9 +1229,11 @@ export const en = {
   'trends.legendIntakeShort': 'Logged',
   'trends.legendOffScale': 'Off the scale',
   'trends.legendTarget': 'Target',
-  'trends.legendMilestone': '◆ Milestone',
+  'trends.legendMilestoneNamed': '◆ Milestone: {name}',
+  'trends.legendMilestones': '◆ Milestones: touch and hold one to read it',
   'trends.legendTrend': 'Trend',
   'trends.legendScale': 'Weigh-ins',
+  'trends.legendTripWeighIns': 'Trip weigh-ins',
   'trends.proteinChartTitle': 'Protein',
   'trends.legendProtein': 'Protein logged',
   'trends.legendProteinAvg': '7-day average',
@@ -1494,6 +1500,7 @@ export const en = {
   // "Next up": the home screen's answer to "what am I doing today". The
   // template offered is the one gone longest unperformed (`nextTemplateUp`).
   'train.nextUp': 'Next up',
+  'train.nextGymDay': 'Next gym day',
   'train.nextNever': 'never done',
   'train.nextToday': 'done today',
   'train.nextYesterday': 'last done yesterday',
@@ -1523,6 +1530,7 @@ export const en = {
   'homePlan.checkInOpenHint': 'Opens Body',
   'homePlan.defaultLabel': 'Home plan',
   'homePlan.estimatedMeal': '{slot} can be an estimate today: log it by eye, no scale needed.',
+  'homePlan.planNote': 'Plan note: {note}',
   'homePlan.estimatedLog': 'Log {slot} (estimated)',
   'homePlan.estimatedDone': '{slot} logged',
   'homePlan.estimatedName': '{slot} (estimated)',
@@ -1545,8 +1553,8 @@ export const en = {
   'train.trip.note': 'Travelling · lighter weights are fine',
   'train.homePlan.reviewWhy': '{n} full rotations done. Nothing changes until you change it.',
   'train.homePlan.reviewDone': 'Reviewed',
-  'train.tplMinutes': '≈ {n} min',
-  'train.tplMinutesUsual': "usually {n} min",
+  'train.tplMinutes': '≈ {d}',
+  'train.tplMinutesUsual': 'usually {d}',
   'train.unarchiveTag': 'Restore all “{tag}” ({n})',
   // The exercise library — the catalog plus the ~70 shipped movements that
   // carry muscle groups and cues. Reachable from the home screen and from both
@@ -1696,9 +1704,7 @@ export const en = {
   'train.rec.finish.optTemplate': '{load} · keep',
   'train.rec.finish.optSameToday': '{load} · same as today',
   'train.rec.finish.optTemplateAsIs': 'Template as is',
-  // S25 r17 TRN-1: a lift logged in part keeps its template by default; the chip names
-  // the template rather than "move down" from today's new best.
-  'train.rec.finish.optTemplateName': '{load} · your template',
+  'train.rec.finish.optStartAt': 'Start at {load}',
   'train.rec.finish.optMoveUp': '{load} · move up',
   'train.rec.finish.optMoveDown': '{load} · move down',
   // S25 r17 TRN-1: the REASON the template stays, in plain words.
@@ -2391,7 +2397,7 @@ export const en = {
   'settings.privacyPolicy': 'Privacy policy',
   'settings.termsOfUse': 'Terms of use',
   'settings.supportHelp': 'Help & support',
-  'settings.medicalDisclaimer': 'Ignia is not a medical device and does not provide medical advice. Talk to a doctor or registered dietitian before making clinically meaningful changes to how you eat.',
+  'settings.medicalDisclaimer': 'Ignia is not a medical device. Its numbers are estimates, not medical advice. Check with a doctor or registered dietitian before a big change to how you eat.',
   'settings.dataCredit': 'Food data from Open Food Facts (ODbL) and USDA FoodData Central.',
   'pro.badge': 'Pro',
   'pro.upsellSub': 'Unlock this and more with a one-time Ignia Pro purchase.',
@@ -2472,6 +2478,7 @@ export const en = {
   'refine.paceFloorNoDeficit': 'Your {floor} kcal minimum is at or above your estimated maintenance of {maintenance} kcal, so this pace can\'t create a deficit.',
   'refine.maintain': 'Maintain',
   'refine.save': 'Save',
+  'refine.saveHintFix': 'Fill in or fix the answers above to save.',
   'refine.saveErr': 'Could not save. Check your connection and try again.',
   'activity.sedentary': 'Sedentary',
   'activity.light': 'Lightly active',
@@ -2544,7 +2551,7 @@ export const en = {
   'targets.modeLabel': 'How your targets are set',
   'targets.modeAuto': 'Automatic',
   'targets.modeCustom': 'Custom',
-  'targets.autoBody': 'Adjusts as you log, from your weight trend.',
+  'targets.autoBody': 'Calories and protein adjust as you log, from your weight trend.',
   'targets.customBody': 'Your numbers. Ignia keeps measuring in the background, but it will not change what you set.',
   'targets.calories': 'Calories',
   'targets.protein': 'Protein',
@@ -2563,12 +2570,13 @@ export const en = {
   'targets.statusSentence.estimate': 'For now it is a formula estimate.',
   'targets.autoProtein': 'Automatic — follows your body weight',
   // S25 r17 DT-1: where the automatic protein number comes from, as Calories says where its own does.
-  'targets.proteinBasisLb': 'About {perLb} g for each lb of your body weight ({weight}), rounded to 5 g.',
-  'targets.proteinBasisKg': '{perKg} g for each kg of your body weight ({weight}), rounded to 5 g.',
+  'targets.proteinBasisLb': 'About {perLb} g per lb of body weight.',
+  'targets.proteinBasisKg': '{perKg} g per kg of body weight.',
   'targets.suggestedProtein': 'Suggested: {n} g — computed from your data, not applied while your own number is set.',
   'targets.suggestedCalories': 'Suggested: {n} kcal — computed from your data, not applied while your own number is set.',
   'targets.useAuto': 'Use automatic',
   'targets.save': 'Save targets',
+  'targets.saveHintFix': 'Fix the number marked in red to save.',
   'targets.saved': 'Targets saved.',
   'targets.saveErr': "Couldn't save. Check your connection and try again.",
   'targets.errBelowFloor': 'Below your {n} kcal minimum. Lower it in Settings → Advanced → Minimums first if you really want to go under it.',
@@ -2643,6 +2651,7 @@ export const en = {
   'tour.map.settingsSub': 'Opens Settings: your targets, units, reminders and account.',
 
   'tour.numbers.title': 'What the numbers on Today mean',
+  'tour.numbers.example': 'An example day. Your own numbers are on Today.',
   'tour.numbers.calories': '760 of 2,000 kcal',
   'tour.numbers.caloriesSub': 'Calories you have eaten, then your target for the day. "kcal" is just the normal food calorie — the one on every nutrition label.',
   'tour.numbers.protein': '45 of 120 g protein',
@@ -2906,7 +2915,8 @@ export const en = {
   'train.durMinutes.other': '{n} minutes',
   'train.durSeconds.one': '{n} second',
   'train.durSeconds.other': '{n} seconds',
-  'train.volumeA11y': '{volume} volume',
+  // S25 r20 TRN-35: label first, as the Train tab's "Volume 30,735 lb".
+  'train.volumeA11y': 'Volume {volume}',
   'train.restPlusA11y': 'Add 30 seconds',
   'train.restMinusA11y': 'Subtract 30 seconds',
   'train.restStartedA11y': 'Rest, {time}',
@@ -2931,6 +2941,7 @@ export const en = {
   'train.sessionRowHint': 'Opens this workout.',
   'train.delete': 'Delete',
   'train.deleteTemplate': 'Delete template',
+  'train.deleteWorkout': 'Delete workout',
   'train.deleteTemplateTitle': 'Delete {name}?',
   'train.deleteTemplateBody': 'Workouts you logged from it are kept.',
   'train.templateDeleteErr': "Couldn't delete the template. Check your connection and try again.",
@@ -3405,6 +3416,7 @@ export const en = {
   'trends.travelCheck.row': '{sets} of {needed} (normal {normal}/wk)',
   'settings.travel.section': 'Travel',
   'settings.travel.none': 'No trip set.',
+  'settings.travel.planNote': '{label}: until {end}, then it ends on its own.',
   'settings.travel.summary': '{label}: {start} → {end}',
   'settings.travel.now': 'Under way',
   'settings.travel.upcoming': 'Upcoming',
@@ -3601,12 +3613,13 @@ export const en = {
   'train.glossary.rotation': 'Rotation',
   'train.glossary.rotationBody': 'One pass through all of your templates, however many days that takes.',
   'train.glossary.zone2': 'Zone 2',
-  'train.glossary.zone2Body': 'Easy cardio: about 60–70% of your max heart rate, a pace you could hold a conversation at. A session counts as Zone 2 when its average heart rate is 120–130 bpm (Ignia\'s default band, the same for everyone), and Trends shows how many recent sessions stayed in it.',
+  'train.glossary.zone2Body': 'Easy cardio: a pace you could hold a conversation at. A session counts as Zone 2 when its average heart rate is 120–130 bpm (Ignia\'s default band, the same for everyone), and Trends shows how many recent sessions stayed in it.',
   // ── UX_AUDIT §S24 standards sweep (2026-11-19) ──
   // ── UX_AUDIT §S24 standards sweep (2026-11-19) ──
   // S25 r17 PAST-1: on a past day "+ Add" logs to THAT day; this copies to today, and says so.
-  'relog.open': 'Copy to today…',
-  'relog.title': 'Copy to today',
+  // S25 r20 LOGA-2: one name for the action, Today's "Log again today".
+  'relog.open': 'Log again today…',
+  'relog.title': 'Log again today',
   // S25 r17 PAST-1: the past day's header when it is yesterday.
   'history.titleYesterday': 'Yesterday · {date}',
   'relog.selectAll': 'Select all',
@@ -3630,7 +3643,7 @@ export const en = {
   // ── UX_AUDIT §S24 standards sweep (2026-11-19) ──
   'medication.title': 'Medication',
   'medication.settingsSub': 'Dose days and what you logged, kept on this phone',
-  'medication.intro': 'A record of what you take and when. Ignia does not give medical advice.',
+  'medication.intro': 'A record of what you take and when, not medical advice.',
   'medication.privacy': 'Never leaves this phone. Signing out removes it.',
   'medication.emptyTitle': 'Nothing here yet',
   'medication.emptyLead': 'Add one to keep:',

@@ -24,7 +24,7 @@ import { Flame } from '@/components/Flame';
 import { useToast } from '@/components/Toast';
 import { useAddReceipt } from '@/hooks/useAddReceipt';
 import { useSetParamsWhenReady } from '@/lib/route-params';
-import { DailyMetrics, metricRows } from '@/components/DailyMetrics';
+import { askDayLoggedNow, DailyMetrics, metricRows, useDayLoggedClock } from '@/components/DailyMetrics';
 import { SkeletonMetricsCard, SkeletonRows } from '@/components/DaySkeleton';
 import { HeaderAvatar } from '@/components/HeaderAvatar';
 import { HeaderIconButton } from '@/components/HeaderIconButton';
@@ -296,6 +296,9 @@ function TodayScreen({ onRetry }: { onRetry: () => void }) {
     todayWeightLb,
     mealTimes,
   } = useToday();
+  // "Did you log everything today?" from the evening on (S25 r20 TODAY-3).
+  const dayLoggedClock = useDayLoggedClock(todayKey);
+  const askDayLogged = askDayLoggedNow({ now: dayLoggedClock, eveningIsYesterday, answered: dayLogged != null });
   // Activation (2026-11-19). "Never logged" is keyed on the log window this
   // screen already holds — a food row today or on an earlier day — and is
   // unknown (null) until the rows are in, so neither card below can flash for
@@ -1329,7 +1332,7 @@ function TodayScreen({ onRetry }: { onRetry: () => void }) {
           {/* After the diary (S25 TODAY-2): the meals are what Today is for, and
               the trackers used to push the first meal row to the third screen.
               Every tracker switched off and nothing live: no empty frame. */}
-          {metricRows({ shown: shownTrackers, fastStartedAt, activity, hasHunger: true, hasDayLogged: true }).any ? (
+          {metricRows({ shown: shownTrackers, fastStartedAt, activity, hasHunger: true, hasDayLogged: askDayLogged }).any ? (
           <Animated.View entering={enterUp(1)}>
             <DailyMetrics
               water={water}
@@ -1349,7 +1352,8 @@ function TodayScreen({ onRetry }: { onRetry: () => void }) {
               // Estimates count toward a complete day (S25 r19 V18-1).
               estimatedDay={!eveningIsYesterday && todayLogs.some((l) => l.estimateQuality === 'eyeballed')}
               travelDay={isTravelDay(eveningIsYesterday ? dayBefore(todayKey) : todayKey, travelPeriodsOf(todayProfile))}
-              onSetDayLogged={(v) => void setDayLogged(v).catch((e) => metricFailed(e, 'today.dayLogged'))}
+              // Asked from the evening on (S25 r20 TODAY-3).
+              onSetDayLogged={askDayLogged ? (v) => void setDayLogged(v).catch((e) => metricFailed(e, 'today.dayLogged')) : undefined}
               // Caught like water and sleep (Today re-score, bug 5): a refused
               // write was an unhandled rejection with no word to the user.
               onStartFast={() => void startFast().catch((e) => metricFailed(e, 'today.startFast'))}

@@ -253,6 +253,17 @@ describe('stepper names', () => {
     await fireEvent.press(screen.getByTestId('open-manual'));
     expect(screen.getByTestId('entry-date-prev').props.accessibilityLabel).toBe('Previous day');
     expect(screen.getByTestId('entry-date-next').props.accessibilityLabel).toBe('Next day');
+    // A past day: › is live, not faint.
+    expect(screen.getByTestId('entry-date-next')).not.toHaveStyle({ opacity: 0.35 });
+  });
+
+  it('on today › is faint as a whole, as Log weight\'s is (S25 r20 EDIT-1)', async () => {
+    const d = new Date();
+    const today = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    const screen = await render(sheet({ dateKey: today }));
+    await fireEvent.press(screen.getByTestId('open-manual'));
+    expect(screen.getByTestId('entry-date-next')).toHaveStyle({ opacity: 0.35 });
+    expect(screen.getByTestId('entry-date-next').props.accessibilityState).toMatchObject({ disabled: true });
   });
 
   it('the portion steppers say servings, not "Lower"/"Raise"', async () => {

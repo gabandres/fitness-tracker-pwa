@@ -6,7 +6,7 @@
  * what the row hands the store.
  */
 import React from 'react';
-import { act, fireEvent, renderWithProviders as render } from '@/test-utils';
+import { act, fireEvent, renderWithProviders as render, within } from '@/test-utils';
 import { hungerWeek } from '@macrolog/core';
 import { DailyMetrics } from '@/components/DailyMetrics';
 import { HungerTrendsCard } from '@/components/HungerTrendsCard';
@@ -44,7 +44,8 @@ describe('Today: evening hunger row', () => {
     const view = await today(null, onSetHunger);
     await fireEvent.press(view.getByTestId('hunger-value'));
     // S25 r4 HUN-1: the ends in readable words, and why it is worth rating.
-    expect(view.getByTestId('hunger-ends', { includeHiddenElements: true })).toHaveTextContent('0 · Full10 · Starving');
+    expect(view.getByTestId('hunger-end-full', { includeHiddenElements: true })).toHaveTextContent('0 · Full');
+    expect(view.getByTestId('hunger-end-starving', { includeHiddenElements: true })).toHaveTextContent('10 · Starving');
     expect(view.getByTestId('hunger-why')).toHaveTextContent(/ate too little/);
     await act(async () => {
       await fireEvent.press(view.getByTestId('hunger-chip-7'));
@@ -61,11 +62,16 @@ describe('Today: evening hunger row', () => {
     expect(view.getByTestId('hunger-chip-0').props.accessibilityLabel).toBe('0 of 10, full');
     expect(view.getByTestId('hunger-chip-7').props.accessibilityLabel).toBe('7 of 10');
     expect(view.getByTestId('hunger-chip-10').props.accessibilityLabel).toBe('10 of 10, starving');
-    // One row of 11 that reads left to right, never wrapped (S25 r18 HUNG-2).
+    // Two rows, 0–5 over 6–10, each segment at least 44 pt (S25 r20 HUNG-3).
     const { StyleSheet } = require('react-native');
-    const grid = StyleSheet.flatten(view.getByTestId('hunger-chip-0').parent?.parent?.props.style ?? {});
-    expect(grid.flexWrap).toBeUndefined();
-    expect(StyleSheet.flatten(view.getByTestId('hunger-chip-5').props.style).flex).toBe(1);
+    const chipsIn = (id: string) =>
+      within(view.getByTestId(id)).getAllByTestId(/^hunger-chip-\d+$/).map((n) => n.props.testID as string);
+    expect(chipsIn('hunger-row-0')).toEqual([0, 1, 2, 3, 4, 5].map((n) => `hunger-chip-${n}`));
+    expect(chipsIn('hunger-row-1')).toEqual([6, 7, 8, 9, 10].map((n) => `hunger-chip-${n}`));
+    const chip = StyleSheet.flatten(view.getByTestId('hunger-chip-5').props.style);
+    expect(chip.flex).toBe(1);
+    expect(chip.minWidth).toBeGreaterThanOrEqual(44);
+    expect(chip.minHeight).toBeGreaterThanOrEqual(44);
   });
 
   it('opening the sheet saves nothing', async () => {

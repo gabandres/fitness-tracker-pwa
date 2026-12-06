@@ -88,7 +88,16 @@ export function NextUpCard({
     <View style={styles.nextCard} testID="next-up">
       {/* "Next up" only when there is a choice (S25 r11 TRN-4): with one
           template it is not "next" of anything. */}
-      {othersBelow ? <Text style={styles.nextCaption} accessibilityRole="header">{t('train.nextUp')}</Text> : null}
+      {/* A demoted day (an altitude-rest day, a no-gym week) names the
+          template as the next GYM day and offers no Start (S25 r20 V19-1,
+          V16-1b): with the plan's or trip's own filled action above, an
+          outlined "Start Upper A" was a third way to start. The template list
+          and its preview still start it, for whoever insists. */}
+      {demoted ? (
+        <Text style={styles.nextCaption} accessibilityRole="header" testID="next-up-gym-day">{t('train.nextGymDay')}</Text>
+      ) : othersBelow ? (
+        <Text style={styles.nextCaption} accessibilityRole="header">{t('train.nextUp')}</Text>
+      ) : null}
       {/* The label replaces the children for a screen reader, so "last done
           65 days ago" — the card's whole case for this template — has to be
           in it (train-ux H8). It leads with the NAME, the text drawn (S25 r17
@@ -115,18 +124,20 @@ export function NextUpCard({
           (2026-09-17) because the name repeats the heading; saying WHICH
           workout outweighs the repeat. The visible text is the whole spoken
           label (S25 AND-18, WCAG 2.5.3). */}
-      <Touchable
-        style={demoted ? [styles.startBtn, styles.startBtnDemoted] : styles.startBtn}
-        onPress={() => {
-          haptics.tap();
-          onStart();
-        }}
-        accessibilityRole="button"
-        accessibilityLabel={t('train.startNamed', { name: next.template.name })}
-        testID="next-up-start"
-      >
-        <Text style={demoted ? [styles.startBtnText, styles.startBtnDemotedText] : styles.startBtnText}>{t('train.startNamed', { name: next.template.name })}</Text>
-      </Touchable>
+      {demoted ? null : (
+        <Touchable
+          style={styles.startBtn}
+          onPress={() => {
+            haptics.tap();
+            onStart();
+          }}
+          accessibilityRole="button"
+          accessibilityLabel={t('train.startNamed', { name: next.template.name })}
+          testID="next-up-start"
+        >
+          <Text style={styles.startBtnText}>{t('train.startNamed', { name: next.template.name })}</Text>
+        </Touchable>
+      )}
     </View>
   );
 }

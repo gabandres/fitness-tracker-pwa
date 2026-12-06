@@ -4,6 +4,7 @@ import Ionicons from '@/components/Icon';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
+  Pressable,
   StyleSheet,
   Text,
   TextInput,
@@ -254,13 +255,11 @@ export default function DailyTargetsScreen() {
   const proteinBasisLine =
     computed && proteinBasis && computeProtein(proteinBasis.weightLb, proteinBasis.perKg) === computed.proteinTarget
       ? unitSystem === 'metric'
-        ? t('targets.proteinBasisKg', {
-            perKg: formatNumber(proteinBasis.perKg, locale),
-            weight: `${formatNumber(toDisplayWeight(proteinBasis.weightLb, unitSystem), locale)} ${weightUnit}`,
-          })
+        ? // One short rule (S25 r20 DT-7): the weight and the rounding made
+          // it the fourth sentence above the fold.
+          t('targets.proteinBasisKg', { perKg: formatNumber(proteinBasis.perKg, locale) })
         : t('targets.proteinBasisLb', {
             perLb: formatNumber(Math.round((proteinBasis.perKg / 2.20462) * 100) / 100, locale),
-            weight: `${formatNumber(toDisplayWeight(proteinBasis.weightLb, unitSystem), locale)} ${weightUnit}`,
           })
       : null;
 
@@ -300,6 +299,18 @@ export default function DailyTargetsScreen() {
   // Nothing to save until something moved (S25 r13 SET-6): an enabled Save on
   // an untouched screen read as "these are not saved yet".
   const canSave = dirty && (!custom || (kcalCheck.ok && (proteinCheck?.ok ?? true) && !belowProteinFloor)) && !goalWeightBad;
+  // A tap on the faint Save says why (S25 r20 DT-6), as the food forms'
+  // header Save does (`SheetHeader` onDisabledPress): nothing changed yet, or
+  // a number marked in red to fix. Shown only after that tap (SHEET-2).
+  const [saveAsked, setSaveAsked] = useState(false);
+  const saveReason: I18nKey = !dirty ? 'entry.saveHintNoChange' : 'targets.saveHintFix';
+  const saveFaint = !canSave && !busy && !justSaved;
+  const SaveButton = saveFaint ? Pressable : Touchable;
+  function onFaintSave() {
+    haptics.tap();
+    setSaveAsked(true);
+    announce(t(saveReason));
+  }
 
   function pickMode(next: TargetMode) {
     haptics.tap();
@@ -384,7 +395,11 @@ export default function DailyTargetsScreen() {
 
           {/* The Settings choice control (r6 SET-1): the same segmented control as
               Units and Theme, so one kind of choice has one look on every
-              Settings page; its drawn fallback is the teal outline + check. */}
+              Settings page; its drawn fallback is the teal outline + check.
+              Under a visible label (S25 r20 DT-7): the bare switch did not say
+              what it set. The caption under it says it covers both numbers. */}
+          <View style={styles.field}>
+          <Text style={styles.label} accessibilityRole="header" testID="targets-mode-label">{t('targets.modeLabel')}</Text>
           <ChoiceRow
             label={t('targets.modeLabel')}
             options={MODES.map((m) => ({
@@ -399,6 +414,7 @@ export default function DailyTargetsScreen() {
           {/* A caption under the segment, not a paragraph (S25 r18 DT-4): four
               explanations stood between the screen's top and its first number. */}
           <Text style={styles.note} testID="targets-mode-body">{t(custom ? 'targets.customBody' : 'targets.autoBody')}</Text>
+          </View>
 
           <View style={styles.field}>
             <Text style={styles.label} accessibilityRole="header">{t('targets.calories')}</Text>
@@ -569,14 +585,23 @@ export default function DailyTargetsScreen() {
         </DetailScrollView>
 
         <View style={styles.footer}>
-          <Touchable
+          {saveFaint && saveAsked ? (
+            <Text style={styles.saveReason} accessibilityLiveRegion="polite" testID="targets-save-reason">
+              {t(saveReason)}
+            </Text>
+          ) : null}
+          {/* Faint, still disabled to a screen reader, but a tap says why: a
+              Pressable then, since TouchableOpacity drops a press while
+              accessibilityState says disabled (as in SheetHeader). */}
+          <SaveButton
             style={[styles.save, (!canSave || busy) && !justSaved && styles.saveDisabled]}
-            disabled={!canSave || busy || justSaved}
-            onPress={onSave}
+            disabled={busy || justSaved || undefined}
+            onPress={canSave ? onSave : onFaintSave}
             accessibilityRole="button"
             // Named while the label is swapped for a spinner, too — and for
             // the tick, by what it says.
             accessibilityLabel={justSaved ? t('targets.saved') : t('targets.save')}
+            accessibilityHint={saveFaint ? t(saveReason) : undefined}
             accessibilityState={{ disabled: !canSave || busy || justSaved, busy }}
             testID="targets-save"
           >
@@ -596,7 +621,7 @@ export default function DailyTargetsScreen() {
             ) : (
               <Text style={styles.saveText}>{t('targets.save')}</Text>
             )}
-          </Touchable>
+          </SaveButton>
         </View>
       </KeyboardAvoidingView>
       {/* A root stack route over the tabs: the tab layout's host would draw
@@ -646,6 +671,7 @@ const createStyles = ({ colors }: Theme) =>
     },
     save: { backgroundColor: colors.ink, borderRadius: radius.md, paddingVertical: space.lg, alignItems: 'center' },
     saveDisabled: { opacity: 0.4 },
+    saveReason: { fontSize: font.small, color: colors.muted, textAlign: 'center', marginBottom: space.sm },
     saveText: { color: colors.onInk, fontWeight: '700', fontSize: font.h3 },
     savedRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   });

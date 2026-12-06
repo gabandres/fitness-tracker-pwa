@@ -376,6 +376,40 @@ export function nextPendingWater(
   return { stale, latest: next, at: now };
 }
 
+/** From this local hour "Did you log everything today?" is asked (S25 r20
+ *  TODAY-3). */
+export const DAY_LOGGED_FROM_HOUR = 17;
+
+/**
+ * Whether Today asks "Did you log everything today?" now (S25 r20 TODAY-3):
+ * one card held fasting, water, sleep, hunger, that question and a link, and
+ * the question cannot be answered at breakfast. Asked from the evening on;
+ * after midnight it is about yesterday (`eveningIsYesterday`), so it stays;
+ * an answer already given always shows, so it can be changed.
+ */
+export function askDayLoggedNow(input: { now: Date; eveningIsYesterday: boolean; answered: boolean }): boolean {
+  return input.answered || input.eveningIsYesterday || input.now.getHours() >= DAY_LOGGED_FROM_HOUR;
+}
+
+/** The clock {@link askDayLoggedNow} reads: re-read when the day changes and
+ *  once more at {@link DAY_LOGGED_FROM_HOUR}, so the question appears at 5 PM
+ *  on a Today left open, without a per-minute tick. */
+export function useDayLoggedClock(dayKey: string): Date {
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    setNow(new Date());
+  }, [dayKey]);
+  const before = now.getHours() < DAY_LOGGED_FROM_HOUR;
+  useEffect(() => {
+    if (!before) return;
+    const at = new Date(now);
+    at.setHours(DAY_LOGGED_FROM_HOUR, 0, 0, 0);
+    const id = setTimeout(() => setNow(new Date()), Math.max(0, at.getTime() - Date.now()) + 1000);
+    return () => clearTimeout(id);
+  }, [before, now]);
+  return now;
+}
+
 /**
  * Which rows of the metrics card draw (2026-11-19, `lib/tracker-prefs.ts`).
  * Pure and exported so Today can drop the card's wrapper when nothing is left.
@@ -1298,6 +1332,9 @@ export function sleepWindowMinutes(bedtime: string, wakeTime: string): number {
   return d > 0 ? d : d + 24 * 60;
 }
 
+/** The hunger scale's two rows, inclusive bounds (S25 r20 HUNG-3). */
+const HUNGER_ROWS: readonly (readonly [number, number])[] = [[HUNGER_MIN, 5], [6, HUNGER_MAX]];
+
 /** The evening hunger sheet: eleven chips, 0–10, the current one selected.
  *  A tap on a number saves it (S25 r13 HUNG-1: pick then Save was two taps
  *  for one value). A chip grid rather than a field — the scale is eleven
@@ -1337,8 +1374,17 @@ function HungerModal({
       {/* Why rate it at all (S25 r4 HUN-1) — the sheet asked for a number and
           never said what it was for. */}
       <Text style={styles.hungerWhy} testID="hunger-why">{t(lastNight ? 'metrics.hungerWhyLastNight' : 'metrics.hungerWhy')}</Text>
+      {/* Two rows, 0–5 over 6–10 (S25 r20 HUNG-3): one row of 11 left each
+          segment ≈28 pt wide, under the 44 pt floor. Each end's word sits by
+          its number: "0 · Full" over 0, "10 · Starving" under 10 (r18 HUNG-2
+          was the two words under different rows). */}
+      <View style={styles.hungerEnds} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden testID="hunger-end-full">
+        <Text style={styles.hungerEnd}>{t('metrics.hungerFull')}</Text>
+      </View>
       <View style={styles.hungerGrid} accessibilityRole="radiogroup">
-        {levels.map((n) => {
+        {HUNGER_ROWS.map((row, r) => (
+        <View key={r} style={styles.hungerRow} testID={`hunger-row-${r}`}>
+        {levels.filter((n) => n >= row[0] && n <= row[1]).map((n) => {
           const on = picked === n;
           return (
             <PressScale
@@ -1363,12 +1409,13 @@ function HungerModal({
             </PressScale>
           );
         })}
+        </View>
+        ))}
       </View>
-      {/* The two ends in readable words, under their ends of the scale
+      {/* The two ends in readable words, by their ends of the scale
           (HUN-1): "0 = full · 10 = starving" was a tiny caption. Each chip
           speaks its own meaning already; these are for the eye. */}
-      <View style={styles.hungerEnds} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden testID="hunger-ends">
-        <Text style={styles.hungerEnd}>{t('metrics.hungerFull')}</Text>
+      <View style={styles.hungerEnds} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden testID="hunger-end-starving">
         <Text style={[styles.hungerEnd, styles.hungerEndRight]}>{t('metrics.hungerStarving')}</Text>
       </View>
     </BottomSheet>
@@ -1505,16 +1552,18 @@ const createStyles = ({ colors, shadow }: Theme) => StyleSheet.create({
   clockAdd: { flex: 0, flexDirection: 'row', alignItems: 'center', gap: space.xs, minHeight: TARGET },
   clockAddText: { fontSize: font.body, color: colors.teal, fontWeight: '600' },
   clockRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: TARGET },
-  // One row of 11, a segmented track (S25 r18 HUNG-2): wrapped 6 + 5, the
-  // end labels sat under different rows. Each segment is a full-height
-  // target; the row is the screen's width.
-  hungerGrid: { flexDirection: 'row', gap: 3 },
+  // Two rows, 0–5 and 6–10 (S25 r20 HUNG-3): one row of 11 measured ≈28 pt
+  // a segment. Six across leaves ≈52 pt each on a 390 pt phone; every
+  // segment keeps a 44 pt floor and a full-height target.
+  hungerGrid: { gap: space.sm },
+  hungerRow: { flexDirection: 'row', gap: space.sm },
   hungerWhy: { fontSize: font.body, color: colors.muted, marginTop: -space.sm, marginBottom: space.md },
-  hungerEnds: { flexDirection: 'row', justifyContent: 'space-between', gap: space.md, marginTop: space.sm },
-  hungerEnd: { fontSize: font.body, fontWeight: '600', color: colors.ink, flexShrink: 1 },
+  hungerEnds: { flexDirection: 'row', marginVertical: space.sm },
+  hungerEnd: { flex: 1, fontSize: font.body, fontWeight: '600', color: colors.ink },
   hungerEndRight: { textAlign: 'right' },
   hungerChip: {
     flex: 1,
+    minWidth: TARGET,
     minHeight: TARGET + 4,
     alignItems: 'center',
     justifyContent: 'center',

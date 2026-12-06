@@ -98,3 +98,20 @@ describe('just after midnight, the evening rows are about yesterday', () => {
     expect(view.getByTestId('hunger-row')).toHaveTextContent(/Last night's hunger/);
   });
 });
+
+// S25 r20 TODAY-3: the daily card held seven asks; this one cannot be answered
+// at breakfast, so Today asks it from the evening on.
+describe('Today asks "Did you log everything today?" from the evening on', () => {
+  const { askDayLoggedNow, DAY_LOGGED_FROM_HOUR } = jest.requireActual('@/components/DailyMetrics');
+  const at = (h: number) => new Date(2026, 11, 5, h, 30);
+  it('not in the morning, yes from 5 PM', () => {
+    expect(DAY_LOGGED_FROM_HOUR).toBe(17);
+    expect(askDayLoggedNow({ now: at(9), eveningIsYesterday: false, answered: false })).toBe(false);
+    expect(askDayLoggedNow({ now: at(16), eveningIsYesterday: false, answered: false })).toBe(false);
+    expect(askDayLoggedNow({ now: at(17), eveningIsYesterday: false, answered: false })).toBe(true);
+  });
+  it('after midnight it is about yesterday, and an answer stays changeable', () => {
+    expect(askDayLoggedNow({ now: at(1), eveningIsYesterday: true, answered: false })).toBe(true);
+    expect(askDayLoggedNow({ now: at(9), eveningIsYesterday: false, answered: true })).toBe(true);
+  });
+});

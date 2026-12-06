@@ -33,6 +33,7 @@ import {
   withoutTravelWeights,
   activeTravel,
   altitudeNote,
+  activeHomeNotes,
   homePlanOf,
   planTrainingDay,
   type TemplateDraftDoc,
@@ -79,6 +80,7 @@ import { setCountText } from './template-draft';
 import { StarterTemplatesSheet } from './StarterTemplatesSheet';
 import {
   countsLine,
+  durationMinutes,
   lastHint,
   lastHintA11y,
   sessionSummary,
@@ -520,6 +522,9 @@ export function StartView({
           run" is the cardio-only start the hook had and nothing called
           (Train review item 8, ADR-0025). */}
       <View style={styles.secondaryRow}>
+        {/* Not while a home-plan week note is on (S25 r20 V19-1): its card's
+            filled "Start a bodyweight workout" IS an empty workout. */}
+        {!trip && activeHomeNotes(homePlan, today).length > 0 ? null : (
         <Touchable
           style={styles.secondaryBtn}
           onPress={() => {
@@ -531,6 +536,7 @@ export function StartView({
         >
           <Text style={styles.secondaryLink}>{t('train.startEmpty')}</Text>
         </Touchable>
+        )}
         <Touchable
           style={styles.secondaryBtn}
           onPress={() => {
@@ -896,7 +902,9 @@ const TemplateCard = memo(function TemplateCard({
       ?? atPace(estimateTemplateDuration(tpl, (id) => train.catalog.find((e) => e.id === id)?.muscles).minutes, pace),
     [usual, tpl, train.catalog, pace],
   );
-  const minutesText = usual != null ? t('train.tplMinutesUsual', { n: usual }) : t('train.tplMinutes', { n: minutes });
+  const minutesText = usual != null
+    ? t('train.tplMinutesUsual', { d: durationMinutes(usual, t) })
+    : t('train.tplMinutes', { d: durationMinutes(minutes, t) });
   // "last done yesterday", in the Next up card's words (S25 round 2, Train-11).
   const sub = `${templateSummary(tpl, t)} · ${minutes > 0 ? `${minutesText} · ` : ''}${
     lastDoneText(daysAgo, last, t, locale)

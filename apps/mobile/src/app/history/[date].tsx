@@ -307,13 +307,14 @@ function DayDetailScreen({ onRetry }: { onRetry: () => void }) {
               <TouchableOpacity
                 onPress={() => goToDay(days.prev)}
                 style={styles.dayArrow}
+                hitSlop={4}
                 accessibilityRole="button"
                 accessibilityLabel={t('history.prevDay')}
                 testID="day-prev"
               >
                 {/* Carets, not chevrons (S25 r7 TL-27): beside the Back ‹ a
                     chevron pair read as two Backs. A day STEPPER's mark. */}
-                <Ionicons name="caret-back" size={16} color={colors.muted} />
+                <Ionicons name="caret-back" size={16} color={colors.ink} />
               </TouchableOpacity>
               <Text style={styles.headerTitle} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} accessibilityRole="header">
                 {title}
@@ -322,12 +323,13 @@ function DayDetailScreen({ onRetry }: { onRetry: () => void }) {
                 onPress={() => days.next && goToDay(days.next)}
                 disabled={!days.next}
                 style={[styles.dayArrow, !days.next && styles.dayArrowOff]}
+                hitSlop={4}
                 accessibilityRole="button"
                 accessibilityLabel={t('history.nextDay')}
                 accessibilityState={{ disabled: !days.next }}
                 testID="day-next"
               >
-                <Ionicons importantForAccessibility="no-hide-descendants" accessibilityElementsHidden name="caret-forward" size={16} color={colors.muted} />
+                <Ionicons importantForAccessibility="no-hide-descendants" accessibilityElementsHidden name="caret-forward" size={16} color={colors.ink} />
               </TouchableOpacity>
             </View>
           ),
@@ -665,7 +667,19 @@ const createStyles = ({ colors }: Theme) => StyleSheet.create({
   // The native header's title slot: arrow · day · arrow.
   headerTitleRow: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
   headerTitle: { flexShrink: 1, textAlign: 'center', fontSize: font.body, fontWeight: '700', color: colors.ink },
-  dayArrow: { width: TARGET, height: TARGET, alignItems: 'center', justifyContent: 'center' },
+  // A drawn round button, as the Back beside it is (S25 r20 BD-13): bare
+  // carets beside a 44 pt back read as too small to tap. 36 pt drawn, 44 pt
+  // with the slop.
+  dayArrow: {
+    width: TARGET - 8,
+    height: TARGET - 8,
+    borderRadius: (TARGET - 8) / 2,
+    borderWidth: 1,
+    borderColor: colors.lineStrong,
+    backgroundColor: colors.card,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   error: { color: colors.danger, fontSize: font.small, flex: 1 },
   errorRow: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   retryBtn: { borderWidth: 1, borderColor: colors.ink, borderRadius: radius.pill, paddingHorizontal: space.md, minHeight: TARGET, justifyContent: 'center' },
