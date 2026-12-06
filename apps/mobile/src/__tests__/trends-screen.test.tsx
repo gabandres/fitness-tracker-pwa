@@ -502,7 +502,7 @@ describe('the budget face', () => {
   it('on Sunday with a big surplus, today is capped at maintenance and the card says the rest is not for one day (TR-1c)', async () => {
     mockTrends.mockReturnValue(state({ budget: budgetOf([1000, 1000, 1000, 1000, 1000, 1000, 500], 7, 1850, 2017) }));
     const view = await render(<Trends />);
-    expect(view.getByTestId('budget-takeaway')).toHaveTextContent(/^Last day: 1,350 kcal left today\./);
+    expect(view.getByTestId('budget-takeaway')).toHaveTextContent(/^Today ends your week: 1,350 kcal left\./);
     // S25 r23 TR-24: no "rest of the week" on its last day. S25 r24 TR-24b:
     // and, with today still under its target, no ceiling either — "1,350
     // left today" is the one number for today.
@@ -557,7 +557,7 @@ describe('the budget face', () => {
     // saving (2,150 − 1,850 = 300) is the reason, and no row repeats today.
     expect(view.queryByTestId('budget-left-today-row')).toBeNull();
     expect(view.getByTestId('budget-takeaway')).toHaveTextContent(
-      /^Last day: 1,850 kcal left today\. Your earlier days came in 300 kcal under, so the week is on budget\.$/,
+      /^Today ends your week: 1,850 kcal left\. Your earlier days came in 300 kcal under, so the week is on budget\.$/,
     );
     expect(view.getByTestId('budget-takeaway')).not.toHaveTextContent(/2,150|Eating up to/);
   });
@@ -566,7 +566,7 @@ describe('the budget face', () => {
     mockTrends.mockReturnValue(state({ budget: budgetOf([1850, 1850, 1850, 1850, 1850, 1850], 7, 1850) }));
     const view = await render(<Trends />);
     expect(view.getByTestId('budget-takeaway')).toHaveTextContent(
-      /^Last day: 1,850 kcal left today, and the week is on budget\.$/,
+      /^Today ends your week: 1,850 kcal left, and the week is on budget\.$/,
     );
   });
 
@@ -577,7 +577,7 @@ describe('the budget face', () => {
     expect(view.queryByTestId('budget-left-today-row')).toBeNull();
     // 12,950 − 11,050 = 1,900 left in the week.
     expect(view.getByTestId('budget-takeaway')).toHaveTextContent(
-      /^Last day: 200 kcal over today's target\. The week is still 1,900 kcal under budget\.$/,
+      /^Today ends your week: 200 kcal over today's target\. The week is still 1,900 kcal under budget\.$/,
     );
   });
 

@@ -470,7 +470,19 @@ export function RecipeBuilder({ onApply, onCancel, onClose, onDirtyChange }: Pro
             <Text style={styles.addIngText}>{t('recipe.addIngredient')}</Text>
           </TouchableOpacity>
         ) : null}
+        {/* What a row holds, before there is one (S25 r26 REC-5): an empty
+            recipe was a lone button over a blank half sheet. */}
+        {ingredients.length === 0 ? (
+          <Text style={styles.example} testID="recipe-ing-example">
+            {t(unitSystem === 'metric' ? 'recipe.ingredientExampleMetric' : 'recipe.ingredientExampleUs')}
+          </Text>
+        ) : null}
       </ScrollView>
+
+      {/* What happens next (S25 r22 REC-4), right above the servings it
+          divides by (S25 r26 REC-5): under the footer it read as a footnote
+          to the result, below the sheet's half-empty space. */}
+      <Text style={styles.applyHint} testID="recipe-how">{t('recipe.howItWorks')}</Text>
 
       {/* Large text (S25 AX-6): "Per serving 0 k…" ran off the sheet beside
           the servings field; stacked, it reads on its own lines. */}
@@ -514,9 +526,6 @@ export function RecipeBuilder({ onApply, onCancel, onClose, onDirtyChange }: Pro
       {applyAsked && !canApply && !anyInvalid && totals.kcal <= 0 ? (
         <Text style={styles.applyHint} testID="recipe-apply-hint">{t('recipe.applyHint')}</Text>
       ) : null}
-      {/* What happens next (S25 r22 REC-4): the lower half of the sheet was
-          empty, and nothing said what the builder does with the list. */}
-      <Text style={styles.applyHint} testID="recipe-how">{t('recipe.howItWorks')}</Text>
     </View>
   );
 }
@@ -600,4 +609,6 @@ const createStyles = ({ colors }: Theme) => StyleSheet.create({
   perServingStacked: { alignItems: 'flex-start' },
   perValue: { fontSize: font.body, color: colors.ink, fontWeight: '700' },
   applyHint: { fontSize: font.small, color: colors.muted },
+  // Muted, not `faint`: it is read, not a placeholder (contrast).
+  example: { fontSize: font.small, color: colors.muted, fontStyle: 'italic', marginTop: space.xs },
 });

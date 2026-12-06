@@ -783,6 +783,10 @@ export const en = {
   'recipe.removeA11y': 'Remove ingredient {n}',
   'recipe.gProtein': 'g protein',
   'recipe.useFoodA11y': 'Use {name}: {portion}, {kcal} calories',
+  // Under "+ Add ingredient" on an empty recipe (S25 r26 REC-5): what a
+  // row is, before there is one.
+  'recipe.ingredientExampleUs': 'e.g. 1 lb ground turkey, 1 can of beans, 1 onion',
+  'recipe.ingredientExampleMetric': 'e.g. 500 g ground turkey, 1 can of beans, 1 onion',
 
   // ── barcode ──
   'barcode.permNeeded': 'Camera access is off. Enable it in Settings to scan barcodes.',
@@ -1209,10 +1213,11 @@ export const en = {
   'trends.budgetTakeTighter': 'Tight: each day after today needs less than your target.',
   'trends.budgetTakeOver': 'Over by {kcal} kcal.',
   'trends.budgetTakeShort': 'The week has {kcal} kcal left, less than the {left} kcal today has left.',
-  'trends.budgetTakeLast': 'Last day: {left} kcal left today. Your earlier days came in {saved} kcal under, so the week is on budget.',
+  // "Last day:" read as yesterday at a glance (S25 r26 TR-25).
+  'trends.budgetTakeLast': 'Today ends your week: {left} kcal left. Your earlier days came in {saved} kcal under, so the week is on budget.',
   // The last day with the earlier days exactly on target (unlogged days count at it): no "0 kcal under".
-  'trends.budgetTakeLastEven': 'Last day: {left} kcal left today, and the week is on budget.',
-  'trends.budgetTakeLastOver': "Last day: {left} kcal over today's target. The week is still {kcal} kcal under budget.",
+  'trends.budgetTakeLastEven': 'Today ends your week: {left} kcal left, and the week is on budget.',
+  'trends.budgetTakeLastOver': "Today ends your week: {left} kcal over today's target. The week is still {kcal} kcal under budget.",
   'trends.budgetBelowFloor': 'Staying on budget would mean {kcal} kcal a day after today, under your {floor} kcal minimum. Don’t go below {floor}; the week will finish a little over.',
   'trends.budgetAssumed.one': '{n} unlogged day counted at your target',
   'trends.budgetAssumed.other': '{n} unlogged days counted at your target',
@@ -1237,6 +1242,10 @@ export const en = {
   'trends.rangeAllA11y': 'All history, up to {n} days',
   'trends.legendMaintenance': 'Maintenance',
   'trends.legendFormula': 'Formula',
+  // The held stretch is dashed too (S25 r26 V25-2): "Formula" alone read
+  // a trip's held days as back to the formula.
+  'trends.legendFormulaHeld': 'Formula or held',
+  'trends.legendHeld': 'Held',
   'trends.legendIntake': 'Calories logged',
   'trends.legendIntakeShort': 'Logged',
   'trends.legendOffScale': 'Off the scale',
@@ -1741,8 +1750,9 @@ export const en = {
   'train.rec.finish.partialWhyUp': 'You did {done} of {planned} sets, too few to change the template, so next time starts at {from}. Pick {load} to start there instead.',
   'train.rec.finish.partialWhyDown': 'You did {done} of {planned} sets, too few to change the template, so next time starts at {from}. Pick {load} to start there instead.',
   // S25 r23 TRN-45: the step was already shown on the card, editor and session.
-  'train.rec.finish.partialBackUp': 'You did {done} of {planned} sets, not enough to keep the step up to {load}, so next time goes back to {from}. Pick {load} to stay there.',
-  'train.rec.finish.partialBackDown': 'You did {done} of {planned} sets, not enough to keep the step down to {load}, so next time goes back to {from}. Pick {load} to stay there.',
+  // Two lines of logic on the Finish sheet (S25 r26 TRN-52); the chips say "Start at …" themselves.
+  'train.rec.finish.partialBackUp': 'Only {done} of {planned} sets done, so next time goes back to {from}.',
+  'train.rec.finish.partialBackDown': 'Only {done} of {planned} sets done, so next time goes back to {from}.',
   'train.rec.finish.partialWhyAsIs': 'You did {done} of {planned} sets. Keep the template as it is next time, or start at {load}.',
   'train.rec.finish.auto': 'Auto-apply is on — these changes go to {template} when you finish.',
   'train.rec.finish.updated': '{template} updated',
@@ -2898,6 +2908,8 @@ export const en = {
   'milestones.earnedUndated': 'Earned',
   // S25 r25 MIL-2: an undated streak row names what it took, not a bare "Earned".
   'milestones.earnedStreak': 'Earned · {n} days in a row',
+  // S25 r26 MIL-3: an undated first-* row (first weigh-in, scan, workout, fast) the same way.
+  'milestones.earnedFirst': 'Earned · your first one',
   'milestones.earnedOn': 'Earned {date}',
   'milestones.todayLine': 'Recorded today: {title}',
   'milestones.todayLineMore': 'Recorded today: {title} and {n} more',
@@ -3271,12 +3283,14 @@ export const en = {
   'body.measureBfSites': 'Waist and neck (plus hip for women) give your body-fat estimate.',
   'body.measureBfSitesMale': 'Waist and neck give your body-fat estimate.',
   'body.measureBfSitesFemale': 'Waist, neck and hip give your body-fat estimate.',
-  'body.measureBfSitesShort': 'Waist and neck (plus hip for women) give your body fat.',
-  'body.measureBfSitesShortMale': 'Waist and neck give your body fat.',
-  'body.measureBfSitesShortFemale': 'Waist, neck and hip give your body fat.',
+  // One line with "Adds to today's." on a phone (S25 r26 MS-6): two, and the
+  // second sat half under the keypad's bar with Waist focused.
+  'body.measureBfSitesShort': 'Waist and neck (plus hip for women) give body fat.',
+  'body.measureBfSitesShortMale': 'Waist and neck give body fat.',
+  'body.measureBfSitesShortFemale': 'Waist, neck, hip give body fat.',
   'body.measureMore': '+ {fields}',
   'body.measureNeedOne': 'Enter at least one measurement to save.',
-  'body.measureAddsToday': "Adds to today's measurements.",
+  'body.measureAddsToday': "Adds to today's.",
   'body.measureAddsOn': 'Adds to the measurements from {date}.',
   'body.measureNoChange': 'No change since {date}',
   'body.measureTrendSince': '{delta} since {date}',

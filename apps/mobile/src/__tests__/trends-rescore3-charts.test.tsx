@@ -14,7 +14,7 @@ import type { I18nKey, TFn } from '@/i18n';
 import { formatDate, formatNumber } from '@/lib/date-format';
 import { parseYmd } from '@macrolog/core';
 import { TrendChart } from '@/components/charts/TrendChart';
-import { dotsPath, placeRefLabel, xTickIndices } from '@/components/charts/chart-geometry';
+import { dotsPath, labelWidth, placeAnnotationRows, placeRefLabel, xTickIndices } from '@/components/charts/chart-geometry';
 import { chartDate, chartNumber, signedNumber } from '@/components/charts/chart-format';
 import { ExpenditureCard, ProteinTrendCard, WeightTrendCard, liveIndex } from '@/components/charts/TrendsCharts';
 
@@ -80,6 +80,27 @@ describe('geometry', () => {
     const box = placeRefLabel({ refY: 12, labelW: 80, labelH: 16, width: 300, height: 132, minLeft: 34, points: [] });
     expect(box.top).toBe(13);
     expect(box.top >= 12 || box.top + box.height <= 12).toBe(true);
+  });
+
+  // S25 r26 V25-1: "Held for travel →" sat on row 1, which on a trip is where
+  // the maintenance line runs — the line struck through it and the diamond
+  // sat on a letter. A label moves down to the first row clear of both.
+  it('placeAnnotationRows: each label on the first row clear of the line, the marks and the labels before it', () => {
+    const base = { rowH: 15, height: 132, padT: 10, padB: 10 };
+    const flat = [[0, 100, 200, 300].map((x) => ({ x, y: 30 }))];
+    const labels = [{ left: 200, width: 100 }, { left: 180, width: 90, row: 1 }];
+    // Row 0 (10–25) clears the line at 30; row 1 (25–40) does not, row 2 does.
+    expect(placeAnnotationRows({ ...base, labels, lines: flat })).toEqual([10, 40]);
+    // A diamond on row 2 sends it one further.
+    expect(placeAnnotationRows({ ...base, labels, lines: flat, marks: [{ x: 220, y: 45 }] })).toEqual([10, 55]);
+    // A line through every top row: the label goes up from the floor.
+    const steep = [[{ x: 0, y: 10 }, { x: 300, y: 99 }]];
+    const [top] = placeAnnotationRows({ ...base, labels: [{ left: 0, width: 300 }], lines: steep });
+    expect(top).toBe(107);
+    // Nothing in the way: the rows it asked for.
+    expect(placeAnnotationRows({ ...base, labels, lines: [] })).toEqual([10, 25]);
+    // A line break (null) is not a segment.
+    expect(placeAnnotationRows({ ...base, labels: [{ left: 100, width: 50 }], lines: [[{ x: 0, y: 15 }, null, { x: 300, y: 15 }]] })).toEqual([10]);
   });
 });
 
@@ -372,6 +393,98 @@ describe('the macro card (U3)', () => {
     for (const k of keysUsed) {
       expect(vars((esPR as Record<string, string>)[k])).toBe(vars((en as Record<string, string>)[k]));
       expect(vars((ptBR as Record<string, string>)[k])).toBe(vars((en as Record<string, string>)[k]));
+    }
+  });
+});
+
+// S25 r26 V25-1: the trip chart as captured — maintenance near the top of its
+// axis, a milestone the day before the trip. "Held for travel →" on row 1 had
+// the line through its words and the ◆ on a letter.
+describe('the held mark stays clear of the line and the diamond (V25-1)', () => {
+  const keys = keysEnding('2026-12-06', 30);
+  const series = keys.map((k, i) => pt(k, i < 3 ? 2600 : 2700 + ((i * 7) % 40), i < 3 ? 'formula' : 'measured'));
+  const intake = keys.map((_, i) => (i === 29 ? 1464 : 1900 + ((i * 37) % 400)));
+  const m = parseYmd(keys[27]);
+  const props = {
+    keys,
+    intake,
+    series,
+    days: 30,
+    target: 2137,
+    calorieRange: { kcalMin: 1500, kcalMax: 2300 },
+    rangeFrom: keys[28],
+    held: { from: keys[28], kcal: 2729 },
+    milestones: { 'first-workout': new Date(m.getFullYear(), m.getMonth(), m.getDate()) },
+    range: '1m' as const,
+    onRange: jest.fn(),
+    cap: 365,
+    onOpenDay: jest.fn(),
+    t,
+    locale: 'en' as const,
+  };
+
+  it.each([320, 375, 430])('at %i dp wide', async (width) => {
+    const view = await render(<ExpenditureCard {...props} />);
+    await fireEvent(view.getByTestId('expenditure-chart-plot'), 'layout', { nativeEvent: { layout: { width, height: 132 } } });
+    const marks = view.getAllByTestId('expenditure-chart-annotation', { includeHiddenElements: true });
+    const styleOf = (i: number) => Object.assign({}, ...[marks[i].props.style].flat(3).filter(Boolean));
+    const boxOf = (i: number) => {
+      const s = styleOf(i);
+      const w = labelWidth(String(marks[i].props.children), 12);
+      const left = s.right != null ? width - s.right - w : s.left;
+      return { left, right: left + w, top: s.top as number, bottom: (s.top as number) + 15 };
+    };
+    const held = boxOf(marks.findIndex((x) => x.props.children === 'Held for travel →'));
+    const diamond = view.getByTestId('chart-milestone-27', { includeHiddenElements: true });
+    const dx = Number(diamond.props.x) + 4;
+    const dy = Number(diamond.props.y) + 4;
+    // The diamond is on the line, which here runs where row 1 was.
+    expect(dy).toBeGreaterThan(10 + 14 - 4);
+    expect(dy).toBeLessThan(10 + 28 + 4);
+    // The held label's box is clear of it (and so of the flat held line at
+    // the same height), and of the other label.
+    const clear = dy < held.top - 4 || dy > held.bottom + 4 || dx < held.left - 4 || dx > held.right + 4;
+    expect(clear).toBe(true);
+    expect(dy < held.top || dy > held.bottom).toBe(true);
+    const other = boxOf(marks.findIndex((x) => x.props.children !== 'Held for travel →'));
+    expect(other.bottom <= held.top || held.bottom <= other.top || other.right <= held.left || held.right <= other.left).toBe(true);
+  });
+});
+
+// S25 r26 V25-2: the held stretch is dashed, and the legend said dashed =
+// "Formula" — a reader took the trip's held days for the formula again.
+describe('the dashed legend entry names the held stretch (V25-2)', () => {
+  const keys = keysEnding('2026-10-04', 5);
+  const base = {
+    keys,
+    intake: [1800, 1900, null, 2000, 400],
+    days: 5,
+    target: 1850,
+    milestones: {},
+    range: '1m' as const,
+    onRange: jest.fn(),
+    cap: 365,
+    onOpenDay: jest.fn(),
+    t,
+    locale: 'en' as const,
+  };
+  const withFormula = [pt(keys[0], 2300, 'formula'), pt(keys[1], 2380, 'measured'), pt(keys[2], 2420, 'measured'), pt(keys[3], 2460, 'measured'), pt(keys[4], 2500, 'measured')];
+  const allMeasured = withFormula.map((p) => ({ ...p, source: 'measured' as const }));
+
+  it.each([
+    ['formula and held', withFormula, { from: keys[3], kcal: 2420 }, 'Formula or held', 'Formula'],
+    ['held only', allMeasured, { from: keys[3], kcal: 2420 }, 'Held', 'Formula'],
+    ['formula only', withFormula, null, 'Formula', 'Formula or held'],
+  ] as const)('%s', async (_name, series, held, shown, absent) => {
+    const view = await render(<ExpenditureCard {...base} series={series} held={held} />);
+    expect(view.getByText(shown, { includeHiddenElements: true })).toBeTruthy();
+    expect(view.queryByText(absent, { includeHiddenElements: true })).toBeNull();
+  });
+
+  it('has the words in every locale', () => {
+    for (const dict of [en, esPR, ptBR] as Record<string, string>[]) {
+      expect(dict['trends.legendFormulaHeld']).toBeTruthy();
+      expect(dict['trends.legendHeld']).toBeTruthy();
     }
   });
 });

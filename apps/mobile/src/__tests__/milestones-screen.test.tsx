@@ -96,9 +96,13 @@ it('no streak handed over: no header', async () => {
 it('a backfilled row says "Earned", no date — the backfill day was never when it happened (S25 r4 MS-2)', async () => {
   mockParams = {};
   const later = new Date(2026, 11, 3);
-  mockEarned = { 'first-weigh-in': backfill, 'first-workout': backfill, 'streak-7': backfill, 'streak-14': later };
+  mockEarned = { 'first-weigh-in': backfill, 'first-workout': backfill, 'goal-reached': backfill, 'streak-7': backfill, 'streak-14': later };
   const view = await render(<MilestonesScreen />);
-  expect(view.getByTestId('milestone-first-weigh-in')).toHaveTextContent(/Earned$/);
+  // S25 r26 MIL-3: an undated first-* row says it was the first, not a bare
+  // "Earned"; a row with nothing more to say keeps "Earned".
+  expect(view.getByTestId('milestone-first-weigh-in')).toHaveTextContent(/Earned · your first one$/);
+  expect(view.getByTestId('milestone-first-workout')).toHaveTextContent(/Earned · your first one$/);
+  expect(view.getByTestId('milestone-goal-reached')).toHaveTextContent(/Earned$/);
   expect(view.getByTestId('milestone-first-weigh-in')).not.toHaveTextContent(/Nov 30/);
   expect(view.getByTestId('milestone-streak-7').props.accessibilityLabel).toMatch(/Earned/);
   // S25 r25 MIL-2: an undated streak row says what it took, no guessed date.
@@ -162,7 +166,7 @@ it('a data date from before the account existed is not shown', async () => {
   mockEarned = { 'first-weigh-in': backfill, 'streak-7': backfill };
   mockDates = { firstWeighInKey: '2019-03-03' };
   const view = await render(<MilestonesScreen />);
-  expect(view.getByTestId('milestone-first-weigh-in')).toHaveTextContent(/Earned$/);
+  expect(view.getByTestId('milestone-first-weigh-in')).toHaveTextContent(/Earned · your first one$/);
 });
 
 it('rows with their own recorded dates ask the data for nothing', async () => {
