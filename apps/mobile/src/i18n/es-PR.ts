@@ -457,7 +457,7 @@ export const esPR: Record<I18nKey, string> = {
     'El número al que apuntas hoy. Sale de tu mantenimiento y de tu objetivo, y puedes ponerlo tú en Ajustes, Metas diarias.',
   'numbers.glossary.maintenance': 'Mantenimiento',
   'numbers.glossary.maintenanceBody':
-    'Lo que quemas en un día promedio, todo incluido — durmiendo, caminando, entrenando. Come eso y tu peso se mantiene. Come por debajo y bajas. Se mueve mientras registras más: un cambio de 50 o 100 es ruido, no noticia.',
+    'Lo que quemas en un día promedio, entrenamiento incluido. Come eso y tu peso se mantiene; come menos y bajas. Un cambio de 50–100 kcal es ruido.',
   'numbers.glossary.protein': 'Meta de proteína',
   'numbers.glossary.proteinBody':
     'Gramos de proteína al día. Sigue tu peso corporal y no tus calorías, porque está ahí para proteger el músculo mientras bajas grasa.',

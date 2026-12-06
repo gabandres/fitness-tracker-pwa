@@ -500,7 +500,7 @@ export const en = {
     'The number to aim for today. It comes from your maintenance and your goal, and you can set it yourself in Settings, Daily targets.',
   'numbers.glossary.maintenance': 'Maintenance',
   'numbers.glossary.maintenanceBody':
-    'What you burn on an average day, all in — sleeping, walking around, training. Eat that and your weight holds steady. Eat under it and you lose. It moves as you log more: treat a change of 50 or 100 as noise, not news.',
+    'What you burn on an average day, training included. Eat that and your weight holds; eat less and you lose. A change of 50–100 kcal is noise.',
   'numbers.glossary.protein': 'Protein target',
   'numbers.glossary.proteinBody':
     'Grams of protein a day. It tracks your body weight rather than your calories, because it is there to protect muscle while you lose fat.',

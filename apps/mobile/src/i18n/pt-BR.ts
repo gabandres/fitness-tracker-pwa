@@ -455,7 +455,7 @@ export const ptBR: Record<I18nKey, string> = {
     'O número a mirar hoje. Vem da sua manutenção e do seu objetivo, e você pode defini-lo em Ajustes, Metas diárias.',
   'numbers.glossary.maintenance': 'Manutenção',
   'numbers.glossary.maintenanceBody':
-    'O que você gasta num dia médio, tudo incluído — dormindo, andando, treinando. Coma isso e o peso fica estável. Coma abaixo e você emagrece. Muda conforme você registra mais: trate uma variação de 50 ou 100 como ruído, não como notícia.',
+    'O que você gasta num dia médio, treino incluído. Coma isso e o peso se mantém; coma menos e você emagrece. Uma variação de 50–100 kcal é ruído.',
   'numbers.glossary.protein': 'Meta de proteína',
   'numbers.glossary.proteinBody':
     'Gramas de proteína por dia. Acompanha o seu peso corporal, não as suas calorias, porque existe para proteger o músculo enquanto você perde gordura.',
