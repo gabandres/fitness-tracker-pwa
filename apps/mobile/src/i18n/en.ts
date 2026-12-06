@@ -1723,6 +1723,9 @@ export const en = {
   // S25 r17 TRN-1: the REASON the template stays, in plain words.
   'train.rec.finish.partialWhyUp': 'You did {done} of {planned} sets, too few to change the template, so next time starts at {from}. Pick {load} to start there instead.',
   'train.rec.finish.partialWhyDown': 'You did {done} of {planned} sets, too few to change the template, so next time starts at {from}. Pick {load} to start there instead.',
+  // S25 r23 TRN-45: the step was already shown on the card, editor and session.
+  'train.rec.finish.partialBackUp': 'You did {done} of {planned} sets, not enough to keep the step up to {load}, so next time goes back to {from}. Pick {load} to stay there.',
+  'train.rec.finish.partialBackDown': 'You did {done} of {planned} sets, not enough to keep the step down to {load}, so next time goes back to {from}. Pick {load} to stay there.',
   'train.rec.finish.partialWhyAsIs': 'You did {done} of {planned} sets. Keep the template as it is next time, or start at {load}.',
   'train.rec.finish.auto': 'Auto-apply is on — these changes go to {template} when you finish.',
   'train.rec.finish.updated': '{template} updated',

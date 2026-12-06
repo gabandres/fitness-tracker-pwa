@@ -33,6 +33,7 @@ import {
   readableHistory,
   sessionCardioSec,
   sessionCounts,
+  sessionStartLoad,
   templateCounts,
   topWorkingLoad,
   volumeCalls,
@@ -644,6 +645,11 @@ export interface FinishCall {
   /** The load this lift was worked at today (core `topWorkingLoad`), for
    *  "Next time: 175 lb (same as today)" (S25 round 2, Train-1). */
   today?: number | null;
+  /** The load the template card, editor and session showed for this lift
+   *  BEFORE this session (core `sessionStartLoad` over the earlier sessions,
+   *  S25 r23 TRN-45): "175 lb · up from 170 lb". Finish reads it so "the
+   *  template stays" is never said of a step the lifter already saw. */
+  shownStart?: number;
 }
 
 /**
@@ -671,6 +677,8 @@ export function finishCalls(input: {
   // The session being finished has no sleep logged yet; the average reads the
   // ones before it.
   const sleepHours = recentSleepHours(input.recentSessions);
+  // The sessions before this one, as the template card read them.
+  const before = input.recentSessions.filter((s) => s.status === 'completed' && (s.id == null || s.id !== session.id));
   const out: FinishCall[] = [];
   const seen = new Set<string>();
   for (const ex of session.exercises) {
@@ -702,7 +710,8 @@ export function finishCalls(input: {
     }
     const rec = computeRecommendation({ recentSessions: history, catalog }, ex.exerciseId, row, ex, extras);
     if (rec.action === 'none') continue;
-    out.push({ exerciseId: ex.exerciseId, name: ex.name, rec, ...counts });
+    const shownStart = row ? sessionStartLoad(row, before, catalog.find((e) => e.id === ex.exerciseId) ?? null).load : undefined;
+    out.push({ exerciseId: ex.exerciseId, name: ex.name, rec, ...counts, ...(shownStart != null ? { shownStart } : {}) });
   }
   return out;
 }

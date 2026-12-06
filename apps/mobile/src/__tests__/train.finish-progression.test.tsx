@@ -214,6 +214,39 @@ describe('a lift logged in part (S25 Train-2)', () => {
     expect(ui.queryByText(/move down/)).toBeNull();
     expect(ui.getByTestId('finish-call-press-partial')).toHaveTextContent(/too few to change the template, so next time starts at 100\slb\./);
   });
+
+  // S25 r23 TRN-45: the card, editor and session already showed the step
+  // ("105 lb · up from 100 lb", core `sessionStartLoad`). Keeping takes next
+  // time BACK to 100, so "too few to change the template" said the opposite.
+  it('a step the lifter already saw is said as going back, not as the template staying', async () => {
+    const train = makeTrain();
+    const before = {
+      ...session,
+      id: 'before',
+      status: 'completed',
+      date: day(3),
+      exercises: [session.exercises[0]],
+    } as unknown as WorkoutSession;
+    train.recentSessions = [before];
+    train.active = {
+      ...session,
+      exercises: [
+        {
+          ...session.exercises[0],
+          targetLoad: 105,
+          sets: [...cluster(105, 10, 1), { kind: 'activation', group: 2, weight: 105 }, { kind: 'mini', group: 2 }, { kind: 'mini', group: 2 }],
+        },
+        session.exercises[1],
+      ],
+    } as unknown as WorkoutSession;
+    const ui = await open(train);
+    expect(ui.getByTestId('finish-keep-press')).toHaveTextContent(/Start at 100\slb$/);
+    expect(ui.getByTestId('finish-toggle-press')).toHaveTextContent(/Start at 105\slb$/);
+    expect(ui.getByTestId('finish-call-press-partial')).toHaveTextContent(
+      /^You did 3 of 6 sets, not enough to keep the step up to 105\slb, so next time goes back to 100\slb\. Pick 105\slb to stay there\.$/,
+    );
+    expect(ui.queryByText(/too few to change the template/)).toBeNull();
+  });
 });
 
 describe('auto-apply OFF (the default): the template moves only on the tap', () => {

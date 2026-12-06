@@ -1561,6 +1561,8 @@ export const esPR: Record<I18nKey, string> = {
   'train.rec.finish.optMoveDown': '{load} · bajar',
   'train.rec.finish.partialWhyUp': 'Hiciste {done} de {planned} series, muy pocas para cambiar la plantilla, así que la próxima vez empiezas en {from}. Elige {load} para empezar ahí.',
   'train.rec.finish.partialWhyDown': 'Hiciste {done} de {planned} series, muy pocas para cambiar la plantilla, así que la próxima vez empiezas en {from}. Elige {load} para empezar ahí.',
+  'train.rec.finish.partialBackUp': 'Hiciste {done} de {planned} series, no basta para quedarte en la subida a {load}, así que la próxima vez vuelve a {from}. Elige {load} para quedarte ahí.',
+  'train.rec.finish.partialBackDown': 'Hiciste {done} de {planned} series, no basta para quedarte en la bajada a {load}, así que la próxima vez vuelve a {from}. Elige {load} para quedarte ahí.',
   'train.rec.finish.partialWhyAsIs': 'Hiciste {done} de {planned} series. Deja la plantilla como está la próxima vez, o empieza en {load}.',
   'train.rec.finish.auto': 'Aplicar automáticamente está activado — estos cambios van a {template} al terminar.',
   'train.rec.finish.updated': '{template} actualizada',

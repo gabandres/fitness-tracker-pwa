@@ -1554,6 +1554,8 @@ export const ptBR: Record<I18nKey, string> = {
   'train.rec.finish.optMoveDown': '{load} · baixar',
   'train.rec.finish.partialWhyUp': 'Você fez {done} de {planned} séries, poucas para mudar o modelo, então na próxima vez você começa em {from}. Escolha {load} para começar aí.',
   'train.rec.finish.partialWhyDown': 'Você fez {done} de {planned} séries, poucas para mudar o modelo, então na próxima vez você começa em {from}. Escolha {load} para começar aí.',
+  'train.rec.finish.partialBackUp': 'Você fez {done} de {planned} séries, não o bastante para manter a subida para {load}, então da próxima vez volta para {from}. Escolha {load} para ficar nele.',
+  'train.rec.finish.partialBackDown': 'Você fez {done} de {planned} séries, não o bastante para manter a descida para {load}, então da próxima vez volta para {from}. Escolha {load} para ficar nele.',
   'train.rec.finish.partialWhyAsIs': 'Você fez {done} de {planned} séries. Deixe o modelo como está na próxima vez, ou comece em {load}.',
   'train.rec.finish.auto': 'A aplicação automática está ligada — essas mudanças vão para {template} ao concluir.',
   'train.rec.finish.updated': '{template} atualizado',

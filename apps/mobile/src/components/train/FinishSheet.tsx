@@ -1305,8 +1305,19 @@ function FinishCallRow({
             {/* Says what each chip does, with the numbers (S25 r12 TRN-2):
                 "the template stays unless you pick 175 lb" made the reader
                 work out which chip that was. */}
+            {/* The lifter already saw the step (S25 r23 TRN-45): the card,
+                editor and session said "175 lb · up from 170 lb", so the
+                default chip takes next time BACK to 170, and "too few to
+                change the template" said the opposite. */}
             {change.from == null
               ? t('train.rec.finish.partialWhyAsIs', { done: call.logged, planned: call.planned, load: fmt(change.to) })
+              : call.shownStart != null && Math.abs(call.shownStart - change.to) < 0.01 && Math.abs(change.to - change.from) >= 0.01
+              ? t(change.to > change.from ? 'train.rec.finish.partialBackUp' : 'train.rec.finish.partialBackDown', {
+                  done: call.logged,
+                  planned: call.planned,
+                  from: fmt(change.from),
+                  load: fmt(change.to),
+                })
               : t(change.to >= change.from ? 'train.rec.finish.partialWhyUp' : 'train.rec.finish.partialWhyDown', {
                   done: call.logged,
                   planned: call.planned,
