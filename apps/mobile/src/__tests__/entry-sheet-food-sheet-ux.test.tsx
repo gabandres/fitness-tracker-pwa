@@ -195,6 +195,20 @@ it('scales every macro in the form in place, from one portion row (S25 r3 FD-1)'
   expect(screen.getByTestId('entry-protein').props.value).toBe('32');
 });
 
+// S25 r21 EDIT-2: "Servings 1 × 452 kcal" beside a Calories box of 452 — per
+// serving or the total? The box is the total (the stepper scales it), and past
+// one serving its label says so.
+it('names the Calories box the total once servings are not 1 (S25 r21 EDIT-2)', async () => {
+  const screen = await render(<EntrySheet visible editing={null} onSave={jest.fn()} onClose={jest.fn()} />);
+  await fireEvent.press(screen.getByTestId('open-manual'));
+  await fireEvent.changeText(screen.getByTestId('entry-calories'), '452');
+  expect(screen.queryByText('Total calories (kcal)', { includeHiddenElements: true })).toBeNull();
+  await fireEvent.press(screen.getByTestId('entry-portion-more'));
+  await fireEvent.press(screen.getByTestId('entry-portion-more'));
+  expect(screen.getByTestId('entry-calories').props.value).toBe('904');
+  expect(screen.getByText('Total calories (kcal)', { includeHiddenElements: true })).toBeTruthy();
+});
+
 it('confirms a My Foods save once, and a second tap does not write a duplicate', async () => {
   const onSaveCustomFood = jest.fn().mockResolvedValue(undefined);
   const screen = await render(

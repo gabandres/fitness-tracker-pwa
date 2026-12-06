@@ -3269,6 +3269,7 @@ export const esPR: Record<I18nKey, string> = {
   'a11y.heroPfKcalOne': '{kcal} de {max} calorías',
   'settings.proteinFirst': 'Proteína primero',
   'settings.proteinFirstSub': 'Muestra la proteína primero en Hoy y Tendencias; tus metas no cambian',
+  'entry.caloriesKcalTotal': 'Calorías en total (kcal)',
   'entry.caloriesKcal': 'Calorías (kcal)',
   'mealText.proteinA11y': 'Proteína, gramos',
   'mealText.carbsA11y': 'Carbohidratos, gramos',

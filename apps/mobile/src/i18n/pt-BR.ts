@@ -3252,6 +3252,7 @@ export const ptBR: Record<I18nKey, string> = {
   'a11y.heroPfKcalOne': '{kcal} de {max} calorias',
   'settings.proteinFirst': 'Proteína primeiro',
   'settings.proteinFirstSub': 'Mostra a proteína primeiro em Hoje e Tendências; suas metas não mudam',
+  'entry.caloriesKcalTotal': 'Calorias no total (kcal)',
   'entry.caloriesKcal': 'Calorias (kcal)',
   'mealText.proteinA11y': 'Proteína, gramas',
   'mealText.carbsA11y': 'Carboidratos, gramas',

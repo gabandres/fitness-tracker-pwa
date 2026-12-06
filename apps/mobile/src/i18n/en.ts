@@ -3496,6 +3496,7 @@ export const en = {
   'a11y.heroPfKcalOne': '{kcal} of {max} calories',
   'settings.proteinFirst': 'Protein first',
   'settings.proteinFirstSub': "Shows protein first on Today and Trends; targets don't change",
+  'entry.caloriesKcalTotal': 'Total calories (kcal)',
   'entry.caloriesKcal': 'Calories (kcal)',
   'mealText.proteinA11y': 'Protein, grams',
   'mealText.carbsA11y': 'Carbs, grams',

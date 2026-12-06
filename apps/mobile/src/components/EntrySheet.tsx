@@ -2757,7 +2757,10 @@ export function EntrySheet({
                     <Field
                       // The unit in the caption; the field's spoken name stays
                       // the word, since "kcal" is read letter by letter.
-                      label={t('entry.caloriesKcal')}
+                      // The box is the TOTAL: the servings stepper scales it
+                      // (2 × 452 → 904). With 1 serving it read as either
+                      // (S25 r21 EDIT-2); past one it says so.
+                      label={t(!gramCtx && portionCount !== 1 ? 'entry.caloriesKcalTotal' : 'entry.caloriesKcal')}
                       labelled
                       fit={!headStacked}
                       style={headStacked ? undefined : styles.headKcal}
