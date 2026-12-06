@@ -355,7 +355,14 @@ export function MealText({ forDate, onAddMany, onCancel, onClose, seedText, onDi
         testID="mealtext-input"
       />
       <Text style={styles.hint}>{phase === 'error' ? t('mealText.noItems') : t('mealText.hint')}</Text>
-      {phase === 'resolving' ? <ActivityIndicator color={colors.teal} style={styles.resolving} testID="mealtext-resolving" /> : null}
+      {/* The wait says what it is doing (S25 r23 Describe): a bare spinner
+          under the hint gave no sign the lookup had started or what it was. */}
+      {phase === 'resolving' ? (
+        <View style={styles.resolving} accessibilityLiveRegion="polite" testID="mealtext-resolving">
+          <ActivityIndicator color={colors.teal} />
+          <Text style={styles.hint}>{t('mealText.resolving')}</Text>
+        </View>
+      ) : null}
     </View>
   );
 }
@@ -446,5 +453,5 @@ const createStyles = ({ colors }: Theme) => StyleSheet.create({
     color: colors.ink,
     textAlign: 'center',
   },
-  resolving: { alignSelf: 'center', marginTop: space.sm },
+  resolving: { alignSelf: 'center', marginTop: space.sm, flexDirection: 'row', alignItems: 'center', gap: space.sm },
 });
