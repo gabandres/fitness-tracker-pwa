@@ -1341,6 +1341,11 @@ export function EntrySheet({
         // Name field sitting right above it.
         onPrev={prev ? () => macroRefs[prev].current?.focus() : () => nameRef.current?.focus()}
         onNext={next ? () => macroRefs[next].current?.focus() : undefined}
+        // Once the form can log, the bar's right button IS the header's Add
+        // (S25 r21 WRITE-5): "Done" beside a faint header Add was tapped as
+        // the confirm, and nothing was logged. Before that, Done dismisses.
+        done={!canSave}
+        action={canSave ? { label: editing ? t('common.save') : t('entry.add'), onPress: save, testID: `entry-kb-add-${f}` } : undefined}
       />
     );
   }

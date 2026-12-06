@@ -161,3 +161,17 @@ it('calls the name optional only on the blank form (S25 r3 FD-1)', async () => {
   await fireEvent.press(screen.getByTestId('open-manual'));
   expect(screen.getByText('Name (optional)', { includeHiddenElements: true })).toBeTruthy();
 });
+
+// S25 r21 WRITE-5: "Done" on the keyboard bar sat beside the faint header
+// "Add"; a first-timer tapped Done and nothing was logged.
+it('once the form can log, the keyboard bar says Add and logs (S25 r21 WRITE-5)', async () => {
+  const onSave = jest.fn();
+  const screen = await render(<EntrySheet visible editing={null} onSave={onSave} onClose={jest.fn()} unitSystem="us" />);
+  await fireEvent.press(screen.getByTestId('open-manual'));
+  expect(screen.queryByTestId('entry-kb-add-calories')).toBeNull();
+  await fireEvent.changeText(screen.getByTestId('entry-calories'), '250');
+  const add = screen.getByTestId('entry-kb-add-calories');
+  expect(add).toHaveTextContent('Add');
+  await fireEvent.press(add);
+  expect(onSave).toHaveBeenCalledTimes(1);
+});

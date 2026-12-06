@@ -610,7 +610,10 @@ describe('iOS keyboard bar on the number pads', () => {
     );
     expect(new Set(ids).size).toBe(4);
     // The id carries a per-mount suffix after '#' (S23-14); test ids do not.
-    for (const id of ids) expect(screen.getByTestId(`${id.split('#')[0]}-done`)).toBeTruthy();
+    // A picked food can log, so each bar's right button is Add, not Done
+    // (S25 r21 WRITE-5).
+    for (const f of ['calories', 'protein', 'carbs', 'fat']) expect(screen.getByTestId(`entry-kb-add-${f}`)).toHaveTextContent('Add');
+    for (const id of ids) expect(screen.queryByTestId(`${id.split('#')[0]}-done`)).toBeNull();
 
     // Grams and the typed factor keep RN's own toolbar, with its button in the
     // user's language (it was hardcoded English).
@@ -621,7 +624,7 @@ describe('iOS keyboard bar on the number pads', () => {
     expect(screen.getByTestId('entry-label').props.inputAccessoryViewID).toBeUndefined();
   });
 
-  it('runs ‹ from kcal up to Name, greys › at fat, and Done dismisses without saving', async () => {
+  it('runs ‹ from kcal up to Name, greys › at fat, and Done dismisses without saving until the form can log', async () => {
     const onSave = jest.fn();
     const screen = await render(<EntrySheet visible editing={null} onSave={onSave} onClose={jest.fn()} />);
     await fireEvent.press(screen.getByTestId('open-manual'));
@@ -635,11 +638,15 @@ describe('iOS keyboard bar on the number pads', () => {
     expect(state(`${bar('fat')}-next`)).toEqual(expect.objectContaining({ disabled: true }));
     expect(state(`${bar('fat')}-prev`)).toEqual(expect.objectContaining({ disabled: false }));
 
-    await fireEvent.changeText(screen.getByTestId('entry-calories'), '300');
+    // Nothing to log yet: Done only dismisses.
     const dismiss = jest.spyOn(Keyboard, 'dismiss');
     await fireEvent.press(screen.getByTestId(`${bar('calories')}-done`));
     expect(dismiss).toHaveBeenCalled();
     expect(onSave).not.toHaveBeenCalled();
+    // Valid: Done gives way to Add (S25 r21 WRITE-5).
+    await fireEvent.changeText(screen.getByTestId('entry-calories'), '300');
+    expect(screen.queryByTestId(`${bar('calories')}-done`)).toBeNull();
+    expect(screen.getByTestId('entry-kb-add-calories')).toHaveTextContent('Add');
   });
 });
 
