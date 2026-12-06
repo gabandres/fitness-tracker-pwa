@@ -2394,7 +2394,7 @@ export const en = {
   'settings.privacyPolicy': 'Privacy policy',
   'settings.termsOfUse': 'Terms of use',
   'settings.supportHelp': 'Help & support',
-  'settings.medicalDisclaimer': 'Ignia is not a medical device and does not provide medical advice. Talk to a doctor or registered dietitian before making clinically meaningful changes to how you eat.',
+  'settings.medicalDisclaimer': 'Ignia is not a medical device. Its numbers are estimates, not medical advice. Check with a doctor or registered dietitian before a big change to how you eat.',
   'settings.dataCredit': 'Food data from Open Food Facts (ODbL) and USDA FoodData Central.',
   'pro.badge': 'Pro',
   'pro.upsellSub': 'Unlock this and more with a one-time Ignia Pro purchase.',
@@ -3639,7 +3639,7 @@ export const en = {
   // ── UX_AUDIT §S24 standards sweep (2026-11-19) ──
   'medication.title': 'Medication',
   'medication.settingsSub': 'Dose days and what you logged, kept on this phone',
-  'medication.intro': 'A record of what you take and when. Ignia does not give medical advice.',
+  'medication.intro': 'A record of what you take and when, not medical advice.',
   'medication.privacy': 'Never leaves this phone. Signing out removes it.',
   'medication.emptyTitle': 'Nothing here yet',
   'medication.emptyLead': 'Add one to keep:',

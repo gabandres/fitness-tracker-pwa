@@ -2201,7 +2201,7 @@ export const ptBR: Record<I18nKey, string> = {
   'settings.privacyPolicy': 'Política de privacidade',
   'settings.termsOfUse': 'Termos de uso',
   'settings.supportHelp': 'Ajuda e suporte',
-  'settings.medicalDisclaimer': 'O Ignia não é um dispositivo médico e não fornece aconselhamento médico. Converse com um médico ou nutricionista antes de fazer mudanças clinicamente significativas na sua alimentação.',
+  'settings.medicalDisclaimer': 'O Ignia não é um dispositivo médico. Seus números são estimativas, não aconselhamento médico. Fale com um médico ou nutricionista antes de uma grande mudança na sua alimentação.',
   'settings.dataCredit': 'Dados de alimentos do Open Food Facts (ODbL) e do USDA FoodData Central.',
   'pro.badge': 'Pro',
   'pro.upsellSub': 'Desbloqueie isto e mais com uma compra única do Ignia Pro.',
@@ -3391,7 +3391,7 @@ export const ptBR: Record<I18nKey, string> = {
   // ── UX_AUDIT §S24 standards sweep (2026-11-19) ──
   'medication.title': 'Medicamentos',
   'medication.settingsSub': 'Dias de dose e o que você registrou, guardado neste celular',
-  'medication.intro': 'Um registro do que você toma e quando. O Ignia não dá orientação médica.',
+  'medication.intro': 'Um registro do que você toma e quando, não aconselhamento médico.',
   'medication.privacy': 'Nunca sai deste celular. Sair da conta o apaga.',
   'medication.emptyTitle': 'Ainda não há nada aqui',
   'medication.emptyLead': 'Adicione um para guardar:',

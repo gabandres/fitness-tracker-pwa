@@ -2218,7 +2218,7 @@ export const esPR: Record<I18nKey, string> = {
   'settings.privacyPolicy': 'Política de privacidad',
   'settings.termsOfUse': 'Términos de uso',
   'settings.supportHelp': 'Ayuda y soporte',
-  'settings.medicalDisclaimer': 'Ignia no es un dispositivo médico y no da consejo médico. Habla con un médico o nutricionista antes de hacer cambios clínicamente importantes en tu alimentación.',
+  'settings.medicalDisclaimer': 'Ignia no es un dispositivo médico. Sus números son estimados, no consejo médico. Consulta a un médico o nutricionista antes de un cambio grande en tu alimentación.',
   'settings.dataCredit': 'Datos de alimentos de Open Food Facts (ODbL) y USDA FoodData Central.',
   'pro.badge': 'Pro',
   'pro.upsellSub': 'Desbloquea esto y más con una compra única de Ignia Pro.',
@@ -3408,7 +3408,7 @@ export const esPR: Record<I18nKey, string> = {
   // ── UX_AUDIT §S24 standards sweep (2026-11-19) ──
   'medication.title': 'Medicamentos',
   'medication.settingsSub': 'Días de dosis y lo que registraste, guardado en este teléfono',
-  'medication.intro': 'Un registro de lo que tomas y cuándo. Ignia no da consejo médico.',
+  'medication.intro': 'Un registro de lo que tomas y cuándo, no consejo médico.',
   'medication.privacy': 'Nunca sale de este teléfono. Cerrar sesión lo borra.',
   'medication.emptyTitle': 'Todavía no hay nada aquí',
   'medication.emptyLead': 'Añade uno para guardar:',

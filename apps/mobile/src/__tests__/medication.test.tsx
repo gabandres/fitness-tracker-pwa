@@ -186,7 +186,7 @@ describe('the Medication screen', () => {
   it('opens on what it is, where it lives, and nothing else', async () => {
     const ui = await render(<MedicationScreen />);
     await settle();
-    expect(ui.getByTestId('medication-intro')).toHaveTextContent(/does not give medical advice/);
+    expect(ui.getByTestId('medication-intro')).toHaveTextContent(/not medical advice/);
     expect(ui.getByTestId('medication-privacy')).toHaveTextContent(/^Never leaves this phone\. Signing out removes it\.$/);
     // S25 r8 Visual: the empty state says what a record holds.
     expect(ui.getByTestId('medication-empty')).toHaveTextContent(

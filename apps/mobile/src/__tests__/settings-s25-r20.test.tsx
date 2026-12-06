@@ -11,6 +11,16 @@ import { TravelSettingsCard } from '@/components/TravelSettingsCard';
 
 const dayFromToday = (n: number) => calendarDateKey(addDays(new Date(), n));
 
+describe('COPY-1: one medical disclaimer, one wording', () => {
+  it('Daily targets, Data & account and Medication all say "not medical advice"; two name the same check', () => {
+    const { en } = jest.requireActual('@/i18n/en');
+    for (const k of ['targets.doctorNote', 'settings.medicalDisclaimer', 'medication.intro']) expect(en[k]).toMatch(/not medical advice/);
+    for (const k of ['targets.doctorNote', 'settings.medicalDisclaimer']) {
+      expect(en[k]).toMatch(/Check with a doctor or registered dietitian before a big change/);
+    }
+  });
+});
+
 describe('V17-2: the travel card says when a no-gym week ends', () => {
   it('names an active home-plan week note and its end date, read-only', async () => {
     const profile = {
