@@ -210,11 +210,15 @@ env:
 - tapOn: {id: 'tab-trends', optional: true}
 # 'budget-open-day' is the Android long-press menu only, and the bars'
 # 'budget-bar-<date>' ids sit inside the strip's ONE accessible element, which
-# iOS does not expose to Maestro (r8 CAP-1). Tap Monday's column inside the
-# strip instead: the first of seven columns, so 7% across; a past (or live)
-# day every day of the week. Centred first so it cannot land under the tab bar.
-- scrollUntilVisible: {element: {id: 'budget-strip'}, direction: DOWN, timeout: 20000, centerElement: true, optional: true}
-- tapOn: {id: 'budget-strip', point: '7%,50%', optional: true}
+# iOS does not expose to Maestro (r8 CAP-1). Tap Monday's column instead: the
+# first of seven columns, so 7% across; a past (or live) day every day of the
+# week. Centred first so it cannot land under the tab bar.
+# Through 'budget-bar-area', the plain View around the strip (S25 r25 CAP-2):
+# the r24 scroll to 'budget-strip' (on the native accessible-chart view) never
+# arrived and the frame was the Protein card. The area is the target key
+# (top ~20%) over the bars: 75% down is in the bars. Unverified on a device.
+- scrollUntilVisible: {element: {id: 'budget-bar-area'}, direction: DOWN, timeout: 20000, centerElement: true, optional: true}
+- tapOn: {id: 'budget-bar-area', point: '7%,75%', optional: true}
 - waitForAnimationToEnd: {timeout: 3000}
 - takeScreenshot: ${OUT}/s-budget-day
 

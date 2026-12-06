@@ -407,6 +407,8 @@ describe('the budget face', () => {
     // "Used" names the assumed day too, so it and "Remaining" add up (C1).
     expect(view.getByText('4,500 + 1,850 assumed of 12,950 kcal')).toBeTruthy();
     expect(view.getByTestId('budget-strip').props.accessibilityRole).toBe('adjustable');
+    // The capture flow's handle (S25 r25 CAP-2): a plain View around the strip.
+    expect(within(view.getByTestId('budget-bar-area')).getByTestId('budget-strip')).toBeTruthy();
   });
 
   it('leads with one takeaway, under its title inside the card (S25 r3 TR-3)', async () => {

@@ -1608,7 +1608,12 @@ function Budget({
           outline AT the target, because that is what the arithmetic assumed.
           Tap a day to open it in History (it was long-press only, and nothing
           said so); long-press is the system context menu on iOS. */}
-      <View style={styles.barArea}>
+      {/* A plain View with an id for the capture flow (S25 r25 CAP-2): the
+          r24 scroll to 'budget-strip', which sits on the native
+          accessible-chart view, never arrived (the frame was the Protein
+          card) and its tap went nowhere. A plain View's id is what every
+          other capture step finds. Not flattened, so the id exists. */}
+      <View style={styles.barArea} collapsable={false} testID="budget-bar-area">
         {/* The target, named once at the top of the bar area (S25 r11 TB-2):
             in a gutter beside Sunday it wrapped to "Target / 2,331", its top
             line clipped above the strip, with the gutter's tick left as a
