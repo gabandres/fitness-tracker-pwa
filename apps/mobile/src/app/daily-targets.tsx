@@ -38,7 +38,7 @@ import * as haptics from '@/lib/haptics';
 import { announce } from '@/lib/a11y';
 import { useStacked } from '@/lib/font-scale';
 import { useTheme, useThemedStyles, type Theme } from '@/lib/theme-context';
-import { contentColumn, font, radius, space, TARGET } from '@/theme';
+import { CONTENT_MAX_WIDTH, contentColumn, font, radius, space, TARGET } from '@/theme';
 import { useHeaderSave } from '@/components/HeaderSaveButton';
 import { ConfirmHost, confirm } from '@/components/ConfirmSheet';
 import { GoalPaceFields, paceFor } from '@/components/GoalPaceFields';
@@ -640,7 +640,10 @@ const createStyles = ({ colors }: Theme) =>
     textBtnText: { fontSize: font.small, color: colors.ink, fontWeight: '700', textDecorationLine: 'underline' },
     error: { color: colors.danger, fontSize: font.small },
     saveReason: {
-      ...contentColumn,
+      // A Text: contentColumn is a ViewStyle, so its keys are spelled out.
+      width: '100%',
+      maxWidth: CONTENT_MAX_WIDTH,
+      alignSelf: 'center',
       fontSize: font.small,
       color: colors.muted,
       textAlign: 'center',
