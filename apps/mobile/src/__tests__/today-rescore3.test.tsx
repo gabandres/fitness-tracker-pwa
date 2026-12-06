@@ -207,6 +207,11 @@ describe('History day — re-score 3', () => {
       expect(view.queryByText(/under target|short of target/)).toBeNull();
       expect(view.getByTestId('day-counted-at-target')).toHaveTextContent("Counted at target in this week's budget");
       expect(view.queryByTestId('day-carbs-fat')).toBeNull();
+      // S25 r24 HIS-5: no reconstructed "of 2,100 kcal" / "of 145 g" over an
+      // empty day; Trends draws that day at today's target.
+      expect(view.queryByTestId('day-calorie-target')).toBeNull();
+      expect(view.queryByTestId('day-protein-target')).toBeNull();
+      expect(view.queryByText(/^of 2,100/)).toBeNull();
     });
 
     it('a past week says "Nothing logged" with no budget line', async () => {
@@ -224,6 +229,7 @@ describe('History day — re-score 3', () => {
       const view = await render(<DayDetail />);
       expect(view.getByTestId('day-kcal-status')).toHaveTextContent('1,460 kcal under target');
       expect(view.getByTestId('day-carbs-fat')).toBeTruthy();
+      expect(view.getByTestId('day-calorie-target')).toHaveTextContent('of 2,100 kcal');
     });
   });
 

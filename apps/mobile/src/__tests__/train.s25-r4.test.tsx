@@ -85,6 +85,44 @@ describe('the RIR sheet preselects nothing (TR-12)', () => {
     await fireEvent.press(ui.getByTestId('set-sheet-rir-3'));
     expect(onRir).toHaveBeenLastCalledWith(3);
   });
+
+  // S25 r24 TRN-47: six equal chips gave a first-timer no anchor. Last time's
+  // answer is outlined and named, still not picked.
+  it('outlines and names last time\'s RIR, without picking it', async () => {
+    const { StyleSheet } = require('react-native');
+    const onRir = jest.fn();
+    const ui = await render(
+      <SetRowSheet visible set={{ kind: 'working' } as WorkoutSet} lastRir={2} label="1" onClose={jest.fn()} onKind={jest.fn()} onRir={onRir} onRemove={jest.fn()} />,
+    );
+    expect(ui.getByTestId('set-sheet-rir-last')).toHaveTextContent('Last time: 2 left.');
+    const last = ui.getByTestId('set-sheet-rir-2');
+    expect(last.props.accessibilityState).toEqual({ selected: false, checked: false });
+    expect(StyleSheet.flatten(last.props.style).borderWidth).toBe(2);
+    expect(StyleSheet.flatten(ui.getByTestId('set-sheet-rir-3').props.style).borderWidth).toBe(1);
+    expect(onRir).not.toHaveBeenCalled();
+  });
+
+  it('once a RIR is logged, the hint and outline step aside', async () => {
+    const { StyleSheet } = require('react-native');
+    const ui = await render(
+      <SetRowSheet visible set={{ kind: 'working', rir: 3 } as WorkoutSet} lastRir={2} label="1" onClose={jest.fn()} onKind={jest.fn()} onRir={jest.fn()} onRemove={jest.fn()} />,
+    );
+    expect(ui.queryByTestId('set-sheet-rir-last')).toBeNull();
+    expect(StyleSheet.flatten(ui.getByTestId('set-sheet-rir-2').props.style).borderWidth).toBe(1);
+  });
+});
+
+// S25 r24 TRN-49: the exercise sheet's "Merge" row carries a chevron, like
+// "Rename or change muscles"; an ellipsis as well was two conventions at once.
+describe('the merge row has one "more" cue (TRN-49)', () => {
+  it('no ellipsis on the chevron row, in any locale', () => {
+    const { esPR } = require('@/i18n/es-PR');
+    const { ptBR } = require('@/i18n/pt-BR');
+    for (const dict of [en, esPR, ptBR]) expect(dict['train.mergeWith']).not.toMatch(/(…|\.\.\.)$/);
+    const src = readFileSync(join(__dirname, '..', 'components/train/ExerciseDetailSheet.tsx'), 'utf8');
+    const row = src.slice(src.indexOf("t('train.mergeWith')"), src.indexOf("t('train.mergeWith')") + 400);
+    expect(row).toMatch(/chevron-forward/);
+  });
 });
 
 describe('the workout pill says a duration, not a clock (TR-14)', () => {

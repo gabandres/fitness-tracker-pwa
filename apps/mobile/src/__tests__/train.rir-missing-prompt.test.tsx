@@ -34,6 +34,7 @@ const mockActive = {
 } as unknown as WorkoutSession;
 
 const mockDispatch = jest.fn().mockResolvedValue(undefined);
+let mockRecent: WorkoutSession[] = [];
 
 // Native sheets present through a root `sheet` route that does not exist
 // under jest; the JS sheet renders its children in place, which is what this
@@ -56,7 +57,7 @@ jest.mock('@/hooks/useTrain', () => ({
     templates: [],
     drafts: [],
     pendingLoadTestFor: () => null,
-    recentSessions: [],
+    recentSessions: mockRecent,
     active: mockActive,
     saving: false,
     editingExisting: false,
@@ -92,6 +93,10 @@ jest.mock('@/hooks/useRestTimer', () => ({
 
 import TrainScreen from '@/app/(app)/train';
 
+beforeEach(() => {
+  mockRecent = [];
+});
+
 describe('RIR missing — enter it?', () => {
   it('shows under a ticked activation with no RIR, and only there', async () => {
     const ui = await render(<TrainScreen />);
@@ -114,5 +119,39 @@ describe('RIR missing — enter it?', () => {
     expect(mockDispatch.mock.calls.map((c) => c[0])).toContainEqual(
       expect.objectContaining({ type: 'patchSet', exerciseIndex: 0, setIndex: 0, patch: { rir: 0 } }),
     );
+  });
+
+  // S25 r24 TRN-47: the picker names last session's RIR on the same row (same
+  // kind of set) and outlines its chip; nothing is picked for the user.
+  it('the picker names last time\'s RIR on this row', async () => {
+    mockRecent = [
+      {
+        id: 'prev',
+        date: new Date(2026, 9, 9, 7),
+        status: 'completed',
+        exercises: [
+          {
+            exerciseId: 'rdl',
+            name: 'DB Romanian deadlift',
+            logStyle: 'weight-reps',
+            cues: [],
+            sets: [{ kind: 'activation', group: 1, weight: 35, reps: 12, rir: 2, done: true }],
+          },
+        ],
+      } as unknown as WorkoutSession,
+    ];
+    const ui = await render(<TrainScreen />);
+    await waitFor(() => expect(ui.getByTestId('set-rir-missing-0-0')).toBeTruthy());
+    await fireEvent.press(ui.getByTestId('set-rir-missing-0-0'));
+    await waitFor(() => expect(ui.getByTestId('set-sheet-rir-last')).toHaveTextContent('Last time: 2 left.'));
+    expect(ui.getByTestId('set-sheet-rir-2').props.accessibilityState).toMatchObject({ selected: false });
+  });
+
+  it('no history: no last-time line', async () => {
+    const ui = await render(<TrainScreen />);
+    await waitFor(() => expect(ui.getByTestId('set-rir-missing-0-0')).toBeTruthy());
+    await fireEvent.press(ui.getByTestId('set-rir-missing-0-0'));
+    await waitFor(() => expect(ui.getByTestId('set-sheet-rir-0')).toBeTruthy());
+    expect(ui.queryByTestId('set-sheet-rir-last')).toBeNull();
   });
 });

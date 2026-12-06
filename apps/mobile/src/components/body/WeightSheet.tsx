@@ -86,7 +86,12 @@ export function WeightSheet({
   onSave,
   onDelete,
   onClose,
+  trendLb = null,
 }: {
+  /** The weight trend now, in lb (Body's "Trend now"): a line under the
+   *  note says it, so the sheet says what a weigh-in feeds (S25 r24 BW-2).
+   *  Null: no line. */
+  trendLb?: number | null;
   visible: boolean;
   /** The day the sheet opens on — a tapped row's, or today. */
   initialDateKey: string;
@@ -350,6 +355,14 @@ export function WeightSheet({
       >
         {note.text}
       </Text>
+      {/* The number a weigh-in moves (S25 r24 BW-2): Save said nothing of
+          the trend; the receipt after it ("Saved · trend −0.2 lb") is the
+          other half. Hidden behind a warning, which comes first. */}
+      {trendLb != null && note.tone === 'plain' ? (
+        <Text style={styles.sheetNote} testID="weight-trend-line">
+          {t('body.weightTrendLine', { n: fmt(trendLb), unit })}
+        </Text>
+      ) : null}
       {askedNoChange && unchanged ? (
         <Text style={styles.sheetNote} accessibilityLiveRegion="polite" testID="weight-no-change">
           {t('entry.saveHintNoChange')}

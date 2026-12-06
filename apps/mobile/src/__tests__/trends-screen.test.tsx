@@ -501,14 +501,22 @@ describe('the budget face', () => {
     mockTrends.mockReturnValue(state({ budget: budgetOf([1000, 1000, 1000, 1000, 1000, 1000, 500], 7, 1850, 2017) }));
     const view = await render(<Trends />);
     expect(view.getByTestId('budget-takeaway')).toHaveTextContent(/^Last day: 1,350 kcal left today\./);
-    // S25 r23 TR-24: no "rest of the week" on its last day; today's ceiling
-    // instead, maintenance less what today holds: 2,017 − 500.
-    expect(view.getByTestId('budget-capped')).toHaveTextContent(
-      /^Today stops at your 2,017 kcal maintenance: 1,517 kcal more at most\.$/,
-    );
+    // S25 r23 TR-24: no "rest of the week" on its last day. S25 r24 TR-24b:
+    // and, with today still under its target, no ceiling either — "1,350
+    // left today" is the one number for today.
+    expect(view.queryByTestId('budget-capped')).toBeNull();
+    expect(view.queryByText(/more at most/)).toBeNull();
     expect(view.queryByText(/rest of the week/)).toBeNull();
     expect(view.queryByText(/6,450/)).toBeNull();
     expect(view.queryByTestId('budget-per-day')).toBeNull();
+  });
+
+  it('on the last day past its target, the ceiling shows: maintenance less what today holds (S25 r24 TR-24b)', async () => {
+    mockTrends.mockReturnValue(state({ budget: budgetOf([1000, 1000, 1000, 1000, 1000, 1000, 1900], 7, 1850, 2017) }));
+    const view = await render(<Trends />);
+    expect(view.getByTestId('budget-capped')).toHaveTextContent(
+      /^Today stops at your 2,017 kcal maintenance: 117 kcal more at most\.$/,
+    );
   });
 
   it('on the last day past maintenance already, the cap line says so with no amount (S25 r23 TR-24)', async () => {

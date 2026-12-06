@@ -1213,6 +1213,7 @@ function BodyScreen({ onRetry }: { onRetry: () => void }) {
         weights={weights}
         unitSystem={unitSystem}
         initialText={weighPrefill}
+        trendLb={trendWeight}
         onClose={() => setWeightOpen(false)}
         onSave={(lb, key) => saveWeight(lb, key)}
         onDelete={(key) => {

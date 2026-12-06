@@ -132,15 +132,25 @@ describe('FAST-1 / SHEET-1 — the fasting sheet', () => {
     const start = StyleSheet.flatten(view.getByTestId('fast-start-now').props.style);
     expect(inks).toContain(start.backgroundColor);
     expect(accents).not.toContain(start.backgroundColor);
-    // No header Save until a past-fast row is touched (S25 r22 FAST-3): Start
-    // now is the one ask on arrival.
-    expect(view.queryByTestId('fast-save')).toBeNull();
-    // ...and says where it will be (S25 r23 FAST-4), until a row is touched.
-    expect(view.getByTestId('fast-past-hint')).toHaveTextContent('Pick when it started and ended. Save appears at the top.');
-    await fireEvent.press(view.getByTestId('fast-start-row'));
+    // The header Save is there on arrival, faint, as on every form (S25 r24
+    // FAST-5): no hidden confirm, and no line saying where it will appear.
     expect(view.queryByTestId('fast-past-hint')).toBeNull();
+    expect(view.queryByText(/Save appears at the top/)).toBeNull();
     const save = view.getByTestId('fast-save');
     expect(save).toHaveTextContent('Save past fast');
+    expect(save.props.accessibilityState).toMatchObject({ disabled: true });
+    expect(view.getByLabelText('Save past fast. Pick when the fast started and ended to save it.')).toBeTruthy();
+    // A faint tap says why and outlines both unpicked rows.
+    const border = (id: string) => StyleSheet.flatten(view.getByTestId(id).props.style).borderWidth;
+    expect(border('fast-start-row')).toBe(1);
+    await fireEvent.press(save);
+    expect(view.getByTestId('fast-save-hint')).toHaveTextContent('Pick when the fast started and ended to save it.');
+    expect(border('fast-start-row')).toBe(2);
+    expect(border('fast-end-row')).toBe(2);
+    // Picking the start clears its outline; the end keeps its own.
+    await fireEvent.press(view.getByTestId('fast-start-row'));
+    expect(border('fast-start-row')).toBe(1);
+    expect(border('fast-end-row')).toBe(2);
     // Top right since S25 r21 SAVE-1, a text button with no fill; faint until
     // both times are picked.
     expect(StyleSheet.flatten(save.props.style).backgroundColor).toBeUndefined();
@@ -161,7 +171,7 @@ describe('FAST-1 / SHEET-1 — the fasting sheet', () => {
     expect(view.getByTestId('fast-start-row')).toHaveTextContent(/Pick a day and time/);
     expect(view.getByTestId('fast-end-row')).toHaveTextContent(/Pick a day and time/);
     expect(view.queryByTestId('fast-duration')).toBeNull();
-    expect(view.queryByTestId('fast-save')).toBeNull();
+    expect(view.getByTestId('fast-save').props.accessibilityState).toMatchObject({ disabled: true });
     await fireEvent.press(view.getByTestId('fast-start-row'));
     expect(view.getByTestId('fast-save').props.accessibilityState).toMatchObject({ disabled: true });
     await fireEvent.press(view.getByTestId('fast-end-row'));

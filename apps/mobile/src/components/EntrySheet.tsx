@@ -1031,7 +1031,10 @@ export function EntrySheet({
   /** "Enter calories to add." sits in the Calories column (S25 r19 WRITE-3);
    *  the other reasons ("Give it a name to log 0 kcal.", "Change something
    *  to save.") are about the form, and keep the full row under it. */
-  const kcalHintInField = needKcal && calNum !== 0;
+  // Shown once the faint Add was tapped (S25 r24 FORM-3), as on Sleep and
+  // Water: at rest it was a reason for a tap nobody had made, wrapped under
+  // the kcal box. A 0 typed into Calories still answers at once (below).
+  const kcalHintInField = needKcal && calNum !== 0 && addAsked;
   const saveHint = (inField: boolean) => (
     <Text
       style={[addAsked ? styles.fieldError : styles.kcalHint, !inField && styles.headError]}
@@ -2810,7 +2813,7 @@ export function EntrySheet({
                       sheet where nobody looked. Red once Add was tapped.
                       An untouched edit says so only after a tap on the
                       faint Save: before that it is just the form. */}
-                  {!kcalHintInField && (needKcal || (addAsked && saveBlocker && !outOfRange)) ? saveHint(false) : null}
+                  {!kcalHintInField && ((needKcal && (calNum === 0 || addAsked)) || (addAsked && saveBlocker && !outOfRange)) ? saveHint(false) : null}
                   {/* Where a pick came from, in one line (FD-1) — a brand when the
                       product has one. */}
                   {!editing && pendingServing?.ctx.brand ? (

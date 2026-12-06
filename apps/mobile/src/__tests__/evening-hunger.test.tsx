@@ -72,12 +72,20 @@ describe('Today: evening hunger row', () => {
     expect(chip.flex).toBe(1);
     expect(chip.minWidth).toBeGreaterThanOrEqual(44);
     expect(chip.minHeight).toBeGreaterThanOrEqual(44);
-    // Six equal columns on both rows (S25 r21 HUNG-4): an empty first slot
-    // in the 6–10 row, as wide as a chip, so 6 sits under 1 and 10 under 5.
+    // Six equal columns on both rows (S25 r21 HUNG-4), left-aligned (S25 r24
+    // HUN-6): 6 sits under 0 and 10 under 4; the empty slot is last.
     const row1 = view.getByTestId('hunger-row-1');
     const spacer = StyleSheet.flatten(within(row1).getByTestId('hunger-row-spacer').props.style);
     expect(spacer).toMatchObject({ flex: 1, minWidth: chip.minWidth });
-    expect(row1.props.children.flat().filter(Boolean)).toHaveLength(6);
+    const slots = row1.children as { props: { testID?: string } }[];
+    expect(slots).toHaveLength(6);
+    expect(slots[0].props.testID).toBe('hunger-chip-6');
+    expect(slots[5].props.testID).toBe('hunger-row-spacer');
+    // "10 · Starving" sits in 10's column (the fifth), not the sixth.
+    const ends = view.getByTestId('hunger-end-starving', { includeHiddenElements: true });
+    const cols = ends.children as { children: unknown[] }[];
+    expect(cols).toHaveLength(6);
+    expect(cols.map((c) => c.children.length)).toEqual([0, 0, 0, 0, 1, 0]);
     // And a tap saves, said once.
     expect(view.getByTestId('hunger-tap-hint')).toHaveTextContent('Tap a number to save it.');
   });

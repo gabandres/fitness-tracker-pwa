@@ -210,11 +210,11 @@ const EXERCISES = [
  *  makes the Train screenshot read as a real training history rather than
  *  four identical days. */
 const SESSIONS = [
-  { id: 'demo-session-1', daysAgo: 12, name: 'Upper A', durationMin: 58, lifts: [['demo-ex-bench', 'Bench Press', 165], ['demo-ex-row', 'Barbell Row', 155], ['demo-ex-ohp', 'Overhead Press', 105]] },
+  { id: 'demo-session-1', templateId: 'demo-template-upper', daysAgo: 12, name: 'Upper A', durationMin: 58, lifts: [['demo-ex-bench', 'Bench Press', 165], ['demo-ex-row', 'Barbell Row', 155], ['demo-ex-ohp', 'Overhead Press', 105]] },
   { id: 'demo-session-2', daysAgo: 10, name: 'Lower A', durationMin: 64, lifts: [['demo-ex-squat', 'Back Squat', 225], ['demo-ex-rdl', 'Romanian Deadlift', 185]] },
-  { id: 'demo-session-3', daysAgo: 5, name: 'Upper A', durationMin: 61, lifts: [['demo-ex-bench', 'Bench Press', 170], ['demo-ex-row', 'Barbell Row', 160], ['demo-ex-ohp', 'Overhead Press', 105]] },
+  { id: 'demo-session-3', templateId: 'demo-template-upper', daysAgo: 5, name: 'Upper A', durationMin: 61, lifts: [['demo-ex-bench', 'Bench Press', 170], ['demo-ex-row', 'Barbell Row', 160], ['demo-ex-ohp', 'Overhead Press', 105]] },
   { id: 'demo-session-4', daysAgo: 3, name: 'Lower A', durationMin: 66, lifts: [['demo-ex-squat', 'Back Squat', 235], ['demo-ex-rdl', 'Romanian Deadlift', 190]] },
-  { id: 'demo-session-5', daysAgo: 1, name: 'Upper A', durationMin: 59, lifts: [['demo-ex-bench', 'Bench Press', 170], ['demo-ex-row', 'Barbell Row', 165], ['demo-ex-ohp', 'Overhead Press', 110]] },
+  { id: 'demo-session-5', templateId: 'demo-template-upper', daysAgo: 1, name: 'Upper A', durationMin: 59, lifts: [['demo-ex-bench', 'Bench Press', 170], ['demo-ex-row', 'Barbell Row', 165], ['demo-ex-ohp', 'Overhead Press', 110]] },
 ];
 
 // ─── Build the document set ────────────────────────────────────────────
@@ -311,7 +311,11 @@ function buildDocs(uid) {
       `users/${uid}/workoutSessions/${s.id}`,
       {
         status: 'completed',
-        templateId: 'demo-template-upper',
+        // Only the Upper A sessions came from the Upper A template (S25 r24,
+        // TRN-12 capture note): tagging the Lower A ones too put their 64/66
+        // min into the template card's "usually" duration. Lower A has no
+        // template in this seed, so its sessions carry none.
+        ...(s.templateId ? { templateId: s.templateId } : {}),
         templateName: s.name,
         timestamp: Timestamp.fromDate(ts),
         durationMin: s.durationMin,

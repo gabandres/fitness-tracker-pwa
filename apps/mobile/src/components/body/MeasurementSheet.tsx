@@ -399,6 +399,11 @@ export function MeasurementSheet({
           }}
           testID="measure-title"
         />
+        {/* The day stays pinned under the title (S25 r24 MS-4): inside the
+            scroll, revealing the focused field AND the next row (MS-3b)
+            scrolled the stepper under the title, and the one control that
+            says which day the tape is for was cut in two. */}
+        <DayStepper dateKey={dateKey} onChange={setDateKey} maxKey={todayKey} testIDPrefix="measure" />
       </View>
       <ScrollView
         ref={scrollRef}
@@ -411,7 +416,6 @@ export function MeasurementSheet({
         testID="measure-scroll"
       >
       <View ref={contentTopRef} collapsable={false} style={styles.contentTop} />
-      <DayStepper dateKey={dateKey} onChange={setDateKey} maxKey={todayKey} testIDPrefix="measure" />
       {/* The day already has a tape (S25 r11 TB-7) and which sites feed the
           estimate (S25 r4 BD-2), as one line (S25 r12 BD-3). */}
       <Text style={styles.bfSitesLine} testID="measure-bf-sites">{sitesLine}</Text>

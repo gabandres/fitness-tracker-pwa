@@ -791,7 +791,8 @@ export const en = {
   'barcode.permAsk': 'Ignia needs the camera to scan barcodes.',
   'barcode.permAllow': 'Allow camera',
   'barcode.point': 'Point at a barcode',
-  'barcode.pointNext': 'It scans by itself. A food in My Foods is added at once.',
+  // S25 r24 BAR-2: "My Foods" was undefined and "at once" ambiguous.
+  'barcode.pointNext': 'It scans by itself. Foods you saved are added straight away; others open to check.',
   'barcode.failed': "Couldn't look that barcode up. Check your connection and scan again, or search by name.",
   'barcode.enterFromLabel': 'Enter it from the label',
   'barcode.missNext': 'Scan again, or cancel and type it in from the package label.',
@@ -817,6 +818,8 @@ export const en = {
   // sheets are the same mechanism and should read the same.
   'body.weightLast': 'Last weigh-in: {n} {unit}',
   'body.weightBefore': 'Before that: {n} {unit} on {date}',
+  // S25 r24 BW-2: the trend a weigh-in feeds, under the note.
+  'body.weightTrendLine': 'Your trend now: {n} {unit}. Saving updates it.',
   'body.weightFirst': 'Your first weigh-in.',
   'body.weightPreview': '{from} → {to} {unit}',
   'body.weightRange': 'Enter a weight between {min} and {max} {unit}.',
@@ -1029,7 +1032,6 @@ export const en = {
   'fast.addTitle': 'Add a fast',
   'fast.startNow': 'Start a fast now',
   'fast.orLogPast': 'Or log a past fast',
-  'fast.orLogPastHint': 'Pick when it started and ended. Save appears at the top.',
   'fast.savePast': 'Save past fast',
   'fast.saveHintPick': 'Pick when the fast started and ended to save it.',
   'fast.runningTitle': 'Fast start time',
@@ -2102,7 +2104,7 @@ export const en = {
   'train.trendRangeDated': '{from} on {fromDate} → {to} on {toDate}',
   'train.merge': 'Merge',
   'train.mergeInto': 'Merge into…',
-  'train.mergeWith': 'Merge with another exercise…',
+  'train.mergeWith': 'Merge with another exercise',
   // S25 r17 TRN-8: the exercise sheet's Edit row says what it edits (the name and the muscles).
   'train.exerciseEditRow': 'Rename or change muscles',
   'train.deleteExercise': 'Delete this exercise? History keeps its name.',
@@ -2145,6 +2147,8 @@ export const en = {
   'train.rirScale.4': '4 left',
   'train.rirScale.5': '5+ · easy',
   'train.rirTapToClear': 'Tap the picked one again to clear it.',
+  'train.rirLastTime': 'Last time: {value}.',
+  'train.rirLastHint': 'Your answer last time',
   'train.rirCellA11y': 'Set {n} RIR, {value}',
   'train.rirNotSetA11y': 'not set',
   'train.kindDesc.warmup': 'Light prep. Never counts toward records or progression.',
@@ -2879,6 +2883,10 @@ export const en = {
   // milestone and stops. No count, no "to go", no encouragement. milestones-copy.test.ts exempts this
   // key from the "next" word only; every other banned word still fails it.
   'milestones.nextStreak': 'Next milestone: {title}.',
+  // S25 r24 MIL-1: the streak against that milestone's length, beside a bar.
+  // Days logged of its length; milestones-copy.test.ts holds this exact shape.
+  'milestones.nextProgress': '{n} of {total} days',
+  'milestones.footer': 'New milestones appear here on their own as you log, weigh in and train.',
   'milestones.recorded': 'Recorded {date}',
   'milestones.earnedUndated': 'Earned',
   'milestones.earnedOn': 'Earned {date}',
@@ -3783,6 +3791,7 @@ export const en = {
   'whatsNew.labelScan.body': 'A packaged food the barcode does not find? Photograph its label and Ignia fills in the numbers for you to check and save. It uses one of your daily photo scans. Tap +, then More ways.',
   'whatsNew.proteinSurfaces.title': 'Protein first, in more places',
   'whatsNew.proteinSurfaces.link': 'Turn on Protein first in Settings',
+  'whatsNew.proteinSurfaces.linkHere': 'Turn on Protein first',
   'whatsNew.proteinSurfaces.body': 'With Protein first on, Trends and the Android home-screen widget now lead with protein too, and show calories as a range.',
   'whatsNew.proteinSurfaces.bodyIos': 'With Protein first on, Trends now leads with protein too, and shows calories as a range.',
   'settings.signOutMedication': 'Everything you logged stays in your account except your medication log: it is kept on this phone only, and signing out removes it.',

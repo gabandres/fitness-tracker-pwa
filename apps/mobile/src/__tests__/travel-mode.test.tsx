@@ -7,7 +7,7 @@ jest.mock('@/lib/auth', () => ({ useAuth: () => ({ user: null, profile: null, is
 import { fireEvent, renderWithProviders as render, waitFor } from '@/test-utils';
 import type { MaintenanceView, Recommendation, TravelPeriod } from '@macrolog/core';
 import { en } from '@/i18n/en';
-import { EyeballMealSheet, eyeballEntry, EYEBALL_SIZES } from '@/components/EyeballMealSheet';
+import { EyeballMealSheet, eyeballEntry, eyeballOpenSize, EYEBALL_SIZES } from '@/components/EyeballMealSheet';
 import { TravelCard, tripEyeballSlot } from '@/components/TravelCard';
 import { HomePlanTodayCard } from '@/components/HomePlanCards';
 import { draftToPeriod } from '@/components/TravelSettingsCard';
@@ -88,6 +88,20 @@ describe('the home plan\'s estimated meal keeps its slot (S25 r14 F2)', () => {
     await waitFor(() => expect(onSave).toHaveBeenCalledWith({
       calories: 550, protein: 35, mealLabel: 'Lunch (estimated)', mealType: 'lunch', estimateQuality: 'eyeballed',
     }));
+  });
+  it('a snack opens on S, a meal on M (S25 r24 V23-2)', async () => {
+    expect(eyeballOpenSize('snack')).toBe('S');
+    expect(eyeballOpenSize('lunch')).toBe('M');
+    expect(eyeballOpenSize(null)).toBe('M');
+    const onSave = jest.fn(() => Promise.resolve());
+    const ui = await render(
+      <EyeballMealSheet visible onClose={jest.fn()} onSave={onSave} initialName="Snack (estimated)" mealType="snack" slotLabel="Snack" />,
+    );
+    expect(ui.getByTestId('eyeball-size-S').props.accessibilityState).toMatchObject({ selected: true });
+    expect(ui.getByTestId('eyeball-size-M').props.accessibilityState).toMatchObject({ selected: false });
+    expect(ui.getByTestId('eyeball-kcal').props.value).toBe('300');
+    await fireEvent.press(ui.getByTestId('eyeball-save'));
+    await waitFor(() => expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ calories: 300, protein: 20, mealType: 'snack' })));
   });
   it('a trip\'s meal carries no slot: the clock files it', () => {
     expect(eyeballEntry({ name: '', kcal: 300, protein: 20, proteinFirst: false, mealType: null })).not.toHaveProperty('mealType');
