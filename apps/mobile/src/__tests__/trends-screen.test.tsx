@@ -458,8 +458,16 @@ describe('the budget face', () => {
   it('a share above maintenance says the week as a whole is still a loss (S25 r17 TR-1b)', async () => {
     mockTrends.mockReturnValue(state({ budget: budgetOf([1000, 1000, 1000, 1000, 1000], 5, 1850) }));
     const view = await render(<Trends />);
-    const why = view.getByTestId('budget-above-target-why');
-    // 7 × maintenance − 12,950 (7 × 1,850). The loss LEADS (S25 r18 TR-1c).
+    // One plain line leads (S25 r18 TR-1c, r20 TR-15b); the arithmetic is
+    // behind "Why?".
+    expect(view.getByTestId('budget-above-target-why')).toHaveTextContent(
+      /^Still a loss for the week, because you ate under target earlier\.$/,
+    );
+    expect(view.queryByTestId('budget-above-maintenance-detail')).toBeNull();
+    await fireEvent.press(view.getByTestId('budget-why-toggle'));
+    expect(view.getByTestId('budget-why-toggle')).toHaveTextContent(/Hide why/);
+    const why = view.getByTestId('budget-above-maintenance-detail');
+    // 7 × maintenance − 12,950 (7 × 1,850).
     // No 'it' that could be maintenance or the target (S25 r19 TR-15).
     expect(why).toHaveTextContent(/^The week still ends 1,\d\d\d kcal under your (2,0\d\d) kcal maintenance: still a loss\. The days after today can go above \1 kcal only/);
     expect(why).toHaveTextContent(/only because you ate under your 1,850 kcal target earlier\.$/);

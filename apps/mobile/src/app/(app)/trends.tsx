@@ -1344,6 +1344,8 @@ function Budget({
   locale: Locale;
 }) {
   const [menuKey, setMenuKey] = useState<string | null>(null);
+  // The above-maintenance arithmetic, one tap away (S25 r20 TR-15b).
+  const [whyOpen, setWhyOpen] = useState(false);
   const menuLabel = menuKey ? t('trends.chart.openDay', { date: dayLabel(menuKey, locale) }) : null;
   // The pill, announced — the same rule as the line charts' pill.
   useEffect(() => {
@@ -1484,18 +1486,41 @@ function Budget({
     after != null && !over && !short && !budget.perDayBelowFloor && budget.perDaySuggested != null && budget.perDaySuggested > budget.dailyTarget;
   const aboveMaint =
     aboveTarget && maintenance != null && budget.perDaySuggested! > maintenance && maintenance * 7 > budget.weeklyBudget;
+  // Above maintenance it says ONE thing (S25 r20 TR-15b): the week is still
+  // a loss, and why. Its arithmetic (the 2,800 under the 2,731 maintenance)
+  // was a four-line grey caption among five kcal figures; it now sits behind
+  // "Why?". Display only: the budget maths is unchanged (TR-1c is open).
   const whyLine = aboveTarget ? (
-    <Text style={styles.sub} testID="budget-above-target-why">
-      {keepUnitsTogether(
-        aboveMaint
-          ? t('trends.budgetAboveMaintenanceWhy', {
-              target: formatNumber(budget.dailyTarget, locale),
-              maintenance: formatNumber(maintenance!, locale),
-              kcal: formatNumber(Math.round(maintenance! * 7 - budget.weeklyBudget), locale),
-            })
-          : t('trends.budgetAboveTargetWhy', { target: formatNumber(budget.dailyTarget, locale) }),
-      )}
-    </Text>
+    aboveMaint ? (
+      <View style={styles.weekFace}>
+        <Text style={styles.sub} testID="budget-above-target-why">{t('trends.budgetAboveMaintenanceShort')}</Text>
+        <TouchableOpacity
+          onPress={() => { haptics.tap(); setWhyOpen((v) => !v); }}
+          style={styles.weekMore}
+          accessibilityRole="button"
+          accessibilityState={{ expanded: whyOpen }}
+          testID="budget-why-toggle"
+        >
+          <Text style={styles.weekMoreText}>{t(whyOpen ? 'trends.budgetWhyHide' : 'trends.budgetWhy')}</Text>
+          <Glyph ios={whyOpen ? 'chevron.up' : 'chevron.down'} android={whyOpen ? 'chevron-up' : 'chevron-down'} size={14} color={colors.teal} />
+        </TouchableOpacity>
+        {whyOpen ? (
+          <Text style={styles.sub} testID="budget-above-maintenance-detail">
+            {keepUnitsTogether(
+              t('trends.budgetAboveMaintenanceWhy', {
+                target: formatNumber(budget.dailyTarget, locale),
+                maintenance: formatNumber(maintenance!, locale),
+                kcal: formatNumber(Math.round(maintenance! * 7 - budget.weeklyBudget), locale),
+              }),
+            )}
+          </Text>
+        ) : null}
+      </View>
+    ) : (
+      <Text style={styles.sub} testID="budget-above-target-why">
+        {keepUnitsTogether(t('trends.budgetAboveTargetWhy', { target: formatNumber(budget.dailyTarget, locale) }))}
+      </Text>
+    )
   ) : null;
   return (
     <View style={styles.card} testID="budget-card">
