@@ -1529,6 +1529,7 @@ export const en = {
   'homePlan.checkInOpenHint': 'Opens Body',
   'homePlan.defaultLabel': 'Home plan',
   'homePlan.estimatedMeal': '{slot} can be an estimate today: log it by eye, no scale needed.',
+  'homePlan.planNote': 'Plan note: {note}',
   'homePlan.estimatedLog': 'Log {slot} (estimated)',
   'homePlan.estimatedDone': '{slot} logged',
   'homePlan.estimatedName': '{slot} (estimated)',

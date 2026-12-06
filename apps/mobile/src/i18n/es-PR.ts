@@ -1383,6 +1383,7 @@ export const esPR: Record<I18nKey, string> = {
   'homePlan.checkInWeighed': 'Ya te pesaste · {weight}',
   'homePlan.checkInOpenHint': 'Abre Cuerpo',
   'homePlan.defaultLabel': 'Plan en casa',
+  'homePlan.planNote': 'Nota del plan: {note}',
   'homePlan.estimatedMeal': 'Hoy {slot} puede ser un estimado: regístralo a ojo, sin pesa.',
   'homePlan.estimatedLog': 'Registrar {slot} (estimado)',
   'homePlan.estimatedDone': '{slot} registrado',

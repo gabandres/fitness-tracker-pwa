@@ -115,7 +115,7 @@ describe('the home-plan card (S25 r13 VAC-3)', () => {
     expect(ui.getByTestId('home-plan-label')).toHaveTextContent('No-gym week');
     // The definition stays, the note goes under it (S25 r19 V17-5).
     expect(ui.getByTestId('home-plan-estimated')).toHaveTextContent('Lunch can be an estimate today: log it by eye, no scale needed.');
-    expect(ui.getByTestId('home-plan-estimated-note')).toHaveTextContent('Eating out');
+    expect(ui.getByTestId('home-plan-estimated-note')).toHaveTextContent('Plan note: Eating out'); // S25 r20 V19-2
   });
 
   it('says the slot is logged once it has an entry, instead of the button (S25 r14 F2)', async () => {

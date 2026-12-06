@@ -1376,6 +1376,7 @@ export const ptBR: Record<I18nKey, string> = {
   'homePlan.checkInWeighed': 'Já se pesou · {weight}',
   'homePlan.checkInOpenHint': 'Abre Corpo',
   'homePlan.defaultLabel': 'Plano em casa',
+  'homePlan.planNote': 'Nota do plano: {note}',
   'homePlan.estimatedMeal': 'Hoje {slot} pode ser uma estimativa: registre a olho, sem balança.',
   'homePlan.estimatedLog': 'Registrar {slot} (estimado)',
   'homePlan.estimatedDone': '{slot} registrado',

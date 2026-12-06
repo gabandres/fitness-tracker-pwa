@@ -99,7 +99,9 @@ export function HomePlanTodayCard({
             {t('homePlan.estimatedMeal', { slot: estimatedMeal.slot })}
           </Text>
           {estimatedMeal.note ? (
-            <Text style={styles.line} testID="home-plan-estimated-note">{estimatedMeal.note}</Text>
+            // Named as the plan's note (S25 r20 V19-2): "Eating out" alone
+            // on its own line read as a stray tag.
+            <Text style={styles.line} testID="home-plan-estimated-note">{t('homePlan.planNote', { note: estimatedMeal.note })}</Text>
           ) : null}
           <TouchableOpacity
             style={styles.button}
