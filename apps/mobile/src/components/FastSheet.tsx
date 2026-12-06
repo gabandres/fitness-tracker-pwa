@@ -533,6 +533,13 @@ export function FastSheet({
           <Text style={styles.orPast} accessibilityRole="header">
             {t('fast.orLogPast')}
           </Text>
+          {/* Where its Save will be (S25 r23 FAST-4): since FAST-3 the header
+              is empty until a row is touched, and nothing said so. */}
+          {unset.start && unset.end ? (
+            <Text style={styles.runningNote} testID="fast-past-hint">
+              {t('fast.orLogPastHint')}
+            </Text>
+          ) : null}
         </>
       ) : null}
 

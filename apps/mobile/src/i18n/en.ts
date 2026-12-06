@@ -1028,6 +1028,7 @@ export const en = {
   'fast.addTitle': 'Add a fast',
   'fast.startNow': 'Start a fast now',
   'fast.orLogPast': 'Or log a past fast',
+  'fast.orLogPastHint': 'Pick when it started and ended. Save appears at the top.',
   'fast.savePast': 'Save past fast',
   'fast.saveHintPick': 'Pick when the fast started and ended to save it.',
   'fast.runningTitle': 'Fast start time',

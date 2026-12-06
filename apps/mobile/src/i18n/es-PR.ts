@@ -924,6 +924,7 @@ export const esPR: Record<I18nKey, string> = {
   'fast.addTitle': 'Añadir un ayuno',
   'fast.startNow': 'Empezar un ayuno ahora',
   'fast.orLogPast': 'O registra un ayuno pasado',
+  'fast.orLogPastHint': 'Elige cuándo empezó y cuándo terminó. Guardar aparece arriba.',
   'fast.savePast': 'Guardar ayuno pasado',
   'fast.saveHintPick': 'Escoge cuándo empezó y terminó el ayuno para guardarlo.',
   'fast.runningTitle': 'Hora de inicio del ayuno',

@@ -135,7 +135,10 @@ describe('FAST-1 / SHEET-1 — the fasting sheet', () => {
     // No header Save until a past-fast row is touched (S25 r22 FAST-3): Start
     // now is the one ask on arrival.
     expect(view.queryByTestId('fast-save')).toBeNull();
+    // ...and says where it will be (S25 r23 FAST-4), until a row is touched.
+    expect(view.getByTestId('fast-past-hint')).toHaveTextContent('Pick when it started and ended. Save appears at the top.');
     await fireEvent.press(view.getByTestId('fast-start-row'));
+    expect(view.queryByTestId('fast-past-hint')).toBeNull();
     const save = view.getByTestId('fast-save');
     expect(save).toHaveTextContent('Save past fast');
     // Top right since S25 r21 SAVE-1, a text button with no fill; faint until
