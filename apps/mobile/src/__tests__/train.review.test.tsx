@@ -501,6 +501,11 @@ describe('the home screen (bugs 6, 7, 9; items 8, 10, 14, 32)', () => {
     // S25 r17 TRN-8: Edit says what it edits; Delete says what it costs.
     expect(ui.getByTestId('exercise-edit')).toHaveTextContent(/Rename or change muscles/);
     expect(ui.getByTestId('exercise-delete-sub')).toHaveTextContent('Its lift settings and muscle tags are deleted. Past workouts keep the name.');
+    // S25 r21 TRN-34b: the one destructive row, trash icon + "Delete exercise",
+    // as Past workout's "Delete workout".
+    expect(ui.getByTestId('exercise-delete-label')).toHaveTextContent('Delete exercise');
+    const src = require('fs').readFileSync(require('path').join(__dirname, '..', 'components/train/ExerciseDetailSheet.tsx'), 'utf8');
+    expect(src).toMatch(/<Ionicons name="trash-outline" size=\{16\} color=\{colors\.danger\} \/>\s*<Text[^>]*testID="exercise-delete-label"/);
     await fireEvent.press(merge);
     await fireEvent.press(ui.getByTestId('merge-into-e2'));
     expect(mockTrain.mergeCatalogExercises).not.toHaveBeenCalled();

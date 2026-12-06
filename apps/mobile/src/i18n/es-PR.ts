@@ -2725,6 +2725,7 @@ export const esPR: Record<I18nKey, string> = {
   'train.sessionRowHint': 'Abre este entrenamiento.',
   'train.delete': 'Borrar',
   'train.deleteTemplate': 'Borrar plantilla',
+  'train.deleteExerciseRow': 'Borrar ejercicio',
   'train.deleteWorkout': 'Borrar entrenamiento',
   'train.deleteTemplateTitle': '¿Borrar {name}?',
   'train.deleteTemplateBody': 'Los entrenamientos que registraste con ella se quedan.',

@@ -2708,6 +2708,7 @@ export const ptBR: Record<I18nKey, string> = {
   'train.sessionRowHint': 'Abre este treino.',
   'train.delete': 'Excluir',
   'train.deleteTemplate': 'Excluir modelo',
+  'train.deleteExerciseRow': 'Apagar exercício',
   'train.deleteWorkout': 'Apagar treino',
   'train.deleteTemplateTitle': 'Excluir {name}?',
   'train.deleteTemplateBody': 'Os treinos que você registrou com ele continuam salvos.',
