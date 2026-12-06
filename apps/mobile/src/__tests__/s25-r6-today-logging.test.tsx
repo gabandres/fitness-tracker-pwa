@@ -163,12 +163,35 @@ describe('TL-5 — "Log again" lives in the meal header', () => {
       />,
     );
     const chip = view.getByTestId('copy-slot-dinner');
-    expect(chip.props.accessibilityLabel).toBe('Log again today, from yesterday: dinner, 764 calories');
-    expect(chip).toHaveTextContent(/Log again today\s·\s764\skcal from yesterday$/);
+    // Without yesterday's labels it names the meal (S25 r21 LOGA-3).
+    expect(chip.props.accessibilityLabel).toBe("Log again yesterday's dinner, 764 calories");
+    expect(chip).toHaveTextContent(/Log again: yesterday's dinner\W+764\W+kcal$/);
     expect(view.queryByTestId('copy-slot-lunch')).toBeNull();
     expect(view.queryByTestId('copy-slot-breakfast')).toBeNull();
     await fireEvent.press(chip);
     expect(onCopySlot).toHaveBeenCalledWith('dinner');
+  });
+
+  // S25 r21 LOGA-3: the one-tap chip and a past day's "Log again today…"
+  // picker shared one name; the chip now names the food it logs.
+  it('names the foods it logs: two, then "+N more" (S25 r21 LOGA-3)', async () => {
+    const view = await render(
+      <MealEntries
+        logs={[lunch]}
+        onPress={jest.fn()}
+        onAddToSlot={jest.fn()}
+        copySlots={['dinner', 'breakfast']}
+        copySlotKcal={{ dinner: 764, breakfast: 512 }}
+        copySlotNames={{ dinner: ['Chicken thighs', 'Jasmine rice'], breakfast: ['Eggs', 'Toast', 'Coffee', 'Orange'] }}
+        onCopySlot={jest.fn()}
+      />,
+    );
+    const dinner = view.getByTestId('copy-slot-dinner');
+    expect(dinner).toHaveTextContent(/Log again: Chicken thighs, Jasmine rice\W+764\W+kcal$/);
+    expect(dinner.props.accessibilityLabel).toBe('Log again from yesterday: Chicken thighs, Jasmine rice, 764 calories');
+    expect(view.getByTestId('copy-slot-breakfast')).toHaveTextContent(/Log again: Eggs, Toast\W+\+2\W+more\W+512\W+kcal$/);
+    // Distinct from a past day's picker label.
+    expect(view.queryByText(/Log again today/)).toBeNull();
   });
 
   it('is off while a copy is in flight', async () => {

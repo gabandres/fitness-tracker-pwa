@@ -612,6 +612,7 @@ export function MealEntries({
   onCopyToToday,
   copySlots,
   copySlotKcal,
+  copySlotNames,
   onCopySlot,
   copyBusy,
 }: {
@@ -626,6 +627,8 @@ export function MealEntries({
   copySlots?: readonly MealSlot[];
   /** What each offered slot came to yesterday — the number the copy adds. */
   copySlotKcal?: Partial<Record<MealSlot, number>>;
+  /** The foods each copyable slot held yesterday: the chip names them (S25 r21 LOGA-3). */
+  copySlotNames?: Partial<Record<MealSlot, string[]>>;
   onCopySlot?: (slot: MealSlot) => void;
   /** A copy is in flight: the chips are off. */
   copyBusy?: boolean;
@@ -668,6 +671,20 @@ export function MealEntries({
   // Android's menu target; iOS presents the system action sheet directly.
   // `picking`: the same sheet, showing the meals a "Move to…" can go to.
   const [menu, setMenu] = useState<{ log: DailyLog; remove: () => void; picking?: boolean } | null>(null);
+
+  /** The one-tap chip names the food it logs (S25 r21 LOGA-3): "Log again
+   *  today · 764 kcal from yesterday" and a past day's picker "Log again
+   *  today…" were the same words for two behaviours. Two names, then "+1 more". */
+  function copyChipText(slot: MealSlot, spoken: boolean) {
+    const kcal = formatNumber(copySlotKcal?.[slot] ?? 0, locale);
+    const all = copySlotNames?.[slot] ?? [];
+    if (all.length === 0) {
+      return t(spoken ? 'today.copySlotRowSlotA11y' : 'today.copySlotRowSlot', { slot: t(SLOT_KEY[slot]), kcal });
+    }
+    const shown = all.slice(0, 2).join(', ');
+    const names = all.length > 2 ? `${shown} ${t('today.copySlotMore', { n: all.length - 2 })}` : shown;
+    return t(spoken ? 'today.copySlotRowA11y' : 'today.copySlotRow', { names, kcal });
+  }
 
   /** "Move to…": which meal. iOS asks with the system action sheet (the
    *  context menu has closed by now — see `MENU_DISMISS_MS`); Android turns
@@ -787,15 +804,12 @@ export function MealEntries({
               disabled={copyBusy}
               accessibilityRole="button"
               accessibilityState={{ disabled: !!copyBusy, busy: !!copyBusy }}
-              accessibilityLabel={t('today.copySlotRowA11y', {
-                slot: t(SLOT_KEY[g.slot]),
-                kcal: formatNumber(copySlotKcal?.[g.slot] ?? 0, locale),
-              })}
+              accessibilityLabel={copyChipText(g.slot, true)}
               testID={`copy-slot-${g.slot}`}
             >
               <Ionicons name="refresh" size={16} color={colors.ink} />
               <Text style={styles.copyRowText} maxFontSizeMultiplier={2.2}>
-                {bindUnits(t('today.copySlotRow', { kcal: formatNumber(copySlotKcal?.[g.slot] ?? 0, locale) }))}
+                {bindUnits(copyChipText(g.slot, false))}
               </Text>
             </PressScale>
           ) : null}

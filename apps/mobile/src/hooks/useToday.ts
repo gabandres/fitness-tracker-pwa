@@ -158,6 +158,9 @@ export interface TodayState extends LogWrites {
    *  it adds (same rows as the op), for the "Same as yesterday · 764 kcal"
    *  row (S25 r7 TL-22). */
   yesterdaySlotKcal: Partial<Record<MealSlot, number>>;
+  /** The foods each of `yesterdaySlots` held yesterday (their labels, in
+   *  diary order), so the one-tap chip names what it logs (S25 r21 LOGA-3). */
+  yesterdaySlotNames: Partial<Record<MealSlot, string[]>>;
   /** Numbers-only progress stats for the share card (streak, logged days,
    *  weight change). */
   shareStats: ShareStats;
@@ -561,7 +564,7 @@ export function useToday(): TodayState {
     [uid, logs, boundary],
   );
   // Same filter as the op, so the button's presence and the copy agree.
-  const { yesterdayCount, yesterdaySlots, yesterdaySlotKcal } = useMemo(() => {
+  const { yesterdayCount, yesterdaySlots, yesterdaySlotKcal, yesterdaySlotNames } = useMemo(() => {
     const yKey = calendarDateKey(addDays(parseYmd(todayKey), -1));
     const yRows = logs.filter((l) => l.calories > 0 && dayKeyAt(l.date, boundary) === yKey);
     const todaySlots = new Set(
@@ -571,14 +574,18 @@ export function useToday(): TodayState {
     );
     const ySlots = new Set(yRows.map((l) => l.mealType ?? 'other'));
     const kcal: Partial<Record<MealSlot, number>> = {};
-    for (const l of yRows) {
+    const names: Partial<Record<MealSlot, string[]>> = {};
+    for (const l of [...yRows].sort((a, b) => a.date.getTime() - b.date.getTime())) {
       const s = l.mealType ?? 'other';
       kcal[s] = (kcal[s] ?? 0) + l.calories;
+      const label = l.mealLabel?.trim();
+      if (label) names[s] = [...(names[s] ?? []), label];
     }
     return {
       yesterdayCount: yRows.length,
       yesterdaySlots: SLOT_ORDER.filter((s) => ySlots.has(s) && !todaySlots.has(s)),
       yesterdaySlotKcal: kcal,
+      yesterdaySlotNames: names,
     };
   }, [logs, boundary, todayKey]);
 
@@ -733,6 +740,7 @@ export function useToday(): TodayState {
     yesterdayCount,
     yesterdaySlots,
     yesterdaySlotKcal,
+    yesterdaySlotNames,
     shareStats,
     measurement,
     /**
