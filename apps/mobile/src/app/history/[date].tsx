@@ -406,8 +406,15 @@ function DayDetailScreen({ onRetry }: { onRetry: () => void }) {
             <View style={[styles.goals, stacked && styles.goalsStacked]}>
               <Goal
                 name={t('today.calories')}
-                value={formatNumber(summary.totalCalories, locale)}
-                of={showKcalTarget ? t('history.ofTarget', { n: formatNumber(calorieTarget!, locale) }) : t('today.kcal')}
+                // Without a target under it the unit rides the number, "0 kcal",
+                // as Protein's "0 g" does beside it (S25 r25 DAY-4 / HIS-6):
+                // "kcal" stood alone on its own line.
+                value={
+                  showKcalTarget
+                    ? formatNumber(summary.totalCalories, locale)
+                    : `${formatNumber(summary.totalCalories, locale)}\u00a0${t('today.kcal')}`
+                }
+                of={showKcalTarget ? t('history.ofTarget', { n: formatNumber(calorieTarget!, locale) }) : null}
                 ofTestID={showKcalTarget ? 'day-calorie-target' : undefined}
                 status={
                   calorieTarget && unlogged
