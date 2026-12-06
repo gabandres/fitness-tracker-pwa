@@ -1097,6 +1097,7 @@ export const ptBR: Record<I18nKey, string> = {
   'trends.legendMilestoneNamed': '◆ Conquista: {name}',
   'trends.legendMilestones': '◆ Conquistas: toque e segure uma para ler',
   'trends.legendTrend': 'Tendência',
+  'trends.legendTripWeighIns': 'Pesagens de viagem',
   'trends.legendScale': 'Pesagens',
   'trends.proteinChartTitle': 'Proteína',
   'trends.legendProtein': 'Proteína registrada',

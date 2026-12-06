@@ -855,6 +855,7 @@ function TrendsScreen({ onRetry }: { onRetry: () => void }) {
               days={windowDays}
               unitSystem={compUnits}
               milestones={milestones}
+              tripPeriods={travelPeriods}
               paceLbPerWeek={pace?.lbPerWeek ?? null}
               onOpenBody={openBody}
               onLogWeight={logWeight}

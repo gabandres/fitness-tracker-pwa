@@ -104,6 +104,9 @@ export interface ChartDots {
    * one half-logged day used to squash the line flat.
    */
   clipOutliers?: boolean;
+  /** Every dot of this series drawn hollow (S25 r20 V16-5: weigh-ins logged
+   *  on a trip, which stay out of the trend). */
+  hollow?: boolean;
 }
 
 export interface TrendChartProps {
@@ -284,11 +287,17 @@ function TrendChartImpl({
     const clamp = (v: number) => Math.max(domain.min, Math.min(domain.max, v));
     const dotPoints = dots.map((d) => ({
       dots: d,
-      pts: d.values
-        .map((v, i) => (v == null || (d.clipOutliers && !inside(v)) ? null : { x: xAt(i, n, frame), y: yAt(v, domain, frame) }))
-        .filter((p): p is { x: number; y: number } => p != null),
-      // Pinned to the edge they fell off, drawn hollow.
-      off: d.clipOutliers
+      pts: d.hollow
+        ? []
+        : d.values
+            .map((v, i) => (v == null || (d.clipOutliers && !inside(v)) ? null : { x: xAt(i, n, frame), y: yAt(v, domain, frame) }))
+            .filter((p): p is { x: number; y: number } => p != null),
+      // Pinned to the edge they fell off, drawn hollow; or a hollow series.
+      off: d.hollow
+        ? d.values
+            .map((v, i) => (v == null ? null : { x: xAt(i, n, frame), y: yAt(clamp(v), domain, frame) }))
+            .filter((p): p is { x: number; y: number } => p != null)
+        : d.clipOutliers
         ? d.values
             .map((v, i) => (v == null || inside(v) ? null : { x: xAt(i, n, frame), y: yAt(clamp(v), domain, frame) }))
             .filter((p): p is { x: number; y: number } => p != null)
@@ -582,7 +591,7 @@ function TrendChartImpl({
             ))}
             {/* One path per dot series, not a Circle per day. */}
             {geometry.dotPaths.map(({ dots: d, d: path, off }) => (
-              <GDots key={d.key} path={path} off={off} color={d.color} testID={`trend-chart-dots-${d.key}`} />
+              <GDots key={d.key} path={path} off={off} color={d.color} testID={`trend-chart-dots-${d.key}`} offTestID={d.hollow ? `trend-chart-dots-${d.key}` : undefined} />
             ))}
             {geometry.paths.map(({ line, solid, dashed, bridges }) => (
               <GLine key={line.key} solid={solid} dashed={dashed} bridges={bridges} color={line.color} width={line.width ?? 2.25} faint={colors.lineStrong} />
@@ -731,11 +740,11 @@ function TrendChartImpl({
   );
 }
 
-function GDots({ path, off, color, testID }: { path: string; off: string; color: string; testID?: string }) {
+function GDots({ path, off, color, testID, offTestID }: { path: string; off: string; color: string; testID?: string; offTestID?: string }) {
   return (
     <>
       {path ? <Path d={path} fill={color} testID={testID} /> : null}
-      {off ? <Path d={off} fill="none" stroke={color} strokeWidth={1.5} testID="trend-chart-offscale" /> : null}
+      {off ? <Path d={off} fill="none" stroke={color} strokeWidth={1.5} testID={offTestID ?? 'trend-chart-offscale'} /> : null}
     </>
   );
 }

@@ -1232,6 +1232,7 @@ export const en = {
   'trends.legendMilestones': '◆ Milestones: touch and hold one to read it',
   'trends.legendTrend': 'Trend',
   'trends.legendScale': 'Weigh-ins',
+  'trends.legendTripWeighIns': 'Trip weigh-ins',
   'trends.proteinChartTitle': 'Protein',
   'trends.legendProtein': 'Protein logged',
   'trends.legendProteinAvg': '7-day average',
