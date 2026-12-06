@@ -1107,6 +1107,7 @@ export const esPR: Record<I18nKey, string> = {
   'trends.legendMilestones': '◆ Logros: deja uno presionado para leerlo',
   'trends.legendTrend': 'Tendencia',
   'trends.legendTripWeighIns': 'Pesajes de viaje',
+  'trends.weightTripNote': 'Los pesajes de viaje (puntos huecos) quedan fuera de la línea de tendencia.',
   'trends.legendScale': 'Pesajes',
   'trends.proteinChartTitle': 'Proteína',
   'trends.legendProtein': 'Proteína registrada',

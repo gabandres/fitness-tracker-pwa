@@ -1100,6 +1100,7 @@ export const ptBR: Record<I18nKey, string> = {
   'trends.legendMilestones': '◆ Conquistas: toque e segure uma para ler',
   'trends.legendTrend': 'Tendência',
   'trends.legendTripWeighIns': 'Pesagens de viagem',
+  'trends.weightTripNote': 'As pesagens de viagem (pontos vazados) ficam fora da linha de tendência.',
   'trends.legendScale': 'Pesagens',
   'trends.proteinChartTitle': 'Proteína',
   'trends.legendProtein': 'Proteína registrada',

@@ -820,6 +820,15 @@ function WeightTrendCardImpl({ keys, series, days, unitSystem, milestones, onOpe
         </View>
       ) : (
         <>
+          {/* Said ABOVE the chart (S25 r21 V16-5): the trip's hollow dots are
+              the chart's newest, so at rest they sat in the tab bar's fade
+              with their legend below the fold, and the trend's flattening
+              read as unexplained. */}
+          {view.hasTrip ? (
+            <Text style={styles.caption} testID="weight-trip-note">
+              {t('trends.weightTripNote')}
+            </Text>
+          ) : null}
           <TrendChart
             dateKeys={view.k}
             lines={lines}

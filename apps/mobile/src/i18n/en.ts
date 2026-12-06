@@ -1235,6 +1235,7 @@ export const en = {
   'trends.legendTrend': 'Trend',
   'trends.legendScale': 'Weigh-ins',
   'trends.legendTripWeighIns': 'Trip weigh-ins',
+  'trends.weightTripNote': 'Trip weigh-ins (hollow dots) stay out of the trend line.',
   'trends.proteinChartTitle': 'Protein',
   'trends.legendProtein': 'Protein logged',
   'trends.legendProteinAvg': '7-day average',
