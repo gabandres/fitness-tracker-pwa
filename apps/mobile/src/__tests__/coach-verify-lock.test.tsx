@@ -98,7 +98,7 @@ it('the composer has a visible label, and a question passed in is typed but not 
   // The intro names what the coach is sent, so a weekly rate in the
   // prefilled question is not outside it (S25 r6 CO-1b): 14 days of meals
   // and weigh-ins, and the estimator's longer weight trend.
-  expect(screen.getByText(/last 14 days of meals and weigh-ins, plus your longer weight trend/)).toBeTruthy();
+  expect(screen.getByText(/last 14 days of meals and weigh-ins, plus the weight trend, maintenance and target Trends shows you/)).toBeTruthy();
   // It says the text is a suggestion while untouched (S25 r21 CO-3), and not
   // once the user changes it.
   expect(screen.getByTestId('coach-suggested')).toHaveTextContent('Suggested question: edit it, or tap Ask.');
