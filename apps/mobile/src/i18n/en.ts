@@ -2064,7 +2064,7 @@ export const en = {
   'train.noExHistory': 'No history yet. Log this exercise to see progress.',
   'train.prWeight': 'Heaviest set',
   'train.prTopSetHint': '× {reps} on {date}',
-  'train.prTopSetBestOf': '(best of {n} sessions)',
+  'train.prTopSetBestOf': '· {n} sessions logged',
   'train.prE1rm': 'Best est. 1RM',
   'train.prReps': 'Most reps',
   'train.prHold': 'Best hold',

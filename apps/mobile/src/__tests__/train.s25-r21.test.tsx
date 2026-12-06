@@ -146,6 +146,12 @@ describe('TRN-37/38 — the set boxes and the line say the same weight', () => {
     expect(nextLoad(row)).toBe(180);
   });
 
+  it('TRN-41: exercise detail counts sessions, not "best of" (it read as attempts)', () => {
+    expect(en['train.prTopSetBestOf']).toBe('· {n} sessions logged');
+    const src = require('fs').readFileSync(require('path').join(__dirname, '..', 'components/train/ExerciseDetailSheet.tsx'), 'utf8');
+    expect(src).toContain("`${when} ${t('train.prTopSetBestOf', { n: rows.length })}`");
+  });
+
   it('the old "next session {load}" wording is gone in every locale', () => {
     expect((en as Record<string, string>)['train.editor.nextStart']).toBeUndefined();
   });
