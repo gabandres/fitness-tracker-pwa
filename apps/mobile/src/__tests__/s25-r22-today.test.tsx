@@ -24,6 +24,12 @@ describe('HUNG-5: hunger is an evening question, like "Did you log everything"',
   });
 });
 
+describe('QA-2: the Quick add manage note is one short line', () => {
+  it('says × removes only the shortcut, and Undo brings it back', () => {
+    expect(en['entry.manageQuickNote']).toBe('× removes the shortcut only. Undo brings it back.');
+  });
+});
+
 describe('REC-4: Build a recipe says what it does with the list', () => {
   it('one line under the form: totals, divides by servings, you check before it logs', async () => {
     const view = await render(<RecipeBuilder onApply={jest.fn()} onCancel={jest.fn()} onClose={jest.fn()} />);

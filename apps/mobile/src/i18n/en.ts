@@ -673,7 +673,7 @@ export const en = {
   'entry.keepEditing': 'Keep editing',
   'entry.manageQuickAdd': 'Edit Quick add',
   'entry.manageQuickAddDone': 'Done editing Quick add',
-  'entry.manageQuickNote': '× takes the shortcut off Quick add. Your diary and My Foods keep the food, and Undo brings the shortcut back.',
+  'entry.manageQuickNote': '× removes the shortcut only. Undo brings it back.',
   'entry.manageRecents': 'Edit recents',
   'entry.manageRecentsDone': 'Done editing recents',
   'entry.editFirst': 'Edit before logging',

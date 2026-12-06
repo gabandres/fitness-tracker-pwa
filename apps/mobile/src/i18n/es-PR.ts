@@ -619,7 +619,7 @@ export const esPR: Record<I18nKey, string> = {
   'entry.keepEditing': 'Seguir editando',
   'entry.manageQuickAdd': 'Editar Registro rápido',
   'entry.manageQuickAddDone': 'Terminar de editar Registro rápido',
-  'entry.manageQuickNote': '× quita el atajo de Registro rápido. Tu diario y Mis Comidas conservan la comida, y Deshacer devuelve el atajo.',
+  'entry.manageQuickNote': '× quita solo el atajo. Deshacer lo devuelve.',
   'entry.manageRecents': 'Editar recientes',
   'entry.manageRecentsDone': 'Terminar de editar recientes',
   'entry.editFirst': 'Editar antes de registrar',

@@ -617,7 +617,7 @@ export const ptBR: Record<I18nKey, string> = {
   'entry.keepEditing': 'Continuar editando',
   'entry.manageQuickAdd': 'Editar Registro rápido',
   'entry.manageQuickAddDone': 'Concluir edição do Registro rápido',
-  'entry.manageQuickNote': '× tira o atalho do Registro rápido. Seu diário e Meus alimentos mantêm o alimento, e Desfazer devolve o atalho.',
+  'entry.manageQuickNote': '× tira só o atalho. Desfazer o traz de volta.',
   'entry.manageRecents': 'Editar recentes',
   'entry.manageRecentsDone': 'Concluir edição dos recentes',
   'entry.editFirst': 'Editar antes de registrar',
