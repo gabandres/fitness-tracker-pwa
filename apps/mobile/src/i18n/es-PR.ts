@@ -2674,6 +2674,7 @@ export const esPR: Record<I18nKey, string> = {
   'milestones.recorded': 'Registrado el {date}',
   'milestones.earnedUndated': 'Logrado',
   'milestones.earnedStreak': 'Logrado · {n} días seguidos',
+  'milestones.earnedFirst': 'Logrado · tu primera vez',
   'milestones.earnedOn': 'Logrado el {date}',
   'milestones.todayLine': 'Registrado hoy: {title}',
   'milestones.todayLineMore': 'Registrado hoy: {title} y {n} más',

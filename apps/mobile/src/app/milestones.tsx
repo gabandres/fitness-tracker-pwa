@@ -197,7 +197,11 @@ export default function MilestonesScreen() {
               : isBackfilled(key)
                 ? streakDays
                   ? t('milestones.earnedStreak', { n: formatNumber(Number(streakDays), locale) })
-                  : t('milestones.earnedUndated')
+                  : // And a first-* row with no date on file says it was the
+                    // first (S25 r26 MIL-3), not a bare "Earned".
+                    key.startsWith('first-')
+                    ? t('milestones.earnedFirst')
+                    : t('milestones.earnedUndated')
                 : t('milestones.recorded', { date });
             return (
             // One element per row for a screen reader — "A week of logging,
