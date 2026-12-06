@@ -397,6 +397,7 @@ export const ptBR: Record<I18nKey, string> = {
   'metrics.hungerScale': '0 = satisfeito · 10 = faminto',
   'metrics.hungerWhy': 'Quanta fome você está sentindo hoje à noite? Ajuda a ver os dias em que você comeu pouco.',
   'metrics.hungerWhyLastNight': 'Quanta fome você sentiu ontem à noite? Ajuda a ver os dias em que você comeu pouco.',
+  'metrics.hungerTapToSave': 'Toque em um número para salvar.',
   'metrics.hungerFull': '0 · Satisfeito',
   'metrics.hungerStarving': '10 · Faminto',
   'metrics.dayLogged': 'Você registrou tudo hoje?',

@@ -398,6 +398,7 @@ export const esPR: Record<I18nKey, string> = {
   'metrics.hungerScale': '0 = lleno · 10 = con mucha hambre',
   'metrics.hungerWhy': '¿Cuánta hambre tienes esta noche? Ayuda a ver los días en que comiste muy poco.',
   'metrics.hungerWhyLastNight': '¿Cuánta hambre tenías anoche? Ayuda a ver los días en que comiste muy poco.',
+  'metrics.hungerTapToSave': 'Toca un número para guardarlo.',
   'metrics.hungerFull': '0 · Lleno',
   'metrics.hungerStarving': '10 · Mucha hambre',
   'metrics.dayLogged': '¿Anotaste todo lo de hoy?',

@@ -1384,6 +1384,10 @@ function HungerModal({
       <View style={styles.hungerGrid} accessibilityRole="radiogroup">
         {HUNGER_ROWS.map((row, r) => (
         <View key={r} style={styles.hungerRow} testID={`hunger-row-${r}`}>
+        {/* Six equal columns on both rows (S25 r21 HUNG-4): the five chips of
+            6–10 grew wider than 0–5's six, and the columns did not line up.
+            An empty first slot keeps 10 at the right edge, by "Starving". */}
+        {r === 1 ? <View style={styles.hungerSlot} testID="hunger-row-spacer" /> : null}
         {levels.filter((n) => n >= row[0] && n <= row[1]).map((n) => {
           const on = picked === n;
           return (
@@ -1418,6 +1422,8 @@ function HungerModal({
       <View style={styles.hungerEnds} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden testID="hunger-end-starving">
         <Text style={[styles.hungerEnd, styles.hungerEndRight]}>{t('metrics.hungerStarving')}</Text>
       </View>
+      {/* A tap saves; nothing said so (HUNG-4). */}
+      <Text style={styles.hungerWhy} testID="hunger-tap-hint">{t('metrics.hungerTapToSave')}</Text>
     </BottomSheet>
   );
 }
@@ -1559,6 +1565,7 @@ const createStyles = ({ colors, shadow }: Theme) => StyleSheet.create({
   // segment keeps a 44 pt floor and a full-height target.
   hungerGrid: { gap: space.sm },
   hungerRow: { flexDirection: 'row', gap: space.sm },
+  hungerSlot: { flex: 1, minWidth: TARGET },
   hungerWhy: { fontSize: font.body, color: colors.muted, marginTop: -space.sm, marginBottom: space.md },
   hungerEnds: { flexDirection: 'row', marginVertical: space.sm },
   hungerEnd: { flex: 1, fontSize: font.body, fontWeight: '600', color: colors.ink },

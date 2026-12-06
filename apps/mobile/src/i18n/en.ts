@@ -437,6 +437,7 @@ export const en = {
   'metrics.hungerScale': '0 = full · 10 = starving',
   'metrics.hungerWhy': 'How hungry are you tonight? It helps spot the days you ate too little.',
   'metrics.hungerWhyLastNight': 'How hungry were you last night? It helps spot the days you ate too little.',
+  'metrics.hungerTapToSave': 'Tap a number to save it.',
   'metrics.hungerFull': '0 · Full',
   'metrics.hungerStarving': '10 · Starving',
   // "Day fully logged?" (2026-10-24, `complete-day.ts`): tri-state on Today.

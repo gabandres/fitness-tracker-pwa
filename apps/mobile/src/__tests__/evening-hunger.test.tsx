@@ -72,6 +72,14 @@ describe('Today: evening hunger row', () => {
     expect(chip.flex).toBe(1);
     expect(chip.minWidth).toBeGreaterThanOrEqual(44);
     expect(chip.minHeight).toBeGreaterThanOrEqual(44);
+    // Six equal columns on both rows (S25 r21 HUNG-4): an empty first slot
+    // in the 6–10 row, as wide as a chip, so 6 sits under 1 and 10 under 5.
+    const row1 = view.getByTestId('hunger-row-1');
+    const spacer = StyleSheet.flatten(within(row1).getByTestId('hunger-row-spacer').props.style);
+    expect(spacer).toMatchObject({ flex: 1, minWidth: chip.minWidth });
+    expect(row1.props.children.flat().filter(Boolean)).toHaveLength(6);
+    // And a tap saves, said once.
+    expect(view.getByTestId('hunger-tap-hint')).toHaveTextContent('Tap a number to save it.');
   });
 
   it('opening the sheet saves nothing', async () => {
