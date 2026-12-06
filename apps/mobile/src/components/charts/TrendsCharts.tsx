@@ -1003,7 +1003,9 @@ function ProteinTrendCardImpl({ keys, protein, carbs, fat, days, target, dayTarg
     const dayGoals = dayTargets?.slice(-days);
     const hit = goal > 0 ? g.filter((v, i) => v != null && v >= (dayGoals?.[i] || goal)).length : 0;
     // The line steps when the target moved in the window (S25 r23 V22-1).
-    const moved = goal > 0 && dayGoals != null && dayGoals.some((v) => Math.abs((v || goal) - goal) >= 0.5);
+    // Same length test as the drawn steps, or the summary names a step line
+    // the chart did not draw (r23 review).
+    const moved = goal > 0 && dayGoals != null && dayGoals.length === k.length && dayGoals.some((v) => Math.abs((v || goal) - goal) >= 0.5);
     const summary = [
       logged.length
         ? isProtein

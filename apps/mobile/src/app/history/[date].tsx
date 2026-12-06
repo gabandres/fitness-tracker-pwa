@@ -429,7 +429,9 @@ function DayDetailScreen({ onRetry }: { onRetry: () => void }) {
                 of={proteinTarget ? t('history.ofGrams', { n: formatNumber(proteinTarget, locale) }) : null}
                 ofTestID={proteinTarget ? 'day-protein-target' : undefined}
                 status={
-                  proteinTarget && unlogged
+                  // A 0-kcal row with protein still logged protein: only a
+                  // truly empty column says "Nothing logged" (r23 review).
+                  proteinTarget && unlogged && !(summary.totalProtein > 0)
                     ? { text: t('history.nothingLogged'), tone: 'left' }
                     : proteinTarget
                     ? summary.totalProtein >= proteinTarget
