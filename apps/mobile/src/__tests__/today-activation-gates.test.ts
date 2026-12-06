@@ -37,7 +37,7 @@ describe('showFirstMealCard', () => {
 });
 
 describe('wantsReminderAsk', () => {
-  const base = { isToday: true, everLogged: true, remindersOn: false, answered: false } as const;
+  const base = { isToday: true, everLogged: true, remindersOn: false, answered: false, todayEntries: 1 } as const;
   it('asks after a first log, reminders off, never answered, on today', () => {
     expect(wantsReminderAsk(base)).toBe(true);
   });
@@ -49,6 +49,8 @@ describe('wantsReminderAsk', () => {
     ['already answered', { answered: true }],
     ['answer unknown', { answered: null }],
     ['a past day', { isToday: false }],
+    // S25 r23 TODAY-4: not on a morning with nothing logged yet today.
+    ['nothing logged today yet', { todayEntries: 0 }],
   ])('does not ask: %s', (_, patch) => {
     expect(wantsReminderAsk({ ...base, ...patch })).toBe(false);
   });
@@ -61,7 +63,7 @@ describe('wantsReminderAsk', () => {
             for (const answered of [true, false, null]) {
               const everLogged = everLoggedFood({ dataReady, todayEntries, hasPriorEntries });
               const first = showFirstMealCard({ isToday: true, todayEntries, everLogged });
-              const ask = wantsReminderAsk({ isToday: true, everLogged, remindersOn, answered });
+              const ask = wantsReminderAsk({ isToday: true, everLogged, remindersOn, answered, todayEntries });
               expect(first && ask).toBe(false);
             }
           }

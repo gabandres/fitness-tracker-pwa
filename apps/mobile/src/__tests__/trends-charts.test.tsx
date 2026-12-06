@@ -419,7 +419,38 @@ describe('the protein chart', () => {
       />,
     );
     const plot = view.getByTestId('protein-trend-chart-plot');
-    expect(plot.props.accessibilityLabel).toMatch(/The dotted line is your 160 g target; you reached it on 2 of 3 logged days\./);
+    // S25 r23 V22-1: the line is drawn per day too, so the dots and the count
+    // agree, and the sentence says the line moves.
+    expect(plot.props.accessibilityLabel).toMatch(/The dotted line is each day’s own target, 160 g now; you reached it on 2 of 3 logged days\./);
+    await fireEvent(plot, 'layout', { nativeEvent: { layout: { width: 320, height: 132 } } });
+    const steps = view.getByTestId('protein-trend-chart-ref-steps', { includeHiddenElements: true });
+    // One riser: flat at 145, up halfway to Oct 2, flat at 160 to the edge.
+    const d: string = steps.props.d;
+    expect(d.match(/L/g)).toHaveLength(3);
+    const ys = [...d.matchAll(/[ML][\d.]+ ([\d.]+)/g)].map((m) => Number(m[1]));
+    expect(ys[0]).toBeGreaterThan(ys[ys.length - 1]);
+  });
+
+  it('a target that did not move keeps one flat line (S25 r23 V22-1)', async () => {
+    const keys = ['2026-10-01', '2026-10-02', '2026-10-03', '2026-10-04'];
+    const view = await render(
+      <ProteinTrendCard
+        keys={keys}
+        protein={[150, 155, 165, 20]}
+        days={4}
+        target={160}
+        dayTargets={[160, 160, 160, 160]}
+        milestones={{}}
+        onOpenDay={jest.fn()}
+        todayKey="2026-10-04"
+        t={tFor(en)}
+        locale="en"
+      />,
+    );
+    const plot = view.getByTestId('protein-trend-chart-plot');
+    expect(plot.props.accessibilityLabel).toMatch(/The dotted line is your 160 g target/);
+    await fireEvent(plot, 'layout', { nativeEvent: { layout: { width: 320, height: 132 } } });
+    expect(view.queryByTestId('protein-trend-chart-ref-steps', { includeHiddenElements: true })).toBeNull();
   });
 
   it('draws no milestone key row under the legend (S25 r12 TR-1)', async () => {
@@ -458,6 +489,13 @@ describe('the ◆ legend names its milestone (S25 r20 TR-16)', () => {
     expect(milestoneLegend([{ index: 0 }, { index: 1 }], [['first-weigh-in'], ['first-weigh-in']], t)).toBe('◆ Milestone: First weigh-in');
     expect(milestoneLegend([{ index: 0 }], [['first-weigh-in', 'streak-7']], t)).toBe('◆ Milestones: touch and hold one to read it');
     expect(milestoneLegend([], [['first-weigh-in']], t)).toBeNull();
+  });
+
+  // S25 r23 TR-21: while the first chart's hint shows (it says how to read a
+  // ◆), the legends below do not say it again.
+  it('says the gesture once: bare while the first chart\'s hint is on screen', () => {
+    expect(milestoneLegend([{ index: 0 }], [['first-weigh-in', 'streak-7']], t, true)).toBe('◆ Milestones');
+    expect(milestoneLegend([{ index: 1 }], [undefined, ['first-weigh-in']], t, true)).toBe('◆ Milestone: First weigh-in');
   });
 });
 

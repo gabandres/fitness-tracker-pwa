@@ -47,6 +47,17 @@ beforeEach(() => {
   mockGetFoodDetail.mockReset();
 });
 
+// S25 r23 Describe: the lookup's wait is named, not a bare spinner.
+it('says "Matching foods…" while it looks the foods up', async () => {
+  let release: (v: unknown) => void = () => {};
+  mockSearchFoods.mockReturnValue(new Promise((r) => { release = r; }));
+  const { getByTestId, queryByTestId } = await setup('2 eggs');
+  await act(async () => { fireEvent.press(getByTestId('mealtext-parse')); });
+  expect(getByTestId('mealtext-resolving')).toHaveTextContent('Matching foods…');
+  await act(async () => { release([]); });
+  await waitFor(() => expect(queryByTestId('mealtext-resolving')).toBeNull());
+});
+
 it('echoes what it read, and resolves the tablespoon from the food', async () => {
   mockSearchFoods.mockResolvedValue([hit('peanut butter', 'Survey (FNDDS)')]);
   mockGetFoodDetail.mockResolvedValue({ servings: [PER_100, TBSP] });

@@ -86,12 +86,23 @@ export function showFirstMealCard(input: {
  *
  * Exclusive with {@link showFirstMealCard} by construction: this needs
  * `everLogged === true`, that needs `false`.
+ *
+ * Only once TODAY has a log (S25 r23 TODAY-4): on a fresh morning the card
+ * sat under fasting, water, sleep and See trends before anything was eaten,
+ * one more thing to read on the emptiest screen of the day.
  */
 export function wantsReminderAsk(input: {
   isToday: boolean;
   everLogged: boolean | null;
   remindersOn: boolean | null;
   answered: boolean | null;
+  todayEntries: number;
 }): boolean {
-  return input.isToday && input.everLogged === true && input.remindersOn === false && input.answered === false;
+  return (
+    input.isToday &&
+    input.todayEntries > 0 &&
+    input.everLogged === true &&
+    input.remindersOn === false &&
+    input.answered === false
+  );
 }

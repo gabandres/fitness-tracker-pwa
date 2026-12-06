@@ -501,9 +501,20 @@ describe('the budget face', () => {
     mockTrends.mockReturnValue(state({ budget: budgetOf([1000, 1000, 1000, 1000, 1000, 1000, 500], 7, 1850, 2017) }));
     const view = await render(<Trends />);
     expect(view.getByTestId('budget-takeaway')).toHaveTextContent(/^Last day: 1,350 kcal left today\./);
-    expect(view.getByTestId('budget-capped')).toHaveTextContent(/2,017 kcal maintenance/);
+    // S25 r23 TR-24: no "rest of the week" on its last day; today's ceiling
+    // instead, maintenance less what today holds: 2,017 − 500.
+    expect(view.getByTestId('budget-capped')).toHaveTextContent(
+      /^Today stops at your 2,017 kcal maintenance: 1,517 kcal more at most\.$/,
+    );
+    expect(view.queryByText(/rest of the week/)).toBeNull();
     expect(view.queryByText(/6,450/)).toBeNull();
     expect(view.queryByTestId('budget-per-day')).toBeNull();
+  });
+
+  it('on the last day past maintenance already, the cap line says so with no amount (S25 r23 TR-24)', async () => {
+    mockTrends.mockReturnValue(state({ budget: budgetOf([1000, 1000, 1000, 1000, 1000, 1000, 2100], 7, 1850, 2017) }));
+    const view = await render(<Trends />);
+    expect(view.getByTestId('budget-capped')).toHaveTextContent(/^Today has reached your 2,017 kcal maintenance\.$/);
   });
 
   it('says nothing extra when the per-day share is at or under the target', async () => {
@@ -624,7 +635,7 @@ describe('a trip on Trends', () => {
   it('footnotes the weight chart with the trip days, as Body does', async () => {
     mockTrends.mockReturnValue(state({ todayKey: '2026-10-05', travelPeriods: [{ start: '2026-10-03', end: '2026-10-10', label: 'Bolivia' }] }));
     const view = await render(<Trends />);
-    expect(view.getByTestId('trends-travel-note')).toHaveTextContent(/^Weigh-ins from your trip \(Oct.3.10\) show as dots but stay out of the trend/);
+    expect(view.getByTestId('trends-travel-note')).toHaveTextContent(/^Weigh-ins from your trip \(Oct.3.10\) show as hollow dots and stay out of the trend/);
   });
   it('says nothing with no trip', async () => {
     mockTrends.mockReturnValue(state({ todayKey: '2026-10-05', travelPeriods: [] }));

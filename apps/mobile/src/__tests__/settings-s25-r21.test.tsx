@@ -47,6 +47,16 @@ describe('WN-4 — What\'s new\'s Settings link does not stack a second Settings
   });
 });
 
+// S25 r23 WN-3: "Scan a nutrition label" was the one item with no link.
+describe('WN-3 — the label scan item links to Add food', () => {
+  it('opens Today with the add sheet', async () => {
+    mockFrom = undefined;
+    const view = await render(<WhatsNew />);
+    await fireEvent.press(view.getByText('Open Add food'));
+    expect(mockReplace).toHaveBeenCalledWith({ pathname: '/(app)', params: { openAdd: expect.any(String) } });
+  });
+});
+
 describe('ADV-3 — one name for the program rules', () => {
   it('the Advanced row names its section as the page does', () => {
     for (const dict of [en, esPR, ptBR] as Record<string, string>[]) {

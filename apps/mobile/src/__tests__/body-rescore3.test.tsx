@@ -326,6 +326,20 @@ describe('the weight chart', () => {
     expect(s.getByTestId('wc-caption')).not.toHaveTextContent(/dash/);
   });
 
+  // S25 r23 V22-2: a trip's readings are hollow here too, as on Trends.
+  it('draws trip weigh-ins hollow, apart from the filled home ones', async () => {
+    const p = pts(['2026-09-28', '2026-10-01', '2026-10-03', '2026-10-05']);
+    const trip = [{ id: 'x', start: '2026-10-01', end: '2026-10-03' }] as never;
+    const s = await render(<WeightChart {...props} points={p} trend={p} slopeLbPerWeek={-1} hasOlderHistory={false} tripPeriods={trip} testID="wc" />);
+    await fireEvent(s.getByTestId('wc-plot'), 'layout', { nativeEvent: { layout: { width: 320, height: 160 } } });
+    const hollow = s.getByTestId('wc-trip-dots', { includeHiddenElements: true });
+    // Two trip readings → two circles (two arcs each) in the hollow path.
+    expect((hollow.props.d as string).match(/M /g)).toHaveLength(2);
+    const plain = await render(<WeightChart {...props} points={p} trend={p} slopeLbPerWeek={-1} hasOlderHistory={false} testID="wc2" />);
+    await fireEvent(plain.getByTestId('wc2-plot'), 'layout', { nativeEvent: { layout: { width: 320, height: 160 } } });
+    expect(plain.queryByTestId('wc2-trip-dots', { includeHiddenElements: true })).toBeNull();
+  });
+
   it('offers only the ranges that draw something different (S25 r3 BD-1)', async () => {
     // Four weeks of readings: every longer chip drew the 1M span, minus the dash.
     const four = pts(['2026-09-10', '2026-09-24', '2026-10-05']);

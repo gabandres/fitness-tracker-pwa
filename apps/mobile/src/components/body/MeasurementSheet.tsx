@@ -42,6 +42,17 @@ export const MEASURE_FIELDS: MeasureFieldDef[] = [
 /** In sight vs behind "More" (S25 r7 BD-6). Hip is in sight only for a woman,
  *  whose Navy estimate reads it; bicep never feeds an estimate. Both lists
  *  keep `MEASURE_FIELDS` order. */
+/**
+ * The room kept below a focused tape field for the NEXT row (S25 r23 MS-3b):
+ * one measured grid row (label, last-value line, box) plus the grid's gap.
+ * The fixed `TARGET + space.lg` (60) was a box's height, not a row's (~110),
+ * so Chest stayed half under the keyboard bar with Waist focused. The fixed
+ * value stands until the first row has been laid out. Exported for test.
+ */
+export function measureBelowRoom(rowHeight: number): number {
+  return rowHeight > 0 ? rowHeight + space.md : TARGET + space.lg;
+}
+
 export function splitMeasureFields(sex: 'male' | 'female' | null | undefined): {
   primary: MeasureFieldDef[];
   extra: MeasureFieldDef[];
@@ -151,7 +162,8 @@ export function MeasurementSheet({
   const scrollRef = useRef<ScrollView>(null);
   // …with the NEXT field clear of the keyboard's ‹ › bar too (S25 r22 MS-3):
   // Chest sat half under the bar while Neck had the cursor, a field cut in two.
-  const { onScroll, contentTopRef, revealFocused } = useRevealFocusedInput(scrollRef, { belowRoom: TARGET + space.lg });
+  const [rowHeight, setRowHeight] = useState(0);
+  const { onScroll, contentTopRef, revealFocused } = useRevealFocusedInput(scrollRef, { belowRoom: measureBelowRoom(rowHeight) });
   const unitName = t(measureUnit(unitSystem) === 'cm' ? 'body.unitCmLong' : 'body.unitInLong');
   const initialKey = initial ? dayKeyAt(initial.date, MIDNIGHT) : todayKey;
 
@@ -446,6 +458,7 @@ export function MeasurementSheet({
         hasBodyFat={showBodyFat}
         onSubmitLast={() => void save()}
         onFocusField={revealFocused}
+        onRowLayout={setRowHeight}
       />
       {showBodyFat ? (
         <View style={styles.bfBlock} testID="measure-bodyfat-block">
@@ -525,9 +538,12 @@ function MeasureFields({
   hasBodyFat,
   onSubmitLast,
   onFocusField,
+  onRowLayout,
 }: {
   /** The fields in sight, in order — the ‹ › / Next chain walks these only. */
   fields: readonly MeasureFieldDef[];
+  /** The first field's laid-out height: one grid row (MS-3b). */
+  onRowLayout: (height: number) => void;
   onSubmitLast: () => void;
   onFocusField: () => void;
   vals: Record<string, string>;
@@ -560,6 +576,7 @@ function MeasureFields({
           }
           onSubmitLast={onSubmitLast}
           onFocusField={onFocusField}
+          onLayoutHeight={i === 0 ? onRowLayout : undefined}
           last={lastFor(f.key)}
           unitName={unitName}
           unitShort={unitShort}
@@ -579,12 +596,14 @@ function MeasureField({
   onNext,
   onSubmitLast,
   onFocusField,
+  onLayoutHeight,
   last,
   unitName,
   unitShort,
   styles,
 }: {
   field: { key: MeasureKey; labelKey: I18nKey };
+  onLayoutHeight?: (height: number) => void;
   value: string;
   onChange: (text: string) => void;
   inputRef: (r: TextInput | null) => void;
@@ -606,7 +625,10 @@ function MeasureField({
   // nothing marked which of the four boxes was being typed into.
   const [focused, setFocused] = useState(false);
   return (
-    <View style={styles.measureField}>
+    <View
+      style={styles.measureField}
+      onLayout={onLayoutHeight ? (e) => onLayoutHeight(Math.round(e.nativeEvent.layout.height)) : undefined}
+    >
       <Text style={styles.fieldLabel}>{label}</Text>
       {/* The last value as a permanent line under the label (S25 r4 BD-2):
           as a placeholder it vanished on the first keystroke — exactly when

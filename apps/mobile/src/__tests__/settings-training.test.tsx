@@ -94,10 +94,10 @@ it('folds the program rules into one closed disclosure, so redo setup is on the 
 it('the folded Program rules row shows the current choices', async () => {
   const ui = await renderSettings({ open: false });
   expect(ui.getByTestId('settings-program-rules-summary')).toHaveTextContent(
-    'Phase: Lose fat · Weight increases: you choose · 2.5-lb dumbbell steps',
+    'Phase: Lose fat · Weight increases: you approve each one · 2.5-lb dumbbell steps',
   );
   expect(ui.getByTestId('settings-program-rules').props.accessibilityLabel).toBe(
-    'Program rules, Phase: Lose fat · Weight increases: you choose · 2.5-lb dumbbell steps',
+    'Program rules, Phase: Lose fat · Weight increases: you approve each one · 2.5-lb dumbbell steps',
   );
 });
 
@@ -107,6 +107,24 @@ it('the summary names a build phase, auto-apply, 5-lb steps and the gate', async
   expect(ui.getByTestId('settings-program-rules-summary')).toHaveTextContent(
     'Phase: Build · Weight increases: automatic · 5-lb dumbbell steps · Extra set at 175 lb',
   );
+});
+
+// S25 r23 ADV-6: a metric user's dumbbell steps are said in kg, at rest and
+// on the switch; "2.5-lb" reached every unit system before.
+it('says the dumbbell steps in kg to a metric user', async () => {
+  mockProfile = { profileCompleted: true, unitSystem: 'metric' };
+  const ui = await renderSettings({ open: false });
+  expect(ui.getByTestId('settings-program-rules-summary')).toHaveTextContent(/· 1-kg dumbbell steps$/);
+  expect(ui.getByTestId('settings-program-rules-summary')).not.toHaveTextContent(/lb/);
+});
+
+it('names the kg switch and 2-kg steps when half steps are off (metric)', async () => {
+  mockProfile = { profileCompleted: true, unitSystem: 'metric', dumbbellHalfSteps: false };
+  const ui = await renderSettings();
+  expect(ui.getByTestId('settings-program-rules-summary')).toHaveTextContent(/· 2-kg dumbbell steps$/);
+  expect(ui.getByTestId('settings-dumbbell-half-steps')).toBeTruthy();
+  expect(ui.getByText('My gym has 1-kg dumbbell steps')).toBeTruthy();
+  expect(ui.queryByText(/2\.5-lb|5-lb/)).toBeNull();
 });
 
 it('reads an untouched profile as cut, auto-apply off and no gate', async () => {

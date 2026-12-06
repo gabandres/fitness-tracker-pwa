@@ -87,7 +87,7 @@ jest.mock('@/hooks/useBody', () => ({
 
 import BodyScreen from '@/app/(app)/body';
 import { BodyFatCard } from '@/components/body/BodyFatCard';
-import { MeasurementSheet } from '@/components/body/MeasurementSheet';
+import { MeasurementSheet, measureBelowRoom } from '@/components/body/MeasurementSheet';
 
 const TODAY = '2026-09-28';
 const loadAll = jest.fn();
@@ -384,5 +384,15 @@ describe('pure helpers', () => {
     expect(g.midDateKey).toBe('2026-09-06');
     const one = weightChartGeometry([pts[0]], [pts[0]], { width: 200, height: 100, padL: 0, padR: 0, padT: 0, padB: 0 })!;
     expect(one.midDateKey).toBeNull();
+  });
+});
+
+// S25 r23 MS-3b: the room kept under a focused tape field is one whole grid
+// row (label, last-value line, box, gap), measured, not one box's height.
+describe('measureBelowRoom', () => {
+  it('is the laid-out row plus the grid gap, and the box-height fallback before layout', () => {
+    expect(measureBelowRoom(98)).toBe(110);
+    expect(measureBelowRoom(0)).toBeGreaterThanOrEqual(60);
+    expect(measureBelowRoom(0)).toBeLessThan(measureBelowRoom(98));
   });
 });

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SheetTextInput } from '@/components/SheetTextInput';
 import { parseRecipeFromHtml, type ParsedRecipe, withUnit } from '@macrolog/core';
 import { useLocale, useT } from '@/i18n';
@@ -208,6 +208,15 @@ export function RecipeImport({ onApply, onCancel, onClose, onDirtyChange }: Prop
         </View>
       ) : null}
 
+      {/* The wait, in the body (S25 r23 IMP-3): the steps went and the
+          sheet sat empty under "Importing…" for up to 8 s. */}
+      {loading ? (
+        <View style={styles.loadingRow} accessibilityLiveRegion="polite" testID="recipe-import-loading">
+          <ActivityIndicator color={colors.teal} />
+          <Text style={styles.desc}>{t('recipeImport.reading')}</Text>
+        </View>
+      ) : null}
+
       {result ? (
         <ScrollView keyboardShouldPersistTaps="handled" style={styles.resultScroll}>
           <View style={styles.resultCard}>
@@ -246,6 +255,7 @@ const createStyles = ({ colors }: Theme) => StyleSheet.create({
    *  the negative margin keeps the header row its old height. */
   wrap: { minHeight: 320, gap: space.sm },
   desc: { fontSize: font.small, color: colors.muted, lineHeight: 18 },
+  loadingRow: { marginTop: space.md, flexDirection: 'row', alignItems: 'center', gap: space.sm, flexShrink: 1 },
   row: { flexDirection: 'row', gap: space.xs, alignItems: 'center' },
   input: {
     backgroundColor: colors.inputBg,

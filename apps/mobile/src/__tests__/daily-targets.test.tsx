@@ -113,6 +113,11 @@ describe('Daily targets editor', () => {
     expect(getByTestId('targets-save-reason')).toHaveTextContent('Change something to save.');
     expect(getByTestId('targets-save').props.accessibilityState).toMatchObject({ disabled: true });
     expect(mockSaveTargetMode).not.toHaveBeenCalled();
+    // A scroll clears it too (S25 r23 FORM-2b); the next faint tap says it again.
+    await fireEvent(getByTestId('targets-scroll'), 'scrollBeginDrag');
+    expect(queryByTestId('targets-save-reason')).toBeNull();
+    await fireEvent.press(getByTestId('targets-save'));
+    expect(getByTestId('targets-save-reason')).toHaveTextContent('Change something to save.');
     // The first edit clears "Change something" (S25 r22 FORM-2: it stayed
     // under the header once the user had started). One that fails a check:
     // the next faint tap points at the red number.

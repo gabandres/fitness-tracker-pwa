@@ -132,6 +132,11 @@ describe('Refine targets — About you', () => {
     expect(mockSaveRefined).not.toHaveBeenCalled();
     // The faint tap says why (S25 r20 DT-6).
     expect(screen.getByTestId('refine-save-reason')).toHaveTextContent('Change something to save.');
+    // A scroll clears it (S25 r23 FORM-2b); the next faint tap says it again.
+    await fireEvent(screen.getByTestId('refine-scroll'), 'scrollBeginDrag');
+    expect(screen.queryByTestId('refine-save-reason')).toBeNull();
+    await fireEvent.press(screen.getByTestId('refine-save'));
+    expect(screen.getByTestId('refine-save-reason')).toHaveTextContent('Change something to save.');
     // The first edit clears it (S25 r22 FORM-2); a faint tap after an
     // invalid one says what to fix.
     await fireEvent.changeText(screen.getByTestId('refine-age'), '3');

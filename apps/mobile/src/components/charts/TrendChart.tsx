@@ -121,6 +121,11 @@ export interface TrendChartProps {
     /** The bottom of a range whose top is `value` (S25 r14 F4): a protein-first
      *  day's calorie range, shaded between its two ends. */
     bandFrom?: number;
+    /** Each day's own value when the reference moved inside the window (S25
+     *  r23 V22-1): one flat "Target 160 g" line over days scored against 145
+     *  said "under" for days counted at target. Drawn as a step, changing
+     *  halfway between two days; the label stays on `value` (the last). */
+    steps?: readonly number[];
   };
   /** Milestone ticks along the baseline. */
   markers?: readonly { index: number }[];
@@ -257,7 +262,11 @@ function TrendChartImpl({
     () =>
       chartScale(
         // A range's bottom is in sight too, or the band runs off the plot.
-        [...lines.map((l) => l.values), ...(reference?.bandFrom != null ? [[reference.bandFrom]] : [])],
+        [
+          ...lines.map((l) => l.values),
+          ...(reference?.bandFrom != null ? [[reference.bandFrom]] : []),
+          ...(reference?.steps ? [reference.steps] : []),
+        ],
         dots.map((d) => ({ values: d.values, clip: d.clipOutliers })),
         reference?.value,
       ),
@@ -308,6 +317,21 @@ function TrendChartImpl({
     const cursorYs = (lineYs[cursorLine] ?? []).map((y) => (y == null ? -1 : y));
     const lastIdx = lastIndexWithValue(lines[cursorLine]?.values ?? []);
     const refY = reference ? yAt(reference.value, domain, frame) : null;
+    // A moving reference as one step path: flat across each run of equal
+    // values, a vertical riser halfway between the two days it changes on.
+    let refStepPath: string | null = null;
+    const steps = reference?.steps;
+    if (steps && steps.length === n && n > 1 && steps.some((v) => Math.abs(v - steps[0]) >= 0.5)) {
+      const ys = steps.map((v) => yAt(v, domain, frame));
+      const parts = [`M${frame.padL - 2} ${ys[0]}`];
+      for (let i = 1; i < n; i++) {
+        if (Math.abs(ys[i] - ys[i - 1]) < 0.01) continue;
+        const xm = (xAt(i - 1, n, frame) + xAt(i, n, frame)) / 2;
+        parts.push(`L${xm} ${ys[i - 1]}`, `L${xm} ${ys[i]}`);
+      }
+      parts.push(`L${width} ${ys[n - 1]}`);
+      refStepPath = parts.join(' ');
+    }
     const bandY = reference?.bandFrom != null ? yAt(reference.bandFrom, domain, frame) : null;
     const endDot = lastIdx >= 0 && cursorYs[lastIdx] >= 0 ? { x: xs[lastIdx], y: cursorYs[lastIdx] } : null;
     // Milestone diamonds sit ON the line on their day (S25 r5 TR-7). Pinned to
@@ -367,6 +391,7 @@ function TrendChartImpl({
       })),
       dotPaths: dotPoints.map(({ dots: d, pts, off }) => ({ dots: d, d: dotsPath(pts.filter(uncovered), d.radius ?? 2.5), off: dotsPath(off, (d.radius ?? 2.5) + 0.5) })),
       refY,
+      refStepPath,
       bandY,
       refBox,
       markerPts,
@@ -562,7 +587,17 @@ function TrendChartImpl({
                 testID={testID ? `${testID}-ref-band` : undefined}
               />
             ) : null}
-            {geometry.refY != null ? (
+            {geometry.refStepPath ? (
+              <Path
+                d={geometry.refStepPath}
+                fill="none"
+                stroke={reference?.color ?? colors.lineStrong}
+                strokeWidth={1.75}
+                strokeDasharray="0.1 4"
+                strokeLinecap="round"
+                testID={testID ? `${testID}-ref-steps` : undefined}
+              />
+            ) : geometry.refY != null ? (
               <Line
                 x1={plotLeft}
                 x2={width}

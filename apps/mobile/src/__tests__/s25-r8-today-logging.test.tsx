@@ -3,7 +3,7 @@
  * a regression would be silent.
  */
 import React from 'react';
-import { fireEvent, renderWithProviders as render, waitFor } from '@/test-utils';
+import { act, fireEvent, renderWithProviders as render, waitFor } from '@/test-utils';
 import type { MealPreset } from '@macrolog/core';
 
 const mockSearchFoods = jest.fn();
@@ -79,6 +79,25 @@ describe('TL-26 — the import step says where a link comes from', () => {
     expect(how).toHaveTextContent(/How to get the link/);
     expect(how).toHaveTextContent(/Open the recipe in your browser\./);
     expect(how).toHaveTextContent(/then tap Paste\./);
+  });
+
+  // S25 r23 IMP-3: while the page loads, the body says so (it was empty).
+  it('says it is reading the page while the import runs', async () => {
+    const { RecipeImport } = require('@/components/RecipeImport');
+    const realFetch = global.fetch;
+    let release: (v: unknown) => void = () => {};
+    global.fetch = jest.fn(() => new Promise((r) => { release = r; })) as never;
+    try {
+      const view = await render(<RecipeImport onApply={jest.fn()} onCancel={jest.fn()} onClose={jest.fn()} />);
+      await fireEvent.changeText(view.getByTestId('recipe-import-url'), 'https://example.com/r');
+      await act(async () => { fireEvent.press(view.getByTestId('recipe-import-fetch')); });
+      expect(view.getByTestId('recipe-import-loading')).toHaveTextContent('Reading the recipe page. This takes a few seconds.');
+      expect(view.queryByTestId('recipe-import-how')).toBeNull();
+      await act(async () => { release({ ok: false, status: 404 }); });
+      await waitFor(() => expect(view.queryByTestId('recipe-import-loading')).toBeNull());
+    } finally {
+      global.fetch = realFetch;
+    }
   });
 });
 

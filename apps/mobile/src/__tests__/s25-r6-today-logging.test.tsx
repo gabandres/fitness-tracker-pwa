@@ -238,6 +238,11 @@ describe('TL-14 / TL-16 — water', () => {
     // kinds of control); still never drawn as one of the add pills.
     expect(plus.backgroundColor).not.toBe('transparent');
     expect(minus.backgroundColor).not.toBe(plus.backgroundColor);
+    // A neutral tint, not white (S25 r23 WAT-3): a white chip beside teal
+    // ones read as the selected state.
+    const { palettes } = require('@/theme');
+    expect([palettes.light.colors.line, palettes.dark.colors.line]).toContain(minus.backgroundColor);
+    expect([palettes.light.colors.inputBg, palettes.dark.colors.inputBg]).not.toContain(minus.backgroundColor);
   });
 
   it('the field does not repeat the unit drawn beside it, and its button says Add', async () => {

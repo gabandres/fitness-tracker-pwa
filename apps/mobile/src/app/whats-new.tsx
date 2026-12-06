@@ -10,7 +10,7 @@ import { useT } from '@/i18n';
 import * as haptics from '@/lib/haptics';
 import { PressScale } from '@/lib/motion';
 import { useTheme, useThemedStyles, type Theme } from '@/lib/theme-context';
-import { markWhatsNewSeen, whatsNewItemsFor } from '@/lib/whatsNew';
+import { markWhatsNewSeen, type WhatsNewHref, whatsNewItemsFor } from '@/lib/whatsNew';
 import { font, motion, radius, space, TARGET, type } from '@/theme';
 
 /**
@@ -80,9 +80,13 @@ export default function WhatsNew() {
 
   /** An item's "where it lives" link: seen, then the screen itself in this
    *  one's place, so back returns to what was under What's new. */
-  function openLink(href: '/medication' | '/settings') {
+  function openLink(href: WhatsNewHref) {
     haptics.tap();
     void markWhatsNewSeen();
+    if (href === '/add') {
+      router.replace({ pathname: '/(app)', params: { openAdd: String(Date.now()) } } as Href);
+      return;
+    }
     // Opened FROM Settings, "Turn on Protein first" goes back to it (S25 r21
     // WN-4): a replace put a second Settings where What's new was, and back
     // then landed on an identical Settings.

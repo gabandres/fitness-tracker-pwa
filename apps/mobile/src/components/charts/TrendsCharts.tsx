@@ -160,12 +160,15 @@ export function milestoneLegend(
   marks: readonly { index: number }[],
   names: readonly (readonly string[] | undefined)[],
   t: TFn,
+  /** The first chart's hint is on screen and already says how to read a ◆
+   *  (S25 r23 TR-21): three instruction lines on one tab became one. */
+  hintShown = false,
 ): string | null {
   if (marks.length === 0) return null;
   const shown = [...new Set(marks.flatMap((m) => names[m.index] ?? []))];
   return shown.length === 1
     ? t('trends.legendMilestoneNamed', { name: t(`milestones.${shown[0]}` as I18nKey) })
-    : t('trends.legendMilestones');
+    : t(hintShown ? 'trends.legendMilestonesBare' : 'trends.legendMilestones');
 }
 
 /** "milestone: A week of logging" for each milestone on a day. */
@@ -667,6 +670,8 @@ export interface WeightTrendCardProps {
 }
 
 function WeightTrendCardImpl({ keys, series, days, unitSystem, milestones, onOpenBody, onLogWeight, onOpenDay, range, onRange, cap, tripPeriods, t, locale }: WeightTrendCardProps) {
+  // While the first chart's hint shows, it is the one line on how to read a ◆.
+  const [hintSeen] = useDismissedStub('trends.hint.openDay.seen');
   const styles = useThemedStyles(createStyles);
   const { colors } = useTheme();
   const unit = bodyWeightUnit(unitSystem);
@@ -732,8 +737,8 @@ function WeightTrendCardImpl({ keys, series, days, unitSystem, milestones, onOpe
     // times on two tabs. Never the change across the drawn range either (S25
     // r2 TB-1): that was a second answer to the pace question.
     const readout = last != null ? t('trends.weightTrendNow', { trend: formatNumber(last, locale, oneDecimal), u: unit }) : null;
-    return { k, scale, homeScale, tripScale, hasTrip, trend, labels, bubbles, summary, readout, marks, markLegend: milestoneLegend(marks, names, t), weighIns };
-  }, [keys, series, days, unitSystem, milestones, tripPeriods, t, locale, unit]);
+    return { k, scale, homeScale, tripScale, hasTrip, trend, labels, bubbles, summary, readout, marks, markLegend: milestoneLegend(marks, names, t, !hintSeen), weighIns };
+  }, [keys, series, days, unitSystem, milestones, tripPeriods, t, locale, unit, hintSeen]);
 
   const lines = useMemo(() => [{ key: 'trend', values: view.trend, color: colors.teal, width: 2.5 }], [view, colors.teal]);
   const dots = useMemo(
@@ -938,6 +943,7 @@ export interface ProteinTrendCardProps {
 }
 
 function ProteinTrendCardImpl({ keys, protein, carbs, fat, days, target, dayTargets, milestones, onOpenDay, onLogFood, todayKey, range, onRange, cap, t, locale }: ProteinTrendCardProps) {
+  const [hintSeen] = useDismissedStub('trends.hint.openDay.seen');
   const styles = useThemedStyles(createStyles);
   const { colors, scheme } = useTheme();
   const openDay = useOpenDay(onOpenDay, t);
@@ -996,6 +1002,8 @@ function ProteinTrendCardImpl({ keys, protein, carbs, fat, days, target, dayTarg
     const mean = logged.length ? Math.round(logged.reduce((s, v) => s + v, 0) / logged.length) : 0;
     const dayGoals = dayTargets?.slice(-days);
     const hit = goal > 0 ? g.filter((v, i) => v != null && v >= (dayGoals?.[i] || goal)).length : 0;
+    // The line steps when the target moved in the window (S25 r23 V22-1).
+    const moved = goal > 0 && dayGoals != null && dayGoals.some((v) => Math.abs((v || goal) - goal) >= 0.5);
     const summary = [
       logged.length
         ? isProtein
@@ -1005,7 +1013,7 @@ function ProteinTrendCardImpl({ keys, protein, carbs, fat, days, target, dayTarg
           ? t('trends.chart.proteinEmpty', { days: k.length })
           : t('trends.chart.macroEmpty', { days: k.length, name }),
       goal > 0 && logged.length
-        ? t('trends.chart.proteinSummaryTarget', {
+        ? t(moved ? 'trends.chart.proteinSummaryTargetSteps' : 'trends.chart.proteinSummaryTarget', {
             g: formatNumber(goal, locale),
             hit: formatNumber(hit, locale),
             days: formatNumber(logged.length, locale),
@@ -1038,8 +1046,8 @@ function ProteinTrendCardImpl({ keys, protein, carbs, fat, days, target, dayTarg
             })
           : t('trends.chart.macroTake', { g: formatNumber(mean, locale) })
       : null;
-    return { k, g, avg, labels, bubbles, summary, readout, marks, markLegend: milestoneLegend(marks, names, t), logged: logged.length, title };
-  }, [keys, protein, carbs, fat, macro, isProtein, days, goal, dayTargets, milestones, todayKey, t, locale]);
+    return { k, g, avg, labels, bubbles, summary, readout, marks, markLegend: milestoneLegend(marks, names, t, !hintSeen), logged: logged.length, title };
+  }, [keys, protein, carbs, fat, macro, isProtein, days, goal, dayTargets, milestones, todayKey, t, locale, hintSeen]);
 
   // `good`, not the macro `protein` green: that one is tuned for fills and
   // measures under 3:1 as a thin line on light paper (UX_AUDIT S18-2). Carbs
@@ -1051,13 +1059,20 @@ function ProteinTrendCardImpl({ keys, protein, carbs, fat, days, target, dayTarg
     macro === 'carbs' ? (scheme === 'light' ? colors.warn : colors.habitFasting) : macro === 'fat' ? colors.fat : colors.good;
   const lines = useMemo(() => [{ key: 'avg', values: view.avg, color: lineColor, width: 2.5 }], [view, lineColor]);
   const dots = useMemo(() => [{ key: 'protein', values: view.g, color: colors.lineStrong, radius: 2.5 }], [view, colors.lineStrong]);
-  const reference = useMemo(
-    () =>
-      goal > 0
-        ? { value: goal, label: t('trends.chart.proteinTargetLabel', { g: formatNumber(goal, locale) }), color: colors.muted }
-        : undefined,
-    [goal, t, locale, colors.muted],
-  );
+  // Each day is scored against its own target (`dayTargets`), so the line
+  // is drawn the same way (S25 r23 V22-1): a flat 160 over days counted
+  // against 145 put "at target" dots under the target line.
+  const reference = useMemo(() => {
+    if (!(goal > 0)) return undefined;
+    const own = dayTargets?.slice(-days);
+    const steps = own && own.length === view.k.length ? own.map((v) => v || goal) : undefined;
+    return {
+      value: goal,
+      label: t('trends.chart.proteinTargetLabel', { g: formatNumber(goal, locale) }),
+      color: colors.muted,
+      ...(steps ? { steps } : {}),
+    };
+  }, [goal, dayTargets, days, view.k.length, t, locale, colors.muted]);
   const dailyLegend = isProtein ? t('trends.legendProtein') : t('trends.legendDaily');
   const audioGraph = useMemo(
     () => ({

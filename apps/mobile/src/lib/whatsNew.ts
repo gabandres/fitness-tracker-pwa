@@ -242,8 +242,12 @@ export interface WhatsNewItem {
   only?: WhatsNewPlatform;
   /** Where the feature lives, as a link under the body (S25 r6 SET-10):
    *  "Settings → Medication" was plain text a reader had to go and find. */
-  link?: { labelKey: I18nKey; href: '/medication' | '/settings' };
+  link?: { labelKey: I18nKey; href: WhatsNewHref };
 }
+
+/** Where a What's new link goes. `/add` is Today with its add sheet open
+ *  (S25 r23 WN-3), the `openAdd` nonce every Log button uses. */
+export type WhatsNewHref = '/medication' | '/settings' | '/add';
 
 export const WHATS_NEW_ITEMS: readonly WhatsNewItem[] = [
   {
@@ -252,7 +256,13 @@ export const WHATS_NEW_ITEMS: readonly WhatsNewItem[] = [
     bodyKey: 'whatsNew.medication.body',
     link: { labelKey: 'whatsNew.medication.link', href: '/medication' },
   },
-  { icon: 'document-text-outline', titleKey: 'whatsNew.labelScan.title', bodyKey: 'whatsNew.labelScan.body' },
+  // A link like its neighbours (S25 r23 WN-3): the one item without one.
+  {
+    icon: 'document-text-outline',
+    titleKey: 'whatsNew.labelScan.title',
+    bodyKey: 'whatsNew.labelScan.body',
+    link: { labelKey: 'whatsNew.labelScan.link', href: '/add' },
+  },
   {
     icon: PROTEIN_ICON,
     titleKey: 'whatsNew.proteinSurfaces.title',

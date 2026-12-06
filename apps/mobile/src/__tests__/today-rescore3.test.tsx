@@ -14,6 +14,7 @@ const mockAct = jest.fn(() => true);
 let mockProfile: Record<string, unknown> | null = null;
 let mockLoading = false;
 let mockMenuActions: { key: string; onPress: () => void }[] = [];
+let mockDateParam = '2026-09-20';
 
 // The per-day target record hooks (2026-10-08) open their own focus-gated
 // listeners; these screens are tested without a navigator, so they read none.
@@ -41,7 +42,7 @@ jest.mock('expo-router', () => ({
   router: { navigate: (...a: unknown[]) => mockNavigate(...a) },
   usePathname: () => '/',
   useRouter: () => ({ push: jest.fn(), replace: jest.fn(), back: jest.fn(), setParams: mockSetParams }),
-  useLocalSearchParams: () => ({ date: '2026-09-20' }),
+  useLocalSearchParams: () => ({ date: mockDateParam }),
   Stack: { Screen: ({ options }: { options?: { headerTitle?: () => React.ReactNode } }) => options?.headerTitle?.() ?? null },
 }));
 jest.mock('@/lib/auth', () => ({
@@ -105,6 +106,7 @@ beforeEach(() => {
   mockAct.mockClear();
   mockProfile = null;
   mockLoading = false;
+  mockDateParam = '2026-09-20';
 });
 
 describe('waterBase — a tap adds to the newest total written (B3)', () => {
@@ -185,6 +187,44 @@ describe('History day — re-score 3', () => {
     expect(view.queryByTestId('day-calorie-target')).toBeNull();
     expect(view.queryByTestId('day-protein-target')).toBeNull();
     expect(view.getByLabelText('Calories, 640 kcal')).toBeTruthy();
+  });
+
+  // S25 r23 DAY-3: a past day with nothing logged is not a deficit. The
+  // calendar ("no mark: nothing logged"), Trends' shading and the glossary
+  // ("counted at target") all treat it as unlogged; so does the day card.
+  describe('a past day with nothing logged (S25 r23 DAY-3)', () => {
+    const profile = { targetMode: 'custom', manualCaloriesTarget: 2100, manualProteinTarget: 145, profileCompleted: true };
+    afterEach(() => jest.useRealTimers());
+
+    it('says "Nothing logged" in both columns and that the week counts it at target', async () => {
+      // Wednesday Sep 23; Monday Sep 21 is earlier this week and empty.
+      jest.useFakeTimers({ advanceTimers: true, now: new Date(2026, 8, 23, 10) });
+      mockProfile = profile;
+      mockDateParam = '2026-09-21';
+      const view = await render(<DayDetail />);
+      expect(view.getByTestId('day-kcal-status')).toHaveTextContent('Nothing logged');
+      expect(view.getByTestId('day-protein-status')).toHaveTextContent('Nothing logged');
+      expect(view.queryByText(/under target|short of target/)).toBeNull();
+      expect(view.getByTestId('day-counted-at-target')).toHaveTextContent("Counted at target in this week's budget");
+      expect(view.queryByTestId('day-carbs-fat')).toBeNull();
+    });
+
+    it('a past week says "Nothing logged" with no budget line', async () => {
+      jest.useFakeTimers({ advanceTimers: true, now: new Date(2026, 8, 23, 10) });
+      mockProfile = profile;
+      mockDateParam = '2026-09-14';
+      const view = await render(<DayDetail />);
+      expect(view.getByTestId('day-kcal-status')).toHaveTextContent('Nothing logged');
+      expect(view.queryByTestId('day-counted-at-target')).toBeNull();
+    });
+
+    it('a logged day keeps its under-target line', async () => {
+      jest.useFakeTimers({ advanceTimers: true, now: new Date(2026, 8, 23, 10) });
+      mockProfile = profile;
+      const view = await render(<DayDetail />);
+      expect(view.getByTestId('day-kcal-status')).toHaveTextContent('1,460 kcal under target');
+      expect(view.getByTestId('day-carbs-fat')).toBeTruthy();
+    });
   });
 
   it('runs the live toast action on Magic Tap', async () => {

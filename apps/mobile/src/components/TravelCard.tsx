@@ -1,7 +1,7 @@
 import Ionicons from '@/components/Icon';
 import { StyleSheet, Text, View } from 'react-native';
 import { useEffect, useState } from 'react';
-import { altitudeNote, slotForTime, stepsVsUsual, type TravelPeriod } from '@macrolog/core';
+import { altitudeNote, type MealType, slotForTime, stepsVsUsual, type TravelPeriod } from '@macrolog/core';
 import { useLocale, useT } from '@/i18n';
 import { capitalizeFirst } from '@/i18n/grammar';
 import { formatNumber } from '@/lib/date-format';
@@ -33,6 +33,7 @@ export function TravelCard({
   range,
   steps,
   feet = false,
+  filledSlots,
   onEyeballMeal,
 }: {
   period: TravelPeriod;
@@ -44,18 +45,22 @@ export function TravelCard({
   steps: number | null | undefined;
   /** An imperial profile: the altitude reads in feet (S25 r13 VAC-14). */
   feet?: boolean;
-  onEyeballMeal: () => void;
+  /** The slots today's diary already holds (S25 r23 V19-3). */
+  filledSlots?: readonly (MealType | undefined)[];
+  /** Opens the sheet for the slot the button names. */
+  onEyeballMeal: (slot: MealType) => void;
 }) {
   const t = useT();
   const locale = useLocale();
   // The slot the sheet will log into, named on the button (S25 r19 V18-4):
   // "Log an estimated meal" hid it until the sheet said "Logs into Dinner".
   // Read off the clock each minute, as the sheet reads it on the tap.
-  const [slot, setSlot] = useState(slotNow);
+  const [clockSlot, setClockSlot] = useState(slotNow);
   useEffect(() => {
-    const id = setInterval(() => setSlot(slotNow()), 60_000);
+    const id = setInterval(() => setClockSlot(slotNow()), 60_000);
     return () => clearInterval(id);
   }, []);
+  const slot = tripEyeballSlot(clockSlot, filledSlots ?? []);
   const styles = useThemedStyles(createStyles);
   const { colors } = useTheme();
   const n = (v: number) => formatNumber(Math.round(v), locale);
@@ -103,7 +108,7 @@ export function TravelCard({
         style={styles.button}
         onPress={() => {
           haptics.tap();
-          onEyeballMeal();
+          onEyeballMeal(slot);
         }}
         accessibilityRole="button"
         testID="travel-eyeball"
@@ -125,6 +130,17 @@ const SLOT_WORD = {
   snack: 'meal.snack',
   other: 'meal.other',
 } as const;
+
+/**
+ * The slot a trip's estimated meal logs into (S25 r23 V19-3): the clock's,
+ * unless the diary already holds that meal, then a snack. "Log Breakfast
+ * (estimated)" beside a logged Breakfast read as logging it twice; the home
+ * plan has a done state, the trip had none. A snack, not the next meal: an
+ * extra plate at 9 AM is not lunch. Exported for test.
+ */
+export function tripEyeballSlot(clock: MealType, filled: readonly (MealType | undefined)[]): MealType {
+  return clock !== 'snack' && filled.includes(clock) ? 'snack' : clock;
+}
 
 /** The present, out of the component (the React Compiler reads a clock call
  *  in render as impure; the FastSheet pattern). */
