@@ -314,6 +314,7 @@ export function WeightSheet({
         maxKey={todayKey}
         minKey={WEIGH_IN_MIN_DATE_KEY}
         testIDPrefix="weight"
+        titleSaysToday={isToday && existing != null}
       />
       <View style={styles.inputRow}>
         <SheetTextInput
