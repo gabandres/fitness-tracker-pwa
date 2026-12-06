@@ -22,6 +22,7 @@ import { kcalOutOfRange, macroOutOfRange, parseDecimal } from '@/lib/entry-input
 import * as haptics from '@/lib/haptics';
 import { useA11yFocus } from '@/lib/use-a11y-focus';
 import { useDoneKeyProps } from '@/components/KeyboardBar';
+import { useDeferredFocus } from '@/lib/use-deferred-focus';
 import { SubSheetHeader } from '@/components/SubSheetHeader';
 import { useTheme, useThemedStyles, type Theme } from '@/lib/theme-context';
 import { font, radius, space, TARGET } from '@/theme';
@@ -213,6 +214,7 @@ export function MealText({ forDate, onAddMany, onCancel, onClose, seedText, onDi
   /** Rows that cannot be written as they stand — named under the list, and
    *  "Add all" waits for them (audit #14). */
   const needs = rows.filter((r) => !rowNumbers(r, locale).ok);
+  const inputRef = useDeferredFocus(true);
   const needNames = needs.map((r) => r.food).join(', ');
 
   async function addAll() {
@@ -339,6 +341,9 @@ export function MealText({ forDate, onAddMany, onCancel, onClose, seedText, onDi
         }}
       />
       <SheetTextInput
+        // Focused on open, as Write it in's Calories is (S25 r21 MEAL-2):
+        // the sheet opened with no keyboard, one tap more than its sibling.
+        ref={inputRef}
         style={styles.input}
         placeholder={t('mealText.placeholder')}
         placeholderTextColor={colors.faint}

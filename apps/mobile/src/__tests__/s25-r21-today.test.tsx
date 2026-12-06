@@ -21,3 +21,11 @@ describe('REC-3: Build a recipe says what goes in the name, and the servings box
     expect(read('components/RecipeBuilder.tsx')).toMatch(/servingsInput: \{ width: 120/);
   });
 });
+
+describe('MEAL-2: Describe a meal opens with the keyboard up', () => {
+  it('the field takes focus after the push, as Write it in\'s Calories does', () => {
+    const src = read('components/MealText.tsx');
+    expect(src).toMatch(/const inputRef = useDeferredFocus\(true\);/);
+    expect(src).toMatch(/ref=\{inputRef\}\s*style=\{styles\.input\}/);
+  });
+});
