@@ -51,7 +51,9 @@ describe('TRN-8— a starter\'s minutes at the lifter\'s own pace', () => {
     );
     await fireEvent.press(ui.getByTestId('starter-info-push-day'));
     const text = within(ui.getByTestId('starter-preview-totals')).getByText(/min/).props.children as string;
-    return Number(/(\d+)\smin/.exec(text)?.[1]);
+    // "≈ 32 min" or, past an hour, "≈ 1 h 4 min" (S25 r20 TRN-33).
+    const m = /(?:(\d+)\sh\s)?(\d+)\smin/.exec(text);
+    return Number(m?.[1] ?? 0) * 60 + Number(m?.[2]);
   };
   it('doubles the formula for a lifter whose templates take twice it', async () => {
     const base = await minutesOf(null);
