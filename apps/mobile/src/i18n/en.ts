@@ -2377,7 +2377,7 @@ export const en = {
   'settings.deleteAccount': 'Delete account',
   'settings.deleteAccountSub': 'Permanently erase your account and data',
   'settings.deleteAccountBusy': 'Deleting your account…',
-  'settings.deleteConfirmBody': 'This permanently erases your account and every meal, weight, measurement, workout and photo you have saved. It cannot be undone.',
+  'settings.deleteConfirmBody': 'This permanently erases your account and every meal, weight, water, sleep, measurement, workout and photo you have saved. It cannot be undone.',
   'settings.deleteConfirmCta': 'Delete account…',
   'settings.deleteFinalTitle': 'Delete your account forever?',
   'settings.deleteFinalBody': 'This is your last chance to cancel. Your data cannot be recovered afterwards.',

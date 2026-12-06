@@ -2182,7 +2182,7 @@ export const ptBR: Record<I18nKey, string> = {
   'settings.deleteAccount': 'Excluir conta',
   'settings.deleteAccountSub': 'Apagar permanentemente a sua conta e os seus dados',
   'settings.deleteAccountBusy': 'Excluindo a sua conta…',
-  'settings.deleteConfirmBody': 'Isto apaga permanentemente a sua conta e todas as refeições, pesos, medidas, treinos e fotos que você salvou. Não dá para desfazer.',
+  'settings.deleteConfirmBody': 'Isto apaga permanentemente a sua conta e todas as refeições, pesos, água, sono, medidas, treinos e fotos que você salvou. Não dá para desfazer.',
   'settings.deleteConfirmCta': 'Excluir conta…',
   'settings.deleteFinalTitle': 'Excluir a sua conta para sempre?',
   'settings.deleteFinalBody': 'Esta é a sua última chance de cancelar. Seus dados não poderão ser recuperados depois.',

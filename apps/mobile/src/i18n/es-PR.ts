@@ -2199,7 +2199,7 @@ export const esPR: Record<I18nKey, string> = {
   'settings.deleteAccount': 'Eliminar cuenta',
   'settings.deleteAccountSub': 'Borra permanentemente tu cuenta y datos',
   'settings.deleteAccountBusy': 'Eliminando tu cuenta…',
-  'settings.deleteConfirmBody': 'Esto borra permanentemente tu cuenta y cada comida, peso, medida, entrenamiento y foto que hayas guardado. No se puede deshacer.',
+  'settings.deleteConfirmBody': 'Esto borra permanentemente tu cuenta y cada comida, peso, agua, sueño, medida, entrenamiento y foto que hayas guardado. No se puede deshacer.',
   'settings.deleteConfirmCta': 'Eliminar cuenta…',
   'settings.deleteFinalTitle': '¿Eliminar tu cuenta para siempre?',
   'settings.deleteFinalBody': 'Esta es tu última oportunidad de cancelar. Después no se pueden recuperar tus datos.',
