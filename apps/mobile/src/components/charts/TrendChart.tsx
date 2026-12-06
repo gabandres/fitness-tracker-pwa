@@ -15,6 +15,7 @@ import {
   labelWidth,
   lastIndexWithValue,
   linePaths,
+  placeAnnotationRows,
   placeRefLabel,
   xAt,
   xTickIndices,
@@ -400,7 +401,32 @@ function TrendChartImpl({
         heavy,
       });
     }
+    // Each mark's label: its side of the mark as before (TR-7), its row the
+    // first one clear of the line, the diamonds and the other labels (V25-1).
+    const rowH = Math.max(ANNOTATION_ROW_H, Math.ceil(axisFont * 1.2));
+    const notes = annotations.map((a) => {
+      const x = xs[a.index] ?? 0;
+      // Beside the mark, on whichever side has the room — or after it, over
+      // the days it names, whenever that fits (TR-7).
+      const right = a.side === 'after' ? width - x < ANNOTATION_AFTER_MIN : x > width / 2;
+      const text = right && a.side === 'after' ? (a.labelBefore ?? a.label) : a.label;
+      const w = labelWidth(text, axisFont);
+      return { index: a.index, x, right, text, left: right ? x - 3 - w : x + 3, width: w, row: a.row };
+    });
+    const tops = placeAnnotationRows({
+      labels: notes,
+      rowH,
+      height,
+      padT: PAD.padT,
+      padB: PAD.padB,
+      lines: lineYs.map((ys) => ys.map((y, i) => (y == null ? null : { x: xs[i], y }))),
+      marks: covers,
+      dots: dotPoints.flatMap((d) => d.pts),
+      avoid: refBox ? [refBox] : [],
+    });
+    const annotationLabels = notes.map((nt, i) => ({ ...nt, top: tops[i] }));
     return {
+      annotationLabels,
       paths: lines.map((l) => ({
         line: l,
         ...linePaths(l.values, domain, frame, { dashedAt: l.dashedAt, bridgeGaps: l.bridgeGaps }),
@@ -417,7 +443,7 @@ function TrendChartImpl({
       lastIdx,
       lead: leadBand,
     };
-  }, [domain, lines, dots, reference, markers, leadNote, width, height, frame, dateKeys, n, cursorLine, axisFont]);
+  }, [domain, lines, dots, reference, markers, annotations, leadNote, width, height, frame, dateKeys, n, cursorLine, axisFont]);
 
   const xTicks = useMemo(() => {
     if (!xTickLabel || !geometry || n === 0) return [];
@@ -712,25 +738,19 @@ function TrendChartImpl({
                 {reference.label}
               </Text>
             ) : null}
-            {annotations.map((a) => {
-              const x = geometry.xs[a.index] ?? 0;
-              // Beside the mark, on whichever side has the room — or after
-              // it, over the days it names, whenever that fits (TR-7).
-              const right = a.side === 'after' ? width - x < ANNOTATION_AFTER_MIN : x > width / 2;
-              return (
-                <Text
-                  key={`al-${a.index}`}
-                  style={[styles.annotation, right ? { right: width - x + 3 } : { left: x + 3 }, { top: PAD.padT + (a.row ?? 0) * ANNOTATION_ROW_H }]}
-                  maxFontSizeMultiplier={AXIS_MAX_SCALE}
-                  numberOfLines={1}
-                  importantForAccessibility="no"
-                  accessibilityElementsHidden
-                  testID={testID ? `${testID}-annotation` : undefined}
-                >
-                  {right && a.side === 'after' ? (a.labelBefore ?? a.label) : a.label}
-                </Text>
-              );
-            })}
+            {geometry.annotationLabels.map((a) => (
+              <Text
+                key={`al-${a.index}`}
+                style={[styles.annotation, a.right ? { right: width - a.x + 3 } : { left: a.x + 3 }, { top: a.top }]}
+                maxFontSizeMultiplier={AXIS_MAX_SCALE}
+                numberOfLines={1}
+                importantForAccessibility="no"
+                accessibilityElementsHidden
+                testID={testID ? `${testID}-annotation` : undefined}
+              >
+                {a.text}
+              </Text>
+            ))}
             {leadNote && geometry.lead ? (
               <Text
                 style={[styles.leadNote, { left: geometry.lead.x + 4, top: geometry.lead.labelTop }]}

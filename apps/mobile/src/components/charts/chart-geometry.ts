@@ -351,3 +351,84 @@ export function placeRefLabel(opts: {
   }
   return best;
 }
+
+/**
+ * Which row each vertical mark's label goes on (S25 r26 V25-1). Labels sat at
+ * a fixed row under the plot's top: on a trip the maintenance line runs just
+ * under the top of its axis, so "Held for travel →" on row 1 had the line
+ * through its words and the milestone diamond on a letter. Each label keeps
+ * its side of the mark; only its row moves. Candidates, in order: its own row
+ * and the rows below it, then rows up from the plot's floor, then any row
+ * above its own. The first one clear of the lines, the marks (diamonds, the
+ * end dot), the boxes to avoid (the reference label) and the labels already
+ * placed wins; with none clear, the least covered (a line or a mark costs
+ * far more than a day's dot). Returns one `top` per label, in plot coordinates.
+ */
+export function placeAnnotationRows(opts: {
+  labels: readonly { left: number; width: number; row?: number }[];
+  rowH: number;
+  height: number;
+  padT: number;
+  padB: number;
+  /** Each line's points, left to right; `null` breaks the line. */
+  lines: readonly (readonly ({ x: number; y: number } | null)[])[];
+  marks?: readonly { x: number; y: number }[];
+  dots?: readonly { x: number; y: number }[];
+  avoid?: readonly LabelBox[];
+  pad?: number;
+}): number[] {
+  const { labels, rowH, height, padT, padB, lines, marks = [], dots = [], avoid = [], pad = 2 } = opts;
+  const maxTop = Math.max(padT, height - padB - rowH);
+  const rows = Math.max(1, Math.floor((maxTop - padT) / rowH) + 1);
+  const overlaps = (a: LabelBox, b: LabelBox) =>
+    a.left < b.left + b.width && b.left < a.left + a.width && a.top < b.top + b.height && b.top < a.top + a.height;
+  const near = (b: LabelBox, p: { x: number; y: number }, r: number) =>
+    p.x >= b.left - r && p.x <= b.left + b.width + r && p.y >= b.top - r && p.y <= b.top + b.height + r;
+  // How many line segments pass through the (padded) box. A segment is
+  // clipped to the box's x span; a straight piece's y range there is its ends.
+  const lineHits = (b: LabelBox) => {
+    const x0 = b.left - pad;
+    const x1 = b.left + b.width + pad;
+    const y0 = b.top - pad;
+    const y1 = b.top + b.height + pad;
+    let hits = 0;
+    for (const pts of lines) {
+      for (let i = 1; i < pts.length; i++) {
+        const a = pts[i - 1];
+        const c = pts[i];
+        if (!a || !c || c.x < x0 || a.x > x1) continue;
+        const at = (x: number) => (c.x === a.x ? a.y : a.y + ((c.y - a.y) * (x - a.x)) / (c.x - a.x));
+        const ya = at(Math.max(a.x, x0));
+        const yc = at(Math.min(c.x, x1));
+        if (Math.max(ya, yc) >= y0 && Math.min(ya, yc) <= y1) hits++;
+      }
+    }
+    return hits;
+  };
+  const placed: LabelBox[] = [];
+  return labels.map((l) => {
+    const own = Math.min(Math.max(0, l.row ?? 0), rows - 1);
+    const order: number[] = [];
+    for (let r = own; r < rows; r++) order.push(padT + r * rowH);
+    for (let r = 0; r < rows - own; r++) order.push(maxTop - r * rowH);
+    for (let r = own - 1; r >= 0; r--) order.push(padT + r * rowH);
+    let bestTop = order[0];
+    let bestScore = Infinity;
+    for (const top of order) {
+      const box: LabelBox = { left: l.left, top, width: l.width, height: rowH };
+      let score = 0;
+      if (placed.some((p) => overlaps(p, box))) score += 10_000;
+      if (avoid.some((p) => overlaps(p, box))) score += 1_000;
+      score += lineHits(box) * 100;
+      for (const m of marks) if (near(box, m, 5)) score += 100;
+      for (const d of dots) if (near(box, d, 2)) score += 1;
+      if (score < bestScore) {
+        bestScore = score;
+        bestTop = top;
+        if (score === 0) break;
+      }
+    }
+    placed.push({ left: l.left, top: bestTop, width: l.width, height: rowH });
+    return bestTop;
+  });
+}
