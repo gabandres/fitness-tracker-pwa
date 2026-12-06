@@ -88,6 +88,7 @@ jest.mock('@/hooks/useBody', () => ({
 import BodyScreen from '@/app/(app)/body';
 import { BodyFatCard } from '@/components/body/BodyFatCard';
 import { MeasurementSheet, measureBelowRoom } from '@/components/body/MeasurementSheet';
+import { revealTarget } from '@/lib/use-reveal-focused-input';
 
 const TODAY = '2026-09-28';
 const loadAll = jest.fn();
@@ -394,5 +395,40 @@ describe('measureBelowRoom', () => {
     expect(measureBelowRoom(98)).toBe(110);
     expect(measureBelowRoom(0)).toBeGreaterThanOrEqual(60);
     expect(measureBelowRoom(0)).toBeLessThan(measureBelowRoom(98));
+  });
+});
+
+// S25 r24 MS-4: revealing Waist plus the Chest row (MS-3b) scrolled the content
+// ~110 pt, which sliced the day stepper under the title. The stepper now sits
+// with the title, outside the scroll, so no reveal can take it away.
+describe('MS-4 — the day stepper is pinned with the title', () => {
+  it('sits in the fixed header, not in the scrolled content, while the fields scroll', async () => {
+    const s = await render(
+      <MeasurementSheet visible initial={null} latest={[]} todayKey={TODAY} onSave={jest.fn()} onClose={jest.fn()} unitSystem="us" />,
+    );
+    const scroll = s.getByTestId('measure-scroll');
+    expect(within(scroll).queryByTestId('measure-day-prev')).toBeNull();
+    expect(s.getByTestId('measure-day-prev')).toBeTruthy();
+    expect(within(scroll).getByTestId('measure-waist')).toBeTruthy();
+    expect(within(scroll).getByTestId('measure-chest')).toBeTruthy();
+  });
+
+  it('a reveal that keeps the next row in sight still leaves the focused field whole below the top edge', () => {
+    // The scroll's top edge is now under the pinned stepper (viewTop 190).
+    // Waist's box at 300–344, keyboard bar at 420, one row of room (110):
+    // the reveal moves Waist up but never past the edge (room = 300 − 202).
+    const target = revealTarget({
+      offset: 0,
+      viewTop: 190,
+      viewBottom: 600,
+      keyboardTop: 420,
+      inputTop: 300,
+      inputBottom: 344,
+      margin: 12,
+      belowRoom: measureBelowRoom(98),
+      inside: true,
+    });
+    expect(target).toBe(46);
+    expect(300 - target!).toBeGreaterThanOrEqual(190 + 12);
   });
 });
