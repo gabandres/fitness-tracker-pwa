@@ -682,7 +682,10 @@ export function FoodSearch({
             autoCorrect={false}
             returnKeyType={quick ? 'done' : 'search'}
             // iOS draws its own clear button; Android gets the one below.
-            clearButtonMode="while-editing"
+            // Always, not only while editing (S25 r24 SRCH-5): with the
+            // keyboard down the typed query had no × to clear it, while
+            // Android's showed one.
+            clearButtonMode="always"
             accessibilityRole="search"
             accessibilityLabel={t('food.searchA11y')}
             accessibilityHint={onQuickAdd ? t('food.searchHint') : undefined}
