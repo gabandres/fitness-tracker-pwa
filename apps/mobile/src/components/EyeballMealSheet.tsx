@@ -167,8 +167,9 @@ export function EyeballMealSheet({
           >
             <Text style={[styles.sizeLetter, size === s && styles.sizeLetterOn]}>{s}</Text>
             <Text style={[styles.sizeSub, size === s && styles.sizeLetterOn]}>
-              {/* "300 kcal · 20 g": a bare "300" carried no unit (S25 r18 V16-6). */}
-              {`${EYEBALL_SIZES[s].kcal} ${t('trends.kcalUnit')} · ${EYEBALL_SIZES[s].protein} g`}
+              {/* "300 kcal · 20 g protein": a bare "300" carried no unit (S25
+                  r18 V16-6), and "20 g" did not say of what (S25 r21 V20-3). */}
+              {`${EYEBALL_SIZES[s].kcal} ${t('trends.kcalUnit')} · ${t('entry.proteinAmount', { n: EYEBALL_SIZES[s].protein })}`}
             </Text>
           </TouchableOpacity>
         ))}
