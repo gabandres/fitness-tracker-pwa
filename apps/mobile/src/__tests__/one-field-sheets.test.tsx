@@ -210,4 +210,24 @@ describe('the one-field sheets save from the header', () => {
     await fireEvent.press(sleep.getByTestId('sleep-save'));
     expect(sleep.getByTestId('sleep-hours-empty')).toHaveTextContent('Enter the hours you slept.');
   });
+
+  // S25 r22 SAVE-2: one Save rule. Tonight's sleep, untouched, would save
+  // nothing new, so Save is faint, as Edit entry is, and a tap says why.
+  it('sleep: an untouched logged night keeps Save faint until something changes', async () => {
+    const onSetSleep = jest.fn();
+    const view = await render(
+      <DailyMetrics water={0} sleep={7.7} activity={undefined} fastStartedAt={null} onAddWater={noop} onSetSleep={onSetSleep} onStartFast={noop} onBreakFast={noop} />,
+    );
+    await fireEvent.press(view.getByTestId('sleep-value'));
+    expect(view.getByTestId('sleep-save').props.accessibilityState).toEqual(expect.objectContaining({ disabled: true }));
+    await fireEvent.press(view.getByTestId('sleep-save'));
+    expect(onSetSleep).not.toHaveBeenCalled();
+    expect(view.getByTestId('sleep-no-change')).toHaveTextContent('Change something to save.');
+    // A bedtime is a change too.
+    await fireEvent.changeText(view.getByTestId('sleep-bedtime'), '11:30 PM');
+    expect(view.getByTestId('sleep-save').props.accessibilityState).toEqual(expect.objectContaining({ disabled: false }));
+    expect(view.queryByTestId('sleep-no-change')).toBeNull();
+    await fireEvent.press(view.getByTestId('sleep-save'));
+    expect(onSetSleep).toHaveBeenCalledWith(7.7, { bedtime: '23:30', wakeTime: null });
+  });
 });

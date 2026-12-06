@@ -119,6 +119,8 @@ export function WeightSheet({
   const [prefill, setPrefill] = useState('');
   const [busy, setBusy] = useState(false);
   const [saveErr, setSaveErr] = useState(false);
+  /** The faint Save was tapped on the day's own weight, untouched. */
+  const [askedNoChange, setAskedNoChange] = useState(false);
   const unit = bodyWeightUnit(unitSystem);
   const bounds = weightBoundsFor(unitSystem);
 
@@ -140,6 +142,7 @@ export function WeightSheet({
     setPrefill(text);
     setBusy(false);
     setSaveErr(false);
+    setAskedNoChange(false);
   }, [visible, initialDateKey, unitSystem, locale, initialText]);
 
   function changeDay(next: string) {
@@ -210,16 +213,16 @@ export function WeightSheet({
     spoken.current = msg;
   }, [visible, note.tone, note.text]);
 
-  const canSave = valid && !busy;
+  // The one Save rule (S25 r22 SAVE-2): faint while nothing would be saved,
+  // as Edit entry, Sleep, Daily targets and About you. The day's own weight,
+  // untouched, writes nothing (bug 3 — it used to rewrite 180 as 179.897), so
+  // Save waits for a change. A day with no weigh-in yet opens EMPTY (the last
+  // weigh-in is only the placeholder, BD-8), so it waits for a number anyway:
+  // no same-value-is-a-new-weigh-in exception arises.
+  const canSave = valid && !busy && !unchanged;
 
   async function save() {
     if (!canSave) return;
-    // Nothing to write: closing is the whole of saving an unchanged value
-    // (bug 3 — this used to rewrite 180 as 179.897).
-    if (unchanged) {
-      onClose();
-      return;
-    }
     setBusy(true);
     setSaveErr(false);
     try {
@@ -290,6 +293,16 @@ export function WeightSheet({
             label: outlier ? t('body.saveAnyway') : t('common.save'),
             onPress: () => void save(),
             disabled: !canSave,
+            // A tap on the faint Save over an untouched weight says why,
+            // instead of nothing (S25 r22 SAVE-2).
+            onDisabledPress:
+              unchanged && !busy
+                ? () => {
+                    setAskedNoChange(true);
+                    announce(t('entry.saveHintNoChange'));
+                  }
+                : undefined,
+            accessibilityHint: unchanged ? t('entry.saveHintNoChange') : undefined,
             testID: 'weight-save',
           }}
           testID="weight-title"
@@ -336,6 +349,11 @@ export function WeightSheet({
       >
         {note.text}
       </Text>
+      {askedNoChange && unchanged ? (
+        <Text style={styles.sheetNote} accessibilityLiveRegion="polite" testID="weight-no-change">
+          {t('entry.saveHintNoChange')}
+        </Text>
+      ) : null}
       {saveErr ? (
         <Text style={[styles.sheetNote, styles.sheetNoteBad]} accessibilityRole="alert" testID="weight-save-error">
           {t('body.saveErr')}

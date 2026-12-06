@@ -233,8 +233,10 @@ describe('bug 8 — prefills are written in the user\'s decimal mark', () => {
     const s = await render(<BodyScreen />);
     await fireEvent.press(s.getByTestId('log-weight'));
     await waitFor(() => expect(s.getByTestId('weight-input').props.value).toBe('81,6'));
+    // Not a change, so Save is faint and a tap says why (S25 r22 SAVE-2).
+    expect(s.getByTestId('weight-save').props.accessibilityState).toEqual(expect.objectContaining({ disabled: true }));
     await fireEvent.press(s.getByTestId('weight-save'));
-    await waitFor(() => expect(s.queryByTestId('weight-input')).toBeNull());
+    expect(s.getByTestId('weight-no-change')).toBeTruthy();
     expect(mockSetWeight).not.toHaveBeenCalled();
   });
 
