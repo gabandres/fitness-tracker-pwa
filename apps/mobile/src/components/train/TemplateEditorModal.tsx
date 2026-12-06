@@ -790,6 +790,8 @@ export function TemplateEditorModal({
   const [menuFor, setMenuFor] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
+  /** The faint Save on an untouched template was tapped (S25 r22 TRN-42). */
+  const [askedNoChange, setAskedNoChange] = useState(false);
   /**
    * The draft as it was opened, serialized — what "has anything been typed"
    * is measured against. A swipe, a backdrop tap or Android back used to
@@ -903,6 +905,7 @@ export function TemplateEditorModal({
     // template already uses, so its notes and rests stay visible as a fact.
     setOptionsOpen(false);
     setErr('');
+    setAskedNoChange(false);
     setExName('');
     setExStyle('weight-reps');
     setBusy(false);
@@ -1362,11 +1365,15 @@ export function TemplateEditorModal({
 
   // Enabled unless a write is in flight: a nameless Save is answered with a
   // reason under the Name field, not a grey button that gives none (T10).
-  const canSave = !busy;
   const dirty = useMemo(
     () => visible && draftKey(name, notes, restMini, restCluster, exercises, cardioBlocks) !== pristine,
     [visible, name, notes, restMini, restCluster, exercises, cardioBlocks, pristine],
   );
+  // The one Save rule (S25 r22 TRN-42): a saved template, untouched, has
+  // nothing to save, so Save is faint, as Daily targets, About you and Edit
+  // entry are, and a tap says why. A NEW template keeps the T10 rule above.
+  const unchanged = template != null && !dirty;
+  const canSave = !busy && !unchanged;
 
   /** A dismissal the user did not aim at a button. Clean → close. Dirty →
    *  ask, and stay open unless they choose to discard. */
@@ -1705,10 +1712,24 @@ export function TemplateEditorModal({
                 label: busy ? t('common.saving') : t('common.save'),
                 onPress: () => void save(),
                 disabled: !canSave,
+                onDisabledPress:
+                  unchanged && !busy
+                    ? () => {
+                        setAskedNoChange(true);
+                        haptics.warning();
+                        announce(t('entry.saveHintNoChange'));
+                      }
+                    : undefined,
+                accessibilityHint: unchanged ? t('entry.saveHintNoChange') : undefined,
                 testID: 'save-template',
               }}
             />
           )}
+          {askedNoChange && unchanged && !liftOpen ? (
+            <Text style={[styles.error, { color: colors.muted, marginBottom: space.sm }]} accessibilityLiveRegion="polite" testID="template-no-change">
+              {t('entry.saveHintNoChange')}
+            </Text>
+          ) : null}
           <View style={[styles.editorEdge, scrolled && styles.editorEdgeOn]} testID={scrolled ? 'template-header-edge' : undefined} />
           {err && !liftOpen ? (
             <Text style={[styles.error, { marginBottom: space.sm }]} accessibilityLiveRegion="polite" testID="template-save-error">

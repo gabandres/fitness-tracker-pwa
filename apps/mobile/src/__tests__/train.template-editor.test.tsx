@@ -120,6 +120,7 @@ jest.mock('@/hooks/useRestTimer', () => ({
 }));
 
 import TrainScreen from '@/app/(app)/train';
+import { touchTemplateName } from '@/test-support/touch-template-name';
 
 beforeEach(() => {
   mockSaveTemplate.mockClear().mockResolvedValue(undefined);
@@ -131,6 +132,8 @@ it('round-trips clusters, cues and progression when saved unedited', async () =>
 
   await fireEvent.press(getByTestId('edit-template-t1'));
   await fireEvent.press(getByTestId('template-preview-edit'));
+  // Unedited = a no-op name edit: an untouched Save is faint (S25 r22 TRN-42).
+  await touchTemplateName({ getByTestId });
   await fireEvent.press(getByTestId('save-template'));
 
   await waitFor(() => expect(mockSaveTemplate).toHaveBeenCalledTimes(1));
@@ -336,6 +339,7 @@ describe('load log, cluster labels and lift settings', () => {
     const { getByTestId } = await render(<TrainScreen />);
     await fireEvent.press(getByTestId('edit-template-t1'));
     await fireEvent.press(getByTestId('template-preview-edit'));
+    await touchTemplateName({ getByTestId });
     await fireEvent.press(getByTestId('save-template'));
 
     await waitFor(() => expect(mockSaveTemplate).toHaveBeenCalledTimes(1));

@@ -162,6 +162,7 @@ jest.mock('@/hooks/useRestTimer', () => ({
 import TrainScreen from '@/app/(app)/train';
 import { ExerciseSupersetReport, SessionSupersetReport } from '@/components/train/SupersetReport';
 import { __resetRestActivity } from '@/lib/rest-timer-activity';
+import { touchTemplateName } from '@/test-support/touch-template-name';
 
 /** A live Leg Day session started from the paired template. */
 function live(over: Partial<WorkoutSession> = {}): WorkoutSession {
@@ -621,6 +622,7 @@ describe('the template editor', () => {
     expect(ui.getByTestId('template-fix-muscles-incline', { includeHiddenElements: true })).toHaveTextContent('Fix Incline DB Press');
     expect(ui.getByTestId('template-pair-same-muscle-1').props.accessibilityActions.map((a: { label: string }) => a.label))
       .toEqual(['Fix DB Flat Press', 'Fix Incline DB Press']);
+    await touchTemplateName(ui);
     await fireEvent.press(ui.getByTestId('save-template'));
     await waitFor(() => expect(mockTrain.saveTemplate).toHaveBeenCalledTimes(1));
   });
@@ -800,6 +802,8 @@ describe('the template editor', () => {
     const ui = await render(<TrainScreen />);
     await fireEvent.press(ui.getByTestId('edit-template-leg'));
     await fireEvent.press(ui.getByTestId('template-preview-edit'));
+    // Untouched sets; a no-op name edit, since an untouched Save is faint (S25 r22 TRN-42).
+    await touchTemplateName(ui);
     await fireEvent.press(ui.getByTestId('save-template'));
     await waitFor(() => expect(mockTrain.saveTemplate).toHaveBeenCalledTimes(1));
     const [draft] = mockTrain.saveTemplate.mock.calls[0];

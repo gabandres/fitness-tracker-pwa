@@ -78,6 +78,7 @@ jest.mock('@/hooks/useRestTimer', () => ({
 }));
 
 import TrainScreen from '@/app/(app)/train';
+import { touchTemplateName } from '@/test-support/touch-template-name';
 
 beforeEach(() => mockSaveTemplate.mockClear().mockResolvedValue(undefined));
 
@@ -117,8 +118,21 @@ describe('TRN-37/38 — the set boxes and the line say the same weight', () => {
     expect(ui.queryByTestId('template-grid-next-1')).toBeNull();
   });
 
+  it('S25 r22 TRN-42: an untouched template keeps Save faint, a tap says why, an edit lights it', async () => {
+    const ui = await openBench();
+    expect(ui.getByTestId('save-template').props.accessibilityState).toEqual(expect.objectContaining({ disabled: true }));
+    await fireEvent.press(ui.getByTestId('save-template'));
+    expect(mockSaveTemplate).not.toHaveBeenCalled();
+    expect(ui.getByTestId('template-no-change')).toHaveTextContent('Change something to save.');
+    await fireEvent.changeText(ui.getByTestId('template-set-weight-0-0'), '180');
+    expect(ui.getByTestId('save-template').props.accessibilityState).toEqual(expect.objectContaining({ disabled: false }));
+    expect(ui.queryByTestId('template-no-change')).toBeNull();
+  });
+
   it('saved untouched, the template keeps 170 and the engine\'s 175 stands (nothing logged)', async () => {
     const ui = await openBench();
+    // The sets untouched; a no-op name edit, since an untouched Save is faint (S25 r22 TRN-42).
+    await touchTemplateName(ui);
     const row = await saved(ui);
     expect(row.targetLoad).toBe(170);
     expect(row.loadLog ?? []).toHaveLength(0);
