@@ -13,6 +13,7 @@
 import Ionicons from '@/components/Icon';
 import { useMemo } from 'react';
 import { Text, View } from 'react-native';
+import { Touchable } from './Touchable';
 import { activeHomeNotes, dayBoundaryOf, dayKeyAt, homePlanOf, type HomePlan, type TravelPeriod } from '@macrolog/core';
 import { formatDate } from '@/lib/date-format';
 import { useLocale, useT } from '@/i18n';
@@ -78,7 +79,16 @@ export function startDemoted({
   return activeHomeNotes(plan, today).length > 0;
 }
 
-export function HomePlanWeekCard({ now }: { now: number }) {
+export function HomePlanWeekCard({
+  now,
+  onStartEmpty,
+}: {
+  now: number;
+  /** An empty workout — the bodyweight session a no-gym week asks for (S25
+   *  r19 V16-3). Offered only while a week note is active, as this card's
+   *  own primary: the template's Start below is a barbell session. */
+  onStartEmpty?: () => void;
+}) {
   const t = useT();
   const locale = useLocale();
   const styles = useThemedStyles(createStyles);
@@ -102,6 +112,22 @@ export function HomePlanWeekCard({ now }: { now: number }) {
           {n.note ? (n.label === plan?.label ? n.note : `${n.label} — ${n.note}`) : n.label}
         </Text>
       ))}
+      {notes.length > 0 && onStartEmpty ? (
+        <>
+          <Touchable
+            style={[styles.startBtn, { marginTop: space.sm }]}
+            onPress={onStartEmpty}
+            accessibilityRole="button"
+            accessibilityHint={t('train.homePlan.startBodyweightHint')}
+            testID="home-plan-start-empty"
+          >
+            <Text style={styles.startBtnText}>{t('train.homePlan.startBodyweight')}</Text>
+          </Touchable>
+          <Text style={styles.volumeNote} importantForAccessibility="no" accessibilityElementsHidden testID="home-plan-start-empty-hint">
+            {t('train.homePlan.startBodyweightHint')}
+          </Text>
+        </>
+      ) : null}
     </View>
   );
 }

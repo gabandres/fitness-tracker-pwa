@@ -1384,6 +1384,8 @@ export const ptBR: Record<I18nKey, string> = {
   'homePlan.tapeFirst': '{site} {now} in (primeira medida)',
   'homePlan.tapeNotYet': '{site}: ainda não medido',
   'train.homePlan.week': 'Semana sugerida: {days}. Qualquer outro dia também serve.',
+  'train.homePlan.startBodyweight': 'Começar um treino com o peso do corpo',
+  'train.homePlan.startBodyweightHint': 'Começa um treino vazio. Adicione os exercícios que você faz em casa.',
   'train.trip.altitude': 'Dia {day} na altitude em {place}: só caminhe nos primeiros 2–3 dias. Os pesos podem esperar.',
   'train.trip.note': 'Viajando · tudo bem usar menos peso',
   'train.homePlan.reviewWhy': '{n} rotações completas. Nada muda até você mudar.',

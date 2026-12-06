@@ -1,0 +1,51 @@
+/**
+ * S25 round 19, Train and its vacation cards.
+ */
+import React from 'react';
+
+const mockProfile: { current: Record<string, unknown> | null } = { current: null };
+jest.mock('@/lib/auth', () => ({ useAuth: () => ({ user: { uid: 'u1' }, profile: mockProfile.current, isAdmin: false }) }));
+import { fireEvent, renderWithProviders as render } from '@/test-utils';
+import { HomePlanWeekCard } from '@/components/train/VacationTrainCards';
+import { en } from '@/i18n/en';
+import { esPR } from '@/i18n/es-PR';
+import { ptBR } from '@/i18n/pt-BR';
+
+const plan = {
+  label: 'No-gym week',
+  trainingDays: [1, 3, 5],
+  notes: [{ from: '2026-11-30', to: '2026-12-06', label: 'No-gym week', note: 'Bodyweight sessions at home' }],
+};
+const at = (day: string) => new Date(`${day}T15:00:00`).getTime();
+
+describe('V16-3: a no-gym week offers a bodyweight start of its own', () => {
+  beforeEach(() => {
+    mockProfile.current = { homePlan: plan };
+  });
+  it('while the week note is active, the card starts an empty workout', async () => {
+    const onStartEmpty = jest.fn();
+    const ui = await render(<HomePlanWeekCard now={at('2026-12-04')} onStartEmpty={onStartEmpty} />);
+    expect(ui.getByTestId('home-plan-start-empty')).toHaveTextContent('Start a bodyweight workout');
+    expect(ui.getByTestId('home-plan-start-empty-hint', { includeHiddenElements: true })).toHaveTextContent(
+      'Starts an empty workout. Add the moves you do at home.',
+    );
+    await fireEvent.press(ui.getByTestId('home-plan-start-empty'));
+    expect(onStartEmpty).toHaveBeenCalledTimes(1);
+  });
+  it('outside the note there is nothing to start here: the template card is the primary again', async () => {
+    const ui = await render(<HomePlanWeekCard now={at('2026-12-08')} onStartEmpty={jest.fn()} />);
+    expect(ui.getByTestId('home-plan')).toBeTruthy();
+    expect(ui.queryByTestId('home-plan-start-empty')).toBeNull();
+  });
+  it('is wired to an empty session in StartView', () => {
+    const src = require('fs').readFileSync(require('path').join(__dirname, '..', 'components/train/StartView.tsx'), 'utf8') as string;
+    expect(src).toMatch(/<HomePlanWeekCard now=\{now\} onStartEmpty=\{\(\) => \{ haptics\.tap\(\); void train\.startWorkout\(\); \}\} \/>/);
+  });
+  it('is said in all three locales', () => {
+    for (const k of ['train.homePlan.startBodyweight', 'train.homePlan.startBodyweightHint'] as const) {
+      expect(esPR[k]).toBeTruthy();
+      expect(ptBR[k]).toBeTruthy();
+      expect(en[k]).toBeTruthy();
+    }
+  });
+});

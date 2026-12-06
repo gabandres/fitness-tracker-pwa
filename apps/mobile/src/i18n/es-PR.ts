@@ -1391,6 +1391,8 @@ export const esPR: Record<I18nKey, string> = {
   'homePlan.tapeFirst': '{site} {now} in (primera medida)',
   'homePlan.tapeNotYet': '{site}: sin medir aún',
   'train.homePlan.week': 'Semana sugerida: {days}. Cualquier otro día también está bien.',
+  'train.homePlan.startBodyweight': 'Empezar un entrenamiento con tu peso',
+  'train.homePlan.startBodyweightHint': 'Empieza un entrenamiento vacío. Añade los ejercicios que haces en casa.',
   'train.trip.altitude': 'Día {day} en altura en {place}: solo camina los primeros 2–3 días. Las pesas pueden esperar.',
   'train.trip.note': 'De viaje · está bien usar menos peso',
   'train.homePlan.reviewWhy': '{n} rotaciones completas. Nada cambia hasta que tú lo cambies.',
