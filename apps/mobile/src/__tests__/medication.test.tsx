@@ -192,7 +192,9 @@ describe('the Medication screen', () => {
     expect(ui.getByTestId('medication-empty')).toHaveTextContent(
       /Nothing here yetAdd one to keep:.*daily, weekly or every few days.*A reminder.*Each dose.*a weekly injection, on Mondays\.$/,
     );
-    // The lead-in (S25 r19 MED-2).
+    // The lead-in (S25 r19 MED-2) and the one action filled while empty (MED-1).
+    const { StyleSheet } = require('react-native');
+    expect(StyleSheet.flatten(ui.getByTestId('medication-add').props.style).borderWidth).toBeUndefined();
     expect(ui.queryByTestId('medication-share')).toBeNull();
   });
 

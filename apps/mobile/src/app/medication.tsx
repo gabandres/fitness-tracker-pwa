@@ -563,7 +563,9 @@ export default function MedicationScreen() {
           {form && form.id === null ? <View style={styles.card}>{renderForm(form)}</View> : null}
           {!form && canAdd ? (
             <Touchable
-              style={styles.secondary}
+              // The page's one action is filled while nothing is added yet
+              // (S25 r19 MED-1); outlined beside a list once there is one.
+              style={log.medications.length === 0 ? [styles.primary, { flexDirection: 'row', gap: space.xs }] : styles.secondary}
               onPress={() => {
                 haptics.tap();
                 setDoseForm(null);
@@ -573,8 +575,8 @@ export default function MedicationScreen() {
               accessibilityLabel={t('medication.add')}
               testID="medication-add"
             >
-              <Ionicons name="add" size={20} color={colors.ink} />
-              <Text style={styles.secondaryText}>{t('medication.add')}</Text>
+              <Ionicons name="add" size={20} color={log.medications.length === 0 ? colors.onInk : colors.ink} />
+              <Text style={log.medications.length === 0 ? styles.primaryText : styles.secondaryText}>{t('medication.add')}</Text>
             </Touchable>
           ) : null}
           {!canAdd ? <Text style={styles.line}>{t('medication.limit', { n: MEDICATIONS_MAX })}</Text> : null}
