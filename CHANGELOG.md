@@ -21,7 +21,9 @@ Gated on the full suites (mobile jest 4440/4440, core vitest 2991/2991, tsc, Rea
 - **Train/Settings:** the Finish sheet's partial step-back line is one clause, "Only 1 of 3 sets done, so next time goes
   back to 170 lb." (TRN-52); an undated first-* milestone reads "Earned · your first one" (MIL-3).
 Review fixes on merge: MS-6 back to complete sentences in all three locales; HUN-7's two ends wrap instead of
-truncating; V25-1's labels also avoid the target line and the lead band's label. No native change.
+truncating; V25-1's labels also avoid the target line and the lead band's label. No native change. OTA from
+`01812dba` (gated `ota-release.sh`): iOS group `89dc6379-d782-4e1e-99e2-b49d689628e8` (`e6d2973e…`), Android vc 54
+`7aa4291f-df71-40cf-b6aa-b7f44522a765` (`6f26faa4…`), Android vc 53 `5a0229ed-ba1c-4f4b-8345-bd902cc1f228` (`e989353d…`).
 
 ## 2026-12-06 — S25 round 25: the twentieth UX OTA (a trip's or plan's calories read only from its first day; a stepped protein target says when it moved; re-score pending)
 
