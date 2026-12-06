@@ -16,7 +16,10 @@ describe('TRN-16 — the open grid says which number the next session uses', () 
     expect(src).toMatch(/t\('train\.editor\.gridNextStart', \{ load: formatLoad\(start\.load, unitSystem\) \}\)/);
     // One sentence since S25 r18 TRN-16b; the row above names both weights.
     expect(en['train.editor.gridNextStart']).toBe('Type a weight here to start at it next time instead of {load}.');
-    expect(en['train.editor.nextStart']).toBe('Next session: {load} (template {from})');
+    expect(en['train.editor.nextStart']).toBe('next session {load}');
+    // On the meta line since S25 r19 TRN-16c: the template's load is said once.
+    expect(src).toContain('const metaWithNext = nextStart ? `${metaLine} → ${nextStart}` : metaLine;');
+    expect(src).not.toContain('template-ex-next-');
   });
 });
 

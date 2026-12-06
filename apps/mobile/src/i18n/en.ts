@@ -1505,7 +1505,7 @@ export const en = {
   'train.nextDaysAgo': 'last done {n} days ago',
   'train.tplEditHint': 'Opens the template editor.',
   'train.tplPreviewHint': 'Shows its lifts, with Start and Edit.',
-  'train.editor.nextStart': 'Next session: {load} (template {from})',
+  'train.editor.nextStart': 'next session {load}',
   // S25 r17 TRN-16: under the open grid, which number the next session uses. A load typed in a
   // working row IS the lift's load (`targetLoad`), logged as the lifter's move, and core
   // `honourLifterLoad` starts the next session at it over Ignia's call.

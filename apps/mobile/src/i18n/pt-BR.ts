@@ -1356,7 +1356,7 @@ export const ptBR: Record<I18nKey, string> = {
   'train.nextDaysAgo': 'última vez há {n} dias',
   'train.tplEditHint': 'Abre o editor do modelo.',
   'train.tplPreviewHint': 'Mostra os exercícios, com Iniciar e Editar.',
-  'train.editor.nextStart': 'Próxima sessão: {load} (modelo {from})',
+  'train.editor.nextStart': 'próxima sessão {load}',
   'train.editor.gridNextStart': 'Digite um peso aqui para começar com ele na próxima vez em vez de {load}.',
   'train.preview.upFrom': 'sobe de {from}',
   'train.preview.downFrom': 'desce de {from}',

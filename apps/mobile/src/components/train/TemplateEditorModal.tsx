@@ -2108,10 +2108,12 @@ export function TemplateEditorModal({
                 const savedRow = template?.exercises.find((e) => e.exerciseId === d.exerciseId);
                 const start = savedRow && startLoad ? startLoad(savedRow) : null;
                 const nextStart = start?.from != null && start.load != null && Math.abs(start.load - start.from) > 0.01
-                  // Next first, the template's in brackets (S25 r18 TRN-16b),
-                  // in the preview's order ("175 lb · up from 170 lb").
-                  ? t('train.editor.nextStart', { load: formatLoad(start.load, unitSystem), from: formatLoad(start.from, unitSystem) })
+                  // On the meta line, after the template's own load (S25 r19
+                  // TRN-16c): "3 × 8 · 170 lb → next session 175 lb". A line
+                  // of its own repeated the 170 in brackets.
+                  ? t('train.editor.nextStart', { load: formatLoad(start.load, unitSystem) })
                   : null;
+                const metaWithNext = nextStart ? `${metaLine} → ${nextStart}` : metaLine;
                 /* ONE ⋯ per card (S25 r3 TR-1/TR-2). A collapsed card had three
                    bare glyphs — chevron, link, ⋯ — and the link (superset) was
                    explained only in What's new. Pairing is a worded row here
@@ -2266,8 +2268,7 @@ export function TemplateEditorModal({
                           round: `${groupRest(exercises, d.supersetGroup).roundRestSec} s`,
                         }) : null,
                         d.name,
-                        metaLine,
-                        nextStart,
+                        metaWithNext,
                         doseWarnings.has(i) ? t('train.mobilityDoseNote') : null,
                       ].filter(Boolean).join('. ')}
                       testID={`template-ex-toggle-${i}`}
@@ -2288,10 +2289,7 @@ export function TemplateEditorModal({
                           </Text>
                         ) : null}
                         <Text style={styles.tplExName}>{d.name}</Text>
-                        <Text style={styles.tplExMeta} testID={`template-ex-meta-${i}`}>{metaLine}</Text>
-                        {nextStart ? (
-                          <Text style={styles.tplExMeta} testID={`template-ex-next-${i}`}>{nextStart}</Text>
-                        ) : null}
+                        <Text style={styles.tplExMeta} testID={`template-ex-meta-${i}`}>{metaWithNext}</Text>
                         {doseWarnings.has(i) ? (
                           <Text style={styles.tplDoseNote} testID={`template-dose-note-${i}`}>
                             {t('train.mobilityDoseNote')}

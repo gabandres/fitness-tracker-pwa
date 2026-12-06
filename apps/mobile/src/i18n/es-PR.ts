@@ -1363,7 +1363,7 @@ export const esPR: Record<I18nKey, string> = {
   'train.nextDaysAgo': 'última vez hace {n} días',
   'train.tplEditHint': 'Abre el editor de la plantilla.',
   'train.tplPreviewHint': 'Muestra sus ejercicios, con Empezar y Editar.',
-  'train.editor.nextStart': 'Próxima sesión: {load} (plantilla {from})',
+  'train.editor.nextStart': 'próxima sesión {load}',
   'train.editor.gridNextStart': 'Escribe un peso aquí para empezar con él la próxima vez en lugar de {load}.',
   'train.preview.upFrom': 'sube de {from}',
   'train.preview.downFrom': 'baja de {from}',
