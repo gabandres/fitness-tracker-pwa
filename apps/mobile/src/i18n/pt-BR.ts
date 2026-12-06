@@ -1918,7 +1918,7 @@ export const ptBR: Record<I18nKey, string> = {
   'train.zone2RpeHint': "Quão difícil foi o bloco de Zona 2, de 1 leve a 10 máximo. Escolha um para salvar o treino.",
   'train.zone2RpeRequired': "Escolha acima o esforço da Zona 2 (RPE) para salvar.",
   'train.rirScale.none': 'RIR —',
-  'train.rirScale.0': '0 · até a falha',
+  'train.rirScale.0': '0 · falha',
   'train.rirScale.1': 'sobrava 1',
   'train.rirScale.2': 'sobravam 2',
   'train.rirScale.3': 'sobravam 3',

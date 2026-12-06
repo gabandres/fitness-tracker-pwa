@@ -2097,7 +2097,7 @@ export const en = {
   'train.zone2RpeHint': "How hard the Zone 2 block felt, 1 easy to 10 all-out. Pick one to save the workout.",
   'train.zone2RpeRequired': "Pick the Zone 2 effort (RPE) above to save.",
   'train.rirScale.none': 'RIR —',
-  'train.rirScale.0': '0 · to failure',
+  'train.rirScale.0': '0 · failure',
   'train.rirScale.1': '1 left',
   'train.rirScale.2': '2 left',
   'train.rirScale.3': '3 left',

@@ -66,3 +66,11 @@ describe('V16-1b: an altitude-rest day offers the walk it asks for', () => {
     expect(src).toContain("onLogWalk={() => { haptics.tap(); void train.startCardioWorkout('walk'); }}");
   });
 });
+
+describe('TRN-31: the RIR sheet\'s first chip is one line like the rest', () => {
+  it('says "0 · failure", as short as "1 left"', () => {
+    expect(en['train.rirScale.0']).toBe('0 · failure');
+    expect(esPR['train.rirScale.0']).toBe('0 · fallo');
+    expect(ptBR['train.rirScale.0']).toBe('0 · falha');
+  });
+});

@@ -1928,7 +1928,7 @@ export const esPR: Record<I18nKey, string> = {
   'train.zone2RpeHint': "Qué tan duro se sintió el bloque de Zona 2, de 1 suave a 10 al máximo. Escoge uno para guardar el entrenamiento.",
   'train.zone2RpeRequired': "Escoge arriba el esfuerzo de Zona 2 (RPE) para guardar.",
   'train.rirScale.none': 'RIR —',
-  'train.rirScale.0': '0 · al fallo',
+  'train.rirScale.0': '0 · fallo',
   'train.rirScale.1': 'quedaba 1',
   'train.rirScale.2': 'quedaban 2',
   'train.rirScale.3': 'quedaban 3',
