@@ -1460,10 +1460,11 @@ function HungerModal({
       {/* The two ends in readable words (HUN-1), as one scale line under the
           grid (S25 r26 HUN-7): "0 · Full" over 0 and "10 · Starving" under 10
           split the legend, and the second floated mid-sheet under a short
-          row. Each chip speaks its own meaning already; this is for the eye. */}
+          row. Each chip speaks its own meaning already; this is for the eye.
+          Each half wraps at large text, never an ellipsis ("10 · Mucha …"). */}
       <View style={styles.hungerEnds} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden testID="hunger-ends">
-        <Text style={styles.hungerEnd} numberOfLines={1} testID="hunger-end-full">{t('metrics.hungerFull')}</Text>
-        <Text style={[styles.hungerEnd, styles.hungerEndRight]} numberOfLines={1} testID="hunger-end-starving">
+        <Text style={styles.hungerEnd} testID="hunger-end-full">{t('metrics.hungerFull')}</Text>
+        <Text style={[styles.hungerEnd, styles.hungerEndRight]} testID="hunger-end-starving">
           {t('metrics.hungerStarving')}
         </Text>
       </View>
