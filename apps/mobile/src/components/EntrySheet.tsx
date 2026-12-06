@@ -2264,13 +2264,12 @@ export function EntrySheet({
   const headerIcons = (
     <>
     <View style={styles.iconRow}>
-      {/* A plus, not a pencil. `create-outline` is Ionicons' pencil-on-a-square,
-          and testers read it as "edit something that exists" — but this button
-          opens a blank entry, which is the most common way into the sheet. A
-          bare plus is the affordance people already expect for "jot one down".
-          The label stays "Write it in": the icon carries the action, the words
-          carry which of the four ways in this is. `testID` is unchanged on
-          purpose — four Maestro flows and a unit test drive this button by it. */}
+      {/* The pencil, as on the log dial (owner's pick, S25 r20 DIAL-1): one
+          glyph for Write it in at both entry points. It was a plus here
+          because testers read a pencil as "edit something that exists"; the
+          label "Write it in" beside it carries that this one starts blank.
+          `testID` is unchanged on purpose — four Maestro flows and a unit test
+          drive this button by it. */}
       <TouchableOpacity
         style={styles.primaryBtn}
         onPress={() => openCustomBlank()}
@@ -2278,7 +2277,7 @@ export function EntrySheet({
         accessibilityLabel={t('entry.writeItYourself')}
         testID="open-manual"
       >
-        <Glyph sf="plus" ion="add" size={20} color={colors.ink} />
+        <Glyph sf="square.and.pencil" ion="create-outline" size={20} color={colors.ink} />
         <Text style={styles.primaryBtnText} maxFontSizeMultiplier={2.2}>{t('entry.writeItYourself')}</Text>
       </TouchableOpacity>
       <TouchableOpacity

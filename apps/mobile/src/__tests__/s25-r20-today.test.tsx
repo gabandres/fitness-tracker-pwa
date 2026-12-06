@@ -1,0 +1,18 @@
+/**
+ * S25 round 20, Today and logging.
+ */
+import { readFileSync } from 'fs';
+import { join } from 'path';
+
+const read = (p: string) => readFileSync(join(__dirname, '..', p), 'utf8');
+
+describe('DIAL-1: one glyph for Write it in (owner pick: the pencil)', () => {
+  it('the Add food button and the log dial both draw the pencil', () => {
+    const sheet = read('components/EntrySheet.tsx');
+    const block = sheet.slice(sheet.indexOf('onPress={() => openCustomBlank()}'), sheet.indexOf("{t('entry.writeItYourself')}</Text>"));
+    expect(block).toMatch(/<Glyph sf="square\.and\.pencil" ion="create-outline"/);
+    const dial = read('components/LogSpeedDial.tsx');
+    expect(dial).toMatch(/icon: 'square\.and\.pencil'/);
+    expect(dial).toMatch(/<Ionicons name="create-outline"/);
+  });
+});
