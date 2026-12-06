@@ -28,6 +28,13 @@ export const EYEBALL_SIZES = {
 } as const;
 export type EyeballSize = keyof typeof EYEBALL_SIZES;
 
+/** The size the sheet opens on: S for a snack, M for a meal (S25 r24 V23-2 —
+ *  the trip's Snack fallback opened on a 550 kcal dinner-sized M, so one tap
+ *  on Log it logged a dinner as a snack). Exported for the test. */
+export function eyeballOpenSize(mealType: MealType | null | undefined): EyeballSize {
+  return mealType === 'snack' ? 'S' : 'M';
+}
+
 /** The entry an eyeballed meal saves as. Exported for the test. */
 export function eyeballEntry(input: { name: string; kcal: number; protein: number; proteinFirst: boolean; mealType?: MealType | null }): LogEntry {
   return {
@@ -70,12 +77,18 @@ export function EyeballMealSheet({
   const styles = useThemedStyles(createStyles);
   const { colors } = useTheme();
   const [name, setName] = useState(initialName);
+  const openSize = eyeballOpenSize(mealType);
+  const [size, setSize] = useState<EyeballSize>(openSize);
+  const [kcal, setKcal] = useState(String(EYEBALL_SIZES[openSize].kcal));
+  const [protein, setProtein] = useState(String(EYEBALL_SIZES[openSize].protein));
   useEffect(() => {
-    if (visible) setName(initialName);
-  }, [visible, initialName]);
-  const [size, setSize] = useState<EyeballSize>('M');
-  const [kcal, setKcal] = useState(String(EYEBALL_SIZES.M.kcal));
-  const [protein, setProtein] = useState(String(EYEBALL_SIZES.M.protein));
+    if (!visible) return;
+    setName(initialName);
+    // Each opening starts on the slot's own size (V23-2).
+    setSize(openSize);
+    setKcal(String(EYEBALL_SIZES[openSize].kcal));
+    setProtein(String(EYEBALL_SIZES[openSize].protein));
+  }, [visible, initialName, openSize]);
   // Off until the user says so (S25 r14 F6): on by default it asserted a fact
   // about the plate nobody had stated.
   const [proteinFirst, setProteinFirst] = useState(false);
@@ -103,7 +116,7 @@ export function EyeballMealSheet({
 
   function reset() {
     setName('');
-    pick('M');
+    pick(openSize);
     setProteinFirst(false);
     setFailed(false);
   }
