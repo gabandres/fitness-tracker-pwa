@@ -3693,7 +3693,8 @@ export const en = {
   'trends.answer.pfProtein': 'Over the last 7 days protein averaged {n} g a day; your target is {target} g.',
   'trends.answer.pfProtein4w': 'Over the last 4 weeks protein averaged {n} g a day; your target is {target} g.',
   // S25 r17 N10: where the protein target comes from when a home plan or a trip sets the mode.
-  'trends.answer.pfSourcePlan': 'Your {label} uses that target.',
+  'trends.answer.pfSourcePlan': 'That is your {label}\'s own target, not your usual one.',
+  'trends.answer.pfSourcePlanUsual': 'That is your usual target, kept during your {label}.',
   'trends.answer.pfSourceTrip': 'That is your usual target, kept on the trip.',
   'trends.answer.pfProteinThen': 'In that time protein averaged {n} g a day; your target is {target} g.',
   'trends.answer.pfKcalIn': 'Calories are averaging {n}, inside your {min}–{max} range.',

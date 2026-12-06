@@ -318,7 +318,7 @@ export function trendsAnswer(input: {
     // same account read 160 g on a home week and 145 g on a trip, unexplained.
     const sourceNote =
       pf.source === 'plan'
-        ? t('trends.answer.pfSourcePlan', { label: inSentence(input.planLabel ?? t('homePlan.defaultLabel')) })
+        ? t(pf.ownTarget ? 'trends.answer.pfSourcePlan' : 'trends.answer.pfSourcePlanUsual', { label: inSentence(input.planLabel ?? t('homePlan.defaultLabel')) })
         : pf.source === 'trip'
           ? t('trends.answer.pfSourceTrip')
           : null;

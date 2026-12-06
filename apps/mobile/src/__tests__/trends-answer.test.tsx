@@ -154,10 +154,15 @@ describe('trendsAnswer — protein first', () => {
     const plan = trendsAnswer({ ...base, insights: week, proteinFirst: { ...pf, source: 'plan', kcalMin: 1850, kcalMax: 1850 } });
     if (plan.kind !== 'sentence') throw new Error('expected sentences');
     // The plan's own name, as Today and Train label it (S25 r18 V17-1).
-    expect(plain(plan.eating ?? '')).toBe('Over the last 7 days protein averaged 128 g a day; your target is 140 g. Your home plan uses that target.');
+    // Whose target it is (S25 r19 V18-2): a plan with no protein target of its
+    // own keeps the usual one, and says so, as the trip line does.
+    expect(plain(plan.eating ?? '')).toBe('Over the last 7 days protein averaged 128 g a day; your target is 140 g. That is your usual target, kept during your home plan.');
     const named = trendsAnswer({ ...base, insights: week, planLabel: 'No-gym week', proteinFirst: { ...pf, source: 'plan', kcalMin: 1850, kcalMax: 1850 } });
     if (named.kind !== 'sentence') throw new Error('expected sentences');
-    expect(plain(named.eating ?? '')).toMatch(/Your no-gym week uses that target\.$/);
+    expect(plain(named.eating ?? '')).toMatch(/That is your usual target, kept during your no-gym week\.$/);
+    const own = trendsAnswer({ ...base, insights: week, planLabel: 'No-gym week', proteinFirst: { ...pf, source: 'plan', ownTarget: true, kcalMin: 1850, kcalMax: 1850 } });
+    if (own.kind !== 'sentence') throw new Error('expected sentences');
+    expect(plain(own.eating ?? '')).toMatch(/That is your no-gym week's own target, not your usual one\.$/);
     const trip = trendsAnswer({ ...base, insights: week, proteinFirst: { ...pf, source: 'trip', kcalMin: 1850, kcalMax: 1850 } });
     if (trip.kind !== 'sentence') throw new Error('expected sentences');
     expect(plain(trip.eating ?? '')).toMatch(/That is your usual target, kept on the trip\.$/);

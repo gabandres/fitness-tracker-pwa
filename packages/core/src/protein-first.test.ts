@@ -37,7 +37,7 @@ describe('proteinFirstView', () => {
   it('a plan window wins over the setting and brings its own numbers', () => {
     const window = { from: '2026-11-28', to: '2026-12-06', proteinTarget: 140, proteinFloor: 120, kcalMin: 1850, kcalMax: 2150, note: 'away' };
     expect(proteinFirstView({ ...base, enabled: true, window })).toEqual({
-      source: 'plan', proteinTarget: 140, proteinFloor: 120, kcalMin: 1850, kcalMax: 2150, note: 'away',
+      source: 'plan', proteinTarget: 140, proteinFloor: 120, kcalMin: 1850, kcalMax: 2150, note: 'away', ownTarget: true,
     });
   });
 
@@ -45,6 +45,8 @@ describe('proteinFirstView', () => {
     const v = proteinFirstView({ ...base, window: { from: '2026-11-28', to: '2026-11-28', kcalMin: 1800, kcalMax: 2000 } })!;
     expect(v.proteinTarget).toBe(140);
     expect(v.proteinFloor).toBeNull();
+    // The usual target, so Trends does not call it the plan's own (S25 r19 V18-2).
+    expect(v.ownTarget).toBeUndefined();
   });
 });
 

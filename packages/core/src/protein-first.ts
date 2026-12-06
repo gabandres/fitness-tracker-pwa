@@ -39,6 +39,9 @@ export interface ProteinFirstView {
   kcalMin: number;
   kcalMax: number;
   note?: string;
+  /** A plan window that sets its own protein target (S25 r19 V18-2): Trends
+   *  then says the plan's target is not the usual one. Absent = the usual. */
+  ownTarget?: boolean;
 }
 
 export interface ProteinFirstInput {
@@ -71,6 +74,7 @@ export function proteinFirstView(input: ProteinFirstInput): ProteinFirstView | n
       kcalMin: w.kcalMin,
       kcalMax: w.kcalMax,
       ...(w.note ? { note: w.note } : {}),
+      ...(w.proteinTarget != null ? { ownTarget: true } : {}),
     };
   }
   if (!input.enabled && !input.trip) return null;
