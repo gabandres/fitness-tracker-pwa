@@ -725,6 +725,8 @@ export const esPR: Record<I18nKey, string> = {
   'recipe.removeA11y': 'Quitar ingrediente {n}',
   'recipe.gProtein': 'g proteína',
   'recipe.useFoodA11y': 'Usar {name}: {portion}, {kcal} calorías',
+  'recipe.ingredientExampleUs': 'p. ej., 1 lb de pavo molido, 1 lata de habichuelas, 1 cebolla',
+  'recipe.ingredientExampleMetric': 'p. ej., 500 g de pavo molido, 1 lata de habichuelas, 1 cebolla',
 
   // ── barcode ──
   'barcode.permNeeded': 'El acceso a la cámara está desactivado. Actívalo en Ajustes para escanear códigos.',

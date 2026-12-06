@@ -721,6 +721,8 @@ export const ptBR: Record<I18nKey, string> = {
   'recipe.removeA11y': 'Remover ingrediente {n}',
   'recipe.gProtein': 'g proteína',
   'recipe.useFoodA11y': 'Usar {name}: {portion}, {kcal} calorias',
+  'recipe.ingredientExampleUs': 'ex.: 1 lb de peru moído, 1 lata de feijão, 1 cebola',
+  'recipe.ingredientExampleMetric': 'ex.: 500 g de peru moído, 1 lata de feijão, 1 cebola',
 
   // ── barcode ──
   'barcode.permNeeded': 'O acesso à câmera está desligado. Ative-o nos Ajustes para ler códigos de barras.',

@@ -783,6 +783,10 @@ export const en = {
   'recipe.removeA11y': 'Remove ingredient {n}',
   'recipe.gProtein': 'g protein',
   'recipe.useFoodA11y': 'Use {name}: {portion}, {kcal} calories',
+  // Under "+ Add ingredient" on an empty recipe (S25 r26 REC-5): what a
+  // row is, before there is one.
+  'recipe.ingredientExampleUs': 'e.g. 1 lb ground turkey, 1 can of beans, 1 onion',
+  'recipe.ingredientExampleMetric': 'e.g. 500 g ground turkey, 1 can of beans, 1 onion',
 
   // ── barcode ──
   'barcode.permNeeded': 'Camera access is off. Enable it in Settings to scan barcodes.',
