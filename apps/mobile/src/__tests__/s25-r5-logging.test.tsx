@@ -125,7 +125,7 @@ describe('FAST-1 / SHEET-1 — the fasting sheet', () => {
   const inks = [palettes.light.colors.ink, palettes.dark.colors.ink];
   const accents = [palettes.light.colors.accent, palettes.dark.colors.accent];
 
-  it('Start now is the ink primary; "Save past fast" is the header\'s text button (S25 r21 SAVE-1)', async () => {
+  it('Start now is the ink primary; the header\'s text button reads "Save" (S25 r21 SAVE-1, r25 FAST-6)', async () => {
     const view = await render(
       <FastSheet visible mode="add" onStartNow={jest.fn()} onSave={jest.fn()} onClose={jest.fn()} />,
     );
@@ -137,7 +137,8 @@ describe('FAST-1 / SHEET-1 — the fasting sheet', () => {
     expect(view.queryByTestId('fast-past-hint')).toBeNull();
     expect(view.queryByText(/Save appears at the top/)).toBeNull();
     const save = view.getByTestId('fast-save');
-    expect(save).toHaveTextContent('Save past fast');
+    // One confirm per mode (S25 r25 FAST-6): drawn "Save", spoken "Save past fast".
+    expect(save).toHaveTextContent(/^Save$/);
     expect(save.props.accessibilityState).toMatchObject({ disabled: true });
     expect(view.getByLabelText('Save past fast. Pick when the fast started and ended to save it.')).toBeTruthy();
     // A faint tap says why and outlines both unpicked rows.
