@@ -369,8 +369,11 @@ export function EntrySheet({
   // the date row.
   const [entryDate, setEntryDate] = useState<Date>(new Date());
   const showDateRow = editing != null || dateKey != null;
-  // No date row: Time joins the Meal label's line (S25 r14 LOG-1).
-  const timeBesideMeal = hasNativeDateField && !showDateRow;
+  // Time joins the Meal label's line (S25 r14 LOG-1) on every form, the
+  // edit and a past-day add too (S25 r22 EDIT-3: same field, one place; Edit
+  // had it on its own row under the date while Add put it beside Meal).
+  const timeBesideMeal = hasNativeDateField;
+
   // The TIME row shows on every form, today-adds included (2026-10-03: a day
   // logged at night stamped breakfast at 22:00, and fixing it was an add, an
   // edit and 22 stepper taps). A today-add whose time was never touched still

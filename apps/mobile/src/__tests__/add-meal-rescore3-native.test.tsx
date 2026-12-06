@@ -111,6 +111,16 @@ it('moves the entry to the picked day and keeps its time (gap 10)', async () => 
   expect(screen.getByTestId('entry-date-prev')).toBeTruthy();
 });
 
+it('Edit puts Time beside the Meal label, as Add does (S25 r22 EDIT-3)', async () => {
+  const { screen } = await openEdit();
+  const { within } = require('@testing-library/react-native');
+  const row = screen.getByTestId('entry-time-row');
+  expect(within(row).getByText('Meal')).toBeTruthy();
+  expect(within(row).getByTestId('entry-time-native')).toBeTruthy();
+  // The date row stays: an edit can still move the entry to another day.
+  expect(screen.getByTestId('entry-date-native')).toBeTruthy();
+});
+
 it('the native time picker stands alone, and a change from it ticks once (gap 12, bug 3)', async () => {
   const { screen, onSave } = await openEdit();
   expect(screen.queryByTestId('entry-time-minus-hour')).toBeNull();
