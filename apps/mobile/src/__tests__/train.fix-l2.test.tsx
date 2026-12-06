@@ -298,6 +298,9 @@ describe('S23-3 / F7 — the rest bar', () => {
     // The viewport ends at the bar's top: its height AND its offset from the
     // list's foot (S25 Train-15), 67.4 + 24 + 12, plus the tab bar's overlap.
     expect(StyleSheet.flatten(ui.getByTestId('session-scroll').props.style).marginBottom).toBeGreaterThanOrEqual(104);
+    // ...and a 12 pt inset above the bar (S25 r24 TRN-46): the last card in
+    // sight no longer runs into the countdown.
+    expect(StyleSheet.flatten(ui.getByTestId('session-scroll').props.style).marginBottom).toBeGreaterThanOrEqual(104 + 12);
     // The end pad no longer counts the bar twice.
     expect(StyleSheet.flatten(ui.getByTestId('session-end-pad').props.style).height).toBe(40);
   });

@@ -1734,8 +1734,10 @@ export function ActiveSession({
         // While the rest bar shows, the list's viewport ENDS at the bar's top
         // edge (S25 r12 TRN-5): run under it, the next exercise's card sat
         // behind the countdown, its edge peeking out below. The scroll bar
-        // stops there with it (S25 Train-15).
-        style={resting ? { marginBottom: restBarHeight } : undefined}
+        // stops there with it (S25 Train-15). A gap of its own above the bar
+        // (S25 r24 TRN-46): ending flush at the bar's top, the next card ran
+        // into the countdown with no inset, as if it went on under it.
+        style={resting ? { marginBottom: restBarHeight + space.md } : undefined}
         testID="session-scroll"
       >
         <RevealAboveKeyboardContext.Provider value={keyboardReveal.reveal}>
