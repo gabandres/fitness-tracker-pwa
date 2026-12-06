@@ -4,6 +4,35 @@ Entries below that cite "the row in `apps/mobile/AGENTS.md`" mean the OTA/build
 ledger, which moved verbatim to `apps/mobile/docs/fingerprint-ledger.md` on
 2026-09-14 (AGENTS.md keeps only the current-fingerprint table).
 
+## 2026-12-05 — S25 round 19: the fourteenth UX OTA (a kept Finish load holds next session; re-score pending)
+
+Gated on the full suites (mobile jest 4319/4319, core vitest 2983/2983, tsc, React Compiler skips 6).
+- **Train (logic, TRN-28):** a proposed move the lifter turns down at Finish (the keep chip, or "Keep original") is now
+  recorded as a `by: 'user'` `loadLog` entry at the template's own load (core `logKeptLoads`), so `honourLifterLoad`
+  holds the next session there, once, as the sheet says; the session after reads the engine again. The load never
+  moves, and the write rides behind the receipt like the other template writes. Not for L/R sides, rows with no load,
+  or auto-apply. The partial-set line says "…so next time starts at 170 lb. Pick 175 lb to start there instead."
+- **Train (copy/layout):** the editor row is one line, "3 × 8 · 170 lb → next session 175 lb" (TRN-16c); a home-plan
+  week has its own "Start a bodyweight workout" and an altitude-rest day a "Log a walk" (V16-3, V16-1b); the first RIR
+  chip reads "0 · failure" (TRN-31); Training terms say "Cardio type" and whose default Zone 2 band (TRN-24b); a past
+  session's Share is a full outlined row with Delete at the foot (TRN-29); the PPL starter says it adds 3 days as one
+  plan.
+- **Today/logging:** Write it in opened from Add food keeps Name and Calories at the top: a scroll nobody dragged is put
+  back while the form holds its top (WRITE-2, needs a device look); "Enter calories to add." sits under Calories
+  (WRITE-3); Check and add's amount box says only "g" (UNIT-2b); the scanner says what happens to a saved food
+  (BAR-1); Maintenance in Numbers explained is three short sentences (GLOS-4, part); a day with an estimated meal says
+  estimates count toward a complete day (V18-1).
+- **Trip/plan:** the check-in leads with the change since the plan began (V16-4); the estimated-meal line keeps its
+  definition (V17-5); the trip button names the meal, "Log Dinner (estimated)" (V18-4).
+- **Trends/Coach:** the protein-first line says whether the plan's target is its own or the usual one (V18-2, core
+  `ProteinFirstView.ownTarget`); the calorie range no longer breaks after its dash (V18-3); the above-maintenance
+  sentence drops "it" (TR-15, display only); the Coach's question counter is muted (CO-2).
+- **Body/Settings:** "More: hip, bicep" is back in the links row (BD-10); Advanced's minimums span the card, say they
+  save on tap and show "✓ Saved" (ADV-2); the Daily targets pace gap is one line (DT-5); the delete confirm names water
+  and sleep (DEL-2); the sex caption says why it is asked (REF-4); Medication leads its empty list and fills its Add
+  until there is one (MED-1, MED-2).
+No native change.
+
 ## 2026-12-05 — S25 round 18: the thirteenth UX OTA (every entry form confirms from the header; re-score pending)
 
 Gated on the full suites (mobile jest 4300/4300, core vitest 2981/2981, tsc, React Compiler skips 6).

@@ -153,6 +153,7 @@ OnePlus cold start to first frame 0.92–1.16 s, sim cold start to the first dia
 | *Round 16 (eleventh OTA): two round-15 follow-ups done: a narrow trip range no longer collapses to one number (N6); protein-first reads the 4 weeks too (TR-3) (`CHANGELOG.md` 2026-12-04)* | | | | | re-score pending |
 | *Round 17 (twelfth OTA): SRCH-2, UNIT-1, TRN-1, TR-1b (copy), TR-7, CO-1, V16-1, REF-2, DT-1, DT-2, SET-13, next milestone, TRN-11, TRN-8, TRN-16, TRN-17, TR-10, TR-8, GL-2, PAST-1, V16-2, R2, R3, REC-1, N8, N10, SHEET-1 done; TalkBack TB-1, 2, 3, 4, 6, 7 done (`CHANGELOG.md` 2026-12-05)* | | | | | re-score pending |
 | *Round 18 (thirteenth OTA): SHEET-2, TRN-21, TRN-9, TRN-24, TRN-20, TRN-23, TRN-25, TRN-22, RIR sheet, TRN-26, TRN-16b, TRN-3b, TRN-19, DT-3, DT-4, REF-3, REF-1, MIL-2, MIL-1 (part), ADV-1, sign-out, SET-14, TR-1c (display), BD-7, BD-5b, BD-6, TR-11 (part), TR-13, V17-1, V16-5 (copy), V17-2, V16-6, HUNG-2, HIS-2 (part), GLOS-1/3, UNIT-2 done (`CHANGELOG.md` 2026-12-05)* | | | | | re-score pending |
+| *Round 19 (fourteenth OTA): TRN-28 (logic: a kept Finish load holds next session), TRN-16c, WRITE-2, WRITE-3, V16-3, V16-1b, V16-4, V18-1, V17-5, V18-4, V18-2, V18-3, BD-10, ADV-2, DT-5, TRN-31, TRN-24b, TRN-29, PPL starter, UNIT-2b, GLOS-4 (part), BAR-1, TR-15, CO-2, DEL-2, REF-4, MED-1, MED-2 done (`CHANGELOG.md` 2026-12-05)* | | | | | re-score pending |
 
 \* the final Today grader scored Accessibility at 8 (not 8.5) and four screens captured for the first time.
 Shipped as one OTA — `CHANGELOG.md` 2026-12-01. Screens ≥90 at the end: Sign-out sheet, Send feedback; 89–90: Body and
@@ -187,14 +188,16 @@ Trends glossaries, weight sheet, Tour, Redo setup, What's new, Delete step 1.
   (react-native-screens, native: a binary); TB-8, Water's −8 read before the row's name: the label precedes the pills in
   the tree and on screen, and the one JS lever (`experimental_accessibilityOrder`) is behind a native flag that is off
   in RN 0.86. Confirm on a device with TalkBack's own swipe navigation before changing anything.
-- [ ] **Round-18 leftovers (TB-5 above stays open, native).** Need a device look: TRN-19 ("Best" under the trophy in
-  the 30 pt cell) and HUNG-2 (11 hunger segments ≈30 pt wide, under 44). Owner calls: TR-1c capping the per-day share
-  at maintenance (budget maths); SHEET-2's "Change something to save." only after a tap; TR-11 kcal on the Maintenance
-  axis (it pushes "Measured from here" to its fallback). Not done: TRN-18 (median of 61 vs 59 min, likely a partial
-  session in the data), TRN-27, BD-4, MIL-1 rest (tints; no stored dates), HIS-2 rest, V16-5 trip band (M), V17-2 home
-  plan end date in Settings (M), and the S-sized ADD-2, SAVE-1, DIAL-1, EDIT-1, WRITE-1, LOGA-1, REC-2, BAR-1, SRCH-3,
-  TR-7b, TR-9, TR-12, TR-14, BD-8, BD-9, GL-1, ACC-3, TOUR-2, MED-1, DEL-2, WN-2, CON-1, V16-3, V16-4, V16-7, V17-3,
-  V17-4, V17-5, N11.
+- [ ] **Round-19 leftovers (TB-5 above stays open, native).** Need a device look: WRITE-2 (from Add food, Name and
+  Calories stay at the top), TRN-19 ("Best" under the trophy in the 30 pt cell), HUNG-2/3 (11 hunger segments ≈30 pt
+  wide, under 44). Owner calls: TRN-28 (a kept Finish call now writes a `loadLog` entry: a real change to what "Keep"
+  does), TRN-30 (one danger red: the native menus' red is the OS's), DIAL-1 (one Write-it-in glyph), FORM-1 (sheet →
+  header, pushed page → footer as the rule?), TR-1c capping the per-day share at maintenance (budget maths), SHEET-2's
+  "Change something to save." only after a tap, TR-11 kcal on the Maintenance axis. Not found in code: WRITE-1 (no
+  meal picker in the Write-it-in header), EDIT-1 (› already disabled on today). Not done: TRN-18, TRN-27, BD-4, MIL-1
+  rest, HIS-2 rest, V16-5 trip band (M), V17-2 home plan end date in Settings (M), exercise detail "Manage exercise",
+  TRN-7b, and ADD-2, SAVE-1, MEAL-1, LOGA-1, REC-2, SRCH-3, TR-7b, TR-9, TR-12, TR-14, TR-16, TR-17, BD-8, BD-9,
+  BD-11, GL-1, ACC-3, TOUR-2, WN-2, WN-3, CON-1, DA-1, V16-7, V17-3, N11.
 - [-] **A "next milestone" row with a countdown** — proposed by two graders; rejected, `milestones-copy.test.ts` is the
   decision. Relaxed by the owner in round 17 for ONE line that names the next streak milestone, with no count.
 
