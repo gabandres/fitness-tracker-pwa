@@ -11,6 +11,13 @@ import { TravelSettingsCard } from '@/components/TravelSettingsCard';
 
 const dayFromToday = (n: number) => calendarDateKey(addDays(new Date(), n));
 
+describe('CON-1: Connected apps\' privacy note follows the cards', () => {
+  it('no spacer pins it to the foot', () => {
+    const src = jest.requireActual('fs').readFileSync(jest.requireActual('path').join(__dirname, '..', 'app/connected-apps.tsx'), 'utf8');
+    expect(src).not.toMatch(/styles\.spacer/);
+  });
+});
+
 describe('TOUR-2: the tour says its numbers are an example', () => {
   it('the numbers step leads with "An example day"', () => {
     const { en } = jest.requireActual('@/i18n/en');

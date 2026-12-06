@@ -613,10 +613,9 @@ export default function ConnectedAppsScreen() {
         </View>
         {/* No footer that repeats the intro (S25 r5 SET-5). What sits at the
             bottom instead (S25 r8 Visual) is what the intro does not say: what
-            happens to the data, and that leaving is one tap here. The spacer
-            pins it to the bottom of a short page rather than leaving the lower
-            half bare. */}
-        <View style={styles.spacer} />
+            happens to the data, and that leaving is one tap here. It follows
+            the cards (S25 r20 CON-1): pinned to the foot by a spacer, it left
+            a 40% empty band between the Oura card and itself. */}
         <View style={styles.privacy} testID="connected-privacy">
           <Ionicons name="lock-closed-outline" size={18} color={colors.muted} accessibilityElementsHidden importantForAccessibility="no" />
           <View style={styles.privacyText}>
@@ -684,7 +683,6 @@ const makeStyles = ({ colors }: Theme) =>
   StyleSheet.create({
     screen: { flex: 1, backgroundColor: colors.paper },
     body: { ...contentColumn, flexGrow: 1, paddingHorizontal: space.xl, paddingTop: space.md, paddingBottom: space.xl, gap: space.lg },
-    spacer: { flexGrow: 1 },
     privacy: {
       flexDirection: 'row',
       alignItems: 'flex-start',
