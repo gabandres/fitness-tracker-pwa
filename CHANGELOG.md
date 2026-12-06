@@ -4,6 +4,18 @@ Entries below that cite "the row in `apps/mobile/AGENTS.md`" mean the OTA/build
 ledger, which moved verbatim to `apps/mobile/docs/fingerprint-ledger.md` on
 2026-09-14 (AGENTS.md keeps only the current-fingerprint table).
 
+## 2026-12-06 — Android vc 54 / 1.2.11: sheets reachable by TalkBack (TB-5), to Play alpha and production
+
+Built on the build Mac (raw Gradle + `patch-android-release.mjs`, prebuild `--clean`) at `2d28a8d1`, so it embeds
+`main` through S25 round 20. Its one native change is TB-5: react-native-screens' formSheet scrim (`DimmingView`)
+leaves the accessibility tree, so TalkBack and keyboard focus reach a sheet's own controls instead of a full-window
+unlabelled node (step 6; confirmed in the AAB's dex, `setImportantForAccessibility(2)` after `setFocusable(false)`).
+`verify-mobile-artifact` passed; runtime `6f26faa4…` read from the `.aab`. Uploaded with `play-upload-bundle.mjs`
+(alpha) and `play-production-release.mjs --complete --commit --vc 54`; both tracks read back 54, in review. The
+update-required minimum stays vc 53, so `scripts/ota-release.sh` now publishes Android to both pinned runtimes (vc 54
+and vc 53) and `ota-ledger.mjs` reads each back. Step 3b `npm ci` on the Mac put iOS back on build 75's `e6d2973e…`.
+TalkBack on the OnePlus is still to be checked.
+
 ## 2026-12-06 — S25 round 20: the fifteenth UX OTA (the day-complete question waits for the evening; re-score pending)
 
 Gated on the full suites (mobile jest 4338/4338, core vitest 2983/2983, tsc, React Compiler skips 6).

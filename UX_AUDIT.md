@@ -186,7 +186,8 @@ Trends glossaries, weight sheet, Tour, Redo setup, What's new, Delete step 1.
 - [ ] **S25-TB · TalkBack pass, 2026-12-04 (emulator, keyboard navigation).** Done in round 17: TB-1 hero ring number,
   TB-2 closed swipe actions, TB-3 budget day columns, TB-4 the + state and its silent stops, TB-6 Body double reads,
   TB-7 Train card name first. TB-5 (sheets unreachable by keyboard, the unlabelled full-screen dimming node) is merged
-  as an Android build step (`patch-android-release.mjs` step 6, `b2e202b6`) and ships with vc 54, not in an OTA.
+  as an Android build step (`patch-android-release.mjs` step 6, `b2e202b6`) and **shipped in vc 54** (Play alpha +
+  production, 2026-12-06, in review; seen in the AAB's dex). **Owed:** a TalkBack pass on the OnePlus once vc 54 installs.
   **Open:** TB-8, Water's −8 read before the row's name: the label precedes the pills in
   the tree and on screen, and the one JS lever (`experimental_accessibilityOrder`) is behind a native flag that is off
   in RN 0.86. Confirm on a device with TalkBack's own swipe navigation before changing anything.

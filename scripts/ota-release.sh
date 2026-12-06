@@ -1,29 +1,34 @@
 #!/usr/bin/env bash
-# Publish the committed JS to both live runtimes, one runtime per command.
+# Publish the committed JS to every live runtime, one runtime per command.
 #
 #   bash scripts/ota-release.sh [--dry-run] "<what changed>"
 #
 # Run it in Git Bash on the publishing machine (`winbox`), from a clean tree.
 # It refuses rather than publish something no binary will take:
-#   1. clean tree, and both runtime constants still in apps/mobile/AGENTS.md
+#   1. clean tree, and every runtime constant still in apps/mobile/AGENTS.md
 #   2. core tests, mobile tsc and mobile jest green at this commit, and React
 #      Compiler skipping no more functions than it did
 #   3. the iOS tree fingerprint equals the live binary's
 #   4. a real Android export, measured against scripts/perf-budget.json
-# Then: publish iOS, pin app.json to the Android artifact runtime, publish
-# Android, restore app.json, read both groups back from EAS and write the two
-# ledger rows. `--dry-run` does 1-4 and the pin/restore, and publishes nothing.
+# Then: publish iOS; for EACH live Android binary pin app.json to its artifact
+# runtime, publish Android, restore app.json; read every group back from EAS
+# and write the ledger rows (one iOS, one per Android binary). `--dry-run` does
+# 1-4 and the pins/restores, and publishes nothing.
 #
 # Why each step exists: the `build-android` skill. Rollback: `eas update:republish
 # --group <the previous group>` per platform (the ledger row names it).
 set -u
 
-# The two binaries that take OTAs. A new binary changes these two blocks AND
-# the table in apps/mobile/AGENTS.md; step 1 fails until both agree.
+# The binaries that take OTAs. A new binary changes these blocks AND the table
+# in apps/mobile/AGENTS.md; step 1 fails until they agree. Android lists every
+# versionCode at or above the update-required minimum (STATUS.md §1, OTA row),
+# newest first, one pinned publish each: an older vc keeps its own runtime, and
+# an OTA pinned only to the newest reaches nobody on it. Drop a pair (here and
+# its AGENTS.md row) when the minimum is raised past it.
 IOS_RT="e6d2973e85038818ae56e1db6d9bd0fe1aaa016c"
 IOS_BIN="build 75 / 1.2.11"
-AND_RT="e989353d992e38a829ca883290f99d5ad08d4479"
-AND_BIN="vc 53 / 1.2.10"
+AND_RTS=("6f26faa42da537b52e03e25b3458e6a257b0b7a8" "e989353d992e38a829ca883290f99d5ad08d4479")
+AND_BINS=("vc 54 / 1.2.11" "vc 53 / 1.2.10")
 # Functions React Compiler skips today (apps/mobile/scripts/react-compiler-report.mjs).
 COMPILER_SKIPS_MAX=7
 
@@ -44,7 +49,10 @@ step "1. tree and runtimes"
 SHA="$(git rev-parse HEAD)"
 echo "HEAD $(git rev-parse --short=8 HEAD) on $(git rev-parse --abbrev-ref HEAD)"
 grep -q "$IOS_RT" apps/mobile/AGENTS.md || die "IOS_RT is not in the apps/mobile/AGENTS.md table"
-grep -q "$AND_RT" apps/mobile/AGENTS.md || die "AND_RT is not in the apps/mobile/AGENTS.md table"
+[ "${#AND_RTS[@]}" -ge 1 ] && [ "${#AND_RTS[@]}" = "${#AND_BINS[@]}" ] || die "AND_RTS and AND_BINS must pair up"
+for rt in "${AND_RTS[@]}"; do
+  grep -q "$rt" apps/mobile/AGENTS.md || die "Android runtime $rt is not in the apps/mobile/AGENTS.md table"
+done
 
 step "2. tests"
 STAMP="$(git rev-parse --git-dir)/ota-tests-green"
@@ -90,30 +98,38 @@ tail -6 "$LOG/budget.log"
 restore() { git -C "$REPO" checkout -q -- apps/mobile/app.json; }
 trap restore EXIT
 
-publish() { # <platform>
-  (cd "$APP" && npx eas update --platform "$1" --branch production --environment production --non-interactive --message "$MSG") >"$LOG/publish-$1.log" 2>&1
+publish() { # <platform> [log suffix]
+  local log="$LOG/publish-$1${2:-}.log"
+  (cd "$APP" && npx eas update --platform "$1" --branch production --environment production --non-interactive --message "$MSG") >"$log" 2>&1
   local code=$?
-  grep -iE "runtime version|update group ID|^Platform|error" "$LOG/publish-$1.log"
-  [ "$code" = "0" ] || die "eas update --platform $1 exited $code ($LOG/publish-$1.log)"
+  grep -iE "runtime version|update group ID|^Platform|error" "$log"
+  [ "$code" = "0" ] || die "eas update --platform $1 exited $code ($log)"
 }
 
-step "5. iOS publish"
-if [ "$DRY" = "1" ]; then echo "dry run: not published"; else publish ios; fi
-
-step "6. Android publish, pinned to $AND_BIN"
-node -e "
+pin() { # <runtime>
+  node -e "
 const fs = require('fs');
 const f = process.argv[1];
 const s = fs.readFileSync(f, 'utf8');
 const block = /\"runtimeVersion\": \{\s*\"policy\": \"fingerprint\"\s*\}/;
 if (!block.test(s)) { console.error('runtimeVersion block not found in app.json'); process.exit(1); }
 fs.writeFileSync(f, s.replace(block, '\"runtimeVersion\": \"' + process.argv[2] + '\"'));
-" "$APP/app.json" "$AND_RT" || die "could not pin app.json"
-grep -q "\"runtimeVersion\": \"$AND_RT\"" "$APP/app.json" || die "the pin did not land in app.json"
-if [ "$DRY" = "1" ]; then echo "dry run: pinned, not published"; else publish android; fi
-restore
+" "$APP/app.json" "$1" || die "could not pin app.json to $1"
+  grep -q "\"runtimeVersion\": \"$1\"" "$APP/app.json" || die "the pin to $1 did not land in app.json"
+}
+
+step "5. iOS publish"
+if [ "$DRY" = "1" ]; then echo "dry run: not published"; else publish ios; fi
+
+step "6. Android publish, pinned to each of: ${AND_BINS[*]}"
+for i in "${!AND_RTS[@]}"; do
+  echo "-- ${AND_BINS[$i]} (${AND_RTS[$i]})"
+  pin "${AND_RTS[$i]}"
+  if [ "$DRY" = "1" ]; then echo "dry run: pinned, not published"; else publish android "-$i"; fi
+  restore
+  [ -z "$(git status --porcelain)" ] || die "app.json was not restored after ${AND_BINS[$i]} (git status --short)"
+done
 trap - EXIT
-[ -z "$(git status --porcelain)" ] || die "app.json was not restored (git status --short)"
 echo "app.json restored"
 
 step "7. read back and ledger"
@@ -121,9 +137,11 @@ if [ "$DRY" = "1" ]; then
   echo "dry run: nothing to read back. Gates passed at $(git rev-parse --short=8 HEAD)."
   exit 0
 fi
-(cd "$APP" && npx eas update:list --branch production --limit 6 --non-interactive --json 2>/dev/null) >"$LOG/list.json"
+AND_ARGS=()
+for i in "${!AND_RTS[@]}"; do AND_ARGS+=(--android-runtime "${AND_RTS[$i]}" --android-binary "${AND_BINS[$i]}"); done
+(cd "$APP" && npx eas update:list --branch production --limit 8 --non-interactive --json 2>/dev/null) >"$LOG/list.json"
 node scripts/ota-ledger.mjs --list "$LOG/list.json" --message "$MSG" --sha "$(git rev-parse --short=8 HEAD)" \
-  --ios-runtime "$IOS_RT" --ios-binary "$IOS_BIN" --android-runtime "$AND_RT" --android-binary "$AND_BIN" \
+  --ios-runtime "$IOS_RT" --ios-binary "$IOS_BIN" "${AND_ARGS[@]}" \
   || die "published, but the read-back or the ledger write failed: check 'npx eas update:list --branch production' by hand"
 echo
 echo "Done. Commit apps/mobile/docs/fingerprint-ledger.md, then CHANGELOG.md and STATUS.md §1 (the OTA row)."

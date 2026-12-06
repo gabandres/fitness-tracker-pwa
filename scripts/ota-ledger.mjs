@@ -1,15 +1,18 @@
 #!/usr/bin/env node
 /**
- * Read an OTA back from `eas update:list --json` and write its two ledger rows.
+ * Read an OTA back from `eas update:list --json` and write its ledger rows
+ * (one iOS row, one Android row per live Android binary).
  * Called by `scripts/ota-release.sh`; `--print` shows the rows and writes nothing.
  *
  *   node scripts/ota-ledger.mjs --list <list.json> --message "<msg>" --sha <sha>
  *     --ios-runtime <hash> --ios-binary "build 75 / 1.2.11"
- *     --android-runtime <hash> --android-binary "vc 53 / 1.2.10" [--print]
+ *     --android-runtime <hash> --android-binary "vc 54 / 1.2.11"
+ *     [--android-runtime <hash> --android-binary "vc 53 / 1.2.10" ...] [--print]
  *
- * It fails (exit 1) when a platform's newest update with that message is
- * missing or went out under another runtime: a publish on the wrong runtime
- * exits 0 and reaches nobody, so the read-back is the only proof.
+ * The Android pair repeats, in order, once per pinned Android publish. It fails
+ * (exit 1) when any target has no update with that message under ITS runtime:
+ * a publish on the wrong runtime exits 0 and reaches nobody, so the read-back
+ * is the only proof.
  */
 import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
@@ -30,9 +33,16 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const ledgerPath = resolve(root, 'apps/mobile/docs/fingerprint-ledger.md');
 const message = need('message');
 const sha = need('sha');
+const all = (name) => args.flatMap((a, i) => (a === `--${name}` ? [args[i + 1]] : []));
+const andRuntimes = all('android-runtime');
+const andBinaries = all('android-binary');
+if (!andRuntimes.length || andRuntimes.length !== andBinaries.length || [...andRuntimes, ...andBinaries].some((v) => !v)) {
+  console.error('need one --android-runtime and one --android-binary per Android binary, in pairs');
+  process.exit(64);
+}
 const targets = [
   { platform: 'ios', label: 'iOS', runtime: need('ios-runtime'), binary: need('ios-binary') },
-  { platform: 'android', label: 'Android', runtime: need('android-runtime'), binary: need('android-binary') },
+  ...andRuntimes.map((runtime, i) => ({ platform: 'android', label: 'Android', runtime, binary: andBinaries[i] })),
 ];
 
 const parsed = JSON.parse(readFileSync(need('list'), 'utf8'));
@@ -44,8 +54,10 @@ const lines = ledger.split(/\r?\n/);
 const firstRow = lines.findIndex((l) => /^\| (iOS|Android) only \|/.test(l));
 if (firstRow === -1) { console.error('no OTA row found in the ledger to insert before'); process.exit(1); }
 
-const previousGroup = (label) => {
-  const row = lines.find((l) => l.startsWith(`| ${label} only |`));
+// The previous group ON THE SAME BINARY: with two Android binaries live, the
+// newest Android row may belong to the other runtime.
+const previousGroup = (label, binary) => {
+  const row = lines.find((l) => l.startsWith(`| ${label} only | **${label} OTA on ${binary} `));
   return row?.match(/Group `([0-9a-f-]{36})`/)?.[1] ?? null;
 };
 
@@ -60,14 +72,18 @@ const date = new Date().toLocaleDateString('en-CA'); // YYYY-MM-DD, local
 const cell = (s) => s.replace(/\|/g, '/').replace(/\s+/g, ' ').trim();
 const rows = [];
 for (const t of targets) {
-  const hit = updates.find((u) => String(u.platforms ?? u.platform ?? '').includes(t.platform) && sameMessage(u.message, message));
-  if (!hit) { console.error(`READ-BACK FAILED: no ${t.platform} update with this message in the newest ${updates.length}`); process.exit(1); }
-  if (hit.runtimeVersion !== t.runtime) {
-    console.error(`READ-BACK FAILED: ${t.platform} went out under ${hit.runtimeVersion}, not ${t.runtime} — it reaches nobody. Republish.`);
+  const mine = updates.filter((u) => String(u.platforms ?? u.platform ?? '').includes(t.platform) && sameMessage(u.message, message));
+  if (!mine.length) { console.error(`READ-BACK FAILED: no ${t.platform} update with this message in the newest ${updates.length}`); process.exit(1); }
+  const hit = mine.find((u) => u.runtimeVersion === t.runtime);
+  if (!hit) {
+    const seen = mine.map((u) => u.runtimeVersion).join(', ');
+    console.error(`READ-BACK FAILED: no ${t.platform} update under ${t.runtime} (${t.binary}); it went out under ${seen} — it reaches nobody on ${t.binary}. Republish.`);
     process.exit(1);
   }
-  const prev = previousGroup(t.label);
-  const rollback = prev ? `Rollback: republish \`${prev}\`.` : 'Rollback: the previous group in `eas update:list`.';
+  const prev = previousGroup(t.label, t.binary);
+  const rollback = prev
+    ? `Rollback: republish \`${prev}\`.`
+    : `First OTA on ${t.binary} in this ledger. Rollback: \`eas update:roll-back-to-embedded\` on its runtime.`;
   console.log(`READBACK ${t.platform} group ${hit.group} runtime ${hit.runtimeVersion}`);
   rows.push(
     t.platform === 'ios'
@@ -82,4 +98,4 @@ if (args.includes('--print')) {
 }
 lines.splice(firstRow, 0, ...rows);
 writeFileSync(ledgerPath, lines.join(crlf ? '\r\n' : '\n'));
-console.log(`ledger: 2 rows written above line ${firstRow + 1}`);
+console.log(`ledger: ${rows.length} rows written above line ${firstRow + 1}`);

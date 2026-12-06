@@ -13,7 +13,7 @@ Mac's bundles exactly (`apps/mobile/AGENTS.md`).
 with `mac` (`mac sync`, `mac run '<cmd>'`, `mac bg <name> '<cmd>'` + `mac wait
 <name>`; the machine and the rules for using it: `Z:\machines\README.md`).
 vc 46–53 were built on the first Mac (sold 2026-11-13); the build Mac came
-2026-11-22. Android once built on this Windows PC (vc 31–45, raw Gradle): the
+2026-11-22 and built vc 54 (2026-12-06, the Step 3 raw-Gradle route, 5m 19s). Android once built on this Windows PC (vc 31–45, raw Gradle): the
 fallback while the Mac is away, not re-verified since, and Gradle there takes
 most of the PC's memory.
 
@@ -32,7 +32,7 @@ cd apps/mobile && npx expo-updates fingerprint:generate --platform android \
   | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>console.log(JSON.parse(s).hash))"
 ```
 
-Compare against the binary testers run — the two-row current-state table in
+Compare against the binaries testers run — the current-state table in
 `apps/mobile/AGENTS.md` (values read from the artifact; the full history is
 `apps/mobile/docs/fingerprint-ledger.md`).
 
@@ -65,8 +65,8 @@ Rules, all measured (`REFERENCE.md` → *The fingerprint gate*):
 
 ## Step 2 — OTA (no build, no queue, no review)
 
-Owns OTA publishing for **both** platforms; `build-ios` links here. It is **two
-publishes** (one per platform), both from the Windows PC — this said "each from
+Owns OTA publishing for **both** platforms; `build-ios` links here. It is **one
+publish per live runtime** (iOS, then each pinned Android vc at or above the minimum), all from the Windows PC — this said "each from
 its own host" until 2026-11-19.
 
 Announce it first — an OTA reaches the device with no store involvement, so the
@@ -106,11 +106,13 @@ bash scripts/ota-release.sh "<what changed>"
 
 It refuses on a dirty tree, red tests (core, mobile `tsc`, mobile `jest`), a function React Compiler newly skips
 (`COMPILER_SKIPS_MAX` at the top of the script; it only goes down), an iOS fingerprint that is not the
-live binary's, a failed export or a bundle over budget. Then it publishes iOS, pins `runtimeVersion` in
-`app.json` to the Android artifact value, publishes Android, restores `app.json`, reads both groups back from
-EAS (failing if either went out under another runtime) and writes the two rows at the top of
-`apps/mobile/docs/fingerprint-ledger.md`. Commit the ledger, then `CHANGELOG.md` and the OTA row of `STATUS.md`
-§1. A new binary changes the two runtime constants at the top of the script and the `AGENTS.md` table together.
+live binary's, a failed export or a bundle over budget. Then it publishes iOS and, for **each** live Android
+binary (`AND_RTS`/`AND_BINS`, every vc at or above the update-required minimum), pins `runtimeVersion` in
+`app.json` to that artifact value, publishes Android and restores `app.json`; it reads every group back from
+EAS (failing if any went out under another runtime) and writes the rows (one iOS, one per Android binary) at the
+top of `apps/mobile/docs/fingerprint-ledger.md`. Commit the ledger, then `CHANGELOG.md` and the OTA row of
+`STATUS.md` §1. A new binary changes the runtime constants at the top of the script and the `AGENTS.md` table
+together; a raised Android minimum drops the pairs below it from both.
 
 What it runs, one runtime per command, for when a step has to be done by hand:
 

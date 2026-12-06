@@ -219,7 +219,7 @@ arrays — on 2026-11-12 that named the 67 `@sentry/core` modules and
 
 Ground truth is the fingerprint file **inside the artifact**
 (`base/assets/fingerprint` in an `.aab`, `Payload/*.app/EXUpdates.bundle/fingerprint`
-in an `.ipa`), never a locally generated hash. The current two-row table lives in
+in an `.ipa`), never a locally generated hash. The current-state table (one row per binary that takes OTAs) lives in
 `apps/mobile/AGENTS.md`; every past row is `apps/mobile/docs/fingerprint-ledger.md`.
 
 ## A check on the Android test phone

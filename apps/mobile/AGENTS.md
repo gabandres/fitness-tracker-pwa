@@ -251,8 +251,12 @@ artifact, never compute it.** A computed hash can disagree with a shipped binary
 for reasons that leave `git status` clean, and the artifact is the only value
 that cannot.
 
-**Current fingerprints — one row per platform. REPLACE a row when a new binary
-ships; never add rows here.** Every OTA and build since 2026-08, with its group
+**Current fingerprints — one row per binary that takes OTAs (iOS: the live
+build; Android: every vc at or above the update-required minimum, each its own
+pinned publish in `scripts/ota-release.sh`). A new binary REPLACES its
+platform's row, except an Android vc whose predecessor is still at or above the
+minimum: then both stay until the minimum passes the older one, and its row
+leaves here and the script together.** Every OTA and build since 2026-08, with its group
 id, commit, evidence and post-mortem, is the ledger in
 `docs/fingerprint-ledger.md` (newest first) — **append there.** This table is
 the value other files mean by "the fingerprint read out of the shipped
@@ -260,7 +264,8 @@ artifact"; which version is *live* is `STATUS.md`'s question.
 
 | Platform | Binary | Runtime fingerprint | Read from |
 |---|---|---|---|
-| Android | vc 53 / 1.2.10 | `e989353d992e38a829ca883290f99d5ad08d4479` | the `.aab` |
+| Android | vc 54 / 1.2.11 | `6f26faa42da537b52e03e25b3458e6a257b0b7a8` | the `.aab` |
+| Android | vc 53 / 1.2.10 (the update-required minimum; OTAs until it is raised) | `e989353d992e38a829ca883290f99d5ad08d4479` | the `.aab` |
 | iOS | build 75 / 1.2.11 | `e6d2973e85038818ae56e1db6d9bd0fe1aaa016c` | the `.ipa` |
 
 Which OTA is newest on which runtime is the ledger's top rows, not this
@@ -318,8 +323,8 @@ gate")
 - **The EAS cloud worker is a third machine with a third fingerprint.** A cloud
   artifact lands on a runtime no installed binary matches. Build locally: iOS on
   the build Mac (needs the watchOS platform — the scheme embeds `IgniaWatch.app`,
-  `DEV_ENVIRONMENT.md` §3.10); Android by `eas build --local` on a Mac (vc 46–53,
-  the first Mac) or raw Gradle on Windows (vc 31–45, unverified since).
+  `DEV_ENVIRONMENT.md` §3.10); Android by raw Gradle + `patch-android-release.mjs` on a Mac (vc 46–53
+  the first Mac, vc 54 the build Mac) or on Windows (vc 31–45, unverified since).
 
 **Delivery:**
 
