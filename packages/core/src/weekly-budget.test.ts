@@ -153,3 +153,87 @@ describe('computeWeeklyBudget', () => {
     expect(computeWeeklyBudget(week(2000), 99, TARGET)!.daysElapsed).toBe(7);
   });
 });
+
+// TR-1c (owner decision A, 2026-12-06): no day's share of the weekly budget
+// may exceed maintenance. "Eating up to 2,314 kcal more today" on the last day
+// handed the whole unspent week to one day — 1,447 over the target and above
+// maintenance. The week's totals stay true; only the per-day share is capped.
+describe('computeWeeklyBudget — a day never gets more than maintenance (TR-1c)', () => {
+  const TARGET = 1850;
+  const MAINT = 2017;
+
+  it('the last day with a big surplus is capped at maintenance; the week stays true', () => {
+    // Mon–Sat 1,000 each, Sunday 500 so far: 12,950 − 6,500 = 6,450 left.
+    const r = computeWeeklyBudget(week(1000, 1000, 1000, 1000, 1000, 1000, 500), 7, TARGET, undefined, MAINT)!;
+    expect(r.remaining).toBe(6450);
+    expect(r.leftToday).toBe(1350); // Today's own figure, untouched
+    expect(r.maintenanceCap).toBe(MAINT);
+    // 500 + 6,450 is far past 2,017: today does not get the week.
+    expect(r.capped).toBe(true);
+    expect(r.perDayAfterToday).toBeNull();
+  });
+
+  it('days after today share the rest, but never more than maintenance each', () => {
+    // Mon–Fri 1,000 each, Friday is today: 12,950 − 5,000 = 7,950; today
+    // keeps 850, so Sat–Sun would get 3,550 each.
+    const r = computeWeeklyBudget(week(1000, 1000, 1000, 1000, 1000), 5, TARGET, undefined, MAINT)!;
+    expect(r.remaining).toBe(7950);
+    expect(r.perDayAfterToday).toBe(3550); // the true share, still reported
+    expect(r.perDaySuggested).toBe(MAINT); // the number to show
+    expect(r.capped).toBe(true);
+    expect(r.perDayRounded).toBe(false);
+  });
+
+  it('a normal mid-week day is unchanged', () => {
+    const w = week(1850, 1800, 1000);
+    const r = computeWeeklyBudget(w, 3, TARGET, undefined, MAINT)!;
+    expect(r.capped).toBe(false);
+    expect(r).toEqual({ ...computeWeeklyBudget(w, 3, TARGET)!, maintenanceCap: MAINT });
+    expect(r.perDaySuggested).toBe(r.perDayAfterToday);
+  });
+
+  it('an on-pace last day is not capped', () => {
+    const r = computeWeeklyBudget(week(1850, 1850, 1850, 1850, 1850, 1850, 600), 7, TARGET, undefined, MAINT)!;
+    expect(r.remaining).toBe(1250);
+    expect(r.capped).toBe(false);
+  });
+
+  it('an over-budget week behaves as before', () => {
+    const w = week(5000, 5000, 5000, 0);
+    const r = computeWeeklyBudget(w, 4, TARGET, undefined, MAINT)!;
+    expect(r.remaining).toBeLessThan(0);
+    expect(r.capped).toBe(false);
+    expect(r).toEqual({ ...computeWeeklyBudget(w, 4, TARGET)!, maintenanceCap: MAINT });
+    const sun = computeWeeklyBudget(week(2500, 2500, 2500, 2500, 2500, 2500, 1000), 7, TARGET, undefined, MAINT)!;
+    expect(sun.remaining).toBeLessThan(0);
+    expect(sun.capped).toBe(false);
+  });
+
+  it('with no maintenance estimate yet, nothing is capped (current behaviour)', () => {
+    const w = week(1000, 1000, 1000, 1000, 1000);
+    const plain = computeWeeklyBudget(w, 5, TARGET)!;
+    expect(plain.maintenanceCap).toBeNull();
+    expect(plain.capped).toBe(false);
+    expect(plain.perDaySuggested).toBe(3550);
+    for (const m of [null, 0, -5, Number.NaN]) {
+      expect(computeWeeklyBudget(w, 5, TARGET, undefined, m)).toEqual(plain);
+    }
+  });
+
+  it('a gaining target above maintenance is never capped below itself', () => {
+    // Target 2,800 over a 2,500 maintenance: the rule is for a losing or
+    // maintaining week; capping would put every day under its own target.
+    const r = computeWeeklyBudget(week(2000, 2000), 2, 2800, undefined, 2500)!;
+    expect(r.maintenanceCap).toBeNull();
+    expect(r.capped).toBe(false);
+    expect(r.perDaySuggested).toBe(r.perDayAfterToday);
+  });
+
+  it('the calorie floor wins over the cap: a sub-floor share is never capped', () => {
+    // 12,950 − 11,850 = 1,100 for Sat–Sun: 550 a day, under the 1,500 floor.
+    const r = computeWeeklyBudget(week(2500, 2500, 2500, 2500, 1850), 5, TARGET, 1500, MAINT)!;
+    expect(r.perDayBelowFloor).toBe(true);
+    expect(r.capped).toBe(false);
+    expect(r.perDaySuggested).toBe(1500);
+  });
+});

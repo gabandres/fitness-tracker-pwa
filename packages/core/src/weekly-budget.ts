@@ -94,9 +94,35 @@ export interface WeeklyBudget {
    */
   readonly perDayBelowFloor: boolean;
   /** {@link perDayAfterToday} raised to the floor when
-   *  {@link perDayBelowFloor}; otherwise identical to it. The number to SHOW
-   *  as a per-day suggestion. */
+   *  {@link perDayBelowFloor}, lowered to {@link maintenanceCap} when
+   *  {@link capped}; otherwise identical to it. The number to SHOW as a
+   *  per-day suggestion. */
   readonly perDaySuggested: number | null;
+  /**
+   * The most any one day may take from the week's budget: the maintenance
+   * passed in, or null when none was (no estimate yet) or when it sits
+   * BELOW the daily target (a gaining target: capping there would put every
+   * day under its own target).
+   *
+   * ## Why (TR-1c, owner decision A, 2026-12-06)
+   *
+   * Banking hands a week's unspent room to the days left. On the last day
+   * that was all of it in one day — "Eating up to 2,314 kcal more today",
+   * 1,447 over the target and past maintenance for a user who is cutting.
+   * A day's share of the budget never exceeds maintenance. The week's own
+   * numbers ({@link remaining}, {@link perDayAfterToday}) stay true; only
+   * the suggestion is capped, and {@link capped} says so.
+   */
+  readonly maintenanceCap: number | null;
+  /**
+   * True when the cap binds: on a day with days after it, the share
+   * ({@link perDayAfterToday}) is above {@link maintenanceCap} and
+   * {@link perDaySuggested} is the cap instead; on the last day, today's
+   * intake plus the week's {@link remaining} passes the cap, so the rest of
+   * the week's room is NOT today's to eat. Never with a negative
+   * {@link remaining} or {@link perDayBelowFloor}.
+   */
+  readonly capped: boolean;
   /** True when {@link perDayAfterToday} is a rounded share — the days after
    *  today do not split the rest evenly, so "left today + N × per day" is
    *  off Remaining by a few kcal. The card then says "about" (S25 r7 TR-11).
@@ -139,6 +165,9 @@ export function computeWeeklyBudget(
   /** The user's calorie floor (`calorieFloor(profile)`). Optional so a
    *  caller without one keeps the old output; see `perDayBelowFloor`. */
   calorieFloor?: number,
+  /** The maintenance the user is shown (Trends' hero), or null/undefined
+   *  before there is one. Caps a day's share; see `maintenanceCap`. */
+  maintenance?: number | null,
 ): WeeklyBudget | null {
   if (dailyTarget <= 0) return null;
   if (weekDays.length !== DAYS_IN_WEEK) return null;
@@ -166,9 +195,24 @@ export function computeWeeklyBudget(
   const floor = calorieFloor != null && Number.isFinite(calorieFloor) && calorieFloor > 0 ? calorieFloor : null;
   const perDayBelowFloor =
     floor != null && perDayAfterToday != null && remaining >= 0 && perDayAfterToday >= 0 && perDayAfterToday < floor;
-  const perDaySuggested = floor != null && perDayBelowFloor ? floor : perDayAfterToday;
+  // No day's share above maintenance (TR-1c). Not for a gaining target, whose
+  // every day is already above it.
+  const maintenanceCap =
+    maintenance != null && Number.isFinite(maintenance) && maintenance > 0 && maintenance >= dailyTarget
+      ? Math.round(maintenance)
+      : null;
+  const capped =
+    maintenanceCap != null &&
+    remaining >= 0 &&
+    !perDayBelowFloor &&
+    (perDayAfterToday != null ? perDayAfterToday > maintenanceCap : todayCalories + remaining > maintenanceCap);
+  const perDaySuggested =
+    floor != null && perDayBelowFloor ? floor : capped && perDayAfterToday != null ? maintenanceCap : perDayAfterToday;
   const perDayRounded =
-    perDayAfterToday != null && !perDayBelowFloor && (remaining - Math.max(0, leftToday)) % daysRemaining !== 0;
+    perDayAfterToday != null &&
+    !perDayBelowFloor &&
+    !capped &&
+    (remaining - Math.max(0, leftToday)) % daysRemaining !== 0;
 
   const bars: DayBudgetBar[] = weekDays.map((d, i) => ({
     dateKey: d.dateKey,
@@ -189,6 +233,8 @@ export function computeWeeklyBudget(
     perDayAfterToday,
     perDayBelowFloor,
     perDaySuggested,
+    maintenanceCap,
+    capped,
     perDayRounded,
     todayCalories,
     bars,
