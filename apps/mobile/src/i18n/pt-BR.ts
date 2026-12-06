@@ -363,6 +363,7 @@ export const ptBR: Record<I18nKey, string> = {
   'recipeImport.urlA11y': 'Link da receita',
   'recipeImport.fetch': 'Importar',
   'recipeImport.errEmpty': 'Cole o link de uma receita primeiro.',
+  'recipeImport.reading': 'Lendo a página da receita. Leva alguns segundos.',
   'recipeImport.fetching': 'Importando…',
   'recipeImport.untitled': 'Receita importada',
   'recipeImport.perServing': 'por porção',

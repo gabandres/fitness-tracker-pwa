@@ -364,6 +364,7 @@ export const esPR: Record<I18nKey, string> = {
   'recipeImport.urlA11y': 'Enlace de la receta',
   'recipeImport.fetch': 'Importar',
   'recipeImport.errEmpty': 'Pega primero el enlace de una receta.',
+  'recipeImport.reading': 'Leyendo la página de la receta. Toma unos segundos.',
   'recipeImport.fetching': 'Importando…',
   'recipeImport.untitled': 'Receta importada',
   'recipeImport.perServing': 'por porción',

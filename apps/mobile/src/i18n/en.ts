@@ -401,6 +401,7 @@ export const en = {
   'recipeImport.fetch': 'Import',
   'recipeImport.errEmpty': 'Paste a recipe link first.',
   'recipeImport.fetching': 'Importing…',
+  'recipeImport.reading': 'Reading the recipe page. This takes a few seconds.',
   'recipeImport.untitled': 'Imported recipe',
   'recipeImport.perServing': 'per serving',
   'recipeImport.servings': '{n} servings',
