@@ -3742,7 +3742,7 @@ export const en = {
   'whatsNew.labelScan.title': 'Scan a nutrition label',
   'whatsNew.labelScan.body': 'A packaged food the barcode does not find? Photograph its label and Ignia fills in the numbers for you to check and save. It uses one of your daily photo scans. Tap +, then More ways.',
   'whatsNew.proteinSurfaces.title': 'Protein first, in more places',
-  'whatsNew.proteinSurfaces.link': 'Open Settings',
+  'whatsNew.proteinSurfaces.link': 'Turn on Protein first in Settings',
   'whatsNew.proteinSurfaces.body': 'With Protein first on, Trends and the Android home-screen widget now lead with protein too, and show calories as a range.',
   'whatsNew.proteinSurfaces.bodyIos': 'With Protein first on, Trends now leads with protein too, and shows calories as a range.',
   'settings.signOutMedication': 'Everything you logged stays in your account except your medication log: it is kept on this phone only, and signing out removes it.',

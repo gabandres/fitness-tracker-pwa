@@ -3508,7 +3508,7 @@ export const esPR: Record<I18nKey, string> = {
   'whatsNew.labelScan.title': 'Escanea una etiqueta nutricional',
   'whatsNew.labelScan.body': '¿Un alimento empacado que el código de barras no encuentra? Fotografía su etiqueta e Ignia llena los números para que los revises y guardes. Usa uno de tus escaneos de foto del día. Toca + y luego Más opciones.',
   'whatsNew.proteinSurfaces.title': 'Proteína primero, en más lugares',
-  'whatsNew.proteinSurfaces.link': 'Abrir Ajustes',
+  'whatsNew.proteinSurfaces.link': 'Activar Proteína primero en Ajustes',
   'whatsNew.proteinSurfaces.body': 'Con Proteína primero activado, Tendencias y el widget de Android también muestran primero la proteína, y las calorías como un rango.',
   'whatsNew.proteinSurfaces.bodyIos': 'Con Proteína primero activado, Tendencias también muestra primero la proteína, y las calorías como un rango.',
   'settings.signOutMedication': 'Todo lo que anotaste se queda en tu cuenta menos tu registro de medicamentos: se guarda solo en este teléfono, y cerrar sesión lo borra.',
