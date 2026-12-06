@@ -28,7 +28,9 @@ Gated on the full suites (mobile jest 4417/4417, core vitest 2991/2991, tsc, Rea
 - **Seed, TRN-12:** `scripts/seed-demo-account.mjs` tags only the Upper A sessions with the Upper A template (the card
   then reads "usually 59 min"); takes effect on the next reseed, not run here.
 Review fix on merge: the fasting sheet stays mounted on Today, so a faint Save tap on one visit drew the red outlines
-on the next opening; it now clears on each opening. No native change. OTA_LINE
+on the next opening; it now clears on each opening. No native change. OTA from `35153628` (gated
+`ota-release.sh`): iOS group `d8907abe-7779-4078-9996-0c01b44f6592` (`e6d2973e…`), Android vc 54 `8b3fb969-c0d4-43b5-be7d-6c12aa2a021a` (`6f26faa4…`), Android vc 53
+`e5a5ba33-71cb-400c-8de9-fba208747ace` (`e989353d…`).
 
 ## 2026-12-06 — S25 round 23: the eighteenth UX OTA (an unlogged past day says so; Finish says a seen step goes back; re-score pending)
 
