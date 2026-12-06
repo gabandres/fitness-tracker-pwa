@@ -108,24 +108,28 @@ function HistoryCalendarScreen({ onRetry }: { onRetry: () => void }) {
   // core's dead band for "on target". Only logged cells of the month on
   // screen, once per month or data change. No profile yet: no verdict, a
   // plain mark (a seed target is not this user's).
+  // The Recent-days rows carry the same mark (S25 r22 HIS-3): the calendar
+  // said under / on target, the rows under it did not. One map for both.
+  const recent = useMemo(() => days.slice(0, 10), [days]);
   const marks = useMemo(() => {
     const m = new Map<string, DayMark>();
-    for (const cell of cells) {
-      const kcal = byDate.get(cell.key)?.totalCalories ?? 0;
+    const keys = new Set([...cells.map((c) => c.key), ...recent.map((d) => d.dateKey)]);
+    for (const key of keys) {
+      const kcal = byDate.get(key)?.totalCalories ?? 0;
       if (kcal <= 0) continue;
       // Today has no mark (S25 r5 HIST-1): it is not over, its cell is
       // outlined, and a tap goes to Today itself — a fifth legend symbol
       // explained a day that needs none.
-      if (cell.key >= todayKey) continue;
+      if (key >= todayKey) continue;
       if (!profile) {
-        m.set(cell.key, 'logged');
+        m.set(key, 'logged');
         continue;
       }
-      const target = dailyTargetsOn(profile, logs, weights, cell.key, undefined, dayComplete).calorieTarget;
-      m.set(cell.key, target > 0 ? balanceVerdict(target - kcal).kind : 'logged');
+      const target = dailyTargetsOn(profile, logs, weights, key, undefined, dayComplete).calorieTarget;
+      m.set(key, target > 0 ? balanceVerdict(target - kcal).kind : 'logged');
     }
     return m;
-  }, [cells, byDate, profile, logs, weights, dayComplete, todayKey]);
+  }, [cells, recent, byDate, profile, logs, weights, dayComplete, todayKey]);
   const markWord = (mark: DayMark) =>
     t(mark === 'over' ? 'history.markOver' : mark === 'under' ? 'history.markUnder' : mark === 'on' ? 'history.markOn' : 'history.logged');
   // Sentence case, not `textTransform: 'capitalize'`, which title-cased
@@ -401,7 +405,9 @@ function HistoryCalendarScreen({ onRetry }: { onRetry: () => void }) {
             <>
               <Text style={styles.recentHead}>{t('history.recent')}</Text>
               <View style={styles.recentList}>
-                {days.slice(0, 10).map((d) => (
+                {recent.map((d) => {
+                  const rowMark = marks.get(d.dateKey) ?? null;
+                  return (
                   <Pressable
                     key={d.dateKey}
                     style={[styles.recentRow, stacked && styles.recentRowStacked]}
@@ -416,6 +422,7 @@ function HistoryCalendarScreen({ onRetry }: { onRetry: () => void }) {
                       d.totalCalories > 0
                         ? t('history.recentKcalA11y', { n: formatNumber(d.totalCalories, locale) })
                         : null,
+                      rowMark && rowMark !== 'logged' ? markWord(rowMark) : null,
                       d.mealCount > 0
                         ? `${d.mealCount} ${d.mealCount === 1 ? t('history.entryOne') : t('history.entryMany')}`
                         : null,
@@ -448,6 +455,18 @@ function HistoryCalendarScreen({ onRetry }: { onRetry: () => void }) {
                           .replace(/^[a-z]/, (c) => c.toLocaleUpperCase(locale))}
                       </Text>
                     </View>
+                    {/* The calendar's own mark beside the total (HIS-3): ▼ under,
+                        ● on, ▲ over. Spoken in the row's label above. */}
+                    {rowMark && rowMark !== 'logged' ? (
+                      <Ionicons
+                        importantForAccessibility="no-hide-descendants"
+                        accessibilityElementsHidden
+                        name={MARK_ICON[rowMark]}
+                        size={markSize(rowMark, MARK_SIZE)}
+                        color={colors.ink}
+                        testID={`recent-mark-${d.dateKey}-${rowMark}`}
+                      />
+                    ) : null}
                     <Text style={styles.recentKcal}>
                       {formatNumber(d.totalCalories, locale)} <Text style={styles.recentUnit}>{t('today.kcal')}</Text>
                     </Text>
@@ -455,7 +474,8 @@ function HistoryCalendarScreen({ onRetry }: { onRetry: () => void }) {
                       <Ionicons importantForAccessibility="no-hide-descendants" accessibilityElementsHidden name="chevron-forward" size={16} color={colors.faint} />
                     )}
                   </Pressable>
-                ))}
+                  );
+                })}
               </View>
             </>
           )}
