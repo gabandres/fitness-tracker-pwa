@@ -432,3 +432,42 @@ describe('MS-4 — the day stepper is pinned with the title', () => {
     expect(300 - target!).toBeGreaterThanOrEqual(190 + 12);
   });
 });
+
+// S25 r25 MS-5: with the day pinned, the sites sentence was the first thing in
+// the scroll, and a reveal slid its first line under the header: "your body
+// fat." was left alone under "Today". It now follows the fields it explains,
+// and the header draws a hairline once anything has scrolled under it.
+describe('MS-5 — the sites line follows the fields; the header draws its edge once scrolled', () => {
+  it('puts the sites line after the tape fields, inside the scroll', async () => {
+    const s = await render(
+      <MeasurementSheet visible initial={null} latest={[]} todayKey={TODAY} onSave={jest.fn()} onClose={jest.fn()} unitSystem="us" sex="male" />,
+    );
+    const scroll = s.getByTestId('measure-scroll');
+    expect(within(scroll).getByTestId('measure-bf-sites')).toHaveTextContent('Waist and neck give your body-fat estimate.');
+    const ids: string[] = [];
+    const walk = (n: { props?: { testID?: string }; children?: unknown[] } | string) => {
+      if (typeof n === 'string') return;
+      if (n.props?.testID) ids.push(n.props.testID);
+      (n.children ?? []).forEach((c) => walk(c as never));
+    };
+    walk(s.toJSON() as never);
+    expect(ids.indexOf('measure-chest')).toBeGreaterThan(-1);
+    expect(ids.indexOf('measure-chest')).toBeLessThan(ids.indexOf('measure-bf-sites'));
+    expect(ids.indexOf('measure-day-prev')).toBeLessThan(ids.indexOf('measure-scroll'));
+  });
+
+  it('draws the header hairline only once the fields have scrolled', async () => {
+    const { StyleSheet } = require('react-native');
+    const { palettes } = require('@/theme');
+    const lines = [palettes.light.colors.line, palettes.dark.colors.line];
+    const s = await render(
+      <MeasurementSheet visible initial={null} latest={[]} todayKey={TODAY} onSave={jest.fn()} onClose={jest.fn()} unitSystem="us" />,
+    );
+    const edge = () => StyleSheet.flatten(s.getByTestId('measure-header').props.style).borderBottomColor;
+    expect(lines).not.toContain(edge());
+    await fireEvent.scroll(s.getByTestId('measure-scroll'), { nativeEvent: { contentOffset: { x: 0, y: 40 } } });
+    expect(lines).toContain(edge());
+    await fireEvent.scroll(s.getByTestId('measure-scroll'), { nativeEvent: { contentOffset: { x: 0, y: 0 } } });
+    expect(lines).not.toContain(edge());
+  });
+});

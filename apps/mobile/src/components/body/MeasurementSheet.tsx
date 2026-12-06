@@ -1,5 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
-import { ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import {
+  type NativeScrollEvent,
+  type NativeSyntheticEvent,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
+} from 'react-native';
 import { SheetTextInput } from '@/components/SheetTextInput';
 import {
   BODY_FAT_PCT_BOUNDS,
@@ -164,6 +173,13 @@ export function MeasurementSheet({
   // Chest sat half under the bar while Neck had the cursor, a field cut in two.
   const [rowHeight, setRowHeight] = useState(0);
   const { onScroll, contentTopRef, revealFocused } = useRevealFocusedInput(scrollRef, { belowRoom: measureBelowRoom(rowHeight) });
+  // A hairline under the pinned header once the fields have scrolled (S25 r25
+  // MS-5): what passes under it is cut at a drawn edge, not mid-air.
+  const [scrolled, setScrolled] = useState(false);
+  const handleScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
+    onScroll(e);
+    setScrolled(e.nativeEvent.contentOffset.y > 1);
+  };
   const unitName = t(measureUnit(unitSystem) === 'cm' ? 'body.unitCmLong' : 'body.unitInLong');
   const initialKey = initial ? dayKeyAt(initial.date, MIDNIGHT) : todayKey;
 
@@ -375,7 +391,7 @@ export function MeasurementSheet({
     >
       {/* A leading Cancel, as on the weigh-in sheet — the same guarded path
           a drag or the backdrop takes. */}
-      <View style={styles.sheetHeader}>
+      <View style={[styles.sheetHeader, scrolled && styles.sheetHeaderScrolled]} testID="measure-header">
         <SheetHeader
           title={initial ? t('body.editMeasurement') : t('body.addMeasurement')}
           leading={{ label: t('common.cancel'), onPress: () => requestClose('back'), testID: 'measure-cancel' }}
@@ -411,14 +427,11 @@ export function MeasurementSheet({
         style={styles.scroll}
         contentContainerStyle={styles.scrollContent}
         keyboardShouldPersistTaps="handled"
-        onScroll={onScroll}
+        onScroll={handleScroll}
         scrollEventThrottle={16}
         testID="measure-scroll"
       >
       <View ref={contentTopRef} collapsable={false} style={styles.contentTop} />
-      {/* The day already has a tape (S25 r11 TB-7) and which sites feed the
-          estimate (S25 r4 BD-2), as one line (S25 r12 BD-3). */}
-      <Text style={styles.bfSitesLine} testID="measure-bf-sites">{sitesLine}</Text>
       {/* What is wrong with a value, or — once the grey Save was tapped —
           why it is grey (S25 r12 BD-3: a resting line before). */}
       {rangeHint || (needOne && needOneAsked) ? (
@@ -464,6 +477,11 @@ export function MeasurementSheet({
         onFocusField={revealFocused}
         onRowLayout={setRowHeight}
       />
+      {/* The day already has a tape (S25 r11 TB-7) and which sites feed the
+          estimate (S25 r4 BD-2), as one line (S25 r12 BD-3), under the fields
+          it explains (S25 r25 MS-5): first in the scroll, a reveal slid it
+          under the pinned day, and "your body fat." was left as a stray line. */}
+      <Text style={styles.bfSitesLine} testID="measure-bf-sites">{sitesLine}</Text>
       {showBodyFat ? (
         <View style={styles.bfBlock} testID="measure-bodyfat-block">
           <Text style={styles.fieldLabel}>{t('measure.bodyFat')}</Text>
@@ -698,7 +716,10 @@ function MeasureField({
 
 const createStyles = ({ colors }: Theme) =>
   StyleSheet.create({
-    sheetHeader: { marginBottom: space.md },
+    // Padding, not margin, so the hairline (transparent until the fields
+    // scroll, MS-5) sits flush on the scroll's top edge.
+    sheetHeader: { paddingBottom: space.md, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: 'transparent' },
+    sheetHeaderScrolled: { borderBottomColor: colors.line },
     // Shrinks to the room left above the keyboard; never lex: 1, which in
     // the web sheet's auto-height column resolves to zero height.
     scroll: { flexShrink: 1 },
@@ -710,7 +731,7 @@ const createStyles = ({ colors }: Theme) =>
     measureField: { width: '47%', gap: space.xs },
     fieldLabel: { fontSize: font.small, color: colors.muted, fontWeight: '600' },
     lastLine: { fontSize: font.small, color: colors.muted },
-    bfSitesLine: { fontSize: font.small, color: colors.muted, marginTop: space.sm, marginBottom: space.md },
+    bfSitesLine: { fontSize: font.small, color: colors.muted, marginTop: space.md },
     // Same visual language as the weigh-in field minus its `flex: 1`.
     measureInput: {
       alignSelf: 'stretch',
