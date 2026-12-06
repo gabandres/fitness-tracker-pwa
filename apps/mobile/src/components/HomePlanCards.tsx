@@ -93,11 +93,14 @@ export function HomePlanTodayCard({
         </View>
       ) : estimatedMeal ? (
         <>
+          {/* The definition always, the plan's note on a line of its own
+              (S25 r19 V17-5): "· Eating out" took the definition's place. */}
           <Text style={styles.line} testID="home-plan-estimated">
-            {estimatedMeal.note
-              ? t('homePlan.estimatedMealNote', { slot: estimatedMeal.slot, note: estimatedMeal.note })
-              : t('homePlan.estimatedMeal', { slot: estimatedMeal.slot })}
+            {t('homePlan.estimatedMeal', { slot: estimatedMeal.slot })}
           </Text>
+          {estimatedMeal.note ? (
+            <Text style={styles.line} testID="home-plan-estimated-note">{estimatedMeal.note}</Text>
+          ) : null}
           <TouchableOpacity
             style={styles.button}
             onPress={() => {

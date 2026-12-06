@@ -1370,7 +1370,6 @@ export const ptBR: Record<I18nKey, string> = {
   'homePlan.checkInOpenHint': 'Abre Corpo',
   'homePlan.defaultLabel': 'Plano em casa',
   'homePlan.estimatedMeal': 'Hoje {slot} pode ser uma estimativa: registre a olho, sem balança.',
-  'homePlan.estimatedMealNote': 'Hoje {slot} pode ser uma estimativa · {note}',
   'homePlan.estimatedLog': 'Registrar {slot} (estimado)',
   'homePlan.estimatedDone': '{slot} registrado',
   'homePlan.estimatedName': '{slot} (estimado)',

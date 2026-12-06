@@ -113,7 +113,9 @@ describe('the home-plan card (S25 r13 VAC-3)', () => {
   it('is headed by the plan\'s name, and puts the meal\'s note on the meal\'s line', async () => {
     const ui = await render(<HomePlanTodayCard label="No-gym week" checkIn={checkIn} estimatedMeal={meal} onEstimatedMeal={jest.fn()} />);
     expect(ui.getByTestId('home-plan-label')).toHaveTextContent('No-gym week');
-    expect(ui.getByTestId('home-plan-estimated')).toHaveTextContent('Lunch can be an estimate today · Eating out');
+    // The definition stays, the note goes under it (S25 r19 V17-5).
+    expect(ui.getByTestId('home-plan-estimated')).toHaveTextContent('Lunch can be an estimate today: log it by eye, no scale needed.');
+    expect(ui.getByTestId('home-plan-estimated-note')).toHaveTextContent('Eating out');
   });
 
   it('says the slot is logged once it has an entry, instead of the button (S25 r14 F2)', async () => {
