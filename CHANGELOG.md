@@ -31,7 +31,8 @@ Gated on the full suites (mobile jest 4319/4319, core vitest 2983/2983, tsc, Rea
   save on tap and show "✓ Saved" (ADV-2); the Daily targets pace gap is one line (DT-5); the delete confirm names water
   and sleep (DEL-2); the sex caption says why it is asked (REF-4); Medication leads its empty list and fills its Add
   until there is one (MED-1, MED-2).
-No native change.
+No native change. OTA from `a9ac53ac` (gated `ota-release.sh`): iOS group
+`b7732408-425a-44c4-a1c1-c716beb2ffcf`, Android `cccb6fd9-9bae-4144-b369-600b5de942c5` (vc 53).
 
 ## 2026-12-05 — S25 round 18: the thirteenth UX OTA (every entry form confirms from the header; re-score pending)
 
