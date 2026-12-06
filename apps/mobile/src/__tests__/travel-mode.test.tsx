@@ -162,8 +162,10 @@ describe('the Today travel card', () => {
     expect(ui.getByTestId('travel-steps')).toHaveTextContent('Steps 12,400 · usual ~6,200');
     // Santa Cruz: no altitude note yet.
     expect(ui.queryByTestId('travel-altitude')).toBeNull();
-    // One name for the thing (S25 r13 VAC-4).
-    expect(ui.getByText('Log an estimated meal')).toBeTruthy();
+    // One name for the thing (S25 r13 VAC-4), with the slot the sheet logs
+    // into (S25 r19 V18-4), as the home plan's "Log Lunch (estimated)".
+    expect(ui.getByText(/^Log (Breakfast|Lunch|Dinner|Snack|Other) \(estimated\)$/)).toBeTruthy();
+    expect(ui.queryByText('Log an estimated meal')).toBeNull();
   });
 
   it('leaves calories to the hero when the hero shows the range (S25 r14 N2)', async () => {

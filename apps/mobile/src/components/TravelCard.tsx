@@ -1,7 +1,9 @@
 import Ionicons from '@/components/Icon';
 import { StyleSheet, Text, View } from 'react-native';
-import { altitudeNote, stepsVsUsual, type TravelPeriod } from '@macrolog/core';
+import { useEffect, useState } from 'react';
+import { altitudeNote, slotForTime, stepsVsUsual, type TravelPeriod } from '@macrolog/core';
 import { useLocale, useT } from '@/i18n';
+import { capitalizeFirst } from '@/i18n/grammar';
 import { formatNumber } from '@/lib/date-format';
 import * as haptics from '@/lib/haptics';
 import { PressScale } from '@/lib/motion';
@@ -46,6 +48,14 @@ export function TravelCard({
 }) {
   const t = useT();
   const locale = useLocale();
+  // The slot the sheet will log into, named on the button (S25 r19 V18-4):
+  // "Log an estimated meal" hid it until the sheet said "Logs into Dinner".
+  // Read off the clock each minute, as the sheet reads it on the tap.
+  const [slot, setSlot] = useState(slotNow);
+  useEffect(() => {
+    const id = setInterval(() => setSlot(slotNow()), 60_000);
+    return () => clearInterval(id);
+  }, []);
   const styles = useThemedStyles(createStyles);
   const { colors } = useTheme();
   const n = (v: number) => formatNumber(Math.round(v), locale);
@@ -99,10 +109,27 @@ export function TravelCard({
         testID="travel-eyeball"
       >
         <Ionicons name="eye-outline" size={18} color={colors.onInk} />
-        <Text style={styles.buttonText}>{t('travel.eyeballButton')}</Text>
+        <Text style={styles.buttonText}>
+          {t('homePlan.estimatedLog', { slot: capitalizeFirst(t(SLOT_WORD[slot]), locale) })}
+        </Text>
       </PressScale>
     </View>
   );
+}
+
+/** The diary's own slot words, as Today's chips and the sheet's prefill. */
+const SLOT_WORD = {
+  breakfast: 'meal.breakfast',
+  lunch: 'meal.lunch',
+  dinner: 'meal.dinner',
+  snack: 'meal.snack',
+  other: 'meal.other',
+} as const;
+
+/** The present, out of the component (the React Compiler reads a clock call
+ *  in render as impure; the FastSheet pattern). */
+function slotNow() {
+  return slotForTime(new Date());
 }
 
 const createStyles = ({ colors }: Theme) =>

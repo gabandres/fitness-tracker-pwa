@@ -3147,7 +3147,6 @@ export const esPR: Record<I18nKey, string> = {
   'travel.steps': 'Pasos {steps} · lo usual ~{usual}',
   'travel.stepsNone': 'Aún sin pasos hoy · lo usual ~{usual}',
   'travel.altitude': 'Altitud {height} ({place}, día {day}) — solo caminar los primeros 2–3 días, más agua, el pulso sube más.',
-  'travel.eyeballButton': 'Registrar comida estimada',
   'travel.eyeball.title': 'Comida estimada',
   'travel.eyeball.hint': 'Elige un tamaño, o escribe tus propios números.',
   'travel.eyeball.logsInto': 'Se registra en {slot}.',

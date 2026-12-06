@@ -3372,7 +3372,6 @@ export const en = {
   'travel.steps': 'Steps {steps} · usual ~{usual}',
   'travel.stepsNone': 'No steps yet today · usual ~{usual}',
   'travel.altitude': 'Altitude {height} ({place}, day {day}) — walk only for the first 2–3 days, extra water, heart rate runs higher.',
-  'travel.eyeballButton': 'Log an estimated meal',
   'travel.eyeball.title': 'Estimated meal',
   'travel.eyeball.hint': 'Pick a size, or type your own numbers.',
   'travel.eyeball.logsInto': 'Logs into {slot}.',

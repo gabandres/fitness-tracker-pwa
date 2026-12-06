@@ -3130,7 +3130,6 @@ export const ptBR: Record<I18nKey, string> = {
   'travel.steps': 'Passos {steps} · o usual ~{usual}',
   'travel.stepsNone': 'Ainda sem passos hoje · o usual ~{usual}',
   'travel.altitude': 'Altitude {height} ({place}, dia {day}) — só caminhar nos primeiros 2–3 dias, mais água, a frequência cardíaca sobe mais.',
-  'travel.eyeballButton': 'Registrar refeição estimada',
   'travel.eyeball.title': 'Refeição estimada',
   'travel.eyeball.hint': 'Escolha um tamanho, ou digite seus próprios números.',
   'travel.eyeball.logsInto': 'Entra em {slot}.',
