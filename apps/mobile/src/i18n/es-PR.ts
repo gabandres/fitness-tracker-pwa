@@ -1014,7 +1014,7 @@ export const esPR: Record<I18nKey, string> = {
   'trends.sleepUneven': 'Tus noches todavía se parecen demasiado para separarlas en cortas y largas.',
   'trends.sleepNeedLogged': '{n} de tus noches tienen el día completo registrado. Al llegar a {need}, Ignia comparará tus noches más cortas con lo que comiste.',
   'body.chartLegend': 'Los puntos son pesajes, la línea es tu tendencia',
-  'body.travelWeighIns': 'Los pesajes del viaje ({range}) se ven como puntos pero no entran en la tendencia: otra báscula.',
+  'body.travelWeighIns': 'Los pesajes del viaje ({range}) se ven como puntos huecos y no entran en la tendencia: otra báscula.',
   'body.trendSame': 'Justo en tu tendencia',
   'body.glossaryOpen': 'Qué significan estos números',
   'body.refreshed': 'Cuerpo actualizado',

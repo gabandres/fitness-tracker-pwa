@@ -656,7 +656,8 @@ function BodyScreen({ onRetry }: { onRetry: () => void }) {
   );
   // A trip-day reading is shown but kept out of the trend (travel mode): the
   // hero says so in place (S25 r14 F13), not only in the chart's footnote.
-  const tripScale = (key: string | null | undefined) => key != null && isTravelDay(key, travelPeriodsOf(profile));
+  const tripPeriods = useMemo(() => travelPeriodsOf(profile), [profile]);
+  const tripScale = (key: string | null | undefined) => key != null && isTravelDay(key, tripPeriods);
   const heroCaption =
     currentWeight == null
       ? t('body.noWeightYet')
@@ -1000,6 +1001,7 @@ function BodyScreen({ onRetry }: { onRetry: () => void }) {
                     unitSystem={unitSystem}
                     hasOlderHistory={body.hasOlderHistory ?? false}
                     onNeedAll={loadAllHistory}
+                    tripPeriods={tripPeriods}
                     testID="weight-chart-plot"
                   />
                   {/* The caption explaining the dash lives in the chart now,

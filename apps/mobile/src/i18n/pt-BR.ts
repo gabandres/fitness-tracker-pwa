@@ -1007,7 +1007,7 @@ export const ptBR: Record<I18nKey, string> = {
   'trends.sleepUneven': 'Suas noites ainda são parecidas demais para separar em curtas e longas.',
   'trends.sleepNeedLogged': '{n} das suas noites têm o dia todo registrado. Ao chegar a {need}, o Ignia compara suas noites mais curtas com o que você comeu.',
   'body.chartLegend': 'Os pontos são pesagens, a linha é sua tendência',
-  'body.travelWeighIns': 'As pesagens da viagem ({range}) aparecem como pontos, mas ficam fora da tendência: outra balança.',
+  'body.travelWeighIns': 'As pesagens da viagem ({range}) aparecem como pontos vazados e ficam fora da tendência: outra balança.',
   'body.trendSame': 'Exatamente na sua tendência',
   'body.glossaryOpen': 'O que esses números significam',
   'body.refreshed': 'Corpo atualizado',

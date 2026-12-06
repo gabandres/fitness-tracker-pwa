@@ -23,10 +23,12 @@ import { scheduleOnRN } from 'react-native-worklets';
 import Svg, { Line, Path } from 'react-native-svg';
 import {
   type DatedWeight,
+  type TravelPeriod,
   type UnitSystem,
   type WeightRange,
   WEIGHT_RANGES,
   bodyWeightUnit,
+  isTravelDay,
   kgToLb,
   parseYmd,
   pointsInRange,
@@ -231,6 +233,9 @@ interface Props {
   unitSystem: UnitSystem;
   hasOlderHistory: boolean;
   onNeedAll: () => void;
+  /** The account's trips: a reading on one is drawn HOLLOW (S25 r23 V22-2),
+   *  as Trends draws it; Body drew the same readings filled. */
+  tripPeriods?: readonly TravelPeriod[];
   testID?: string;
 }
 
@@ -244,6 +249,7 @@ function WeightChartImpl({
   unitSystem,
   hasOlderHistory,
   onNeedAll,
+  tripPeriods,
   testID,
 }: Props) {
   const t = useT();
@@ -289,6 +295,11 @@ function WeightChartImpl({
   const [a11yIndex, setA11yIndex] = useState<number | null>(null);
 
   const shown = useMemo(() => pointsInRange(points, range, todayKey), [points, range, todayKey]);
+  // Which shown readings fall on a trip (V22-2): drawn hollow, apart.
+  const onTrip = useMemo(
+    () => (tripPeriods && tripPeriods.length > 0 ? shown.map((p) => isTravelDay(p.dateKey, tripPeriods)) : null),
+    [shown, tripPeriods],
+  );
   const shownTrend = useMemo(() => {
     const keys = new Set(shown.map((p) => p.dateKey));
     return trend.filter((p) => keys.has(p.dateKey));
@@ -558,10 +569,25 @@ function WeightChartImpl({
                   />
                 ))}
                 <Path
-                  d={dotsPath(geometry.xs, geometry.ys, shown.length > 120 ? 1.5 : 2.5, shown.length > DOT_THIN_FROM ? 1.5 : 0)}
+                  d={dotsPath(
+                    onTrip ? geometry.xs.map((x, i) => (onTrip[i] ? Number.NaN : x)) : geometry.xs,
+                    geometry.ys,
+                    shown.length > 120 ? 1.5 : 2.5,
+                    shown.length > DOT_THIN_FROM ? 1.5 : 0,
+                  )}
                   fill={colors.heroText}
                   opacity={0.45}
                 />
+                {onTrip && onTrip.some(Boolean) ? (
+                  <Path
+                    d={dotsPath(geometry.xs.map((x, i) => (onTrip[i] ? x : Number.NaN)), geometry.ys, 2.75)}
+                    fill="none"
+                    stroke={colors.heroText}
+                    strokeWidth={1.25}
+                    opacity={0.7}
+                    testID={testID ? `${testID}-trip-dots` : undefined}
+                  />
+                ) : null}
                 {geometry.trendPath ? (
                   <Path d={geometry.trendPath} stroke={colors.heroTrend} strokeWidth={2.5} fill="none" strokeLinejoin="round" strokeLinecap="round" />
                 ) : null}

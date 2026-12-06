@@ -1140,7 +1140,7 @@ export const en = {
   'trends.sleepUneven': 'Your nights are too alike to split into shorter and longer ones yet.',
   'trends.sleepNeedLogged': '{n} of your nights have a fully logged day beside them. At {need}, Ignia will line your shorter nights up against what you ate.',
   'body.chartLegend': 'Dots are weigh-ins, the line is your trend',
-  'body.travelWeighIns': 'Weigh-ins from your trip ({range}) show as dots but stay out of the trend: a different scale.',
+  'body.travelWeighIns': 'Weigh-ins from your trip ({range}) show as hollow dots and stay out of the trend: a different scale.',
   'body.trendSame': 'Right on your trend',
   'body.glossaryOpen': 'What these numbers mean',
   'body.refreshed': 'Body updated',
