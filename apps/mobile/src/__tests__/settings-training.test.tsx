@@ -94,10 +94,10 @@ it('folds the program rules into one closed disclosure, so redo setup is on the 
 it('the folded Program rules row shows the current choices', async () => {
   const ui = await renderSettings({ open: false });
   expect(ui.getByTestId('settings-program-rules-summary')).toHaveTextContent(
-    'Phase: Lose fat · Weight increases: you choose · 2.5-lb dumbbell steps',
+    'Phase: Lose fat · Weight increases: you approve each one · 2.5-lb dumbbell steps',
   );
   expect(ui.getByTestId('settings-program-rules').props.accessibilityLabel).toBe(
-    'Program rules, Phase: Lose fat · Weight increases: you choose · 2.5-lb dumbbell steps',
+    'Program rules, Phase: Lose fat · Weight increases: you approve each one · 2.5-lb dumbbell steps',
   );
 });
 

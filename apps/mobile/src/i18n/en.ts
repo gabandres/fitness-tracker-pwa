@@ -2003,7 +2003,7 @@ export const en = {
   'settings.programRules': 'Program rules',
   'settings.rulesSumPhase': 'Phase: {phase}',
   'settings.rulesSumAuto': 'Weight increases: automatic',
-  'settings.rulesSumAsk': 'Weight increases: you choose',
+  'settings.rulesSumAsk': 'Weight increases: you approve each one',
   'settings.rulesSumDbHalf': '2.5-lb dumbbell steps',
   'settings.rulesSumDbFull': '5-lb dumbbell steps',
   // S25 r23 ADV-6: a metric user's dumbbell steps, in kg.

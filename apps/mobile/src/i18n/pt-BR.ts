@@ -1830,7 +1830,7 @@ export const ptBR: Record<I18nKey, string> = {
   'settings.programRules': 'Regras do programa',
   'settings.rulesSumPhase': 'Fase: {phase}',
   'settings.rulesSumAuto': 'Aumento de pesos: automático',
-  'settings.rulesSumAsk': 'Aumento de pesos: você decide',
+  'settings.rulesSumAsk': 'Aumento de pesos: você aprova cada um',
   'settings.rulesSumDbHalf': 'Halteres de 2,5 em 2,5 lb',
   'settings.rulesSumDbFull': 'Halteres de 5 em 5 lb',
   'settings.rulesSumDbHalfKg': 'Halteres de 1 em 1 kg',

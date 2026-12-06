@@ -1837,7 +1837,7 @@ export const esPR: Record<I18nKey, string> = {
   'settings.programRules': 'Reglas del programa',
   'settings.rulesSumPhase': 'Fase: {phase}',
   'settings.rulesSumAuto': 'Subida de pesos: automática',
-  'settings.rulesSumAsk': 'Subida de pesos: tú decides',
+  'settings.rulesSumAsk': 'Subida de pesos: tú apruebas cada una',
   'settings.rulesSumDbHalf': 'Mancuernas de 2.5 en 2.5 lb',
   'settings.rulesSumDbFull': 'Mancuernas de 5 en 5 lb',
   'settings.rulesSumDbHalfKg': 'Mancuernas de 1 en 1 kg',
