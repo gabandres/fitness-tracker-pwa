@@ -20,6 +20,7 @@ import { confirm } from '@/components/ConfirmSheet';
 import { SheetHeader } from '@/components/SheetHeader';
 import { KeyboardBar, useKeyboardBarId, useKeyboardBarProps } from '@/components/KeyboardBar';
 import { type I18nKey, type Locale, useLocale, useT } from '@/i18n';
+import { capitalizeFirst } from '@/i18n/grammar';
 import { measureUnitLabel } from '@/lib/unit-labels';
 import { announce } from '@/lib/a11y';
 import { useRevealFocusedInput } from '@/lib/use-reveal-focused-input';
@@ -283,7 +284,7 @@ export function MeasurementSheet({
       testID="measure-more"
     >
       <Text style={styles.howText}>
-        {t('body.measureMore', { fields: extra.map((f) => t(f.labelKey).toLowerCase()).join(', ') })}
+        {t('body.measureMore', { fields: capitalizeFirst(extra.map((f) => t(f.labelKey).toLowerCase()).join(', '), locale) })}
       </Text>
     </TouchableOpacity>
   ) : null;
@@ -297,7 +298,7 @@ export function MeasurementSheet({
           ? t('body.measureAddsToday')
           : t('body.measureAddsOn', { date: formatDate(parseYmd(dateKey), locale, { month: 'short', day: 'numeric' }) }),
         sex === 'female' ? t('body.measureBfSitesShortFemale') : sex === 'male' ? t('body.measureBfSitesShortMale') : t('body.measureBfSitesShort'),
-      ].join(' · ')
+      ].join(' ')
     : sex === 'female'
       ? t('body.measureBfSitesFemale')
       : sex === 'male'

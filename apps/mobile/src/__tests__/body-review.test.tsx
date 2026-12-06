@@ -466,7 +466,7 @@ describe('S25 Body (TB-4, TB-8, TB-9)', () => {
     const s = await render(<BodyScreen />);
     await fireEvent.press(s.getByTestId('add-measurement'));
     // One line with the sites (S25 r12 BD-3).
-    expect(s.getByTestId('measure-bf-sites')).toHaveTextContent("Adds to today's measurements · waist + neck give body fat");
+    expect(s.getByTestId('measure-bf-sites')).toHaveTextContent("Adds to today's measurements. Waist and neck give your body fat.");
   });
 
   it('Add measurement on a day with no tape says nothing extra', async () => {
@@ -514,7 +514,7 @@ describe('S25 Body (TB-4, TB-8, TB-9)', () => {
     expect(s.queryByTestId('measure-hip')).toBeNull();
     expect(s.queryByTestId('measure-bicep')).toBeNull();
     expect(s.getByTestId('measure-bf-sites')).toHaveTextContent('Waist and neck give your body-fat estimate.');
-    expect(s.getByTestId('measure-more')).toHaveTextContent('More: hip, bicep');
+    expect(s.getByTestId('measure-more')).toHaveTextContent('+ Hip, bicep');
     // Not in the last row, where the decimal pad and its toolbar hid it
     // (S25 r8 BD-6, again r19 BD-10 after r18 put it in Chest's half-row):
     // beside "How to measure", above the fields.
@@ -544,7 +544,7 @@ describe('S25 Body (TB-4, TB-8, TB-9)', () => {
     await fireEvent.press(s.getByTestId('add-measurement'));
     expect(s.getByTestId('measure-hip')).toBeTruthy();
     expect(s.getByTestId('measure-bf-sites')).toHaveTextContent('Waist, neck and hip give your body-fat estimate.');
-    expect(s.getByTestId('measure-more')).toHaveTextContent('More: bicep');
+    expect(s.getByTestId('measure-more')).toHaveTextContent('+ Bicep');
   });
 
   it('Add measurement: a site already taped keeps "More" open by itself (S25 r7 BD-6)', async () => {
