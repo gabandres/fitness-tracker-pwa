@@ -2768,6 +2768,8 @@ export const en = {
   'settings.connectProviderA11y': 'Connect {provider}',
   'settings.disconnectProviderA11y': 'Disconnect {provider}',
   'settings.floorsSection': 'Minimums',
+  'settings.floorsSaveOnTap': 'Changes save as you tap.',
+  'settings.savedCue': 'Saved',
   'oura.section': 'Connected apps',
   'oura.title': 'Oura',
   'oura.subDisconnected': 'Import your runs, rides and walks from your ring.',

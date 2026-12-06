@@ -32,6 +32,7 @@ import { ACCESSIBILITY_FONT_SCALE, useStacked } from '@/lib/font-scale';
 import * as haptics from '@/lib/haptics';
 import { type I18nKey, useLocale, useT } from '@/i18n';
 import { useTheme, useThemedStyles } from '@/lib/theme-context';
+import { font } from '@/theme';
 
 /**
  * Settings → Advanced (S25 SET-2). Settings was ~9 screens of 11 groups, and
@@ -169,8 +170,11 @@ function Stepper({
 }) {
   const t = useT();
   const styles = useThemedStyles(createSettingsStyles);
+  // Full width, the value centred between the buttons (S25 r19 ADV-2): the
+  // Weekly pace stepper on Daily targets, for the same kind of value. It
+  // was compact and left-aligned here.
   return (
-    <View style={styles.stepper}>
+    <View style={[styles.stepper, { alignSelf: 'stretch', justifyContent: 'space-between' }]} testID={`${valueTestID}-stepper`}>
       <TouchableOpacity
         style={[styles.step, !canLower && { opacity: 0.4 }]}
         disabled={!canLower}
@@ -182,7 +186,7 @@ function Stepper({
       >
         <Text style={styles.stepText}>−</Text>
       </TouchableOpacity>
-      <Text style={styles.hourValue} accessibilityLabel={valueA11y} testID={valueTestID}>
+      <Text style={[styles.hourValue, { fontSize: font.h3, flexShrink: 1 }]} accessibilityLabel={valueA11y} testID={valueTestID}>
         {value}
       </Text>
       <TouchableOpacity
@@ -196,6 +200,19 @@ function Stepper({
       >
         <Text style={styles.stepText}>+</Text>
       </TouchableOpacity>
+    </View>
+  );
+}
+
+/** "✓ Saved", said once to a screen reader, under a row that saves on tap. */
+function SavedCue({ testID }: { testID: string }) {
+  const t = useT();
+  const styles = useThemedStyles(createSettingsStyles);
+  const { colors } = useTheme();
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }} accessibilityLiveRegion="polite" testID={testID}>
+      <Ionicons name="checkmark" size={14} color={colors.muted} />
+      <Text style={styles.rowValue}>{t('settings.savedCue')}</Text>
     </View>
   );
 }
@@ -226,12 +243,19 @@ export default function SettingsAdvanced() {
 
   // ── Minimums ── the clamps under the targets.
   const calorieFloor = profile?.calorieFloor ?? DEFAULT_CALORIE_FLOOR;
+  // A visible "Saved" under the stepper that just wrote (S25 r19 ADV-2):
+  // these rows save on the tap, and a haptic was the only sign of it.
+  const [savedRow, setSavedRow] = useState<'calorie' | 'protein' | null>(null);
+  function markSaved(row: 'calorie' | 'protein') {
+    setSavedRow(row);
+    setTimeout(() => setSavedRow((r) => (r === row ? null : r)), 2500);
+  }
   async function bumpCalorieFloor(delta: number) {
     if (!user) return;
     const next = Math.max(CALORIE_FLOOR_MIN, Math.min(CALORIE_FLOOR_MAX, calorieFloor + delta));
     if (next === calorieFloor) return;
     haptics.tap();
-    await setCalorieFloor(user.uid, next).catch(saveFailed('calorie floor'));
+    await setCalorieFloor(user.uid, next).then(() => markSaved('calorie'), saveFailed('calorie floor'));
   }
   // OPT-IN with no default: null is a real state, and it is the switch's
   // (S25 r6 SET-2): the page said "turn it on" over a stepper reading "Off".
@@ -255,7 +279,7 @@ export default function SettingsAdvanced() {
     const next = Math.max(PROTEIN_FLOOR_MIN, Math.min(PROTEIN_FLOOR_MAX, proteinFloor + delta));
     if (next === proteinFloor) return;
     haptics.tap();
-    await setProteinFloor(user.uid, next).catch(saveFailed('protein floor'));
+    await setProteinFloor(user.uid, next).then(() => markSaved('protein'), saveFailed('protein floor'));
   }
 
   // ── Day start (ADR-0030) ── the whole history is written, not the hour.
@@ -564,6 +588,9 @@ export default function SettingsAdvanced() {
             S25 SET-5: the rows already said "minimum"; now the heading does). */}
         <SettingsSection>{t('settings.floorsSection')}</SettingsSection>
         <View style={styles.card}>
+          {/* Said once, before the first stepper (S25 r19 ADV-2): Daily
+              targets and About you wait for Save, these rows do not. */}
+          <Text style={styles.rowValue} testID="settings-floors-saves">{t('settings.floorsSaveOnTap')}</Text>
           <View style={styles.floorStacked} testID="settings-calorie-floor-row">
             <View>
               <Text style={styles.rowLabel}>{t('settings.calorieFloor')}</Text>
@@ -588,6 +615,7 @@ export default function SettingsAdvanced() {
               minusTestID="calorie-floor-minus"
               plusTestID="calorie-floor-plus"
             />
+            {savedRow === 'calorie' ? <SavedCue testID="calorie-floor-saved" /> : null}
           </View>
           <View style={styles.floorSwitchBlock} testID="settings-protein-floor-row">
             <SwitchRow
@@ -616,6 +644,7 @@ export default function SettingsAdvanced() {
                 plusTestID="protein-floor-plus"
               />
             ) : null}
+            {savedRow === 'protein' ? <SavedCue testID="protein-floor-saved" /> : null}
           </View>
         </View>
 

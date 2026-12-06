@@ -1,6 +1,6 @@
 import React from 'react';
 import { StyleSheet, type ViewStyle } from 'react-native';
-import { act, fireEvent, renderWithProviders as render } from '@/test-utils';
+import { act, fireEvent, renderWithProviders as render, waitFor } from '@/test-utils';
 import { createSettingsStyles } from '@/components/settings/SettingsParts';
 import { palettes } from '@/theme';
 
@@ -55,6 +55,25 @@ it('Advanced: the calorie minimum shows today\'s target, and no "water-weight" j
   const ui = await renderPage(SettingsAdvanced);
   expect(ui.getByTestId('calorie-floor-today')).toHaveTextContent(/^Today's target: 2,331 kcal$/);
   expect(ui.queryByText(/water-weight/)).toBeNull();
+});
+
+// S25 r19 ADV-2: the minimum's stepper is laid out as Weekly pace's (full
+// width, value between the buttons), the page says its rows save on the tap,
+// and a tap shows "Saved" under the row it wrote.
+it('Advanced: the calorie minimum steps full width, saves on the tap and says so', async () => {
+  mockTargetsView = { loaded: true, error: null, targets: { calorieTarget: 2331, proteinMinTarget: 110 } };
+  const ui = await renderPage(SettingsAdvanced);
+  expect(ui.getByTestId('settings-floors-saves')).toHaveTextContent('Changes save as you tap.');
+  expect(StyleSheet.flatten(ui.getByTestId('calorie-floor-stepper').props.style as ViewStyle)).toMatchObject({
+    alignSelf: 'stretch',
+    justifyContent: 'space-between',
+  });
+  expect(ui.queryByTestId('calorie-floor-saved')).toBeNull();
+  const { memory } = require('@/test-support/memory-firestore');
+  memory.seed('users/u1', { profileCompleted: true });
+  await fireEvent.press(ui.getByTestId('calorie-floor-plus'));
+  await waitFor(() => expect(ui.getByTestId('calorie-floor-saved')).toHaveTextContent(/Saved$/));
+  expect(memory.read('users/u1')).toMatchObject({ calorieFloor: expect.any(Number) });
 });
 
 async function renderPage(Page: React.ComponentType) {

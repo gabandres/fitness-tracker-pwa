@@ -2562,6 +2562,8 @@ export const ptBR: Record<I18nKey, string> = {
   'settings.connectProviderA11y': 'Conectar {provider}',
   'settings.disconnectProviderA11y': 'Desconectar {provider}',
   'settings.floorsSection': 'Mínimos',
+  'settings.floorsSaveOnTap': 'As mudanças são salvas ao tocar.',
+  'settings.savedCue': 'Salvo',
   'oura.section': 'Apps conectados',
   'oura.title': 'Oura',
   'oura.subDisconnected': 'Importe suas corridas, pedaladas e caminhadas do seu anel.',

@@ -2579,6 +2579,8 @@ export const esPR: Record<I18nKey, string> = {
   'settings.connectProviderA11y': 'Conectar {provider}',
   'settings.disconnectProviderA11y': 'Desconectar {provider}',
   'settings.floorsSection': 'Mínimos',
+  'settings.floorsSaveOnTap': 'Los cambios se guardan al tocar.',
+  'settings.savedCue': 'Guardado',
   'oura.section': 'Apps conectadas',
   'oura.title': 'Oura',
   'oura.subDisconnected': 'Importa tus corridas, vueltas en bici y caminatas desde tu anillo.',
