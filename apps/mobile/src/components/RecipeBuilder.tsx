@@ -106,6 +106,8 @@ export function RecipeBuilder({ onApply, onCancel, onClose, onDirtyChange }: Pro
   // The row whose name field has focus: its typed name searches the food
   // index (S25 r5 REC-1). Null when no name is being typed.
   const [active, setActive] = useState<number | null>(null);
+  // The faint "Use this" was tapped: its reason shows from then on (S25 r24 FORM-3).
+  const [applyAsked, setApplyAsked] = useState(false);
   const scrollRef = useRef<ScrollView>(null);
   const rowY = useRef<number[]>([]);
   // Build the bundled index in idle slices if Today has not already.
@@ -267,6 +269,7 @@ export function RecipeBuilder({ onApply, onCancel, onClose, onDirtyChange }: Pro
           disabled: !canApply,
           onDisabledPress: () => {
             haptics.tap();
+            setApplyAsked(true);
             announce(anyInvalid ? invalidMessages.join(' ') : totals.kcal > 0 ? t('recipe.roundsToZero') : t('recipe.applyHint'));
           },
           accessibilityHint: !canApply && !anyInvalid && totals.kcal <= 0 ? t('recipe.applyHint') : undefined,
@@ -506,8 +509,9 @@ export function RecipeBuilder({ onApply, onCancel, onClose, onDirtyChange }: Pro
           {anyInvalid ? invalidMessages.join('\n') : t('recipe.roundsToZero')}
         </Text>
       ) : null}
-      {/* Why "Use this" is off, when no error above says (S25 ADD-6). */}
-      {!canApply && !anyInvalid && totals.kcal <= 0 ? (
+      {/* Why "Use this" is off, when no error above says (S25 ADD-6) —
+          once its faint tap asked (S25 r24 FORM-3), as on every form. */}
+      {applyAsked && !canApply && !anyInvalid && totals.kcal <= 0 ? (
         <Text style={styles.applyHint} testID="recipe-apply-hint">{t('recipe.applyHint')}</Text>
       ) : null}
       {/* What happens next (S25 r22 REC-4): the lower half of the sheet was

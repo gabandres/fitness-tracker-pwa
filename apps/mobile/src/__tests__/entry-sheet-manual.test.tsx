@@ -138,6 +138,9 @@ it('opened from Add food, a scroll nobody dragged goes back to the top (S25 r19 
 it('says "Enter calories to add." in the Calories column, not under Name (S25 r19 WRITE-3)', async () => {
   const screen = await setup();
   await fireEvent.press(screen.getByTestId('open-manual'));
+  // Only after a tap on the faint Add (S25 r24 FORM-3).
+  expect(screen.queryByTestId('entry-save-hint')).toBeNull();
+  await fireEvent.press(screen.getByTestId('entry-save'));
   const hint = screen.getByTestId('entry-save-hint');
   expect(hint).toHaveTextContent('Enter calories to add.');
   // Inside the Calories field's own column: the head row's child that holds

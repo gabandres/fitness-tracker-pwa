@@ -90,3 +90,14 @@ it('an empty row is just a search; a typed name brings its numbers, units beside
   expect(view.getByText('g protein', { includeHiddenElements: true })).toBeTruthy();
   expect(view.getByTestId('recipe-ing-remove-0').props.accessibilityLabel).toBe('Remove ingredient 1');
 });
+
+// S25 r24 FORM-3: why "Use this" is faint shows once its faint tap asked, as
+// on every form — not as a resting line before any tap.
+it('says why "Use this" is faint only after a tap on it', async () => {
+  const onApply = jest.fn();
+  const view = await render(<RecipeBuilder onApply={onApply} onCancel={jest.fn()} />);
+  expect(view.queryByTestId('recipe-apply-hint')).toBeNull();
+  await act(async () => { fireEvent.press(view.getByTestId('recipe-apply')); });
+  expect(onApply).not.toHaveBeenCalled();
+  expect(view.getByTestId('recipe-apply-hint')).toHaveTextContent('Add at least one ingredient with calories.');
+});

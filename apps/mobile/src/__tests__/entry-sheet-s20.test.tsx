@@ -282,8 +282,13 @@ describe('S25 r3 ADD-4 — every result row on one base', () => {
 });
 
 describe('S25 ADD-6 — a grey Add says why', () => {
-  it('draws the reason under an empty form, not only for 0 kcal', async () => {
-    const { screen } = await openForm();
+  it('draws the reason once the faint Add is tapped, not before (S25 r24 FORM-3)', async () => {
+    const { screen, onSave } = await openForm();
+    // At rest the faint Add carries its reason in its hint, and no line shows.
+    expect(screen.queryByTestId('entry-save-hint')).toBeNull();
+    expect(screen.getByTestId('entry-save').props.accessibilityHint).toBe('Enter calories to add.');
+    await fireEvent.press(screen.getByTestId('entry-save'));
+    expect(onSave).not.toHaveBeenCalled();
     expect(screen.getByTestId('entry-save-hint')).toHaveTextContent('Enter calories to add.');
   });
 
