@@ -3445,7 +3445,7 @@ export const en = {
   'settings.reminderDenied': "Notifications are off for Ignia in your phone's settings.",
   'settings.quickAddSubIos': 'Pick up to 3 Quick add meals to log straight from your home screen widget or with Siri.',
   'settings.quickAddWidgetHintIos': 'The first one in the list is what your widget button logs.',
-  'refine.sexWhy': 'Used to set your starting calorie estimate.',
+  'refine.sexWhy': 'The calorie and body-fat formulas differ by sex.',
   'scan.itemNameHeader': 'Item name',
   'entry.proteinA11y': '{n} grams of protein',
   'entry.carbsA11y': '{n} grams of carbs',

@@ -3220,7 +3220,7 @@ export const esPR: Record<I18nKey, string> = {
   'settings.reminderDenied': 'Las notificaciones de Ignia están apagadas en los ajustes de tu teléfono.',
   'settings.quickAddSubIos': 'Escoge hasta 3 comidas de Registro rápido para registrarlas desde el widget de tu pantalla de inicio o con Siri.',
   'settings.quickAddWidgetHintIos': 'El primero de la lista es el que registra el botón del widget.',
-  'refine.sexWhy': 'Se usa para calcular tu estimado inicial de calorías.',
+  'refine.sexWhy': 'Las fórmulas de calorías y de grasa corporal cambian según el sexo.',
   'scan.itemNameHeader': 'Nombre del artículo',
   'entry.proteinA11y': '{n} gramos de proteína',
   'entry.carbsA11y': '{n} gramos de carbohidratos',

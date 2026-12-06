@@ -187,6 +187,7 @@ describe('Refine targets — discard guard and the sex reason', () => {
 
   it('says why sex is asked, under the control', async () => {
     const screen = await render(<RefineTargets />);
-    expect(screen.getByTestId('refine-sex-why')).toHaveTextContent('Used to set your starting calorie estimate.');
+    // Not the intro again (S25 r19 REF-4): what the field changes, in new words.
+    expect(screen.getByTestId('refine-sex-why')).toHaveTextContent('The calorie and body-fat formulas differ by sex.');
   });
 });
