@@ -6,7 +6,7 @@ import React from 'react';
 const mockProfile: { current: Record<string, unknown> | null } = { current: null };
 jest.mock('@/lib/auth', () => ({ useAuth: () => ({ user: { uid: 'u1' }, profile: mockProfile.current, isAdmin: false }) }));
 import { fireEvent, renderWithProviders as render } from '@/test-utils';
-import { HomePlanWeekCard } from '@/components/train/VacationTrainCards';
+import { HomePlanWeekCard, TripTrainNote } from '@/components/train/VacationTrainCards';
 import { en } from '@/i18n/en';
 import { esPR } from '@/i18n/es-PR';
 import { ptBR } from '@/i18n/pt-BR';
@@ -47,5 +47,22 @@ describe('V16-3: a no-gym week offers a bodyweight start of its own', () => {
       expect(ptBR[k]).toBeTruthy();
       expect(en[k]).toBeTruthy();
     }
+  });
+});
+
+describe('V16-1b: an altitude-rest day offers the walk it asks for', () => {
+  const trip = { start: '2026-12-04', end: '2026-12-20', label: 'Bolivia' };
+  it('a filled "Log a walk" under the altitude line, and none on an ordinary trip day', async () => {
+    const onLogWalk = jest.fn();
+    const ui = await render(<TripTrainNote trip={trip} altitude={{ place: 'Cochabamba', day: 2 }} onLogWalk={onLogWalk} />);
+    await fireEvent.press(ui.getByTestId('train-trip-log-walk'));
+    expect(onLogWalk).toHaveBeenCalledTimes(1);
+    expect(ui.getByTestId('train-trip-log-walk')).toHaveTextContent('Log a walk');
+    const plain = await render(<TripTrainNote trip={trip} altitude={null} onLogWalk={jest.fn()} />);
+    expect(plain.queryByTestId('train-trip-log-walk')).toBeNull();
+  });
+  it('is wired to a walk session in StartView', () => {
+    const src = require('fs').readFileSync(require('path').join(__dirname, '..', 'components/train/StartView.tsx'), 'utf8') as string;
+    expect(src).toContain("onLogWalk={() => { haptics.tap(); void train.startCardioWorkout('walk'); }}");
   });
 });

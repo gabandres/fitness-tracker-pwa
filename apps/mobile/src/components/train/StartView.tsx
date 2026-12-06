@@ -466,7 +466,7 @@ export function StartView({
           prominent control on the tab. */}
       {/* What the trip or the away week says about today, BEFORE the button
           that starts a barbell session (S25 r14 F1, F8). */}
-      {trip ? <TripTrainNote trip={trip} altitude={altitude} /> : <HomePlanWeekCard now={now} onStartEmpty={() => { haptics.tap(); void train.startWorkout(); }} />}
+      {trip ? <TripTrainNote trip={trip} altitude={altitude} onLogWalk={() => { haptics.tap(); void train.startCardioWorkout('walk'); }} /> : <HomePlanWeekCard now={now} onStartEmpty={() => { haptics.tap(); void train.startWorkout(); }} />}
 
       {nextUp ? (
         <NextUpCard

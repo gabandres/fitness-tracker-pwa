@@ -1539,6 +1539,7 @@ export const en = {
   'train.homePlan.startBodyweight': 'Start a bodyweight workout',
   'train.homePlan.startBodyweightHint': 'Starts an empty workout. Add the moves you do at home.',
   'train.trip.altitude': 'Altitude day {day} in {place}: walk only for the first 2–3 days. Lifting can wait.',
+  'train.trip.logWalk': 'Log a walk',
   'train.trip.note': 'Travelling · lighter weights are fine',
   'train.homePlan.reviewWhy': '{n} full rotations done. Nothing changes until you change it.',
   'train.homePlan.reviewDone': 'Reviewed',

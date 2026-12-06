@@ -30,10 +30,15 @@ function weekdays(days: readonly number[], locale: Parameters<typeof formatDate>
 export function TripTrainNote({
   trip,
   altitude,
+  onLogWalk,
 }: {
   trip: TravelPeriod;
   /** Today's altitude-rest day (`altitudeNote`), or null. */
   altitude: { place: string; day: number } | null;
+  /** A walk session: the one thing an altitude-rest day says to do, so it is
+   *  this card's primary there (S25 r19 V16-1b); the template's Start below
+   *  is demoted. */
+  onLogWalk?: () => void;
 }) {
   const t = useT();
   const styles = useThemedStyles(createStyles);
@@ -54,6 +59,16 @@ export function TripTrainNote({
       ) : (
         <Text style={styles.volumeLine} testID="train-trip-line">{t('train.trip.note')}</Text>
       )}
+      {altitude && onLogWalk ? (
+        <Touchable
+          style={[styles.startBtn, { marginTop: space.sm }]}
+          onPress={onLogWalk}
+          accessibilityRole="button"
+          testID="train-trip-log-walk"
+        >
+          <Text style={styles.startBtnText}>{t('train.trip.logWalk')}</Text>
+        </Touchable>
+      ) : null}
     </View>
   );
 }

@@ -1387,6 +1387,7 @@ export const ptBR: Record<I18nKey, string> = {
   'train.homePlan.startBodyweight': 'Começar um treino com o peso do corpo',
   'train.homePlan.startBodyweightHint': 'Começa um treino vazio. Adicione os exercícios que você faz em casa.',
   'train.trip.altitude': 'Dia {day} na altitude em {place}: só caminhe nos primeiros 2–3 dias. Os pesos podem esperar.',
+  'train.trip.logWalk': 'Registrar uma caminhada',
   'train.trip.note': 'Viajando · tudo bem usar menos peso',
   'train.homePlan.reviewWhy': '{n} rotações completas. Nada muda até você mudar.',
   'train.homePlan.reviewDone': 'Revisado',
