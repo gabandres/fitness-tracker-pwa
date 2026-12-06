@@ -51,6 +51,15 @@
  * because one stray weigh-in inside the window flips the regression slope.
  * Turn Health sync OFF on this account, then --reset.
  *
+ * `--reset` also REPLACES every seeded document below the profile (sessions,
+ * templates, exercises, presets, the day-keyed rows) instead of merging into
+ * it, so a field an older seed wrote and this one no longer does is gone
+ * (S25 r25: two Lower A sessions kept `templateId: demo-template-upper` from
+ * before r24 and the Upper A card read "usually 1 h 1 min"). The profile doc
+ * itself is still merged: fields the app writes there (settings, Health
+ * sync, `syntheticAccount`) survive. Without --reset every write merges, as
+ * before. Documents the seed does not write are never touched by this.
+ *
  * Idempotent: doc ids are derived, not random, and the data is generated from
  * a fixed seed, so re-running overwrites the same rows with the same values
  * instead of piling up a second history.
@@ -371,6 +380,12 @@ function assertWritable(docs) {
   for (const [docPath, data] of docs) walk(data, docPath);
 }
 
+/** Whether a seeded write replaces the document instead of merging into it:
+ *  under --reset, every document below the profile; the profile never. */
+function replacesDoc(path, resetting) {
+  return resetting && path.split('/').length > 2;
+}
+
 // ─── Run ───────────────────────────────────────────────────────────────
 async function main() {
   // --dry-run touches neither Auth nor Firestore, so it needs no credentials
@@ -384,7 +399,7 @@ async function main() {
     }
     console.log(`(dry run) ${docs.length} document(s) for ${email}:`);
     for (const [col, n] of Object.entries(byCollection)) {
-      console.log(`  ${String(n).padStart(4)}  ${col}`);
+      console.log(`  ${String(n).padStart(4)}  ${col}${replacesDoc(`${col}/x`, reset) ? '  (replaced whole: --reset)' : ''}`);
     }
     console.log('\nNothing was written. Drop --dry-run to apply.');
     return;
@@ -457,7 +472,10 @@ async function main() {
   // the ledger's importLogs uses.
   for (let i = 0; i < docs.length; i += 450) {
     const batch = db.batch();
-    for (const [path, data] of docs.slice(i, i + 450)) batch.set(db.doc(path), data, { merge: true });
+    for (const [path, data] of docs.slice(i, i + 450)) {
+      if (replacesDoc(path, reset)) batch.set(db.doc(path), data);
+      else batch.set(db.doc(path), data, { merge: true });
+    }
     await batch.commit();
   }
 
