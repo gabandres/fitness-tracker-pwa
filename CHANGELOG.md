@@ -4,6 +4,39 @@ Entries below that cite "the row in `apps/mobile/AGENTS.md`" mean the OTA/build
 ledger, which moved verbatim to `apps/mobile/docs/fingerprint-ledger.md` on
 2026-09-14 (AGENTS.md keeps only the current-fingerprint table).
 
+## 2026-12-06 — S25 round 21: the sixteenth UX OTA (the template editor opens at the next session's load; re-score pending)
+
+Gated on the full suites (mobile jest 4362/4362, core vitest 2983/2983, tsc, React Compiler skips 6).
+- **Train:** the template editor's set boxes open at the load the next session starts at, "3 × 8 · 175 lb · up from
+  170 lb", with "Ignia moved this from 170 lb after your last session. Type another weight to start there instead.";
+  saved untouched the template keeps 170 and the engine's 175 stands, typing 170 back logs a kept load (as Finish's
+  Keep, which `honourLifterLoad` holds), any other number is the lifter's (TRN-37, a real fix: typing the old weight
+  back used to save as no change and the next session still opened at 175; TRN-38); a second tap on the picked RIR
+  chip clears it and the Skip chip is gone, six even chips (TRN-40); exercise detail's "Delete exercise" with a trash
+  icon (TRN-34b); "× 8 on Dec 3 · 2 sessions logged" (TRN-41); Zone 2 "(a rough guide: your own zone may differ)"
+  (TRN-24d); a demoted Next gym day says what it waits for, "For after the altitude days." (V20-2).
+- **Today/logging:** the one-tap chip names the food, "Log again: Chicken thighs, Jasmine rice · 764 kcal" (LOGA-3);
+  every logging sheet confirms top right: Describe a meal (Find foods, then Add all to diary), Build a recipe (Use
+  this), Import a link (Import, then Use this), Fasting (Save), Log again (Add, with Select all over the list and a
+  "2 entries · 450 kcal" summary); a faint tap says what is missing, and the pushed steps keep ‹ back (SAVE-1,
+  WRITE-4); Describe a meal focuses its field (MEAL-2); the number-pad bar's right button is Add (Save on edit) once
+  the form can log (WRITE-5); Edit entry's Calories box is the total, "Total calories (kcal)" past one serving
+  (EDIT-2); recipe name "e.g. Turkey chili", a wider centred servings box (REC-3); blank fast rows "Pick a day and time"
+  (FAST-2); Water's Set total / Add instead a teal text button (WAT-2); hunger's two rows are six equal columns, "Tap
+  a number to save it." (HUNG-4); the check-in's "−0.9 lb vs your 180.6 lb start (Nov 22)" (V20-1); travel's "Mark as
+  protein-first" and "300 kcal · 20 g protein" chips (V20-3); Coach labels an untouched prefill (CO-3).
+- **Trends/Body:** the budget card's last day says today's left and the week's ceiling in one sentence and hides
+  Remaining unless over (TR-19, display only: TR-1c stays the owner's); a 28-day window reads "4 weeks" (TR-20); the
+  weight card notes that trip weigh-ins stay out of the trend line (V16-5); every glossary definition leads with its
+  first sentence (GL-3), the weekly budget one in four short sentences (GLOS-5); the focused measurement field has a
+  2 pt teal border (MS-1) and the sheet says waist and neck give body fat (MS-2).
+- **Settings:** Daily targets and About you save from the native header, faint until there is a change, a faint tap
+  shows the reason under the header, a tick and "Saved" before close; both say "Save" (FORM-1, DT-8); What's new's
+  "Turn on Protein first" pops back to Settings when opened from there (WN-4, part); Advanced's subtitle leads with
+  "Program rules" (ADV-3).
+Review fixes on merge: the header-Save reason line's style typed as a Text (tsc on `main`), and regression flow 08
+scrolls to the last activity chip now that `refine-save` is always visible. No native change.
+
 ## 2026-12-06 — Android vc 54 / 1.2.11: sheets reachable by TalkBack (TB-5), to Play alpha and production
 
 Built on the build Mac (raw Gradle + `patch-android-release.mjs`, prebuild `--clean`) at `2d28a8d1`, so it embeds

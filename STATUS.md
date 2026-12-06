@@ -36,11 +36,10 @@ runtime, the read-back and the ledger rows (`build-android` skill for the why).
 Current artifact fingerprints: the table in `apps/mobile/AGENTS.md`.
 
 **Builds: the build Mac, since 2026-11-22** (driven from the PC with `mac`;
-`build-ios` / `build-android` skills, `Z:\machines\README.md`). From 2026-11-13
-(the first Mac sold) to then there was no build machine and everything shipped
-as JS over OTA. **No binary has been built on it yet**: the first iOS build
-checks the watchOS platform first (`build-ios` Step 1). The Windows raw-Gradle
-path is the fallback, unverified since vc 45. Build 75's `.ipa` and the first
+`build-ios` / `build-android` skills, `Z:\machines\README.md`). Its first binary
+is Android vc 54 (2026-12-06); no iOS build yet (the first checks the watchOS
+platform, `build-ios` Step 1). The Windows raw-Gradle path is the fallback,
+unverified since vc 45. Build 75's `.ipa` and the first
 Mac's git-ignored files are in `C:\Users\gabri\build-artifacts`. Native screens
 can be looked at on the build Mac's simulators and emulator (`.maestro/README.md`;
 a release binary loads only PUBLISHED updates); on the PC the Android emulator
@@ -68,9 +67,6 @@ audit's batches and their follow-ups, through protein-first mode, shipped
 2026-11-19 / 20 on build 75 + vc 53 (`CHANGELOG.md`). All but the first were
 checked rendered in a browser only: safe areas, the keyboard, native menus and
 both screen readers are unseen.
-**The 2026-11-20 active-session OTA (`cc8ff46f`) was published on tests alone**
-(owner's call): no rendered check of start → log a set → finish. Rollback:
-republish the previous groups (ledger, top rows).
 
 **Open, in order:** exercise stills, blocked on a licence the owner would have
 to accept (S24-18); the portrait lock, which waits for a binary (S24-28).

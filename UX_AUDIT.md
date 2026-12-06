@@ -155,6 +155,7 @@ OnePlus cold start to first frame 0.92–1.16 s, sim cold start to the first dia
 | *Round 18 (thirteenth OTA): SHEET-2, TRN-21, TRN-9, TRN-24, TRN-20, TRN-23, TRN-25, TRN-22, RIR sheet, TRN-26, TRN-16b, TRN-3b, TRN-19, DT-3, DT-4, REF-3, REF-1, MIL-2, MIL-1 (part), ADV-1, sign-out, SET-14, TR-1c (display), BD-7, BD-5b, BD-6, TR-11 (part), TR-13, V17-1, V16-5 (copy), V17-2, V16-6, HUNG-2, HIS-2 (part), GLOS-1/3, UNIT-2 done (`CHANGELOG.md` 2026-12-05)* | | | | | re-score pending |
 | *Round 19 (fourteenth OTA): TRN-28 (logic: a kept Finish load holds next session), TRN-16c, WRITE-2, WRITE-3, V16-3, V16-1b, V16-4, V18-1, V17-5, V18-4, V18-2, V18-3, BD-10, ADV-2, DT-5, TRN-31, TRN-24b, TRN-29, PPL starter, UNIT-2b, GLOS-4 (part), BAR-1, TR-15, CO-2, DEL-2, REF-4, MED-1, MED-2 done (`CHANGELOG.md` 2026-12-05)* | | | | | re-score pending |
 | *Round 20 (fifteenth OTA): TODAY-3 (display: the day-complete question from 5 PM), HUNG-3, DIAL-1, EDIT-1, REC-2, LOGA-2, BD-13, V19-2, V19-1, V16-1b, TRN-28b, TRN-33, TRN-34, TRN-32, TRN-35, TRN-24c, V16-5, TR-16, TR-15b (display), TR-18, GL-2, DT-6, DT-7, V17-2 (rest), COPY-1, TOUR-2, CON-1, DA-1 done (`CHANGELOG.md` 2026-12-06)* | | | | | re-score pending |
+| *Round 21 (sixteenth OTA): TRN-37 (logic: the template editor's set boxes open at the next session's load; typing the old one back keeps it), TRN-38, TR-19 (display), LOGA-3, FORM-1 (header Save on Daily targets and About you), DT-8, SAVE-1, WRITE-4, WN-4 (part), ADV-3, V16-5 (note), MS-1, MS-2, GL-3, GLOS-5, TR-20, TRN-34b, REC-3, EDIT-2, WRITE-5, TRN-41, TRN-24d, TRN-40, MEAL-2, FAST-2, WAT-2, HUNG-4, V20-1, V20-2, V20-3, CO-3 done (`CHANGELOG.md` 2026-12-06)* | | | | | re-score pending |
 
 \* the final Today grader scored Accessibility at 8 (not 8.5) and four screens captured for the first time.
 Shipped as one OTA — `CHANGELOG.md` 2026-12-01. Screens ≥90 at the end: Sign-out sheet, Send feedback; 89–90: Body and
@@ -191,14 +192,16 @@ Trends glossaries, weight sheet, Tour, Redo setup, What's new, Delete step 1.
   **Open:** TB-8, Water's −8 read before the row's name: the label precedes the pills in
   the tree and on screen, and the one JS lever (`experimental_accessibilityOrder`) is behind a native flag that is off
   in RN 0.86. Confirm on a device with TalkBack's own swipe navigation before changing anything.
-- [ ] **Round-20 leftovers.** Need a device look: WRITE-2 (from Add food, Name and Calories stay at the top), TRN-19
-  ("Best" under the trophy in the 30 pt cell), HUNG-3 (two rows at ≈52 pt), V16-5 (hollow trip dots), BD-13 (round
-  steppers in the native header title). Owner calls: V19-1 (no Start on the Next up card on a demoted day: reverses
-  r15/r17), TODAY-3's 5 PM hour, FORM-1 (header Save on Daily targets and About you: needs its own round), TRN-30 (one
-  danger red), TR-1c capping the per-day share at maintenance (budget maths), TR-11 kcal on the Maintenance axis. Not
-  done: TRN-36 (the r14 top fade, a recorded choice), COPY-2 (the curl is the heading font's glyph), WRITE-4 and
-  SAVE-1, UNIT-3, HIS-2 rest, V19-3, V19-4, TR-17, WN-3 (M); TRN-5, TRN-7b, TRN-12, TRN-18, TRN-27, BD-4, BD-8, BD-11,
-  BD-12, MIL-1 rest, exercise detail "Manage exercise", ADD-2, GLOS-4b, MEAL-1, LOGA-1, SRCH-3, TR-7b, TR-9, TR-12,
+- [ ] **Round-21 leftovers.** Need a device look: FORM-1 (the header Save and its reason bar under the iOS 26 glass
+  header and Android's toolbar), HUNG-4 (six equal columns), MS-1 (2 pt focus border), V16-5 (the trip note line),
+  WRITE-2, TRN-19, BD-13. Owner calls: TRN-37 (the template editor's set boxes open at the next session's load, and
+  typing the old one back logs a kept load: a progression-path change), TRN-40 (a logged RIR clears by tapping its chip
+  again; Skip is gone), SAVE-1 (Describe a meal, Build a recipe and Import a link lost their top-right Cancel: ‹ and a
+  swipe remain), DEL-3 (Delete stacked vs Sign out side by side is the double-tap guard), TODAY-4 (one morning
+  check-in), TRN-39 (Finish fit-to-content: iOS detent `'fit'`), V19-1, TODAY-3's 5 PM hour, TRN-30, TR-1c, TR-11. Not
+  done: WN-4's scroll-to-toggle (Settings takes no focus param), DATE-1, UNIT-3, TR-17, WN-3, V19-3, HIS-2 rest (M);
+  V19-4, MIL-1, MIL-2, BD-12, TRN-5, TRN-7b, TRN-12, TRN-27, TRN-30, TRN-36, ADD-2, LOGA-1, MEAL-1, SRCH-3, COPY-2, BD-8,
+  BD-11 (recorded decisions or nits); TRN-18, BD-4, exercise detail "Manage exercise", GLOS-4b, TR-7b, TR-9, TR-12,
   TR-14, BD-9, GL-1, ACC-3, WN-2, V16-7, V17-3, N11, and V17-2's debug-flag capture.
 - [-] **A "next milestone" row with a countdown** — proposed by two graders; rejected, `milestones-copy.test.ts` is the
   decision. Relaxed by the owner in round 17 for ONE line that names the next streak milestone, with no count.
