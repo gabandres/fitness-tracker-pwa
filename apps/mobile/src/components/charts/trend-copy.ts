@@ -310,8 +310,10 @@ export function trendsAnswer(input: {
       pf.kcalMin < pf.kcalMax
         ? t(state === 'in' ? 'trends.answer.pfKcalIn' : state === 'below' ? 'trends.answer.pfKcalBelow' : 'trends.answer.pfKcalAbove', {
             n: formatNumber(Math.round(pfSrc.avgCalories), locale),
-            min: formatNumber(displayKcalRange(pf).min, locale),
-            max: formatNumber(displayKcalRange(pf).max, locale),
+            // Word joiners hold "1,500–2,300" on one line (S25 r19 V18-3): it
+            // broke after the dash, "1,500–" / "2,300 range".
+            min: `${formatNumber(displayKcalRange(pf).min, locale)}\u2060`,
+            max: `\u2060${formatNumber(displayKcalRange(pf).max, locale)}`,
           })
         : null;
     // Where a plan's or a trip's protein target comes from (S25 r17 N10): the

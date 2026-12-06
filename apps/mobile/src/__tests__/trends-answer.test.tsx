@@ -18,7 +18,8 @@ const t = ((key: keyof typeof en, vars?: Record<string, string | number>) =>
   String(en[key]).replace(/\{(\w+)\}/g, (_, k) => String(vars?.[k] ?? ''))) as unknown as TFn;
 
 const base = { loggedThisWeek: 5, weighIns: 4, hasTarget: true, unitSystem: 'us' as const, t, locale: 'en' as const };
-const plain = (s: string) => s.replace(/ /g, ' ');
+// NBSP to a space; the range's word joiners (S25 r19 V18-3) dropped.
+const plain = (s: string) => s.replace(/ /g, ' ').replace(/\u2060/g, '');
 
 describe('trendsAnswer', () => {
   it('says losing and under target in plain sentences, the pace with its window', () => {
@@ -126,6 +127,8 @@ describe('trendsAnswer — protein first', () => {
     const a = trendsAnswer({ ...base, insights: { ...week, avgCalories: 2320 }, proteinFirst: { ...pf, kcalMin: 1500, kcalMax: 2329 } });
     if (a.kind !== 'sentence') throw new Error('expected sentences');
     expect(plain(a.eating ?? '')).toMatch(/inside your 1,500–2,300 range/);
+    // One unbreakable range (S25 r19 V18-3).
+    expect(a.eating).toContain('1,500\u2060–\u20602,300');
   });
 
   it('reads the pace\'s 4 weeks when they are there, so the card speaks one window (S25 r16)', () => {
