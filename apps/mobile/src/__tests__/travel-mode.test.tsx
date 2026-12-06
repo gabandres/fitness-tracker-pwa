@@ -8,7 +8,7 @@ import { fireEvent, renderWithProviders as render, waitFor } from '@/test-utils'
 import type { MaintenanceView, Recommendation, TravelPeriod } from '@macrolog/core';
 import { en } from '@/i18n/en';
 import { EyeballMealSheet, eyeballEntry, EYEBALL_SIZES } from '@/components/EyeballMealSheet';
-import { TravelCard } from '@/components/TravelCard';
+import { TravelCard, tripEyeballSlot } from '@/components/TravelCard';
 import { HomePlanTodayCard } from '@/components/HomePlanCards';
 import { draftToPeriod } from '@/components/TravelSettingsCard';
 import { TripTrainNote, startDemoted } from '@/components/train/VacationTrainCards';
@@ -212,7 +212,8 @@ describe('Train on a trip (S25 r14 F1)', () => {
   it("Today's trip card opens the sheet prefilled with the slot, as the home plan does", () => {
     const src = require('fs').readFileSync(require('path').join(__dirname, '..', 'app/(app)/index.tsx'), 'utf8') as string;
     expect(src).toMatch(
-      /onEyeballMeal=\{\(\) => \{\s*const slot = slotForTime\(new Date\(\)\);[\s\S]{0,200}setEyeballName\(t\('homePlan\.estimatedName', \{ slot: capitalizeFirst\(t\(SLOT_LABEL\[slot\]\), locale\) \}\)\);/,
+      // The card hands over the slot it names (S25 r23 V19-3).
+      /onEyeballMeal=\{\(slot\) => \{[\s\S]{0,200}setEyeballName\(t\('homePlan\.estimatedName', \{ slot: capitalizeFirst\(t\(SLOT_LABEL\[slot\]\), locale\) \}\)\);/,
     );
   });
   it('StartView reads the same altitudeNote as Today, and demotes Start on it', () => {
@@ -294,5 +295,28 @@ describe('the estimated-meal sheet is there for both doors', () => {
     expect(at).toBeGreaterThan(0);
     const before = src.slice(0, at).trimEnd().split('\n').filter((l) => !/^\s*(\{\/\*|\*|\/\/)|\*\/\}\s*$/.test(l)).pop() ?? '';
     expect(before).not.toMatch(/\?\s*\(\s*$|&&\s*\(?\s*$/);
+  });
+});
+
+// S25 r23 V19-3: "Log Breakfast (estimated)" beside a logged Breakfast read
+// as logging it twice. The button (and the sheet it opens) says Snack then.
+describe('tripEyeballSlot', () => {
+  it('keeps the clock slot while it is empty, and turns to a snack once it holds a meal', () => {
+    expect(tripEyeballSlot('breakfast', [])).toBe('breakfast');
+    expect(tripEyeballSlot('breakfast', ['breakfast'])).toBe('snack');
+    expect(tripEyeballSlot('lunch', ['breakfast'])).toBe('lunch');
+    expect(tripEyeballSlot('dinner', ['dinner', undefined])).toBe('snack');
+    expect(tripEyeballSlot('snack', ['snack'])).toBe('snack');
+  });
+
+  it('the card names the slot it hands to the sheet', async () => {
+    const onEyeballMeal = jest.fn();
+    const filled = ['breakfast', 'lunch', 'dinner'] as const;
+    const ui = await render(
+      <TravelCard period={BOLIVIA} todayKey="2026-10-31" kcal={1240} kcalTarget={1850} steps={null} filledSlots={filled} onEyeballMeal={onEyeballMeal} />,
+    );
+    expect(ui.getByText('Log Snack (estimated)')).toBeTruthy();
+    await fireEvent.press(ui.getByTestId('travel-eyeball'));
+    expect(onEyeballMeal).toHaveBeenCalledWith('snack');
   });
 });

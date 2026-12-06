@@ -12,7 +12,7 @@ import Animated, {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { captureAndShare } from '@/lib/shareCapture';
 import type { DateKey, MealSlot, MealType } from '@macrolog/core';
-import { activeTravel, addDays, formatBodyWeight, slotForTime, calendarDateKey, checkInToday, dayBefore, dayBoundaryOf, isTravelDay, estimatedMealDone, estimatedMealToday, estimatedMealType, fastLengthHours, homePlanOf, pastFastPrefill, maintenanceView, parseYmd, proteinFirstForDay, type ProteinFirstProfile, travelPeriodsOf, usualSteps, USUAL_STEPS_WINDOW_DAYS } from '@macrolog/core';
+import { activeTravel, addDays, formatBodyWeight, calendarDateKey, checkInToday, dayBefore, dayBoundaryOf, isTravelDay, estimatedMealDone, estimatedMealToday, estimatedMealType, fastLengthHours, homePlanOf, pastFastPrefill, maintenanceView, parseYmd, proteinFirstForDay, type ProteinFirstProfile, travelPeriodsOf, usualSteps, USUAL_STEPS_WINDOW_DAYS } from '@macrolog/core';
 import { HomePlanTodayCard } from '@/components/HomePlanCards';
 import { MedicationTodayCard } from '@/components/MedicationTodayCard';
 import { useActivityRange } from '@/hooks/useActivityRange';
@@ -1137,8 +1137,8 @@ function TodayScreen({ onRetry }: { onRetry: () => void }) {
               range={proteinFirst}
               steps={activity?.steps}
               feet={(todayProfile?.unitSystem ?? 'us') === 'us'}
-              onEyeballMeal={() => {
-                const slot = slotForTime(new Date());
+              filledSlots={todayLogs.map((l) => l.mealType)}
+              onEyeballMeal={(slot) => {
                 // Prefilled as the home plan's sheet is, "Lunch (estimated)"
                 // (S25 r17 R2): one sheet, one default.
                 setEyeballName(t('homePlan.estimatedName', { slot: capitalizeFirst(t(SLOT_LABEL[slot]), locale) }));
