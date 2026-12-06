@@ -1929,7 +1929,7 @@ export const esPR: Record<I18nKey, string> = {
   'train.trendRangeDated': '{from} el {fromDate} → {to} el {toDate}',
   'train.merge': 'Combinar',
   'train.mergeInto': 'Combinar con…',
-  'train.mergeWith': 'Combinar con otro ejercicio…',
+  'train.mergeWith': 'Combinar con otro ejercicio',
   'train.exerciseEditRow': 'Renombrar o cambiar músculos',
   'train.deleteExercise': '¿Borrar este ejercicio? El historial conserva su nombre.',
   'train.deleteExerciseTitle': '¿Borrar {name}?',

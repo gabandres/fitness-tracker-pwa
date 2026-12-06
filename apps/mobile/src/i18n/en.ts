@@ -2101,7 +2101,7 @@ export const en = {
   'train.trendRangeDated': '{from} on {fromDate} → {to} on {toDate}',
   'train.merge': 'Merge',
   'train.mergeInto': 'Merge into…',
-  'train.mergeWith': 'Merge with another exercise…',
+  'train.mergeWith': 'Merge with another exercise',
   // S25 r17 TRN-8: the exercise sheet's Edit row says what it edits (the name and the muscles).
   'train.exerciseEditRow': 'Rename or change muscles',
   'train.deleteExercise': 'Delete this exercise? History keeps its name.',

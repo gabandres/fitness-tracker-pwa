@@ -112,6 +112,19 @@ describe('the RIR sheet preselects nothing (TR-12)', () => {
   });
 });
 
+// S25 r24 TRN-49: the exercise sheet's "Merge" row carries a chevron, like
+// "Rename or change muscles"; an ellipsis as well was two conventions at once.
+describe('the merge row has one "more" cue (TRN-49)', () => {
+  it('no ellipsis on the chevron row, in any locale', () => {
+    const { esPR } = require('@/i18n/es-PR');
+    const { ptBR } = require('@/i18n/pt-BR');
+    for (const dict of [en, esPR, ptBR]) expect(dict['train.mergeWith']).not.toMatch(/(…|\.\.\.)$/);
+    const src = readFileSync(join(__dirname, '..', 'components/train/ExerciseDetailSheet.tsx'), 'utf8');
+    const row = src.slice(src.indexOf("t('train.mergeWith')"), src.indexOf("t('train.mergeWith')") + 400);
+    expect(row).toMatch(/chevron-forward/);
+  });
+});
+
 describe('the workout pill says a duration, not a clock (TR-14)', () => {
   it('"55 s", then whole minutes, then hours', () => {
     expect(elapsedText(55.4, t as never)).toBe('55 s');

@@ -1922,7 +1922,7 @@ export const ptBR: Record<I18nKey, string> = {
   'train.trendRangeDated': '{from} em {fromDate} → {to} em {toDate}',
   'train.merge': 'Mesclar',
   'train.mergeInto': 'Mesclar com…',
-  'train.mergeWith': 'Mesclar com outro exercício…',
+  'train.mergeWith': 'Mesclar com outro exercício',
   'train.exerciseEditRow': 'Renomear ou mudar músculos',
   'train.deleteExercise': 'Excluir este exercício? O histórico mantém o nome dele.',
   'train.deleteExerciseTitle': 'Excluir {name}?',
