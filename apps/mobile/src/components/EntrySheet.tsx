@@ -2935,10 +2935,11 @@ export function EntrySheet({
                                 testID="entry-grams"
                               />
                               <Text style={styles.gramsUnit} importantForAccessibility="no" accessibilityElementsHidden testID="entry-grams-unit">
-                                {/* The ounces the search row promised (S25 r17 UNIT-1). */}
-                                {unitSystem === 'us' && (gramCtx.grams ?? 0) > 0
-                                  ? `g (${withUnit(ozText(gramCtx.grams ?? 0, locale), 'oz')})`
-                                  : 'g'}
+                                {/* The box's own unit only (S25 r19 UNIT-2b): "100 g
+                                    (3.5 oz)" two lines under "3.5 oz (100 g)" was
+                                    one weight in two orders. The basis line
+                                    above carries the ounces (r17 UNIT-1). */}
+                                g
                               </Text>
                             </View>
                           ) : (

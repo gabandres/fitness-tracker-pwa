@@ -122,15 +122,18 @@ describe('TL-4 — what the numbers on Check and add are for', () => {
     // Ounces first, as Search said it one tap earlier (S25 r18 UNIT-2).
   });
 
-  // S25 r17 UNIT-1: search said "Adds 3.5 oz (100 g)"; the amount box and the
-  // basis line say the same ounces for an imperial user, grams only for metric.
-  it('the amount box says its ounces for an imperial user', async () => {
+  // S25 r17 UNIT-1: search said "Adds 3.5 oz (100 g)"; the basis line says the
+  // same ounces for an imperial user. The amount box says only its own unit
+  // (S25 r19 UNIT-2b): "100 g (3.5 oz)" under "3.5 oz (100 g)" was one weight
+  // in two orders.
+  it('the amount box says only grams, the basis line the ounces, for an imperial user', async () => {
     mockSearchFoods.mockResolvedValue([bananaHit]);
     const screen = await render(<EntrySheet visible editing={null} unitSystem="us" onSave={jest.fn()} onClose={jest.fn()} />);
     await fireEvent.changeText(screen.getByTestId('food-search-input'), 'banana');
     await fireEvent.press(await waitFor(() => screen.getByText('Banana, raw')));
     await fireEvent.press(screen.getByTestId('portion-1'));
-    expect(nb(String(screen.getByTestId('entry-grams-unit', { includeHiddenElements: true }).props.children))).toBe('g (3.5 oz)');
+    expect(String(screen.getByTestId('entry-grams-unit', { includeHiddenElements: true }).props.children)).toBe('g');
+    expect(nb(String(screen.getByTestId('entry-numbers-basis').props.children))).toBe('These numbers are for 3.5 oz (100 g).');
   });
 
   it('grams only for a metric user', async () => {
