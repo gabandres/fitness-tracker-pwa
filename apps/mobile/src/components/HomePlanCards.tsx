@@ -150,14 +150,28 @@ export function HomeCheckInCard({
   return (
     <View style={styles.card} testID="home-checkin-card">
       <Text style={styles.title} accessibilityRole="header">{checkIn.title}</Text>
-      <Text style={styles.line} testID="home-checkin-weight">
-        {r.avgWeightLb != null
-          ? t('homePlan.weightLine', {
-            avg: n(r.avgWeightLb), n: r.weighIns,
-            vs: b.weightLb != null && r.weightDelta != null ? t('homePlan.vsBaseline', { delta: `${signed(r.weightDelta)} lb`, base: `${n(b.weightLb)} lb`, date: formatDate(parseYmd(b.date), locale, { month: 'short', day: 'numeric' }) }) : '',
-          })
-          : t('homePlan.noWeights')}
-      </Text>
+      {/* The change leads (S25 r19 V16-4): Body's hero shows today's weight
+          and the trend, so a third, near-equal average here read as one
+          more number to reconcile. The average is the evidence, second. */}
+      {r.avgWeightLb != null && b.weightLb != null && r.weightDelta != null ? (
+        <>
+          <Text style={styles.change} testID="home-checkin-change">
+            {t('homePlan.weightChange', {
+              delta: `${signed(r.weightDelta)} lb`,
+              date: formatDate(parseYmd(b.date), locale, { month: 'short', day: 'numeric' }),
+            })}
+          </Text>
+          <Text style={styles.line} testID="home-checkin-weight">
+            {t('homePlan.weightAvgFrom', { avg: n(r.avgWeightLb), n: r.weighIns, base: n(b.weightLb) })}
+          </Text>
+        </>
+      ) : (
+        <Text style={styles.line} testID="home-checkin-weight">
+          {r.avgWeightLb != null
+            ? t('homePlan.weightLine', { avg: n(r.avgWeightLb), n: r.weighIns, vs: '' })
+            : t('homePlan.noWeights')}
+        </Text>
+      )}
       {checkInSites(checkIn).map((key) => {
         const site = t(SITE_LABEL[key]);
         const now = r[`${key}In`];
@@ -191,6 +205,7 @@ const createStyles = ({ colors }: Theme) =>
     doneLine: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
     title: { fontSize: font.body, color: colors.ink, fontWeight: '700' },
     line: { fontSize: font.small, color: colors.muted },
+    change: { fontSize: font.body, color: colors.ink, fontWeight: '600' },
     button: {
       flexDirection: 'row',
       gap: space.xs,

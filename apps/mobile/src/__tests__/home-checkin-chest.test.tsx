@@ -39,6 +39,22 @@ describe('check-in card: chest (2026-11-26)', () => {
     expect(getByTestId('home-checkin-waist')).toHaveTextContent('Waist 31 in (−0.25 vs 31.25)');
   });
 
+  // S25 r19 V16-4: Body shows today's weight and the trend; the check-in leads
+  // with the change since the baseline, the 7-day average is its evidence.
+  it('says the weight change first, then the average it comes from', async () => {
+    const weights = { '2026-11-28': 151.2, '2026-11-29': 150.8, '2026-11-30': 150.6 };
+    const { getByTestId } = await render(
+      <HomeCheckInCard checkIn={checkIn} todayKey="2026-11-30" weights={weights} measurements={[]} boundary={MIDNIGHT} />,
+    );
+    expect(getByTestId('home-checkin-change')).toHaveTextContent(/^−0\.9 lb since Oct 30$/);
+    expect(getByTestId('home-checkin-weight')).toHaveTextContent('7-day average 150.9 lb (3 weigh-ins), from 151.8 lb');
+    const noBase = await render(
+      <HomeCheckInCard checkIn={{ ...checkIn, baseline: { ...checkIn.baseline, weightLb: undefined } }} todayKey="2026-11-30" weights={weights} measurements={[]} boundary={MIDNIGHT} />,
+    );
+    expect(noBase.queryByTestId('home-checkin-change')).toBeNull();
+    expect(noBase.getByTestId('home-checkin-weight')).toHaveTextContent('7-day average 150.9 lb (3 weigh-ins)');
+  });
+
   it('without sites, the baseline decides: no chest line', async () => {
     const { queryByTestId } = await render(
       <HomeCheckInCard checkIn={{ ...checkIn, sites: undefined }} todayKey="2026-11-30" weights={{}} measurements={[]} boundary={MIDNIGHT} />,
