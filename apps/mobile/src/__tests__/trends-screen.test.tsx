@@ -504,12 +504,36 @@ describe('the budget face', () => {
     expect(view.getByTestId('budget-per-day')).toHaveTextContent('1,940 kcal');
   });
 
-  it('on Sunday there is no day after today: the takeaway is what the week has left', async () => {
+  // S25 r21 TR-19: on the last day the card printed "Remaining 2,150" and
+  // "Left today 1,850" while Today said 1,850: two "left" answers for one day.
+  // They are different quantities (the earlier days' savings), so the card
+  // says both in one sentence and drops the Remaining row. Display only.
+  it('on Sunday there is no day after today: one sentence names today\'s left and the week\'s ceiling (S25 r21 TR-19)', async () => {
     mockTrends.mockReturnValue(state({ budget: budgetOf([1800, 1800, 1800, 1800, 1800, 1800], 7, 1850) }));
     const view = await render(<Trends />);
     expect(view.queryByTestId('budget-per-day')).toBeNull();
+    expect(view.queryByTestId('budget-remaining-row')).toBeNull();
+    expect(view.queryByText('Remaining')).toBeNull();
     expect(view.getByTestId('budget-left-today')).toHaveTextContent('1,850 kcal');
-    expect(view.getByTestId('budget-takeaway')).toHaveTextContent(/^Last day of the week: 2,150 kcal left in its budget\.$/);
+    expect(view.getByTestId('budget-takeaway')).toHaveTextContent(
+      /^Last day: 1,850 kcal left today\. Eating up to 2,150 kcal more today still keeps the week on budget\.$/,
+    );
+  });
+
+  it('on Sunday over today\'s target, it says how far over and what the week still allows (S25 r21 TR-19)', async () => {
+    mockTrends.mockReturnValue(state({ budget: budgetOf([1500, 1500, 1500, 1500, 1500, 1500, 2050], 7, 1850) }));
+    const view = await render(<Trends />);
+    expect(view.getByText('Over today')).toBeTruthy();
+    // 12,950 − 11,050 = 1,900 left in the week.
+    expect(view.getByTestId('budget-takeaway')).toHaveTextContent(
+      /^Last day: 200 kcal over today's target\. Eating up to 1,900 kcal more today still keeps the week on budget\.$/,
+    );
+  });
+
+  it('a Sunday that overspends the week keeps the red Remaining row', async () => {
+    mockTrends.mockReturnValue(state({ budget: budgetOf([2500, 2500, 2500, 2500, 2500, 2500, 1000], 7, 1850) }));
+    const view = await render(<Trends />);
+    expect(view.getByTestId('budget-remaining-row')).toHaveTextContent(/−3,050/);
   });
 
   it('when the week has less left than today does, it says so instead of a negative plan', async () => {
