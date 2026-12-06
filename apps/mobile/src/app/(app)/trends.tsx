@@ -1626,8 +1626,15 @@ function Budget({
                 </View>
                 {/* Short names, not letters (S25 r13 TR-5): "T T" and "S S"
                     named no day. */}
-                <Text style={[styles.barDay, over && styles.barDayOver]} maxFontSizeMultiplier={CHART_TEXT_MAX_SCALE} numberOfLines={1}>
-                  {weekdayShort(b.dateKey, locale)}
+                {/* Today's bar says "Today" (S25 r20 TR-18): a partial day
+                    under its weekday read as an under-eaten one. */}
+                <Text
+                  style={[styles.barDay, over && styles.barDayOver, i === budget.daysElapsed - 1 && styles.barDayToday]}
+                  maxFontSizeMultiplier={CHART_TEXT_MAX_SCALE}
+                  numberOfLines={1}
+                  testID={i === budget.daysElapsed - 1 ? 'budget-bar-today' : undefined}
+                >
+                  {i === budget.daysElapsed - 1 ? t('trends.budgetTodayBar') : weekdayShort(b.dateKey, locale)}
                 </Text>
               </Pressable>
             );
@@ -1916,6 +1923,7 @@ const createStyles = ({ colors, shadow, scheme }: Theme) =>
     barTargetLabel: { fontSize: font.tiny, color: colors.muted, fontWeight: '700' },
     barDayOver: { textDecorationLine: 'underline', fontWeight: '800', color: colors.ink },
     barDay: { fontSize: font.tiny, color: colors.faint, textTransform: 'uppercase' },
+    barDayToday: { color: colors.ink, fontWeight: '800' },
     menu: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: space.xs },
     menuBtn: { minHeight: TARGET, justifyContent: 'center', paddingHorizontal: space.md, borderRadius: radius.pill, backgroundColor: colors.slab, borderWidth: 1, borderColor: colors.slabLine },
     menuText: { color: colors.onSlab, fontSize: font.small, fontWeight: '700' },

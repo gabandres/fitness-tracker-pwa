@@ -1063,6 +1063,7 @@ export const esPR: Record<I18nKey, string> = {
   'trends.budgetAboveMaintenanceWhy': 'La semana igual termina {kcal} kcal por debajo de tu mantenimiento de {maintenance} kcal: sigue siendo una pérdida. Los días que quedan pueden pasar de {maintenance} kcal solo porque comiste por debajo de tu meta de {target} kcal antes.',
   'trends.budgetAboveMaintenanceShort': 'Sigue siendo una pérdida en la semana, porque comiste por debajo de tu meta antes.',
   'trends.budgetWhy': '¿Por qué?',
+  'trends.budgetTodayBar': 'Hoy',
   'trends.budgetWhyHide': 'Ocultar por qué',
   'trends.budgetUpTo': 'hasta {value}',
   'trends.budgetThenRange': 'Cada día, {range}',

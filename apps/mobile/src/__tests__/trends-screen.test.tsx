@@ -434,6 +434,9 @@ describe('the budget face', () => {
     mockTrends.mockReturnValue(state({ budget: budgetOf([2137, 1464], 2, 2331) }));
     const view = await render(<Trends />);
     expect(view.getByTestId('budget-week')).toHaveTextContent('This week · Nov 30 – Dec 6 · 7 × 2,331 kcal');
+    // Today's partial bar is named "Today", not its weekday (S25 r20 TR-18).
+    expect(view.getAllByTestId('budget-bar-today', { includeHiddenElements: true })).toHaveLength(1);
+    expect(view.getByTestId('budget-bar-today', { includeHiddenElements: true })).toHaveTextContent('Today');
     expect(view.getByText('3,601 of 16,317 kcal')).toBeTruthy();
     expect(view.getByText('12,716 kcal')).toBeTruthy();
     // Exactly Today's figure: 2,331 − 1,464.

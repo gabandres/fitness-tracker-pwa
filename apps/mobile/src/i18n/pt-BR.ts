@@ -1056,6 +1056,7 @@ export const ptBR: Record<I18nKey, string> = {
   'trends.budgetAboveMaintenanceWhy': 'A semana ainda termina {kcal} kcal abaixo da sua manutenção de {maintenance} kcal: continua sendo uma perda. Os próximos dias podem passar de {maintenance} kcal só porque você comeu abaixo da sua meta de {target} kcal antes.',
   'trends.budgetAboveMaintenanceShort': 'Ainda é uma perda na semana, porque você comeu abaixo da meta antes.',
   'trends.budgetWhy': 'Por quê?',
+  'trends.budgetTodayBar': 'Hoje',
   'trends.budgetWhyHide': 'Ocultar por quê',
   'trends.budgetUpTo': 'até {value}',
   'trends.budgetThenRange': 'Cada dia, {range}',
