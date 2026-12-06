@@ -3116,8 +3116,11 @@ export function EntrySheet({
                             {formatDate(entryDate, locale, { weekday: 'short', month: 'short', day: 'numeric' })}
                           </Text>
                         )}
+                        {/* Faint as a whole on today, as Log weight's › is (S25
+                            r20 EDIT-1): a faint glyph in a full-strength box
+                            looked as live as ‹. */}
                         <TouchableOpacity
-                          style={styles.portionStep}
+                          style={[styles.portionStep, isSameDay(entryDate, new Date()) && styles.portionStepOff]}
                           onPress={() => shiftEntryDate(1)}
                           disabled={isSameDay(entryDate, new Date())}
                           accessibilityRole="button"
@@ -3708,6 +3711,8 @@ const createStyles = ({ scheme, colors, shadow }: Theme) => StyleSheet.create({
     width: 48, height: 48, borderRadius: radius.md, borderWidth: 1,
     borderColor: colors.lineStrong, backgroundColor: colors.inputBg, alignItems: 'center', justifyContent: 'center',
   },
+  // The day stepper's disabled look (`DayStepper` btnOff).
+  portionStepOff: { opacity: 0.35 },
   portionInput: {
     minHeight: 48, minWidth: 64, paddingHorizontal: space.sm, borderRadius: radius.md, borderWidth: 1,
     borderColor: colors.lineStrong, backgroundColor: colors.inputBg,
