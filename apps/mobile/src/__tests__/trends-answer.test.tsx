@@ -171,6 +171,24 @@ describe('trendsAnswer — protein first', () => {
     expect(plain(trip.eating ?? '')).toMatch(/That is your usual target, kept on the trip\.$/);
   });
 
+  // S25 r25 V24-1: "averaged 155 g; your target is 160 g" read as short of the
+  // plan's target, beside a chart counting most days against the usual 145 g.
+  it('a plan with its own target sets the average against the usual one and names the plan\'s apart', () => {
+    const own = { ...pf, source: 'plan' as const, ownTarget: true, proteinTarget: 160, kcalMin: 1850, kcalMax: 1850 };
+    const a = trendsAnswer({ ...base, insights: week, planLabel: 'No-gym week', usualProteinTarget: 145, proteinFirst: own });
+    if (a.kind !== 'sentence') throw new Error('expected sentences');
+    expect(plain(a.eating ?? '')).toBe(
+      "Over the last 7 days protein averaged 128 g a day; your usual target is 145 g. Your no-gym week's own target is 160 g.",
+    );
+    // The same target as the usual one, or no usual known: the sentence it was.
+    const same = trendsAnswer({ ...base, insights: week, planLabel: 'No-gym week', usualProteinTarget: 160, proteinFirst: own });
+    if (same.kind !== 'sentence') throw new Error('expected sentences');
+    expect(plain(same.eating ?? '')).toMatch(/your target is 160 g\. That is your no-gym week's own target, not your usual one\.$/);
+    const unknown = trendsAnswer({ ...base, insights: week, planLabel: 'No-gym week', proteinFirst: own });
+    if (unknown.kind !== 'sentence') throw new Error('expected sentences');
+    expect(plain(unknown.eating ?? '')).toMatch(/your target is 160 g\./);
+  });
+
   it('without the mode, the sentence is the one it always was', () => {
     const a = trendsAnswer({ ...base, insights: week, proteinFirst: null });
     if (a.kind !== 'sentence') throw new Error('expected sentences');

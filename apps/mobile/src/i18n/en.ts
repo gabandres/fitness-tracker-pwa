@@ -1239,6 +1239,7 @@ export const en = {
   'trends.legendIntakeShort': 'Logged',
   'trends.legendOffScale': 'Off the scale',
   'trends.legendTarget': 'Target',
+  'trends.legendTargetStep': 'Target {before} g, {after} g from {date}',
   'trends.legendMilestoneNamed': '◆ Milestone: {name}',
   'trends.legendMilestones': '◆ Milestones: touch and hold one to read it',
   // S25 r23 TR-21: while the first chart's hint says how to read them.
@@ -3768,6 +3769,13 @@ export const en = {
   'trends.answer.pfSourcePlanUsual': 'That is your usual target, kept during your {label}.',
   'trends.answer.pfSourceTrip': 'That is your usual target, kept on the trip.',
   'trends.answer.pfProteinThen': 'In that time protein averaged {n} g a day; your target is {target} g.',
+  // S25 r25 V24-1: a plan with its own protein target, read over days that were
+  // mostly counted against the usual one: the average is set against the usual
+  // target and the plan's is named apart, so 155 g no longer reads as short of 160 g.
+  'trends.answer.pfProteinUsual': 'Over the last 7 days protein averaged {n} g a day; your usual target is {usual} g.',
+  'trends.answer.pfProteinUsual4w': 'Over the last 4 weeks protein averaged {n} g a day; your usual target is {usual} g.',
+  'trends.answer.pfProteinUsualThen': 'In that time protein averaged {n} g a day; your usual target is {usual} g.',
+  'trends.answer.pfSourcePlanTarget': "Your {label}'s own target is {target} g.",
   'trends.answer.pfKcalIn': 'Calories are averaging {n}, inside your {min}–{max} range.',
   'trends.answer.pfKcalBelow': 'Calories are averaging {n}, below your {min}–{max} range.',
   'trends.answer.pfKcalAbove': 'Calories are averaging {n}, above your {min}–{max} range.',

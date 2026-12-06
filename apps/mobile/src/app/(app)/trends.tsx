@@ -329,11 +329,12 @@ function TrendsScreen({ onRetry }: { onRetry: () => void }) {
         hasTarget: targetCalories > 0,
         proteinFirst,
         planLabel,
+        usualProteinTarget: proteinTarget,
         unitSystem: compUnits,
         t,
         locale,
       }),
-    [insights, leadInsights, loggedThisWeek, weightSeries, targetCalories, proteinFirst, planLabel, compUnits, t, locale],
+    [insights, leadInsights, loggedThisWeek, weightSeries, targetCalories, proteinFirst, planLabel, proteinTarget, compUnits, t, locale],
   );
   // Whether the answer card draws its "Ask the Coach about this" (its one
   // action once the weight direction is known) — mirrors `TrendsAnswerCard`.

@@ -1006,6 +1006,23 @@ function ProteinTrendCardImpl({ keys, protein, carbs, fat, days, target, dayTarg
     // Same length test as the drawn steps, or the summary names a step line
     // the chart did not draw (r23 review).
     const moved = goal > 0 && dayGoals != null && dayGoals.length === k.length && dayGoals.some((v) => Math.abs((v || goal) - goal) >= 0.5);
+    // The last step, said in the legend (S25 r25 V24-1): the dotted line
+    // jumped 145 → 160 near Dec 3 with nothing saying why, under a headline
+    // that counts each day against its own target.
+    let targetStep: string | null = null;
+    if (moved && dayGoals) {
+      const own = dayGoals.map((v) => v || goal);
+      for (let i = own.length - 1; i > 0; i--) {
+        if (Math.abs(own[i] - own[i - 1]) >= 0.5) {
+          targetStep = t('trends.legendTargetStep', {
+            before: formatNumber(Math.round(own[i - 1]), locale),
+            after: formatNumber(Math.round(own[i]), locale),
+            date: shortDate(k[i], locale),
+          });
+          break;
+        }
+      }
+    }
     const summary = [
       logged.length
         ? isProtein
@@ -1048,7 +1065,7 @@ function ProteinTrendCardImpl({ keys, protein, carbs, fat, days, target, dayTarg
             })
           : t('trends.chart.macroTake', { g: formatNumber(mean, locale) })
       : null;
-    return { k, g, avg, labels, bubbles, summary, readout, marks, markLegend: milestoneLegend(marks, names, t, !hintSeen), logged: logged.length, title };
+    return { k, g, avg, labels, bubbles, summary, readout, marks, markLegend: milestoneLegend(marks, names, t, !hintSeen), logged: logged.length, title, targetStep };
   }, [keys, protein, carbs, fat, macro, isProtein, days, goal, dayTargets, milestones, todayKey, t, locale, hintSeen]);
 
   // `good`, not the macro `protein` green: that one is tuned for fills and
@@ -1162,7 +1179,11 @@ function ProteinTrendCardImpl({ keys, protein, carbs, fat, days, target, dayTarg
       <View style={styles.legend} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
         <LegendItem color={lineColor} label={t('trends.legendProteinAvg')} />
         <LegendItem color={colors.lineStrong} label={dailyLegend} dot />
-        {goal > 0 ? <LegendItem color={colors.muted} label={t('trends.legendTarget')} dotted /> : null}
+        {goal > 0 && !view.targetStep ? <LegendItem color={colors.muted} label={t('trends.legendTarget')} dotted /> : null}
+        {/* A stepped target names both values and the day it moved (V24-1). */}
+        {goal > 0 && view.targetStep ? (
+          <LegendItem color={colors.muted} label={view.targetStep} dotted testID="protein-legend-target-step" />
+        ) : null}
         {/* Every chart that draws a ◆ names it (S25 r14 TR-2), by its name,
             on a line of its own (r20 TR-16). */}
         {view.markLegend ? (
