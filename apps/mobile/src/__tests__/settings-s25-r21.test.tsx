@@ -33,7 +33,9 @@ describe('WN-4 — What\'s new\'s Settings link does not stack a second Settings
   it('opened from Settings, the link goes back to it', async () => {
     mockFrom = 'settings';
     const view = await render(<WhatsNew />);
-    await fireEvent.press(view.getByText('Turn on Protein first in Settings'));
+    // S25 r24 WN-5: no "in Settings" while the reader is in Settings.
+    expect(view.queryByText('Turn on Protein first in Settings')).toBeNull();
+    await fireEvent.press(view.getByText('Turn on Protein first'));
     expect(mockBack).toHaveBeenCalledTimes(1);
     expect(mockReplace).not.toHaveBeenCalled();
   });

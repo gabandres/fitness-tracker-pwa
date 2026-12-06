@@ -157,7 +157,9 @@ export default function WhatsNew() {
                     accessibilityRole="link"
                     testID={`whats-new-link-${i}`}
                   >
-                    <Text style={styles.linkText}>{t(item.link.labelKey)}</Text>
+                    <Text style={styles.linkText}>
+                      {t(fromSettings && item.link.labelKeyInSettings ? item.link.labelKeyInSettings : item.link.labelKey)}
+                    </Text>
                   </PressScale>
                 ) : null}
               </View>

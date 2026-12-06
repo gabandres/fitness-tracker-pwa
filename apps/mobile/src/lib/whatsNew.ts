@@ -242,7 +242,10 @@ export interface WhatsNewItem {
   only?: WhatsNewPlatform;
   /** Where the feature lives, as a link under the body (S25 r6 SET-10):
    *  "Settings → Medication" was plain text a reader had to go and find. */
-  link?: { labelKey: I18nKey; href: WhatsNewHref };
+  /** `labelKeyInSettings`: the label when the screen was opened from
+   *  Settings, where "…in Settings" says where the reader already is
+   *  (S25 r24 WN-5). */
+  link?: { labelKey: I18nKey; labelKeyInSettings?: I18nKey; href: WhatsNewHref };
 }
 
 /** Where a What's new link goes. `/add` is Today with its add sheet open
@@ -270,7 +273,7 @@ export const WHATS_NEW_ITEMS: readonly WhatsNewItem[] = [
     bodyKeyFor: { ios: 'whatsNew.proteinSurfaces.bodyIos' },
     // A link, as Medication's (S25 r14 WN-1): "Settings → Protein first" as
     // plain text beside a tappable "Open Medication" was two ways to point.
-    link: { labelKey: 'whatsNew.proteinSurfaces.link', href: '/settings' },
+    link: { labelKey: 'whatsNew.proteinSurfaces.link', labelKeyInSettings: 'whatsNew.proteinSurfaces.linkHere', href: '/settings' },
   },
 ];
 
