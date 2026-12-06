@@ -2878,6 +2878,10 @@ export const en = {
   // milestone and stops. No count, no "to go", no encouragement. milestones-copy.test.ts exempts this
   // key from the "next" word only; every other banned word still fails it.
   'milestones.nextStreak': 'Next milestone: {title}.',
+  // S25 r24 MIL-1: the streak against that milestone's length, beside a bar.
+  // Days logged of its length; milestones-copy.test.ts holds this exact shape.
+  'milestones.nextProgress': '{n} of {total} days',
+  'milestones.footer': 'New milestones appear here on their own as you log, weigh in and train.',
   'milestones.recorded': 'Recorded {date}',
   'milestones.earnedUndated': 'Earned',
   'milestones.earnedOn': 'Earned {date}',

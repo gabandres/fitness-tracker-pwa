@@ -84,6 +84,11 @@ const WELL = 40;
  * streak, naming the next streak milestone and nothing more — no count of days
  * to go, no progress bar, no locked rows. The list below still renders earned
  * milestones only.
+ *
+ * **Relaxed once more (S25 r24 MIL-1, the round-24 brief):** under that line,
+ * the streak against that milestone's length — "21 of 30 days" and a thin
+ * teal bar. Days already logged over the milestone's length: no "to go", no
+ * nudge, no locked rows (`milestones-copy.test.ts` holds its shape).
  */
 /**
  * Month + day + year, no weekday and no time.
@@ -145,9 +150,23 @@ export default function MilestonesScreen() {
             <Text style={styles.streakValue}>{t('milestones.streakValue', { n: formatNumber(streak, locale) })}</Text>
             <Text style={styles.streakBody}>{t('milestones.streakBody')}</Text>
             {nextStreak ? (
-              <Text style={styles.streakNext} testID="milestones-next">
-                {t('milestones.nextStreak', { title: t(`milestones.streak-${nextStreak}` as I18nKey) })}
-              </Text>
+              <>
+                <Text style={styles.streakNext} testID="milestones-next">
+                  {t('milestones.nextStreak', { title: t(`milestones.streak-${nextStreak}` as I18nKey) })}
+                </Text>
+                {/* How far along, as days logged of its length (S25 r24 MIL-1). */}
+                <View style={styles.progressRow} testID="milestones-progress">
+                  <View style={styles.progressTrack} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
+                    <View
+                      style={[styles.progressFill, { width: `${Math.min(100, Math.round((streak / nextStreak) * 100))}%` }]}
+                      testID="milestones-progress-fill"
+                    />
+                  </View>
+                  <Text style={styles.progressText}>
+                    {t('milestones.nextProgress', { n: formatNumber(streak, locale), total: formatNumber(nextStreak, locale) })}
+                  </Text>
+                </View>
+              </>
             ) : null}
           </View>
         ) : null}
@@ -204,6 +223,13 @@ export default function MilestonesScreen() {
             );
           })
         )}
+        {/* What adds a row, under the list (S25 r24 MIL-1): the lower page
+            was empty, and nothing said how this record grows. */}
+        {rows.length > 0 ? (
+          <Text style={styles.footer} testID="milestones-footer">
+            {t('milestones.footer')}
+          </Text>
+        ) : null}
       </DetailScrollView>
     </SafeAreaView>
   );
@@ -246,4 +272,9 @@ const makeStyles = ({ colors }: Theme) =>
     streakValue: { fontSize: font.h3, fontFamily: type.heading, color: colors.ink },
     streakBody: { fontSize: font.small, color: colors.muted, lineHeight: 20 },
     streakNext: { fontSize: font.small, color: colors.ink, lineHeight: 20, marginTop: space.xs },
+    progressRow: { flexDirection: 'row', alignItems: 'center', gap: space.md, marginTop: space.xs },
+    progressTrack: { flex: 1, height: 6, borderRadius: 3, backgroundColor: colors.tealSoft, overflow: 'hidden' },
+    progressFill: { height: 6, borderRadius: 3, backgroundColor: colors.teal },
+    progressText: { fontSize: font.small, color: colors.muted },
+    footer: { fontSize: font.small, color: colors.muted, lineHeight: 20, marginTop: space.md, textAlign: 'center' },
   });

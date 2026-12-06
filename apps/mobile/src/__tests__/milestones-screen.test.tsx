@@ -35,6 +35,7 @@ jest.mock('@/hooks/useMilestones', () => ({
 
 import React from 'react';
 import { renderWithProviders as render } from '@/test-utils';
+import { StyleSheet } from 'react-native';
 import MilestonesScreen from '@/app/milestones';
 
 const backfill = new Date(2026, 10, 30, 8, 48);
@@ -54,7 +55,7 @@ it('explains the streak the chip showed', async () => {
 
 // S25 r17 (the owner relaxed the copy rule): under the streak, ONE line names
 // the next streak milestone — no count of days, no locked rows.
-it('names the next streak milestone under the streak, and no count', async () => {
+it('names the next streak milestone under the streak, and no count to go', async () => {
   mockParams = { streak: '21' };
   mockEarned = { 'streak-7': backfill, 'streak-14': backfill };
   const view = await render(<MilestonesScreen />);
@@ -63,11 +64,26 @@ it('names the next streak milestone under the streak, and no count', async () =>
   expect(view.queryByTestId('milestone-streak-30')).toBeNull();
 });
 
+// S25 r24 MIL-1: the streak against that milestone's length, as a bar and
+// "21 of 30 days"; still no "to go" and no locked rows. A footer says how the
+// record grows.
+it('shows the streak as days of the next milestone, with a bar', async () => {
+  mockParams = { streak: '21' };
+  mockEarned = { 'streak-7': backfill, 'streak-14': backfill };
+  const view = await render(<MilestonesScreen />);
+  expect(view.getByTestId('milestones-progress')).toHaveTextContent(/^21 of 30 days$/);
+  const fill = StyleSheet.flatten(view.getByTestId('milestones-progress-fill', { includeHiddenElements: true }).props.style);
+  expect(fill.width).toBe('70%');
+  expect(view.queryByText(/to go|more to/)).toBeNull();
+  expect(view.getByTestId('milestones-footer')).toHaveTextContent(/appear here on their own/);
+});
+
 it('past the last streak milestone, no next line', async () => {
   mockParams = { streak: '120' };
   mockEarned = { 'streak-100': backfill };
   const view = await render(<MilestonesScreen />);
   expect(view.queryByTestId('milestones-next')).toBeNull();
+  expect(view.queryByTestId('milestones-progress')).toBeNull();
 });
 
 it('no streak handed over: no header', async () => {

@@ -78,6 +78,20 @@ describe('milestone copy is retrospective in every locale', () => {
     }
   });
 
+  // S25 r24 MIL-1: the bar's caption is days logged of the milestone's
+  // length, "21 of 30 days", and nothing else — no "to go", no nudge.
+  it('the progress caption is "{n} of {total} days" and nothing more', () => {
+    const shape: Record<string, RegExp> = {
+      en: /^\{n\} of \{total\} days$/,
+      'es-PR': /^\{n\} de \{total\} días$/,
+      'pt-BR': /^\{n\} de \{total\} dias$/,
+    };
+    for (const locale of LOCALES) {
+      const v = (LOCALE_DEFS[locale as keyof typeof LOCALE_DEFS].dict as Record<string, string>)['milestones.nextProgress'];
+      expect(v).toMatch(shape[locale]);
+    }
+  });
+
   it('never promises a milestone the user has not earned', () => {
     // The archive renders earned entries only (#110 decision). A string that
     // names an unearned target is the progress meter arriving as copy.
