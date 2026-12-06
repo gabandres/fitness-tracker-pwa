@@ -68,6 +68,10 @@ describe('geometry', () => {
     const endpoint = [{ x: 294, y: 66 }];
     const box = placeRefLabel({ ...base, points: crowded, heavy: endpoint });
     expect(box.left).toBe(34);
+    // A stepped target (S25 r24 V23-1) keeps its label at the right end even
+    // then: at the left it would sit over an earlier step it does not name.
+    const stepped = placeRefLabel({ ...base, points: crowded, heavy: endpoint, rightOnly: true });
+    expect(stepped.left).toBe(218);
   });
 
   it('placeRefLabel: never on the line when the target sits at the top of the plot', () => {

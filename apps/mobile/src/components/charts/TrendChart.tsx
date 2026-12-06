@@ -374,7 +374,10 @@ function TrendChartImpl({
       ];
       const heavy = lastIdx >= 0 && cursorYs[lastIdx] >= 0 ? [{ x: xs[lastIdx], y: cursorYs[lastIdx] }] : [];
       refBox = placeRefLabel({
-        refY,
+        // A stepped line names its LAST step, at the right end (S25 r24
+        // V23-1): at the left, "Target 160 g" sat over the 145 g step.
+        refY: refStepPath && steps ? yAt(steps[n - 1], domain, frame) : refY,
+        rightOnly: refStepPath != null,
         labelW: labelWidth(reference.label, axisFont) + 6,
         labelH: Math.ceil(axisFont * 1.35),
         width,

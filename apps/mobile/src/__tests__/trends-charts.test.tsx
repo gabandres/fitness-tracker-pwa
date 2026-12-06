@@ -11,6 +11,7 @@ jest.mock('expo-router', () => ({
 }));
 
 import React from 'react';
+import { StyleSheet } from 'react-native';
 import { fireEvent, renderWithProviders as render } from '@/test-utils';
 import { SLEEP_WINDOW_DAYS, balanceVerdict, sleepWindow, type SleepEntry } from '@macrolog/core';
 import { en } from '@/i18n/en';
@@ -429,6 +430,16 @@ describe('the protein chart', () => {
     expect(d.match(/L/g)).toHaveLength(3);
     const ys = [...d.matchAll(/[ML][\d.]+ ([\d.]+)/g)].map((m) => Number(m[1]));
     expect(ys[0]).toBeGreaterThan(ys[ys.length - 1]);
+    // S25 r24 V23-1: the label names the last step, so it sits at the right
+    // end beside the 160 segment — never at the left over the 145 one.
+    const label = view.getByTestId('protein-trend-chart-ref-label', { includeHiddenElements: true });
+    const box = StyleSheet.flatten(label.props.style);
+    expect(box.left).toBeGreaterThan(320 / 2);
+    const lastY = ys[ys.length - 1];
+    // Right on the 160 segment: just above it (or just below), not ~84 pt
+    // lower on the 145 one.
+    expect(Math.abs(box.top - lastY)).toBeLessThanOrEqual(30);
+    expect(Math.abs(box.top - ys[0])).toBeGreaterThan(60);
   });
 
   it('a target that did not move keeps one flat line (S25 r23 V22-1)', async () => {

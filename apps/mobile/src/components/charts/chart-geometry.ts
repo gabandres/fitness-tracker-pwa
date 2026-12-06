@@ -313,15 +313,23 @@ export function placeRefLabel(opts: {
   /** Points that cost more to cover (the endpoint the line exists to show). */
   heavy?: readonly { x: number; y: number }[];
   pad?: number;
+  /** Only the two right-hand candidates: a stepped reference (S25 r24
+   *  V23-1) is today's value only at its right end, so a label at the left
+   *  floated over an earlier step it does not name. */
+  rightOnly?: boolean;
 }): LabelBox {
-  const { refY, labelW, labelH, width, height, minLeft, points, heavy = [], pad = 3 } = opts;
+  const { refY, labelW, labelH, width, height, minLeft, points, heavy = [], pad = 3, rightOnly = false } = opts;
   const clampTop = (t: number) => Math.max(0, Math.min(height - labelH, t));
   const right = Math.max(minLeft, width - labelW - 2);
   const candidates: LabelBox[] = [
     { left: right, top: clampTop(refY - labelH), width: labelW, height: labelH },
     { left: right, top: clampTop(refY + 1), width: labelW, height: labelH },
-    { left: minLeft, top: clampTop(refY - labelH), width: labelW, height: labelH },
-    { left: minLeft, top: clampTop(refY + 1), width: labelW, height: labelH },
+    ...(rightOnly
+      ? []
+      : [
+          { left: minLeft, top: clampTop(refY - labelH), width: labelW, height: labelH },
+          { left: minLeft, top: clampTop(refY + 1), width: labelW, height: labelH },
+        ]),
   ];
   const inside = (b: LabelBox, p: { x: number; y: number }) =>
     p.x >= b.left - pad && p.x <= b.left + b.width + pad && p.y >= b.top - pad && p.y <= b.top + b.height + pad;
