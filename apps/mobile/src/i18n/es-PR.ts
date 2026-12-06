@@ -1541,7 +1541,7 @@ export const esPR: Record<I18nKey, string> = {
   'train.rec.finish.optTemplate': '{load} · mantener',
   'train.rec.finish.optSameToday': '{load} · igual que hoy',
   'train.rec.finish.optTemplateAsIs': 'Plantilla como está',
-  'train.rec.finish.optTemplateName': '{load} · tu plantilla',
+  'train.rec.finish.optStartAt': 'Empezar en {load}',
   'train.rec.finish.optMoveUp': '{load} · subir',
   'train.rec.finish.optMoveDown': '{load} · bajar',
   'train.rec.finish.partialWhyUp': 'Hiciste {done} de {planned} series, muy pocas para cambiar la plantilla, así que la próxima vez empiezas en {from}. Elige {load} para empezar ahí.',

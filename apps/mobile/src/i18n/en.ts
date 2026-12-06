@@ -1701,9 +1701,7 @@ export const en = {
   'train.rec.finish.optTemplate': '{load} · keep',
   'train.rec.finish.optSameToday': '{load} · same as today',
   'train.rec.finish.optTemplateAsIs': 'Template as is',
-  // S25 r17 TRN-1: a lift logged in part keeps its template by default; the chip names
-  // the template rather than "move down" from today's new best.
-  'train.rec.finish.optTemplateName': '{load} · your template',
+  'train.rec.finish.optStartAt': 'Start at {load}',
   'train.rec.finish.optMoveUp': '{load} · move up',
   'train.rec.finish.optMoveDown': '{load} · move down',
   // S25 r17 TRN-1: the REASON the template stays, in plain words.

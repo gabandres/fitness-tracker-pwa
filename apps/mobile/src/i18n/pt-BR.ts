@@ -1534,7 +1534,7 @@ export const ptBR: Record<I18nKey, string> = {
   'train.rec.finish.optTemplate': '{load} · manter',
   'train.rec.finish.optSameToday': '{load} · igual a hoje',
   'train.rec.finish.optTemplateAsIs': 'Modelo como está',
-  'train.rec.finish.optTemplateName': '{load} · seu modelo',
+  'train.rec.finish.optStartAt': 'Começar com {load}',
   'train.rec.finish.optMoveUp': '{load} · subir',
   'train.rec.finish.optMoveDown': '{load} · baixar',
   'train.rec.finish.partialWhyUp': 'Você fez {done} de {planned} séries, poucas para mudar o modelo, então na próxima vez você começa em {from}. Escolha {load} para começar aí.',
