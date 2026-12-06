@@ -30,8 +30,8 @@ Gated on the full suites (mobile jest 4338/4338, core vitest 2983/2983, tsc, Rea
   on Data & account and Medication (COPY-1); the tour opens with "An example day…" (TOUR-2); Connected apps' privacy
   note follows the cards (CON-1); Import's icon mirrors Export's (DA-1).
 No native change in the OTA. TB-5 (the formSheet scrim out of TalkBack's tree, `b2e202b6`) is merged as an Android
-build step and ships with vc 54, built next; TB-8 stays open. OTA from `MERGE_SHA` (gated `ota-release.sh`): iOS group
-`IOS_GROUP`, Android `ANDROID_GROUP` (vc 53).
+build step and ships with vc 54, built next; TB-8 stays open. OTA from `37ae5c51` (gated `ota-release.sh`): iOS group
+`f1f0885a-b8d4-4c3c-a48a-dc5e3a9f3d1f`, Android `0dcd583a-36ad-4409-928c-d20cfe2cee42` (vc 53).
 
 ## 2026-12-05 — S25 round 19: the fourteenth UX OTA (a kept Finish load holds next session; re-score pending)
 
