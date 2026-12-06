@@ -732,7 +732,7 @@ export const esPR: Record<I18nKey, string> = {
   'barcode.permAsk': 'Ignia necesita la cámara para escanear códigos de barras.',
   'barcode.permAllow': 'Permitir la cámara',
   'barcode.point': 'Apunta a un código de barras',
-  'barcode.pointNext': 'Escanea solo. Un alimento de Mis Comidas se añade enseguida.',
+  'barcode.pointNext': 'Escanea solo. Las comidas que guardaste se añaden enseguida; las demás se abren para revisarlas.',
   'barcode.failed': 'No se pudo buscar ese código. Revisa tu conexión y escanea de nuevo, o busca por nombre.',
   'barcode.enterFromLabel': 'Escríbelo de la etiqueta',
   'barcode.missNext': 'Escanea otra vez, o cancela y escríbelo desde la etiqueta del paquete.',

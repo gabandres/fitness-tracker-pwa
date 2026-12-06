@@ -728,7 +728,7 @@ export const ptBR: Record<I18nKey, string> = {
   'barcode.permAsk': 'O Ignia precisa da câmera para ler códigos de barras.',
   'barcode.permAllow': 'Permitir a câmera',
   'barcode.point': 'Aponte para um código de barras',
-  'barcode.pointNext': 'Lê sozinho. Um alimento de Meus alimentos é adicionado na hora.',
+  'barcode.pointNext': 'Lê sozinho. Alimentos que você salvou entram na hora; os outros abrem para conferir.',
   'barcode.failed': 'Não foi possível consultar esse código. Verifique a conexão e escaneie de novo, ou busque pelo nome.',
   'barcode.enterFromLabel': 'Digitar do rótulo',
   'barcode.missNext': 'Escaneie de novo, ou cancele e digite a partir do rótulo da embalagem.',
