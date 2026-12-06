@@ -490,10 +490,11 @@ export function FastSheet({
         // Save top right, as every logging sheet's (S25 r21 SAVE-1): it was a
         // slab under the fields. Faint until both times are picked and the
         // fast fits; a faint tap says what is missing.
-        // With Start now on the sheet, the header Save appears only once a
-        // past-fast row is touched (S25 r22 FAST-3): a faint "Save past
-        // fast" up top competed with the big Start button as the first ask.
-        trailing={startNow && unset.start && unset.end ? undefined : {
+        // With Start now on the sheet it is there from the start too, faint
+        // (S25 r24 FAST-5): hidden until a row was touched (r22 FAST-3), it
+        // was the one form whose confirm did not exist, and a line had to say
+        // where it would appear. A faint tap outlines the row still to pick.
+        trailing={{
           label: t(startNow ? 'fast.savePast' : 'common.save'),
           onPress: () => void save(),
           disabled: !valid,
@@ -504,6 +505,8 @@ export function FastSheet({
                 setSaveAsked(true);
                 announce(noteText || t('fast.saveHintPick'));
               },
+          // Faint for want of a time: its reason is in its name.
+          accessibilityLabel: blank ? `${t(startNow ? 'fast.savePast' : 'common.save')}. ${t('fast.saveHintPick')}` : undefined,
           testID: 'fast-save',
         }}
       />
@@ -533,13 +536,6 @@ export function FastSheet({
           <Text style={styles.orPast} accessibilityRole="header">
             {t('fast.orLogPast')}
           </Text>
-          {/* Where its Save will be (S25 r23 FAST-4): since FAST-3 the header
-              is empty until a row is touched, and nothing said so. */}
-          {unset.start && unset.end ? (
-            <Text style={styles.runningNote} testID="fast-past-hint">
-              {t('fast.orLogPastHint')}
-            </Text>
-          ) : null}
         </>
       ) : null}
 
@@ -560,6 +556,7 @@ export function FastSheet({
           label={t('fast.started')}
           value={unset.start ? t('fast.pickTime') : stamp(start)}
           selected={editingStart}
+          needed={saveAsked && unset.start}
           // A single-field sheet has nothing to select BETWEEN, so the row is
           // inert rather than a header that looks tappable and does nothing.
           // A second tap folds it again, so the two rows read alike (LOG-1).
@@ -594,6 +591,7 @@ export function FastSheet({
               label={t('fast.ended')}
               value={unset.end ? t('fast.pickTime') : stamp(end)}
               selected={field === 'end'}
+              needed={saveAsked && unset.end}
               onPress={() => {
                 haptics.tap();
                 setUnset((u) => ({ ...u, end: false }));
@@ -954,12 +952,16 @@ function FieldRow({
   label,
   value,
   selected,
+  needed = false,
   onPress,
   testID,
 }: {
   label: string;
   value: string;
   selected: boolean;
+  /** Save was tapped while this row's time is unpicked: outlined, as a
+   *  missing field is on every other form (S25 r24 FAST-5). */
+  needed?: boolean;
   onPress?: () => void;
   testID: string;
 }) {
@@ -968,7 +970,7 @@ function FieldRow({
   return (
     <PressScale
       scaleTo={onPress ? 0.98 : 1}
-      style={[styles.row, selected && styles.rowSelected]}
+      style={[styles.row, selected && styles.rowSelected, needed && styles.rowNeeded]}
       onPress={onPress}
       disabled={!onPress}
       accessibilityRole={onPress ? 'button' : undefined}
@@ -1023,6 +1025,7 @@ const createStyles = ({ colors }: Theme) => StyleSheet.create({
     paddingVertical: space.md,
   },
   rowSelected: { borderColor: colors.ink },
+  rowNeeded: { borderColor: colors.danger, borderWidth: 2 },
   rowLabel: {
     fontSize: font.tiny,
     color: colors.muted,

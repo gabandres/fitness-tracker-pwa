@@ -918,7 +918,6 @@ export const ptBR: Record<I18nKey, string> = {
   'fast.addTitle': 'Adicionar um jejum',
   'fast.startNow': 'Começar um jejum agora',
   'fast.orLogPast': 'Ou registre um jejum passado',
-  'fast.orLogPastHint': 'Escolha quando começou e terminou. Salvar aparece no topo.',
   'fast.savePast': 'Salvar jejum anterior',
   'fast.saveHintPick': 'Escolha quando o jejum começou e terminou para salvá-lo.',
   'fast.runningTitle': 'Hora de início do jejum',
