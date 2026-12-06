@@ -1515,11 +1515,10 @@ export const en = {
   'train.nextDaysAgo': 'last done {n} days ago',
   'train.tplEditHint': 'Opens the template editor.',
   'train.tplPreviewHint': 'Shows its lifts, with Start and Edit.',
-  'train.editor.nextStart': 'next session {load}',
   // S25 r17 TRN-16: under the open grid, which number the next session uses. A load typed in a
   // working row IS the lift's load (`targetLoad`), logged as the lifter's move, and core
   // `honourLifterLoad` starts the next session at it over Ignia's call.
-  'train.editor.gridNextStart': 'Type a weight here to start at it next time instead of {load}.',
+  'train.editor.gridNextStart': 'Ignia moved this from {from} after your last session. Type another weight to start there instead.',
   'train.preview.upFrom': 'up from {from}',
   'train.preview.downFrom': 'down from {from}',
   'train.startNamed': 'Start {name}',

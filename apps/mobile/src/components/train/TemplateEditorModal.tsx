@@ -28,6 +28,7 @@ import {
   previousSets,
   carryAndStampRows,
   stampChangedRows,
+  logKeptLoads,
   logUserLoadEdits,
   normalizeClusterGroups,
   parseLoadToLb,
@@ -305,6 +306,11 @@ interface DraftEx {
    *  the text is untouched: a metric user's 100 lb shows as 45.4 kg and would
    *  otherwise come back as 100.09 lb — a "hand edit" nobody made, logged. */
   loadAsOpened?: { text: string; lb: number };
+  /** The template's own load when the field opened at the NEXT session's
+   *  (S25 r21 TRN-37): the boxes said 170 while the line above said the next
+   *  session starts at 175. The field now shows 175; this is the 170, for
+   *  "up from 170" and for telling "kept 170" (typed back) from untouched. */
+  nextFrom?: { text: string; lb: number };
 }
 
 /**
@@ -837,12 +843,24 @@ export function TemplateEditorModal({
           ? String(toDisplayDistance(b.targetDistanceM, unitSystem))
           : '',
     }));
-    const initialExercises: DraftEx[] = (template?.exercises ?? []).map((ex) => ({
+    const initialExercises: DraftEx[] = (template?.exercises ?? []).map((ex) => {
+      // The field opens at the load the next session starts at (S25 r21
+      // TRN-37), the preview's number, so the boxes and "up from 170" agree.
+      // Saved untouched, the template keeps its own load (`loadAsOpened.lb`)
+      // and the engine's call stands, exactly as before.
+      const start = ex.targetLoad != null && startLoad ? startLoad(ex) : null;
+      const moved =
+        start?.from != null && start.load != null && ex.targetLoad != null && Math.abs(start.from - ex.targetLoad) < 0.01
+          ? start.load
+          : null;
+      const ownText = ex.targetLoad != null ? String(toDisplayLoad(ex.targetLoad, unitSystem)) : '';
+      const shownText = moved != null ? String(toDisplayLoad(moved, unitSystem)) : ownText;
+      return {
         uid: nextUid(),
         exerciseId: ex.exerciseId,
         name: ex.name,
         logStyle: ex.logStyle ?? 'weight-reps',
-        targetLoad: ex.targetLoad != null ? String(toDisplayLoad(ex.targetLoad, unitSystem)) : '',
+        targetLoad: shownText,
         cuesText: (ex.cues ?? []).join('\n'),
         hasProgression: !!ex.progression,
         targetReps: ex.progression ? String(ex.progression.targetReps) : '',
@@ -862,10 +880,10 @@ export function TemplateEditorModal({
         ...(ex.pairPosition ? { pairPosition: ex.pairPosition } : {}),
         ...(ex.transitionRestSec != null ? { transitionRestSec: ex.transitionRestSec } : {}),
         ...(ex.roundRestSec != null ? { roundRestSec: ex.roundRestSec } : {}),
-        ...(ex.targetLoad != null
-          ? { loadAsOpened: { text: String(toDisplayLoad(ex.targetLoad, unitSystem)), lb: ex.targetLoad } }
-          : {}),
-      }));
+        ...(ex.targetLoad != null ? { loadAsOpened: { text: shownText, lb: ex.targetLoad } } : {}),
+        ...(moved != null && ex.targetLoad != null ? { nextFrom: { text: ownText, lb: ex.targetLoad } } : {}),
+      };
+    });
     setName(initialName);
     setNotes(initialNotes);
     setRestMini(initialRestMini);
@@ -1428,7 +1446,9 @@ export function TemplateEditorModal({
             logStyle: d.logStyle,
             targetLoad: d.loadAsOpened && d.targetLoad === d.loadAsOpened.text
               ? d.loadAsOpened.lb
-              : parseLoadToLb(d.targetLoad, unitSystem) ?? undefined,
+              : d.nextFrom && d.targetLoad.trim() === d.nextFrom.text
+                ? d.nextFrom.lb
+                : parseLoadToLb(d.targetLoad, unitSystem) ?? undefined,
             cues: cues.length ? cues : undefined,
             progression: d.hasProgression
               ? {
@@ -1466,6 +1486,17 @@ export function TemplateEditorModal({
         at,
         reason: t('train.loadLog.userEdit'),
       });
+      // The field opened at the next session's 175 and the lifter typed the
+      // template's 170 back (S25 r21 TRN-37): the template's load did not
+      // move, so nothing above logs it, and the engine would still open the
+      // next session at 175. Logged as the lifter's kept load, as Finish's
+      // "Keep" is (core `honourLifterLoad` then holds it).
+      const kept = exercises
+        .filter((d) => d.nextFrom && d.targetLoad.trim() === d.nextFrom.text)
+        .map((d) => ({ exerciseId: d.exerciseId }));
+      if (kept.length) {
+        draft.exercises = logKeptLoads(draft.exercises, kept, { at, reason: t('train.loadLog.userEdit') }) ?? draft.exercises;
+      }
       // Carry what this editor does not show (rest before the next exercise, a
       // baseline marker) and stamp the rows the lifter actually changed — a
       // save of an untouched row keeps its old stamp.
@@ -2105,15 +2136,16 @@ export function TemplateEditorModal({
                 const metaLine = showsStructure ? `${structureName} · ${summary}` : summary;
                 // The preview says "175 lb ↑ up from 170" while this row says
                 // 170: say here where the next session starts (S25 r14 TRN-2).
-                const savedRow = template?.exercises.find((e) => e.exerciseId === d.exerciseId);
-                const start = savedRow && startLoad ? startLoad(savedRow) : null;
-                const nextStart = start?.from != null && start.load != null && Math.abs(start.load - start.from) > 0.01
-                  // On the meta line, after the template's own load (S25 r19
-                  // TRN-16c): "3 × 8 · 170 lb → next session 175 lb". A line
-                  // of its own repeated the 170 in brackets.
-                  ? t('train.editor.nextStart', { load: formatLoad(start.load, unitSystem) })
+                // The fields open at the next session's load (S25 r21 TRN-37),
+                // so the line says it as the preview does (TRN-38): "3 × 8 ·
+                // 175 lb · up from 170 lb". Once the lifter types another
+                // number, theirs is the next session's and the line drops it.
+                const startShown = d.nextFrom && d.loadAsOpened && d.targetLoad === d.loadAsOpened.text ? d.nextFrom : null;
+                const shownLb = startShown ? parseLoadToLb(d.targetLoad, unitSystem) : null;
+                const nextWhy = startShown && shownLb != null
+                  ? t(shownLb > startShown.lb ? 'train.preview.upFrom' : 'train.preview.downFrom', { from: formatLoad(startShown.lb, unitSystem) })
                   : null;
-                const metaWithNext = nextStart ? `${metaLine} → ${nextStart}` : metaLine;
+                const metaWithNext = nextWhy ? `${metaLine} · ${nextWhy}` : metaLine;
                 /* ONE ⋯ per card (S25 r3 TR-1/TR-2). A collapsed card had three
                    bare glyphs — chevron, link, ⋯ — and the link (superset) was
                    explained only in What's new. Pairing is a worded row here
@@ -2754,9 +2786,12 @@ export function TemplateEditorModal({
                       grid edits the template's 170 while the row above says
                       the next session starts at 175, and nothing said which
                       one the next session uses. */}
-                  {nextStart && start?.load != null ? (
+                  {/* Since S25 r21 TRN-37 the fields hold the next session's
+                      load; the line says where it came from and that a typed
+                      number wins. */}
+                  {startShown ? (
                     <Text style={styles.tplExMeta} testID={`template-grid-next-${i}`}>
-                      {t('train.editor.gridNextStart', { load: formatLoad(start.load, unitSystem) })}
+                      {t('train.editor.gridNextStart', { from: formatLoad(startShown.lb, unitSystem) })}
                     </Text>
                   ) : null}
                   {copyTargets.length > 0 ? (
