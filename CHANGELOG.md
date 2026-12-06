@@ -4,6 +4,25 @@ Entries below that cite "the row in `apps/mobile/AGENTS.md`" mean the OTA/build
 ledger, which moved verbatim to `apps/mobile/docs/fingerprint-ledger.md` on
 2026-09-14 (AGENTS.md keeps only the current-fingerprint table).
 
+## 2026-12-06 — S25 round 26: the twenty-first UX OTA (the "Held for travel" label moves off the maintenance line; "Today ends your week"; re-score pending)
+
+Gated on the full suites (mobile jest 4440/4440, core vitest 2991/2991, tsc, React Compiler skips 6). No core change.
+- **Trends (V25-1, V25-2, TR-25):** a vertical mark's label keeps its side of the mark but takes the first row clear of
+  the lines, the target line, the ◆ markers, the end dot and the other labels (`placeAnnotationRows`), so on a trip
+  "Held for travel →" no longer sits on the held maintenance line and the milestone diamond. The dashed legend entry
+  reads "Formula or held" ("Held" with no formula stretch). The last day of the week's takeaway opens "Today ends your
+  week: N kcal left." (was "Last day:", read as yesterday).
+- **Recipe (REC-5):** an empty recipe shows a muted example under "+ Add ingredient" ("e.g. 1 lb ground turkey, 1 can
+  of beans, 1 onion"; 500 g in metric); "Ignia totals the ingredients…" sits right above Servings.
+- **Body/History/Today:** the measure sheet's "Adds to today's measurements." line (MS-6) keeps complete sentences and
+  wraps to two lines (the round's "Adds to today's." was reverted in review); a History row reads "179.1 lb · 4
+  entries · trained" (HIS-7); both Hunger scale ends sit on one line under the grid, "0 · Full" left and "10 ·
+  Starving" right, wrapping at large text rather than an ellipsis (HUN-7).
+- **Train/Settings:** the Finish sheet's partial step-back line is one clause, "Only 1 of 3 sets done, so next time goes
+  back to 170 lb." (TRN-52); an undated first-* milestone reads "Earned · your first one" (MIL-3).
+Review fixes on merge: MS-6 back to complete sentences in all three locales; HUN-7's two ends wrap instead of
+truncating; V25-1's labels also avoid the target line and the lead band's label. No native change.
+
 ## 2026-12-06 — S25 round 25: the twentieth UX OTA (a trip's or plan's calories read only from its first day; a stepped protein target says when it moved; re-score pending)
 
 Gated on the full suites (mobile jest 4427/4427, core vitest 2991/2991, tsc, React Compiler skips 6). No core change.
