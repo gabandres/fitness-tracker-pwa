@@ -3520,6 +3520,7 @@ export const ptBR: Record<I18nKey, string> = {
   'whatsNew.medication.body': 'Acompanhe o que você toma e quando: dias de dose, o que registrou e um lembrete, se quiser. Nunca sai deste celular.',
   'whatsNew.medication.link': 'Abrir Medicamentos',
   'whatsNew.labelScan.title': 'Escaneie um rótulo nutricional',
+  'whatsNew.labelScan.link': 'Abrir Adicionar alimento',
   'whatsNew.labelScan.body': 'Um alimento embalado que o código de barras não encontra? Fotografe o rótulo e o Ignia preenche os números para você conferir e salvar. Usa um dos seus escaneamentos de foto do dia. Toque em + e depois em Mais formas.',
   'whatsNew.proteinSurfaces.title': 'Proteína primeiro, em mais lugares',
   'whatsNew.proteinSurfaces.link': 'Ativar Proteína primeiro em Ajustes',

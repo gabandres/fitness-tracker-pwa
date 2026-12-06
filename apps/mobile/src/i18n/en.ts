@@ -3779,6 +3779,7 @@ export const en = {
   'whatsNew.medication.body': 'Keep track of what you take and when: dose days, what you logged, and a reminder if you want one. It never leaves this phone.',
   'whatsNew.medication.link': 'Open Medication',
   'whatsNew.labelScan.title': 'Scan a nutrition label',
+  'whatsNew.labelScan.link': 'Open Add food',
   'whatsNew.labelScan.body': 'A packaged food the barcode does not find? Photograph its label and Ignia fills in the numbers for you to check and save. It uses one of your daily photo scans. Tap +, then More ways.',
   'whatsNew.proteinSurfaces.title': 'Protein first, in more places',
   'whatsNew.proteinSurfaces.link': 'Turn on Protein first in Settings',

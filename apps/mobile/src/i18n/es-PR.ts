@@ -3537,6 +3537,7 @@ export const esPR: Record<I18nKey, string> = {
   'whatsNew.medication.body': 'Lleva la cuenta de lo que tomas y cuándo: días de dosis, lo que registraste y un recordatorio si lo quieres. Nunca sale de este teléfono.',
   'whatsNew.medication.link': 'Abrir Medicamentos',
   'whatsNew.labelScan.title': 'Escanea una etiqueta nutricional',
+  'whatsNew.labelScan.link': 'Abrir Añadir comida',
   'whatsNew.labelScan.body': '¿Un alimento empacado que el código de barras no encuentra? Fotografía su etiqueta e Ignia llena los números para que los revises y guardes. Usa uno de tus escaneos de foto del día. Toca + y luego Más opciones.',
   'whatsNew.proteinSurfaces.title': 'Proteína primero, en más lugares',
   'whatsNew.proteinSurfaces.link': 'Activar Proteína primero en Ajustes',
