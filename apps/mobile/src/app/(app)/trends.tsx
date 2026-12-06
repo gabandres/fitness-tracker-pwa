@@ -1502,6 +1502,21 @@ function Budget({
   // This replaces r20 TR-15b's "Still a loss… Why?" above-maintenance copy:
   // the share can no longer pass maintenance.
   const capped = budget.capped && budget.maintenanceCap != null;
+  // On the last day "the rest of the week" is nonsense, and the line gave no
+  // number for today (S25 r23 TR-24). It says how much more today can take:
+  // maintenance less what today already holds (target − left, Today's own
+  // figures). Display only; the cap maths is core's (owner decision A).
+  const capLine = !capped
+    ? null
+    : after == null
+      ? (() => {
+          const room = Math.max(0, Math.round(budget.maintenanceCap! - (budget.dailyTarget - budget.leftToday)));
+          const maintenance = formatNumber(budget.maintenanceCap!, locale);
+          return room > 0
+            ? t('trends.budgetCappedLast', { maintenance, n: formatNumber(room, locale) })
+            : t('trends.budgetCappedLastReached', { maintenance });
+        })()
+      : t('trends.budgetCapped', { maintenance: formatNumber(budget.maintenanceCap!, locale) });
   // Where a share above the target comes from (S25 r14 TR-1, r17 TR-1b).
   const aboveTarget =
     after != null &&
@@ -1528,9 +1543,9 @@ function Budget({
       {/* Right under the takeaway (TR-1c): on the last day there is no row
           below to carry it, and mid-week it must come before the capped
           "up to" figure is read as a goal. */}
-      {capped ? (
+      {capLine ? (
         <Text style={styles.sub} testID="budget-capped">
-          {keepUnitsTogether(t('trends.budgetCapped', { maintenance: formatNumber(budget.maintenanceCap!, locale) }))}
+          {keepUnitsTogether(capLine)}
         </Text>
       ) : null}
       {/* Names the window: the Mon–Sun week, not the trailing seven days the

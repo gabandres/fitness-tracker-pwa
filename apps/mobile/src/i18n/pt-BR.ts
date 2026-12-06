@@ -1058,6 +1058,8 @@ export const ptBR: Record<I18nKey, string> = {
   'trends.budgetAboveTargetWhy': 'Acima da sua meta de {target} kcal porque você comeu abaixo dela antes nesta semana.',
   // TR-1c: a day's share of the weekly budget stops at maintenance; the rest is not one day's to eat.
   'trends.budgetCapped': 'Nenhum dia passa da sua manutenção de {maintenance} kcal: o resto da margem da semana não é para um dia só.',
+  'trends.budgetCappedLast': 'Hoje para na sua manutenção de {maintenance} kcal: {n} kcal a mais no máximo.',
+  'trends.budgetCappedLastReached': 'Hoje já chegou à sua manutenção de {maintenance} kcal.',
   'trends.budgetTodayBar': 'Hoje',
   'trends.budgetUpTo': 'até {value}',
   'trends.budgetThenRange': 'Cada dia, {range}',

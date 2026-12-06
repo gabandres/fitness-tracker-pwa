@@ -1191,6 +1191,9 @@ export const en = {
   'trends.budgetAboveTargetWhy': 'Above your {target} kcal target because you ate under it earlier this week.',
   // TR-1c: a day's share of the weekly budget stops at maintenance; the rest is not one day's to eat.
   'trends.budgetCapped': 'No day goes above your {maintenance} kcal maintenance: the rest of the week’s room is not for one day.',
+  // S25 r23 TR-24: the same cap on the week's last day, with today's ceiling.
+  'trends.budgetCappedLast': 'Today stops at your {maintenance} kcal maintenance: {n} kcal more at most.',
+  'trends.budgetCappedLastReached': 'Today has reached your {maintenance} kcal maintenance.',
   'trends.budgetTodayBar': 'Today',
   'trends.budgetUpTo': 'up to {value}',
   'trends.budgetThenRange': 'Each day, {range}',

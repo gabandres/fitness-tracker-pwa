@@ -1065,6 +1065,8 @@ export const esPR: Record<I18nKey, string> = {
   'trends.budgetAboveTargetWhy': 'Más que tu meta de {target} kcal porque comiste por debajo de ella antes esta semana.',
   // TR-1c: a day's share of the weekly budget stops at maintenance; the rest is not one day's to eat.
   'trends.budgetCapped': 'Ningún día pasa de tu mantenimiento de {maintenance} kcal: el resto del margen de la semana no es para un solo día.',
+  'trends.budgetCappedLast': 'Hoy para en tu mantenimiento de {maintenance} kcal: {n} kcal más como máximo.',
+  'trends.budgetCappedLastReached': 'Hoy ya llegó a tu mantenimiento de {maintenance} kcal.',
   'trends.budgetTodayBar': 'Hoy',
   'trends.budgetUpTo': 'hasta {value}',
   'trends.budgetThenRange': 'Cada día, {range}',
