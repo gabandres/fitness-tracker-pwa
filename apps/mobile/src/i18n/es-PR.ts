@@ -481,7 +481,7 @@ export const esPR: Record<I18nKey, string> = {
   'numbers.glossary.formulaLine': 'Líneas sólidas y punteadas',
   'numbers.glossary.formulaLineBody': 'En la gráfica de mantenimiento, la línea sólida está medida con lo que comes y tu peso; la punteada es el estimado por fórmula (peso, estatura, edad, sexo y actividad), que se usa hasta que haya suficientes datos tuyos para medir.',
   'numbers.glossary.budget': 'Presupuesto semanal',
-  'numbers.glossary.budgetBody': 'Tu meta diaria por siete, de lunes a domingo. Comer por debajo un día guarda la diferencia para el resto de la semana. «Queda hoy» es el mismo número que ves en Hoy. «Cada día» es lo que cada día después de hoy puede comer para terminar la semana dentro del presupuesto, así que el Restante es lo que le queda a hoy más esos días. Si vas al día, es tu meta diaria.',
+  'numbers.glossary.budgetBody': 'Tu meta diaria por siete, de lunes a domingo. Si comes por debajo un día, el resto de la semana recibe la diferencia. «Queda hoy» es el mismo número que ves en Hoy. «Cada día» es lo que cada día después de hoy puede comer y aún terminar la semana dentro del presupuesto.',
   'numbers.glossary.atTarget': 'Contado en la meta',
   'numbers.glossary.atTargetBody':
     'Un día pasado sin nada registrado cuenta como si hubieras comido tu meta, no cero. Si no, un día vacío parecería un ahorro enorme que nunca pasó.',

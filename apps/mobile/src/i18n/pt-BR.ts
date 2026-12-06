@@ -479,7 +479,7 @@ export const ptBR: Record<I18nKey, string> = {
   'numbers.glossary.formulaLine': 'Linhas contínuas e tracejadas',
   'numbers.glossary.formulaLineBody': 'No gráfico de manutenção, a linha contínua é medida a partir do que você come e do seu peso; a tracejada é a estimativa por fórmula (peso, altura, idade, sexo e atividade), usada até haver dados seus suficientes para medir.',
   'numbers.glossary.budget': 'Orçamento semanal',
-  'numbers.glossary.budgetBody': 'Sua meta diária vezes sete, de segunda a domingo. Comer abaixo dela num dia guarda a diferença para o resto da semana. «Resta hoje» é o mesmo número que aparece em Hoje. «Cada dia» é o que cada dia depois de hoje pode comer para terminar a semana dentro do orçamento, então o Restante é o que resta hoje mais esses dias. No ritmo certo, é a sua meta diária.',
+  'numbers.glossary.budgetBody': 'Sua meta diária vezes sete, de segunda a domingo. Se você comer abaixo dela num dia, o resto da semana recebe a diferença. «Resta hoje» é o mesmo número que aparece em Hoje. «Cada dia» é o que cada dia depois de hoje pode comer e ainda terminar a semana dentro do orçamento.',
   'numbers.glossary.atTarget': 'Contado na meta',
   'numbers.glossary.atTargetBody':
     'Um dia passado sem nada registrado conta como se você tivesse comido a sua meta, não zero. Senão, um dia vazio pareceria uma economia enorme que nunca aconteceu.',

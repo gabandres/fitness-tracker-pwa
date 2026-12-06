@@ -100,7 +100,8 @@ describe('S25 r3 glossaries', () => {
     // first one IS Today's number.
     expect(all).toMatch(/"Left today" is the same number Today shows/);
     expect(all).toMatch(/"Each day" is what each day after today can eat/);
-    expect(all).toMatch(/On pace, it is your daily target/);
+    // Four short sentences since S25 r21 GLOS-5 (it was five, dense).
+    expect(all).not.toMatch(/so Remaining is what today has left/);
   });
 
   it('Today\'s sleep chip uses the Trends format, "7h 42m" not "7.7 h" (TR-6, core formatSleepDuration)', async () => {

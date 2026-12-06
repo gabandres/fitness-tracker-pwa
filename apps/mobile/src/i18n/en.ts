@@ -526,7 +526,7 @@ export const en = {
   'numbers.glossary.formulaLine': 'Solid and dashed lines',
   'numbers.glossary.formulaLineBody': 'On the maintenance chart a solid line is measured from your own intake and weight; a dashed line is the formula estimate (weight, height, age, sex and activity), used until there is enough of your data to measure.',
   'numbers.glossary.budget': 'Weekly budget',
-  'numbers.glossary.budgetBody': 'Your daily target times seven, Monday to Sunday. Eating under it one day banks the difference for the rest of the week. "Left today" is the same number Today shows. "Each day" is what each day after today can eat and still end the week on budget, so Remaining is what today has left plus those days. On pace, it is your daily target.',
+  'numbers.glossary.budgetBody': 'Your daily target times seven, Monday to Sunday. Eat under it one day and the rest of the week gets the difference. "Left today" is the same number Today shows. "Each day" is what each day after today can eat and still end the week on budget.',
   'numbers.glossary.atTarget': 'Counted at target',
   'numbers.glossary.atTargetBody':
     'A past day with nothing logged counts as if you ate your target, not zero. An empty day would otherwise look like a huge saving that never happened.',
