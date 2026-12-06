@@ -126,7 +126,9 @@ describe('Daily targets editor', () => {
   it('Automatic says what it does in one short caption (S25 r18 DT-4)', async () => {
     mockProfile = { targetMode: 'auto' };
     const { getByTestId } = await render(<DailyTargetsScreen />);
-    expect(getByTestId('targets-mode-body')).toHaveTextContent(/^Adjusts as you log, from your weight trend\.$/);
+    expect(getByTestId('targets-mode-body')).toHaveTextContent(/^Calories and protein adjust as you log, from your weight trend\.$/);
+    // A visible label over the switch (S25 r20 DT-7).
+    expect(getByTestId('targets-mode-label')).toHaveTextContent('How your targets are set');
   });
 
   it('switching to Automatic writes the MODE and leaves the numbers alone', async () => {
@@ -365,7 +367,7 @@ describe('below the calorie minimum', () => {
   it('says where the automatic protein comes from when the rule is the number shown', async () => {
     mockProteinTarget = 140;
     const view = await render(<DailyTargetsScreen />);
-    expect(view.getByTestId('targets-protein-basis')).toHaveTextContent(/^About 0\.73 g for each lb of your body weight \(190 lb\), rounded to 5 g\.$/);
+    expect(view.getByTestId('targets-protein-basis')).toHaveTextContent(/^About 0\.73 g per lb of body weight\.$/);
   });
   it('says nothing about a basis that is not the number shown (a floor, a saved number)', async () => {
     const view = await render(<DailyTargetsScreen />);

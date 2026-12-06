@@ -255,13 +255,11 @@ export default function DailyTargetsScreen() {
   const proteinBasisLine =
     computed && proteinBasis && computeProtein(proteinBasis.weightLb, proteinBasis.perKg) === computed.proteinTarget
       ? unitSystem === 'metric'
-        ? t('targets.proteinBasisKg', {
-            perKg: formatNumber(proteinBasis.perKg, locale),
-            weight: `${formatNumber(toDisplayWeight(proteinBasis.weightLb, unitSystem), locale)} ${weightUnit}`,
-          })
+        ? // One short rule (S25 r20 DT-7): the weight and the rounding made
+          // it the fourth sentence above the fold.
+          t('targets.proteinBasisKg', { perKg: formatNumber(proteinBasis.perKg, locale) })
         : t('targets.proteinBasisLb', {
             perLb: formatNumber(Math.round((proteinBasis.perKg / 2.20462) * 100) / 100, locale),
-            weight: `${formatNumber(toDisplayWeight(proteinBasis.weightLb, unitSystem), locale)} ${weightUnit}`,
           })
       : null;
 
@@ -397,7 +395,11 @@ export default function DailyTargetsScreen() {
 
           {/* The Settings choice control (r6 SET-1): the same segmented control as
               Units and Theme, so one kind of choice has one look on every
-              Settings page; its drawn fallback is the teal outline + check. */}
+              Settings page; its drawn fallback is the teal outline + check.
+              Under a visible label (S25 r20 DT-7): the bare switch did not say
+              what it set. The caption under it says it covers both numbers. */}
+          <View style={styles.field}>
+          <Text style={styles.label} accessibilityRole="header" testID="targets-mode-label">{t('targets.modeLabel')}</Text>
           <ChoiceRow
             label={t('targets.modeLabel')}
             options={MODES.map((m) => ({
@@ -412,6 +414,7 @@ export default function DailyTargetsScreen() {
           {/* A caption under the segment, not a paragraph (S25 r18 DT-4): four
               explanations stood between the screen's top and its first number. */}
           <Text style={styles.note} testID="targets-mode-body">{t(custom ? 'targets.customBody' : 'targets.autoBody')}</Text>
+          </View>
 
           <View style={styles.field}>
             <Text style={styles.label} accessibilityRole="header">{t('targets.calories')}</Text>
