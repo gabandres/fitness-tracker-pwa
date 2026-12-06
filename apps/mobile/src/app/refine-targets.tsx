@@ -245,12 +245,15 @@ export default function RefineTargets() {
   const canSave = sex != null && heightValid && ageValid && selected != null && hasChange && !busy;
   // A tap on the faint Save says why (S25 r20 DT-6), as Daily targets' does:
   // nothing changed yet, or an answer to fix. Shown only after that tap.
-  const [saveAsked, setSaveAsked] = useState(false);
+  // The reason the faint tap was answered with: the bar shows only while it
+  // still holds, so the first edit clears "Change something to save." (S25
+  // r22 FORM-2: it stayed under the header after the user had started).
+  const [askedFor, setAskedFor] = useState<I18nKey | null>(null);
   const saveReason: I18nKey = !hasChange ? 'entry.saveHintNoChange' : 'refine.saveHintFix';
   const saveFaint = !canSave && !busy;
   function onFaintSave() {
     haptics.tap();
-    setSaveAsked(true);
+    setAskedFor(saveReason);
     announce(t(saveReason));
   }
 
@@ -322,7 +325,7 @@ export default function RefineTargets() {
       <KeyboardAvoidingView behavior="padding" automaticOffset style={styles.fill}>
         {/* Why the header's faint Save did nothing (S25 r20 DT-6), under the
             header it was tapped in. */}
-        {saveFaint && saveAsked ? (
+        {saveFaint && askedFor === saveReason ? (
           <Text style={styles.saveReason} accessibilityLiveRegion="polite" testID="refine-save-reason">
             {t(saveReason)}
           </Text>
