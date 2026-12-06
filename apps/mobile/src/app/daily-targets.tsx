@@ -399,7 +399,15 @@ export default function DailyTargetsScreen() {
             {t(saveReason)}
           </Text>
         ) : null}
-        <DetailScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
+        {/* A scroll is moving on (S25 r23 FORM-2b): "Change something to
+            save." stayed under the header while the user looked further
+            down for something to change. The next faint tap says it again. */}
+        <DetailScrollView
+          contentContainerStyle={styles.body}
+          keyboardShouldPersistTaps="handled"
+          onScrollBeginDrag={() => setAskedFor(null)}
+          testID="targets-scroll"
+        >
           {/* The goal leads (S25 SET-3): it is what the numbers below follow. */}
           <GoalPaceFields
             goal={goal}
