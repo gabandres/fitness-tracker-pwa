@@ -4,6 +4,37 @@ Entries below that cite "the row in `apps/mobile/AGENTS.md`" mean the OTA/build
 ledger, which moved verbatim to `apps/mobile/docs/fingerprint-ledger.md` on
 2026-09-14 (AGENTS.md keeps only the current-fingerprint table).
 
+## 2026-12-06 — S25 round 22: the seventeenth UX OTA (a day's share of the weekly budget stops at maintenance; re-score pending)
+
+Gated on the full suites (mobile jest 4385/4385, core vitest 2991/2991, tsc, React Compiler skips 6).
+- **Weekly budget, TR-1c (owner decision A):** no day's share of the week goes above maintenance. Core
+  `computeWeeklyBudget` takes the maintenance Trends' hero prints and caps the per-day suggestion at it (`maintenanceCap`,
+  `capped`); `remaining` and the week's own numbers stay true, a gaining target and an account with no maintenance yet
+  are not capped, and the calorie floor wins over the cap. The card says, under its takeaway, "No day goes above your
+  2,731 kcal maintenance: the rest of the week's room is not for one day.", the per-day row reads "up to", muted, and
+  r20's "Still a loss… Why?" is gone (it can no longer arise). Today's numbers are unchanged; ADR-0024's seam untouched.
+- **Trends/Body:** trip weigh-ins are drawn again, hollow, beside the home-only trend line (V16-5, a real fix: the
+  hook stripped them, so the trip series was always empty); the Protein card's line is today's protein-first target,
+  the same as Today's ring, and each day's hit counts against that day's own target (V21-1, a real fix: the answer said
+  160 g while the chart counted against 145 g); the last day says "Last day: 867 kcal left today. Your earlier days came
+  in 1,447 kcal under, so the week is on budget." with no Left-today row (TR-19b); "Smoothed with your earlier weeks and
+  the formula" (TDEE-1); no "Today" caption under a title that already says "Today's weight" (BW-1); the tape sheet
+  scrolls the next field into view (MS-3); every glossary draws a hairline under its title once scrolled (TRN-43); the
+  Apple Health row's heart icon (BD-14); the check-in's "Average −0.9 lb vs your 180.2 lb start (Nov 22)" (V20-1).
+- **One Save rule:** Sleep, Log weight on a day that already has a weigh-in, and an untouched saved template keep Save
+  faint until something changes, and a tap says "Change something to save." (SAVE-2, TRN-42); a day with no weigh-in
+  opens empty and saves; the reason bar clears with the first edit (FORM-2).
+- **Today/logging:** hunger is asked from 5 PM, like the day-complete question, and always once answered (HUNG-5);
+  "× removes the shortcut only. Undo brings it back." (QA-2); Keep open sits below More ways (MORE-2); the barcode and
+  Describe hints say what happens (Barcode, Describe); Time sits beside Meal on every form (EDIT-3); Build a recipe says
+  how it divides (REC-4); "Save past fast" appears once a past-fast row is touched (FAST-3); History's recent rows carry
+  the calendar's ▼/●/▲ (HIS-3); travel's S/M/L chips on two centred lines (V21-2) and "6 of 9 muscles got at least a
+  third of their usual sets" (V21-3).
+- **Train/Settings:** the Rest timer definition names the lift's own (TRN-44); Program rules reads "Phase: Lose fat ·
+  Weight increases: you choose · 2.5-lb dumbbell steps" (ADV-4).
+Review fix on merge: the last day with the earlier days exactly on target (or unlogged, counted at it) said "came in 0
+kcal under"; it now reads "…left today, and the week is on budget." No native change.
+
 ## 2026-12-06 — S25 round 21: the sixteenth UX OTA (the template editor opens at the next session's load; re-score pending)
 
 Gated on the full suites (mobile jest 4362/4362, core vitest 2983/2983, tsc, React Compiler skips 6).
