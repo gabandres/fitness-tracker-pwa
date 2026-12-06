@@ -498,12 +498,12 @@ describe('S25 Body (TB-4, TB-8, TB-9)', () => {
     expect(s.queryByTestId('measure-bicep')).toBeNull();
     expect(s.getByTestId('measure-bf-sites')).toHaveTextContent('Waist and neck give your body-fat estimate.');
     expect(s.getByTestId('measure-more')).toHaveTextContent('More: hip, bicep');
-    // Not under the last field, where the decimal pad hid it (S25 r8 BD-6):
-    // in Chest's empty half-row, level with it (S25 r18 BD-5b), not in the
-    // links row above.
-    let row = s.getByTestId('measure-sheet-how').parent;
-    while (row && !within(row).queryByTestId('measure-more')) row = row.parent;
-    expect(within(row!).getByTestId('measure-chest')).toBeTruthy();
+    // Not in the last row, where the decimal pad and its toolbar hid it
+    // (S25 r8 BD-6, again r19 BD-10 after r18 put it in Chest's half-row):
+    // beside "How to measure", above the fields.
+    const row = s.getByTestId('measure-sheet-how').parent!;
+    expect(within(row).getByTestId('measure-more')).toBeTruthy();
+    expect(within(row).queryByTestId('measure-chest')).toBeNull();
     const ids: string[] = [];
     const walk = (n: { props?: { testID?: string }; children?: unknown[] } | string) => {
       if (typeof n === 'string') return;
@@ -511,7 +511,7 @@ describe('S25 Body (TB-4, TB-8, TB-9)', () => {
       (n.children ?? []).forEach((c) => walk(c as never));
     };
     walk(s.toJSON() as never);
-    expect(ids.indexOf('measure-more')).toBeGreaterThan(ids.indexOf('measure-chest'));
+    expect(ids.indexOf('measure-more')).toBeLessThan(ids.indexOf('measure-waist'));
     await fireEvent.press(s.getByTestId('measure-more'));
     expect(s.queryByTestId('measure-more')).toBeNull();
     expect(s.getByTestId('measure-hip')).toBeTruthy();
