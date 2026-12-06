@@ -68,6 +68,9 @@ interface Props {
   /** The day asked about is a trip day: its maintenance is held, so the
    *  "logged everything?" reason names the weekly pace instead (S25 r14 F5). */
   travelDay?: boolean;
+  /** The day being asked about holds an estimated meal (S25 r19 V18-1): the
+   *  unanswered note then says estimates count, so "everything" has a rule. */
+  estimatedDay?: boolean;
   onStartFast: () => void;
   onBreakFast: () => void;
   /** Open the fasting editor: correct a running fast's start, edit the one
@@ -401,7 +404,7 @@ export function metricRows(input: {
 /** Today's daily-metric strip: fasting timer, water quick-add, sleep. The
  *  fasting row re-renders every 30s while a fast is running so the elapsed
  *  clock stays live without a global timer. */
-export function DailyMetrics({ water, sleep, sleepTimes, hunger = null, onSetHunger, dayLogged = null, onSetDayLogged, eveningIsYesterday = false, travelDay = false, activity, usualSteps, fastStartedAt, onAddWater, onSetSleep, onStartFast, onBreakFast, onEditFast, fastedTodayHours, shown = ALL_TRACKERS_ON }: Props) {
+export function DailyMetrics({ water, sleep, sleepTimes, hunger = null, onSetHunger, dayLogged = null, onSetDayLogged, eveningIsYesterday = false, travelDay = false, estimatedDay = false, activity, usualSteps, fastStartedAt, onAddWater, onSetSleep, onStartFast, onBreakFast, onEditFast, fastedTodayHours, shown = ALL_TRACKERS_ON }: Props) {
   const t = useT();
   const locale = useLocale();
   const styles = useThemedStyles(createStyles);
@@ -790,7 +793,9 @@ export function DailyMetrics({ water, sleep, sleepTimes, hunger = null, onSetHun
                     ? t(travelDay ? 'metrics.dayLoggedYesNoteTrip' : 'metrics.dayLoggedYesNote')
                     : dayLogged === false
                       ? t(travelDay ? 'metrics.dayLoggedNoNoteTrip' : 'metrics.dayLoggedNoNote')
-                      : t(travelDay ? 'metrics.dayLoggedUnsetNoteTrip' : 'metrics.dayLoggedUnsetNote')}
+                      : estimatedDay
+                        ? t('metrics.dayLoggedUnsetNoteEstimated')
+                        : t(travelDay ? 'metrics.dayLoggedUnsetNoteTrip' : 'metrics.dayLoggedUnsetNote')}
                 </Text>
               </View>
             </View>

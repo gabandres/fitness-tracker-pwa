@@ -410,6 +410,7 @@ export const esPR: Record<I18nKey, string> = {
   'metrics.dayLoggedUnsetNoteTrip': 'Los días completos mantienen honesto tu ritmo semanal.',
   'metrics.dayLoggedYesNoteTrip': 'Cuenta para tu ritmo semanal',
   'metrics.dayLoggedNoNoteTrip': 'No cuenta para tu ritmo semanal',
+  'metrics.dayLoggedUnsetNoteEstimated': 'Las comidas estimadas cuentan. Toca Sí si están todas.',
   'metrics.dayLoggedClearHint': 'Toca otra vez para borrar tu respuesta',
   'metrics.water': 'Agua',
   'metrics.sleep': 'Sueño',

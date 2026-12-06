@@ -1346,6 +1346,8 @@ function TodayScreen({ onRetry }: { onRetry: () => void }) {
               onSetHunger={(v) => void setHunger(v).catch((e) => metricFailed(e, 'today.hunger'))}
               dayLogged={dayLogged}
               eveningIsYesterday={eveningIsYesterday}
+              // Estimates count toward a complete day (S25 r19 V18-1).
+              estimatedDay={!eveningIsYesterday && todayLogs.some((l) => l.estimateQuality === 'eyeballed')}
               travelDay={isTravelDay(eveningIsYesterday ? dayBefore(todayKey) : todayKey, travelPeriodsOf(todayProfile))}
               onSetDayLogged={(v) => void setDayLogged(v).catch((e) => metricFailed(e, 'today.dayLogged'))}
               // Caught like water and sleep (Today re-score, bug 5): a refused

@@ -39,6 +39,17 @@ describe('Today: "Day fully logged?"', () => {
     expect(view.getByTestId('day-logged-state')).toHaveTextContent('Complete days keep your weekly pace honest.');
   });
 
+  // S25 r19 V18-1: with an estimated Lunch, "everything" had no rule.
+  it('on a day with an estimated meal, says estimates count', async () => {
+    const view = await render(
+      <DailyMetrics water={0} sleep={8} dayLogged={null} onSetDayLogged={jest.fn()} activity={undefined} estimatedDay
+        fastStartedAt={null} onAddWater={noop} onSetSleep={noop} onStartFast={noop} onBreakFast={noop} />,
+    );
+    expect(view.getByTestId('day-logged-state')).toHaveTextContent('Estimated meals count. Tap Yes if every meal is in.');
+    const src = require('fs').readFileSync(require('path').join(__dirname, '..', 'app/(app)/index.tsx'), 'utf8') as string;
+    expect(src).toContain("estimatedDay={!eveningIsYesterday && todayLogs.some((l) => l.estimateQuality === 'eyeballed')}");
+  });
+
   it('Yes and No answer the day', async () => {
     const onSet = jest.fn();
     const view = await today(null, onSet);

@@ -409,6 +409,7 @@ export const ptBR: Record<I18nKey, string> = {
   'metrics.dayLoggedUnsetNoteTrip': 'Dias completos mantêm seu ritmo semanal honesto.',
   'metrics.dayLoggedYesNoteTrip': 'Conta para o seu ritmo semanal',
   'metrics.dayLoggedNoNoteTrip': 'Fica fora do seu ritmo semanal',
+  'metrics.dayLoggedUnsetNoteEstimated': 'Refeições estimadas contam. Toque em Sim se todas estiverem aí.',
   'metrics.dayLoggedClearHint': 'Toque de novo para apagar a resposta',
   'metrics.water': 'Água',
   'metrics.sleep': 'Sono',

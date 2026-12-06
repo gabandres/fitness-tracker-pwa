@@ -450,6 +450,7 @@ export const en = {
   'metrics.dayLoggedUnsetNoteTrip': 'Complete days keep your weekly pace honest.',
   'metrics.dayLoggedYesNoteTrip': 'Counts toward your weekly pace',
   'metrics.dayLoggedNoNoteTrip': 'Left out of your weekly pace',
+  'metrics.dayLoggedUnsetNoteEstimated': 'Estimated meals count. Tap Yes if every meal is in.',
   'metrics.dayLoggedClearHint': 'Tap again to clear your answer',
   'metrics.water': 'Water',
   'metrics.sleep': 'Sleep',
