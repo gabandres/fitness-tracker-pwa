@@ -339,7 +339,12 @@ export function BarcodeScanner({ visible, onClose, onPick, onDenied, onEnterFrom
                 text straight on a camera image measured 1.3–1.5:1 over a
                 bright label, which is what a barcode usually is. */}
             <View style={[styles.overlay, { pointerEvents: 'box-none' }]}>
-              <Text style={[styles.hint, styles.glass]}>{t('barcode.point')}</Text>
+              {/* What happens after the scan, under the instruction (S25 r19
+                  BAR-1): nothing said the food is shown to check first. */}
+              <View style={[styles.glass, { alignItems: 'center', maxWidth: 340 }]} testID="barcode-hint">
+                <Text style={styles.hint}>{t('barcode.point')}</Text>
+                <Text style={styles.hintNext}>{t('barcode.pointNext')}</Text>
+              </View>
               <View style={styles.reticle} />
               {busy ? (
                 <View style={styles.glassRound}>
@@ -488,7 +493,8 @@ const createStyles = ({ colors }: Theme) => StyleSheet.create({
     paddingVertical: space.sm,
   },
   glassRound: { backgroundColor: SCRIM, borderRadius: 24, padding: space.sm },
-  hint: { color: colors.white, fontSize: font.h3, fontWeight: '700' },
+  hint: { color: colors.white, fontSize: font.h3, fontWeight: '700', textAlign: 'center' },
+  hintNext: { color: colors.white, fontSize: font.small, textAlign: 'center', marginTop: 2 },
   permText: { color: colors.white, fontSize: font.body, textAlign: 'center', maxWidth: 320 },
   reticle: {
     width: 240,

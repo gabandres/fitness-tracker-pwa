@@ -788,6 +788,7 @@ export const en = {
   'barcode.permAsk': 'Ignia needs the camera to scan barcodes.',
   'barcode.permAllow': 'Allow camera',
   'barcode.point': 'Point at a barcode',
+  'barcode.pointNext': 'It scans by itself. A new food opens for you to check; one in My Foods is added right away.',
   'barcode.failed': "Couldn't look that barcode up. Check your connection and scan again, or search by name.",
   'barcode.enterFromLabel': 'Enter it from the label',
   'barcode.missNext': 'Scan again, or cancel and type it in from the package label.',
