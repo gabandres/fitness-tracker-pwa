@@ -689,7 +689,7 @@ export const esPR: Record<I18nKey, string> = {
   // ── meal text (natural-language multi-add) ──
   'mealText.open': 'Escribe una comida',
   'mealText.placeholder': 'ej. 2 huevos y una taza de arroz blanco',
-  'mealText.hint': 'Escríbelo como lo dirías. Ignia busca cada alimento y los puedes editar antes de añadir.',
+  'mealText.hint': 'Escríbelo como lo dirías. “2 huevos y una taza de arroz” se vuelve dos alimentos, huevos y arroz, cada uno con su cantidad, para revisar antes de añadir.',
   'mealText.parse': 'Busca los alimentos',
   'mealText.resolving': 'Buscando alimentos…',
   'mealText.reviewHint': 'Los números vienen de la base de datos. Edita lo que quieras y añade.',

@@ -747,7 +747,7 @@ export const en = {
   // ── meal text (natural-language multi-add) ──
   'mealText.open': 'Type a meal',
   'mealText.placeholder': 'e.g. 2 eggs and a cup of white rice',
-  'mealText.hint': 'Write it as you would say it. Ignia finds each food, and you can edit them before adding.',
+  'mealText.hint': 'Write it as you would say it. “2 eggs and a cup of rice” becomes two foods, eggs and rice, each with its amount, to check before adding.',
   'mealText.parse': 'Find foods',
   'mealText.resolving': 'Matching foods…',
   'mealText.reviewHint': 'Numbers come from the food database. Edit anything, then add.',

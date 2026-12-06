@@ -685,7 +685,7 @@ export const ptBR: Record<I18nKey, string> = {
   // ── meal text (natural-language multi-add) ──
   'mealText.open': 'Escrever uma refeição',
   'mealText.placeholder': 'ex.: 2 ovos e uma xícara de arroz branco',
-  'mealText.hint': 'Escreva como você diria. O Ignia encontra cada alimento, e você pode editá-los antes de adicionar.',
+  'mealText.hint': 'Escreva como você diria. “2 ovos e uma xícara de arroz” vira dois alimentos, ovos e arroz, cada um com sua quantidade, para conferir antes de adicionar.',
   'mealText.parse': 'Buscar alimentos',
   'mealText.resolving': 'Procurando os alimentos…',
   'mealText.reviewHint': 'Os números vêm do banco de alimentos. Edite o que quiser e adicione.',
