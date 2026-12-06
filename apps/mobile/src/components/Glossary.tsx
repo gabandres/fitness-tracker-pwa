@@ -39,6 +39,16 @@ export interface GlossarySection {
   collapsed?: boolean;
 }
 
+/**
+ * A definition's first sentence and the rest (S25 r21 GL-3). It ends at the
+ * first ". ", "? " or "! " that a capital, a digit or an opening quote
+ * follows, so "0.82 g" and a range's "2,600–2,850" never split it.
+ */
+export function splitLead(body: string): [string, string] {
+  const m = /^(.+?[.!?])\s+(?=[A-ZÀ-Ý0-9"“«¿¡(])/.exec(body);
+  return m ? [m[1], body.slice(m[0].length)] : [body, ''];
+}
+
 export function Glossary({
   visible,
   onClose,
@@ -140,12 +150,18 @@ export function Glossary({
             {(closed ? [] : section.terms).map((term) => {
               const name = t(`${prefix}.${term}` as I18nKey);
               const body = t(`${prefix}.${term}Body` as I18nKey, termParams?.[term]);
+              const [answer, rest] = splitLead(body);
               // One screen-reader stop per term, name then definition — it
               // was two swipes, the name alone first (train-ux H12).
               return (
                 <View key={term} style={styles.term} accessible accessibilityLabel={`${name}. ${body}`}>
                   <Text style={styles.termName}>{name}</Text>
-                  <Text style={styles.termBody}>{body}</Text>
+                  {/* The answer first, in ink; the detail after it muted
+                      (S25 r21 GL-3): every definition was one grey block. */}
+                  <Text style={styles.termBody}>
+                    <Text style={styles.termAnswer}>{answer}</Text>
+                    {rest ? ` ${rest}` : null}
+                  </Text>
                 </View>
               );
             })}
@@ -178,4 +194,5 @@ const createStyles = ({ colors }: Theme) => StyleSheet.create({
   term: { marginBottom: space.md },
   termName: { fontSize: font.body, fontWeight: '700', color: colors.ink },
   termBody: { fontSize: font.small, color: colors.muted, marginTop: 2, lineHeight: 19 },
+  termAnswer: { color: colors.ink, fontWeight: '600' },
 });

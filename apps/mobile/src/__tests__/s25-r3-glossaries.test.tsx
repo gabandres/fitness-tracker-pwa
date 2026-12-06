@@ -15,8 +15,42 @@ import { DailyMetrics } from '@/components/DailyMetrics';
 
 /** The text of the whole sheet, in reading order. */
 function text(view: Awaited<ReturnType<typeof render>>): string {
-  return view.getAllByText(/./).map((n) => String(n.props.children)).join(' | ');
+  // A definition is one Text holding its first sentence as a nested Text
+  // (S25 r21 GL-3): flatten the children rather than String() them.
+  type Node = { type?: string; children?: (Node | string)[] | null } | string | null;
+  const flat = (n: Node): string => (typeof n === 'string' ? n : (n?.children ?? []).map(flat).join(''));
+  const out: string[] = [];
+  const walk = (n: Node) => {
+    if (!n || typeof n === 'string') return;
+    if (n.type === 'Text') {
+      const s = flat(n);
+      if (s.trim()) out.push(s);
+      return;
+    }
+    (n.children ?? []).forEach(walk);
+  };
+  const json = view.toJSON() as Node | Node[];
+  (Array.isArray(json) ? json : [json]).forEach(walk);
+  return out.join(' | ');
 }
+
+describe('S25 r21 GL-3: each definition leads with its answer', () => {
+  it('splits at the first sentence end, never inside a number or a range', () => {
+    const { splitLead } = jest.requireActual('@/components/Glossary');
+    expect(splitLead('Grams of protein a day. Set from your weight.')).toEqual(['Grams of protein a day.', 'Set from your weight.']);
+    expect(splitLead('About 0.82 g per lb. More text.')).toEqual(['About 0.82 g per lb.', 'More text.']);
+    expect(splitLead('Likely 2,600–2,850 kcal is the range.')).toEqual(['Likely 2,600–2,850 kcal is the range.', '']);
+    expect(splitLead('¿Qué es? ¡Esto!')).toEqual(['¿Qué es?', '¡Esto!']);
+  });
+
+  it('draws the first sentence in ink, the rest muted', async () => {
+    const view = await render(<NumbersGlossary visible onClose={() => undefined} />);
+    const answer = view.getByText('Grams of protein a day.');
+    const { StyleSheet } = jest.requireActual('react-native');
+    const { palettes } = jest.requireActual('@/theme');
+    expect([palettes.light.colors.ink, palettes.dark.colors.ink]).toContain(StyleSheet.flatten(answer.props.style).color);
+  });
+});
 
 describe('S25 r20 GL-2: the glossary\'s range example cannot break at its dash', () => {
   it('holds "2,607–2,855" with word joiners, as the Trends answer does', async () => {
