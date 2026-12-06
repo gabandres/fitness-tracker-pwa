@@ -491,7 +491,7 @@ describe('S25 Body (TB-4, TB-8, TB-9)', () => {
     const s = await render(<BodyScreen />);
     await fireEvent.press(s.getByTestId('add-measurement'));
     // One line with the sites (S25 r12 BD-3).
-    expect(s.getByTestId('measure-bf-sites')).toHaveTextContent("Adds to today's. Waist and neck give body fat.");
+    expect(s.getByTestId('measure-bf-sites')).toHaveTextContent("Adds to today's measurements. Waist and neck give your body fat.");
   });
 
   it('Add measurement on a day with no tape says nothing extra', async () => {

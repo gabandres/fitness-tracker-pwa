@@ -3283,14 +3283,14 @@ export const en = {
   'body.measureBfSites': 'Waist and neck (plus hip for women) give your body-fat estimate.',
   'body.measureBfSitesMale': 'Waist and neck give your body-fat estimate.',
   'body.measureBfSitesFemale': 'Waist, neck and hip give your body-fat estimate.',
-  // One line with "Adds to today's." on a phone (S25 r26 MS-6): two, and the
-  // second sat half under the keypad's bar with Waist focused.
-  'body.measureBfSitesShort': 'Waist and neck (plus hip for women) give body fat.',
-  'body.measureBfSitesShortMale': 'Waist and neck give body fat.',
-  'body.measureBfSitesShortFemale': 'Waist, neck, hip give body fat.',
+  // Complete sentences, even at two lines (S25 r26 MS-6 review): "Adds to
+  // today's." cut the noun to fit one line.
+  'body.measureBfSitesShort': 'Waist and neck (plus hip for women) give your body fat.',
+  'body.measureBfSitesShortMale': 'Waist and neck give your body fat.',
+  'body.measureBfSitesShortFemale': 'Waist, neck and hip give your body fat.',
   'body.measureMore': '+ {fields}',
   'body.measureNeedOne': 'Enter at least one measurement to save.',
-  'body.measureAddsToday': "Adds to today's.",
+  'body.measureAddsToday': "Adds to today's measurements.",
   'body.measureAddsOn': 'Adds to the measurements from {date}.',
   'body.measureNoChange': 'No change since {date}',
   'body.measureTrendSince': '{delta} since {date}',
