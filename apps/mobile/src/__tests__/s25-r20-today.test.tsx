@@ -26,3 +26,13 @@ describe('DIAL-1: one glyph for Write it in (owner pick: the pencil)', () => {
     expect(dial).toMatch(/<Ionicons name="create-outline"/);
   });
 });
+
+describe('BD-13: the past day\'s ◀ ▶ are drawn round buttons, as Back is', () => {
+  it('a bordered circle with a 44 pt target', () => {
+    const src = read('app/history/[date].tsx');
+    const style = src.slice(src.indexOf('  dayArrow: {'), src.indexOf('  dayArrowOff:'));
+    expect(style).toMatch(/borderRadius: \(TARGET - 8\) \/ 2/);
+    expect(style).toMatch(/borderWidth: 1/);
+    expect((src.match(/style=\{\[?styles\.dayArrow[^\n]*\n\s*hitSlop=\{4\}/g) ?? []).length).toBe(2);
+  });
+});
