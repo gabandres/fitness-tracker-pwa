@@ -2542,6 +2542,9 @@ export const en = {
   'history.kcalLeftAtEnd': '{n} kcal under target',
   'history.proteinLeftAtEnd': '{n} g short of target',
   'history.proteinMet': 'Target met',
+  // A past day with no calories logged (S25 r23 DAY-3): not a deficit.
+  'history.nothingLogged': 'Nothing logged',
+  'history.countedAtTarget': "Counted at target in this week's budget",
   'history.noEntries': 'Nothing logged this day.',
   'verify.section': 'email check',
   'verify.title': 'Verify your email.',

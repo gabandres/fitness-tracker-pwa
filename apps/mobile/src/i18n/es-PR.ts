@@ -2361,6 +2361,8 @@ export const esPR: Record<I18nKey, string> = {
   'history.kcalLeftAtEnd': '{n} kcal por debajo de la meta',
   'history.proteinLeftAtEnd': 'faltaron {n} g para la meta',
   'history.proteinMet': 'Meta cumplida',
+  'history.nothingLogged': 'Nada registrado',
+  'history.countedAtTarget': 'Contado en la meta en el presupuesto de esta semana',
   'history.noEntries': 'Nada registrado este día.',
   'verify.section': 'verificación',
   'verify.title': 'Verifica tu correo.',

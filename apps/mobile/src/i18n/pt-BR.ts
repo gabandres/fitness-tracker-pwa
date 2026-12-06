@@ -2343,6 +2343,8 @@ export const ptBR: Record<I18nKey, string> = {
   'history.kcalLeftAtEnd': '{n} kcal abaixo da meta',
   'history.proteinLeftAtEnd': 'faltaram {n} g para a meta',
   'history.proteinMet': 'Meta batida',
+  'history.nothingLogged': 'Nada registrado',
+  'history.countedAtTarget': 'Contado na meta no orçamento desta semana',
   'history.noEntries': 'Nada registrado neste dia.',
   'verify.section': 'confirmação de e-mail',
   'verify.title': 'Confirme o seu e-mail.',

@@ -12,6 +12,7 @@ import {
   fastLengthHours,
   formatBodyWeight,
   dayKeyAt,
+  isoWeek,
   parseYmd,
   summarizeDay,
 } from '@macrolog/core';
@@ -258,6 +259,14 @@ function DayDetailScreen({ onRetry }: { onRetry: () => void }) {
       ? t('history.titleYesterday', { date: dayTitle(dateKey, locale) })
       : dayTitle(dateKey, locale);
   const days = adjacentDays(dateKey, todayKey);
+  // A past day with no calories logged is UNLOGGED (S25 r23 DAY-3), by the
+  // same test as the calendar's "no mark" and the weekly budget's assumed day
+  // (`dayLogs` keeps only rows with calories). It read "2,180 kcal under
+  // target", a deficit nobody ate, while the legend, Trends' shading and the
+  // glossary all treat it as not logged. In the current week the budget
+  // counts it at target, and the card says so.
+  const unlogged = dateKey < todayKey && dayLogs.length === 0;
+  const countedAtTarget = unlogged && isoWeek(new Date(), boundary).keys.includes(dateKey);
   /** Step a day without stacking a screen per step: the route's own param
    *  changes, so back still goes to the calendar (Today re-score — every
    *  diary competitor has previous/next day; here it was back, find, tap). */
@@ -394,7 +403,9 @@ function DayDetailScreen({ onRetry }: { onRetry: () => void }) {
                 of={calorieTarget ? t('history.ofTarget', { n: formatNumber(calorieTarget, locale) }) : t('today.kcal')}
                 ofTestID={calorieTarget ? 'day-calorie-target' : undefined}
                 status={
-                  calorieTarget
+                  calorieTarget && unlogged
+                    ? { text: t('history.nothingLogged'), tone: 'left' }
+                    : calorieTarget
                     ? summary.totalCalories > calorieTarget
                       ? { text: t('history.kcalOver', { n: formatNumber(summary.totalCalories - calorieTarget, locale) }), tone: 'over' }
                       : {
@@ -418,7 +429,9 @@ function DayDetailScreen({ onRetry }: { onRetry: () => void }) {
                 of={proteinTarget ? t('history.ofGrams', { n: formatNumber(proteinTarget, locale) }) : null}
                 ofTestID={proteinTarget ? 'day-protein-target' : undefined}
                 status={
-                  proteinTarget
+                  proteinTarget && unlogged
+                    ? { text: t('history.nothingLogged'), tone: 'left' }
+                    : proteinTarget
                     ? summary.totalProtein >= proteinTarget
                       ? { text: t('history.proteinMet'), tone: 'met' }
                       : {
@@ -432,9 +445,15 @@ function DayDetailScreen({ onRetry }: { onRetry: () => void }) {
                 testID="day-protein"
               />
             </View>
-            <Text style={styles.secondary} testID="day-carbs-fat">
-              {`${t('today.carbs')} ${g(summary.totalCarbs)}  ·  ${t('today.fat')} ${g(summary.totalFat)}`}
-            </Text>
+            {countedAtTarget ? (
+              <Text style={styles.secondary} testID="day-counted-at-target">
+                {t('history.countedAtTarget')}
+              </Text>
+            ) : unlogged ? null : (
+              <Text style={styles.secondary} testID="day-carbs-fat">
+                {`${t('today.carbs')} ${g(summary.totalCarbs)}  ·  ${t('today.fat')} ${g(summary.totalFat)}`}
+              </Text>
+            )}
             {/* The day's weigh-in, inside the card with the day's other
                 numbers (S25 r6 TL-9): under it, it sat loose on the page. */}
             {summary.weightLb != null ? (
