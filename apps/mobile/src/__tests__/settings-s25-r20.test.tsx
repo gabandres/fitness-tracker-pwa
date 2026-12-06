@@ -18,6 +18,15 @@ describe('CON-1: Connected apps\' privacy note follows the cards', () => {
   });
 });
 
+describe('DA-1: Export and Import draw one icon family', () => {
+  it('download-outline and its mirror push-outline', () => {
+    const src = jest.requireActual('fs').readFileSync(jest.requireActual('path').join(__dirname, '..', 'app/settings-account.tsx'), 'utf8');
+    expect(src).toMatch(/name="download-outline"/);
+    expect(src).toMatch(/name="push-outline"/);
+    expect(src).not.toMatch(/cloud-upload-outline/);
+  });
+});
+
 describe('TOUR-2: the tour says its numbers are an example', () => {
   it('the numbers step leads with "An example day"', () => {
     const { en } = jest.requireActual('@/i18n/en');
