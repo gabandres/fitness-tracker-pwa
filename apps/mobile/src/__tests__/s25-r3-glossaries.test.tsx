@@ -121,6 +121,13 @@ describe('S25 r3 glossaries', () => {
     const without = text(await render(<BodyGlossary visible onClose={() => undefined} />));
     expect(without).not.toMatch(/Goal progress/);
   });
+
+  // S25 r25 BD-13: a row's "−0.6 lb" had no "vs previous" anywhere.
+  it('Body says what each weigh-in row\'s change is measured from (BD-13)', async () => {
+    const view = text(await render(<BodyGlossary visible onClose={() => undefined} />));
+    expect(view).toMatch(/Change on each weigh-in/);
+    expect(view).toMatch(/is from the weigh-in before it, not from your start/);
+  });
 });
 
 describe('S25 r22 TRN-43: a hairline under the title once the terms scroll', () => {

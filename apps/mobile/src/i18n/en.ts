@@ -1165,6 +1165,8 @@ export const en = {
   'body.glossary.chartOneBody': 'On the chart the dots are your weigh-ins and the line is the trend. A dash continues the line at your current pace: to your goal date if it is within about three months, otherwise four weeks ahead. A projection, not a promise.',
   'body.glossary.chartPlain': 'Dots and line',
   'body.glossary.chartPlainBody': 'On the chart the dots are your weigh-ins and the line is the trend.',
+  'body.glossary.change': 'Change on each weigh-in',
+  'body.glossary.changeBody': 'In the weigh-in list, each row\'s change is from the weigh-in before it, not from your start.',
   'body.glossary.consistency': 'Weigh-ins',
   'body.glossary.consistencyBody': 'You weighed in on {n} of the last {days} days. The trend needs readings, not a streak: a missed morning costs nothing.',
   'body.glossary.goal': 'Goal progress',

@@ -1037,6 +1037,8 @@ export const esPR: Record<I18nKey, string> = {
   'body.glossary.chartOneBody': 'En la gráfica los puntos son tus pesajes y la línea es la tendencia. Una línea punteada sigue a tu ritmo actual: hasta la fecha de tu objetivo si está a unos tres meses o menos; si no, cuatro semanas adelante. Una proyección, no una promesa.',
   'body.glossary.chartPlain': 'Puntos y línea',
   'body.glossary.chartPlainBody': 'En la gráfica los puntos son tus pesajes y la línea es la tendencia.',
+  'body.glossary.change': 'Cambio en cada pesaje',
+  'body.glossary.changeBody': 'En la lista de pesajes, el cambio de cada fila es desde el pesaje anterior, no desde tu inicio.',
   'body.glossary.consistency': 'Pesajes',
   'body.glossary.consistencyBody': 'Te pesaste {n} de los últimos {days} días. La tendencia necesita lecturas, no una racha: saltarte una mañana no cuesta nada.',
   'body.glossary.goal': 'Progreso hacia el objetivo',

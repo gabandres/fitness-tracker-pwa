@@ -1030,6 +1030,8 @@ export const ptBR: Record<I18nKey, string> = {
   'body.glossary.chartOneBody': 'No gráfico os pontos são suas pesagens e a linha é a tendência. Um tracejado continua a linha no seu ritmo atual: até a data do seu objetivo se ela estiver a uns três meses ou menos; senão, quatro semanas à frente. Uma projeção, não uma promessa.',
   'body.glossary.chartPlain': 'Pontos e linha',
   'body.glossary.chartPlainBody': 'No gráfico os pontos são suas pesagens e a linha é a tendência.',
+  'body.glossary.change': 'Mudança em cada pesagem',
+  'body.glossary.changeBody': 'Na lista de pesagens, a mudança de cada linha é em relação à pesagem anterior, não ao seu início.',
   'body.glossary.consistency': 'Pesagens',
   'body.glossary.consistencyBody': 'Você se pesou em {n} dos últimos {days} dias. A tendência precisa de leituras, não de uma sequência: pular uma manhã não custa nada.',
   'body.glossary.goal': 'Progresso até o objetivo',

@@ -47,7 +47,8 @@ export function BodyGlossary({
 }) {
   const locale = useLocale();
   const metric = unitSystem === 'metric';
-  const terms = [weighedToday ? 'weighInToday' : 'weighIn', 'trend', 'why', 'pace', chart, ...(goal ? ['goal'] : []), ...(consistency ? ['consistency'] : [])];
+  // 'change' (S25 r25 BD-13): a row's "−0.6 lb" said from what nowhere.
+  const terms = [weighedToday ? 'weighInToday' : 'weighIn', 'trend', 'why', 'pace', chart, 'change', ...(goal ? ['goal'] : []), ...(consistency ? ['consistency'] : [])];
   const sections: GlossarySection[] = [{ title: 'body.glossary.title', terms }];
   const termParams: Record<string, Record<string, string | number>> = {
     // A day's water swing, and the pace "holding steady" stops at.
