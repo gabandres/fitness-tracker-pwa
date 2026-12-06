@@ -818,6 +818,8 @@ export const en = {
   // sheets are the same mechanism and should read the same.
   'body.weightLast': 'Last weigh-in: {n} {unit}',
   'body.weightBefore': 'Before that: {n} {unit} on {date}',
+  // S25 r24 BW-2: the trend a weigh-in feeds, under the note.
+  'body.weightTrendLine': 'Your trend now: {n} {unit}. Saving updates it.',
   'body.weightFirst': 'Your first weigh-in.',
   'body.weightPreview': '{from} → {to} {unit}',
   'body.weightRange': 'Enter a weight between {min} and {max} {unit}.',

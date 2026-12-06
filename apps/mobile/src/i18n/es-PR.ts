@@ -756,6 +756,7 @@ export const esPR: Record<I18nKey, string> = {
   // Ver en.ts: los mismos tres estados que water.today / preview / tooMuch.
   'body.weightLast': 'Último pesaje: {n} {unit}',
   'body.weightBefore': 'Antes: {n} {unit} el {date}',
+  'body.weightTrendLine': 'Tu tendencia ahora: {n} {unit}. Guardar la actualiza.',
   'body.weightFirst': 'Tu primer pesaje.',
   'body.weightPreview': '{from} → {to} {unit}',
   'body.weightRange': 'Escribe un peso entre {min} y {max} {unit}.',

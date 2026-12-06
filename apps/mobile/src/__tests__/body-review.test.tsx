@@ -186,6 +186,19 @@ describe('the outlier check (U7)', () => {
     await fireEvent.changeText(s.getByTestId('weight-input'), '180.5');
     expect(s.getByTestId('weight-save').props.accessibilityState).toEqual(expect.objectContaining({ disabled: false }));
   });
+
+  // S25 r24 BW-2: the sheet says the number a weigh-in feeds.
+  it('names the trend now under the note, and no line without one', async () => {
+    mockState = body({ weights: { '2026-09-20': 181.5, [TODAY]: 181 }, trendWeight: 181.2 });
+    const s = await render(<BodyScreen />);
+    await fireEvent.press(s.getByTestId('log-weight'));
+    expect(s.getByTestId('weight-trend-line')).toHaveTextContent('Your trend now: 181.2 lb. Saving updates it.');
+    await fireEvent.press(s.getByTestId('weight-cancel'));
+    mockState = body({ weights: { '2026-09-20': 181.5, [TODAY]: 181 } });
+    const s2 = await render(<BodyScreen />);
+    await fireEvent.press(s2.getByTestId('log-weight'));
+    expect(s2.queryByTestId('weight-trend-line')).toBeNull();
+  });
 });
 
 describe('saving closes on the local write (bug 2) and says how the trend moved (D3)', () => {

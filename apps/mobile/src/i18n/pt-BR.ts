@@ -751,6 +751,7 @@ export const ptBR: Record<I18nKey, string> = {
   'body.logWeight': 'Registrar peso',
   'body.weightLast': 'Última pesagem: {n} {unit}',
   'body.weightBefore': 'Antes: {n} {unit} em {date}',
+  'body.weightTrendLine': 'Sua tendência agora: {n} {unit}. Salvar a atualiza.',
   'body.weightFirst': 'Sua primeira pesagem.',
   'body.weightPreview': '{from} → {to} {unit}',
   'body.weightRange': 'Informe um peso entre {min} e {max} {unit}.',
