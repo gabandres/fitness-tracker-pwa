@@ -150,6 +150,21 @@ function milestoneMarks(milestones: Record<string, Date>, keys: readonly string[
   return { marks, names };
 }
 
+/** The legend's ◆ entry, named (S25 r20 TR-16): a bare "◆ Milestone" was
+ *  read only by touch-and-hold. One milestone on the chart: its name. More:
+ *  how to read them. Null with no diamond drawn. */
+export function milestoneLegend(
+  marks: readonly { index: number }[],
+  names: readonly (readonly string[] | undefined)[],
+  t: TFn,
+): string | null {
+  if (marks.length === 0) return null;
+  const shown = [...new Set(marks.flatMap((m) => names[m.index] ?? []))];
+  return shown.length === 1
+    ? t('trends.legendMilestoneNamed', { name: t(`milestones.${shown[0]}` as I18nKey) })
+    : t('trends.legendMilestones');
+}
+
 /** "milestone: A week of logging" for each milestone on a day. */
 function milestoneWords(names: readonly string[] | undefined, t: TFn): string[] {
   return names?.map((n) => t('trends.chart.milestone', { name: t(`milestones.${n}` as I18nKey) })) ?? [];
@@ -704,7 +719,7 @@ function WeightTrendCardImpl({ keys, series, days, unitSystem, milestones, onOpe
     // times on two tabs. Never the change across the drawn range either (S25
     // r2 TB-1): that was a second answer to the pace question.
     const readout = last != null ? t('trends.weightTrendNow', { trend: formatNumber(last, locale, oneDecimal), u: unit }) : null;
-    return { k, scale, trend, labels, bubbles, summary, readout, marks, weighIns };
+    return { k, scale, trend, labels, bubbles, summary, readout, marks, markLegend: milestoneLegend(marks, names, t), weighIns };
   }, [keys, series, days, unitSystem, milestones, t, locale, unit]);
 
   const lines = useMemo(() => [{ key: 'trend', values: view.trend, color: colors.teal, width: 2.5 }], [view, colors.teal]);
@@ -803,9 +818,10 @@ function WeightTrendCardImpl({ keys, series, days, unitSystem, milestones, onOpe
           <View style={styles.legend} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
             <LegendItem color={colors.teal} label={t('trends.legendTrend')} />
             <LegendItem color={colors.lineStrong} label={t('trends.legendScale')} dot />
-            {/* Every chart that draws a ◆ names it (S25 r14 TR-2). */}
-            {view.marks.length > 0 ? (
-              <Text style={styles.legendText} testID="weight-legend-milestone">{t('trends.legendMilestone')}</Text>
+            {/* Every chart that draws a ◆ names it (S25 r14 TR-2), by its
+                name, on a line of its own (r20 TR-16). */}
+            {view.markLegend ? (
+              <Text style={[styles.legendText, styles.legendMilestone]} testID="weight-legend-milestone">{view.markLegend}</Text>
             ) : null}
           </View>
         </>
@@ -982,7 +998,7 @@ function ProteinTrendCardImpl({ keys, protein, carbs, fat, days, target, milesto
             })
           : t('trends.chart.macroTake', { g: formatNumber(mean, locale) })
       : null;
-    return { k, g, avg, labels, bubbles, summary, readout, marks, logged: logged.length, title };
+    return { k, g, avg, labels, bubbles, summary, readout, marks, markLegend: milestoneLegend(marks, names, t), logged: logged.length, title };
   }, [keys, protein, carbs, fat, macro, isProtein, days, goal, milestones, todayKey, t, locale]);
 
   // `good`, not the macro `protein` green: that one is tuned for fills and
@@ -1090,9 +1106,10 @@ function ProteinTrendCardImpl({ keys, protein, carbs, fat, days, target, milesto
         <LegendItem color={lineColor} label={t('trends.legendProteinAvg')} />
         <LegendItem color={colors.lineStrong} label={dailyLegend} dot />
         {goal > 0 ? <LegendItem color={colors.muted} label={t('trends.legendTarget')} dotted /> : null}
-        {/* Every chart that draws a ◆ names it (S25 r14 TR-2). */}
-        {view.marks.length > 0 ? (
-          <Text style={styles.legendText} testID="protein-legend-milestone">{t('trends.legendMilestone')}</Text>
+        {/* Every chart that draws a ◆ names it (S25 r14 TR-2), by its name,
+            on a line of its own (r20 TR-16). */}
+        {view.markLegend ? (
+          <Text style={[styles.legendText, styles.legendMilestone]} testID="protein-legend-milestone">{view.markLegend}</Text>
         ) : null}
       </View>
     </View>
@@ -1135,6 +1152,7 @@ const createStyles = ({ colors }: Theme) =>
     legendItem: { flexDirection: 'row', alignItems: 'center', gap: 6 },
     legendDot: { width: 6, height: 6, borderRadius: 3 },
     legendText: { fontSize: font.small, color: colors.muted, flexShrink: 1 },
+    legendMilestone: { flexBasis: '100%' },
     link: { minHeight: TARGET, justifyContent: 'center', paddingHorizontal: space.xs },
     linkText: { fontSize: font.small, color: colors.teal, fontWeight: '700' },
   });

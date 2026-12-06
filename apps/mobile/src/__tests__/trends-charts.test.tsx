@@ -22,6 +22,7 @@ import { chartScale, domainOf, indexAtX, linePaths, xAt } from '@/components/cha
 import { maintenanceLine, slopeLabel, targetLine } from '@/components/charts/trend-copy';
 import {
   ExpenditureCard,
+  milestoneLegend,
   ProteinTrendCard,
   rangeDays,
   rangesFor,
@@ -420,10 +421,21 @@ describe('the protein chart', () => {
     expect(earlier.queryByTestId('protein-milestone-key', { includeHiddenElements: true })).toBeNull();
     expect(earlier.queryByText(/touch and hold, then drag to it/, { includeHiddenElements: true })).toBeNull();
     // …but the legend names the mark it draws, as the maintenance hint does (S25 r14 TR-2).
-    expect(earlier.getByTestId('protein-legend-milestone', { includeHiddenElements: true })).toHaveTextContent('◆ Milestone');
+    // By its name, not a bare "◆ Milestone" (S25 r20 TR-16).
+    expect(earlier.getByTestId('protein-legend-milestone', { includeHiddenElements: true })).toHaveTextContent('◆ Milestone: First weigh-in');
     // No diamond on screen, no word for it.
     const none = await render(card(new Date(2026, 8, 1, 9)));
     expect(none.queryByTestId('protein-legend-milestone', { includeHiddenElements: true })).toBeNull();
+  });
+});
+
+describe('the ◆ legend names its milestone (S25 r20 TR-16)', () => {
+  const t = tFor(en);
+  it('one milestone on the chart: its name; several: how to read them; none: nothing', () => {
+    expect(milestoneLegend([{ index: 1 }], [undefined, ['first-weigh-in']], t)).toBe('◆ Milestone: First weigh-in');
+    expect(milestoneLegend([{ index: 0 }, { index: 1 }], [['first-weigh-in'], ['first-weigh-in']], t)).toBe('◆ Milestone: First weigh-in');
+    expect(milestoneLegend([{ index: 0 }], [['first-weigh-in', 'streak-7']], t)).toBe('◆ Milestones: touch and hold one to read it');
+    expect(milestoneLegend([], [['first-weigh-in']], t)).toBeNull();
   });
 });
 
