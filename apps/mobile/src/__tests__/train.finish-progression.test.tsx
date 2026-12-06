@@ -169,7 +169,7 @@ describe('a lift logged in part (S25 Train-2)', () => {
     const ui = await open(train);
     // Why the template is the default here is said beside the choice (r5 TR-1).
     expect(ui.getByTestId('finish-call-press-partial')).toHaveTextContent(
-      /^You did 3 of 6 sets, too few to change the template, so it stays at 100\slb\. Pick 105\slb to start there next time\.$/,
+      /^You did 3 of 6 sets, too few to change the template, so next time starts at 100\slb\. Pick 105\slb to start there instead\.$/,
     );
     expect(ui.getByTestId('finish-toggle-press').props.accessibilityState).toMatchObject({ checked: false });
     // A full lift says nothing of the kind.
@@ -208,12 +208,12 @@ describe('a lift logged in part (S25 Train-2)', () => {
     const radios = ui.getAllByRole('radio').map((r) => r.props.testID);
     expect(radios.indexOf('finish-keep-press')).toBeLessThan(radios.indexOf('finish-toggle-press'));
     expect(ui.queryByText(/move down/)).toBeNull();
-    expect(ui.getByTestId('finish-call-press-partial')).toHaveTextContent(/too few to change the template, so it stays at 100\slb\./);
+    expect(ui.getByTestId('finish-call-press-partial')).toHaveTextContent(/too few to change the template, so next time starts at 100\slb\./);
   });
 });
 
 describe('auto-apply OFF (the default): the template moves only on the tap', () => {
-  it('Complete asks once, with the system action sheet; "Keep original" leaves the template untouched', async () => {
+  it('Complete asks once, with the system action sheet; "Keep original" leaves the load where it is', async () => {
     const train = makeTrain(undefined);
     const ui = await open(train);
     expect(ui.queryByTestId('finish-auto-apply')).toBeNull();
@@ -228,7 +228,14 @@ describe('auto-apply OFF (the default): the template moves only on the tap', () 
     expect(train.finishWorkout).not.toHaveBeenCalled();
     await choose(1);
     await waitFor(() => expect(train.finishWorkout).toHaveBeenCalledTimes(1));
-    expect(train.saveTemplate).not.toHaveBeenCalled();
+    // S25 r19 TRN-28: the load stays, and the choice is recorded as the
+    // lifter's, so the next session opens at 100 lb as well (core
+    // `honourLifterLoad`). Without it the session opened at the call's 105.
+    await waitFor(() => expect(train.saveTemplate).toHaveBeenCalledTimes(1));
+    const press = (train.saveTemplate.mock.calls[0] as unknown as [WorkoutTemplate])[0].exercises[0];
+    expect(press.targetLoad).toBe(100);
+    expect(press.loadLog).toEqual([expect.objectContaining({ to: 100, by: 'user', reason: 'Kept when you finished' })]);
+    expect(press.loadLog?.[0]).not.toHaveProperty('from');
   });
 
   it('"Update Push A" records the workout FIRST, then writes the template whole with the engine entry', async () => {
@@ -281,7 +288,11 @@ describe('auto-apply OFF (the default): the template moves only on the tap', () 
     await fireEvent.press(ui.getByTestId('finish-confirm'));
     await waitFor(() => expect(train.finishWorkout).toHaveBeenCalledTimes(1));
     expect(asked).toBeNull();
-    expect(train.saveTemplate).not.toHaveBeenCalled();
+    // Kept, not moved (S25 r19 TRN-28): the load stays, the pick is logged.
+    await waitFor(() => expect(train.saveTemplate).toHaveBeenCalledTimes(1));
+    const press = (train.saveTemplate.mock.calls[0] as unknown as [WorkoutTemplate])[0].exercises[0];
+    expect(press.targetLoad).toBe(100);
+    expect(press.loadLog).toEqual([expect.objectContaining({ to: 100, by: 'user' })]);
   });
 });
 
@@ -340,7 +351,8 @@ describe('Program v2: the one automatic switch runs AFTER the progression write,
     await fireEvent.press(ui.getByTestId('finish-confirm'));
     await choose(1);
     await waitFor(() => expect(train.maybeAutoSwitchProgram).toHaveBeenCalledTimes(1));
-    expect(train.saveTemplate).not.toHaveBeenCalled();
+    // The only write is the kept call's log entry (S25 r19 TRN-28); the load stays.
+    expect(train.saveTemplate).toHaveBeenCalledTimes(1);
     expect((train.maybeAutoSwitchProgram.mock.calls[0] as unknown as [WorkoutSession, WorkoutTemplate])[1].exercises[0].targetLoad).toBe(100);
   });
 });
@@ -395,13 +407,17 @@ describe('S23-10: lifts added or removed mid-session', () => {
     expect(draft.exercises[1].plannedSets.some((p) => p.weight != null)).toBe(false);
   });
 
-  it('"Keep original" finishes and leaves the template as it was', async () => {
+  it('"Keep original" finishes and leaves the template\'s shape and loads as they were', async () => {
     const train = trainWith(reshaped, false);
     const ui = await open(train);
     await fireEvent.press(ui.getByTestId('finish-confirm'));
     await choose(1);
     await waitFor(() => expect(train.finishWorkout).toHaveBeenCalledTimes(1));
-    expect(train.saveTemplate).not.toHaveBeenCalled();
+    // One write: the kept Press call's log entry (S25 r19 TRN-28), nothing else.
+    await waitFor(() => expect(train.saveTemplate).toHaveBeenCalledTimes(1));
+    const [draft] = train.saveTemplate.mock.calls[0] as unknown as [WorkoutTemplate, string];
+    expect(draft.exercises.map((e) => [e.exerciseId, e.targetLoad])).toEqual(template.exercises.map((e) => [e.exerciseId, e.targetLoad]));
+    expect(draft.exercises[0].loadLog).toEqual([expect.objectContaining({ to: 100, by: 'user' })]);
   });
 
   it('Cancel neither finishes nor writes', async () => {
@@ -482,7 +498,10 @@ describe('S23-10: lifts added or removed mid-session', () => {
     await fireEvent.press(ui.getByTestId('finish-confirm'));
     await waitFor(() => expect(train.finishWorkout).toHaveBeenCalledTimes(1));
     expect(asked).toBeNull();
-    expect(train.saveTemplate).not.toHaveBeenCalled();
+    // The kept Press call is logged (S25 r19 TRN-28); the shape is not touched.
+    await waitFor(() => expect(train.saveTemplate).toHaveBeenCalledTimes(1));
+    const [draft] = train.saveTemplate.mock.calls[0] as unknown as [WorkoutTemplate, string];
+    expect(draft.exercises.map((e) => e.exerciseId)).toEqual(template.exercises.map((e) => e.exerciseId));
   });
 
   it('auto-apply ON never applies structure: it asks about the structure only, and "Keep original" still lands the load moves', async () => {

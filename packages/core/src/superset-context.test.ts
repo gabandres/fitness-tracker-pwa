@@ -15,6 +15,7 @@ import {
   templateClustersByMuscle,
   weekOverlap,
 } from './superset-context';
+import { logKeptLoads } from './progression-apply';
 import { sessionDurationMin } from './train-view';
 import { plannedRestSec, supersetLabel } from './superset';
 import { recommend, resolveEngineConfig } from './progression-engine';
@@ -324,6 +325,22 @@ describe('sessionStartLoad: the load a preview shows is the one the session open
       loadLog: [{ at: '2026-10-10T12:00:00Z', from: 170, to: 180, by: 'user' as const, reason: 'edit' }],
     };
     expect(sessionStartLoad(typed, [held('2026-10-09T12:00:00Z'), held('2026-10-07T12:00:00Z')], null)).toEqual({ load: 180 });
+  });
+  // S25 r19 TRN-28: the finish sheet's "keep" said "stays at 170 lb" while the
+  // editor said "Next session: 175 lb", and the editor was right: nothing
+  // recorded the choice. `logKeptLoads` records it as the lifter's move.
+  it('a call kept at Finish holds the next session at the template, once', () => {
+    const sessions = [held('2026-10-09T12:00:00Z'), held('2026-10-07T12:00:00Z')];
+    expect(sessionStartLoad(row, sessions, null)).toEqual({ load: 175, from: 170 });
+    const kept = logKeptLoads([row], [{ exerciseId: 'bench' }], { at: new Date('2026-10-09T13:00:00Z'), reason: 'kept' })!;
+    expect(kept[0].targetLoad).toBe(170);
+    expect(kept[0].loadLog).toEqual([{ at: '2026-10-09T13:00:00.000Z', to: 170, by: 'user', reason: 'kept' }]);
+    expect(sessionStartLoad(kept[0], sessions, null)).toEqual({ load: 170 });
+    // The session after reads the engine again.
+    expect(sessionStartLoad(kept[0], [held('2026-10-11T12:00:00Z'), ...sessions], null)).toEqual({ load: 175, from: 170 });
+  });
+  it('keeps nothing on a row with no template load', () => {
+    expect(logKeptLoads([{ ...row, targetLoad: undefined }], [{ exerciseId: 'bench' }], { at: NOW, reason: 'kept' })).toBeNull();
   });
   it('a row whose load is on its sets reads it from the first working set', () => {
     const perSet = { ...row, targetLoad: undefined, plannedSets: [{ kind: 'warmup' as const, weight: 95 }, ...[1, 2, 3].map(() => ({ kind: 'working' as const, reps: 8, weight: 170 }))] };

@@ -183,6 +183,32 @@ export function finishProgression(input: {
 }
 
 /**
+ * The finish sheet's "keep" (S25 r19 TRN-28): a proposed move the lifter
+ * turned down. The template's load is unchanged, but without a record of the
+ * choice the next session still opened at the call's load — "it stays at
+ * 170 lb" on the finish sheet, "Next session: 175 lb" in the editor. A
+ * `by: 'user'` entry at the template's own load is the lifter's move that
+ * `honourLifterLoad` holds the next session at, once; the session after reads
+ * the engine again. Rows with no `targetLoad`, and L/R sides, are left alone
+ * (nothing for `honourLifterLoad` to hold them at).
+ */
+export function logKeptLoads(
+  rows: readonly TemplateExercise[],
+  kept: readonly Pick<TemplateLoadChange, 'exerciseId' | 'side'>[],
+  opts: { at: Date; reason: string },
+): TemplateExercise[] | null {
+  const ids = new Set(kept.filter((c) => !c.side).map((c) => c.exerciseId));
+  let changed = false;
+  const out = rows.map((row) => {
+    if (!ids.has(row.exerciseId) || row.targetLoad == null || sidesOf(row).length > 1) return row;
+    changed = true;
+    const entry: LoadChange = { at: opts.at.toISOString(), to: row.targetLoad, by: 'user', reason: opts.reason };
+    return { ...row, loadLog: [...(row.loadLog ?? []), entry] };
+  });
+  return changed ? out : null;
+}
+
+/**
  * The template editor's save: a row whose `targetLoad` the lifter changed by
  * hand gets a `by: 'user'` entry. Rows are matched by exercise id; a new row
  * is not a move (it had no load to move from), and a removed row has nowhere

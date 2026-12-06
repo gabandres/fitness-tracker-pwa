@@ -21,6 +21,7 @@ import {
   checkWeightEntry,
   finishProgression,
   finishSummary,
+  logKeptLoads,
   formatLoad,
   rowUnitSystem,
   isStorableDurationMin,
@@ -231,6 +232,9 @@ export function FinishSheet({
     extras: FinishExtras,
     changes: TemplateLoadChange[],
     shape: TemplateStructureChange[],
+    /** The proposed moves the lifter turned down (S25 r19 TRN-28): the next
+     *  session is held at the template's load for these, as the sheet says. */
+    kept?: TemplateLoadChange[],
   ) => Promise<boolean | void> | boolean | void;
   onClose: () => void;
   /** Discard the workout instead; the owner confirms first. */
@@ -529,11 +533,12 @@ export function FinishSheet({
   /** The rest of `finish`, once the extras are valid and RIR is settled. */
   function proceed(extras: FinishExtras) {
     const chosen = canOffer ? selected : [];
+    const declined = canOffer ? proposed.filter((c) => !chosen.includes(c)) : [];
     // Structure is asked whenever there is a template to write, auto-apply or
     // not: auto-apply moves loads, never the template's shape (S23-10).
     const shape = templateName != null ? structure : [];
     if (chosen.length === 0 && shape.length === 0) {
-      void complete(extras, [], []);
+      void complete(extras, [], [], declined);
       return;
     }
     const fmt = (lbs: number) => formatLoad(lbs, unitSystem);
@@ -548,15 +553,15 @@ export function FinishSheet({
       body: lines.join('\n'),
       confirmText: t('train.rec.finish.askUpdate', { template: templateName ?? '' }),
       secondaryText: t('train.rec.finish.askKeep'),
-      onConfirm: () => void complete(extras, chosen, shape),
-      onSecondary: () => void complete(extras, [], []),
+      onConfirm: () => void complete(extras, chosen, shape, declined),
+      onSecondary: () => void complete(extras, [], [], canOffer ? proposed : []),
     });
   }
 
-  async function complete(extras: FinishExtras, changes: TemplateLoadChange[], shape: TemplateStructureChange[]) {
+  async function complete(extras: FinishExtras, changes: TemplateLoadChange[], shape: TemplateStructureChange[], kept: TemplateLoadChange[]) {
     setBusy(true);
     try {
-      const ok = await onFinish(extras, changes, shape);
+      const ok = await onFinish(extras, changes, shape, kept);
       if (ok === false) setSaveErr(t('train.workoutSaveErr'));
     } catch (e) {
       // A catch that resets and rethrows, then the same reset after it: a
@@ -1585,7 +1590,7 @@ export function TrainFinishSheet({
       zone2NoRpe={zone2NoRpe}
       aboveZone2={(session?.cardio ?? []).some((b) => isAboveZone2(b))}
       onSetRpe={train.dispatch ? setRpe : undefined}
-      onFinish={async (extras, changes, shape) => {
+      onFinish={async (extras, changes, shape, kept = []) => {
         // `finishWorkout` answers `false` when it could not record the
         // finish at all (the hook's boolean contract); a legacy void resolve
         // reads as success. On failure the sheet stays up with the typed
@@ -1610,11 +1615,16 @@ export function TrainFinishSheet({
           const loads = applied ?? (changes.length > 0 ? applyTemplateChanges(tpl.exercises, changes, { at, by: 'engine' }) : null);
           // Then its shape, only when the lifter said "Update" (S23-10) —
           // the lifter's change, so stamped `user`. One write for both.
-          const rows = shape.length > 0
+          const moved = shape.length > 0
             ? applyStructureChanges(loads ?? tpl.exercises, shape, { at, by: 'user' })
             : loads;
+          // A move turned down holds the next session at the template's load
+          // (S25 r19 TRN-28): without this record the session still opened
+          // at the call's load, whatever the sheet said. Not an "update".
+          const held = applied ? null : logKeptLoads(moved ?? tpl.exercises, kept, { at, reason: t('train.rec.finish.keptReason') });
+          const rows = held ?? moved;
           if (rows) {
-            updated = tpl.name;
+            if (moved) updated = tpl.name;
             after = { ...tpl, exercises: rows };
             // Behind the receipt, like the finish itself: a refusal toasts.
             wrote = writeRows(tpl, rows);
