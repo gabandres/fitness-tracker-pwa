@@ -2298,7 +2298,8 @@ export function EntrySheet({
       </TouchableOpacity>
     </View>
     {moreOpen ? (
-      <View style={styles.moreList}>
+      <>
+      <View style={styles.moreList} testID="entry-more-list">
         {/* Scan meal and Scan a barcode are NOT here (S25 r2 ADD-3): both are
             the camera and barcode icons in the search field right above, and
             listing them twice made five doors look like seven. The field's
@@ -2334,10 +2335,12 @@ export function EntrySheet({
             <Text style={styles.moreRowText} maxFontSizeMultiplier={2.2}>{t('entry.importRecipe')}</Text>
           </Tappable>
         ) : null}
+      </View>
         {/* Keep open lives here, not in the header (S25 r12 ADD-3): the header
             row put eleven controls above the first food. A labelled switch
             with what it does under it (S25 r11 ADD-1); one target, the switch
-            is drawn, not a second control. */}
+            is drawn, not a second control. BELOW the list, out of its card
+            (S25 r22 MORE-2): a setting sat in a list of actions. */}
         <TouchableOpacity
           style={[styles.moreRow, styles.keepOpenRow]}
           onPress={toggleKeepOpen}
@@ -2356,7 +2359,7 @@ export function EntrySheet({
             <Switch value={keepOpen} trackColor={{ true: colors.teal }} testID="entry-keep-open-switch" />
           </View>
         </TouchableOpacity>
-      </View>
+      </>
     ) : null}
     {labelBusy ? (
       <Text style={styles.camDeniedText} accessibilityLiveRegion="polite" testID="label-reading">{t('label.reading')}</Text>
@@ -3599,7 +3602,7 @@ const createStyles = ({ scheme, colors, shadow }: Theme) => StyleSheet.create({
   previewUnit: { fontSize: font.body, fontWeight: '600', color: colors.muted },
   previewMacroLine: { fontSize: font.body, fontWeight: '600', color: colors.ink, marginTop: space.sm },
   // Keep open, the More ways list's last row (S25 r12 ADD-3).
-  keepOpenRow: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line },
+  keepOpenRow: { marginTop: space.sm },
   keepOpenBody: { flex: 1 },
   keepOpenHint: { fontSize: font.small, color: colors.muted },
   // The multi-add tally: the form's Save colours, so Done reads as the way out.
