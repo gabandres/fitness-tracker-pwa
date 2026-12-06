@@ -2569,6 +2569,7 @@ export const en = {
   'targets.suggestedCalories': 'Suggested: {n} kcal — computed from your data, not applied while your own number is set.',
   'targets.useAuto': 'Use automatic',
   'targets.save': 'Save targets',
+  'targets.saveHintFix': 'Fix the number marked in red to save.',
   'targets.saved': 'Targets saved.',
   'targets.saveErr': "Couldn't save. Check your connection and try again.",
   'targets.errBelowFloor': 'Below your {n} kcal minimum. Lower it in Settings → Advanced → Minimums first if you really want to go under it.',

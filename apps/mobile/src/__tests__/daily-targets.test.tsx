@@ -99,6 +99,30 @@ describe('Daily targets editor', () => {
     expect(getByTestId('targets-save').props.accessibilityState).toMatchObject({ disabled: false });
   });
 
+  it('a tap on the faint Save says why, and saves nothing (S25 r20 DT-6)', async () => {
+    mockProfile = { targetMode: 'custom', manualCaloriesTarget: 2000 };
+    const { getByTestId, queryByTestId } = await render(<DailyTargetsScreen />);
+    // Not before the tap (SHEET-2), but a screen reader hears it as the hint.
+    expect(queryByTestId('targets-save-reason')).toBeNull();
+    expect(getByTestId('targets-save').props.accessibilityHint).toBe('Change something to save.');
+    await fireEvent.press(getByTestId('targets-save'));
+    expect(getByTestId('targets-save-reason')).toHaveTextContent('Change something to save.');
+    expect(getByTestId('targets-save').props.accessibilityState).toMatchObject({ disabled: true });
+    expect(mockSaveTargetMode).not.toHaveBeenCalled();
+    // An edit that fails a check: the reason points at the red number.
+    await fireEvent.changeText(getByTestId('targets-kcal'), '300');
+    expect(getByTestId('targets-save-reason')).toHaveTextContent('Fix the number marked in red to save.');
+    await fireEvent.press(getByTestId('targets-save'));
+    expect(mockSaveTargetMode).not.toHaveBeenCalled();
+    // A valid edit: the reason goes and Save writes.
+    await fireEvent.changeText(getByTestId('targets-kcal'), '2050');
+    expect(queryByTestId('targets-save-reason')).toBeNull();
+    await act(async () => {
+      await fireEvent.press(getByTestId('targets-save'));
+    });
+    expect(mockSaveTargetMode).toHaveBeenCalledTimes(1);
+  });
+
   it('Automatic says what it does in one short caption (S25 r18 DT-4)', async () => {
     mockProfile = { targetMode: 'auto' };
     const { getByTestId } = await render(<DailyTargetsScreen />);

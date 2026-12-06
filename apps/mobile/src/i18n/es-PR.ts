@@ -2384,6 +2384,7 @@ export const esPR: Record<I18nKey, string> = {
   'targets.suggestedCalories': 'Sugerido: {n} kcal — calculado con tus datos, no se aplica mientras tengas tu propio número.',
   'targets.useAuto': 'Usar automático',
   'targets.save': 'Guardar metas',
+  'targets.saveHintFix': 'Corrige el número marcado en rojo para guardar.',
   'targets.saved': 'Metas guardadas.',
   'targets.saveErr': 'No se pudo guardar. Revisa tu conexión e inténtalo otra vez.',
   'targets.errBelowFloor': 'Está por debajo de tu mínimo de {n} kcal. Bájalo primero en Ajustes → Avanzado → Mínimos si de verdad quieres bajar más.',

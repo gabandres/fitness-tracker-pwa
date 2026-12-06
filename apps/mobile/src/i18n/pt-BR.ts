@@ -2366,6 +2366,7 @@ export const ptBR: Record<I18nKey, string> = {
   'targets.suggestedCalories': 'Sugerido: {n} kcal — calculado com os seus dados, não é aplicado enquanto o seu próprio número estiver definido.',
   'targets.useAuto': 'Usar automático',
   'targets.save': 'Salvar metas',
+  'targets.saveHintFix': 'Corrija o número marcado em vermelho para salvar.',
   'targets.saved': 'Metas salvas.',
   'targets.saveErr': 'Não foi possível salvar. Verifique a sua conexão e tente de novo.',
   'targets.errBelowFloor': 'Abaixo do seu mínimo de {n} kcal. Diminua-o primeiro em Ajustes → Avançado → Mínimos, se você realmente quiser ficar abaixo dele.',
