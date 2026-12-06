@@ -3385,6 +3385,7 @@ export const ptBR: Record<I18nKey, string> = {
   'medication.intro': 'Um registro do que você toma e quando. O Ignia não dá orientação médica.',
   'medication.privacy': 'Nunca sai deste celular. Sair da conta o apaga.',
   'medication.emptyTitle': 'Ainda não há nada aqui',
+  'medication.emptyLead': 'Adicione um para guardar:',
   'medication.empty': 'Por exemplo: uma injeção semanal, às segundas.',
   'medication.emptySchedule': 'A programação: diária, semanal ou a cada alguns dias.',
   'medication.emptyReminder': 'Um lembrete no horário que você escolher, se quiser.',

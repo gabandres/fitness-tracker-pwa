@@ -3402,6 +3402,7 @@ export const esPR: Record<I18nKey, string> = {
   'medication.intro': 'Un registro de lo que tomas y cuándo. Ignia no da consejo médico.',
   'medication.privacy': 'Nunca sale de este teléfono. Cerrar sesión lo borra.',
   'medication.emptyTitle': 'Todavía no hay nada aquí',
+  'medication.emptyLead': 'Añade uno para guardar:',
   'medication.empty': 'Por ejemplo: una inyección semanal, los lunes.',
   'medication.emptySchedule': 'Su horario: diario, semanal o cada ciertos días.',
   'medication.emptyReminder': 'Un recordatorio a la hora que escojas, si lo quieres.',

@@ -190,8 +190,9 @@ describe('the Medication screen', () => {
     expect(ui.getByTestId('medication-privacy')).toHaveTextContent(/^Never leaves this phone\. Signing out removes it\.$/);
     // S25 r8 Visual: the empty state says what a record holds.
     expect(ui.getByTestId('medication-empty')).toHaveTextContent(
-      /Nothing here yet.*daily, weekly or every few days.*A reminder.*Each dose.*a weekly injection, on Mondays\.$/,
+      /Nothing here yetAdd one to keep:.*daily, weekly or every few days.*A reminder.*Each dose.*a weekly injection, on Mondays\.$/,
     );
+    // The lead-in (S25 r19 MED-2).
     expect(ui.queryByTestId('medication-share')).toBeNull();
   });
 

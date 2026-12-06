@@ -3633,6 +3633,7 @@ export const en = {
   'medication.intro': 'A record of what you take and when. Ignia does not give medical advice.',
   'medication.privacy': 'Never leaves this phone. Signing out removes it.',
   'medication.emptyTitle': 'Nothing here yet',
+  'medication.emptyLead': 'Add one to keep:',
   'medication.empty': 'For example: a weekly injection, on Mondays.',
   'medication.emptySchedule': 'Its schedule: daily, weekly or every few days.',
   'medication.emptyReminder': 'A reminder at the hour you pick, if you want one.',

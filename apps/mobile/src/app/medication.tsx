@@ -547,6 +547,9 @@ export default function MedicationScreen() {
                 <Ionicons name="medkit-outline" size={22} color={colors.tealSolid} accessibilityElementsHidden importantForAccessibility="no" />
               </View>
               <Text style={styles.cardTitle} accessibilityRole="header">{t('medication.emptyTitle')}</Text>
+              {/* What the fragments below are (S25 r19 MED-2): "Its schedule: …"
+                  followed the title with no lead-in. */}
+              <Text style={styles.line} testID="medication-empty-lead">{t('medication.emptyLead')}</Text>
               {EMPTY_ROWS.map((r) => (
                 <View key={r.key} style={styles.emptyRow}>
                   <Ionicons name={r.icon} size={18} color={colors.muted} accessibilityElementsHidden importantForAccessibility="no" />
