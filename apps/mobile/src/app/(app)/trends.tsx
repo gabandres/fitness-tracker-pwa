@@ -1476,10 +1476,14 @@ function Budget({
           ? t('trends.budgetTakeShort', { kcal: remainingText, left: leftTodayText })
           : budget.leftToday < 0
             ? t('trends.budgetTakeLastOver', { kcal: remainingText, left: leftTodayText })
-            : t('trends.budgetTakeLast', {
-                left: leftTodayText,
-                saved: formatNumber(Math.round(budget.remaining - budget.leftToday), locale),
-              })
+            : Math.round(budget.remaining - budget.leftToday) <= 0
+              ? // Earlier days exactly on target (or unlogged, counted at
+                // it): no "came in 0 kcal under" (S25 r22 review).
+                t('trends.budgetTakeLastEven', { left: leftTodayText })
+              : t('trends.budgetTakeLast', {
+                  left: leftTodayText,
+                  saved: formatNumber(Math.round(budget.remaining - budget.leftToday), locale),
+                })
         : budget.perDayBelowFloor
           ? t('trends.budgetBelowFloor', { kcal: formatNumber(after, locale), floor: perDay })
           : t(onTrack ? 'trends.budgetTakeOnTrack' : 'trends.budgetTakeTighter', { kcal: perDay });

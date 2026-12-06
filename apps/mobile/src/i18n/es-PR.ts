@@ -1075,6 +1075,7 @@ export const esPR: Record<I18nKey, string> = {
   'trends.budgetTakeOver': 'Te pasaste por {kcal} kcal.',
   'trends.budgetTakeShort': 'A la semana le quedan {kcal} kcal, menos que las {left} kcal que le quedan a hoy.',
   'trends.budgetTakeLast': 'Último día: quedan {left} kcal hoy. Tus días anteriores quedaron {saved} kcal por debajo, así que la semana va dentro del presupuesto.',
+  'trends.budgetTakeLastEven': 'Último día: quedan {left} kcal hoy, y la semana va dentro del presupuesto.',
   'trends.budgetTakeLastOver': 'Último día: {left} kcal por encima de la meta de hoy. La semana sigue {kcal} kcal por debajo del presupuesto.',
   'trends.budgetBelowFloor': 'Para cuadrar serían {kcal} kcal al día después de hoy, por debajo de tu mínimo de {floor} kcal. No bajes de {floor}; la semana cerrará un poco por encima.',
   'trends.budgetAssumed.one': '{n} día sin registrar contado a tu meta',

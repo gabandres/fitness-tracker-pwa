@@ -1201,6 +1201,8 @@ export const en = {
   'trends.budgetTakeOver': 'Over by {kcal} kcal.',
   'trends.budgetTakeShort': 'The week has {kcal} kcal left, less than the {left} kcal today has left.',
   'trends.budgetTakeLast': 'Last day: {left} kcal left today. Your earlier days came in {saved} kcal under, so the week is on budget.',
+  // The last day with the earlier days exactly on target (unlogged days count at it): no "0 kcal under".
+  'trends.budgetTakeLastEven': 'Last day: {left} kcal left today, and the week is on budget.',
   'trends.budgetTakeLastOver': "Last day: {left} kcal over today's target. The week is still {kcal} kcal under budget.",
   'trends.budgetBelowFloor': 'Staying on budget would mean {kcal} kcal a day after today, under your {floor} kcal minimum. Don’t go below {floor}; the week will finish a little over.',
   'trends.budgetAssumed.one': '{n} unlogged day counted at your target',

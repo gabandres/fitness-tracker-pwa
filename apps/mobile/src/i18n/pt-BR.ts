@@ -1068,6 +1068,7 @@ export const ptBR: Record<I18nKey, string> = {
   'trends.budgetTakeOver': 'Acima em {kcal} kcal.',
   'trends.budgetTakeShort': 'Restam {kcal} kcal na semana, menos que as {left} kcal que restam hoje.',
   'trends.budgetTakeLast': 'Último dia: restam {left} kcal hoje. Seus dias anteriores ficaram {saved} kcal abaixo, então a semana está dentro do orçamento.',
+  'trends.budgetTakeLastEven': 'Último dia: restam {left} kcal hoje, e a semana está dentro do orçamento.',
   'trends.budgetTakeLastOver': 'Último dia: {left} kcal acima da meta de hoje. A semana ainda está {kcal} kcal abaixo do orçamento.',
   'trends.budgetBelowFloor': 'Para fechar seriam {kcal} kcal por dia depois de hoje, abaixo do seu mínimo de {floor} kcal. Não coma menos de {floor}; a semana vai fechar um pouco acima.',
   'trends.budgetAssumed.one': '{n} dia sem registro contado na sua meta',

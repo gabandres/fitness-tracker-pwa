@@ -541,6 +541,14 @@ describe('the budget face', () => {
     expect(view.getByTestId('budget-takeaway')).not.toHaveTextContent(/2,150|Eating up to/);
   });
 
+  it('on Sunday with the earlier days exactly on target it never says "0 kcal under" (S25 r22 review)', async () => {
+    mockTrends.mockReturnValue(state({ budget: budgetOf([1850, 1850, 1850, 1850, 1850, 1850], 7, 1850) }));
+    const view = await render(<Trends />);
+    expect(view.getByTestId('budget-takeaway')).toHaveTextContent(
+      /^Last day: 1,850 kcal left today, and the week is on budget\.$/,
+    );
+  });
+
   it('on Sunday over today\'s target, it says how far over and what the week still allows (S25 r21 TR-19)', async () => {
     mockTrends.mockReturnValue(state({ budget: budgetOf([1500, 1500, 1500, 1500, 1500, 1500, 2050], 7, 1850) }));
     const view = await render(<Trends />);
