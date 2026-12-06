@@ -996,6 +996,8 @@ function ProteinTrendCardImpl({ keys, protein, carbs, fat, days, target, dayTarg
     const mean = logged.length ? Math.round(logged.reduce((s, v) => s + v, 0) / logged.length) : 0;
     const dayGoals = dayTargets?.slice(-days);
     const hit = goal > 0 ? g.filter((v, i) => v != null && v >= (dayGoals?.[i] || goal)).length : 0;
+    // The line steps when the target moved in the window (S25 r23 V22-1).
+    const moved = goal > 0 && dayGoals != null && dayGoals.some((v) => Math.abs((v || goal) - goal) >= 0.5);
     const summary = [
       logged.length
         ? isProtein
@@ -1005,7 +1007,7 @@ function ProteinTrendCardImpl({ keys, protein, carbs, fat, days, target, dayTarg
           ? t('trends.chart.proteinEmpty', { days: k.length })
           : t('trends.chart.macroEmpty', { days: k.length, name }),
       goal > 0 && logged.length
-        ? t('trends.chart.proteinSummaryTarget', {
+        ? t(moved ? 'trends.chart.proteinSummaryTargetSteps' : 'trends.chart.proteinSummaryTarget', {
             g: formatNumber(goal, locale),
             hit: formatNumber(hit, locale),
             days: formatNumber(logged.length, locale),
@@ -1051,13 +1053,20 @@ function ProteinTrendCardImpl({ keys, protein, carbs, fat, days, target, dayTarg
     macro === 'carbs' ? (scheme === 'light' ? colors.warn : colors.habitFasting) : macro === 'fat' ? colors.fat : colors.good;
   const lines = useMemo(() => [{ key: 'avg', values: view.avg, color: lineColor, width: 2.5 }], [view, lineColor]);
   const dots = useMemo(() => [{ key: 'protein', values: view.g, color: colors.lineStrong, radius: 2.5 }], [view, colors.lineStrong]);
-  const reference = useMemo(
-    () =>
-      goal > 0
-        ? { value: goal, label: t('trends.chart.proteinTargetLabel', { g: formatNumber(goal, locale) }), color: colors.muted }
-        : undefined,
-    [goal, t, locale, colors.muted],
-  );
+  // Each day is scored against its own target (`dayTargets`), so the line
+  // is drawn the same way (S25 r23 V22-1): a flat 160 over days counted
+  // against 145 put "at target" dots under the target line.
+  const reference = useMemo(() => {
+    if (!(goal > 0)) return undefined;
+    const own = dayTargets?.slice(-days);
+    const steps = own && own.length === view.k.length ? own.map((v) => v || goal) : undefined;
+    return {
+      value: goal,
+      label: t('trends.chart.proteinTargetLabel', { g: formatNumber(goal, locale) }),
+      color: colors.muted,
+      ...(steps ? { steps } : {}),
+    };
+  }, [goal, dayTargets, days, view.k.length, t, locale, colors.muted]);
   const dailyLegend = isProtein ? t('trends.legendProtein') : t('trends.legendDaily');
   const audioGraph = useMemo(
     () => ({

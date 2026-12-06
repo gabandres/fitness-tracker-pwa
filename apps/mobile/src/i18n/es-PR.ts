@@ -1160,6 +1160,7 @@ export const esPR: Record<I18nKey, string> = {
   'trends.chart.bubbleProtein': '{g} g proteína',
   'trends.chart.proteinSummary': 'Proteína en los últimos {days} días, {avg} g al día en promedio en los días registrados.',
   'trends.chart.proteinSummaryTarget': 'La línea punteada es tu meta de {g} g; la alcanzaste {hit} de {days} días registrados.',
+  'trends.chart.proteinSummaryTargetSteps': 'La línea punteada es la meta de cada día, {g} g ahora; la alcanzaste {hit} de {days} días registrados.',
   'trends.chart.proteinEmpty': 'No hay comida registrada en los últimos {days} días.',
   'trends.chart.proteinTargetLabel': 'Meta {g} g',
   'trends.chart.ateSoFar': 'llevas {kcal} kcal registradas hasta ahora',

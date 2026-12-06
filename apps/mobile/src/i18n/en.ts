@@ -1288,6 +1288,8 @@ export const en = {
   'trends.chart.bubbleProtein': '{g} g protein',
   'trends.chart.proteinSummary': 'Protein over the last {days} days, {avg} g a day on average on logged days.',
   'trends.chart.proteinSummaryTarget': 'The dotted line is your {g} g target; you reached it on {hit} of {days} logged days.',
+  // S25 r23 V22-1: the target moved in the window, and the line steps with it.
+  'trends.chart.proteinSummaryTargetSteps': 'The dotted line is each day’s own target, {g} g now; you reached it on {hit} of {days} logged days.',
   'trends.chart.proteinEmpty': 'No food logged in the last {days} days.',
   'trends.chart.proteinTargetLabel': 'Target {g} g',
   'trends.chart.ateSoFar': 'logged {kcal} kcal so far',

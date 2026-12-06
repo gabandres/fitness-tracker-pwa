@@ -1153,6 +1153,7 @@ export const ptBR: Record<I18nKey, string> = {
   'trends.chart.bubbleProtein': '{g} g de proteína',
   'trends.chart.proteinSummary': 'Proteína nos últimos {days} dias, {avg} g por dia em média nos dias registrados.',
   'trends.chart.proteinSummaryTarget': 'A linha pontilhada é a sua meta de {g} g; você a atingiu em {hit} de {days} dias registrados.',
+  'trends.chart.proteinSummaryTargetSteps': 'A linha pontilhada é a meta de cada dia, {g} g agora; você a atingiu em {hit} de {days} dias registrados.',
   'trends.chart.proteinEmpty': 'Nenhuma refeição registrada nos últimos {days} dias.',
   'trends.chart.proteinTargetLabel': 'Meta {g} g',
   'trends.chart.ateSoFar': 'registrou {kcal} kcal até agora',
