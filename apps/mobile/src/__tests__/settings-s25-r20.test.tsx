@@ -1,0 +1,29 @@
+/**
+ * S25 round 20, Settings.
+ */
+import React from 'react';
+jest.mock('firebase/firestore', () => require('@/test-support/memory-firestore').firestoreModule);
+jest.mock('@/lib/firebase', () => ({ db: {}, auth: {} }));
+jest.mock('@/lib/auth', () => ({ useAuth: () => ({ user: null, profile: null, isAdmin: false }) }));
+import { renderWithProviders as render } from '@/test-utils';
+import { addDays, calendarDateKey, type Profile } from '@macrolog/core';
+import { TravelSettingsCard } from '@/components/TravelSettingsCard';
+
+const dayFromToday = (n: number) => calendarDateKey(addDays(new Date(), n));
+
+describe('V17-2: the travel card says when a no-gym week ends', () => {
+  it('names an active home-plan week note and its end date, read-only', async () => {
+    const profile = {
+      homePlan: { notes: [{ from: dayFromToday(-2), to: dayFromToday(3), label: 'No-gym week' }] },
+    } as unknown as Profile;
+    const ui = await render(<TravelSettingsCard uid="u1" profile={profile} offline={false} />);
+    expect(ui.getByTestId('settings-home-plan-note')).toHaveTextContent(/^No-gym week: until .+, then it ends on its own\.$/);
+  });
+  it('says nothing once the note has ended', async () => {
+    const profile = {
+      homePlan: { notes: [{ from: dayFromToday(-9), to: dayFromToday(-1), label: 'No-gym week' }] },
+    } as unknown as Profile;
+    const ui = await render(<TravelSettingsCard uid="u1" profile={profile} offline={false} />);
+    expect(ui.queryByTestId('settings-home-plan-note')).toBeNull();
+  });
+});

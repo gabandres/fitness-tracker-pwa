@@ -3412,6 +3412,7 @@ export const en = {
   'trends.travelCheck.row': '{sets} of {needed} (normal {normal}/wk)',
   'settings.travel.section': 'Travel',
   'settings.travel.none': 'No trip set.',
+  'settings.travel.planNote': '{label}: until {end}, then it ends on its own.',
   'settings.travel.summary': '{label}: {start} → {end}',
   'settings.travel.now': 'Under way',
   'settings.travel.upcoming': 'Upcoming',

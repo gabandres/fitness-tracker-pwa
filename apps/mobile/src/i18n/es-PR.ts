@@ -3187,6 +3187,7 @@ export const esPR: Record<I18nKey, string> = {
   'trends.travelCheck.row': '{sets} de {needed} (normal {normal}/sem)',
   'settings.travel.section': 'Viajes',
   'settings.travel.none': 'No hay viaje.',
+  'settings.travel.planNote': '{label}: hasta el {end}, luego termina sola.',
   'settings.travel.summary': '{label}: {start} → {end}',
   'settings.travel.now': 'En curso',
   'settings.travel.upcoming': 'Próximo',

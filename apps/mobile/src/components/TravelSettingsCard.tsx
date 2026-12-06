@@ -1,9 +1,11 @@
 import { useState } from 'react';
 import { ActivityIndicator, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import {
+  activeHomeNotes,
   activeTravel,
   calendarDateKey,
   DEFAULT_USUAL_STEPS,
+  homePlanOf,
   parseYmd,
   travelPeriodsOf,
   type Profile,
@@ -84,6 +86,9 @@ export function TravelSettingsCard({ uid, profile, offline }: { uid: string; pro
   const today = calendarDateKey(new Date());
   const periods = travelPeriodsOf(profile);
   const shown = focusTrip(periods, today);
+  // A home-plan week note in force today (the no-gym week), read-only, with
+  // its end date (S25 r18 V17-2 rest, r20): no screen said when it ends.
+  const planNotes = activeHomeNotes(homePlanOf(profile as { homePlan?: unknown } | null), today);
   // Altitude in feet on an imperial profile, metres stored (S25 r13 VAC-14).
   const feet = (profile?.unitSystem ?? 'us') === 'us';
   const height = (m: number) => t(feet ? 'settings.travel.feetValue' : 'settings.travel.metersValue', { n: formatNumber(feet ? Math.round(m * FT_PER_M) : m, locale) });
@@ -205,6 +210,11 @@ export function TravelSettingsCard({ uid, profile, offline }: { uid: string; pro
           ) : (
             <Text style={styles.rowValue}>{t('settings.travel.none')}</Text>
           )}
+          {planNotes.map((n) => (
+            <Text key={`${n.from}-${n.label}`} style={styles.rowValue} testID="settings-home-plan-note">
+              {t('settings.travel.planNote', { label: n.label, end: day(n.to) })}
+            </Text>
+          ))}
           {/* Three short lines, not one 40-word block (S25 r18 V17-2). */}
           <Text style={styles.explain} testID="settings-travel-explain">{t('settings.travel.explain')}</Text>
           <TouchableOpacity

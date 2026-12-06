@@ -3170,6 +3170,7 @@ export const ptBR: Record<I18nKey, string> = {
   'trends.travelCheck.row': '{sets} de {needed} (normal {normal}/sem)',
   'settings.travel.section': 'Viagens',
   'settings.travel.none': 'Nenhuma viagem.',
+  'settings.travel.planNote': '{label}: até {end}, depois termina sozinha.',
   'settings.travel.summary': '{label}: {start} → {end}',
   'settings.travel.now': 'Em andamento',
   'settings.travel.upcoming': 'Próxima',
