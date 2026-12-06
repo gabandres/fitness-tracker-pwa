@@ -323,6 +323,7 @@ function TodayScreen({ onRetry }: { onRetry: () => void }) {
     everLogged,
     remindersOn: reminderAsk.remindersOn,
     answered: reminderAsk.answered,
+    todayEntries: todayLogs.length,
   });
   // Which secondary trackers the metrics card draws. Until the device read
   // lands, everything — what Today drew before the switches existed.
