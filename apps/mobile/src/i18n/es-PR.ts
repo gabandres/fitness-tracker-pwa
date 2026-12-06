@@ -1991,7 +1991,7 @@ export const esPR: Record<I18nKey, string> = {
   'train.glossary.warmupPctBody': 'Porcentaje de tu peso de trabajo para esa serie de aproximación.',
   'train.glossary.cardioBlock': 'Bloque de cardio',
   'train.glossary.cardioBlockBody': 'Una carrera, un paseo en bici o una caminata, dentro de un entrenamiento como una serie o por sí sola. Basta con la duración; la distancia, el pulso y el esfuerzo son opcionales.',
-  'train.glossary.modality': 'Modalidad',
+  'train.glossary.modality': 'Tipo de cardio',
   'train.glossary.modalityBody': 'Correr, bici, nadar, remo: agrupa el cardio de tu semana por tipo. ¿No está en la lista? Elige Otro y ponle nombre.',
   'train.glossary.rpe': 'Esfuerzo (RPE)',
   'train.glossary.rpeBody': 'Qué tan duro se sintió, de 1 (un paseo) a 10 (todo lo que tenías). Opcional, como el RIR.',
@@ -3371,7 +3371,7 @@ export const esPR: Record<I18nKey, string> = {
   'train.glossary.rotation': 'Rotación',
   'train.glossary.rotationBody': 'Una vuelta completa por todas tus plantillas, sin importar cuántos días tome.',
   'train.glossary.zone2': 'Zona 2',
-  'train.glossary.zone2Body': 'Cardio suave: cerca del 60–70% de tu ritmo cardíaco máximo, un ritmo en el que podrías conversar. Una sesión cuenta como Zona 2 cuando su ritmo cardíaco promedio es de 120–130 lpm, y Tendencias muestra cuántas sesiones recientes se mantuvieron en ella.',
+  'train.glossary.zone2Body': 'Cardio suave: cerca del 60–70% de tu ritmo cardíaco máximo, un ritmo en el que podrías conversar. Una sesión cuenta como Zona 2 cuando su ritmo cardíaco promedio es de 120–130 lpm (la banda por defecto de Ignia, la misma para todos), y Tendencias muestra cuántas sesiones recientes se mantuvieron en ella.',
   // ── UX_AUDIT §S24 standards sweep (2026-11-19) ──
   // ── UX_AUDIT §S24 standards sweep (2026-11-19) ──
   'relog.open': 'Copiar a hoy…',

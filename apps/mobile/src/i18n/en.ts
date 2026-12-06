@@ -2161,7 +2161,7 @@ export const en = {
   'train.glossary.warmupPctBody': 'Percent of your working weight for that ramp-up set.',
   'train.glossary.cardioBlock': 'Cardio block',
   'train.glossary.cardioBlockBody': 'One run, ride or walk, in a workout like a set or on its own. A duration alone is enough; distance, heart rate and effort are optional.',
-  'train.glossary.modality': 'Modality',
+  'train.glossary.modality': 'Cardio type',
   'train.glossary.modalityBody': 'Run, ride, swim, row: it groups your week\'s cardio by type. Not listed? Pick Other and name it.',
   'train.glossary.rpe': 'Effort (RPE)',
   'train.glossary.rpeBody': 'How hard it felt, from 1 (a stroll) to 10 (everything you had). Optional, like RIR.',
@@ -3600,7 +3600,7 @@ export const en = {
   'train.glossary.rotation': 'Rotation',
   'train.glossary.rotationBody': 'One pass through all of your templates, however many days that takes.',
   'train.glossary.zone2': 'Zone 2',
-  'train.glossary.zone2Body': 'Easy cardio: about 60–70% of your max heart rate, a pace you could hold a conversation at. A session counts as Zone 2 when its average heart rate is 120–130 bpm, and Trends shows how many recent sessions stayed in it.',
+  'train.glossary.zone2Body': 'Easy cardio: about 60–70% of your max heart rate, a pace you could hold a conversation at. A session counts as Zone 2 when its average heart rate is 120–130 bpm (Ignia\'s default band, the same for everyone), and Trends shows how many recent sessions stayed in it.',
   // ── UX_AUDIT §S24 standards sweep (2026-11-19) ──
   // ── UX_AUDIT §S24 standards sweep (2026-11-19) ──
   // S25 r17 PAST-1: on a past day "+ Add" logs to THAT day; this copies to today, and says so.

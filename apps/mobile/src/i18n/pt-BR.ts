@@ -1981,7 +1981,7 @@ export const ptBR: Record<I18nKey, string> = {
   'train.glossary.warmupPctBody': 'Percentual do seu peso de trabalho para aquela série de subida.',
   'train.glossary.cardioBlock': 'Bloco de cardio',
   'train.glossary.cardioBlockBody': 'Uma corrida, pedalada ou caminhada, dentro de um treino como uma série ou sozinha. Só a duração já basta; distância, frequência cardíaca e esforço são opcionais.',
-  'train.glossary.modality': 'Modalidade',
+  'train.glossary.modality': 'Tipo de cardio',
   'train.glossary.modalityBody': 'Corrida, bike, natação, remo: agrupa o cardio da sua semana por tipo. Não está na lista? Escolha Outro e dê um nome.',
   'train.glossary.rpe': 'Esforço (RPE)',
   'train.glossary.rpeBody': 'O quanto pareceu difícil, de 1 (um passeio) a 10 (tudo o que você tinha). Opcional, como o RIR.',
@@ -3354,7 +3354,7 @@ export const ptBR: Record<I18nKey, string> = {
   'train.glossary.rotation': 'Rotação',
   'train.glossary.rotationBody': 'Uma passagem completa por todos os seus modelos, não importa quantos dias leve.',
   'train.glossary.zone2': 'Zona 2',
-  'train.glossary.zone2Body': 'Cardio leve: cerca de 60–70% da sua frequência cardíaca máxima, um ritmo em que daria para conversar. Uma sessão conta como Zona 2 quando a frequência cardíaca média fica em 120–130 bpm, e Tendências mostra quantas sessões recentes ficaram nela.',
+  'train.glossary.zone2Body': 'Cardio leve: cerca de 60–70% da sua frequência cardíaca máxima, um ritmo em que daria para conversar. Uma sessão conta como Zona 2 quando a frequência cardíaca média fica em 120–130 bpm (a faixa padrão do Ignia, a mesma para todos), e Tendências mostra quantas sessões recentes ficaram nela.',
   // ── UX_AUDIT §S24 standards sweep (2026-11-19) ──
   // ── UX_AUDIT §S24 standards sweep (2026-11-19) ──
   'relog.open': 'Copiar para hoje…',

@@ -74,3 +74,10 @@ describe('TRN-31: the RIR sheet\'s first chip is one line like the rest', () => 
     expect(ptBR['train.rirScale.0']).toBe('0 · falha');
   });
 });
+
+describe('TRN-24b: Zone 2 says the band is the default, and the heading is plain', () => {
+  it('names the band as Ignia\'s default and the heading "Cardio type"', () => {
+    expect(en['train.glossary.zone2Body']).toMatch(/120–130 bpm \(Ignia's default band, the same for everyone\)/);
+    expect(en['train.glossary.modality']).toBe('Cardio type');
+  });
+});
