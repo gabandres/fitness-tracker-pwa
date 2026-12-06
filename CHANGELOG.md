@@ -26,7 +26,9 @@ Gated on the full suites (mobile jest 4427/4427, core vitest 2991/2991, tsc, Rea
   merging (stale fields such as the Lower A sessions' old `templateId` go); the profile is still merged and nothing the
   seed does not write is touched. Not run here. **Capture, CAP-2:** s-budget-day scrolls to and taps `budget-bar-area`,
   a plain View around the weekly bars (unverified until the next capture).
-No review fixes on merge. No native change.
+No review fixes on merge. No native change. OTA from `09d582b0` (gated `ota-release.sh`): iOS group
+`1a6a1314-706b-46f2-81d8-43059711d69e` (`e6d2973e…`), Android vc 54 `fe40ae06-17f7-43f0-8617-b29608c39152`
+(`6f26faa4…`), Android vc 53 `9d9f10d4-1ed4-4f47-b9ae-51be6d4b9357` (`e989353d…`).
 
 ## 2026-12-06 — S25 round 24: the nineteenth UX OTA (Milestones shows "21 of 30 days"; the fasting sheet's Save is there from the start; re-score pending)
 
