@@ -4,6 +4,32 @@ Entries below that cite "the row in `apps/mobile/AGENTS.md`" mean the OTA/build
 ledger, which moved verbatim to `apps/mobile/docs/fingerprint-ledger.md` on
 2026-09-14 (AGENTS.md keeps only the current-fingerprint table).
 
+## 2026-12-06 — S25 round 24: the nineteenth UX OTA (Milestones shows "21 of 30 days"; the fasting sheet's Save is there from the start; re-score pending)
+
+Gated on the full suites (mobile jest 4417/4417, core vitest 2991/2991, tsc, React Compiler skips 6). No core change.
+- **Settings, MIL-1 (owner call, relaxes r17):** under "Next milestone: 30 days of logging." a thin teal bar and
+  "21 of 30 days" (the streak Today's chip shows, of the next unearned streak milestone; no "to go"), and a footer that
+  says new milestones appear on their own as you log, weigh in and train. Backfilled rows still say only "Earned".
+- **Today/logging:** the fasting sheet's "Save past fast" is there on arrival, faint, its reason in its name; a faint
+  tap says "Pick when the fast started and ended to save it." and outlines each unpicked row (FAST-5, replaces r22
+  FAST-3 and r23 FAST-4's line); Write it in and Build a recipe say why their confirm is faint only after a tap (FORM-3,
+  replaces ADD-6's resting line; a typed 0 still answers at once); the barcode hint says saved foods are added straight
+  away and others open to check (BAR-2); the hunger scale's 6–10 row starts under 0 and "10 · Starving" sits under 10
+  (HUN-6); the food search's × shows whenever it holds text on iOS (SRCH-5); the trip's estimated Snack opens on S,
+  300 kcal, not the 550 kcal M (V23-2).
+- **Body:** the measurement's day stepper is pinned under the title, out of the scroll, so revealing a focused field no
+  longer cuts it (MS-4); the weigh-in sheet says "Your trend now: 179.2 lb. Saving updates it." (BW-2).
+- **Trends/History:** a stepped target line's label sits at its right end and names the last step (V23-1); the last
+  day's maintenance-ceiling line shows only once today is past its target (TR-24b, display only); an unlogged past day
+  drops its reconstructed "of N kcal" / "of N g" (HIS-5; a protein-only day keeps its protein target).
+- **Train:** the session list stops 12 pt above the rest bar (TRN-46); the RIR sheet outlines last session's answer on
+  the same set and kind and says "Last time: 2 left." (TRN-47, never preselected); "Merge with another exercise" drops
+  its ellipsis (TRN-49); What's new from Settings says "Turn on Protein first" (WN-5).
+- **Seed, TRN-12:** `scripts/seed-demo-account.mjs` tags only the Upper A sessions with the Upper A template (the card
+  then reads "usually 59 min"); takes effect on the next reseed, not run here.
+Review fix on merge: the fasting sheet stays mounted on Today, so a faint Save tap on one visit drew the red outlines
+on the next opening; it now clears on each opening. No native change. OTA_LINE
+
 ## 2026-12-06 — S25 round 23: the eighteenth UX OTA (an unlogged past day says so; Finish says a seen step goes back; re-score pending)
 
 Gated on the full suites (mobile jest 4402/4402, core vitest 2991/2991, tsc, React Compiler skips 6). No core change.
