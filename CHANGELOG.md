@@ -26,9 +26,9 @@ Gated on the full suites (mobile jest 4402/4402, core vitest 2991/2991, tsc, Rea
   (ADV-5); the save reason also clears on scroll (FORM-2b); What's new's label-scan item opens Add food (WN-3); the Coach
   intro says its trend and maintenance are Trends' (CO-4).
 Review fixes on merge: a past day whose only rows are 0 kcal with protein kept "Nothing logged" off the protein column;
-the step-line summary uses the drawn line's own length test. No native change. OTA from `OTA_SHA` (gated
-`ota-release.sh`): iOS group `IOS_GROUP` (`e6d2973e…`), Android vc 54 `A54_GROUP` (`6f26faa4…`), Android vc 53
-`A53_GROUP` (`e989353d…`).
+the step-line summary uses the drawn line's own length test. No native change. OTA from `bbf58d66` (gated
+`ota-release.sh`): iOS group `f2d903e8-3fe8-4162-a1af-05ea1b72f006` (`e6d2973e…`), Android vc 54 `63165b66-0565-4f4e-936d-030228436a29` (`6f26faa4…`), Android vc 53
+`86ec4906-f9a2-42ff-80a1-e8a0c2d7b0dc` (`e989353d…`).
 
 ## 2026-12-06 — S25 round 22: the seventeenth UX OTA (a day's share of the weekly budget stops at maintenance; re-score pending)
 
