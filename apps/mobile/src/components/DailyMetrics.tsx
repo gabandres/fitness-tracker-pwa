@@ -391,6 +391,25 @@ export function askDayLoggedNow(input: { now: Date; eveningIsYesterday: boolean;
   return input.answered || input.eveningIsYesterday || input.now.getHours() >= DAY_LOGGED_FROM_HOUR;
 }
 
+/**
+ * The two evening questions, gated alike (S25 r22 HUNG-5): at 5:58 AM Today
+ * asked "How hungry are you tonight?", a question nobody can answer at
+ * breakfast. Hunger now follows TODAY-3's rule: from the evening on, after
+ * midnight about last night, and always once answered (so it can be changed).
+ */
+export function eveningAsks(input: {
+  now: Date;
+  eveningIsYesterday: boolean;
+  hunger: number | null;
+  dayLogged: boolean | null;
+}): { hunger: boolean; dayLogged: boolean } {
+  const { now, eveningIsYesterday } = input;
+  return {
+    hunger: askDayLoggedNow({ now, eveningIsYesterday, answered: input.hunger != null }),
+    dayLogged: askDayLoggedNow({ now, eveningIsYesterday, answered: input.dayLogged != null }),
+  };
+}
+
 /** The clock {@link askDayLoggedNow} reads: re-read when the day changes and
  *  once more at {@link DAY_LOGGED_FROM_HOUR}, so the question appears at 5 PM
  *  on a Today left open, without a per-minute tick. */
