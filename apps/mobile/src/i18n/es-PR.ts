@@ -715,6 +715,7 @@ export const esPR: Record<I18nKey, string> = {
   'recipe.roundsToZero': 'Una porción redondea a 0 kcal. Usa menos porciones.',
   'recipe.useThis': 'Revisar y añadir',
   'recipe.applyHint': 'Añade al menos un ingrediente con calorías.',
+  'recipe.howItWorks': 'Ignia suma los ingredientes y divide entre las porciones. Revisas una porción antes de registrarla.',
   'recipe.ingredientSearch': 'Busca un alimento',
   'recipe.ingredientHint': 'Escribe un alimento para buscarlo, o cualquier nombre y sus calorías.',
   'recipe.gramsA11y': 'Porción en gramos, ingrediente {n}',

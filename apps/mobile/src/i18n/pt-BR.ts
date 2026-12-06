@@ -711,6 +711,7 @@ export const ptBR: Record<I18nKey, string> = {
   'recipe.roundsToZero': 'Uma porção arredonda para 0 kcal. Use menos porções.',
   'recipe.useThis': 'Revisar e adicionar',
   'recipe.applyHint': 'Adicione pelo menos um ingrediente com calorias.',
+  'recipe.howItWorks': 'O Ignia soma os ingredientes e divide pelas porções. Você confere uma porção antes de registrar.',
   'recipe.ingredientSearch': 'Busque um alimento',
   'recipe.ingredientHint': 'Digite um alimento para buscar, ou qualquer nome e as calorias dele.',
   'recipe.gramsA11y': 'Porção em gramas, ingrediente {n}',

@@ -773,6 +773,7 @@ export const en = {
   'recipe.roundsToZero': 'One serving rounds to 0 kcal. Use fewer servings.',
   'recipe.useThis': 'Review and add',
   'recipe.applyHint': 'Add at least one ingredient with calories.',
+  'recipe.howItWorks': 'Ignia totals the ingredients and divides by the servings. You check one serving before it is logged.',
   'recipe.ingredientSearch': 'Search a food',
   'recipe.ingredientHint': 'Type a food to search, or any name and its calories.',
   'recipe.gramsA11y': 'Portion in grams, ingredient {n}',

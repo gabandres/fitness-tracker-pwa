@@ -510,6 +510,9 @@ export function RecipeBuilder({ onApply, onCancel, onClose, onDirtyChange }: Pro
       {!canApply && !anyInvalid && totals.kcal <= 0 ? (
         <Text style={styles.applyHint} testID="recipe-apply-hint">{t('recipe.applyHint')}</Text>
       ) : null}
+      {/* What happens next (S25 r22 REC-4): the lower half of the sheet was
+          empty, and nothing said what the builder does with the list. */}
+      <Text style={styles.applyHint} testID="recipe-how">{t('recipe.howItWorks')}</Text>
     </View>
   );
 }
