@@ -4,7 +4,7 @@
 # Closes the "Workout logging (Train interactions)" gap coverage.md has carried
 # as the largest remaining one. It is also the only flow that can prove this
 # particular change, because the whole point of it is TEXT A USER CAN READ:
-# a jest test asserting `getByText('0 · to failure')` passes whether or not the
+# a jest test asserting `getByText('0 · failure')` passes whether or not the
 # picker ever opens on screen, and the picker is a panel that unfolds under a
 # set row — exactly the layout that this directory exists to catch.
 #
@@ -267,7 +267,7 @@ appId: fit.ignia.app
 # identity. The cell that OPENS it keeps its per-row id (`set-rir-0-0`).
 - assertVisible:
     id: 'set-sheet-rir-none'
-- assertVisible: '0 · to failure'
+- assertVisible: '0 · failure'
 - assertVisible: '5+ · easy'
 - assertVisible: 'Not tracking'
 - takeScreenshot: .maestro/regression/shots/16-rir-scale
