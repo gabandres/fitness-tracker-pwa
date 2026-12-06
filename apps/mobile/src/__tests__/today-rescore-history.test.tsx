@@ -185,7 +185,8 @@ describe('History day — re-score', () => {
   it('an older day is its date alone', async () => {
     const screen = await render(<DayDetail />);
     expect(screen.queryByText(/^Yesterday · /)).toBeNull();
-    expect(screen.getByTestId('history-relog')).toHaveTextContent('Copy to today…');
+    // One name with Today's chip (S25 r20 LOGA-2).
+    expect(screen.getByTestId('history-relog')).toHaveTextContent('Log again today…');
   });
 
   it("offers a past day's row as Copy to today", async () => {

@@ -3367,8 +3367,8 @@ export const ptBR: Record<I18nKey, string> = {
   'train.glossary.zone2Body': 'Cardio leve: um ritmo em que daria para conversar. Uma sessão conta como Zona 2 quando a frequência cardíaca média fica em 120–130 bpm (a faixa padrão do Ignia, a mesma para todos), e Tendências mostra quantas sessões recentes ficaram nela.',
   // ── UX_AUDIT §S24 standards sweep (2026-11-19) ──
   // ── UX_AUDIT §S24 standards sweep (2026-11-19) ──
-  'relog.open': 'Copiar para hoje…',
-  'relog.title': 'Copiar para hoje',
+  'relog.open': 'Registrar de novo hoje…',
+  'relog.title': 'Registrar de novo hoje',
   'history.titleYesterday': 'Ontem · {date}',
   'relog.selectAll': 'Selecionar tudo',
   'relog.selectNone': 'Limpar',

@@ -3613,8 +3613,9 @@ export const en = {
   // ── UX_AUDIT §S24 standards sweep (2026-11-19) ──
   // ── UX_AUDIT §S24 standards sweep (2026-11-19) ──
   // S25 r17 PAST-1: on a past day "+ Add" logs to THAT day; this copies to today, and says so.
-  'relog.open': 'Copy to today…',
-  'relog.title': 'Copy to today',
+  // S25 r20 LOGA-2: one name for the action, Today's "Log again today".
+  'relog.open': 'Log again today…',
+  'relog.title': 'Log again today',
   // S25 r17 PAST-1: the past day's header when it is yesterday.
   'history.titleYesterday': 'Yesterday · {date}',
   'relog.selectAll': 'Select all',
