@@ -48,8 +48,9 @@ const KIND_ROW_LINE = { flexDirection: 'row', alignItems: 'center', gap: 8 } as 
 /** Six chips, two even rows of three. */
 const RIR_CHIP_EVEN_SIX = { flexBasis: '30%', flexGrow: 1, alignItems: 'center' } as const;
 /** Last time's RIR chip: an ink outline, not a fill — it is a hint, not a
- *  pick (S25 r24 TRN-47). */
-const RIR_CHIP_LAST = (ink: string) => ({ borderColor: ink, borderWidth: 2 });
+ *  pick (S25 r24 TRN-47). DASHED (S25 r25 TRN-51): a solid 2-pt ink border
+ *  read as a selection; only the caption said it was not one. */
+const RIR_CHIP_LAST = (ink: string) => ({ borderColor: ink, borderWidth: 1.5, borderStyle: 'dashed' as const });
 
 /** What the closed sheet shows, in points at 100 % text: the header, the RIR
  *  label and two rows of chips, then either the type row and Remove or the

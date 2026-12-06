@@ -97,8 +97,11 @@ describe('the RIR sheet preselects nothing (TR-12)', () => {
     expect(ui.getByTestId('set-sheet-rir-last')).toHaveTextContent('Last time: 2 left.');
     const last = ui.getByTestId('set-sheet-rir-2');
     expect(last.props.accessibilityState).toEqual({ selected: false, checked: false });
-    expect(StyleSheet.flatten(last.props.style).borderWidth).toBe(2);
+    // Dashed, a hint and not a pick (S25 r25 TRN-51): a solid 2-pt ink border
+    // read as a selection.
+    expect(StyleSheet.flatten(last.props.style)).toMatchObject({ borderWidth: 1.5, borderStyle: 'dashed' });
     expect(StyleSheet.flatten(ui.getByTestId('set-sheet-rir-3').props.style).borderWidth).toBe(1);
+    expect(StyleSheet.flatten(ui.getByTestId('set-sheet-rir-3').props.style).borderStyle).toBeUndefined();
     expect(onRir).not.toHaveBeenCalled();
   });
 
