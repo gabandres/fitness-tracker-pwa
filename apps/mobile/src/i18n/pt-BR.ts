@@ -1391,7 +1391,7 @@ export const ptBR: Record<I18nKey, string> = {
   'homePlan.estimatedDone': '{slot} registrado',
   'homePlan.estimatedName': '{slot} (estimado)',
   'homePlan.weightLine': 'Média de 7 dias {avg} lb ({n} pesagens){vs}',
-  'homePlan.weightChange': '{delta} desde {date}',
+  'homePlan.weightChange': '{delta} em relação aos seus {base} lb do início ({date})',
   'homePlan.weightAvgFrom': 'Média de 7 dias {avg} lb ({n} pesagens), de {base} lb',
   'homePlan.noWeights': 'Ainda sem pesagens nos últimos 7 dias.',
   'homePlan.tapeLine': '{site} {now} in ({delta} vs {base})',

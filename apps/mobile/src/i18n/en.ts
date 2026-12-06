@@ -1543,7 +1543,7 @@ export const en = {
   'homePlan.estimatedDone': '{slot} logged',
   'homePlan.estimatedName': '{slot} (estimated)',
   'homePlan.weightLine': '7-day average {avg} lb ({n} weigh-ins){vs}',
-  'homePlan.weightChange': '{delta} since {date}',
+  'homePlan.weightChange': '{delta} vs your {base} lb start ({date})',
   'homePlan.weightAvgFrom': '7-day average {avg} lb ({n} weigh-ins), from {base} lb',
   'homePlan.noWeights': 'No weigh-ins in the last 7 days yet.',
   'homePlan.tapeLine': '{site} {now} in ({delta} vs {base})',
