@@ -698,6 +698,7 @@ export const ptBR: Record<I18nKey, string> = {
 
   // ── recipe ──
   'recipe.title': 'Montar uma receita',
+  'recipe.nameExample': 'ex.: Chili de peru',
   'recipe.namePlaceholder': 'Nome da receita (opcional)',
   'recipe.ingredientA11y': 'Ingrediente {n}',
   'recipe.kcalA11y': 'Calorias, ingrediente {n}',

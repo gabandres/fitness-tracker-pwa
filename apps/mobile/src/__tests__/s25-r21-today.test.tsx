@@ -1,0 +1,23 @@
+/**
+ * S25 round 21, Today and logging.
+ */
+import React from 'react';
+import { readFileSync } from 'fs';
+import { join } from 'path';
+import { renderWithProviders as render } from '@/test-utils';
+import { en } from '@/i18n/en';
+
+jest.mock('@/lib/auth', () => ({ useAuth: () => ({ user: { uid: 'u1' }, profile: null }) }));
+
+import { RecipeBuilder } from '@/components/RecipeBuilder';
+
+const read = (p: string) => readFileSync(join(__dirname, '..', p), 'utf8');
+
+describe('REC-3: Build a recipe says what goes in the name, and the servings box reads as a field', () => {
+  it('an example in the empty name field; a wider servings box', async () => {
+    const view = await render(<RecipeBuilder onApply={jest.fn()} onCancel={jest.fn()} onClose={jest.fn()} />);
+    expect(view.getByTestId('recipe-name').props.placeholder).toBe(en['recipe.nameExample']);
+    expect(en['recipe.nameExample']).toBe('e.g. Turkey chili');
+    expect(read('components/RecipeBuilder.tsx')).toMatch(/servingsInput: \{ width: 120/);
+  });
+});

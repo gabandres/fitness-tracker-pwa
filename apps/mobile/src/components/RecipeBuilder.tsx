@@ -282,6 +282,9 @@ export function RecipeBuilder({ onApply, onCancel, onClose, onDirtyChange }: Pro
           style={styles.input}
           value={name}
           onChangeText={setName}
+          // An example, so the empty box says what goes in it (S25 r21 REC-3).
+          placeholder={t('recipe.nameExample')}
+          placeholderTextColor={colors.faint}
           accessibilityLabel={t('recipe.namePlaceholder')}
           testID="recipe-name"
         />
@@ -584,7 +587,8 @@ const createStyles = ({ colors }: Theme) => StyleSheet.create({
   ingHead: { marginBottom: -space.xs },
   servingsBox: { gap: space.xs },
   fieldLabel: { fontSize: font.small, color: colors.muted, fontWeight: '600' },
-  servingsInput: { width: 90 },
+  // Wide enough to read as a field, not a chip (S25 r21 REC-3: it was 90).
+  servingsInput: { width: 120, textAlign: 'center' },
   perServing: { alignItems: 'flex-end', gap: space.xs },
   perServingStacked: { alignItems: 'flex-start' },
   perValue: { fontSize: font.body, color: colors.ink, fontWeight: '700' },

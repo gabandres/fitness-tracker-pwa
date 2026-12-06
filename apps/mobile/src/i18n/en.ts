@@ -760,6 +760,7 @@ export const en = {
 
   // ── recipe ──
   'recipe.title': 'Build a recipe',
+  'recipe.nameExample': 'e.g. Turkey chili',
   'recipe.namePlaceholder': 'Recipe name (optional)',
   'recipe.ingredientA11y': 'Ingredient {n}',
   'recipe.kcalA11y': 'Calories, ingredient {n}',

@@ -702,6 +702,7 @@ export const esPR: Record<I18nKey, string> = {
 
   // ── recipe ──
   'recipe.title': 'Crea una receta',
+  'recipe.nameExample': 'p. ej., Chili de pavo',
   'recipe.namePlaceholder': 'Nombre de la receta (opcional)',
   'recipe.ingredientA11y': 'Ingrediente {n}',
   'recipe.kcalA11y': 'Calorías, ingrediente {n}',
