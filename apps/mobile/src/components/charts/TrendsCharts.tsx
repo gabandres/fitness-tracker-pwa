@@ -28,6 +28,7 @@ import { Glyph } from './Glyph';
 import { TrendChart, type TrendChartProps } from './TrendChart';
 import { chartScale } from './chart-geometry';
 import { SegmentedControl } from './SegmentedControl';
+import { windowWords } from './trend-copy';
 import Svg, { Line as SvgLine } from 'react-native-svg';
 
 /** The legend's line swatch, in px — long enough for two dash periods. */
@@ -176,7 +177,7 @@ function milestoneWords(names: readonly string[] | undefined, t: TFn): string[] 
  *  the weight and protein cards follow the maintenance card's chips, and said
  *  nothing about it (review S20). */
 function windowCaption(days: number, t: TFn): string {
-  return t('trends.chart.lastDays', { n: days });
+  return windowWords(days, t, 'caption');
 }
 
 /** The three cards' shared "open this day" wiring, stable across renders. */
@@ -820,6 +821,15 @@ function WeightTrendCardImpl({ keys, series, days, unitSystem, milestones, onOpe
         </View>
       ) : (
         <>
+          {/* Said ABOVE the chart (S25 r21 V16-5): the trip's hollow dots are
+              the chart's newest, so at rest they sat in the tab bar's fade
+              with their legend below the fold, and the trend's flattening
+              read as unexplained. */}
+          {view.hasTrip ? (
+            <Text style={styles.caption} testID="weight-trip-note">
+              {t('trends.weightTripNote')}
+            </Text>
+          ) : null}
           <TrendChart
             dateKeys={view.k}
             lines={lines}

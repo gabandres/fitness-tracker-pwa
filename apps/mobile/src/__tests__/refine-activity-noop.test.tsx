@@ -79,7 +79,7 @@ jest.mock('@/lib/activity-suggestion', () => ({
   }),
 }));
 jest.mock('expo-router/react-navigation', () => ({
-  useNavigation: () => ({ dispatch: jest.fn() }),
+  useNavigation: () => ({ dispatch: jest.fn(), setOptions: (o: object) => require('@/test-support/native-header').setHeaderOptions(o) }),
   usePreventRemove: () => {},
 }));
 jest.mock('expo-router', () => ({
@@ -90,6 +90,10 @@ jest.mock('expo-router', () => ({
 }));
 
 import RefineTargets from '@/app/refine-targets';
+import { HeaderSlot, resetHeaderOptions } from '@/test-support/native-header';
+
+// Save is in the native header since S25 r21 FORM-1: rendered by HeaderSlot.
+beforeEach(() => resetHeaderOptions());
 
 beforeEach(() => {
   mockSaveRefined.mockClear();
@@ -99,7 +103,7 @@ beforeEach(() => {
 
 describe('Refine targets — audit 2026-10-15', () => {
   it('re-tapping the selected activity row leaves the measured multiplier alone', async () => {
-    const screen = await render(<RefineTargets />);
+    const screen = await render(<><RefineTargets /><HeaderSlot /></>);
     await fireEvent.press(screen.getByTestId('refine-activity-moderate'));
     // Nothing changed, so nothing saves (S25 r14 SET-10); a real edit elsewhere
     // still leaves the multiplier alone.
@@ -112,7 +116,7 @@ describe('Refine targets — audit 2026-10-15', () => {
   });
 
   it('tapping away and back to the stored bucket does not clear it either', async () => {
-    const screen = await render(<RefineTargets />);
+    const screen = await render(<><RefineTargets /><HeaderSlot /></>);
     await fireEvent.press(screen.getByTestId('refine-activity-light'));
     await fireEvent.press(screen.getByTestId('refine-activity-moderate'));
     await fireEvent.changeText(screen.getByTestId('refine-age'), '34');
@@ -121,14 +125,14 @@ describe('Refine targets — audit 2026-10-15', () => {
   });
 
   it('a real change of bucket still clears it', async () => {
-    const screen = await render(<RefineTargets />);
+    const screen = await render(<><RefineTargets /><HeaderSlot /></>);
     await fireEvent.press(screen.getByTestId('refine-activity-light'));
     await fireEvent.press(screen.getByTestId('refine-save'));
     expect(mockSaveRefined.mock.calls[0][1].activityMultiplier).toBeNull();
   });
 
   it('refuses inches above 11 and says why', async () => {
-    const screen = await render(<RefineTargets />);
+    const screen = await render(<><RefineTargets /><HeaderSlot /></>);
     await fireEvent.changeText(screen.getByTestId('refine-inches'), '14');
     expect(screen.getByTestId('refine-height-error')).toHaveTextContent(/0 to 11/);
   });

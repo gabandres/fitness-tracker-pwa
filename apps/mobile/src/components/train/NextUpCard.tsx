@@ -38,6 +38,7 @@ export function NextUpCard({
   tag,
   othersBelow = true,
   demoted = false,
+  demotedWhy = 'noGym',
   planDay = false,
   onStart,
   onEdit,
@@ -50,6 +51,10 @@ export function NextUpCard({
   /** Start as the secondary button: a trip's altitude-rest day, when the
    *  card above says to walk only (S25 r14 F1). */
   demoted?: boolean;
+  /** Why the day is demoted: the line says when this template is for (S25
+   *  r21 V20-2). "Done yesterday. Rest today." under the trip's "Log a walk"
+   *  (or inside a no-gym week) mixed rest, walk and gym in one card. */
+  demotedWhy?: 'altitude' | 'noGym';
   next: NextUp;
   /** The template's tag — "Supersets since Oct 11", "Program v2" — the SAME
    *  text its card wears (StartView `templateTag`, train-ux H-N7). */
@@ -78,11 +83,15 @@ export function NextUpCard({
   // A demoted Start (an altitude-rest day, a no-gym week) gets no "or train
   // again" (S25 r17 V16-1): under "Lifting can wait" it was a second answer
   // to "do I lift today?". Start stays below, outlined, for whoever insists.
-  const restHint = recent
-    ? `${t(next.daysAgo === 0 ? 'train.nextDoneToday' : 'train.nextDoneYesterday')} ${t(
-        demoted ? 'train.nextRestOnly' : othersBelow ? 'train.nextRestAgainOthers' : 'train.nextRestAgain',
-      )}`
-    : null;
+  // A demoted day says when this gym session is for (S25 r21 V20-2), not
+  // "Rest today" under a walk.
+  const restHint = demoted
+    ? t(demotedWhy === 'altitude' ? 'train.nextAfterAltitude' : 'train.nextAfterNoGym')
+    : recent
+      ? `${t(next.daysAgo === 0 ? 'train.nextDoneToday' : 'train.nextDoneYesterday')} ${t(
+          othersBelow ? 'train.nextRestAgainOthers' : 'train.nextRestAgain',
+        )}`
+      : null;
 
   return (
     <View style={styles.nextCard} testID="next-up">

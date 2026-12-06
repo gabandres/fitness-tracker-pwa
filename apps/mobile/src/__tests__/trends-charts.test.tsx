@@ -479,6 +479,22 @@ describe('the weight card names one window (S25 r3 TR-5)', () => {
     // No trip in the window: no legend entry, one series.
     const none = await render(<WeightTrendCard {...props} tripPeriods={[{ start: '2026-11-01', end: '2026-11-05' }] as never} />);
     expect(none.queryByTestId('weight-legend-trip', { includeHiddenElements: true })).toBeNull();
+    expect(none.queryByTestId('weight-trip-note')).toBeNull();
+  });
+  // S25 r21 V16-5: at rest the trip dots (the newest) and the legend sat in
+  // the tab bar's fade; the card says it above the chart, where it is seen.
+  it('says above the chart that trip weigh-ins stay out of the trend', async () => {
+    const trip = [{ start: '2026-10-03', end: '2026-10-09' }] as never;
+    const view = await render(<WeightTrendCard {...props} tripPeriods={trip} />);
+    expect(view.getByTestId('weight-trip-note')).toHaveTextContent('Trip weigh-ins (hollow dots) stay out of the trend line.');
+    const ids: string[] = [];
+    const walk = (n: { props?: { testID?: string }; children?: unknown[] } | string) => {
+      if (typeof n === 'string') return;
+      if (n.props?.testID) ids.push(n.props.testID);
+      (n.children ?? []).forEach((c) => walk(c as never));
+    };
+    walk(view.toJSON() as never);
+    expect(ids.indexOf('weight-trip-note')).toBeLessThan(ids.indexOf('weight-trend-chart'));
   });
 });
 

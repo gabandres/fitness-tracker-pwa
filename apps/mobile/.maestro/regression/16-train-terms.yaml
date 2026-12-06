@@ -256,8 +256,8 @@ appId: fit.ignia.app
 # being an exact match — the assert failed on a run where the hierarchy dump
 # showed all seven picker chips plainly present.
 #
-# `set-sheet-rir-none` is rendered by the sheet and by nothing else, so it
-# cannot pass against a closed cell. The three chip labels below are the
+# `set-sheet-rir-0` (it was `set-sheet-rir-none`, the Skip chip removed in S25 r21 TRN-40) is
+# rendered by the sheet and by nothing else, so it cannot pass against a closed cell. The three chip labels below are the
 # content assertions; this one is the state assertion.
 #
 # The ids lost their `-<ex>-<set>` suffix on 2026-09-16 (ADR-0041): the RIR
@@ -266,10 +266,9 @@ appId: fit.ignia.app
 # most one is open at a time, so the row index is no longer part of the
 # identity. The cell that OPENS it keeps its per-row id (`set-rir-0-0`).
 - assertVisible:
-    id: 'set-sheet-rir-none'
+    id: 'set-sheet-rir-0'
 - assertVisible: '0 · failure'
 - assertVisible: '5+ · easy'
-- assertVisible: 'Not tracking'
 - takeScreenshot: .maestro/regression/shots/16-rir-scale
 - tapOn:
     id: 'set-sheet-rir-2'

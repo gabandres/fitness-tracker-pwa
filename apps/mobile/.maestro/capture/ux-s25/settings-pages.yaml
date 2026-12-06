@@ -10,6 +10,10 @@ appId: fit.ignia.app
 - tapOn: {id: 'settings-daily-targets', optional: true}
 - waitForAnimationToEnd: {timeout: 4000}
 - takeScreenshot: ${OUT}/p-daily-targets
+# Save is in the header since S25 r21 FORM-1. Untouched it is faint: a tap saves nothing and
+# shows why (DT-6), which no round had captured.
+- tapOn: {id: 'targets-save', optional: true}
+- takeScreenshot: ${OUT}/p-daily-targets-save-reason
 - swipe: {start: '3%,80%', end: '3%,35%'}
 - takeScreenshot: ${OUT}/p-daily-targets-02
 - swipe: {start: '3%,80%', end: '3%,35%'}
@@ -24,6 +28,10 @@ appId: fit.ignia.app
 - tapOn: {id: 'settings-refine', optional: true}
 - waitForAnimationToEnd: {timeout: 4000}
 - takeScreenshot: ${OUT}/p-refine
+# Save is in the header since S25 r21 FORM-1. Untouched it is faint: a tap saves nothing and
+# shows why (DT-6), which no round had captured.
+- tapOn: {id: 'refine-save', optional: true}
+- takeScreenshot: ${OUT}/p-refine-save-reason
 - swipe: {start: '3%,80%', end: '3%,35%'}
 - takeScreenshot: ${OUT}/p-refine-02
 - swipe: {start: '3%,80%', end: '3%,35%'}

@@ -12,13 +12,13 @@ const read = (p: string) => readFileSync(join(__dirname, '..', p), 'utf8');
 describe('TRN-16 — the open grid says which number the next session uses', () => {
   it('a line under the grid, shown exactly when the row says the next session starts elsewhere', () => {
     const src = read('components/train/TemplateEditorModal.tsx');
-    expect(src).toMatch(/\{nextStart && start\?\.load != null \? \(\s*<Text style=\{styles\.tplExMeta\} testID=\{`template-grid-next-\$\{i\}`\}>/);
-    expect(src).toMatch(/t\('train\.editor\.gridNextStart', \{ load: formatLoad\(start\.load, unitSystem\) \}\)/);
-    // One sentence since S25 r18 TRN-16b; the row above names both weights.
-    expect(en['train.editor.gridNextStart']).toBe('Type a weight here to start at it next time instead of {load}.');
-    expect(en['train.editor.nextStart']).toBe('next session {load}');
-    // On the meta line since S25 r19 TRN-16c: the template's load is said once.
-    expect(src).toContain('const metaWithNext = nextStart ? `${metaLine} → ${nextStart}` : metaLine;');
+    expect(src).toMatch(/\{startShown \? \(\s*<Text style=\{styles\.tplExMeta\} testID=\{`template-grid-next-\$\{i\}`\}>/);
+    expect(src).toMatch(/t\('train\.editor\.gridNextStart', \{ from: formatLoad\(startShown\.lb, unitSystem\) \}\)/);
+    // Since S25 r21 TRN-37 the boxes hold the next session's load; the line
+    // says where it came from (behaviour: train.s25-r21).
+    expect(en['train.editor.gridNextStart']).toBe('Ignia moved this from {from} after your last session. Type another weight to start there instead.');
+    // On the meta line, in the preview's words (S25 r21 TRN-38).
+    expect(src).toContain('const metaWithNext = nextWhy ? `${metaLine} · ${nextWhy}` : metaLine;');
     expect(src).not.toContain('template-ex-next-');
   });
 });

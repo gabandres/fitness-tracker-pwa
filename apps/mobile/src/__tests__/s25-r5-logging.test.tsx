@@ -125,7 +125,7 @@ describe('FAST-1 / SHEET-1 — the fasting sheet', () => {
   const inks = [palettes.light.colors.ink, palettes.dark.colors.ink];
   const accents = [palettes.light.colors.accent, palettes.dark.colors.accent];
 
-  it('Start now is the ink primary; Save is the outlined "Save past fast"', async () => {
+  it('Start now is the ink primary; "Save past fast" is the header\'s text button (S25 r21 SAVE-1)', async () => {
     const view = await render(
       <FastSheet visible mode="add" onStartNow={jest.fn()} onSave={jest.fn()} onClose={jest.fn()} />,
     );
@@ -134,7 +134,10 @@ describe('FAST-1 / SHEET-1 — the fasting sheet', () => {
     expect(accents).not.toContain(start.backgroundColor);
     const save = view.getByTestId('fast-save');
     expect(save).toHaveTextContent('Save past fast');
-    expect(StyleSheet.flatten(save.props.style).backgroundColor).toBe('transparent');
+    // Top right since S25 r21 SAVE-1, a text button with no fill; faint until
+    // both times are picked.
+    expect(StyleSheet.flatten(save.props.style).backgroundColor).toBeUndefined();
+    expect(save.props.accessibilityState).toMatchObject({ disabled: true });
   });
 
   it('the past fast opens blank — no guessed times — until each row is picked (S25 r13 FAST-1)', async () => {
@@ -148,13 +151,13 @@ describe('FAST-1 / SHEET-1 — the fasting sheet', () => {
         onClose={jest.fn()}
       />,
     );
-    expect(view.getByTestId('fast-start-row')).toHaveTextContent(/Pick a time/);
-    expect(view.getByTestId('fast-end-row')).toHaveTextContent(/Pick a time/);
+    expect(view.getByTestId('fast-start-row')).toHaveTextContent(/Pick a day and time/);
+    expect(view.getByTestId('fast-end-row')).toHaveTextContent(/Pick a day and time/);
     expect(view.queryByTestId('fast-duration')).toBeNull();
     expect(view.getByTestId('fast-save').props.accessibilityState).toMatchObject({ disabled: true });
     await fireEvent.press(view.getByTestId('fast-start-row'));
     await fireEvent.press(view.getByTestId('fast-end-row'));
-    expect(view.getByTestId('fast-start-row')).not.toHaveTextContent(/Pick a time/);
+    expect(view.getByTestId('fast-start-row')).not.toHaveTextContent(/Pick a day and time/);
     expect(view.getByTestId('fast-duration')).toBeTruthy();
     expect(view.getByTestId('fast-save').props.accessibilityState).toMatchObject({ disabled: false });
   });

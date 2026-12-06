@@ -41,6 +41,10 @@ appId: fit.ignia.app
 - takeScreenshot: ${OUT}/${VAC}-trends
 - swipe: {start: '3%,80%', end: '3%,40%'}
 - takeScreenshot: ${OUT}/${VAC}-trends-02
+# The weight card's end (S25 r21 V16-5): its newest (trip) dots and legend sat in the tab-bar
+# fade in -02. Scrolled to the end, the scroll's TAB_SCROLL_BAND clears them.
+- scrollUntilVisible: {element: {id: 'weight-legend-trip'}, direction: DOWN, timeout: 10000, centerElement: true, optional: true}
+- takeScreenshot: ${OUT}/${VAC}-trends-03
 - tapOn: {id: 'tab-train', optional: true}
 - waitForAnimationToEnd: {timeout: 4000}
 - takeScreenshot: ${OUT}/${VAC}-train

@@ -161,8 +161,12 @@ export function HomeCheckInCard({
       {r.avgWeightLb != null && b.weightLb != null && r.weightDelta != null ? (
         <>
           <Text style={styles.change} testID="home-checkin-change">
+            {/* Names what it compares with (S25 r21 V20-1): "−0.9 lb since Nov
+                22" sat beside a chart that fell ~3 lb since then, because the
+                base is the weight stored with the plan, not that day's trend. */}
             {t('homePlan.weightChange', {
               delta: `${signed(r.weightDelta)} lb`,
+              base: n(b.weightLb),
               date: formatDate(parseYmd(b.date), locale, { month: 'short', day: 'numeric' }),
             })}
           </Text>

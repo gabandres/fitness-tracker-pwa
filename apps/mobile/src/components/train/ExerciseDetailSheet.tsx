@@ -550,7 +550,13 @@ export const ExerciseDetailSheet = memo(function ExerciseDetailSheet({
                   {/* Its consequence under it (TRN-8), the sentence the
                       confirmation says too. */}
                   <View style={{ flex: 1, gap: 2 }}>
-                    <Text style={[styles.manageListText, styles.manageDanger]}>{t('train.delete')}</Text>
+                    {/* The app's one destructive row (S25 r21 TRN-34b): trash
+                        icon and "Delete exercise", as Past workout's "Delete
+                        workout" and the editor's "Delete template". */}
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs }}>
+                      <Ionicons name="trash-outline" size={16} color={colors.danger} />
+                      <Text style={[styles.manageListText, styles.manageDanger]} testID="exercise-delete-label">{t('train.deleteExerciseRow')}</Text>
+                    </View>
                     <Text style={styles.sheetHint} testID="exercise-delete-sub">{t('train.deleteExerciseBody')}</Text>
                   </View>
                 </TouchableOpacity>

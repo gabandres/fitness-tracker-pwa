@@ -1468,7 +1468,13 @@ function Budget({
     : short
       ? t('trends.budgetTakeShort', { kcal: remainingText, left: leftTodayText })
       : after == null
-        ? t('trends.budgetTakeLast', { kcal: remainingText })
+        ? // The last day (S25 r21 TR-19): the week's leftover and Today's
+          // "left" are different numbers (2,314 vs 867: the earlier days'
+          // savings), and the card printed both as "left". One sentence
+          // names both; the Remaining row is not drawn. Display only.
+          budget.remaining < budget.leftToday
+          ? t('trends.budgetTakeShort', { kcal: remainingText, left: leftTodayText })
+          : t(budget.leftToday < 0 ? 'trends.budgetTakeLastOver' : 'trends.budgetTakeLast', { kcal: remainingText, left: leftTodayText })
         : budget.perDayBelowFloor
           ? t('trends.budgetBelowFloor', { kcal: formatNumber(after, locale), floor: perDay })
           : t(onTrack ? 'trends.budgetTakeOnTrack' : 'trends.budgetTakeTighter', { kcal: perDay });
@@ -1689,7 +1695,8 @@ function Budget({
         </Text>
       ) : null}
       <View style={styles.divider} />
-      <View style={styles.kv}>
+      {after == null && !over ? null : (
+      <View style={styles.kv} testID="budget-remaining-row">
         <Text style={styles.kvLabel}>{t('trends.budgetRemaining')}</Text>
         {/* Same pair as the insights tile: `good`, not `accent`, against
             `danger` — the sign glyph below is the non-colour cue. */}
@@ -1698,6 +1705,7 @@ function Budget({
           {formatNumber(Math.abs(Math.round(budget.remaining)), locale)}{' '}{t('trends.kcalUnit')}
         </Text>
       </View>
+      )}
       {/* Remaining splits into the two rows below, and they add back up
           (S25 r6 TR-1): today's "left" exactly as Today prints it, then the
           per-day figure for each day after today. The value keeps its width

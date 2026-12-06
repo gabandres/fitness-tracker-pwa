@@ -99,6 +99,11 @@ it('the composer has a visible label, and a question passed in is typed but not 
   // prefilled question is not outside it (S25 r6 CO-1b): 14 days of meals
   // and weigh-ins, and the estimator's longer weight trend.
   expect(screen.getByText(/last 14 days of meals and weigh-ins, plus your longer weight trend/)).toBeTruthy();
+  // It says the text is a suggestion while untouched (S25 r21 CO-3), and not
+  // once the user changes it.
+  expect(screen.getByTestId('coach-suggested')).toHaveTextContent('Suggested question: edit it, or tap Ask.');
+  await fireEvent.changeText(screen.getByTestId('coach-input'), 'Is my protein enough?');
+  expect(screen.queryByTestId('coach-suggested')).toBeNull();
 });
 
 it('says how many QUESTIONS are left, and why Ask is greyed (S25 r2 TB-14)', async () => {

@@ -20,6 +20,7 @@ import { confirm } from '@/components/ConfirmSheet';
 import { SheetHeader } from '@/components/SheetHeader';
 import { KeyboardBar, useKeyboardBarId, useKeyboardBarProps } from '@/components/KeyboardBar';
 import { type I18nKey, type Locale, useLocale, useT } from '@/i18n';
+import { capitalizeFirst } from '@/i18n/grammar';
 import { measureUnitLabel } from '@/lib/unit-labels';
 import { announce } from '@/lib/a11y';
 import { useRevealFocusedInput } from '@/lib/use-reveal-focused-input';
@@ -283,7 +284,7 @@ export function MeasurementSheet({
       testID="measure-more"
     >
       <Text style={styles.howText}>
-        {t('body.measureMore', { fields: extra.map((f) => t(f.labelKey).toLowerCase()).join(', ') })}
+        {t('body.measureMore', { fields: capitalizeFirst(extra.map((f) => t(f.labelKey).toLowerCase()).join(', '), locale) })}
       </Text>
     </TouchableOpacity>
   ) : null;
@@ -297,7 +298,7 @@ export function MeasurementSheet({
           ? t('body.measureAddsToday')
           : t('body.measureAddsOn', { date: formatDate(parseYmd(dateKey), locale, { month: 'short', day: 'numeric' }) }),
         sex === 'female' ? t('body.measureBfSitesShortFemale') : sex === 'male' ? t('body.measureBfSitesShortMale') : t('body.measureBfSitesShort'),
-      ].join(' · ')
+      ].join(' ')
     : sex === 'female'
       ? t('body.measureBfSitesFemale')
       : sex === 'male'
@@ -599,6 +600,9 @@ function MeasureField({
   const barId = useKeyboardBarId(`measure-${field.key}-bar`);
   const barProps = useKeyboardBarProps(barId);
   const label = t(field.labelKey);
+  // The field with the cursor says so (S25 r21 MS-1): with the keypad up
+  // nothing marked which of the four boxes was being typed into.
+  const [focused, setFocused] = useState(false);
   return (
     <View style={styles.measureField}>
       <Text style={styles.fieldLabel}>{label}</Text>
@@ -627,7 +631,7 @@ function MeasureField({
         // flex:1 resolves to flexBasis:0 on the vertical axis and collapses the
         // box to its padding — the digits were typed and saved, but clipped
         // out of view (2026-08-05).
-        style={[styles.measureInput, styles.measureInputUnit]}
+        style={[styles.measureInput, styles.measureInputUnit, focused && styles.measureInputFocused]}
         // Empty, no placeholder (S25 r5 BD-2): "Optional" four times was
         // noise — "Enter at least one measurement" above says it once, and
         // the last value sits on its own line under the label. (A grey "0"
@@ -635,7 +639,11 @@ function MeasureField({
         keyboardType="decimal-pad"
         value={value}
         onChangeText={onChange}
-        onFocus={onFocusField}
+        onFocus={() => {
+          setFocused(true);
+          onFocusField();
+        }}
+        onBlur={() => setFocused(false)}
         // Android's action key moves on, and on the last field it SAVES.
         // iOS's bar has ‹ › and Done (S25 r11 TB-7): without it nothing put
         // the decimal pad away. Done only dismisses; the header's Save is
@@ -688,6 +696,9 @@ const createStyles = ({ colors }: Theme) =>
       fontSize: font.h3,
       color: colors.ink,
     },
+    // Teal and 2 wide while it has the cursor (MS-1); the padding gives back
+    // the extra width so the digits do not shift.
+    measureInputFocused: { borderColor: colors.teal, borderWidth: 2, paddingHorizontal: space.md - 1, paddingVertical: space.md - 1 },
     // Room on the right for the unit drawn over it.
     measureInputUnit: { paddingRight: space.xl + space.md },
     unitInField: { position: 'absolute', right: space.md, top: 0, bottom: 0, justifyContent: 'center' },

@@ -83,6 +83,13 @@ export default function WhatsNew() {
   function openLink(href: '/medication' | '/settings') {
     haptics.tap();
     void markWhatsNewSeen();
+    // Opened FROM Settings, "Turn on Protein first" goes back to it (S25 r21
+    // WN-4): a replace put a second Settings where What's new was, and back
+    // then landed on an identical Settings.
+    if (href === '/settings' && fromSettings && router.canGoBack()) {
+      router.back();
+      return;
+    }
     router.replace(href as Href);
   }
 

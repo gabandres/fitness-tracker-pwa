@@ -1,17 +1,13 @@
 import { type Href, useRouter } from 'expo-router';
 import { useNavigation, usePreventRemove } from 'expo-router/react-navigation';
-import Ionicons from '@/components/Icon';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  ActivityIndicator,
-  Pressable,
   StyleSheet,
   Text,
   TextInput,
   TouchableOpacity,
   View,
 } from 'react-native';
-import Animated from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 import {
@@ -40,11 +36,10 @@ import { useAuth } from '@/lib/auth';
 import { saveTargetMode } from '@/lib/ledger';
 import * as haptics from '@/lib/haptics';
 import { announce } from '@/lib/a11y';
-import { popIn } from '@/lib/motion';
 import { useStacked } from '@/lib/font-scale';
 import { useTheme, useThemedStyles, type Theme } from '@/lib/theme-context';
 import { contentColumn, font, radius, space, TARGET } from '@/theme';
-import { Touchable } from '@/components/Touchable';
+import { useHeaderSave } from '@/components/HeaderSaveButton';
 import { ConfirmHost, confirm } from '@/components/ConfirmSheet';
 import { GoalPaceFields, paceFor } from '@/components/GoalPaceFields';
 import { ChoiceRow } from '@/components/settings/SettingsParts';
@@ -305,7 +300,6 @@ export default function DailyTargetsScreen() {
   const [saveAsked, setSaveAsked] = useState(false);
   const saveReason: I18nKey = !dirty ? 'entry.saveHintNoChange' : 'targets.saveHintFix';
   const saveFaint = !canSave && !busy && !justSaved;
-  const SaveButton = saveFaint ? Pressable : Touchable;
   function onFaintSave() {
     haptics.tap();
     setSaveAsked(true);
@@ -372,6 +366,22 @@ export default function DailyTargetsScreen() {
   const kcalBlocking = custom && !kcalCheck.ok;
   const proteinBad = custom && proteinCheck != null && (!proteinCheck.ok || belowProteinFloor);
 
+  // Save sits in the header's right slot (S25 r21 FORM-1 / SAVE-1, owner
+  // pick): the footer Save here, header Saves on every sheet. Faint until
+  // something changed, a faint tap says why; the tick and "Saved" for the
+  // beat before the screen closes.
+  useHeaderSave({
+    label: t('common.save'),
+    accessibilityLabel: t('targets.save'),
+    onPress: () => void onSave(),
+    disabled: !canSave,
+    onDisabledPress: onFaintSave,
+    accessibilityHint: t(saveReason),
+    busy,
+    savedLabel: justSaved ? t('settings.savedCue') : undefined,
+    testID: 'targets-save',
+  });
+
   // The header — title, back button, swipe-back — is the shared native one
   // from the root layout (S21-9).
   return (
@@ -379,6 +389,13 @@ export default function DailyTargetsScreen() {
       {/* `automaticOffset`: under a native header the view no longer starts
           at the top of the screen, and the library measures where it is. */}
       <KeyboardAvoidingView behavior="padding" automaticOffset style={styles.fill}>
+        {/* Why the header's faint Save did nothing (S25 r20 DT-6), under the
+            header it was tapped in, so it is seen at any scroll position. */}
+        {saveFaint && saveAsked ? (
+          <Text style={styles.saveReason} accessibilityLiveRegion="polite" testID="targets-save-reason">
+            {t(saveReason)}
+          </Text>
+        ) : null}
         <DetailScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
           {/* The goal leads (S25 SET-3): it is what the numbers below follow. */}
           <GoalPaceFields
@@ -584,45 +601,6 @@ export default function DailyTargetsScreen() {
           ) : null}
         </DetailScrollView>
 
-        <View style={styles.footer}>
-          {saveFaint && saveAsked ? (
-            <Text style={styles.saveReason} accessibilityLiveRegion="polite" testID="targets-save-reason">
-              {t(saveReason)}
-            </Text>
-          ) : null}
-          {/* Faint, still disabled to a screen reader, but a tap says why: a
-              Pressable then, since TouchableOpacity drops a press while
-              accessibilityState says disabled (as in SheetHeader). */}
-          <SaveButton
-            style={[styles.save, (!canSave || busy) && !justSaved && styles.saveDisabled]}
-            disabled={busy || justSaved || undefined}
-            onPress={canSave ? onSave : onFaintSave}
-            accessibilityRole="button"
-            // Named while the label is swapped for a spinner, too — and for
-            // the tick, by what it says.
-            accessibilityLabel={justSaved ? t('targets.saved') : t('targets.save')}
-            accessibilityHint={saveFaint ? t(saveReason) : undefined}
-            accessibilityState={{ disabled: !canSave || busy || justSaved, busy }}
-            testID="targets-save"
-          >
-            {justSaved ? (
-              <Animated.View entering={popIn} style={styles.savedRow} testID="targets-saved">
-                <Ionicons
-                  name="checkmark-circle"
-                  size={22}
-                  color={colors.onInk}
-                  accessibilityElementsHidden
-                  importantForAccessibility="no-hide-descendants"
-                />
-                <Text style={styles.saveText}>{t('targets.saved')}</Text>
-              </Animated.View>
-            ) : busy ? (
-              <ActivityIndicator color={colors.onInk} />
-            ) : (
-              <Text style={styles.saveText}>{t('targets.save')}</Text>
-            )}
-          </SaveButton>
-        </View>
       </KeyboardAvoidingView>
       {/* A root stack route over the tabs: the tab layout's host would draw
           the discard confirm beneath this screen (as in settings.tsx). */}
@@ -661,17 +639,14 @@ const createStyles = ({ colors }: Theme) =>
     textBtn: { minHeight: TARGET, justifyContent: 'center', alignSelf: 'flex-start' },
     textBtnText: { fontSize: font.small, color: colors.ink, fontWeight: '700', textDecorationLine: 'underline' },
     error: { color: colors.danger, fontSize: font.small },
-    footer: {
+    saveReason: {
       ...contentColumn,
+      fontSize: font.small,
+      color: colors.muted,
+      textAlign: 'center',
       paddingHorizontal: space.xl,
-      paddingTop: space.md,
-      paddingBottom: space.lg,
-      borderTopWidth: 1,
-      borderTopColor: colors.line,
+      paddingVertical: space.sm,
+      borderBottomWidth: 1,
+      borderBottomColor: colors.line,
     },
-    save: { backgroundColor: colors.ink, borderRadius: radius.md, paddingVertical: space.lg, alignItems: 'center' },
-    saveDisabled: { opacity: 0.4 },
-    saveReason: { fontSize: font.small, color: colors.muted, textAlign: 'center', marginBottom: space.sm },
-    saveText: { color: colors.onInk, fontWeight: '700', fontSize: font.h3 },
-    savedRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   });

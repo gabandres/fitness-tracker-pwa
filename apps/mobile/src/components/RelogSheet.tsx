@@ -10,6 +10,7 @@ import { capitalizeFirst } from '@/i18n/grammar';
 import { formatNumber } from '@/lib/date-format';
 import { useStacked } from '@/lib/font-scale';
 import * as haptics from '@/lib/haptics';
+import { announce } from '@/lib/a11y';
 import { useTheme, useThemedStyles, type Theme } from '@/lib/theme-context';
 import { font, radius, space, TARGET } from '@/theme';
 
@@ -81,6 +82,11 @@ export function RelogSheet({
     });
   }
 
+  const addSentence =
+    picked.length === 0
+      ? ''
+      : t(picked.length === 1 ? 'relog.addOne' : 'relog.addMany', { n: picked.length, kcal: formatNumber(kcal, locale) });
+
   function toggleAll() {
     haptics.tap();
     setSelected(allOn ? new Set() : new Set(rows.map(keyOf)));
@@ -91,8 +97,35 @@ export function RelogSheet({
       <SheetHeader
         title={t('relog.title')}
         leading={{ label: t('common.cancel'), onPress: onClose, testID: 'relog-cancel' }}
-        trailing={{ label: t(allOn ? 'relog.selectNone' : 'relog.selectAll'), onPress: toggleAll, testID: 'relog-select-all' }}
+        // Add top right, as every logging sheet's confirm (S25 r21 SAVE-1): it
+        // was a pill under the list, and Select all held this slot. Faint
+        // until something is picked; a faint tap says so.
+        trailing={{
+          label: t('entry.add'),
+          accessibilityLabel: picked.length > 0 ? addSentence : undefined,
+          onPress: () => {
+            haptics.tap();
+            onConfirm(picked);
+          },
+          disabled: picked.length === 0,
+          onDisabledPress: () => {
+            haptics.tap();
+            announce(t('relog.pickSome'));
+          },
+          accessibilityHint: picked.length === 0 ? t('relog.pickSome') : undefined,
+          testID: 'relog-confirm',
+        }}
       />
+      <View style={styles.listHead}>
+        <Text style={styles.summary} accessibilityLiveRegion="polite" testID="relog-summary">
+          {picked.length === 0
+            ? t('relog.pickSome')
+            : t(picked.length === 1 ? 'relog.summaryOne' : 'relog.summaryMany', { n: picked.length, kcal: formatNumber(kcal, locale) })}
+        </Text>
+        <Touchable style={styles.selectAll} onPress={toggleAll} accessibilityRole="button" hitSlop={4} testID="relog-select-all">
+          <Text style={styles.selectAllText}>{t(allOn ? 'relog.selectNone' : 'relog.selectAll')}</Text>
+        </Touchable>
+      </View>
       <ScrollView nestedScrollEnabled showsVerticalScrollIndicator={false} contentContainerStyle={styles.list}>
         {rows.map((log, i) => {
           const key = keyOf(log, i);
@@ -130,26 +163,6 @@ export function RelogSheet({
           );
         })}
       </ScrollView>
-      <Touchable
-        style={[styles.cta, picked.length === 0 && styles.ctaOff]}
-        disabled={picked.length === 0}
-        onPress={() => {
-          haptics.tap();
-          onConfirm(picked);
-        }}
-        accessibilityRole="button"
-        accessibilityState={{ disabled: picked.length === 0 }}
-        testID="relog-confirm"
-      >
-        <Text style={styles.ctaText}>
-          {picked.length === 0
-            ? t('relog.pickSome')
-            : t(picked.length === 1 ? 'relog.addOne' : 'relog.addMany', {
-                n: picked.length,
-                kcal: formatNumber(kcal, locale),
-              })}
-        </Text>
-      </Touchable>
     </BottomSheet>
   );
 }
@@ -175,17 +188,8 @@ const createStyles = ({ colors }: Theme) =>
     name: { fontSize: font.body, color: colors.ink, fontWeight: '600' },
     meal: { fontSize: font.small, color: colors.muted },
     kcal: { fontSize: font.small, color: colors.muted, fontVariant: ['tabular-nums'] },
-    cta: {
-      minHeight: TARGET,
-      borderRadius: radius.pill,
-      backgroundColor: colors.ink,
-      alignItems: 'center',
-      justifyContent: 'center',
-      paddingHorizontal: space.lg,
-      // Room for a label that wraps at large text (S25 AX-8): "Pick what to
-      // add" ran past a one-line pill.
-      paddingVertical: space.sm,
-    },
-    ctaOff: { opacity: 0.4 },
-    ctaText: { fontSize: font.body, fontWeight: '800', color: colors.onInk, textAlign: 'center' },
+    listHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.md },
+    summary: { flex: 1, fontSize: font.small, color: colors.muted },
+    selectAll: { minHeight: TARGET, justifyContent: 'center' },
+    selectAllText: { fontSize: font.body, color: colors.teal, fontWeight: '600' },
   });

@@ -476,6 +476,7 @@ export function StartView({
           // or a home-plan week note ("No-gym week", S25 r15 N4): Start
           // stays, but as the secondary choice.
           demoted={startDemoted({ trip, altitude, plan: homePlan, today })}
+          demotedWhy={trip && altitude ? 'altitude' : 'noGym'}
           // A plan training day wins over "done yesterday, rest" (S25 r15 R1).
           planDay={!trip && planTrainingDay(homePlan, today)}
           next={nextUp}

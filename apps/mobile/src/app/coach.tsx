@@ -340,6 +340,12 @@ export default function Coach() {
           <Text style={styles.inputLabel} nativeID="coach-composer-label" testID="coach-input-label">
             {t('coach.composerLabel')}
           </Text>
+          {/* A question opened prefilled (from a Trends card) is a
+              suggestion, not something the user typed (S25 r21 CO-3). Said
+              while it is untouched. */}
+          {typeof prefill === 'string' && prefill && question === prefill.slice(0, 2000) ? (
+            <Text style={styles.askHint} testID="coach-suggested">{t('coach.suggested')}</Text>
+          ) : null}
           <TextInput
             style={styles.input}
             value={question}

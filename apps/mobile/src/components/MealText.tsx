@@ -22,6 +22,7 @@ import { kcalOutOfRange, macroOutOfRange, parseDecimal } from '@/lib/entry-input
 import * as haptics from '@/lib/haptics';
 import { useA11yFocus } from '@/lib/use-a11y-focus';
 import { useDoneKeyProps } from '@/components/KeyboardBar';
+import { useDeferredFocus } from '@/lib/use-deferred-focus';
 import { SubSheetHeader } from '@/components/SubSheetHeader';
 import { useTheme, useThemedStyles, type Theme } from '@/lib/theme-context';
 import { font, radius, space, TARGET } from '@/theme';
@@ -213,6 +214,7 @@ export function MealText({ forDate, onAddMany, onCancel, onClose, seedText, onDi
   /** Rows that cannot be written as they stand — named under the list, and
    *  "Add all" waits for them (audit #14). */
   const needs = rows.filter((r) => !rowNumbers(r, locale).ok);
+  const inputRef = useDeferredFocus(true);
   const needNames = needs.map((r) => r.food).join(', ');
 
   async function addAll() {
@@ -246,13 +248,23 @@ export function MealText({ forDate, onAddMany, onCancel, onClose, seedText, onDi
   if (phase === 'review') {
     return (
       <View style={styles.wrap}>
-        <View style={styles.head}>
-          <Text ref={titleRef} style={styles.title} accessibilityRole="header">{t('entry.describeMeal')}</Text>
-          {/* A real TARGET box (cancelBtn), not a hitSlop TalkBack ignores. */}
-          <TouchableOpacity onPress={() => { setRows([]); setPhase('input'); }} style={styles.cancelBtn} accessibilityRole="button">
-            <Text style={styles.back}>{t('mealText.startOver')}</Text>
-          </TouchableOpacity>
-        </View>
+        {/* The confirm in the header, top right, as every logging sheet's
+            (S25 r21 SAVE-1): it was a slab under the list. ‹ goes back to
+            the description, kept, to change it ("Start over" did that). */}
+        <SubSheetHeader
+          title={t('entry.describeMeal')}
+          titleRef={titleRef}
+          onBack={() => { setRows([]); setPhase('input'); }}
+          backTestID="mealtext-start-over"
+          confirm={{
+            label: t('mealText.addAll'),
+            onPress: () => void addAll(),
+            disabled: rows.length === 0 || busy || needs.length > 0,
+            // Faint while a row needs a number: a tap names which (audit #14).
+            onDisabledPress: needs.length > 0 && !busy ? () => void addAll() : undefined,
+            testID: 'mealtext-add-all',
+          }}
+        />
         <Text style={styles.hint}>{t('mealText.reviewHint')}</Text>
         <ScrollView keyboardShouldPersistTaps="handled" style={styles.scroll}>
           {rows.map((row, i) => (
@@ -296,16 +308,6 @@ export function MealText({ forDate, onAddMany, onCancel, onClose, seedText, onDi
             {t('mealText.needsValues', { names: needNames })}
           </Text>
         ) : null}
-        <TouchableOpacity
-          style={[styles.add, (rows.length === 0 || busy || needs.length > 0) && styles.addDisabled]}
-          onPress={addAll}
-          disabled={rows.length === 0 || busy}
-          accessibilityRole="button"
-          accessibilityState={{ disabled: rows.length === 0 || busy || needs.length > 0, busy }}
-          testID="mealtext-add-all"
-        >
-          <Text style={styles.addText}>{t('mealText.addAll')}</Text>
-        </TouchableOpacity>
       </View>
     );
   }
@@ -315,8 +317,33 @@ export function MealText({ forDate, onAddMany, onCancel, onClose, seedText, onDi
     <View style={styles.wrap}>
       {/* ‹ then the title — the header every screen inside the add sheet
           uses (S25 ADD-5; it was UX_AUDIT S16-7's "Cancel" on the right). */}
-      <SubSheetHeader title={t('entry.describeMeal')} titleRef={titleRef} onBack={onCancel} onClose={onClose} backTestID="meal-text-back" closeTestID="meal-text-close" />
+      <SubSheetHeader
+        title={t('entry.describeMeal')}
+        titleRef={titleRef}
+        onBack={onCancel}
+        onClose={onClose}
+        backTestID="meal-text-back"
+        closeTestID="meal-text-close"
+        // "Find foods" in the header (S25 r21 SAVE-1), faint until there is
+        // something to look up; a faint tap says what to type.
+        confirm={{
+          label: t('mealText.parse'),
+          onPress: () => void resolve(),
+          disabled: query.trim().length < 2 || phase === 'resolving',
+          onDisabledPress:
+            phase === 'resolving'
+              ? undefined
+              : () => {
+                  haptics.tap();
+                  announce(t('mealText.hint'));
+                },
+          testID: 'mealtext-parse',
+        }}
+      />
       <SheetTextInput
+        // Focused on open, as Write it in's Calories is (S25 r21 MEAL-2):
+        // the sheet opened with no keyboard, one tap more than its sibling.
+        ref={inputRef}
         style={styles.input}
         placeholder={t('mealText.placeholder')}
         placeholderTextColor={colors.faint}
@@ -328,23 +355,7 @@ export function MealText({ forDate, onAddMany, onCancel, onClose, seedText, onDi
         testID="mealtext-input"
       />
       <Text style={styles.hint}>{phase === 'error' ? t('mealText.noItems') : t('mealText.hint')}</Text>
-      <TouchableOpacity
-        style={[styles.add, (query.trim().length < 2 || phase === 'resolving') && styles.addDisabled]}
-        onPress={resolve}
-        disabled={query.trim().length < 2 || phase === 'resolving'}
-        accessibilityRole="button"
-        accessibilityState={{ disabled: query.trim().length < 2 || phase === 'resolving', busy: phase === 'resolving' }}
-        testID="mealtext-parse"
-      >
-        {phase === 'resolving' ? (
-          <ActivityIndicator color={colors.onInk} />
-        ) : (
-          // One label, enabled or not (S25 r3 COPY-1): the empty state's
-          // "Describe what you ate" repeated the title above it; the hint
-          // under the field already says what to type.
-          <Text style={styles.addText}>{t('mealText.parse')}</Text>
-        )}
-      </TouchableOpacity>
+      {phase === 'resolving' ? <ActivityIndicator color={colors.teal} style={styles.resolving} testID="mealtext-resolving" /> : null}
     </View>
   );
 }
@@ -381,11 +392,8 @@ const createStyles = ({ colors }: Theme) => StyleSheet.create({
   /** A real 44/48 target around the text (it measured ~19 dp with only a
    *  hitSlop, which TalkBack and Switch Access do not see — UX_AUDIT S22);
    *  the negative margin keeps the header row its old height. */
-  cancelBtn: { minHeight: TARGET, minWidth: TARGET, justifyContent: 'center', alignItems: 'flex-end', marginVertical: -space.sm },
   wrap: { minHeight: 320, gap: space.sm },
-  head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   title: { fontSize: font.h3, fontWeight: '800', color: colors.ink },
-  back: { fontSize: font.small, color: colors.muted, fontWeight: '700' },
   hint: { fontSize: font.small, color: colors.muted },
   input: {
     backgroundColor: colors.inputBg,
@@ -438,7 +446,5 @@ const createStyles = ({ colors }: Theme) => StyleSheet.create({
     color: colors.ink,
     textAlign: 'center',
   },
-  add: { backgroundColor: colors.ink, borderRadius: radius.md, paddingVertical: space.lg, alignItems: 'center', marginTop: space.sm },
-  addDisabled: { opacity: 0.4 },
-  addText: { color: colors.onInk, fontWeight: '700', fontSize: font.h3 },
+  resolving: { alignSelf: 'center', marginTop: space.sm },
 });

@@ -466,7 +466,7 @@ describe('S25 Body (TB-4, TB-8, TB-9)', () => {
     const s = await render(<BodyScreen />);
     await fireEvent.press(s.getByTestId('add-measurement'));
     // One line with the sites (S25 r12 BD-3).
-    expect(s.getByTestId('measure-bf-sites')).toHaveTextContent("Adds to today's measurements · waist + neck give body fat");
+    expect(s.getByTestId('measure-bf-sites')).toHaveTextContent("Adds to today's measurements. Waist and neck give your body fat.");
   });
 
   it('Add measurement on a day with no tape says nothing extra', async () => {
@@ -488,6 +488,23 @@ describe('S25 Body (TB-4, TB-8, TB-9)', () => {
     expect(typeof s.getByTestId('measure-chest').props.onSubmitEditing).toBe('function');
   });
 
+  // S25 r21 MS-1: with the keypad up nothing marked the field being typed in.
+  it('Add measurement: the field with the cursor has a teal border, and loses it on blur (S25 r21 MS-1)', async () => {
+    mockState = body({ measurements: [{ id: 'a', date: new Date(2026, 8, 20, 12), waist: 33, neck: 15 }] });
+    const s = await render(<BodyScreen />);
+    await fireEvent.press(s.getByTestId('add-measurement'));
+    const { StyleSheet } = require('react-native');
+    const { palettes } = require('@/theme');
+    const teals = [palettes.light.colors.teal, palettes.dark.colors.teal];
+    const style = () => StyleSheet.flatten(s.getByTestId('measure-neck').props.style);
+    expect(teals).not.toContain(style().borderColor);
+    await fireEvent(s.getByTestId('measure-neck'), 'focus');
+    expect(teals).toContain(style().borderColor);
+    expect(style().borderWidth).toBe(2);
+    await fireEvent(s.getByTestId('measure-neck'), 'blur');
+    expect(teals).not.toContain(style().borderColor);
+  });
+
   it('Add measurement: the sites the estimate reads in sight, the rest behind "More: hip, bicep" (S25 r7 BD-6)', async () => {
     mockState = body({ measurements: [{ id: 'a', date: new Date(2026, 8, 20, 12), waist: 33, neck: 15 }] });
     const s = await render(<BodyScreen />);
@@ -497,7 +514,7 @@ describe('S25 Body (TB-4, TB-8, TB-9)', () => {
     expect(s.queryByTestId('measure-hip')).toBeNull();
     expect(s.queryByTestId('measure-bicep')).toBeNull();
     expect(s.getByTestId('measure-bf-sites')).toHaveTextContent('Waist and neck give your body-fat estimate.');
-    expect(s.getByTestId('measure-more')).toHaveTextContent('More: hip, bicep');
+    expect(s.getByTestId('measure-more')).toHaveTextContent('+ Hip, bicep');
     // Not in the last row, where the decimal pad and its toolbar hid it
     // (S25 r8 BD-6, again r19 BD-10 after r18 put it in Chest's half-row):
     // beside "How to measure", above the fields.
@@ -527,7 +544,7 @@ describe('S25 Body (TB-4, TB-8, TB-9)', () => {
     await fireEvent.press(s.getByTestId('add-measurement'));
     expect(s.getByTestId('measure-hip')).toBeTruthy();
     expect(s.getByTestId('measure-bf-sites')).toHaveTextContent('Waist, neck and hip give your body-fat estimate.');
-    expect(s.getByTestId('measure-more')).toHaveTextContent('More: bicep');
+    expect(s.getByTestId('measure-more')).toHaveTextContent('+ Bicep');
   });
 
   it('Add measurement: a site already taped keeps "More" open by itself (S25 r7 BD-6)', async () => {

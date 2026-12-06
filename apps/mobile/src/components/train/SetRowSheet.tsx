@@ -45,8 +45,8 @@ const KIND_ROW_LINE = { flexDirection: 'row', alignItems: 'center', gap: 8 } as 
 /** The RIR chips as two even rows (S25 r18): sized by their words they
  *  ragged ("0 · to failure" twice "1 left"). 4 + 3 with Skip; the quick
  *  picker's six (no Skip) go 3 + 3. */
-const RIR_CHIP_EVEN = { flexBasis: '22%', flexGrow: 1, alignItems: 'center' } as const;
-const RIR_CHIP_EVEN_SIX = { ...RIR_CHIP_EVEN, flexBasis: '30%' } as const;
+/** Six chips, two even rows of three. */
+const RIR_CHIP_EVEN_SIX = { flexBasis: '30%', flexGrow: 1, alignItems: 'center' } as const;
 
 /** What the closed sheet shows, in points at 100 % text: the header, the RIR
  *  label and two rows of chips, then either the type row and Remove or the
@@ -168,14 +168,14 @@ export function SetRowSheet({
               return (
                 <Touchable
                   key={v}
-                  style={[styles.kindChip, rirOnly ? RIR_CHIP_EVEN_SIX : RIR_CHIP_EVEN, on && styles.kindChipOn]}
+                  style={[styles.kindChip, RIR_CHIP_EVEN_SIX, on && styles.kindChipOn]}
                   accessibilityRole="radio"
                   accessibilityState={{ selected: on, checked: on }}
                   onPress={() => {
                     haptics.tap();
                     // Still through the shared 0–5 clamp (@macrolog/core) so
                     // the two loggers cannot disagree about what is storable.
-                    onRir(clampRir(v));
+                    onRir(on && !rirOnly ? undefined : clampRir(v));
                   }}
                   testID={`set-sheet-rir-${v}`}
                 >
@@ -185,30 +185,14 @@ export function SetRowSheet({
                 </Touchable>
               );
             })}
-            {/* Nothing preselected (S25 r4 TR-12): a blank RIR was drawn as
-                "Not tracking" already chosen, so the sheet opened on an
-                answer the lifter never gave. It is never drawn as picked,
-                because a blank is not a choice. "Skip", LAST (S25 r7
-                TRN-4; "No RIR" until r18): first in the row, "Not tracking"
-                read as a setting to switch on, not as "clear this one". One
-                tap clears a logged RIR and closes the sheet. */}
-            {rirOnly ? null : (
-            <Touchable
-              style={[styles.kindChip, RIR_CHIP_EVEN]}
-              onPress={() => {
-                haptics.tap();
-                onRir(undefined);
-              }}
-              accessibilityRole="radio"
-              accessibilityState={{ selected: false, checked: false }}
-              testID="set-sheet-rir-none"
-            >
-              <Text style={styles.kindChipText}>
-                {t('train.rirClear')}
-              </Text>
-            </Touchable>
-            )}
+            {/* No "Skip" chip (S25 r21 TRN-40): it and Done both closed the
+                sheet with no value, two exits for one outcome. Nothing is
+                preselected (S25 r4 TR-12); a logged RIR is cleared by tapping
+                its chip again, and the line under the chips says so. */}
           </View>
+          {set.rir != null && !rirOnly ? (
+            <Text style={styles.sheetHint} testID="set-sheet-rir-clear-hint">{t('train.rirTapToClear')}</Text>
+          ) : null}
         </>
       ) : null}
 

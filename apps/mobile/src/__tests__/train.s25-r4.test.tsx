@@ -51,7 +51,9 @@ describe('the RIR sheet preselects nothing (TR-12)', () => {
     );
     expect(ui.getByText('RIR — reps in reserve (optional)')).toBeTruthy();
     expect(ui.queryByText(/left in the tank/)).toBeNull();
-    expect(ui.getByTestId('set-sheet-rir-none').props.accessibilityState).toEqual({ selected: false, checked: false });
+    // No "Skip" chip since S25 r21 TRN-40: Done with nothing picked is the skip.
+    expect(ui.queryByTestId('set-sheet-rir-none')).toBeNull();
+    expect(ui.queryByTestId('set-sheet-rir-clear-hint')).toBeNull();
     for (const v of [0, 1, 2, 3, 4, 5]) {
       expect(ui.getByTestId(`set-sheet-rir-${v}`).props.accessibilityState).toEqual({ selected: false, checked: false });
     }
@@ -62,22 +64,26 @@ describe('the RIR sheet preselects nothing (TR-12)', () => {
       <SetRowSheet visible set={{ kind: 'working', rir: 2 } as WorkoutSet} label="1" onClose={jest.fn()} onKind={jest.fn()} onRir={jest.fn()} onRemove={jest.fn()} />,
     );
     expect(ui.getByTestId('set-sheet-rir-2').props.accessibilityState).toEqual({ selected: true, checked: true });
-    expect(ui.getByTestId('set-sheet-rir-none').props.accessibilityState).toEqual({ selected: false, checked: false });
+    expect(ui.getByTestId('set-sheet-rir-clear-hint')).toHaveTextContent('Tap the picked one again to clear it.');
   });
 
-  it('"No RIR" is the clear, last in the row — not a "Not tracking" setting first (S25 r7 TRN-4)', async () => {
+  // S25 r21 TRN-40: "Skip" and Done both closed the sheet with no value. The
+  // Skip chip is gone; tapping the picked chip again clears it.
+  it('six even chips, and a second tap on the picked one clears it (S25 r21 TRN-40)', async () => {
+    const onRir = jest.fn();
     const ui = await render(
-      <SetRowSheet visible set={{ kind: 'working', rir: 2 } as WorkoutSet} label="1" onClose={jest.fn()} onKind={jest.fn()} onRir={jest.fn()} onRemove={jest.fn()} />,
+      <SetRowSheet visible set={{ kind: 'working', rir: 2 } as WorkoutSet} label="1" onClose={jest.fn()} onKind={jest.fn()} onRir={onRir} onRemove={jest.fn()} />,
     );
     const ids = ui.getAllByRole('radio').map((n) => n.props.testID);
-    expect(ids.at(-1)).toBe('set-sheet-rir-none');
-    expect(ids[0]).toBe('set-sheet-rir-0');
-    expect(ui.getByTestId('set-sheet-rir-none')).toHaveTextContent('Skip');
-    // Two even rows, 4 + 3 (S25 r18): every chip grows from the same basis.
+    expect(ids.slice(0, 6)).toEqual([0, 1, 2, 3, 4, 5].map((v) => `set-sheet-rir-${v}`));
     const { StyleSheet } = require('react-native');
-    for (const id of ['set-sheet-rir-0', 'set-sheet-rir-5', 'set-sheet-rir-none']) {
-      expect(StyleSheet.flatten(ui.getByTestId(id).props.style)).toMatchObject({ flexBasis: '22%', flexGrow: 1 });
+    for (const id of ['set-sheet-rir-0', 'set-sheet-rir-5']) {
+      expect(StyleSheet.flatten(ui.getByTestId(id).props.style)).toMatchObject({ flexBasis: '30%', flexGrow: 1 });
     }
+    await fireEvent.press(ui.getByTestId('set-sheet-rir-2'));
+    expect(onRir).toHaveBeenLastCalledWith(undefined);
+    await fireEvent.press(ui.getByTestId('set-sheet-rir-3'));
+    expect(onRir).toHaveBeenLastCalledWith(3);
   });
 });
 
