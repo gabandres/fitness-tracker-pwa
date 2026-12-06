@@ -1499,6 +1499,7 @@ export const en = {
   // "Next up": the home screen's answer to "what am I doing today". The
   // template offered is the one gone longest unperformed (`nextTemplateUp`).
   'train.nextUp': 'Next up',
+  'train.nextGymDay': 'Next gym day',
   'train.nextNever': 'never done',
   'train.nextToday': 'done today',
   'train.nextYesterday': 'last done yesterday',

@@ -23,3 +23,11 @@ describe('TRN-33: one duration format across Train', () => {
     expect(t('train.tplMinutes', { d: durationMinutes(66, t) })).toBe('≈ 1 h 6 min');
   });
 });
+
+describe('V19-1: a no-gym week offers one empty-workout start, not two', () => {
+  it('StartView hides "Empty workout" while a home-plan week note is on', () => {
+    const src = require('fs').readFileSync(require('path').join(__dirname, '..', 'components/train/StartView.tsx'), 'utf8') as string;
+    const row = src.slice(src.indexOf('<View style={styles.secondaryRow}>'), src.indexOf('testID="start-workout"'));
+    expect(row).toMatch(/!trip && activeHomeNotes\(homePlan, today\)\.length > 0 \? null/);
+  });
+});

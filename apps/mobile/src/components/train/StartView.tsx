@@ -33,6 +33,7 @@ import {
   withoutTravelWeights,
   activeTravel,
   altitudeNote,
+  activeHomeNotes,
   homePlanOf,
   planTrainingDay,
   type TemplateDraftDoc,
@@ -521,6 +522,9 @@ export function StartView({
           run" is the cardio-only start the hook had and nothing called
           (Train review item 8, ADR-0025). */}
       <View style={styles.secondaryRow}>
+        {/* Not while a home-plan week note is on (S25 r20 V19-1): its card's
+            filled "Start a bodyweight workout" IS an empty workout. */}
+        {!trip && activeHomeNotes(homePlan, today).length > 0 ? null : (
         <Touchable
           style={styles.secondaryBtn}
           onPress={() => {
@@ -532,6 +536,7 @@ export function StartView({
         >
           <Text style={styles.secondaryLink}>{t('train.startEmpty')}</Text>
         </Touchable>
+        )}
         <Touchable
           style={styles.secondaryBtn}
           onPress={() => {

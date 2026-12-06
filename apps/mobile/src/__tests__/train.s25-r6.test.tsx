@@ -86,7 +86,10 @@ describe('TR-15 — Next up, done under 48 h ago', () => {
     const ui = await render(<NextUpCard next={next(1)} demoted onStart={() => {}} onEdit={() => {}} />);
     expect(ui.getByTestId('next-up-rest-hint')).toHaveTextContent(/^Done yesterday\. Rest today\.$/);
     expect(ui.queryByText(/train again/)).toBeNull();
-    expect(ui.getByTestId('next-up-start')).toHaveTextContent('Start Upper A');
+    // S25 r20 V19-1 / V16-1b: no Start on a demoted day; the card names the
+    // next gym day (the template list still starts it).
+    expect(ui.queryByTestId('next-up-start')).toBeNull();
+    expect(ui.getByTestId('next-up-gym-day')).toHaveTextContent('Next gym day');
     // TalkBack heard "Edit Upper A, …": the label leads with the card's name,
     // and the hint says a tap edits (S25 r17 TB-7).
     const card = ui.getByTestId('next-up-edit');

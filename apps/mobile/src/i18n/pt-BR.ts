@@ -1350,6 +1350,7 @@ export const ptBR: Record<I18nKey, string> = {
   'train.structure.hit': 'série única até a falha',
 
   // ── Reformulação da aba Treino (2026-09-16) ──
+  'train.nextGymDay': 'Próximo dia de academia',
   'train.nextUp': 'Próximo',
   'train.nextNever': 'nunca feito',
   'train.nextToday': 'feito hoje',

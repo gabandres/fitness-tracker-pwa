@@ -1357,6 +1357,7 @@ export const esPR: Record<I18nKey, string> = {
   'train.structure.hit': 'una serie al fallo',
 
   // ── Rediseño de Entrenar (2026-09-16) ──
+  'train.nextGymDay': 'Próximo día de gimnasio',
   'train.nextUp': 'Siguiente',
   'train.nextNever': 'nunca hecha',
   'train.nextToday': 'hecha hoy',
