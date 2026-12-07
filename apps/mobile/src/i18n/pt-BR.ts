@@ -2088,6 +2088,7 @@ export const ptBR: Record<I18nKey, string> = {
   'train.starterPreviewHint': 'Mostra todos os exercícios deste modelo.',
   'train.starterBack': 'Voltar',
   'train.starterSetsReps': 'séries × reps',
+  'train.starterMoreBelow': '+{n} mais abaixo',
   'train.starterNeeds': "Você vai precisar de: {list}",
   'train.equip.barbell': "barra",
   'train.equip.dumbbell': "halteres",

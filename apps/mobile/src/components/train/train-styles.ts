@@ -927,6 +927,10 @@ export const createStyles = ({ colors, scheme, shadow }: Theme) => StyleSheet.cr
   // exercise library + detail
   exLibRowLine: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   starterPreviewRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: TARGET, borderBottomWidth: 1, borderBottomColor: colors.line },
+  // "+2 more ⌄" over the preview list's faded foot (S25 r27 TRN-53).
+  starterMoreWrap: { height: 24, marginTop: -24, alignItems: 'center', justifyContent: 'flex-end' },
+  starterMore: { flexDirection: 'row', alignItems: 'center', gap: space.xs, paddingHorizontal: space.md, minHeight: 24 },
+  starterMoreText: { fontSize: font.small, color: colors.muted, fontWeight: '600' },
   // "sets × reps" over the numbers' column (S25 r5 TR-8).
   starterKeyRow: { flexDirection: 'row', justifyContent: 'flex-end', marginBottom: -space.xs },
   starterKeyText: { fontSize: font.tiny, color: colors.muted, fontWeight: '600', letterSpacing: 0.3 },

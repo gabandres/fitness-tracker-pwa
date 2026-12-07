@@ -2102,6 +2102,7 @@ export const esPR: Record<I18nKey, string> = {
   'train.starterPreviewHint': 'Muestra todos los ejercicios de esta plantilla.',
   'train.starterBack': 'Atrás',
   'train.starterSetsReps': 'series × reps',
+  'train.starterMoreBelow': '+{n} más abajo',
   'train.starterNeeds': "Vas a necesitar: {list}",
   'train.equip.barbell': "barra",
   'train.equip.dumbbell': "mancuernas",

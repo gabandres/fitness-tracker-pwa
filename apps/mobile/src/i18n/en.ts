@@ -2287,6 +2287,7 @@ export const en = {
   'train.starterPreviewHint': 'Shows every lift in this template.',
   'train.starterBack': 'Back',
   'train.starterSetsReps': 'sets × reps',
+  'train.starterMoreBelow': '+{n} more below',
   'train.starterNeeds': "You'll need: {list}",
   'train.equip.barbell': "barbell",
   'train.equip.dumbbell': "dumbbells",
