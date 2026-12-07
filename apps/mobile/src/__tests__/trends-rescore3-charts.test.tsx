@@ -14,7 +14,7 @@ import type { I18nKey, TFn } from '@/i18n';
 import { formatDate, formatNumber } from '@/lib/date-format';
 import { parseYmd } from '@macrolog/core';
 import { TrendChart } from '@/components/charts/TrendChart';
-import { dotsPath, labelWidth, placeAnnotationRows, placeRefLabel, xTickIndices } from '@/components/charts/chart-geometry';
+import { dotsPath, guideSegments, labelWidth, placeAnnotationRows, placeRefLabel, xTickIndices } from '@/components/charts/chart-geometry';
 import { chartDate, chartNumber, signedNumber } from '@/components/charts/chart-format';
 import { ExpenditureCard, ProteinTrendCard, WeightTrendCard, liveIndex } from '@/components/charts/TrendsCharts';
 
@@ -448,6 +448,132 @@ describe('the held mark stays clear of the line and the diamond (V25-1)', () => 
     expect(dy < held.top || dy > held.bottom).toBe(true);
     const other = boxOf(marks.findIndex((x) => x.props.children !== 'Held for travel →'));
     expect(other.bottom <= held.top || held.bottom <= other.top || other.right <= held.left || held.right <= other.left).toBe(true);
+  });
+});
+
+// S25 r27 V26-1 / TR-26: the "Measured from here" guide runs the plot's full
+// height, so it split "Held for travel" ("fo|r") and "Range 1,|500"; and
+// "Measured from here →" sat down in the logged dots, under the line it marks.
+describe('mark labels: the guides break around them; Measured sits at its line (V26-1, TR-26)', () => {
+  // jest's window reports fontScale 2; the axis caps it at 1.3.
+  const axisFont = 12 * 1.3;
+  const rowH = Math.max(14, Math.ceil(axisFont * 1.2));
+  type Box = { left: number; right: number; top: number; bottom: number };
+  const styleOf = (el: { props: Record<string, any> }) => Object.assign({}, ...[el.props.style].flat(3).filter(Boolean));
+  function labelBox(el: { props: Record<string, any> }, width: number, w = labelWidth(String(el.props.children), axisFont), h = rowH): Box {
+    const s = styleOf(el);
+    const left = s.right != null ? width - s.right - w : s.left;
+    return { left, right: left + w, top: s.top, bottom: s.top + h };
+  }
+  // Dot centres, read back from the dot paths ("M x-r y a …" per dot).
+  function dotsOf(view: Awaited<ReturnType<typeof render>>): { x: number; y: number }[] {
+    return view
+      .queryAllByTestId(/^trend-chart-dots-/, { includeHiddenElements: true })
+      .flatMap((p) => [...String(p.props.d).matchAll(/M (\S+) (\S+) a (\S+)/g)].map((m) => ({ x: Number(m[1]) + Number(m[3]), y: Number(m[2]) })));
+  }
+  // No piece of a guide at x runs through the box.
+  function guideClear(view: Awaited<ReturnType<typeof render>>, b: Box): boolean {
+    const guides = view.queryAllByTestId(/^expenditure-chart-guide-/, { includeHiddenElements: true });
+    expect(guides.length).toBeGreaterThan(0);
+    return guides.every((g) => {
+      const x = Number(g.props.x1);
+      if (x <= b.left || x >= b.right) return true;
+      return Number(g.props.y2) <= b.top || Number(g.props.y1) >= b.bottom;
+    });
+  }
+  const dotsClear = (dots: { x: number; y: number }[], b: Box) =>
+    dots.every((d) => d.x < b.left - 2.5 || d.x > b.right + 2.5 || d.y < b.top - 2.5 || d.y > b.bottom + 2.5);
+
+  it('guideSegments: one gap per label the guide crosses, none for a label beside it', () => {
+    const boxes = [
+      { left: 90, top: 20, width: 40, height: 15 },
+      { left: 60, top: 60, width: 30, height: 15 }, // ends left of x = 100
+      { left: 95, top: 80, width: 60, height: 15 },
+    ];
+    expect(guideSegments(100, 10, 122, boxes)).toEqual([
+      [10, 18],
+      [37, 78],
+      [97, 122],
+    ]);
+    expect(guideSegments(100, 10, 122, [])).toEqual([[10, 122]]);
+    // A label over the whole height leaves nothing to draw.
+    expect(guideSegments(100, 10, 122, [{ left: 0, top: 0, width: 200, height: 140 }])).toEqual([]);
+  });
+
+  it('placeAnnotationRows: a label with nearY sits snug at its line, clear of the dots; a later row goes under it', () => {
+    const base = { rowH: 15, height: 132, padT: 10, padB: 10 };
+    const flat = [[0, 100, 200, 300].map((x) => ({ x, y: 30 }))];
+    const dots = [40, 80, 120, 160].map((x) => ({ x, y: 80 }));
+    // Snug under the line, not on the grid row the dots are on.
+    expect(placeAnnotationRows({ ...base, labels: [{ left: 20, width: 150, nearY: 30 }], lines: flat, dots })).toEqual([33]);
+    // Something under the line: snug over it instead.
+    const avoid = [{ left: 0, top: 34, width: 300, height: 20 }];
+    expect(placeAnnotationRows({ ...base, labels: [{ left: 20, width: 150, nearY: 30 }], lines: flat, dots, avoid })).toEqual([12]);
+    // The held mark (row 1) goes under the label before it.
+    const [a, b] = placeAnnotationRows({ ...base, labels: [{ left: 20, width: 150, nearY: 30 }, { left: 60, width: 150, nearY: 30, row: 1 }], lines: flat, dots });
+    expect(a).toBe(33);
+    expect(b).toBeGreaterThanOrEqual(33 + 15);
+  });
+
+  it('the maintenance card as captured (t-trends-02): "Measured from here →" under the line, above the dots; the guide clears "Target"', async () => {
+    const keys = keysEnding('2026-12-06', 28);
+    const series = keys.map((k, i) => pt(k, 2770 - i, i < 21 ? 'formula' : 'measured'));
+    const intake = keys.map((_, i) => (i < 7 ? null : 2000 + ((i * 53) % 150)));
+    for (const width of [320, 375, 430]) {
+      const view = await render(
+        <ExpenditureCard keys={keys} intake={intake} series={series} days={28} target={2331} milestones={{}} range="1m" onRange={jest.fn()} cap={365} onOpenDay={jest.fn()} t={t} locale="en" />,
+      );
+      await fireEvent(view.getByTestId('expenditure-chart-plot'), 'layout', { nativeEvent: { layout: { width, height: 132 } } });
+      const mark = view.getByTestId('expenditure-chart-annotation', { includeHiddenElements: true });
+      expect(String(mark.props.children)).toMatch(/^Measured from here/);
+      const box = labelBox(mark, width);
+      const dots = dotsOf(view);
+      expect(dots.length).toBeGreaterThan(10);
+      expect(dotsClear(dots, box)).toBe(true);
+      // Above the dot band: by the line it marks, not among the logged days.
+      expect(box.bottom).toBeLessThan(Math.min(...dots.map((d) => d.y)));
+      const ref = view.getByTestId('expenditure-chart-ref-label', { includeHiddenElements: true });
+      const s = styleOf(ref);
+      expect(guideClear(view, { left: s.left, right: s.left + s.width, top: s.top, bottom: s.top + Math.ceil(axisFont * 1.35) })).toBe(true);
+      expect(guideClear(view, box)).toBe(true);
+    }
+  });
+
+  it.each([320, 375, 430])('the trip chart (v-trip-trends-02) at %i dp: no guide through a label; Measured clear of the dots', async (width) => {
+    const keys = keysEnding('2026-12-06', 28);
+    const series = keys.map((k, i) => pt(k, 2770 - i, i < 21 ? 'formula' : 'measured'));
+    const intake = keys.map((_, i) => (i < 7 ? null : 2000 + ((i * 53) % 150)));
+    const m = parseYmd(keys[22]);
+    const view = await render(
+      <ExpenditureCard
+        keys={keys}
+        intake={intake}
+        series={series}
+        days={28}
+        target={2137}
+        calorieRange={{ kcalMin: 1500, kcalMax: 2300 }}
+        rangeFrom={keys[25]}
+        held={{ from: keys[25], kcal: 2729 }}
+        milestones={{ 'first-workout': new Date(m.getFullYear(), m.getMonth(), m.getDate()) }}
+        range="1m"
+        onRange={jest.fn()}
+        cap={365}
+        onOpenDay={jest.fn()}
+        t={t}
+        locale="en"
+      />,
+    );
+    await fireEvent(view.getByTestId('expenditure-chart-plot'), 'layout', { nativeEvent: { layout: { width, height: 132 } } });
+    const marks = view.getAllByTestId('expenditure-chart-annotation', { includeHiddenElements: true });
+    expect(marks).toHaveLength(2);
+    const boxes = marks.map((el) => labelBox(el, width));
+    for (const b of boxes) expect(guideClear(view, b)).toBe(true);
+    const ref = view.getByTestId('expenditure-chart-ref-label', { includeHiddenElements: true });
+    const s = styleOf(ref);
+    expect(guideClear(view, { left: s.left, right: s.left + s.width, top: s.top, bottom: s.top + Math.ceil(axisFont * 1.35) })).toBe(true);
+    const measured = boxes[marks.findIndex((el) => String(el.props.children).startsWith('Measured'))];
+    expect(dotsClear(dotsOf(view), measured)).toBe(true);
+    expect(measured.bottom).toBeLessThan(Math.min(...dotsOf(view).map((d) => d.y)));
   });
 });
 
