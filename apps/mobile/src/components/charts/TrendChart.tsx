@@ -9,8 +9,10 @@ import { useTheme, useThemedStyles, type Theme } from '@/lib/theme-context';
 import { font, radius, space } from '@/theme';
 import {
   type Frame,
+  type LabelBox,
   chartScale,
   dotsPath,
+  guideSegments,
   indexAtX,
   labelWidth,
   lastIndexWithValue,
@@ -411,7 +413,9 @@ function TrendChartImpl({
       const right = a.side === 'after' ? width - x < ANNOTATION_AFTER_MIN : x > width / 2;
       const text = right && a.side === 'after' ? (a.labelBefore ?? a.label) : a.label;
       const w = labelWidth(text, axisFont);
-      return { index: a.index, x, right, text, left: right ? x - 3 - w : x + 3, width: w, row: a.row };
+      // At the line it marks (TR-26): rows nearest where that line crosses.
+      const onLine = cursorYs[a.index] ?? -1;
+      return { index: a.index, x, right, text, left: right ? x - 3 - w : x + 3, width: w, row: a.row, nearY: onLine >= 0 ? onLine : undefined };
     });
     const tops = placeAnnotationRows({
       labels: notes,
@@ -440,8 +444,18 @@ function TrendChartImpl({
       ],
     });
     const annotationLabels = notes.map((nt, i) => ({ ...nt, top: tops[i] }));
+    // Each guide breaks around the labels it would run through (V26-1).
+    const textBoxes: LabelBox[] = [
+      ...annotationLabels.map((a) => ({ left: a.left, top: a.top, width: a.width, height: rowH })),
+      ...(refBox ? [refBox] : []),
+      ...(leadBand && leadNote
+        ? [{ left: leadBand.x + 4, top: leadBand.labelTop, width: labelWidth(leadNote.label, axisFont), height: Math.ceil(axisFont * 1.35) }]
+        : []),
+    ];
+    const guides = notes.map((nt) => ({ index: nt.index, x: nt.x, segments: guideSegments(nt.x, PAD.padT, height - PAD.padB, textBoxes) }));
     return {
       annotationLabels,
+      guides,
       paths: lines.map((l) => ({
         line: l,
         ...linePaths(l.values, domain, frame, { dashedAt: l.dashedAt, bridgeGaps: l.bridgeGaps }),
@@ -670,18 +684,22 @@ function TrendChartImpl({
                 strokeLinecap="round"
               />
             ) : null}
-            {annotations.map((a) => (
-              <Line
-                key={`a-${a.index}`}
-                x1={geometry.xs[a.index] ?? 0}
-                x2={geometry.xs[a.index] ?? 0}
-                y1={PAD.padT}
-                y2={height - PAD.padB}
-                stroke={colors.lineStrong}
-                strokeWidth={1}
-                strokeDasharray="2 3"
-              />
-            ))}
+            {/* Broken around the labels it crosses (V26-1). */}
+            {geometry.guides.flatMap((g) =>
+              g.segments.map(([y1, y2]) => (
+                <Line
+                  key={`a-${g.index}-${y1}`}
+                  x1={g.x}
+                  x2={g.x}
+                  y1={y1}
+                  y2={y2}
+                  stroke={colors.lineStrong}
+                  strokeWidth={1}
+                  strokeDasharray="2 3"
+                  testID={testID ? `${testID}-guide-${g.index}` : undefined}
+                />
+              )),
+            )}
             {/* One path per dot series, not a Circle per day. */}
             {geometry.dotPaths.map(({ dots: d, d: path, off }) => (
               <GDots key={d.key} path={path} off={off} color={d.color} testID={`trend-chart-dots-${d.key}`} offTestID={d.hollow ? `trend-chart-dots-${d.key}` : undefined} />

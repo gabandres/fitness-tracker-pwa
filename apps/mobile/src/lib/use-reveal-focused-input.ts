@@ -157,8 +157,14 @@ function revealIos(
  * and the ref for a `collapsable={false}` zero-height View placed FIRST in its
  * content.
  */
-export function useRevealFocusedInput(scrollRef: RefObject<Scrollable | null>, opts: { belowRoom?: number } = {}) {
-  const belowRoom = opts.belowRoom ?? 0;
+export function useRevealFocusedInput(
+  scrollRef: RefObject<Scrollable | null>,
+  // A getter is read when the reveal runs, so the room can depend on WHICH
+  // field has the cursor (S25 r27 MS-6: the tape sheet's last row needs only
+  // the line under it, its first row the next row plus that line).
+  opts: { belowRoom?: number | (() => number) } = {},
+) {
+  const belowRoomOpt = opts.belowRoom ?? 0;
   const offsetY = useRef(0);
   const contentTopRef = useRef<View>(null);
   /** iOS: the input the last reveal was for, re-checked once the keyboard
@@ -174,6 +180,7 @@ export function useRevealFocusedInput(scrollRef: RefObject<Scrollable | null>, o
       const input = TextInput.State.currentlyFocusedInput();
       const scroller = scrollRef.current;
       if (!input || !scroller) return;
+      const belowRoom = typeof belowRoomOpt === 'function' ? belowRoomOpt() : belowRoomOpt;
       if (ios) {
         lastRef.current = input;
         revealIos(scrollRef, contentTopRef, input, kbTop, belowRoom);
@@ -187,7 +194,7 @@ export function useRevealFocusedInput(scrollRef: RefObject<Scrollable | null>, o
         });
       });
     },
-    [scrollRef, belowRoom],
+    [scrollRef, belowRoomOpt],
   );
   /**
    * For an input's `onFocus`: moving field to field with the keyboard already

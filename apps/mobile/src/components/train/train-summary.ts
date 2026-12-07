@@ -328,6 +328,19 @@ export function setsKeyText(
   return t(rir ? 'train.setsKeyRir' : 'train.setsKey', { unit: loadUnit(unitSystem) });
 }
 
+/**
+ * How many rows of a scrolled list end below what is in sight (S25 r27
+ * TRN-53): the starter preview showed 4 of Push Day's 6 lifts with only a
+ * hairline hinting at more. `bottoms` are each row's bottom edge in content
+ * coordinates (unmeasured rows are skipped); a row cut by at most `slack`
+ * points counts as shown.
+ */
+export function rowsBelow(bottoms: readonly (number | undefined)[], offset: number, viewport: number, slack = 1): number {
+  if (viewport <= 0) return 0;
+  const edge = offset + viewport + slack;
+  return bottoms.reduce<number>((n, b) => (b != null && b > edge ? n + 1 : n), 0);
+}
+
 /** "3 exercises · 12 sets" from the counts core derived. Pluralization is
  *  per-locale, which is why the counting and the wording are separate. */
 export function countsLine({ exercises, sets }: { exercises: number; sets: number }, t: TFn): string {

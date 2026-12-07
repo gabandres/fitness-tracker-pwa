@@ -58,8 +58,18 @@ export const MEASURE_FIELDS: MeasureFieldDef[] = [
  * so Chest stayed half under the keyboard bar with Waist focused. The fixed
  * value stands until the first row has been laid out. Exported for test.
  */
-export function measureBelowRoom(rowHeight: number): number {
-  return rowHeight > 0 ? rowHeight + space.md : TARGET + space.lg;
+export function measureBelowRoom(rowHeight: number, hintHeight = 0, lastRow = false): number {
+  // …and the sites line under the grid (S25 r27 MS-6): with Waist focused its
+  // second line sat half under the keypad's ‹ › bar. A field in the LAST row
+  // keeps only that line clear: no row follows it, and asking for one would
+  // scroll past the content's end.
+  if (lastRow && hintHeight > 0) return hintHeight;
+  return (rowHeight > 0 ? rowHeight + space.md : TARGET + space.lg) + hintHeight;
+}
+
+/** Is field `index` of `count` in the two-column grid's last row? */
+export function inLastMeasureRow(index: number, count: number): boolean {
+  return index >= Math.floor((count - 1) / 2) * 2;
 }
 
 export function splitMeasureFields(sex: 'male' | 'female' | null | undefined): {
@@ -172,7 +182,13 @@ export function MeasurementSheet({
   // …with the NEXT field clear of the keyboard's ‹ › bar too (S25 r22 MS-3):
   // Chest sat half under the bar while Neck had the cursor, a field cut in two.
   const [rowHeight, setRowHeight] = useState(0);
-  const { onScroll, contentTopRef, revealFocused } = useRevealFocusedInput(scrollRef, { belowRoom: measureBelowRoom(rowHeight) });
+  // The sites line's laid-out height, its top margin included (MS-6), and
+  // whether the cursor is in the grid's last row: read when a reveal runs.
+  const [hintHeight, setHintHeight] = useState(0);
+  const lastRowFocused = useRef(false);
+  const { onScroll, contentTopRef, revealFocused } = useRevealFocusedInput(scrollRef, {
+    belowRoom: () => measureBelowRoom(rowHeight, hintHeight, lastRowFocused.current),
+  });
   // A hairline under the pinned header once the fields have scrolled (S25 r25
   // MS-5): what passes under it is cut at a drawn edge, not mid-air.
   const [scrolled, setScrolled] = useState(false);
@@ -474,14 +490,23 @@ export function MeasurementSheet({
         styles={styles}
         hasBodyFat={showBodyFat}
         onSubmitLast={() => void save()}
-        onFocusField={revealFocused}
+        onFocusField={(lastRow) => {
+          lastRowFocused.current = lastRow;
+          revealFocused();
+        }}
         onRowLayout={setRowHeight}
       />
       {/* The day already has a tape (S25 r11 TB-7) and which sites feed the
           estimate (S25 r4 BD-2), as one line (S25 r12 BD-3), under the fields
           it explains (S25 r25 MS-5): first in the scroll, a reveal slid it
           under the pinned day, and "your body fat." was left as a stray line. */}
-      <Text style={styles.bfSitesLine} testID="measure-bf-sites">{sitesLine}</Text>
+      <Text
+        style={styles.bfSitesLine}
+        onLayout={(e) => setHintHeight(Math.round(e.nativeEvent.layout.height) + space.md)}
+        testID="measure-bf-sites"
+      >
+        {sitesLine}
+      </Text>
       {showBodyFat ? (
         <View style={styles.bfBlock} testID="measure-bodyfat-block">
           <Text style={styles.fieldLabel}>{t('measure.bodyFat')}</Text>
@@ -493,7 +518,11 @@ export function MeasurementSheet({
               style={[styles.measureInput, styles.bfInput]}
               keyboardType="decimal-pad"
               value={bodyFat}
-              onFocus={revealFocused}
+              onFocus={() => {
+                // Under the sites line: a row's room, as before MS-6.
+                lastRowFocused.current = false;
+                revealFocused();
+              }}
               onChangeText={setBodyFat}
               accessibilityLabel={t('measure.bodyFatA11y')}
               testID="measure-bodyfat"
@@ -567,7 +596,8 @@ function MeasureFields({
   /** The first field's laid-out height: one grid row (MS-3b). */
   onRowLayout: (height: number) => void;
   onSubmitLast: () => void;
-  onFocusField: () => void;
+  /** `lastRow`: the field sits in the grid's last row (MS-6). */
+  onFocusField: (lastRow: boolean) => void;
   vals: Record<string, string>;
   setVals: (fn: (v: Record<string, string>) => Record<string, string>) => void;
   refs: React.MutableRefObject<Record<string, TextInput | null>>;
@@ -597,7 +627,7 @@ function MeasureFields({
                 : undefined
           }
           onSubmitLast={onSubmitLast}
-          onFocusField={onFocusField}
+          onFocusField={() => onFocusField(inLastMeasureRow(i, fields.length))}
           onLayoutHeight={i === 0 ? onRowLayout : undefined}
           last={lastFor(f.key)}
           unitName={unitName}

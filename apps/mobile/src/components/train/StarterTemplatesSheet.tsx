@@ -4,6 +4,7 @@ import { Touchable } from './Touchable';
 import Ionicons from '@/components/Icon';
 import { STARTER_TEMPLATES, type SeedTemplate, atPace, estimateTemplateDuration, findSeedExercise, seedTemplateName } from '@macrolog/core';
 import { BottomSheet } from '@/components/BottomSheet';
+import { ScrollEdgeFade } from '@/components/ScrollEdgeFade';
 import { SheetHeader } from '@/components/SheetHeader';
 import { showToast } from '@/components/Toast';
 import type { TrainState } from '@/hooks/useTrain';
@@ -17,7 +18,7 @@ import { useTheme, useThemedStyles } from '@/lib/theme-context';
 import type { WorkoutTemplate } from '@/lib/workout';
 import { createStyles } from './train-styles';
 import { isClusterSeed, orderStarters, prescriptionText, starterExerciseName, starterPreview } from './template-draft';
-import { countsLine, durationMinutes, equipmentNeeded } from './train-summary';
+import { countsLine, durationMinutes, equipmentNeeded, rowsBelow } from './train-summary';
 
 /** The shipped starter splits — the cold-start helper. */
 /** What a starter IS, in one plain line under its name (UX_AUDIT S24-13):
@@ -62,13 +63,27 @@ export function StarterTemplatesSheet({
   const t = useT();
   const styles = useThemedStyles(createStyles);
   const locale = useLocale();
-  const { colors } = useTheme();
+  const { colors, scheme } = useTheme();
   // Large text: a lift's set count goes under its name (S25 AX5).
   const stacked = useStacked();
   const [busyKey, setBusyKey] = useState<string | null>(null);
   /** The starter whose every lift is on show (S25 Train-12): a row listed
    *  three names and "+3", and nothing showed the rest before Add. */
   const [previewKey, setPreviewKey] = useState<string | null>(null);
+  // The preview's lifts still below the fold (S25 r27 TRN-53): "+2 more"
+  // over the list's foot until they are scrolled into sight.
+  const previewScroll = useRef<ScrollView>(null);
+  const previewGeo = useRef<{ bottoms: (number | undefined)[]; offset: number; viewport: number }>({ bottoms: [], offset: 0, viewport: 0 });
+  const [previewBelow, setPreviewBelow] = useState(0);
+  const recountBelow = () => {
+    const g = previewGeo.current;
+    setPreviewBelow(rowsBelow(g.bottoms, g.offset, g.viewport));
+  };
+  const openPreview = (key: string) => {
+    previewGeo.current = { bottoms: [], offset: 0, viewport: 0 };
+    setPreviewBelow(0);
+    setPreviewKey(key);
+  };
   /** The latest list, for the toast's Edit: the clone lands through the
    *  templates listener after the sheet has closed. */
   const templatesRef = useRef(train.templates);
@@ -194,7 +209,23 @@ export function StarterTemplatesSheet({
           title={name}
           leading={{ label: t('train.starterBack'), onPress: () => setPreviewKey(null), testID: 'starter-preview-back' }}
         />
-        <ScrollView nestedScrollEnabled style={styles.finishScrollFill} showsVerticalScrollIndicator={false} contentContainerStyle={styles.starterList} testID="starter-preview">
+        <ScrollView
+          ref={previewScroll}
+          nestedScrollEnabled
+          style={styles.finishScrollFill}
+          showsVerticalScrollIndicator={false}
+          contentContainerStyle={styles.starterList}
+          onLayout={(e) => {
+            previewGeo.current.viewport = e.nativeEvent.layout.height;
+            recountBelow();
+          }}
+          onScroll={(e) => {
+            previewGeo.current.offset = e.nativeEvent.contentOffset.y;
+            recountBelow();
+          }}
+          scrollEventThrottle={32}
+          testID="starter-preview"
+        >
           {descKey ? <Text style={styles.sheetHint}>{keepRangesWhole(t(descKey))}</Text> : null}
           {/* The numbers' key (S25 r5 TR-8): "3 × 8" with nothing saying
               which number is which. */}
@@ -212,7 +243,17 @@ export function StarterTemplatesSheet({
             // offer, the template editor's own numbers once it is added.
             const sets = prescriptionText(t, locale, { ...ex, logStyle: lib?.logStyle });
             return (
-              <View key={`${ex.key}-${i}`} style={styles.starterPreviewRow} accessible accessibilityLabel={`${exName}, ${sets}`} testID={`starter-preview-row-${i}`}>
+              <View
+                key={`${ex.key}-${i}`}
+                style={styles.starterPreviewRow}
+                accessible
+                accessibilityLabel={`${exName}, ${sets}`}
+                onLayout={(e) => {
+                  previewGeo.current.bottoms[i] = e.nativeEvent.layout.y + e.nativeEvent.layout.height;
+                  recountBelow();
+                }}
+                testID={`starter-preview-row-${i}`}
+              >
                 <Ionicons name="barbell-outline" size={16} color={colors.muted} />
                 {stacked ? (
                   <View style={{ flex: 1 }}>
@@ -242,6 +283,24 @@ export function StarterTemplatesSheet({
             </View>
           ) : null}
         </ScrollView>
+        {/* The lifts still below the fold, over the list's foot (TRN-53): with
+            four rows exactly filling the view, only a hairline said there
+            were six. The list fades into it; a tap scrolls to the rest. */}
+        <ScrollEdgeFade color={scheme === 'dark' ? colors.card : colors.paper} visible={previewBelow > 0} testID="starter-preview-fade" />
+        {previewBelow > 0 ? (
+          <View style={styles.starterMoreWrap} pointerEvents="box-none">
+            <Touchable
+              style={styles.starterMore}
+              onPress={() => previewScroll.current?.scrollToEnd({ animated: true })}
+              hitSlop={8}
+              accessibilityRole="button"
+              testID="starter-preview-more"
+            >
+              <Text style={styles.starterMoreText}>{t('train.starterMoreBelow', { n: previewBelow })}</Text>
+              <Ionicons name="chevron-down" size={14} color={colors.muted} />
+            </Touchable>
+          </View>
+        ) : null}
         {/* Pinned under the list, full width and centred, and named (S25 r3
             TR-5): a left-aligned "Add" ended the list with half the sheet
             blank under it. The sheet keeps the list's detent, so the one
@@ -283,7 +342,7 @@ export function StarterTemplatesSheet({
             Push Day" — what H8 fixed on the template cards (H-N8). */}
         <Touchable
           style={styles.tplMain}
-          onPress={() => setPreviewKey(seed.key)}
+          onPress={() => openPreview(seed.key)}
           accessibilityRole="button"
           accessibilityLabel={[name, advanced ? t('train.starterAdvanced') : null, spokenDesc, count, preview].filter(Boolean).join(', ')}
           accessibilityHint={t('train.starterPreviewHint')}

@@ -364,8 +364,16 @@ export function placeRefLabel(opts: {
  * placed wins; with none clear, the least covered (a line or a mark costs
  * far more than a day's dot). Returns one `top` per label, in plot coordinates.
  */
+/*
+ * S25 r27 TR-26: a label that names a point ON a line (`nearY`: where that
+ * line crosses its mark) tries the rows nearest that point first, so
+ * "Measured from here →" sits at the maintenance line it marks — not down in
+ * the logged dots, where the eye tied it to the dots. A day's dot now counts
+ * by its drawn size (radius 2.5) plus the gap, so a row that only grazes one
+ * is not "clear".
+ */
 export function placeAnnotationRows(opts: {
-  labels: readonly { left: number; width: number; row?: number }[];
+  labels: readonly { left: number; width: number; row?: number; nearY?: number }[];
   rowH: number;
   height: number;
   padT: number;
@@ -409,9 +417,32 @@ export function placeAnnotationRows(opts: {
   return labels.map((l) => {
     const own = Math.min(Math.max(0, l.row ?? 0), rows - 1);
     const order: number[] = [];
-    for (let r = own; r < rows; r++) order.push(padT + r * rowH);
-    for (let r = 0; r < rows - own; r++) order.push(maxTop - r * rowH);
-    for (let r = own - 1; r >= 0; r--) order.push(padT + r * rowH);
+    if (l.nearY != null && Number.isFinite(l.nearY)) {
+      // Snug under the marked point, then snug over it, then every grid row
+      // nearest it first (ties: the lower row). A label that asks for a later
+      // row (the held mark, "a line under Measured from here", V24-2) tries
+      // the places under the label before it first.
+      const y = l.nearY;
+      const prev = l.row && placed.length ? placed[placed.length - 1].top : -Infinity;
+      const grid: number[] = [];
+      for (let r = 0; r < rows; r++) grid.push(padT + r * rowH);
+      grid.sort((a, b) => Math.abs(a + rowH / 2 - y) - Math.abs(b + rowH / 2 - y) || b - a);
+      // Snug = the nearest top, in 1-pt steps away from the point, that the
+      // line itself no longer crosses (it slopes across the label's width).
+      const clearOfLines = (top: number, step: number) => {
+        let t = top;
+        for (let i = 0; i < rowH && t >= 0 && t <= maxTop; i++, t += step) {
+          if (lineHits({ left: l.left, top: t, width: l.width, height: rowH }) === 0) return t;
+        }
+        return top;
+      };
+      const snug = [clearOfLines(y + SNUG, 1), clearOfLines(y - SNUG - rowH, -1)].filter((top) => top >= 0 && top <= maxTop);
+      order.push(...[...snug, ...grid].filter((top) => top > prev), ...[...snug, ...grid].filter((top) => top <= prev));
+    } else {
+      for (let r = own; r < rows; r++) order.push(padT + r * rowH);
+      for (let r = 0; r < rows - own; r++) order.push(maxTop - r * rowH);
+      for (let r = own - 1; r >= 0; r--) order.push(padT + r * rowH);
+    }
     let bestTop = order[0];
     let bestScore = Infinity;
     for (const top of order) {
@@ -421,7 +452,7 @@ export function placeAnnotationRows(opts: {
       if (avoid.some((p) => overlaps(p, box))) score += 1_000;
       score += lineHits(box) * 100;
       for (const m of marks) if (near(box, m, 5)) score += 100;
-      for (const d of dots) if (near(box, d, 2)) score += 1;
+      for (const d of dots) if (near(box, d, l.nearY != null ? DOT_CLEAR : 2)) score += 1;
       if (score < bestScore) {
         bestScore = score;
         bestTop = top;
@@ -431,4 +462,34 @@ export function placeAnnotationRows(opts: {
     placed.push({ left: l.left, top: bestTop, width: l.width, height: rowH });
     return bestTop;
   });
+}
+
+/** A day's dot radius (2.5) plus a gap: how near a dot may come to a label
+ *  that names a point on a line (TR-26). */
+const DOT_CLEAR = 4.5;
+/** The gap between a marked line and a label snug against it (TR-26). */
+const SNUG = 3;
+
+/**
+ * A mark's dashed vertical guide, broken around the label boxes it would run
+ * through (S25 r27 V26-1): the "Measured from here" guide spans the whole plot,
+ * so no row could keep "Held for travel →" or "Range 1,500–2,300" off it, and
+ * it split them ("fo|r", "1,|500"). The text keeps a clear gap instead, the
+ * halo a stroke behind SVG text would give. Returns the [top, bottom] pieces
+ * to draw, top to bottom.
+ */
+export function guideSegments(x: number, top: number, bottom: number, boxes: readonly LabelBox[], pad = 2): [number, number][] {
+  const cuts = boxes
+    .filter((b) => x > b.left - pad && x < b.left + b.width + pad)
+    .map((b) => [b.top - pad, b.top + b.height + pad] as const)
+    .sort((a, b) => a[0] - b[0]);
+  const out: [number, number][] = [];
+  let y = top;
+  for (const [c0, c1] of cuts) {
+    if (c0 > y) out.push([y, Math.min(c0, bottom)]);
+    y = Math.max(y, c1);
+    if (y >= bottom) break;
+  }
+  if (y < bottom) out.push([y, bottom]);
+  return out.filter(([a, b]) => b - a > 0.5);
 }

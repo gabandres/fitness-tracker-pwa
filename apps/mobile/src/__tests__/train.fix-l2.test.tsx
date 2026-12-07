@@ -305,6 +305,21 @@ describe('S23-3 / F7 — the rest bar', () => {
     expect(StyleSheet.flatten(ui.getByTestId('session-end-pad').props.style).height).toBe(40);
   });
 
+  // S25 r27 TRN-54: the next card was sliced flat at the viewport's foot and
+  // read as covered by the bar. The foot fades there, at the list's bottom
+  // edge (the bar's top less its inset), and only while a rest runs.
+  it('fades the list into its foot over the bar while resting, nowhere else', async () => {
+    const ui = await render(<TrainScreen />);
+    expect(ui.queryByTestId('session-rest-edge')).toBeNull();
+    await tickFirst(ui);
+    await fireEvent(ui.getByTestId('rest-bar'), 'layout', { nativeEvent: { layout: { x: 0, y: 0, width: 340, height: 67.4 } } });
+    const edge = StyleSheet.flatten(ui.getByTestId('session-rest-edge', { includeHiddenElements: true }).props.style);
+    const listFoot = StyleSheet.flatten(ui.getByTestId('session-scroll').props.style).marginBottom;
+    expect(edge.position).toBe('absolute');
+    expect(edge.bottom).toBe(listFoot);
+    expect(ui.getByTestId('session-rest-edge', { includeHiddenElements: true }).props.pointerEvents).toBe('none');
+  });
+
   // S25 r8 TRN-3: stacked on the bar, the ask covered half the next card's
   // title. At default text it takes the bar's own row instead.
   it('the one-time buzz ask takes the countdown row, not a row on top of the bar', async () => {
