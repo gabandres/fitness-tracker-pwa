@@ -87,7 +87,7 @@ jest.mock('@/hooks/useBody', () => ({
 
 import BodyScreen from '@/app/(app)/body';
 import { BodyFatCard } from '@/components/body/BodyFatCard';
-import { MeasurementSheet, measureBelowRoom } from '@/components/body/MeasurementSheet';
+import { MeasurementSheet, inLastMeasureRow, measureBelowRoom } from '@/components/body/MeasurementSheet';
 import { revealTarget } from '@/lib/use-reveal-focused-input';
 
 const TODAY = '2026-09-28';
@@ -469,5 +469,35 @@ describe('MS-5 — the sites line follows the fields; the header draws its edge 
     expect(lines).toContain(edge());
     await fireEvent.scroll(s.getByTestId('measure-scroll'), { nativeEvent: { contentOffset: { x: 0, y: 0 } } });
     expect(lines).not.toContain(edge());
+  });
+});
+
+// S25 r27 MS-6: with Waist focused the reveal kept the Chest row clear but not
+// the two-line sites sentence under it, whose second line sat half under the
+// keypad's ‹ › bar. The room below a field now includes that line; a field in
+// the last row keeps only the line clear (no row follows it).
+describe('MS-6 — the sites line under the grid clears the keypad bar', () => {
+  it('adds the line to the room below a first-row field; the last row keeps only the line', () => {
+    expect(measureBelowRoom(98, 48)).toBe(158);
+    expect(measureBelowRoom(98, 48, true)).toBe(48);
+    // Before the line has laid out: the old row room.
+    expect(measureBelowRoom(98, 0, true)).toBe(110);
+  });
+
+  it('knows the grid’s last row for 3, 4 and 5 fields', () => {
+    expect([0, 1, 2].map((i) => inLastMeasureRow(i, 3))).toEqual([false, false, true]);
+    expect([0, 1, 2, 3].map((i) => inLastMeasureRow(i, 4))).toEqual([false, false, true, true]);
+    expect([0, 1, 2, 3, 4].map((i) => inLastMeasureRow(i, 5))).toEqual([false, false, false, false, true]);
+  });
+
+  it('scrolls Waist up until the whole sites line is above the bar (the r26 frame)', () => {
+    // Waist 300–344, Chest row to 454, sites line (two lines + margin, 48) to
+    // 502; the keypad bar's top at 480. The row-only room left the line under it.
+    const m = { offset: 0, viewTop: 190, viewBottom: 700, keyboardTop: 480, inputTop: 300, inputBottom: 344, margin: 12, inside: true };
+    expect(revealTarget({ ...m, belowRoom: measureBelowRoom(98) })).toBeNull();
+    const target = revealTarget({ ...m, belowRoom: measureBelowRoom(98, 48) });
+    expect(target).toBe(34);
+    expect(502 - target! + 12).toBeLessThanOrEqual(480);
+    expect(300 - target!).toBeGreaterThanOrEqual(190 + 12);
   });
 });
