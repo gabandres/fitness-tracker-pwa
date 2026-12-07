@@ -48,6 +48,7 @@ import type { TrainState } from '@/hooks/useTrain';
 import { useRestCountdown, useRestTimer } from '@/hooks/useRestTimer';
 import { NATIVE_SHEETS } from '@/components/BottomSheet';
 import { confirm } from '@/components/ConfirmSheet';
+import { ScrollEdgeFade } from '@/components/ScrollEdgeFade';
 import { UNDO_TOAST_MS, showToast } from '@/components/Toast';
 import { discardWithUndo } from '@/components/train/discard-receipt';
 import { CardioBlockCard } from '@/components/train/CardioBlockCard';
@@ -1997,6 +1998,16 @@ export function ActiveSession({
           <View style={{ height: 40 + (resting ? 0 : footClear) }} testID="session-end-pad" />
         </RevealAboveKeyboardContext.Provider>
       </SessionScroll>
+      {/* The list's foot over the rest bar fades (S25 r27 TRN-54): the
+          viewport already ends above the bar (TRN-5/46), but the next card
+          was sliced flat at that edge and read as covered by the bar. Faded,
+          it reads as "more below", as the editor's sheets do (LOG-3). A
+          zero-height anchor at the list's bottom; the bands rise from it. */}
+      {resting ? (
+        <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, bottom: restBarHeight + space.md }} testID="session-rest-edge">
+          <ScrollEdgeFade color={colors.paper} visible />
+        </View>
+      ) : null}
 
       {/* Rest countdown — floats above the tab bar AND clear of the raised
           Log button, so it stays visible while the session scrolls. Its own
