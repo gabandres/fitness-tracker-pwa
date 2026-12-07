@@ -2658,7 +2658,7 @@ export const ptBR: Record<I18nKey, string> = {
   'milestones.recorded': 'Registrado em {date}',
   'milestones.earnedUndated': 'Conquistado',
   'milestones.earnedStreak': 'Conquistado · {n} dias seguidos',
-  'milestones.earnedFirst': 'Conquistado · sua primeira vez',
+  'milestones.earnedFirst': 'Conquistado · o início do seu histórico',
   'milestones.earnedOn': 'Conquistado em {date}',
   'milestones.todayLine': 'Registrado hoje: {title}',
   'milestones.todayLineMore': 'Registrado hoje: {title} e mais {n}',

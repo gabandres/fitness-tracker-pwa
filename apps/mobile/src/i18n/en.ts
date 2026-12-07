@@ -2909,8 +2909,9 @@ export const en = {
   'milestones.earnedUndated': 'Earned',
   // S25 r25 MIL-2: an undated streak row names what it took, not a bare "Earned".
   'milestones.earnedStreak': 'Earned · {n} days in a row',
-  // S25 r26 MIL-3: an undated first-* row (first weigh-in, scan, workout, fast) the same way.
-  'milestones.earnedFirst': 'Earned · your first one',
+  // S25 r26 MIL-3: an undated first-* row (first weigh-in, scan, workout, fast) the same way;
+  // S25 r27: says what it began, not "first" again under a title that has it.
+  'milestones.earnedFirst': 'Earned · the start of your record',
   'milestones.earnedOn': 'Earned {date}',
   'milestones.todayLine': 'Recorded today: {title}',
   'milestones.todayLineMore': 'Recorded today: {title} and {n} more',

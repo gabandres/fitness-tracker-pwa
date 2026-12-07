@@ -197,8 +197,8 @@ export default function MilestonesScreen() {
               : isBackfilled(key)
                 ? streakDays
                   ? t('milestones.earnedStreak', { n: formatNumber(Number(streakDays), locale) })
-                  : // And a first-* row with no date on file says it was the
-                    // first (S25 r26 MIL-3), not a bare "Earned".
+                  : // And a first-* row with no date on file says what it began
+                    // (S25 r26 MIL-3, r27), not a bare "Earned" or "first" twice.
                     key.startsWith('first-')
                     ? t('milestones.earnedFirst')
                     : t('milestones.earnedUndated')

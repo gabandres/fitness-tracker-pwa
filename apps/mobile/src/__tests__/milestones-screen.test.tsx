@@ -100,8 +100,8 @@ it('a backfilled row says "Earned", no date — the backfill day was never when 
   const view = await render(<MilestonesScreen />);
   // S25 r26 MIL-3: an undated first-* row says it was the first, not a bare
   // "Earned"; a row with nothing more to say keeps "Earned".
-  expect(view.getByTestId('milestone-first-weigh-in')).toHaveTextContent(/Earned · your first one$/);
-  expect(view.getByTestId('milestone-first-workout')).toHaveTextContent(/Earned · your first one$/);
+  expect(view.getByTestId('milestone-first-weigh-in')).toHaveTextContent(/Earned · the start of your record$/);
+  expect(view.getByTestId('milestone-first-workout')).toHaveTextContent(/Earned · the start of your record$/);
   expect(view.getByTestId('milestone-goal-reached')).toHaveTextContent(/Earned$/);
   expect(view.getByTestId('milestone-first-weigh-in')).not.toHaveTextContent(/Nov 30/);
   expect(view.getByTestId('milestone-streak-7').props.accessibilityLabel).toMatch(/Earned/);
@@ -166,7 +166,7 @@ it('a data date from before the account existed is not shown', async () => {
   mockEarned = { 'first-weigh-in': backfill, 'streak-7': backfill };
   mockDates = { firstWeighInKey: '2019-03-03' };
   const view = await render(<MilestonesScreen />);
-  expect(view.getByTestId('milestone-first-weigh-in')).toHaveTextContent(/Earned · your first one$/);
+  expect(view.getByTestId('milestone-first-weigh-in')).toHaveTextContent(/Earned · the start of your record$/);
 });
 
 it('rows with their own recorded dates ask the data for nothing', async () => {
@@ -191,5 +191,19 @@ it('from Settings, the streak Today last computed', async () => {
     expect(view.getByText('What you have earned').props.accessibilityRole).toBe('header');
   } finally {
     noteStreak(0);
+  }
+});
+
+// S25 r27 (MIL-4): "First weigh-in — Earned · your first one" said "first"
+// twice. The undated first-* subtitle names what it began instead, in every
+// locale, and never repeats the title's "first".
+it('the undated first-* subtitle does not repeat "first" in any locale', () => {
+  const { en } = require('@/i18n/en');
+  const { esPR } = require('@/i18n/es-PR');
+  const { ptBR } = require('@/i18n/pt-BR');
+  expect(en['milestones.earnedFirst']).toBe('Earned · the start of your record');
+  for (const dict of [en, esPR, ptBR]) {
+    expect(dict['milestones.earnedFirst']).not.toMatch(/first|primer|primeir/i);
+    expect(dict['milestones.earnedFirst'].startsWith(dict['milestones.earnedUndated'])).toBe(true);
   }
 });
