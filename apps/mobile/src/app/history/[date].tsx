@@ -716,7 +716,9 @@ const createStyles = ({ colors }: Theme) => StyleSheet.create({
     borderColor: colors.lineStrong,
     borderRadius: radius.pill,
     backgroundColor: colors.card,
-    overflow: 'hidden',
+    // No `overflow: 'hidden'`: the arrows draw no fill to clip, and on Android
+    // it would cut their 4 pt slop above and below the 36 pt capsule, leaving
+    // a 36 pt target, not 44.
   },
   headerTitle: { flexShrink: 1, textAlign: 'center', fontSize: font.body, fontWeight: '700', color: colors.ink },
   // A segment of the capsule, not a circle of its own.
