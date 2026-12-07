@@ -5,7 +5,7 @@
  * row, and the + lifted clear of the home indicator.
  */
 import React from 'react';
-import { fireEvent, renderWithProviders as render } from '@/test-utils';
+import { fireEvent, renderWithProviders as render, within } from '@/test-utils';
 import { type DailyLog, addDays, calendarDateKey, dayBoundaryOf, dayKeyAt, parseYmd } from '@macrolog/core';
 
 let mockDateParam = '2026-09-20';
@@ -154,6 +154,25 @@ describe('History day — re-score', () => {
     expect(mockSetParams).toHaveBeenLastCalledWith({ date: '2026-09-21' });
     expect(screen.getByLabelText('Previous day')).toBeTruthy();
     expect(screen.getByLabelText('Next day')).toBeTruthy();
+  });
+
+  // S25 r27 DAY-5: a round Back and a round ◀ side by side, both pointing
+  // left, read as two ways to leave. ◀ day ▶ is now one capsule, apart from Back.
+  it('groups ◀ day ▶ in one capsule, a space from the round Back', async () => {
+    const screen = await render(<DayDetail />);
+    const stepper = screen.getByTestId('day-stepper');
+    expect(within(stepper).getByTestId('day-prev')).toBeTruthy();
+    expect(within(stepper).getByTestId('day-next')).toBeTruthy();
+    expect(within(stepper).queryByTestId('day-back')).toBeNull();
+    const flat = (s: unknown) => Object.assign({}, ...[s].flat(3).filter(Boolean));
+    const cap = flat(stepper.props.style);
+    expect(cap.borderWidth).toBe(1);
+    expect(cap.borderRadius).toBeGreaterThanOrEqual(999);
+    expect(cap.marginLeft).toBeGreaterThan(0);
+    // The arrows are segments of it, not circles of their own.
+    const prev = flat(screen.getByTestId('day-prev').props.style);
+    expect(prev.borderWidth ?? 0).toBe(0);
+    expect(prev.borderRadius).toBeUndefined();
   });
 
   it('reads each total as one stop and the Fasting title as a heading', async () => {

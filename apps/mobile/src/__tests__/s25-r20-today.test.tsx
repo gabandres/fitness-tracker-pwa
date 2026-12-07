@@ -27,12 +27,16 @@ describe('DIAL-1: one glyph for Write it in (owner pick: the pencil)', () => {
   });
 });
 
-describe('BD-13: the past day\'s ◀ ▶ are drawn round buttons, as Back is', () => {
-  it('a bordered circle with a 44 pt target', () => {
+// S25 r27 DAY-5: still drawn, but as the two ends of one bordered capsule
+// around the date (two round left-pointing buttons beside Back read as two
+// Backs); the render test is in today-rescore-history.
+describe('BD-13: the past day\'s ◀ ▶ are drawn buttons', () => {
+  it('ends of a bordered 36 pt capsule, a 44 pt target with the slop', () => {
     const src = read('app/history/[date].tsx');
-    const style = src.slice(src.indexOf('  dayArrow: {'), src.indexOf('  dayArrowOff:'));
-    expect(style).toMatch(/borderRadius: \(TARGET - 8\) \/ 2/);
-    expect(style).toMatch(/borderWidth: 1/);
+    const row = src.slice(src.indexOf('  headerTitleRow: {'), src.indexOf('  headerTitle: {'));
+    expect(row).toMatch(/height: TARGET - 8/);
+    expect(row).toMatch(/borderWidth: 1/);
+    expect(row).toMatch(/borderRadius: radius\.pill/);
     expect((src.match(/style=\{\[?styles\.dayArrow[^\n]*\n\s*hitSlop=\{4\}/g) ?? []).length).toBe(2);
   });
 });

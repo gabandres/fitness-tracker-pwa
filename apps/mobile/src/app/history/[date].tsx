@@ -319,7 +319,11 @@ function DayDetailScreen({ onRetry }: { onRetry: () => void }) {
           // the meal's own button also files into the right slot.
           title,
           headerTitle: () => (
-            <View style={styles.headerTitleRow}>
+            // One capsule, ◀ day ▶ (S25 r27 DAY-5): two round ◀ and ‹
+            // buttons side by side, both pointing left, read as two Backs.
+            // The stepper is now one control holding its date, set apart from
+            // the round Back.
+            <View style={styles.headerTitleRow} testID="day-stepper">
               <TouchableOpacity
                 onPress={() => goToDay(days.prev)}
                 style={styles.dayArrow}
@@ -699,19 +703,26 @@ function Goal({
 
 const createStyles = ({ colors }: Theme) => StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.paper },
-  // The native header's title slot: arrow · day · arrow.
-  headerTitleRow: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
-  headerTitle: { flexShrink: 1, textAlign: 'center', fontSize: font.body, fontWeight: '700', color: colors.ink },
-  // A drawn round button, as the Back beside it is (S25 r20 BD-13): bare
-  // carets beside a 44 pt back read as too small to tap. 36 pt drawn, 44 pt
-  // with the slop.
-  dayArrow: {
-    width: TARGET - 8,
+  // The native header's title slot: one bordered capsule, arrow · day · arrow
+  // (S25 r27 DAY-5), a space away from the round Back. Drawn, so the arrows
+  // still read as buttons (S25 r20 BD-13): bare carets beside a 44 pt back
+  // read as too small to tap. 36 pt drawn, 44 pt with the slop.
+  headerTitleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
     height: TARGET - 8,
-    borderRadius: (TARGET - 8) / 2,
+    marginLeft: space.md,
     borderWidth: 1,
     borderColor: colors.lineStrong,
+    borderRadius: radius.pill,
     backgroundColor: colors.card,
+    overflow: 'hidden',
+  },
+  headerTitle: { flexShrink: 1, textAlign: 'center', fontSize: font.body, fontWeight: '700', color: colors.ink },
+  // A segment of the capsule, not a circle of its own.
+  dayArrow: {
+    width: TARGET - 4,
+    alignSelf: 'stretch',
     alignItems: 'center',
     justifyContent: 'center',
   },
