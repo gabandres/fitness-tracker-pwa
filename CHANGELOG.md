@@ -22,7 +22,9 @@ screen under 9.0 (`UX_AUDIT.md` §S25). This round took the remaining low nits. 
 - **Milestones (MIL-3):** an undated first-* row reads "Earned · the start of your record" (es-PR "Logrado · el inicio de
   tu historial", pt-BR "Conquistado · o início do seu histórico"), not "first" twice.
 Review fix on merge: the DAY-5 capsule no longer clips its arrows' hit slop (`overflow: 'hidden'` left a 36 pt target on
-Android). Skipped, owner-accepted: ADV-7, FB-1, DEL-3, COPY-2, TODAY-5, UNIT-3. No native change.
+Android). Skipped, owner-accepted: ADV-7, FB-1, DEL-3, COPY-2, TODAY-5, UNIT-3. No native change. OTA from `54fb5c6f`
+(gated `ota-release.sh`): iOS group `07346864-1989-40b1-a2f4-d3244645d304` (`e6d2973e…`), Android vc 54
+`8e263df5-cf4c-4f04-87e2-15895ce66f9f` (`6f26faa4…`), Android vc 53 `de60b9d7-6c7a-4edd-83ff-c1a4420ac370` (`e989353d…`).
 
 ## 2026-12-06 — S25 round 26: the twenty-first UX OTA (the "Held for travel" label moves off the maintenance line; "Today ends your week"; re-score pending)
 
