@@ -4,6 +4,26 @@ Entries below that cite "the row in `apps/mobile/AGENTS.md`" mean the OTA/build
 ledger, which moved verbatim to `apps/mobile/docs/fingerprint-ledger.md` on
 2026-09-14 (AGENTS.md keeps only the current-fingerprint table).
 
+## 2026-12-06 — S25 round 27: the twenty-second UX OTA, final nit cleanup (the S25 loop reached every screen ≥ 9.0 in round 26)
+
+Round 26's re-score closed the loop: Today 9.08, Trends + Body 9.13, Train 9.08, Settings 9.10, Vacation 9.10, no
+screen under 9.0 (`UX_AUDIT.md` §S25). This round took the remaining low nits. Gated on the full suites (mobile jest
+4455/4455, core vitest 2991/2991, tsc, React Compiler skips 6). No core change.
+- **Trends (V26-1, TR-26):** a mark's dashed guide is drawn in pieces, broken around every label it would cross (the
+  other mark's label, "Target"/"Range", the lead note: `guideSegments`), so on a trip the "Measured from here" guide no
+  longer splits "Held for travel →" or "Range 1,500–2,300". "Measured from here →" sits snug at the maintenance line it
+  marks (`placeAnnotationRows` `nearY`), above the logged dots, not among them.
+- **Body (MS-6):** the measure sheet's reveal keeps the whole two-line sites sentence clear of the keypad's ‹ › bar: a
+  first-row field leaves room for the next row and the line, a last-row field for the line only.
+- **History (DAY-5):** a past day's ◀ date ▶ is one bordered capsule, a space apart from the round Back; two round
+  left-pointing buttons side by side read as two Backs.
+- **Train (TRN-53, TRN-54):** the starter preview says "+2 more below ⌄" over a faded foot while lifts remain below the
+  fold (a tap scrolls to them); the live list's foot fades over the rest bar instead of a flat cut.
+- **Milestones (MIL-3):** an undated first-* row reads "Earned · the start of your record" (es-PR "Logrado · el inicio de
+  tu historial", pt-BR "Conquistado · o início do seu histórico"), not "first" twice.
+Review fix on merge: the DAY-5 capsule no longer clips its arrows' hit slop (`overflow: 'hidden'` left a 36 pt target on
+Android). Skipped, owner-accepted: ADV-7, FB-1, DEL-3, COPY-2, TODAY-5, UNIT-3. No native change.
+
 ## 2026-12-06 — S25 round 26: the twenty-first UX OTA (the "Held for travel" label moves off the maintenance line; "Today ends your week"; re-score pending)
 
 Gated on the full suites (mobile jest 4440/4440, core vitest 2991/2991, tsc, React Compiler skips 6). No core change.
