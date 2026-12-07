@@ -4,6 +4,15 @@ Entries below that cite "the row in `apps/mobile/AGENTS.md`" mean the OTA/build
 ledger, which moved verbatim to `apps/mobile/docs/fingerprint-ledger.md` on
 2026-09-14 (AGENTS.md keeps only the current-fingerprint table).
 
+## 2026-12-07 — Sentry: IGNIA-MOBILE-13 regressed on build 75's embedded bundle, resolved again
+
+Headless Sentry auto-fix run. A second event (1.2.11 / build 75, iPhone 15 Pro Max, iOS 27.2.1): a new user signed
+up, backgrounded the app 6 s into a cold-started `sendVerificationEmail`, and the client recorded `functions/internal`
+on return. The function logged `sent` at 05:05:49 and the user verified two minutes later. The event's
+`expo.updates.update_id` (`92b29aea…`) is in no published group, and its breadcrumbs show no retry, so it ran build 75's
+EMBEDDED bundle: a fresh install's first launch, before the OTA carrying the 2026-11-07 fix (`a8916bdd`) applies. Not a
+new bug; the gap closes for first launches only with the next iOS binary. Resolved in Sentry, no code change.
+
 ## 2026-12-06 — S25 round 27: the twenty-second UX OTA, final nit cleanup (the S25 loop reached every screen ≥ 9.0 in round 26)
 
 Round 26's re-score closed the loop: Today 9.08, Trends + Body 9.13, Train 9.08, Settings 9.10, Vacation 9.10, no
