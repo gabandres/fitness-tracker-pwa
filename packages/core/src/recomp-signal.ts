@@ -21,10 +21,10 @@
  *
  * - **"Gaining, including fat" needs two tapes in a row, not one.** The table's
  *   `gaining_fat` stands only when the last TWO tape days each read the waist
- *   â‰¥ {@link RECOMP_FAT_WAIST_RISE_IN} above the tape before them, AND the
- *   weight slope over the last {@link RECOMP_FAT_WEIGHT_DAYS} days is up (â‰¥ the
+ *   ≥ {@link RECOMP_FAT_WAIST_RISE_IN} above the tape before them, AND the
+ *   weight slope over the last {@link RECOMP_FAT_WEIGHT_DAYS} days is up (≥ the
  *   stable band). Otherwise it is `within_noise`. A single tape never
- *   triggers it: the first weeks of a recomp put 1â€“2 lb of stored carbohydrate
+ *   triggers it: the first weeks of a recomp put 1–2 lb of stored carbohydrate
  *   and food volume on the scale, and one tape on top of that read as fat.
  */
 import { TAPE_SD_IN } from './composition-maintenance';
@@ -109,7 +109,7 @@ export function gainingFatConfirmed(tapesOldestFirst: readonly number[], weight1
   const n = tapesOldestFirst.length;
   if (n < 3 || weight14LbPerWeek == null || weight14LbPerWeek < RECOMP_WEIGHT_STABLE_LB_PER_WEEK) return false;
   const ref = tapesOldestFirst[n - 3];
-  // Rounded to 0.01 in: 31.8 âˆ’ 31.3 is 0.4999â€¦ in floating point.
+  // Rounded to 0.01 in: 31.8 − 31.3 is 0.4999… in floating point.
   const rise = (v: number) => Math.round((v - ref) * 100) / 100;
   return rise(tapesOldestFirst[n - 2]) >= RECOMP_FAT_WAIST_RISE_IN && rise(tapesOldestFirst[n - 1]) >= RECOMP_FAT_WAIST_RISE_IN;
 }

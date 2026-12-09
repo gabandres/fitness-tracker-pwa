@@ -2582,9 +2582,9 @@ export const en = {
   'history.kcalOver': '{n} kcal over',
   'history.proteinLeft': '{n} g left',
   'history.kcalLeftAtEnd': '{n} kcal under target',
-  'history.kcalBelowRange': '{n} kcal below the {min}â€“{max} range',
-  'history.kcalAboveRange': '{n} kcal above the {min}â€“{max} range',
-  'history.kcalInRange': 'In the {min}â€“{max} range',
+  'history.kcalBelowRange': '{n} kcal below the {min}–{max} range',
+  'history.kcalAboveRange': '{n} kcal above the {min}–{max} range',
+  'history.kcalInRange': 'In the {min}–{max} range',
   'history.proteinLeftAtEnd': '{n} g short of target',
   'history.proteinMet': 'Target met',
   // A past day with no calories logged (S25 r23 DAY-3): not a deficit.

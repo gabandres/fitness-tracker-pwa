@@ -116,7 +116,7 @@ function HistoryCalendarScreen({ onRetry }: { onRetry: () => void }) {
   // 2026-12-09: a new phase's targets must not re-grade the old phase's days);
   // the replay is for days with none. A day inside a plan calorie RANGE
   // (`homePlan.nutrition`, kcalMin < kcalMax) is read against the range:
-  // inside it is on, and under it is "below range", said plainly â€” no deficit
+  // inside it is on, and under it is "below range", said plainly — no deficit
   // praise. `banded` holds those days so their words name the range.
   const recent = useMemo(() => days.slice(0, 10), [days]);
   const { marks, banded } = useMemo(() => {
