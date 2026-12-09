@@ -16,6 +16,10 @@ when the last two tapes each read the waist ≥ 0.5 in above the tape before the
 otherwise "Within measurement noise". Gated by `ota-release.sh` (core 3000/3000, mobile tsc + jest, compiler skips 6,
 iOS gate `e6d2973e…`, bundle +3.5 % within budget). iOS group `04854d3d…`, Android vc 54 `2bc7e2e5…`, vc 53 `49881b36…`.
 
+That OTA's new strings carried mojibake ("{min}â€“{max}", broken Spanish and Portuguese accents): the edit went
+through a shell path that re-encoded the text as cp1252, and no test reads a string's characters. Fixed and
+republished the same day (`4faf34d0`; iOS group `2592a79f…`, Android vc 54 `f43f5284…`, vc 53 `d54e1943…`).
+
 ## 2026-12-07 — Sentry: IGNIA-MOBILE-13 regressed on build 75's embedded bundle, resolved again
 
 Headless Sentry auto-fix run. A second event (1.2.11 / build 75, iPhone 15 Pro Max, iOS 27.2.1): a new user signed
