@@ -4,6 +4,18 @@ Entries below that cite "the row in `apps/mobile/AGENTS.md`" mean the OTA/build
 ledger, which moved verbatim to `apps/mobile/docs/fingerprint-ledger.md` on
 2026-09-14 (AGENTS.md keeps only the current-fingerprint table).
 
+## 2026-12-09 — OTA: past days keep their own target; a plan calorie range reads as a range; recomp "gaining fat" needs two tapes
+
+The owner ended the cut on 12/09 (`scripts/owner-data-2026-12-09-recomp-phase.mts`: targets 1,850/140 → 2,100/135, a
+2,000–2,200 `homePlan.nutrition` band to 2027-02-08). History marked every past day against TODAY's target (a replay
+with today's profile), so that change re-graded the whole cut as "under target". Now (`8f81004d`): a day with a stored
+`dailyTargets` record is marked against that record, and the replay is left for days without one; a day inside a plan
+calorie range is marked against the range — "below range" / "in range" / "above range", neutral, with a legend line —
+and the day screen's status line says the same. The recomp card (admin-only flag) shows "Gaining, including fat" only
+when the last two tapes each read the waist ≥ 0.5 in above the tape before them AND the 14-day weight slope is up;
+otherwise "Within measurement noise". Gated by `ota-release.sh` (core 3000/3000, mobile tsc + jest, compiler skips 6,
+iOS gate `e6d2973e…`, bundle +3.5 % within budget). iOS group `04854d3d…`, Android vc 54 `2bc7e2e5…`, vc 53 `49881b36…`.
+
 ## 2026-12-07 — Sentry: IGNIA-MOBILE-13 regressed on build 75's embedded bundle, resolved again
 
 Headless Sentry auto-fix run. A second event (1.2.11 / build 75, iPhone 15 Pro Max, iOS 27.2.1): a new user signed
