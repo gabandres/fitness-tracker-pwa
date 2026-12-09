@@ -85,6 +85,7 @@ jest.mock('@/lib/ledger', () => ({
   subscribePresets: () => () => {},
   subscribeCustomFoods: () => () => {},
   subscribeDailyLogged: () => () => {},
+  subscribeDailyTargets: () => () => {},
   subscribeLogsForRange: (...a: unknown[]) => {
     const unsub = jest.fn();
     mockRanges.push({
