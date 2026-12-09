@@ -110,6 +110,43 @@ describe('Recent days rows carry the calendar mark', () => {
     expect(screen.getByTestId(`recent-${key}`).props.accessibilityLabel).toContain(en['history.markUnder']);
   });
 
+  // Owner, 2026-12-09: a new phase's targets must not re-grade the old
+  // phase's days, and a day inside a plan calorie range reads against it.
+  it("a day with a stored record is marked against that day's target, not today's", async () => {
+    const key = yesterdayKey();
+    mockAuthProfile = { profileCompleted: true, manualCaloriesTarget: 2100 };
+    mockHistory.logs = rows(1, yesterday());
+    (mockHistory as { days: unknown[] }).days = [
+      { dateKey: key, totalCalories: 1840, totalProtein: 0, totalCarbs: 0, totalFat: 0, mealCount: 1, weightLb: null, exercised: false },
+    ];
+    (mockHistory as { targetRecords?: unknown }).targetRecords = new Map([[key, { date: key, kcalTarget: 1850, kcalSource: 'user', proteinTarget: 140, proteinSource: 'user' }]]);
+    try {
+      const screen = await render(<HistoryCalendar />);
+      expect(screen.getByTestId(`recent-mark-${key}-on`, { includeHiddenElements: true })).toBeTruthy();
+    } finally {
+      delete (mockHistory as { targetRecords?: unknown }).targetRecords;
+    }
+  });
+
+  it('a day inside a plan calorie range is marked against the range, in its words', async () => {
+    const key = yesterdayKey();
+    mockAuthProfile = {
+      profileCompleted: true,
+      manualCaloriesTarget: 2100,
+      homePlan: { nutrition: [{ from: key, to: '2099-12-31', kcalMin: 2000, kcalMax: 2200, proteinTarget: 135, proteinFloor: 110 }] },
+    };
+    mockHistory.logs = rows(1, yesterday());
+    (mockHistory as { days: unknown[] }).days = [
+      { dateKey: key, totalCalories: 1808, totalProtein: 0, totalCarbs: 0, totalFat: 0, mealCount: 1, weightLb: null, exercised: false },
+    ];
+    const screen = await render(<HistoryCalendar />);
+    expect(screen.getByTestId(`recent-mark-${key}-under`, { includeHiddenElements: true })).toBeTruthy();
+    const label = screen.getByTestId(`recent-${key}`).props.accessibilityLabel as string;
+    expect(label).toContain(en['history.markBelowRange']);
+    expect(label).not.toContain(en['history.markUnder']);
+    expect(screen.getByTestId('legend-range')).toBeTruthy();
+  });
+
   it('a day with no verdict (no profile) gets no row mark', async () => {
     const key = yesterdayKey();
     mockHistory.logs = rows(1, yesterday());

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { tapeDays } from './body-composition';
 import { compositionMaintenance } from './composition-maintenance';
-import { classifyRecomp, recompSignal, waistIntervalExcludesZero } from './recomp-signal';
+import { classifyRecomp, gainingFatConfirmed, recompSignal, waistIntervalExcludesZero } from './recomp-signal';
 import type { Measurement } from './types';
 
 describe('classifyRecomp — the brief\'s table, first match wins', () => {
@@ -129,5 +129,44 @@ describe('tape counts — one definition (`tapeDays`), two windows', () => {
       draws: 10,
     });
     expect(comp.points).toBe(recompSignal({ dailyWeights: flatWeights, measurements: recent, now: NOW }).tapes);
+  });
+});
+
+describe('gaining fat needs two tapes in a row (owner, 2026-12-09)', () => {
+  it.each([
+    [[31.3, 31.8, 31.8], 0.5, true],
+    [[31.3, 31.8, 32.0], 0.3, true],
+    [[31.3, 31.3, 31.9], 0.5, false], // one tape up: never
+    [[31.3, 31.8, 31.6], 0.5, false], // second tape back under +0.5
+    [[31.3, 31.8, 31.8], 0.1, false], // 14-day weight not up
+    [[31.3, 31.8, 31.8], null, false],
+    [[31.8, 31.8], 0.5, false],
+  ] as const)('tapes %j, 14-day weight %s lb/wk â†’ %s', (tapes, w, want) => {
+    expect(gainingFatConfirmed(tapes, w)).toBe(want);
+  });
+
+  const rising: Record<string, number> = {};
+  for (let i = 0; i < 28; i++) {
+    const t = new Date(2026, 8, 6 + i);
+    rising[`2026-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`] = 152 + i * 0.1;
+  }
+
+  it('one high tape after a rising scale reads within measurement noise', () => {
+    const ms: Measurement[] = [
+      { date: d(9, 7), waist: 31.3 },
+      { date: d(9, 21), waist: 31.3 },
+      { date: d(10, 3), waist: 31.9 },
+    ];
+    expect(classifyRecomp(0.7, 0.4)).toBe('gaining_fat');
+    expect(recompSignal({ dailyWeights: rising, measurements: ms, now: NOW })).toMatchObject({ status: 'ok', cls: 'within_noise' });
+  });
+
+  it('two tapes up 0.5 with the 14-day trend up still read gaining fat', () => {
+    const ms: Measurement[] = [
+      { date: d(9, 7), waist: 31.3 },
+      { date: d(9, 21), waist: 31.8 },
+      { date: d(10, 3), waist: 31.9 },
+    ];
+    expect(recompSignal({ dailyWeights: rising, measurements: ms, now: NOW })).toMatchObject({ status: 'ok', cls: 'gaining_fat' });
   });
 });

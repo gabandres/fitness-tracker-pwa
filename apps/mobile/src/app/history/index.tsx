@@ -3,7 +3,7 @@ import { Stack, useRouter } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { HeaderBack, useDetailHeaderOptions } from '@/components/DetailHeader';
-import { type DaySummary, ON_TARGET_BAND_KCAL, balanceVerdict, bindUnits, bodyWeightUnit, dailyTargetsOn, formatBodyWeight, toDisplayWeight, dayKeyAt, monthGrid, parseYmd, recentWeeksGrid } from '@macrolog/core';
+import { type DaySummary, ON_TARGET_BAND_KCAL, balanceVerdict, bindUnits, bodyWeightUnit, calorieRangeState, dailyTargetsOn, formatBodyWeight, homePlanOf, nutritionWindowToday, toDisplayWeight, dayKeyAt, monthGrid, parseYmd, recentWeeksGrid } from '@macrolog/core';
 import { OfflineBanner } from '@/components/OfflineBanner';
 import { useAuth } from '@/lib/auth';
 import { useLegendGlyphScale, useStacked } from '@/lib/font-scale';
@@ -82,8 +82,9 @@ function HistoryCalendarScreen({ onRetry }: { onRetry: () => void }) {
   const locale = useLocale();
   const styles = useThemedStyles(createStyles);
   const { colors } = useTheme();
-  const { loading, error, days, logs, weights, dayComplete, boundary, ensureMonthLoaded, olderMonths } = useHistory();
+  const { loading, error, days, logs, weights, dayComplete, targetRecords, boundary, ensureMonthLoaded, olderMonths } = useHistory();
   const { profile } = useAuth();
+  const plan = useMemo(() => homePlanOf(profile as { homePlan?: unknown } | null), [profile]);
   const detailHeader = useDetailHeaderOptions();
   const stacked = useStacked();
   const unitSystem = useUnitSystem();
@@ -110,9 +111,17 @@ function HistoryCalendarScreen({ onRetry }: { onRetry: () => void }) {
   // plain mark (a seed target is not this user's).
   // The Recent-days rows carry the same mark (S25 r22 HIS-3): the calendar
   // said under / on target, the rows under it did not. One map for both.
+  //
+  // A day with its own stored target record is marked against THAT (owner,
+  // 2026-12-09: a new phase's targets must not re-grade the old phase's days);
+  // the replay is for days with none. A day inside a plan calorie RANGE
+  // (`homePlan.nutrition`, kcalMin < kcalMax) is read against the range:
+  // inside it is on, and under it is "below range", said plainly â€” no deficit
+  // praise. `banded` holds those days so their words name the range.
   const recent = useMemo(() => days.slice(0, 10), [days]);
-  const marks = useMemo(() => {
+  const { marks, banded } = useMemo(() => {
     const m = new Map<string, DayMark>();
+    const b = new Set<string>();
     const keys = new Set([...cells.map((c) => c.key), ...recent.map((d) => d.dateKey)]);
     for (const key of keys) {
       const kcal = byDate.get(key)?.totalCalories ?? 0;
@@ -125,13 +134,22 @@ function HistoryCalendarScreen({ onRetry }: { onRetry: () => void }) {
         m.set(key, 'logged');
         continue;
       }
-      const target = dailyTargetsOn(profile, logs, weights, key, undefined, dayComplete).calorieTarget;
+      const range = nutritionWindowToday(plan, key);
+      if (range && range.kcalMin < range.kcalMax) {
+        const state = calorieRangeState(kcal, range);
+        m.set(key, state === 'below' ? 'under' : state === 'above' ? 'over' : 'on');
+        b.add(key);
+        continue;
+      }
+      const target = targetRecords?.get(key)?.kcalTarget ?? dailyTargetsOn(profile, logs, weights, key, undefined, dayComplete).calorieTarget;
       m.set(key, target > 0 ? balanceVerdict(target - kcal).kind : 'logged');
     }
-    return m;
-  }, [cells, recent, byDate, profile, logs, weights, dayComplete, todayKey]);
-  const markWord = (mark: DayMark) =>
-    t(mark === 'over' ? 'history.markOver' : mark === 'under' ? 'history.markUnder' : mark === 'on' ? 'history.markOn' : 'history.logged');
+    return { marks: m, banded: b };
+  }, [cells, recent, byDate, profile, plan, targetRecords, logs, weights, dayComplete, todayKey]);
+  const markWord = (mark: DayMark, key?: string) =>
+    key != null && banded.has(key) && mark !== 'logged'
+      ? t(mark === 'over' ? 'history.markAboveRange' : mark === 'under' ? 'history.markBelowRange' : 'history.markInRange')
+      : t(mark === 'over' ? 'history.markOver' : mark === 'under' ? 'history.markUnder' : mark === 'on' ? 'history.markOn' : 'history.logged');
   // Sentence case, not `textTransform: 'capitalize'`, which title-cased
   // pt-BR's "outubro de 2026" into "Outubro De 2026" (review #3).
   const monthLabel = view
@@ -265,7 +283,7 @@ function HistoryCalendarScreen({ onRetry }: { onRetry: () => void }) {
               // "weigh-in", both or neither, in words.
               const a11y = [
                 dayLabel(cell.key, locale),
-                mark ? markWord(mark) : null,
+                mark ? markWord(mark, cell.key) : null,
                 weighed ? t('history.weighIn') : null,
               ]
                 .filter(Boolean)
@@ -345,6 +363,7 @@ function HistoryCalendarScreen({ onRetry }: { onRetry: () => void }) {
                 t('history.markUnder'),
                 t('history.legendOnA11y', { n: formatNumber(ON_TARGET_BAND_KCAL, locale) }),
                 [...marks.values()].includes('logged') ? t('history.logged') : null,
+                banded.size > 0 ? t('history.legendRange') : null,
                 t('history.legendWeighed'),
                 t('history.legendNone'),
               ]
@@ -371,6 +390,12 @@ function HistoryCalendarScreen({ onRetry }: { onRetry: () => void }) {
               <View style={styles.legendItem} testID="legend-logged">
                 <Ionicons name={MARK_ICON.logged} size={legendMark} color={colors.ink} />
                 <Text style={styles.legendText}>{t('history.logged')}</Text>
+              </View>
+            ) : null}
+            {/* Only when a plan calorie range marks a day on screen. */}
+            {banded.size > 0 ? (
+              <View style={styles.legendItem} testID="legend-range">
+                <Text style={styles.legendText}>{t('history.legendRange')}</Text>
               </View>
             ) : null}
             <View style={styles.legendItem}>
@@ -422,7 +447,7 @@ function HistoryCalendarScreen({ onRetry }: { onRetry: () => void }) {
                       d.totalCalories > 0
                         ? t('history.recentKcalA11y', { n: formatNumber(d.totalCalories, locale) })
                         : null,
-                      rowMark && rowMark !== 'logged' ? markWord(rowMark) : null,
+                      rowMark && rowMark !== 'logged' ? markWord(rowMark, d.dateKey) : null,
                       d.mealCount > 0
                         ? `${d.mealCount} ${d.mealCount === 1 ? t('history.entryOne') : t('history.entryMany')}`
                         : null,

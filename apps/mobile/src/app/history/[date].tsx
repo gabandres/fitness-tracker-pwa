@@ -6,13 +6,16 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   addDays,
   calendarDateKey,
+  calorieRangeState,
   dailyTargetsOn,
   type Fast,
   fastHoursParts,
   fastLengthHours,
   formatBodyWeight,
   dayKeyAt,
+  homePlanOf,
   isoWeek,
+  nutritionWindowToday,
   parseYmd,
   summarizeDay,
 } from '@macrolog/core';
@@ -252,6 +255,14 @@ function DayDetailScreen({ onRetry }: { onRetry: () => void }) {
   // Today by the day boundary — the arrows stop here, and a row on any other
   // day can be copied to it.
   const todayKey = dayKeyAt(new Date(), boundary);
+  // A finished day inside a plan calorie RANGE (`homePlan.nutrition`) is read
+  // against the range, as History's mark is (owner, 2026-12-09): under it is
+  // "below range", said plainly, never "under target" as if a deficit counted.
+  const range = useMemo(() => {
+    if (!validKey || dateKey >= todayKey) return null;
+    const w = nutritionWindowToday(homePlanOf(profile as { homePlan?: unknown } | null), dateKey);
+    return w && w.kcalMin < w.kcalMax ? w : null;
+  }, [validKey, dateKey, todayKey, profile]);
   // "Yesterday · Thu, Dec 3" (S25 r17 PAST-1): the date alone did not say which
   // day the "+ Add" rows log to when it is the day before today.
   const title =
@@ -423,6 +434,16 @@ function DayDetailScreen({ onRetry }: { onRetry: () => void }) {
                 status={
                   calorieTarget && unlogged
                     ? { text: t('history.nothingLogged'), tone: 'left' }
+                    : range
+                    ? (() => {
+                        const n = (v: number) => formatNumber(v, locale);
+                        const state = calorieRangeState(summary.totalCalories, range);
+                        return state === 'below'
+                          ? { text: t('history.kcalBelowRange', { n: n(range.kcalMin - summary.totalCalories), min: n(range.kcalMin), max: n(range.kcalMax) }), tone: 'left' as const }
+                          : state === 'above'
+                          ? { text: t('history.kcalAboveRange', { n: n(summary.totalCalories - range.kcalMax), min: n(range.kcalMin), max: n(range.kcalMax) }), tone: 'over' as const }
+                          : { text: t('history.kcalInRange', { min: n(range.kcalMin), max: n(range.kcalMax) }), tone: 'left' as const };
+                      })()
                     : calorieTarget
                     ? summary.totalCalories > calorieTarget
                       ? { text: t('history.kcalOver', { n: formatNumber(summary.totalCalories - calorieTarget, locale) }), tone: 'over' }

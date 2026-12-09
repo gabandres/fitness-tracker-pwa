@@ -51,6 +51,11 @@ rendered check is the app in a browser (`test-mobile-web` skill).
 - **TB-5, Android only (`b2e202b6`):** the formSheet scrim out of TalkBack's tree, an Android build step
   (`patch-android-release.mjs` step 6). **In vc 54 (Play production + alpha, in review 2026-12-06)**, proven in its
   dex; vc 53 users do not get it until they update. Device TalkBack check on the OnePlus still owed.
+- **Recomp phase, JS only, on `main` and in NO OTA yet (2026-12-09, owner's request):** History marks a past day
+  against its own stored target record (a later target change no longer re-grades it) and a day inside a
+  `homePlan.nutrition` calorie range against the range ("below range", "in range", "above range"; the day screen
+  says the same); the recomp card's "Gaining, including fat" needs the last two tapes each ≥ 0.5" above the one
+  before them AND the 14-day weight trend up, else "Within measurement noise". Owed: one OTA, all three runtimes.
 
 **iOS regression suite: 21 of 21** (2026-09-22, simulator). It predates every
 Train change since and **cannot be re-run without a Mac**

@@ -17,7 +17,15 @@
  * (σ 0.25 in). Its thresholds (±0.125 in / 4 weeks) sit BELOW one reading's
  * σ, so with three tapes a single quarter-inch reading decides the class.
  * `waistWithinNoise` says so, and the card says it in words; the class itself
- * follows the brief's table unchanged.
+ * follows the brief's table, with one gate (owner, 2026-12-09):
+ *
+ * - **"Gaining, including fat" needs two tapes in a row, not one.** The table's
+ *   `gaining_fat` stands only when the last TWO tape days each read the waist
+ *   â‰¥ {@link RECOMP_FAT_WAIST_RISE_IN} above the tape before them, AND the
+ *   weight slope over the last {@link RECOMP_FAT_WEIGHT_DAYS} days is up (â‰¥ the
+ *   stable band). Otherwise it is `within_noise`. A single tape never
+ *   triggers it: the first weeks of a recomp put 1â€“2 lb of stored carbohydrate
+ *   and food volume on the scale, and one tape on top of that read as fat.
  */
 import { TAPE_SD_IN } from './composition-maintenance';
 import { dayNumber, tapeDays } from './body-composition';
@@ -32,6 +40,11 @@ export const RECOMP_MIN_TAPES = 3;
 export const RECOMP_WEIGHT_STABLE_LB_PER_WEEK = 0.25;
 /** Waist slope magnitude that counts as a move, inches per 4 weeks. */
 export const RECOMP_WAIST_IN_PER_4WK = 0.125;
+/** "Gaining, including fat": the waist rise each of the last two tapes must
+ *  show over the tape before them, inches. */
+export const RECOMP_FAT_WAIST_RISE_IN = 0.5;
+/** "Gaining, including fat": the weight trend window that must be up, days. */
+export const RECOMP_FAT_WEIGHT_DAYS = 14;
 
 export type RecompClass =
   | 'recomp'
@@ -39,6 +52,8 @@ export type RecompClass =
   | 'scale_loss_waist_flat'
   | 'gaining_fat'
   | 'gaining_waist_stable'
+  /** The table said gaining fat, but the two-tape gate did not confirm it. */
+  | 'within_noise'
   | 'no_signal';
 
 export type RecompSignal =
@@ -85,6 +100,20 @@ export function classifyRecomp(weightLbPerWeek: number, waistInPer4Wk: number): 
   return 'no_signal';
 }
 
+/**
+ * The gate on `gaining_fat`: the last two tape days both read the waist at
+ * least {@link RECOMP_FAT_WAIST_RISE_IN} above the tape before them (tapes
+ * oldest first, one per day), and the 14-day weight slope is up.
+ */
+export function gainingFatConfirmed(tapesOldestFirst: readonly number[], weight14LbPerWeek: number | null): boolean {
+  const n = tapesOldestFirst.length;
+  if (n < 3 || weight14LbPerWeek == null || weight14LbPerWeek < RECOMP_WEIGHT_STABLE_LB_PER_WEEK) return false;
+  const ref = tapesOldestFirst[n - 3];
+  // Rounded to 0.01 in: 31.8 âˆ’ 31.3 is 0.4999â€¦ in floating point.
+  const rise = (v: number) => Math.round((v - ref) * 100) / 100;
+  return rise(tapesOldestFirst[n - 2]) >= RECOMP_FAT_WAIST_RISE_IN && rise(tapesOldestFirst[n - 1]) >= RECOMP_FAT_WAIST_RISE_IN;
+}
+
 export function recompSignal(input: {
   dailyWeights: Readonly<Record<string, number>>;
   measurements: readonly Measurement[];
@@ -121,9 +150,17 @@ export function recompSignal(input: {
   const waistInPer4Wk = (sxy / sxx) * 28;
   const waistSeInPer4Wk = (TAPE_SD_IN.waist / Math.sqrt(sxx)) * 28;
 
+  let cls = classifyRecomp(weightLbPerWeek, waistInPer4Wk);
+  if (cls === 'gaining_fat') {
+    const from14 = shiftKey(todayKey, -RECOMP_FAT_WEIGHT_DAYS);
+    const weight14 = weightSlopeLbPerWeek(weighIns.filter((p) => p.dateKey >= from14));
+    const ordered = [...tapes].sort((a, b) => a.x - b.x).map((p) => p.y);
+    if (!gainingFatConfirmed(ordered, weight14)) cls = 'within_noise';
+  }
+
   return {
     status: 'ok',
-    cls: classifyRecomp(weightLbPerWeek, waistInPer4Wk),
+    cls,
     weightLbPerWeek,
     waistInPer4Wk,
     waistSeInPer4Wk,

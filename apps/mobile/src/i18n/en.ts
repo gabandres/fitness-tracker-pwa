@@ -928,6 +928,7 @@ export const en = {
   'recomp.cls.gaining_fat': 'Gaining, including fat',
   'recomp.cls.gaining_waist_stable': 'Gaining, waist stable',
   'recomp.cls.no_signal': 'No clear signal',
+  'recomp.cls.within_noise': 'Within measurement noise',
   // The headline when the waist move is inside tape noise: the fine print says
   // "within noise", so the headline must not claim the signal outright — nor
   // say "waist down", which an interval crossing zero cannot back.
@@ -2581,6 +2582,9 @@ export const en = {
   'history.kcalOver': '{n} kcal over',
   'history.proteinLeft': '{n} g left',
   'history.kcalLeftAtEnd': '{n} kcal under target',
+  'history.kcalBelowRange': '{n} kcal below the {min}â€“{max} range',
+  'history.kcalAboveRange': '{n} kcal above the {min}â€“{max} range',
+  'history.kcalInRange': 'In the {min}â€“{max} range',
   'history.proteinLeftAtEnd': '{n} g short of target',
   'history.proteinMet': 'Target met',
   // A past day with no calories logged (S25 r23 DAY-3): not a deficit.
@@ -3193,6 +3197,10 @@ export const en = {
   'history.markUnder': 'under target',
   'history.markOn': 'on target',
   'history.legendOn': 'on target (±{n} kcal)',
+  'history.markBelowRange': 'below range',
+  'history.markAboveRange': 'above range',
+  'history.markInRange': 'in range',
+  'history.legendRange': 'On days with a plan calorie range, the marks read in range, below it or above it',
   'a11y.close': 'Close',
   'a11y.hero': '{kcal} of {kcalTarget} calories, {protein} of {proteinTarget} grams protein',
   'a11y.heroLeft': '{kcal} of {kcalTarget} calories, {n} left, {protein} of {proteinTarget} grams protein',

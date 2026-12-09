@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useState } from 'react';
-import { type CustomFood, type DailyLog, type DaySummary, type MealPreset, type DayBoundary, type DateKey, dayBoundaryOf, dayKeyAt, LOG_WINDOW_ROWS, summarizeDays, trainedDayRows } from '@macrolog/core';
+import { type CustomFood, type DailyLog, type DailyTargetRecord, type DaySummary, type MealPreset, type DayBoundary, type DateKey, dayBoundaryOf, dayKeyAt, LOG_WINDOW_ROWS, summarizeDays, trainedDayRows } from '@macrolog/core';
 import { useAuth } from '@/lib/auth';
 import type { WorkoutSession } from '@/lib/workout';
 import { useCachedState } from '@/hooks/useCachedState';
@@ -14,6 +14,7 @@ import {
   subscribeRecentLogs,
   subscribeRecentSessions,
   subscribeDailyLogged,
+  subscribeDailyTargets,
 } from '@/lib/ledger';
 
 
@@ -41,6 +42,11 @@ export interface HistoryState extends LogWrites {
   /** "Day fully logged?" answers, `dateKey → complete` — the day screen's
    *  replayed target reads them as Today's does (2026-10-24). */
   dayComplete: Record<string, boolean>;
+  /** The stored per-day target records (`target-history.ts`) by date, newest
+   *  {@link TARGET_RECORDS} days: what each day's target WAS. The calendar
+   *  marks a day against its own record, so a later target change never
+   *  re-grades it (owner, 2026-12-09). A day with none is replayed. */
+  targetRecords: ReadonlyMap<string, DailyTargetRecord>;
   /** Saved quick-add presets (for the day-detail add sheet). */
   presets: MealPreset[];
   /** User's saved food library (My Foods, ADR-0013) for the day-detail sheet. */
@@ -64,6 +70,8 @@ const EMPTY_MONTHS: Record<string, DailyLog[]> = Object.freeze({}) as Record<str
 
 /** Sessions read for History's trained days. */
 const HISTORY_SESSIONS = 200;
+/** Stored target records read: about four months of days. */
+const TARGET_RECORDS = 120;
 
 export function useHistory(): HistoryState {
   const { user, profile } = useAuth();
@@ -75,6 +83,7 @@ export function useHistory(): HistoryState {
   const [windowLogs, setLogs, logsFromCache] = useCachedState<DailyLog[]>(uid, 'logs', []);
   const [weights, setWeights] = useCachedState<Record<string, number>>(uid, 'weights', {});
   const [dayComplete, setDayComplete] = useCachedState<Record<string, boolean>>(uid, 'dayLogged', {});
+  const [records, setRecords] = useState<DailyTargetRecord[]>([]);
   const [presets, setPresets] = useState<MealPreset[]>([]);
   const [customFoods, setCustomFoods] = useState<CustomFood[]>([]);
   // Finished workouts, for each day's "trained" (core `trainedDayRows`): a
@@ -133,6 +142,13 @@ export function useHistory(): HistoryState {
               // which is a correct target — not an error for this screen.
               open: (deliver) => subscribeDailyLogged(uid, deliver),
               apply: setDayComplete,
+            }),
+            feedChannel({
+              key: 'targetRecords',
+              settles: 'none',
+              // No `fail`: without records a day is replayed, as before.
+              open: (deliver) => subscribeDailyTargets(uid, TARGET_RECORDS, deliver),
+              apply: setRecords,
             }),
           ]
         : [],
@@ -214,6 +230,7 @@ export function useHistory(): HistoryState {
   }, [logs, sessions, weights, boundary]);
 
   const writes = useLogWrites();
+  const targetRecords = useMemo(() => new Map(records.map((r) => [r.date, r])), [records]);
 
   return {
     loading,
@@ -222,6 +239,7 @@ export function useHistory(): HistoryState {
     logs,
     weights,
     dayComplete,
+    targetRecords,
     presets,
     customFoods,
     boundary,
