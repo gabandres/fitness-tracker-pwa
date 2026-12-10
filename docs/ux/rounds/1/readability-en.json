@@ -1,0 +1,17 @@
+{
+  "readability": {
+    "engine": "builtin",
+    "advisory": true,
+    "languages": {
+      "en": {
+        "strings": 3155,
+        "scored": 694,
+        "long_sentences": 24,
+        "mean": {
+          "flesch_reading_ease": 85.3,
+          "flesch_kincaid_grade": 3.6
+        }
+      }
+    }
+  }
+}
