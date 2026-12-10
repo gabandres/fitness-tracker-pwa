@@ -4,6 +4,15 @@ Entries below that cite "the row in `apps/mobile/AGENTS.md`" mean the OTA/build
 ledger, which moved verbatim to `apps/mobile/docs/fingerprint-ledger.md` on
 2026-09-14 (AGENTS.md keeps only the current-fingerprint table).
 
+## 2026-12-10 — OTA: a plan note's `{maintenance}` reads Today's measured maintenance
+
+The 12/09 recomp window's note (the line under Today's rings) quoted "the app measured 2,287" while the Maintenance
+line under it read 2,199: a number typed into stored data is stale the day after. Core `planNoteText` (`dd4298d0`)
+replaces `{maintenance}` in a plan note with the value the Maintenance line shows, formatted the same way, or "—"
+before there is one; a note without the token is unchanged. Gated by `ota-release.sh` (mobile tsc + jest, compiler
+skips 6, iOS gate `e6d2973e…`, bundle +3.5 % within budget). iOS group `0c10cdc9…`, Android vc 54 `17896b25…`, vc 53
+`5c7d2122…`. The owner's 12/09 window note takes the token in a data script after this publish.
+
 ## 2026-12-10 — Sentry: IGNIA-MOBILE-1E ignored as OS noise
 
 Headless Sentry auto-fix run. **IGNIA-MOBILE-1E** (1.2.11 / build 75, 3 events, 1 user, iPhone 13, iOS 18.6.2): an
