@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { homePlanOf, nutritionWindowToday } from './home-plan';
-import { calorieRangeState, displayKcalRange, proteinFirstForDay, proteinFirstView, proteinState } from './protein-first';
+import { calorieRangeState, displayKcalRange, planNoteText, proteinFirstForDay, proteinFirstView, proteinState } from './protein-first';
 
 // 2026-11-20: protein-first mode. Two triggers (a dated plan window, the
 // profile's setting), one view; presentation only.
@@ -156,5 +156,15 @@ describe('displayKcalRange (S25 r15 N6)', () => {
   });
   it('a range that really is one number prints as one', () => {
     expect(displayKcalRange({ kcalMin: 2300, kcalMax: 2300 })).toEqual({ min: 2300, max: 2300 });
+  });
+});
+
+describe('planNoteText', () => {
+  it('puts the live maintenance where the note says, every time it appears', () => {
+    expect(planNoteText('measured {maintenance} ({maintenance})', '2,199 kcal')).toBe('measured 2,199 kcal (2,199 kcal)');
+  });
+  it('a dash before there is a measured number; a note without the token is untouched', () => {
+    expect(planNoteText('measured {maintenance}.', null)).toBe('measured —.');
+    expect(planNoteText('Protein first while away.', '2,199 kcal')).toBe('Protein first while away.');
   });
 });

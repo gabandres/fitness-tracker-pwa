@@ -19,7 +19,7 @@ import Animated, {
   withSequence,
   withTiming,
 } from 'react-native-reanimated';
-import { displayKcalRange, kcalLeft, parseYmd, type MaintenanceView, type MeasurementProgress, type ProteinFirstView, withUnit } from '@macrolog/core';
+import { displayKcalRange, kcalLeft, parseYmd, planNoteText, type MaintenanceView, type MeasurementProgress, type ProteinFirstView, withUnit } from '@macrolog/core';
 import { BottomSheet } from '@/components/BottomSheet';
 import { type TFn, useLocale, useT } from '@/i18n';
 import { plural } from '@/i18n/grammar';
@@ -720,7 +720,9 @@ export function HeroRings({
           line, the plan's own words when a plan turned it on. */}
       {pf ? (
         <Text style={styles.pfNote} testID="hero-protein-first" maxFontSizeMultiplier={LEGEND_MAX_FONT_SCALE}>
-          {pf.note ?? t('today.pf.note')}
+          {pf.note
+            ? planNoteText(pf.note, maintenance ? withUnit(formatNumber(maintenance.maintenance, locale), t('today.kcal')) : null)
+            : t('today.pf.note')}
         </Text>
       ) : null}
 

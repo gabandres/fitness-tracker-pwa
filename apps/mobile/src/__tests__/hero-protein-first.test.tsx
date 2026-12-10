@@ -112,4 +112,13 @@ describe('HeroRings — protein first', () => {
     expect(ui.getByTestId('maintenance-line', hidden)).toHaveTextContent(/2,358 kcal/);
     expect(ui.getByTestId('maintenance-line', hidden)).not.toHaveTextContent(/under|over/i);
   });
+
+  it("a plan note's {maintenance} reads the number the Maintenance line shows", async () => {
+    const note = { ...plan, note: 'Maintenance ~2,300 (dietitian); the app measured {maintenance}.' };
+    const ui = await render(<HeroRings {...base} maintenance={maintenance} proteinFirst={note} />);
+    expect(ui.getByTestId('hero-protein-first', hidden)).toHaveTextContent('Maintenance ~2,300 (dietitian); the app measured 2,358 kcal.');
+    expect(ui.getByTestId('maintenance-line', hidden)).toHaveTextContent(/2,358 kcal/);
+    const none = await render(<HeroRings {...base} proteinFirst={note} />);
+    expect(none.getByTestId('hero-protein-first', hidden)).toHaveTextContent(/the app measured —./);
+  });
 });

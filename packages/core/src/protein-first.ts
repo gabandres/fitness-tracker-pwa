@@ -60,6 +60,17 @@ export interface ProteinFirstInput {
   proteinMin?: number | null;
 }
 
+/** The token a plan window's note writes where Today's measured maintenance
+ *  goes (owner, 2026-12-09: the note quoted "the app measured 2,287" while the
+ *  Maintenance line under it read 2,199). */
+export const MAINTENANCE_TOKEN = '{maintenance}';
+
+/** A plan note as Today shows it: the token becomes the same number the
+ *  Maintenance line shows (already formatted), or a dash before there is one. */
+export function planNoteText(note: string, maintenance: string | null): string {
+  return note.split(MAINTENANCE_TOKEN).join(maintenance ?? '—');
+}
+
 /** The protein-first view for today, or null when the mode is off or the
  *  targets are not known yet (nothing honest to show). */
 export function proteinFirstView(input: ProteinFirstInput): ProteinFirstView | null {
