@@ -4,6 +4,12 @@ Entries below that cite "the row in `apps/mobile/AGENTS.md`" mean the OTA/build
 ledger, which moved verbatim to `apps/mobile/docs/fingerprint-ledger.md` on
 2026-09-14 (AGENTS.md keeps only the current-fingerprint table).
 
+## 2026-12-10 — Sentry: IGNIA-MOBILE-1E ignored as OS noise
+
+Headless Sentry auto-fix run. **IGNIA-MOBILE-1E** (1.2.11 / build 75, 3 events, 1 user, iPhone 13, iOS 18.6.2): an
+unhandled rejection "Failed to write value" from AsyncStorage at launch, caused by `NSCocoaErrorDomain 640` / POSIX 28
+"No space left on device": the phone's disk was full. An expected OS state, not an app bug. Ignored in Sentry.
+
 ## 2026-12-09 — OTA: past days keep their own target; a plan calorie range reads as a range; recomp "gaining fat" needs two tapes
 
 The owner ended the cut on 12/09 (`scripts/owner-data-2026-12-09-recomp-phase.mts`: targets 1,850/140 → 2,100/135, a
