@@ -25,6 +25,7 @@
 import { type HomePlanNutrition, homePlanOf, nutritionWindowToday } from './home-plan';
 import { calorieFloor } from './tdee';
 import { activeTravel, travelPeriodsOf } from './travel';
+import { ON_TARGET_BAND_KCAL } from './weekly-insights';
 
 export interface ProteinFirstView {
   /** Why it is on: a dated plan window, a trip, or the profile's setting. */
@@ -153,9 +154,18 @@ export function displayKcalRange(view: Pick<ProteinFirstView, 'kcalMin' | 'kcalM
 /** Where today's calories sit against the range. */
 export type CalorieRangeState = 'below' | 'in' | 'above';
 
+/**
+ * Logging error at the top of a range (owner, 2026-12-10: 2,216 against
+ * 1,950–2,200 is on target, not "above"): a total up to this far past
+ * `kcalMax` reads as in the range — the dead band a single target already
+ * gets (`ON_TARGET_BAND_KCAL`). The bottom edge has none: a plan's floor sits
+ * at or above `kcalMin` (2,000 over 1,950), so the range has slack there.
+ */
+export const RANGE_TOP_SLACK_KCAL = ON_TARGET_BAND_KCAL;
+
 export function calorieRangeState(kcal: number, view: Pick<ProteinFirstView, 'kcalMin' | 'kcalMax'>): CalorieRangeState {
   if (kcal < view.kcalMin) return 'below';
-  return kcal > view.kcalMax ? 'above' : 'in';
+  return kcal > view.kcalMax + RANGE_TOP_SLACK_KCAL ? 'above' : 'in';
 }
 
 /** Where today's protein sits: under the floor, between floor and target, or
