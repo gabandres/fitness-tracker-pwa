@@ -72,6 +72,9 @@ export interface MealInput {
   /** Absent: the slot the app would pick for that time of day. */
   slot?: MealSlot;
   note?: string;
+  /** Grams, stored only when given (the app's own optional macro fields). */
+  carbs?: number;
+  fat?: number;
 }
 
 /** A saved meal: one serving with its calories and protein. A My Foods entry
@@ -195,13 +198,13 @@ export async function open(name: string): Promise<Session> {
       const t = at(meal.day, meal.time);
       const row = toLogDoc(
         withDefaultMealSlot(
-          { calories: meal.kcal, protein: meal.protein, mealLabel: meal.label, timestamp: t, ...(meal.slot ? { mealType: meal.slot } : {}), ...(meal.note ? { note: meal.note } : {}) },
+          { calories: meal.kcal, protein: meal.protein, mealLabel: meal.label, timestamp: t, ...(meal.slot ? { mealType: meal.slot } : {}), ...(meal.note ? { note: meal.note } : {}), ...(meal.carbs != null ? { carbs: meal.carbs } : {}), ...(meal.fat != null ? { fat: meal.fat } : {}) },
           t,
         ),
         CODEC,
       );
       steps.push({ kind: 'set', ref: user.collection('dailyLogs').doc(), data: row as DocumentData });
-      lines.push(`LOG ${meal.day.slice(5)} ${meal.time} "${meal.label}" ${meal.kcal}/${meal.protein}${meal.note ? ' + note' : ''}`);
+      lines.push(`LOG ${meal.day.slice(5)} ${meal.time} "${meal.label}" ${meal.kcal}/${meal.protein}${meal.carbs != null || meal.fat != null ? ` C${meal.carbs ?? '–'} F${meal.fat ?? '–'}` : ''}${meal.note ? ' + note' : ''}`);
     },
     saveMeal(user, where, meal) {
       if (meal.name.length > LOG_LABEL_MAX) return void problems.push(`saved-meal name over ${LOG_LABEL_MAX} characters: ${meal.name}`);
