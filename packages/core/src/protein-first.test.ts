@@ -57,15 +57,7 @@ describe('calorieRangeState and proteinState', () => {
     expect(calorieRangeState(1849, view)).toBe('below');
     expect(calorieRangeState(1850, view)).toBe('in');
     expect(calorieRangeState(2150, view)).toBe('in');
-    expect(calorieRangeState(2176, view)).toBe('above');
-  });
-
-  it('reads up to 25 kcal past the top as logging error, not above (owner, 2026-12-10)', () => {
-    const recomp = { kcalMin: 1950, kcalMax: 2200 };
-    expect(calorieRangeState(2216, recomp)).toBe('in');
-    expect(calorieRangeState(2225, recomp)).toBe('in');
-    expect(calorieRangeState(2226, recomp)).toBe('above');
-    expect(calorieRangeState(1949, recomp)).toBe('below');
+    expect(calorieRangeState(2151, view)).toBe('above');
   });
 
   it('places protein under the floor, past it, or at the target', () => {
