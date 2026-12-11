@@ -79,7 +79,7 @@ export interface MealInput {
 
 /** A saved meal: one serving with its calories and protein. A My Foods entry
  *  may instead name its serving (`16` `'g'`) so the app scales it by weight,
- *  and carry its brand, carbs and fat; Quick add keeps name, kcal, protein. */
+ *  and carry its brand; both may carry carbs and fat (Quick add has no serving). */
 export interface SavedMealInput {
   name: string;
   calories: number;
@@ -215,8 +215,8 @@ export async function open(name: string): Promise<Session> {
               ...(meal.brand != null ? { brand: meal.brand } : {}), ...(meal.carbs != null ? { carbs: meal.carbs } : {}), ...(meal.fat != null ? { fat: meal.fat } : {}),
               source: 'manual', createdAt: new Date(),
             }, CODEC)
-          : toPresetDoc({ name: meal.name, calories: meal.calories, protein: meal.protein });
-      if (where === 'quickAdd' && (meal.brand ?? meal.servingSize ?? meal.servingUnit ?? meal.carbs ?? meal.fat) != null) return void problems.push(`Quick add holds name, kcal and protein only: ${meal.name}`);
+          : toPresetDoc({ name: meal.name, calories: meal.calories, protein: meal.protein, ...(meal.carbs != null ? { carbs: meal.carbs } : {}), ...(meal.fat != null ? { fat: meal.fat } : {}) });
+      if (where === 'quickAdd' && (meal.brand ?? meal.servingSize ?? meal.servingUnit) != null) return void problems.push(`Quick add holds name, kcal, protein, carbs and fat only: ${meal.name}`);
       steps.push({ kind: 'set', ref: user.collection(where === 'myFoods' ? 'customFoods' : 'presets').doc(), data: data as DocumentData });
       lines.push(`SAVE "${meal.name}" ${meal.calories}/${meal.protein} (${where === 'myFoods' ? `My Foods, ${meal.servingSize ?? 1} ${meal.servingUnit ?? 'serving'}` : 'Quick add'})`);
     },
