@@ -293,6 +293,7 @@ function TodayScreen({ onRetry }: { onRetry: () => void }) {
     profile: todayProfile,
     hasPriorLogs,
     loggedDays,
+    kcalWeekAvg,
     weighedInBeforeToday,
     todayWeightLb,
     mealTimes,
@@ -1200,6 +1201,7 @@ function TodayScreen({ onRetry }: { onRetry: () => void }) {
               // to say; the card below says the one thing to do.
               hideStatusLine={firstMeal}
               proteinFirst={proteinFirst}
+              weekAvg={kcalWeekAvg}
             />
           </Animated.View>
 

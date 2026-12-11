@@ -23,6 +23,7 @@
  * changes. Pure; no I/O, no clock.
  */
 import { type HomePlanNutrition, homePlanOf, nutritionWindowToday } from './home-plan';
+import { addDays, calendarDateKey, parseYmd } from './date';
 import { calorieFloor } from './tdee';
 import { activeTravel, travelPeriodsOf } from './travel';
 
@@ -39,6 +40,8 @@ export interface ProteinFirstView {
   kcalMin: number;
   kcalMax: number;
   note?: string;
+  /** The plan's 7-day average guide, kcal (`HomePlanNutrition.weeklyAvgMax`). */
+  weeklyAvgMax?: number;
   /** A plan window that sets its own protein target (S25 r19 V18-2): Trends
    *  then says the plan's target is not the usual one. Absent = the usual. */
   ownTarget?: boolean;
@@ -85,6 +88,7 @@ export function proteinFirstView(input: ProteinFirstInput): ProteinFirstView | n
       kcalMin: w.kcalMin,
       kcalMax: w.kcalMax,
       ...(w.note ? { note: w.note } : {}),
+      ...(w.weeklyAvgMax != null ? { weeklyAvgMax: w.weeklyAvgMax } : {}),
       ...(w.proteinTarget != null ? { ownTarget: true } : {}),
     };
   }
@@ -165,4 +169,30 @@ export type ProteinState = 'under-floor' | 'floor' | 'target';
 export function proteinState(grams: number, view: Pick<ProteinFirstView, 'proteinTarget' | 'proteinFloor'>): ProteinState {
   if (grams >= view.proteinTarget) return 'target';
   return view.proteinFloor != null && grams >= view.proteinFloor ? 'floor' : 'under-floor';
+}
+
+/**
+ * The average intake of the logged days among the `days` finished days before
+ * `today` (owner, 2026-12-11: "judged on weekly average"). A day with no
+ * calories logged is left out, not counted as zero. Intake only: steps and
+ * active energy never enter it. Null when none of those days is logged.
+ */
+export function trailingKcalAverage(
+  logs: ReadonlyArray<{ date: Date; calories: number }>,
+  dayKeyOf: (at: Date) => string,
+  today: string,
+  days = 7,
+): { avg: number; days: number } | null {
+  const from = calendarDateKey(addDays(parseYmd(today), -days));
+  const byDay = new Map<string, number>();
+  for (const l of logs) {
+    if (!(l.calories > 0)) continue;
+    const key = dayKeyOf(l.date);
+    if (key < from || key >= today) continue;
+    byDay.set(key, (byDay.get(key) ?? 0) + l.calories);
+  }
+  if (byDay.size === 0) return null;
+  let sum = 0;
+  for (const v of byDay.values()) sum += v;
+  return { avg: Math.round(sum / byDay.size), days: byDay.size };
 }

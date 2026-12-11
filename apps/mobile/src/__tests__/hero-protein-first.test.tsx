@@ -121,4 +121,14 @@ describe('HeroRings — protein first', () => {
     const none = await render(<HeroRings {...base} proteinFirst={note} />);
     expect(none.getByTestId('hero-protein-first', hidden)).toHaveTextContent(/the app measured —./);
   });
+
+  it('shows the 7-day average beside a plan weekly guide, and only then (2026-12-11)', async () => {
+    const guided: ProteinFirstView = { ...plan, kcalMin: 1850, kcalMax: 2000, weeklyAvgMax: 1950 };
+    const ui = await render(<HeroRings {...base} proteinFirst={guided} weekAvg={{ avg: 1987, days: 7 }} />);
+    expect(ui.getByTestId('hero-weekly-avg', hidden)).toHaveTextContent('7-day average 1,987 kcal · guide ≤ 1,950');
+    const noGuide = await render(<HeroRings {...base} proteinFirst={plan} weekAvg={{ avg: 1987, days: 7 }} />);
+    expect(noGuide.queryByTestId('hero-weekly-avg', hidden)).toBeNull();
+    const noDays = await render(<HeroRings {...base} proteinFirst={guided} weekAvg={null} />);
+    expect(noDays.queryByTestId('hero-weekly-avg', hidden)).toBeNull();
+  });
 });

@@ -182,6 +182,32 @@ describe('History day — re-score 3', () => {
     }
   });
 
+  // 2026-12-11: a floor/ceiling range with a protein minimum. Under the floor
+  // and over the ceiling are said in those words; protein between the minimum
+  // and the target is a good day, only under the minimum is flagged.
+  it.each([
+    [1900, 125, 'In the 1,850–2,000 range', '122 g minimum met'],
+    [2100, 110, '100 kcal over the 2,000 ceiling', '12 g under the 122 g minimum'],
+    [640, 42, '1,210 kcal under the 1,850 floor', '80 g under the 122 g minimum'],
+    [1950, 140, 'In the 1,850–2,000 range', 'Target met'],
+  ])('a range day at %i kcal / %i g reads "%s" and "%s"', async (kcal, protein, kcalText, proteinText) => {
+    mockProfile = {
+      targetMode: 'custom', manualCaloriesTarget: 1850, manualProteinTarget: 135, profileCompleted: true,
+      homePlan: { nutrition: [{ from: '2026-09-01', to: '2026-09-30', kcalMin: 1850, kcalMax: 2000, proteinTarget: 135, proteinFloor: 122 }] },
+    };
+    const lunch = mockLunch as { calories: number; protein?: number };
+    lunch.calories = kcal;
+    lunch.protein = protein;
+    try {
+      const view = await render(<DayDetail />);
+      expect(view.getByTestId('day-kcal-status')).toHaveTextContent(kcalText);
+      expect(view.getByTestId('day-protein-status')).toHaveTextContent(proteinText);
+    } finally {
+      lunch.calories = 640;
+      lunch.protein = 42;
+    }
+  });
+
   it('shows no target before the profile is there — never the seed', async () => {
     const view = await render(<DayDetail />);
     expect(view.queryByTestId('day-calorie-target')).toBeNull();

@@ -32,6 +32,7 @@ import {
   measurementProgress,
   type MeasurementProgress,
   isWorkoutMarkerRow,
+  trailingKcalAverage,
 } from '@macrolog/core';
 import { useSubscription } from '@/lib/subscription';
 
@@ -187,6 +188,10 @@ export interface TodayState extends LogWrites {
   /** Distinct days with food in the window (bounded like `hasPriorLogs`) —
    *  the tour offer stops once a user has logged a few (S25 r2 TODAY-1). */
   loggedDays: number;
+  /** Average intake of the logged days among the 7 before today (core
+   *  `trailingKcalAverage`), or null. Today shows it beside a plan's weekly
+   *  guide. The 400-row window covers a week of logging many times over. */
+  kcalWeekAvg: { avg: number; days: number } | null;
   /** A weigh-in on a day before today, from either source. Evidence for
    *  `freshToday`: a first weigh-in recorded today but made earlier. */
   weighedInBeforeToday: boolean;
@@ -601,6 +606,10 @@ export function useToday(): TodayState {
     () => new Set(logs.filter((l) => l.calories > 0).map((l) => dayKeyAt(l.date, boundary))).size,
     [logs, boundary],
   );
+  const kcalWeekAvg = useMemo(
+    () => trailingKcalAverage(logs, (at) => dayKeyAt(at, boundary), todayKey),
+    [logs, boundary, todayKey],
+  );
   const weighedInBeforeToday = useMemo(
     () =>
       Object.keys(weights).some((k) => k < todayKey) ||
@@ -778,6 +787,7 @@ export function useToday(): TodayState {
     hasPriorLogs,
     mealTimes,
     loggedDays,
+    kcalWeekAvg,
     weighedInBeforeToday,
     todayWeightLb,
   };

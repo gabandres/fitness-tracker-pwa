@@ -475,6 +475,19 @@ function DayDetailScreen({ onRetry }: { onRetry: () => void }) {
                     : proteinTarget
                     ? summary.totalProtein >= proteinTarget
                       ? { text: t('history.proteinMet'), tone: 'met' }
+                      : // A range day with a protein minimum (owner, 2026-12-11:
+                        // "flag only days under 122"): between the minimum and
+                        // the target is a good day, under it is the one flag.
+                        range?.proteinFloor != null && range.proteinFloor < proteinTarget
+                      ? summary.totalProtein >= range.proteinFloor
+                        ? { text: t('history.proteinFloorMet', { floor: formatNumber(range.proteinFloor, locale) }), tone: 'met' }
+                        : {
+                            text: t('history.proteinUnderFloor', {
+                              n: formatNumber(range.proteinFloor - summary.totalProtein, locale),
+                              floor: formatNumber(range.proteinFloor, locale),
+                            }),
+                            tone: 'over',
+                          }
                       : {
                           text: t(dateKey < todayKey ? 'history.proteinLeftAtEnd' : 'history.proteinLeft', {
                             n: formatNumber(proteinTarget - summary.totalProtein, locale),

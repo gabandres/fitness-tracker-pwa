@@ -71,6 +71,13 @@ describe('home plan (2026-11-18)', () => {
     expect(homePlanOf({})).toBeNull();
     expect(homePlanOf({ homePlan: 'x' })).toBeNull();
   });
+  it('keeps up to 30 notes, in stored order, then sorts them by date (2026-12-11)', () => {
+    const notes = Array.from({ length: 32 }, (_, i) => ({ from: `2027-01-${String(32 - i).padStart(2, '0')}`.replace('-32', '-31'), to: '2027-02-28', label: `n${i}` }));
+    const kept = homePlanOf({ homePlan: { notes } })!.notes!;
+    expect(kept).toHaveLength(30);
+    expect(kept.map((n) => n.label)).not.toContain('n30');
+    expect(kept[0].from <= kept[29].from).toBe(true);
+  });
   it('dates: notes, estimated meals, quiet window, check-in for a week', () => {
     expect(activeHomeNotes(plan, '2026-11-27')).toHaveLength(0);
     expect(activeHomeNotes(plan, '2026-12-06')).toHaveLength(1);

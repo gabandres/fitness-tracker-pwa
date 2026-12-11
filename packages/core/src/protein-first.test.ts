@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { homePlanOf, nutritionWindowToday } from './home-plan';
-import { calorieRangeState, displayKcalRange, planNoteText, proteinFirstForDay, proteinFirstView, proteinState } from './protein-first';
+import { calorieRangeState, displayKcalRange, planNoteText, proteinFirstForDay, proteinFirstView, proteinState, trailingKcalAverage } from './protein-first';
 
 // 2026-11-20: protein-first mode. Two triggers (a dated plan window, the
 // profile's setting), one view; presentation only.
@@ -166,5 +166,49 @@ describe('planNoteText', () => {
   it('a dash before there is a measured number; a note without the token is untouched', () => {
     expect(planNoteText('measured {maintenance}.', null)).toBe('measured —.');
     expect(planNoteText('Protein first while away.', '2,199 kcal')).toBe('Protein first while away.');
+  });
+});
+
+// 2026-12-11: a 1,850–2,000 range judged on a 1,950 weekly average.
+describe('weekly average guide', () => {
+  const plan = (weeklyAvgMax: unknown) =>
+    homePlanOf({ homePlan: { nutrition: [{ from: '2026-12-11', to: '2027-03-05', kcalMin: 1850, kcalMax: 2000, proteinTarget: 135, proteinFloor: 122, weeklyAvgMax }] } });
+
+  it('is kept inside the range and carried to the view', () => {
+    const w = nutritionWindowToday(plan(1950), '2026-12-11')!;
+    expect(w.weeklyAvgMax).toBe(1950);
+    expect(proteinFirstView({ ...base, window: w })?.weeklyAvgMax).toBe(1950);
+  });
+
+  it('is dropped outside the range, and the window still stands', () => {
+    expect(nutritionWindowToday(plan(2100), '2026-12-11')).not.toHaveProperty('weeklyAvgMax');
+    expect(nutritionWindowToday(plan('1950'), '2026-12-11')?.kcalMax).toBe(2000);
+  });
+
+  it('2,001 is over the ceiling: no slack past the top', () => {
+    expect(calorieRangeState(2000, { kcalMin: 1850, kcalMax: 2000 })).toBe('in');
+    expect(calorieRangeState(2001, { kcalMin: 1850, kcalMax: 2000 })).toBe('above');
+    expect(calorieRangeState(1849, { kcalMin: 1850, kcalMax: 2000 })).toBe('below');
+  });
+});
+
+describe('trailingKcalAverage', () => {
+  const key = (d: Date) => d.toISOString().slice(0, 10);
+  const at = (day: string, calories: number) => ({ date: new Date(`${day}T15:00:00Z`), calories });
+
+  it('averages the logged days of the 7 before today, today and older days left out', () => {
+    const logs = [
+      at('2026-12-03', 5000), // 8 days back: out
+      at('2026-12-04', 1900), at('2026-12-04', 100), // 2,000
+      at('2026-12-07', 1800),
+      at('2026-12-10', 2216),
+      at('2026-12-11', 900), // today: out
+    ];
+    expect(trailingKcalAverage(logs, key, '2026-12-11')).toEqual({ avg: Math.round((2000 + 1800 + 2216) / 3), days: 3 });
+  });
+
+  it('skips zero-calorie rows and is null with nothing logged', () => {
+    expect(trailingKcalAverage([at('2026-12-10', 0)], key, '2026-12-11')).toBeNull();
+    expect(trailingKcalAverage([], key, '2026-12-11')).toBeNull();
   });
 });

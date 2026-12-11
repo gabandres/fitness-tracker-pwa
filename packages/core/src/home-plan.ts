@@ -80,6 +80,10 @@ export interface HomePlanNutrition {
   proteinFloor?: number;
   kcalMin: number;
   kcalMax: number;
+  /** The 7-day average to stay at or under, kcal (owner, 2026-12-11: a
+   *  1,850–2,000 range judged on the weekly average, guide 1,950). Inside the
+   *  range or dropped. Today shows the average beside it; nothing is graded. */
+  weeklyAvgMax?: number;
   note?: string;
 }
 
@@ -103,6 +107,10 @@ export interface HomePlan {
   nutrition?: HomePlanNutrition[];
 }
 
+/** Notes kept from a stored plan, in stored order (20 until 2026-12-11: a
+ *  12-week phase with a dated note per check-in needed 22). */
+export const HOME_PLAN_NOTES_MAX = 30;
+
 const YMD = /^\d{4}-\d{2}-\d{2}$/;
 const isYmd = (v: unknown): v is string => typeof v === 'string' && YMD.test(v) && !Number.isNaN(parseYmd(v).getTime());
 const str = (v: unknown, max: number): string | undefined =>
@@ -121,7 +129,7 @@ export function homePlanOf(profile: { homePlan?: unknown } | null | undefined): 
   if (label) plan.label = label;
   if (Array.isArray(r['notes'])) {
     const notes = r['notes'].map(obj).filter((n): n is Record<string, unknown> => n != null && span(n) && str(n['label'], 80) != null)
-      .slice(0, 20)
+      .slice(0, HOME_PLAN_NOTES_MAX)
       .map((n) => ({ from: n['from'] as string, to: n['to'] as string, label: str(n['label'], 80)!, ...(str(n['note'], 300) ? { note: str(n['note'], 300)! } : {}) }));
     if (notes.length) plan.notes = notes.sort((a, b) => (a.from < b.from ? -1 : a.from > b.from ? 1 : 0));
   }
@@ -175,11 +183,13 @@ export function homePlanOf(profile: { homePlan?: unknown } | null | undefined): 
       if (lo == null || hi == null || lo > hi) continue;
       const target = num(n['proteinTarget'], 1, 999);
       const floor = num(n['proteinFloor'], 1, 999);
+      const weekly = num(n['weeklyAvgMax'], lo, hi);
       windows.push({
         from: n['from'] as string, to: n['to'] as string, kcalMin: Math.round(lo), kcalMax: Math.round(hi),
         ...(target != null ? { proteinTarget: Math.round(target) } : {}),
         // A floor above the target is not a floor.
         ...(floor != null && (target == null || floor <= target) ? { proteinFloor: Math.round(floor) } : {}),
+        ...(weekly != null ? { weeklyAvgMax: Math.round(weekly) } : {}),
         ...(str(n['note'], 200) ? { note: str(n['note'], 200)! } : {}),
       });
     }

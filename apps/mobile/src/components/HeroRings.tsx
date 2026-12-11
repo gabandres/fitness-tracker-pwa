@@ -335,6 +335,10 @@ interface Props {
    *  counts protein, the calorie ring fills toward the top of a range, and
    *  nothing says "over" or "under". Null/absent = the usual hero. */
   proteinFirst?: ProteinFirstView | null;
+  /** Average intake of the logged days among the last 7 (core
+   *  `trailingKcalAverage`). Shown only beside a plan's weekly guide
+   *  (`ProteinFirstView.weeklyAvgMax`, 2026-12-11): a place, not a grade. */
+  weekAvg?: { avg: number; days: number } | null;
 }
 
 /**
@@ -358,6 +362,7 @@ export function HeroRings({
   sharing = false,
   hideStatusLine = false,
   proteinFirst = null,
+  weekAvg = null,
 }: Props) {
   const t = useT();
   const locale = useLocale();
@@ -718,6 +723,15 @@ export function HeroRings({
 
       {/* Why this hero reads differently today (protein first): one muted
           line, the plan's own words when a plan turned it on. */}
+      {pf?.weeklyAvgMax != null && weekAvg ? (
+        <Text style={styles.pfNote} testID="hero-weekly-avg" maxFontSizeMultiplier={LEGEND_MAX_FONT_SCALE}>
+          {t('today.pf.weeklyAvg', {
+            days: formatNumber(weekAvg.days, locale),
+            n: formatNumber(weekAvg.avg, locale),
+            guide: formatNumber(pf.weeklyAvgMax, locale),
+          })}
+        </Text>
+      ) : null}
       {pf ? (
         <Text style={styles.pfNote} testID="hero-protein-first" maxFontSizeMultiplier={LEGEND_MAX_FONT_SCALE}>
           {pf.note
