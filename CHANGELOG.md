@@ -4,6 +4,19 @@ Entries below that cite "the row in `apps/mobile/AGENTS.md`" mean the OTA/build
 ledger, which moved verbatim to `apps/mobile/docs/fingerprint-ledger.md` on
 2026-09-14 (AGENTS.md keeps only the current-fingerprint table).
 
+## 2026-12-11 — OTA: a calorie floor and ceiling, the weekly guide, the protein minimum
+
+The owner moved to a Phase 1 cut on 12/11 (`scripts/owner-data-2026-12-11-phase1.mts`): 1,850 floor, 2,000 ceiling,
+judged on a 1,950 weekly average; protein 135 with a 122 minimum. App side (`a264eaa1`): a past day inside a plan
+calorie range reads "N kcal under the 1,850 floor" / "N kcal over the 2,000 ceiling", and the calendar marks say
+"under floor" / "over ceiling" (en, es-PR, pt-BR); on such a day protein between the plan's minimum and its target
+reads "122 g minimum met" and only a day under the minimum is flagged; a `homePlan.nutrition` window may carry
+`weeklyAvgMax`, and Today's hero then shows "7-day average N kcal · guide ≤ 1,950" (core `trailingKcalAverage`: the
+logged days among the 7 before today, intake only); `homePlanOf` keeps 30 notes, not 20. The 2026-12-10 25 kcal
+top-of-range slack (`676336fb`, never published) is reverted (`873a4a05`): 2,001 is over the ceiling. Gated by
+`ota-release.sh` (core + mobile tsc + jest, compiler skips 6, iOS gate `e6d2973e…`, bundle +3.5 % within budget).
+iOS group `d8345949…`, Android vc 54 `8eb57ecc…`, vc 53 `2d1fcf0e…`.
+
 ## 2026-12-10 — OTA: a plan note's `{maintenance}` reads Today's measured maintenance
 
 The 12/09 recomp window's note (the line under Today's rings) quoted "the app measured 2,287" while the Maintenance
