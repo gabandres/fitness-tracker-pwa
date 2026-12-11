@@ -37,7 +37,10 @@ const dayRows = async () => (await owner.collection('dailyLogs').where('timestam
 const rows = await dayRows();
 const BREAKFAST = 'GPpBgdiuMNBqDM5KqzH2';
 if (!rows.some((d) => d.id === BREAKFAST && d.get('mealType') === 'breakfast' && d.get('calories') === 458)) s.problem('the 12/11 breakfast is not the one logged this morning');
-const other = rows.filter((d) => d.id !== BREAKFAST && d.get('mealLabel') !== LUNCH.label);
+// Logged in the app at 13:41 while the lunch waited for the owner's OK: kept.
+const UNREAL = 'wmtRTgNmtTEOlcpN6Zsh';
+if (!rows.some((d) => d.id === UNREAL && d.get('calories') === 90 && d.get('protein') === 2)) s.problem('the 13:41 "Unreal" 90/2 is not as read');
+const other = rows.filter((d) => d.id !== BREAKFAST && d.id !== UNREAL && d.get('mealLabel') !== LUNCH.label);
 if (other.length) s.problem(`12/11 has rows the read did not show: ${other.map((d) => `[${d.get('mealType')}] "${d.get('mealLabel')}" ${d.get('calories')}/${d.get('protein')}`).join(', ')}`);
 const hit = rows.filter((d) => d.get('mealLabel') === LUNCH.label);
 if (hit.length > 1) s.problem(`${hit.length} lunch rows`);
@@ -52,7 +55,7 @@ for (const [col, id] of [['customFoods', 'ZZrzW8zAqoeOc61dULpw'], ['presets', 'A
 }
 if ((await owner.collection('dailyWeights').doc(DAY).get()).get('weight') !== 152.8) s.problem(`dailyWeights/${DAY} is not 152.8`);
 
-s.note('left alone: breakfast (already logged, 458/52) · Olé foods (already 4 g) · weigh-in 152.8 · day flag · targets · stph not opened');
+s.note('left alone: breakfast (already logged, 458/52) · "Unreal" 13:41 90/2 (app-logged) · Olé foods (already 4 g) · weigh-in 152.8 · day flag · targets · stph not opened');
 
 await s.run({
   report: async () => {
