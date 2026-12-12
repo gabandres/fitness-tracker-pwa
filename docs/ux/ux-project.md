@@ -101,7 +101,10 @@ Budgets are provisional (proposed from S24's measured tap counts).
 ## Recorded decisions (not defects)
 
 - Adherence-neutral colours and words: no red/green shaming, no praise for eating under target (UX_AUDIT §2; owner).
-- Inside a plan range a day is "below range" / "in range" / "above range", never "over" (2026-12-09).
+- Inside a plan range a day is "in range", never "over" (2026-12-09). Outside it (owner, 2026-12-11, `a264eaa11`):
+  "N kcal under the 1,850 floor" / "N kcal over the 2,000 ceiling", calendar marks "under floor" / "over ceiling";
+  protein on a range day with a minimum: "122 g minimum met" / "N g under the 122 g minimum"; Today's hero
+  "7-day average N kcal · guide ≤ 1,950" (intake only, the logged days among the 7 before today).
 - Measured maintenance is from logged intake and weigh-ins only; steps never reach it (ADR-0024).
 - v1 is free: Pro surfaces are hidden by flag, not missing features (CLAUDE.md).
 - There is no web logging app; a feature missing on the web is not a gap (ADR-0036).

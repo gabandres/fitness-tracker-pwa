@@ -1,0 +1,142 @@
+{
+ "round": 1,
+ "project": "ignia",
+ "rubric": "core 1.0.0",
+ "pack": "ios 1.0.0 (P-MOB A1-A92)",
+ "commit": "688b0f7d6",
+ "capture": {
+  "engine": "Maestro on iPhone 17 simulator (iOS 27.2), Release build",
+  "combos": [
+   "en-dark",
+   "es-PR-light"
+  ],
+  "flows": [
+   "tabs",
+   "sheets"
+  ],
+  "screens_per_combo": 93
+ },
+ "contrast": {
+  "pairs": 78,
+  "fail": 0,
+  "source": "apps/mobile/src/theme.ts tokens (unchanged since 7cae79318)"
+ },
+ "locale_parity": {
+  "en": 3379,
+  "es-PR": 3379,
+  "pt-BR": 3379,
+  "missing": 0
+ },
+ "mojibake": {
+  "hits": 0,
+  "note": "one grep hit is valid pt-BR 'SESS\u00c3O'"
+ },
+ "readability": {
+  "en": {
+   "engine": "builtin",
+   "advisory": true,
+   "languages": {
+    "en": {
+     "strings": 3379,
+     "scored": 831,
+     "long_sentences": 29,
+     "mean": {
+      "flesch_reading_ease": 85.9,
+      "flesch_kincaid_grade": 3.5
+     }
+    }
+   }
+  },
+  "es-PR": {
+   "engine": "builtin",
+   "advisory": true,
+   "languages": {
+    "es": {
+     "strings": 3379,
+     "scored": 889,
+     "long_sentences": 39,
+     "mean": {
+      "fernandez_huerta": 76.6,
+      "szigriszt_pazos": 75.9
+     }
+    }
+   }
+  }
+ },
+ "page_length": {
+  "method": "content height from frame-to-frame scroll offsets (image alignment, approx \u00b110%); stand-in, Maestro has no scroll metrics",
+  "en-dark": {
+   "page_length": {
+    "t-body": {
+     "screens": 2.18,
+     "source": "scroll",
+     "evidence": "docs\\ux\\rounds\\1\\scroll-en-dark.json",
+     "list_page": false
+    },
+    "t-settings": {
+     "screens": 3.13,
+     "source": "scroll",
+     "evidence": "docs\\ux\\rounds\\1\\scroll-en-dark.json",
+     "list_page": true
+    },
+    "t-today": {
+     "screens": 2.05,
+     "source": "scroll",
+     "evidence": "docs\\ux\\rounds\\1\\scroll-en-dark.json",
+     "list_page": true
+    },
+    "t-train": {
+     "screens": 2.31,
+     "source": "scroll",
+     "evidence": "docs\\ux\\rounds\\1\\scroll-en-dark.json",
+     "list_page": false
+    },
+    "t-trends": {
+     "screens": 2.49,
+     "source": "scroll",
+     "evidence": "docs\\ux\\rounds\\1\\scroll-en-dark.json",
+     "list_page": false
+    }
+   },
+   "viewport": null,
+   "combo": "en-dark"
+  },
+  "es-PR-light": {
+   "page_length": {
+    "t-body": {
+     "screens": 2.2,
+     "source": "scroll",
+     "evidence": "docs\\ux\\rounds\\1\\scroll-es-PR-light.json",
+     "list_page": false
+    },
+    "t-settings": {
+     "screens": 3.22,
+     "source": "scroll",
+     "evidence": "docs\\ux\\rounds\\1\\scroll-es-PR-light.json",
+     "list_page": true
+    },
+    "t-today": {
+     "screens": 2.17,
+     "source": "scroll",
+     "evidence": "docs\\ux\\rounds\\1\\scroll-es-PR-light.json",
+     "list_page": true
+    },
+    "t-train": {
+     "screens": 2.31,
+     "source": "scroll",
+     "evidence": "docs\\ux\\rounds\\1\\scroll-es-PR-light.json",
+     "list_page": false
+    },
+    "t-trends": {
+     "screens": 2.01,
+     "source": "scroll",
+     "evidence": "docs\\ux\\rounds\\1\\scroll-es-PR-light.json",
+     "list_page": false
+    }
+   },
+   "viewport": null,
+   "combo": "es-PR-light"
+  }
+ },
+ "accessibility_audit": "not run (Xcode Accessibility Inspector needs an interactive session)"
+}

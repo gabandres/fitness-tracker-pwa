@@ -1,0 +1,16 @@
+{
+ "en-dark": {
+  "t-body": 4,
+  "t-settings": 5,
+  "t-today": 3,
+  "t-train": 3,
+  "t-trends": 5
+ },
+ "es-PR-light": {
+  "t-body": 3,
+  "t-settings": 5,
+  "t-today": 3,
+  "t-train": 3,
+  "t-trends": 5
+ }
+}

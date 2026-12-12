@@ -4,12 +4,12 @@
     "advisory": true,
     "languages": {
       "en": {
-        "strings": 3155,
-        "scored": 694,
-        "long_sentences": 24,
+        "strings": 3379,
+        "scored": 831,
+        "long_sentences": 29,
         "mean": {
-          "flesch_reading_ease": 85.3,
-          "flesch_kincaid_grade": 3.6
+          "flesch_reading_ease": 85.9,
+          "flesch_kincaid_grade": 3.5
         }
       }
     }

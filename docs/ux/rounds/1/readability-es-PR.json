@@ -4,11 +4,11 @@
     "advisory": true,
     "languages": {
       "es": {
-        "strings": 3286,
-        "scored": 843,
-        "long_sentences": 36,
+        "strings": 3379,
+        "scored": 889,
+        "long_sentences": 39,
         "mean": {
-          "fernandez_huerta": 76.5,
+          "fernandez_huerta": 76.6,
           "szigriszt_pazos": 75.9
         }
       }
