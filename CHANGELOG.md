@@ -4,6 +4,20 @@ Entries below that cite "the row in `apps/mobile/AGENTS.md`" mean the OTA/build
 ledger, which moved verbatim to `apps/mobile/docs/fingerprint-ledger.md` on
 2026-09-14 (AGENTS.md keeps only the current-fingerprint table).
 
+## 2026-12-12 — OTA: UX round 1 fixes (plan figures agree across screens)
+
+First round on the ux-review rubric (`docs/ux/rounds/1/report.md`): Maestro capture on the iOS simulator, two reviewers
+(ppe, sss), verify pass and a Fable juror; 4 High, 7 Medium, 10 Low, all fixed in `dc5feda4`. On a plan calorie range a
+past day reads against the range ("range 2,050–2,300 kcal") and the plan's own protein target and minimum; Trends'
+weekly budget is the plan's 7-day guide × 7 (ceiling × 7 without one) and its protein card counts days at the plan
+minimum; Settings › Daily targets names the plan in force and Protein first shows On (locked) while a plan or trip
+turns it on; the calendar legend gives range days their own marks; the glossary gains calorie range, protein minimum
+and 7-day guide, and the hero-tap lead names protein in protein-first mode; the on-target run counts a plan day up to
+its ceiling. Also kcal units on Trends' range text and chart labels, "35 g to your 150 g minimum" on the hero, English
+durations "7 h 9 min", Fasting card hidden until a fast exists, Train history 3 + Show all, Body weigh-ins 5 + Show
+all, and small copy/spacing fixes. Owner questions answered by default (minimum counting, guide × 7) — overrule in
+the report. OTA groups: iOS `0a81125a…` (build 75), Android vc 54 `6c5028c9…`, vc 53 `3af17923…`.
+
 ## 2026-12-11 — OTA: a calorie floor and ceiling, the weekly guide, the protein minimum
 
 The owner moved to a Phase 1 cut on 12/11 (`scripts/owner-data-2026-12-11-phase1.mts`): 1,850 floor, 2,000 ceiling,
