@@ -98,7 +98,7 @@ describe('FastSheet — you type the time', () => {
     const { onSave, ui } = addSheet();
     const screen = await render(ui);
 
-    expect(screen.getByTestId('fast-duration')).toHaveTextContent('16h 0m');
+    expect(screen.getByTestId('fast-duration')).toHaveTextContent('16 h 0 min');
 
     await tap(screen, 'fast-save');
     await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1));
@@ -125,7 +125,7 @@ describe('FastSheet — you type the time', () => {
     expect(startedAt.getSeconds()).toBe(0);
     expect(startedAt.getDate()).toBe(27);
     // 4:00 PM Aug 27 → noon Aug 28 is twenty hours.
-    expect(screen.getByTestId('fast-duration')).toHaveTextContent('20h 0m');
+    expect(screen.getByTestId('fast-duration')).toHaveTextContent('20 h 0 min');
   });
 
   it('reaches a time in the morning through the AM control', async () => {
@@ -162,11 +162,11 @@ describe('FastSheet — you type the time', () => {
     const screen = await render(ui);
 
     await type(screen, 'fast-start-hour', '');
-    expect(screen.getByTestId('fast-duration')).toHaveTextContent('16h 0m');
+    expect(screen.getByTestId('fast-duration')).toHaveTextContent('16 h 0 min');
     await type(screen, 'fast-start-hour', '99');
-    expect(screen.getByTestId('fast-duration')).toHaveTextContent('16h 0m');
+    expect(screen.getByTestId('fast-duration')).toHaveTextContent('16 h 0 min');
     await type(screen, 'fast-start-minute', '77');
-    expect(screen.getByTestId('fast-duration')).toHaveTextContent('16h 0m');
+    expect(screen.getByTestId('fast-duration')).toHaveTextContent('16 h 0 min');
   });
 
   it('REFUSES an out-of-range hour rather than displaying one', async () => {
@@ -443,14 +443,14 @@ describe('FastSheet — a re-rendering parent must not discard a typed time', ()
     await type(screen, 'fast-start-hour', '4');
     await type(screen, 'fast-start-minute', '00');
     await tap(screen, 'fast-start-pm');
-    expect(screen.getByTestId('fast-duration')).toHaveTextContent('20h 0m');
+    expect(screen.getByTestId('fast-duration')).toHaveTextContent('20 h 0 min');
 
     // A new Date carrying the SAME instant — exactly what `noonOfDay()` and
     // the inline `{ startedAt, endedAt }` produce on every render.
     await screen.rerender(sheet(new Date(ANCHOR.getTime())));
     await waitFor(() => {});
 
-    expect(screen.getByTestId('fast-duration')).toHaveTextContent('20h 0m');
+    expect(screen.getByTestId('fast-duration')).toHaveTextContent('20 h 0 min');
     await tap(screen, 'fast-save');
     await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1));
     expect(onSave.mock.calls[0][0].getHours()).toBe(16);
@@ -462,12 +462,12 @@ describe('FastSheet — a re-rendering parent must not discard a typed time', ()
     );
     const screen = await render(sheet(ANCHOR));
     await type(screen, 'fast-start-hour', '4');
-    expect(screen.getByTestId('fast-duration')).toHaveTextContent('20h 0m');
+    expect(screen.getByTestId('fast-duration')).toHaveTextContent('20 h 0 min');
 
     await screen.rerender(sheet(new Date(ANCHOR.getTime() + 2 * HOUR)));
     await waitFor(() => {});
     // Re-seeded from the new anchor: 16h again, not the edited 20h.
-    expect(screen.getByTestId('fast-duration')).toHaveTextContent('16h 0m');
+    expect(screen.getByTestId('fast-duration')).toHaveTextContent('16 h 0 min');
   });
 });
 
@@ -492,7 +492,7 @@ describe('FastSheet — "Not fasting ›" on Today (S25 LOG-1)', () => {
   it('opens on the gap between meals, both rows closed and reading alike', async () => {
     const { onSave, ui } = addSheet({ prefill });
     const screen = await render(ui);
-    expect(screen.getByTestId('fast-duration')).toHaveTextContent('10h 45m');
+    expect(screen.getByTestId('fast-duration')).toHaveTextContent('10 h 45 min');
     expect(screen.getByTestId('fast-start-row-value')).toBeTruthy();
     expect(screen.getByTestId('fast-end-row-value')).toBeTruthy();
     expect(screen.queryByTestId('fast-start-hour')).toBeNull();

@@ -3508,14 +3508,19 @@ const createStyles = ({ scheme, colors, shadow }: Theme) => StyleSheet.create({
   group: { gap: space.xs },
   groupHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   groupLabel: { fontSize: font.tiny, color: colors.muted, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.5 },
-  manageText: { fontSize: font.tiny, color: colors.muted, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.5 },
+  // A text button in the platform's case and the sheet header's action colour
+  // (UX r1 ignia-s-add-empty-W-STYLE-1): "EDIT"/"DONE" in the section-label caps
+  // read as labels, not buttons. "Edit" / "Done", as the header's "Cancel" is.
+  manageText: { fontSize: font.small, color: colors.teal, fontWeight: '600' },
   // Ink, not red (S25 TODAY-5): "Done" ends a mode, it destroys nothing.
   // And not a twin of MANAGE (S25 r2 QA-1): sentence case at body size in the
   // action colour, so the mode's way out reads as a button, not a label.
   // One action style for both lists' Manage/Edit ⇄ Done (S25 r4 QA-2): the
   // open state inks the same caps rather than switching to teal sentence case.
   manageOn: { color: colors.ink },
-  manageNote: { fontSize: font.small, color: colors.muted },
+  // The section gap above it (UX r1 ignia-s-quickadd-manage-U-HIER-2-1): at
+  // ~10 px under the last chip it read as part of that chip.
+  manageNote: { fontSize: font.small, color: colors.muted, marginTop: space.md },
   // A 44-tall target around tiny caps text; the negative margin keeps the
   // section header the height it was (hitSlop alone left a ~38pt target).
   // A full-width target too (S25 r10: "Edit" measured 30 wide, a target only

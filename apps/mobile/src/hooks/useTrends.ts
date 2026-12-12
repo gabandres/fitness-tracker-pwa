@@ -52,7 +52,7 @@ import { useAuth } from '@/lib/auth';
 import { FEATURES, isFeatureOn } from '@/lib/features';
 import { getLogsForRange, subscribeDailyTargets, subscribeMilestones } from '@/lib/ledger';
 import { readCache } from '@/lib/offline-cache';
-import { type HungerWeek, type ProteinFirstProfile, type ProteinFirstView, proteinFirstForDay, zone2Summary } from '@macrolog/core';
+import { type HungerWeek, type ProteinFirstProfile, type ProteinFirstView, proteinFirstForDay, zone2Summary, homePlanOf, nutritionWindowToday } from '@macrolog/core';
 import {
   activeTravel,
   isTravelDay,
@@ -181,6 +181,10 @@ export interface TrendsState {
    *  chart counts a day's hit against this, so it agrees with the answer card
    *  and Today's ring (S25 r22 V21-1). */
   proteinTargetSeries: number[];
+  /** Each chart day's protein MINIMUM (a plan window's `proteinFloor`), or
+   *  null on a day with none (UX r1 OQ-1: Trends counts days at the minimum,
+   *  as History does). */
+  proteinFloorSeries: (number | null)[];
   /** The first chart day of the run, ending today, on which today's
    *  protein-first calorie range applied (a trip's or a plan's first day in
    *  the window); null when it covers the whole window or there is no range
@@ -247,6 +251,10 @@ export interface TrendsState {
   /** Weekly calorie budget / banking (Mon→Sun), or null below the target
    *  gate. */
   budget: WeeklyBudget | null;
+  /** What the budget's daily share is (UX r1 ignia-t-trends-N-FIGURE-1): the
+   *  usual target, or — while a plan calorie range covers today — the plan's
+   *  7-day guide (`weeklyAvgMax`), else its ceiling. */
+  budgetBasis: 'target' | 'guide' | 'ceiling';
   /** Bare Mifflin BMR off the profile + latest weight — the basal the
    *  activity-level correction compares against. 0 when the profile can't
    *  produce one (no sex/height/age or no weight yet). */
@@ -542,10 +550,15 @@ export function useTrends(rangeDays: number = 30, opts: TrendsOptions = {}): Tre
   // 03:00 day start and counted the day still in progress as complete.
   const todayKey = useMemo(() => dayKeyAt(focusDay, boundary), [focusDay, boundary]);
   // Complete days only — today's lunchtime total is under every target.
-  const streak = useMemo(
-    () => targetStreak(chartDays.filter((d) => d.dateKey < todayKey), targets.calorieTarget),
-    [chartDays, targets, todayKey],
-  );
+  // A plan-range day counts up to the range's ceiling, as History marks it
+  // (UX r1): the usual target can sit above the ceiling.
+  const streak = useMemo(() => {
+    const plan = homePlanOf(profile as { homePlan?: unknown } | null);
+    return targetStreak(chartDays.filter((d) => d.dateKey < todayKey), targets.calorieTarget, undefined, (k) => {
+      const w = nutritionWindowToday(plan, k);
+      return w && w.kcalMin < w.kcalMax ? w.kcalMax : null;
+    });
+  }, [chartDays, targets, todayKey, profile]);
   const historyDays = useMemo(() => {
     let first: string | null = null;
     for (const l of historyLogs) {
@@ -662,6 +675,17 @@ export function useTrends(rangeDays: number = 30, opts: TrendsOptions = {}): Tre
     [displayOn, targets.tdee, displayRecords, todayKey],
   );
 
+  // A plan calorie range covering today sets the week's daily share (UX r1,
+  // owner question OQ-2 answered with the guide): the 7-day guide when the
+  // plan has one (a weekly average IS a weekly budget), else the ceiling. The
+  // usual 2,331 sat above a 2,050–2,300 range the same tab's hero showed.
+  const budgetPlan = useMemo(() => {
+    const w = nutritionWindowToday(homePlanOf(profile as { homePlan?: unknown } | null), dayKeyAt(focusDay, boundary));
+    if (!w || !(w.kcalMin < w.kcalMax)) return null;
+    return w.weeklyAvgMax != null
+      ? { daily: w.weeklyAvgMax, basis: 'guide' as const }
+      : { daily: w.kcalMax, basis: 'ceiling' as const };
+  }, [profile, focusDay, boundary]);
   const budget = useMemo<WeeklyBudget | null>(() => {
     // ISO-local week (Monday-start): the seven Mon→Sun date keys and today's
     // 1-based position. Monday is at most 6 days back, so the log window covers
@@ -674,11 +698,11 @@ export function useTrends(rangeDays: number = 30, opts: TrendsOptions = {}): Tre
     return computeWeeklyBudget(
       days,
       week.daysElapsed,
-      targets.calorieTarget,
+      budgetPlan?.daily ?? targets.calorieTarget,
       calorieFloor(profile),
       shownMaintenance(targets.tdee, display),
     );
-  }, [logs, weights, targets, boundary, focusDay, profile, display]);
+  }, [logs, weights, targets, boundary, focusDay, profile, display, budgetPlan]);
 
   // Zone 2 (Program v2.1). Trends holds no workout listener and gets none for
   // one card (ADR-0016): each focus reads Train's `workoutSessions` cache
@@ -799,6 +823,20 @@ export function useTrends(rangeDays: number = 30, opts: TrendsOptions = {}): Tre
       ),
     [chartKeys, profile, targets.calorieTarget, targets.proteinTarget, targets.proteinMinTarget],
   );
+  const proteinFloorSeries = useMemo(
+    () =>
+      chartKeys.map((k) => {
+        const v = proteinFirstForDay(profile as ProteinFirstProfile | null, k, {
+          calorieTarget: targets.calorieTarget,
+          proteinTarget: targets.proteinTarget,
+          proteinMin: targets.proteinMinTarget,
+        });
+        // Only a plan's own minimum: the setting's 1.6 g/kg floor is not a
+        // number the user set or sees on History.
+        return v?.source === 'plan' ? v.proteinFloor : null;
+      }),
+    [chartKeys, profile, targets.calorieTarget, targets.proteinTarget, targets.proteinMinTarget],
+  );
   // Walk back from today while each day reads the same calorie range (V23-3).
   const rangeFrom = useMemo(
     () =>
@@ -831,6 +869,7 @@ export function useTrends(rangeDays: number = 30, opts: TrendsOptions = {}): Tre
     intakeSeries,
     proteinSeries,
     proteinTargetSeries,
+    proteinFloorSeries,
     rangeFrom,
     carbsSeries,
     fatSeries,
@@ -847,6 +886,7 @@ export function useTrends(rangeDays: number = 30, opts: TrendsOptions = {}): Tre
     milestones,
     progress,
     budget,
+    budgetBasis: budgetPlan?.basis ?? 'target',
     basalKcal,
     activityLevel: profile?.activityLevel ?? null,
     sleep,

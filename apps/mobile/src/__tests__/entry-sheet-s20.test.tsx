@@ -416,11 +416,12 @@ describe('B6 — Manage, per section', () => {
     // name and themselves; a preset is removed by name.
     expect(screen.getByTestId('preset-p1')).not.toHaveTextContent(/kcal/);
     expect(screen.getByTestId('preset-p1')).toHaveTextContent(/Oats/);
-    // S25 r4 QA-2: ONE action style — Done is Edit's caps, inked, not teal
-    // sentence case beside grey caps.
+    // S25 r4 QA-2: ONE action style — Done is Edit's style, inked. UX r1
+    // ignia-s-add-empty-W-STYLE-1: that style is the platform's text-button
+    // case ("Edit"/"Done"), not the section label's caps.
     const { StyleSheet } = require('react-native');
     const textStyle = (text: string) => StyleSheet.flatten(screen.getByText(text).props.style);
-    expect(textStyle('Done').textTransform).toBe('uppercase');
+    expect(textStyle('Done').textTransform).toBeUndefined();
     expect(textStyle('Done').fontSize).toBe(textStyle('Edit').fontSize);
     expect(textStyle('Done').color).not.toBe(textStyle('Edit').color);
   });

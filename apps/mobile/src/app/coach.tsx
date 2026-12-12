@@ -456,7 +456,8 @@ const createStyles = ({ colors }: Theme) => StyleSheet.create({
     alignItems: 'center',
   },
   askBtnOff: { opacity: 0.4 },
-  askHint: { fontSize: font.small, color: colors.muted, marginTop: space.xs, textAlign: 'center' },
+  // Left, under its left-aligned label (UX r1 ignia-s-coach-U-HIER-2-1).
+  askHint: { fontSize: font.small, color: colors.muted, marginTop: space.xs },
   askText: { color: colors.onSlab, fontSize: font.body, fontWeight: '700' },
   reply: { marginTop: space.xl },
   replyStamp: {

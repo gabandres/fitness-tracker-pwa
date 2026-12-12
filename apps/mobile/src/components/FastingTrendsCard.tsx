@@ -137,6 +137,11 @@ export function FastingTrendsCard({
     // Dismissed rows render NOTHING — not a collapsed row, not a hairline.
     // A residue of the thing you asked to remove is worse than the thing.
     if (stubDismissed) return null;
+    // A feature never used draws nothing (UX r1 ignia-t-trends-M-LEN-2-1): the
+    // empty card pushed Trends past two screens for someone who has never
+    // fasted, and Settings' Fasting switch already covers discovery. A fast
+    // under way or the first few recorded still get their line.
+    if (!fasting.fastRunning && fasting.recorded === 0) return null;
     return (
       // A compact card like Sleep/Water above it (S25 r14 TR-4): between two
       // hairlines under the last card it read as an unfinished orphan.

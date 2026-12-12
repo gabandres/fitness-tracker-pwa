@@ -8,8 +8,16 @@ import * as Application from 'expo-application';
 import * as Updates from 'expo-updates';
 import {
   DEFAULT_MEAL_REMINDERS,
+  dayBoundaryOf,
+  dayKeyAt,
+  displayKcalRange,
+  homePlanOf,
+  nutritionWindowToday,
+  parseYmd,
+  proteinFirstForDay,
   type MealKey,
   type MealReminderSettings,
+  type ProteinFirstProfile,
   type UnitSystem,
 } from '@macrolog/core';
 import { useAuth } from '@/lib/auth';
@@ -39,7 +47,7 @@ import { getQuickAddSlots, subscribeQuickAddSlots } from '@/lib/quick-add';
 import { SHORTCUTS_TITLE_KEY } from '@/lib/shortcuts-title';
 import { TRACKER_KEYS, type TrackerKey, useTrackerPrefs } from '@/lib/tracker-prefs';
 import { LOCALES, LOCALE_DEFS, type I18nKey, type Locale, useLocale, useT } from '@/i18n';
-import { formatNumber, formatTime } from '@/lib/date-format';
+import { formatDate, formatNumber, formatTime } from '@/lib/date-format';
 import * as haptics from '@/lib/haptics';
 import { useTheme, useThemedStyles } from '@/lib/theme-context';
 import { Touchable } from '@/components/Touchable';
@@ -273,6 +281,32 @@ export default function Settings() {
   // have errored — the row renders its "—" rather than the 1800 kcal seed.
   const kcal = targets && targets.calorieTarget > 0 ? targets.calorieTarget : null;
   const protein = targets && targets.proteinTarget > 0 ? targets.proteinTarget : null;
+  // What is in force TODAY (UX r1 ignia-t-settings-N-FIGURE-1, -U-OTHER-1): a
+  // plan window or a trip turns protein first on and sets Today's range and
+  // protein, so this card said 2,331 kcal / 145 g and "Protein first: off"
+  // while Today ran on 2,050–2,300 / 165 g. The usual targets stay the row's
+  // numbers (they come back when the plan ends); the plan is said beside them.
+  const todayKey = dayKeyAt(new Date(), dayBoundaryOf(profile));
+  const pfToday = targets
+    ? proteinFirstForDay(profile as ProteinFirstProfile | null, todayKey, {
+        calorieTarget: targets.calorieTarget,
+        proteinTarget: targets.proteinTarget,
+        proteinMin: targets.proteinMinTarget,
+      })
+    : null;
+  const planWindow = pfToday?.source === 'plan' ? nutritionWindowToday(homePlanOf(profile as { homePlan?: unknown } | null), todayKey) : null;
+  const planUntil = planWindow ? formatDate(parseYmd(planWindow.to), locale, { month: 'short', day: 'numeric' }) : null;
+  const planLine =
+    pfToday && planWindow && planUntil
+      ? t(pfToday.proteinFloor != null ? 'settings.planInForceFloor' : 'settings.planInForce', {
+          date: planUntil,
+          min: formatNumber(displayKcalRange(pfToday).min, locale),
+          max: formatNumber(displayKcalRange(pfToday).max, locale),
+          protein: formatNumber(pfToday.proteinTarget, locale),
+          floor: pfToday.proteinFloor != null ? formatNumber(pfToday.proteinFloor, locale) : '',
+        })
+      : null;
+  const pfForced = pfToday != null && pfToday.source !== 'setting';
   const goalKey = profile?.goalDirection ? GOAL_LABEL[profile.goalDirection] : null;
 
   async function pickUnit(next: UnitSystem) {
@@ -353,11 +387,13 @@ export default function Settings() {
               .filter(Boolean)
               .join(' · ')}
             note={[
-              t(profile?.targetMode === 'custom' ? 'targets.summaryCustom' : 'targets.summaryAuto'),
-              goalKey ? t(goalKey) : null,
+              [t(profile?.targetMode === 'custom' ? 'targets.summaryCustom' : 'targets.summaryAuto'), goalKey ? t(goalKey) : null]
+                .filter(Boolean)
+                .join(' · '),
+              planLine,
             ]
               .filter(Boolean)
-              .join(' · ')}
+              .join('\n')}
             noteTestID="settings-daily-targets-mode"
             onPress={() => router.push('/daily-targets')}
             testID="settings-daily-targets"
@@ -376,10 +412,18 @@ export default function Settings() {
           <SwitchRow
             divided
             label={t('settings.proteinFirst')}
-            sub={t('settings.proteinFirstSub')}
-            value={profile?.proteinFirst === true}
+            sub={
+              pfForced
+                ? pfToday!.source === 'plan' && planUntil
+                  ? t('settings.proteinFirstPlan', { date: planUntil })
+                  : t('settings.proteinFirstTrip')
+                : t('settings.proteinFirstSub')
+            }
+            // On, and not switchable, while a plan or a trip turns it on: Off
+            // here read as false, and flipping it changed nothing visible.
+            value={pfForced || profile?.proteinFirst === true}
             onValueChange={toggleProteinFirst}
-            disabled={offline}
+            disabled={offline || pfForced}
             testID="settings-protein-first"
           />
         </View>

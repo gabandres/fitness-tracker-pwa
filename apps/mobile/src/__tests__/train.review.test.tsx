@@ -532,12 +532,12 @@ describe('the home screen (bugs 6, 7, 9; items 8, 10, 14, 32)', () => {
     expect(mockConfirm).toHaveBeenCalledWith(expect.objectContaining({ confirmText: 'Delete' }));
   });
 
-  it('caps history at ten rows, with Show all for the rest', async () => {
+  it('caps history at three rows, with Show all for the rest (UX r1 M-LEN-2)', async () => {
     mockTrain.recentSessions = Array.from({ length: 12 }, (_, i) =>
       completed(`s${i}`, 1 + i, [{ kind: 'working', weight: 100, reps: 5 }]),
     );
     const ui = await render(<TrainScreen />);
-    expect(ui.queryByTestId('session-s11')).toBeNull();
+    expect(ui.queryByTestId('session-s3')).toBeNull();
     expect(ui.getByTestId('history-show-all')).toHaveTextContent('Show all (12)');
   });
 });

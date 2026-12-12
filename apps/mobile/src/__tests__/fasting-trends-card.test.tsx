@@ -82,7 +82,7 @@ describe('FastingTrendsCard states', () => {
 
   it('renders one row and no card below the threshold', async () => {
     const { queryByTestId } = await render(
-      <FastingTrendsCard fasting={{ kind: 'empty', recorded: 0, fastRunning: false }} />,
+      <FastingTrendsCard fasting={{ kind: 'empty', recorded: 1, fastRunning: false }} />,
     );
     expect(queryByTestId('fasting-empty-row')).toBeTruthy();
     expect(queryByTestId('fasting-card')).toBeNull();
@@ -108,7 +108,7 @@ describe('the stub row must act, and must not lie about why it is empty', () => 
     // a device screenshot rather than by any of 427 green specs. An affordance
     // that does not act reads as a broken row.
     const { getByTestId } = await render(
-      <FastingTrendsCard fasting={{ kind: 'empty', recorded: 0, fastRunning: false }} />,
+      <FastingTrendsCard fasting={{ kind: 'empty', recorded: 1, fastRunning: false }} />,
     );
     fireEvent.press(getByTestId('fasting-empty-link'));
     // Today, because that is the only place the emptiness can be resolved: it
@@ -119,7 +119,7 @@ describe('the stub row must act, and must not lie about why it is empty', () => 
 
   it('names where it goes in words, beside a labelled Hide — not a chevron next to Hide (S25 r2 TB-12)', async () => {
     const { getByTestId } = await render(
-      <FastingTrendsCard fasting={{ kind: 'empty', recorded: 0, fastRunning: false }} />,
+      <FastingTrendsCard fasting={{ kind: 'empty', recorded: 1, fastRunning: false }} />,
     );
     expect(getByTestId('fasting-empty-link')).toHaveTextContent(/Open Today$/);
     expect(getByTestId('fasting-stub-dismiss')).toHaveTextContent('Hide');
@@ -142,20 +142,14 @@ describe('the stub row must act, and must not lie about why it is empty', () => 
     expect(queryByText(/2 of 3 fasts/i)).toBeTruthy();
   });
 
-  it('says what to do, and that the record starts here, when there is nothing at all', async () => {
-    // The specific misreading this closes: a user who fasted for months before
-    // #97 shipped has no history, and "no fasts yet" reads as data loss rather
-    // than as a feature that just started.
-    const { queryByText, getByTestId } = await render(
+  // UX r1 ignia-t-trends-M-LEN-2-1: a feature never used draws nothing — the
+  // empty card pushed Trends past two screens, and Settings covers discovery.
+  it('draws nothing for someone who has never fasted', async () => {
+    const { queryByTestId } = await render(
       <FastingTrendsCard fasting={{ kind: 'empty', recorded: 0, fastRunning: false }} />,
     );
-    // Says what to do and that it starts here (S25 TB-14).
-    expect(queryByText(/start one on Today and it shows up here/i)).toBeTruthy();
-    // A word beside the row's chevron, not a second glyph (S25 TB-14); the
-    // label still says what it hides.
-    const hide = getByTestId('fasting-stub-dismiss');
-    expect(hide.props.accessibilityLabel).toBe('Hide this row');
-    expect(hide).toHaveTextContent('Hide');
+    expect(queryByTestId('fasting-empty-row')).toBeNull();
+    expect(queryByTestId('fasting-stub-dismiss')).toBeNull();
   });
 });
 
@@ -164,7 +158,7 @@ describe('what the card says', () => {
     const { queryByText } = await render(<FastingTrendsCard fasting={cardState(THREE)} />);
     // Median of 14/16/18 is 16. A duration, never a 0-100 score: every scored
     // fasting app builds its number from signals Ignia does not have.
-    expect(queryByText(/16h 0m typical/i)).toBeTruthy();
+    expect(queryByText(/16 h 0 min typical/i)).toBeTruthy();
   });
 
   it('counts FASTS in the caption and DAYS in the footer — they are not the same number', async () => {
@@ -190,14 +184,14 @@ describe('what the card says', () => {
     // the same and the card was asking the reader to infer consistency from a
     // wall of identical blocks. 14h / 18h here.
     const { queryByText } = await render(<FastingTrendsCard fasting={cardState(THREE)} />);
-    expect(queryByText(/ran between 14h 0m and 18h 0m/i)).toBeTruthy();
+    expect(queryByText(/ran between 14 h 0 min and 18 h 0 min/i)).toBeTruthy();
   });
 
   it('names the median beside the line that draws it', async () => {
     // A reference line with no value next to it is a decoration. This is the
     // one element that makes the strip readable.
     const { queryByText } = await render(<FastingTrendsCard fasting={cardState(THREE)} />);
-    expect(queryByText(/your median, 16h 0m/i)).toBeTruthy();
+    expect(queryByText(/your median, 16 h 0 min/i)).toBeTruthy();
   });
 
   it('labels the axis, so a bar height means something', async () => {
@@ -205,8 +199,8 @@ describe('what the card says', () => {
     // Hidden from screen readers since 2026-10-04 — the strip's adjustable
     // label carries the scale — so the query has to ask for hidden elements.
     const hidden = { includeHiddenElements: true };
-    expect(queryByText('24h', hidden)).toBeTruthy();
-    expect(queryByText('0h', hidden)).toBeTruthy();
+    expect(queryByText(/^24\sh$/, hidden)).toBeTruthy();
+    expect(queryByText(/^0\sh$/, hidden)).toBeTruthy();
   });
 
   it('draws a column only for a day a fast actually ended on', async () => {
@@ -257,7 +251,7 @@ describe('the stub row can be dismissed (#103)', () => {
 
   it('offers a dismiss beside the row', async () => {
     const { queryByTestId } = await render(
-      <FastingTrendsCard fasting={{ kind: 'empty', recorded: 0, fastRunning: false }} />,
+      <FastingTrendsCard fasting={{ kind: 'empty', recorded: 1, fastRunning: false }} />,
     );
     expect(queryByTestId('fasting-stub-dismiss')).toBeTruthy();
   });
@@ -266,7 +260,7 @@ describe('the stub row can be dismissed (#103)', () => {
     // A residue of the thing you asked to remove is worse than the thing.
     mockDismissed = true;
     const { queryByTestId } = await render(
-      <FastingTrendsCard fasting={{ kind: 'empty', recorded: 0, fastRunning: false }} />,
+      <FastingTrendsCard fasting={{ kind: 'empty', recorded: 1, fastRunning: false }} />,
     );
     expect(queryByTestId('fasting-empty-row')).toBeNull();
     expect(queryByTestId('fasting-stub-dismiss')).toBeNull();
@@ -274,7 +268,7 @@ describe('the stub row can be dismissed (#103)', () => {
 
   it('calls the dismiss, not the navigation', async () => {
     const { getByTestId } = await render(
-      <FastingTrendsCard fasting={{ kind: 'empty', recorded: 0, fastRunning: false }} />,
+      <FastingTrendsCard fasting={{ kind: 'empty', recorded: 1, fastRunning: false }} />,
     );
     fireEvent.press(getByTestId('fasting-stub-dismiss'));
     expect(mockDismiss).toHaveBeenCalledTimes(1);

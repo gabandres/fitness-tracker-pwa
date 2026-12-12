@@ -364,14 +364,22 @@ export function trendsAnswer(input: {
     // Where a plan's or a trip's protein target comes from (S25 r17 N10): the
     // same account read 160 g on a home week and 145 g on a trip, unexplained.
     const planName = inSentence(input.planLabel ?? t('homePlan.defaultLabel'));
+    // The target in force is named FIRST, with its minimum (UX r1
+    // ignia-t-trends-W-TERM-1): "your usual target is 145 g. Your home plan's
+    // own target is 165 g." led with the one not in force and never said the
+    // 150 g minimum Today and History use.
     const sourceNote = vsUsual
-      ? t('trends.answer.pfSourcePlanTarget', { label: planName, target: formatNumber(pf.proteinTarget, locale) })
+      ? t(pf.proteinFloor != null ? 'trends.answer.pfSourcePlanTargetFloor' : 'trends.answer.pfSourcePlanTarget', {
+          label: planName,
+          target: formatNumber(pf.proteinTarget, locale),
+          floor: pf.proteinFloor != null ? formatNumber(pf.proteinFloor, locale) : '',
+        })
       : pf.source === 'plan'
         ? t(pf.ownTarget ? 'trends.answer.pfSourcePlan' : 'trends.answer.pfSourcePlanUsual', { label: planName })
         : pf.source === 'trip'
           ? t('trends.answer.pfSourceTrip')
           : null;
-    eating = [protein, sourceNote, calories].filter(Boolean).join(' ');
+    eating = (vsUsual ? [sourceNote, protein, calories] : [protein, sourceNote, calories]).filter(Boolean).join(' ');
   } else if (input.hasTarget) {
     const lead = input.leadInsights;
     const v = balanceVerdict((lead ?? insights).avgUnderTarget);

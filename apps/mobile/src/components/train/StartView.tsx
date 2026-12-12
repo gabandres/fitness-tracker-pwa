@@ -93,8 +93,11 @@ import { ProgramSignals } from './ProgramSignals';
 import { PausedSessionCard } from './PausedSessionCard';
 
 /** History rows shown inline before "Show all" (Train review item 32): the
- *  list rendered every one of the 50 loaded sessions, every visit. */
-const HISTORY_INLINE = 10;
+ *  list rendered every one of the 50 loaded sessions, every visit. 3, not 10
+ *  (UX r1 ignia-t-train-M-LEN-2-1): five or more cards took the tab past two
+ *  screens; the last few sessions answer "what did I do last time", and
+ *  "Show all" holds the rest. */
+const HISTORY_INLINE = 3;
 /** Catalog rows shown inline before "Browse all" — the rest live in the
  *  library sheet. */
 const CATALOG_INLINE = 5;

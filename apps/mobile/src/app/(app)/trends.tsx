@@ -189,9 +189,9 @@ function TrendsScreen({ onRetry }: { onRetry: () => void }) {
   const [refreshKey, setRefreshKey] = useState(0);
   const [pulling, setPulling] = useState(false);
   const {
-    loading, error, insights, leadInsights, loggedThisWeek, proteinTarget, tdee, targetCalories, budget, basalKcal,
+    loading, error, insights, leadInsights, loggedThisWeek, proteinTarget, tdee, targetCalories, budget, budgetBasis, basalKcal,
     activityLevel, sleep, fasting, water, composition, chartKeys, weightSeries, intakeSeries,
-    proteinSeries, proteinTargetSeries, rangeFrom, carbsSeries, fatSeries, todayKey, historyClip, insightWindow, streak, settledKey,
+    proteinSeries, proteinTargetSeries, proteinFloorSeries, rangeFrom, carbsSeries, fatSeries, todayKey, historyClip, insightWindow, streak, settledKey,
     expenditure, historyDays, milestones, progress, zone2, hunger, travelCheck, display, travelPeriods, proteinFirst, pace, paceBalance,
   } = useTrends(requestedDays, { maxDays: cap, refreshKey });
   // A new account opened on "1M" and saw 27 blank days of a 30-day axis (sim
@@ -484,7 +484,14 @@ function TrendsScreen({ onRetry }: { onRetry: () => void }) {
         <HeaderAvatar />
         <Animated.View style={[styles.headerEdge, headerEdge]} />
       </View>
-      <NumbersGlossary visible={glossaryOpen} onClose={() => setGlossaryOpen(false)} composition={composition.enabled} from="trends" range={heroRange} />
+      <NumbersGlossary
+        visible={glossaryOpen}
+        onClose={() => setGlossaryOpen(false)}
+        composition={composition.enabled}
+        from="trends"
+        range={heroRange}
+        plan={proteinFirst ? { floor: proteinFirst.proteinFloor != null, guide: proteinFirst.weeklyAvgMax != null } : null}
+      />
       {loading ? (
         <TrendsSkeleton />
       ) : (
@@ -908,6 +915,7 @@ function TrendsScreen({ onRetry }: { onRetry: () => void }) {
               days={shownDays}
               target={proteinFirst?.proteinTarget || proteinTarget}
               dayTargets={proteinTargetSeries}
+              dayFloors={proteinFloorSeries}
               milestones={milestones}
               onOpenDay={openDay}
               onLogFood={logFood}
@@ -923,7 +931,7 @@ function TrendsScreen({ onRetry }: { onRetry: () => void }) {
               answer card at the top, so this is the one weekly card left, under
               its own heading. */}
           <Animated.View entering={enterUp(3)} style={styles.budgetBlock}>
-            <Budget budget={budget} onOpenDay={openDay} styles={styles} colors={colors} t={t} locale={locale} />
+            <Budget budget={budget} basis={budgetBasis} onOpenDay={openDay} styles={styles} colors={colors} t={t} locale={locale} />
           </Animated.View>
 
           {/* 3. HABITS PANEL — Sleep ⇄ Fasting ⇄ Water.
@@ -1352,6 +1360,7 @@ function StatTile({
 // ─── Weekly budget ──────────────────────────────────────────────
 function Budget({
   budget,
+  basis = 'target',
   onOpenDay,
   styles,
   colors,
@@ -1359,6 +1368,8 @@ function Budget({
   locale,
 }: {
   budget: WeeklyBudget | null;
+  /** The daily share's source: the usual target, or a plan's guide or ceiling. */
+  basis?: 'target' | 'guide' | 'ceiling';
   onOpenDay: (dateKey: string) => void;
   styles: ReturnType<typeof createStyles>;
   colors: Theme['colors'];
@@ -1581,14 +1592,14 @@ function Budget({
           ("7 × 2,331 kcal", S25 r6 TR-1). */}
       <Text
         style={styles.sub}
-        accessibilityLabel={t('trends.budgetWeekA11y', {
+        accessibilityLabel={t(basis === 'target' ? 'trends.budgetWeekA11y' : basis === 'guide' ? 'trends.budgetWeekGuideA11y' : 'trends.budgetWeekCeilingA11y', {
           range: dayRange(bars[0].dateKey, bars[bars.length - 1].dateKey, locale),
           target: formatNumber(budget.dailyTarget, locale),
         })}
         testID="budget-week"
       >
         {keepUnitsTogether(
-          t('trends.budgetWeek', {
+          t(basis === 'target' ? 'trends.budgetWeek' : basis === 'guide' ? 'trends.budgetWeekGuide' : 'trends.budgetWeekCeiling', {
             range: dayRange(bars[0].dateKey, bars[bars.length - 1].dateKey, locale),
             target: formatNumber(budget.dailyTarget, locale),
           }),
@@ -1622,7 +1633,7 @@ function Budget({
         <View style={styles.barKey} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
           <View style={styles.barKeyMark} />
           <Text style={styles.barTargetLabel} maxFontSizeMultiplier={CHART_TEXT_MAX_SCALE} numberOfLines={1} testID="budget-target-label">
-            {t('trends.chart.targetLabel', { kcal: formatNumber(budget.dailyTarget, locale) })}
+            {t(basis === 'target' ? 'trends.chart.targetLabel' : basis === 'guide' ? 'trends.chart.guideLabel' : 'trends.chart.ceilingLabel', { kcal: formatNumber(budget.dailyTarget, locale) })}
           </Text>
         </View>
         <AccessibleChart {...stepper.a11y} descriptor={descriptor} style={[styles.barStrip, styles.barStripFlex]} testID="budget-strip">

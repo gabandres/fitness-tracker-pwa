@@ -9,7 +9,7 @@ import { useAuth } from '@/lib/auth';
 import { useLegendGlyphScale, useStacked } from '@/lib/font-scale';
 import { useHistory } from '@/hooks/useHistory';
 import { useUnitSystem } from '@/lib/use-unit-system';
-import { type Locale, useLocale, useT } from '@/i18n';
+import { type I18nKey, type Locale, useLocale, useT } from '@/i18n';
 import { capitalizeFirst } from '@/i18n/grammar';
 import { useTheme, useThemedStyles, type Theme } from '@/lib/theme-context';
 import { contentColumn, font, radius, space, TARGET } from '@/theme';
@@ -146,6 +146,13 @@ function HistoryCalendarScreen({ onRetry }: { onRetry: () => void }) {
     }
     return { marks: m, banded: b };
   }, [cells, recent, byDate, profile, plan, targetRecords, logs, weights, dayComplete, todayKey]);
+  // Which legend the marks on screen need (UX r1 ignia-s-history-W-TERM-1): one
+  // glyph meant "under target" on some days and "under floor" on plan-range
+  // days, and the range words never appeared in the legend. A plan-range day
+  // gets the range's words; a target day keeps "on target (±25 kcal)".
+  const targetMarked = [...marks].some(([k, v]) => v !== 'logged' && !banded.has(k));
+  const rangeMarked = banded.size > 0;
+  const legendWords = (over: I18nKey, under: I18nKey, on: string) => [t(over), t(under), on];
   const markWord = (mark: DayMark, key?: string) =>
     key != null && banded.has(key) && mark !== 'logged'
       ? t(mark === 'over' ? 'history.markAboveRange' : mark === 'under' ? 'history.markBelowRange' : 'history.markInRange')
@@ -359,11 +366,11 @@ function HistoryCalendarScreen({ onRetry }: { onRetry: () => void }) {
             accessible
             accessibilityLabel={t('history.legendA11y', {
               items: [
-                t('history.markOver'),
-                t('history.markUnder'),
-                t('history.legendOnA11y', { n: formatNumber(ON_TARGET_BAND_KCAL, locale) }),
+                ...(targetMarked || !rangeMarked
+                  ? legendWords('history.markOver', 'history.markUnder', t('history.legendOnA11y', { n: formatNumber(ON_TARGET_BAND_KCAL, locale) }))
+                  : []),
+                ...(rangeMarked ? legendWords('history.markAboveRange', 'history.markBelowRange', t('history.markInRange')) : []),
                 [...marks.values()].includes('logged') ? t('history.logged') : null,
-                banded.size > 0 ? t('history.legendRange') : null,
                 t('history.legendWeighed'),
                 t('history.legendNone'),
               ]
@@ -372,30 +379,52 @@ function HistoryCalendarScreen({ onRetry }: { onRetry: () => void }) {
             })}
             testID="history-legend"
           >
-            <View style={styles.legendItem}>
-              <Ionicons name="caret-up" size={legendMark} color={colors.ink} />
-              <Text style={styles.legendText}>{t('history.markOver')}</Text>
-            </View>
-            <View style={styles.legendItem}>
-              <Ionicons name="caret-down" size={legendMark} color={colors.ink} />
-              <Text style={styles.legendText}>{t('history.markUnder')}</Text>
-            </View>
-            <View style={styles.legendItem}>
-              <Ionicons name="ellipse" size={markSize('on', legendMark)} color={colors.ink} />
-              {/* With its band (S25 r6 TL-17): "on target" never said how near. */}
-              <Text style={styles.legendText}>{bindUnits(t('history.legendOn', { n: formatNumber(ON_TARGET_BAND_KCAL, locale) }))}</Text>
-            </View>
+            {targetMarked || !rangeMarked ? (
+              <>
+                <View style={styles.legendItem}>
+                  <Ionicons name="caret-up" size={legendMark} color={colors.ink} />
+                  <Text style={styles.legendText}>{t('history.markOver')}</Text>
+                </View>
+                <View style={styles.legendItem}>
+                  <Ionicons name="caret-down" size={legendMark} color={colors.ink} />
+                  <Text style={styles.legendText}>{t('history.markUnder')}</Text>
+                </View>
+                <View style={styles.legendItem}>
+                  <Ionicons name="ellipse" size={markSize('on', legendMark)} color={colors.ink} />
+                  {/* With its band (S25 r6 TL-17): "on target" never said how near. */}
+                  <Text style={styles.legendText}>{bindUnits(t('history.legendOn', { n: formatNumber(ON_TARGET_BAND_KCAL, locale) }))}</Text>
+                </View>
+              </>
+            ) : null}
+            {/* Only when a plan calorie range marks a day on screen: its own
+                three marks, in the words the day page and the rows use. With
+                target days on screen too, a heading says which days they are. */}
+            {rangeMarked ? (
+              <>
+                {targetMarked ? (
+                  <View style={styles.legendItem} testID="legend-range">
+                    <Text style={styles.legendText}>{t('history.legendRangeDays')}</Text>
+                  </View>
+                ) : null}
+                <View style={styles.legendItem} testID="legend-range-over">
+                  <Ionicons name="caret-up" size={legendMark} color={colors.ink} />
+                  <Text style={styles.legendText}>{t('history.markAboveRange')}</Text>
+                </View>
+                <View style={styles.legendItem} testID="legend-range-under">
+                  <Ionicons name="caret-down" size={legendMark} color={colors.ink} />
+                  <Text style={styles.legendText}>{t('history.markBelowRange')}</Text>
+                </View>
+                <View style={styles.legendItem} testID="legend-range-in">
+                  <Ionicons name="ellipse" size={markSize('on', legendMark)} color={colors.ink} />
+                  <Text style={styles.legendText}>{t('history.markInRange')}</Text>
+                </View>
+              </>
+            ) : null}
             {/* Only when the month shows one — usually today, in progress. */}
             {[...marks.values()].includes('logged') ? (
               <View style={styles.legendItem} testID="legend-logged">
                 <Ionicons name={MARK_ICON.logged} size={legendMark} color={colors.ink} />
                 <Text style={styles.legendText}>{t('history.logged')}</Text>
-              </View>
-            ) : null}
-            {/* Only when a plan calorie range marks a day on screen. */}
-            {banded.size > 0 ? (
-              <View style={styles.legendItem} testID="legend-range">
-                <Text style={styles.legendText}>{t('history.legendRange')}</Text>
               </View>
             ) : null}
             <View style={styles.legendItem}>

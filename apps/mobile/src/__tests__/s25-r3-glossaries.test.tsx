@@ -83,7 +83,7 @@ describe('S25 r3 glossaries', () => {
   // apart; the run's definition names both and the same 25 kcal.
   it('defines the on-target run in History\'s two marks and its 25 kcal (S25 r17 GL-2)', async () => {
     const all = text(await render(<NumbersGlossary visible onClose={() => undefined} from="trends" />));
-    expect(all).toMatch(/at or under your calorie target, give or take 25(\s| )kcal: the days History marks on target or under target\./);
+    expect(all).toMatch(/at or under your calorie target, give or take 25(\s| )kcal; on days with a plan calorie range, at or under its ceiling\./);
   });
 
   it('one name and one ingredient list for the formula estimate, and the budget row named as on Trends (TR-4, TR-1)', async () => {
@@ -98,20 +98,20 @@ describe('S25 r3 glossaries', () => {
     expect(all).not.toMatch(/estimate from your profile/);
     // S25 r6 TR-1: the card's two rows, named as on Trends, and that the
     // first one IS Today's number.
-    expect(all).toMatch(/"Left today" is the same number Today shows/);
+    expect(all).toMatch(/"Left today" is today’s share minus what you have logged/);
     expect(all).toMatch(/"Each day" is what each day after today can eat/);
     // Four short sentences since S25 r21 GLOS-5 (it was five, dense).
     expect(all).not.toMatch(/so Remaining is what today has left/);
   });
 
-  it('Today\'s sleep chip uses the Trends format, "7h 42m" not "7.7 h" (TR-6, core formatSleepDuration)', async () => {
+  it('Today\'s sleep chip uses the Trends format, "7 h 42 min" not "7.7 h" (TR-6, core formatSleepDuration)', async () => {
     const noop = () => {};
     const view = await render(
       <DailyMetrics water={16} sleep={7.7} activity={undefined} fastStartedAt={null} onAddWater={noop} onSetSleep={noop} onStartFast={noop} onBreakFast={noop} />,
     );
     const chip = view.getByTestId('sleep-value');
-    expect(chip).toHaveTextContent(/7h 42m/);
-    expect(chip.props.accessibilityLabel).toBe('Sleep, 7h 42m');
+    expect(chip).toHaveTextContent(/7 h 42 min/);
+    expect(chip.props.accessibilityLabel).toBe('Sleep, 7 h 42 min');
   });
 
   it('Body defines goal progress — what it reads — only when the hero shows it (BD-3)', async () => {

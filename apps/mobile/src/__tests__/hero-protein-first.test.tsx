@@ -57,7 +57,7 @@ describe('HeroRings — protein first', () => {
     // Under the floor, one line names both distances, and the centre names
     // its number as the target's (S25 r15 N12).
     expect(ui.getByText('g protein to target', hidden)).toBeTruthy();
-    expect(ui.getByTestId('hero-legend', hidden)).toHaveTextContent(/28 g to your minimum · 48 g to target/);
+    expect(ui.getByTestId('hero-legend', hidden)).toHaveTextContent(/28 g to your 120 g minimum/);
     expect(ui.getByTestId('hero-legend', hidden)).not.toHaveTextContent(/92 of 140/);
     expect(ui.getByTestId('hero-protein-first', hidden)).toHaveTextContent('Protein first while away.');
   });

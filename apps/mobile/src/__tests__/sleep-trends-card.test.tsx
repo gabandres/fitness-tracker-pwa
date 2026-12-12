@@ -120,14 +120,14 @@ describe('state 2 — some nights, not enough', () => {
   });
 
   it('labels the strip axis like its two siblings — the ceiling on top, 0h at the baseline', async () => {
-    // Without an axis no bar height means anything: the headline says 6h 30m
+    // Without an axis no bar height means anything: the headline says 6 h 30 min
     // and nothing on the strip let you check it (UX_AUDIT S18, 2026-09-28).
     const { getByTestId, getByText } = await render(<SleepTrendsCard sleep={cardState(5)} />);
     // Hidden from screen readers since 2026-10-04 (the strip's adjustable label
     // carries the scale), so the queries ask for hidden elements.
     const hidden = { includeHiddenElements: true };
-    expect(getByTestId('sleep-axis-max', hidden).props.children).toBe(`${SLEEP_STRIP_CEILING_HOURS}h`);
-    expect(getByText('0h', hidden)).toBeTruthy();
+    expect(getByTestId('sleep-axis-max', hidden).props.children).toMatch(new RegExp(`^${SLEEP_STRIP_CEILING_HOURS}\\sh$`));
+    expect(getByText(/^0\sh$/, hidden)).toBeTruthy();
   });
 });
 

@@ -35,6 +35,15 @@ const SECTIONS: GlossarySection[] = [
   },
 ];
 
+/** The plan terms (UX r1 ignia-s-today-glossary-P-MOB-A52-1), listed when
+ *  Today leads with protein: the hero then shows a calorie range, maybe a
+ *  protein minimum and a 7-day guide, none of which "Your daily target"
+ *  describes. They take the single target's place in Today's section. */
+function todayTerms(plan: { floor: boolean; guide: boolean } | null): string[] {
+  if (!plan) return SECTIONS[0].terms;
+  return ['kcal', 'calorieRange', 'protein', ...(plan.floor ? ['proteinMinimum'] : []), ...(plan.guide ? ['weeklyGuide'] : []), 'maintenance', 'measured', 'streak'];
+}
+
 /** The composition terms (ADR-0043), listed only where that line is shown. */
 const COMPOSITION_TERMS = ['composition', 'recomp'];
 
@@ -44,6 +53,7 @@ export function NumbersGlossary({
   composition = false,
   from = 'today',
   range = null,
+  plan = null,
   lead,
 }: {
   visible: boolean;
@@ -56,6 +66,9 @@ export function NumbersGlossary({
   /** The range the hero shows, formatted, so the "Likely range" example is
    *  the user's own (S25 r12 TR-5); a fixed example without one. */
   range?: { low: string; high: string } | null;
+  /** Protein-first mode on today (a plan window, a trip or the setting): its
+   *  range, minimum and guide get their own entries. */
+  plan?: { floor: boolean; guide: boolean } | null;
   /** One line above the list, for a sheet opened by tapping a number. */
   lead?: string;
 }) {
@@ -64,11 +77,13 @@ export function NumbersGlossary({
   // Word joiners hold "2,607–2,855" on one line (S25 r20 GL-2), as the
   // Trends answer's range does (r19 V18-3): it broke after the dash.
   const example = { low: `${raw.low}\u2060`, high: `\u2060${raw.high}` };
-  const withComp = composition
-    ? SECTIONS.map((s) =>
-        s.title === 'numbers.glossary.sectionTrends' ? { ...s, terms: [...s.terms, ...COMPOSITION_TERMS] } : s,
-      )
-    : SECTIONS;
+  const withComp = SECTIONS.map((s) =>
+    s.title === 'numbers.glossary.sectionToday'
+      ? { ...s, terms: todayTerms(plan) }
+      : composition && s.title === 'numbers.glossary.sectionTrends'
+      ? { ...s, terms: [...s.terms, ...COMPOSITION_TERMS] }
+      : s,
+  );
   const sections = from === 'trends' ? [...withComp].reverse() : withComp;
   return (
     <Glossary

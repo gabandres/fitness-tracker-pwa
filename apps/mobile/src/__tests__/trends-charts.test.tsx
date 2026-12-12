@@ -638,13 +638,13 @@ describe('habit strips are adjustable too', () => {
     const view = await render(<SleepTrendsCard sleep={state} />);
     const strip = view.getByTestId('sleep-strip');
     expect(strip.props.accessibilityRole).toBe('adjustable');
-    expect(strip.props.accessibilityLabel).toMatch(/^Sleep, last 14 nights\. Median 6h 30m, 5 nights with a reading\.$/);
+    expect(strip.props.accessibilityLabel).toMatch(/^Sleep, last 14 nights\. Median 6\sh\s30\smin, 5 nights with a reading\.$/);
     // The newest night has no reading.
     expect(strip.props.accessibilityValue.text).toMatch(/: no reading$/);
     for (let i = 0; i < SLEEP_WINDOW_DAYS - 1; i++) {
       await fireEvent(view.getByTestId('sleep-strip'), 'accessibilityAction', { nativeEvent: { actionName: 'decrement' } });
     }
-    expect(view.getByTestId('sleep-strip').props.accessibilityValue.text).toMatch(/: 6h 30m$/);
+    expect(view.getByTestId('sleep-strip').props.accessibilityValue.text).toMatch(/: 6\sh\s30\smin$/);
   });
 
   it('a night opens its day in History — by tap and by the rotor action — and the strip names its dates', async () => {

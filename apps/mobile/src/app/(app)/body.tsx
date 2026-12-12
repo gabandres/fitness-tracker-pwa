@@ -249,7 +249,9 @@ const SHEET_HANDOFF_MAX_MS = 1200;
 
 /** Rows shown before "Show all". */
 const MEASURE_PREVIEW = 4;
-const WEIGH_PREVIEW = 8;
+// 5, not 8 (UX r1 ignia-t-body-M-LEN-2-1, juror: M-LEN-1): the chart above
+// already plots every weigh-in, and eight rows took Body to ~2.2 screens.
+const WEIGH_PREVIEW = 5;
 
 /** Remount boundary for Retry — see Today for why a `key` bump is the
  *  mechanism (the feed hooks expose no reload; UX_AUDIT S18-7). */

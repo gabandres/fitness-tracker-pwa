@@ -84,8 +84,11 @@ describe('spoken labels with no symbol read aloud', () => {
   const en = LOCALE_DEFS.en.dict as Record<string, string>;
 
   it('Trends\' week line is spoken without "×"', () => {
-    expect(en['trends.budgetWeekA11y']).not.toMatch(/×/);
-    expect(read('app/(app)/trends.tsx')).toMatch(/accessibilityLabel=\{t\('trends\.budgetWeekA11y'/);
+    // UX r1: the plan's guide and ceiling have their own spoken lines.
+    for (const k of ['trends.budgetWeekA11y', 'trends.budgetWeekGuideA11y', 'trends.budgetWeekCeilingA11y'] as const) {
+      expect(en[k]).not.toMatch(/×/);
+    }
+    expect(read('app/(app)/trends.tsx')).toMatch(/accessibilityLabel=\{t\(basis === 'target' \? 'trends\.budgetWeekA11y'/);
   });
 
   it('Body\'s body-fat number is "Body fat 15.1 percent", not "15.1%"', () => {

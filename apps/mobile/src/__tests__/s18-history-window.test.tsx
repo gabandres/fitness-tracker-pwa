@@ -144,7 +144,12 @@ describe('Recent days rows carry the calendar mark', () => {
     const label = screen.getByTestId(`recent-${key}`).props.accessibilityLabel as string;
     expect(label).toContain(en['history.markBelowRange']);
     expect(label).not.toContain(en['history.markUnder']);
-    expect(screen.getByTestId('legend-range')).toBeTruthy();
+    // UX r1 W-TERM-1: only range days on screen → the range's own three marks,
+    // no "on target (±25 kcal)" row that describes no day shown.
+    expect(screen.getByTestId('legend-range-under')).toHaveTextContent(new RegExp(en['history.markBelowRange']));
+    expect(screen.getByTestId('legend-range-over')).toHaveTextContent(new RegExp(en['history.markAboveRange']));
+    expect(screen.getByTestId('legend-range-in')).toHaveTextContent(new RegExp(en['history.markInRange']));
+    expect(screen.queryByText(en['history.markUnder'])).toBeNull();
   });
 
   it('a day with no verdict (no profile) gets no row mark', async () => {

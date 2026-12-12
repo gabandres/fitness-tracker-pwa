@@ -134,7 +134,7 @@ describe('sleep longer than the bedtime-to-wake window', () => {
   });
 });
 
-// S25 r4 SLEEP-2: the sheet said 7.7 h where the row says 7h 42m.
+// S25 r4 SLEEP-2: the sheet said 7.7 h where the row says 7 h 42 min.
 describe("sleep in hours and minutes, the row's own format", () => {
   it('splits a stored night the way the row prints it', () => {
     expect(sleepHM(7.7)).toEqual({ h: 7, m: 42 });

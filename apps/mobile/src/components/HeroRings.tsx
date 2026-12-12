@@ -681,10 +681,11 @@ export function HeroRings({
             adjustsFontSizeToFit
             minimumFontScale={LEGEND_MIN_FIT}
           >
-            {/* Under the floor: "66 g to your floor · 96 g to target", one
-                line naming both distances (S25 r15 N12; r13 VAC-2 before). */}
-            {toFloor != null
-              ? t('today.pf.floorAndTarget', { floor: formatNumber(toFloor, locale), target: formatNumber(protRemaining, locale) })
+            {/* Under the minimum: the distance to it and what it is (UX r1
+                ignia-t-today-01-U-HIER-3-1): "· 50 g to target" here repeated the
+                centre's "50 g protein to target" (S25 r15 N12 named both). */}
+            {toFloor != null && pf?.proteinFloor != null
+              ? t('today.pf.toFloor', { floor: formatNumber(toFloor, locale), min: formatNumber(pf.proteinFloor, locale) })
               : t('today.ofProtein', { n: formatNumber(protConsumed, locale), target: g(protGoal) })}
             {pf?.proteinFloor != null && !protMet && toFloor == null
               ? t('today.pf.floorMet', { floor: formatNumber(pf.proteinFloor, locale) })

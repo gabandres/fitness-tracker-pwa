@@ -966,6 +966,8 @@ export interface ProteinTrendCardProps {
   /** Each day's own target (g), aligned with `keys`; a day's hit counts
    *  against it (S25 r22 V21-1). Omit and every day uses `target`. */
   dayTargets?: readonly number[];
+  /** Each day's plan protein minimum, aligned with `dayTargets`; null = none. */
+  dayFloors?: readonly (number | null)[];
   milestones: Record<string, Date>;
   onOpenDay: (dateKey: string) => void;
   /** The empty state's next action (opens the food sheet). Omit and the
@@ -980,7 +982,7 @@ export interface ProteinTrendCardProps {
   locale: Locale;
 }
 
-function ProteinTrendCardImpl({ keys, protein, carbs, fat, days, target, dayTargets, milestones, onOpenDay, onLogFood, todayKey, range, onRange, cap, t, locale }: ProteinTrendCardProps) {
+function ProteinTrendCardImpl({ keys, protein, carbs, fat, days, target, dayTargets, dayFloors, milestones, onOpenDay, onLogFood, todayKey, range, onRange, cap, t, locale }: ProteinTrendCardProps) {
   const [hintSeen] = useDismissedStub('trends.hint.openDay.seen');
   const styles = useThemedStyles(createStyles);
   const { colors, scheme } = useTheme();
@@ -1040,6 +1042,13 @@ function ProteinTrendCardImpl({ keys, protein, carbs, fat, days, target, dayTarg
     const mean = logged.length ? Math.round(logged.reduce((s, v) => s + v, 0) / logged.length) : 0;
     const dayGoals = dayTargets?.slice(-days);
     const hit = goal > 0 ? g.filter((v, i) => v != null && v >= (dayGoals?.[i] || goal)).length : 0;
+    // Days at or over a plan's protein minimum (UX r1 OQ-1, owner default:
+    // count them as History does — "122 g minimum met" is a good day there).
+    const dayMins = dayFloors?.slice(-days);
+    const hasFloor = isProtein && goal > 0 && dayMins != null && dayMins.length === g.length && dayMins.some((m) => m != null);
+    const floorHit = hasFloor
+      ? g.filter((v, i) => v != null && v >= (dayMins![i] ?? (dayGoals?.[i] || goal))).length
+      : 0;
     // The line steps when the target moved in the window (S25 r23 V22-1).
     // Same length test as the drawn steps, or the summary names a step line
     // the chart did not draw (r23 review).
@@ -1090,11 +1099,18 @@ function ProteinTrendCardImpl({ keys, protein, carbs, fat, days, target, dayTarg
     const band = goal > 0 ? null : typicalBand(g);
     const readout = logged.length
       ? goal > 0
-        ? t(live >= 0 ? 'trends.chart.proteinHitTakeBeforeToday' : 'trends.chart.proteinHitTake', {
-            hit: formatNumber(hit, locale),
-            days: formatNumber(logged.length, locale),
-            g: formatNumber(mean, locale),
-          })
+        ? hasFloor
+          ? t(live >= 0 ? 'trends.chart.proteinFloorTakeBeforeToday' : 'trends.chart.proteinFloorTake', {
+              floorHit: formatNumber(floorHit, locale),
+              hit: formatNumber(hit, locale),
+              days: formatNumber(logged.length, locale),
+              g: formatNumber(mean, locale),
+            })
+          : t(live >= 0 ? 'trends.chart.proteinHitTakeBeforeToday' : 'trends.chart.proteinHitTake', {
+              hit: formatNumber(hit, locale),
+              days: formatNumber(logged.length, locale),
+              g: formatNumber(mean, locale),
+            })
         : band && band.high > band.low
           ? t('trends.chart.macroTakeBand', {
               g: formatNumber(mean, locale),
@@ -1104,7 +1120,7 @@ function ProteinTrendCardImpl({ keys, protein, carbs, fat, days, target, dayTarg
           : t('trends.chart.macroTake', { g: formatNumber(mean, locale) })
       : null;
     return { k, g, avg, labels, bubbles, summary, readout, marks, markLegend: milestoneLegend(marks, names, t, !hintSeen), logged: logged.length, title, targetStep };
-  }, [keys, protein, carbs, fat, macro, isProtein, days, goal, dayTargets, milestones, todayKey, t, locale, hintSeen]);
+  }, [keys, protein, carbs, fat, macro, isProtein, days, goal, dayTargets, dayFloors, milestones, todayKey, t, locale, hintSeen]);
 
   // `good`, not the macro `protein` green: that one is tuned for fills and
   // measures under 3:1 as a thin line on light paper (UX_AUDIT S18-2). Carbs

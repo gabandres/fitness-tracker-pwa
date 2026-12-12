@@ -436,6 +436,24 @@ export function MeasurementSheet({
             scrolled the stepper under the title, and the one control that
             says which day the tape is for was cut in two. */}
         <DayStepper dateKey={dateKey} onChange={setDateKey} maxKey={todayKey} testIDPrefix="measure" />
+        {/* "More" sits beside "How to measure", above the fields (S25 r8 BD-6):
+            under the last field it was under the decimal pad too, and the sheet
+            had nothing to scroll, so the swipe that should find it moved
+            nothing. Pinned under the header, outside the scroll (UX r1
+            ignia-s-measure-M-TRUNC-2-1): revealing the focused field scrolled
+            this row half under the header, cut at its edge. */}
+        <View style={styles.linksRow}>
+          <TouchableOpacity
+            onPress={() => setHowOpen((v) => !v)}
+            style={styles.howToggle}
+            accessibilityRole="button"
+            accessibilityState={{ expanded: howOpen }}
+            testID="measure-sheet-how"
+          >
+            <Text style={styles.howText}>{howOpen ? t('body.howToMeasureHide') : t('body.howToMeasure')}</Text>
+          </TouchableOpacity>
+          {moreButton}
+        </View>
       </View>
       <ScrollView
         ref={scrollRef}
@@ -455,22 +473,6 @@ export function MeasurementSheet({
           {rangeHint ?? t('body.measureNeedOne')}
         </Text>
       ) : null}
-      {/* "More" sits beside "How to measure", above the fields (S25 r8 BD-6):
-          under the last field it was under the decimal pad too, and the sheet
-          had nothing to scroll, so the swipe that should find it moved
-          nothing. Up here it is in sight the moment the sheet opens. */}
-      <View style={styles.linksRow}>
-        <TouchableOpacity
-          onPress={() => setHowOpen((v) => !v)}
-          style={styles.howToggle}
-          accessibilityRole="button"
-          accessibilityState={{ expanded: howOpen }}
-          testID="measure-sheet-how"
-        >
-          <Text style={styles.howText}>{howOpen ? t('body.howToMeasureHide') : t('body.howToMeasure')}</Text>
-        </TouchableOpacity>
-        {moreButton}
-      </View>
       {howOpen ? (
         <View style={styles.howBox} testID="measure-sheet-how-body">
           <Text style={styles.howLine}>{t('body.measureHint', { unit: unitName })}</Text>

@@ -467,7 +467,7 @@ describe('the budget face', () => {
     mockTrends.mockReturnValue(state({ budget: budgetOf([1000, 1000, 1000, 1000, 1000], 5, 1850, 2017) }));
     const view = await render(<Trends />);
     expect(view.getByTestId('budget-capped')).toHaveTextContent(
-      /^No day goes above your 2,017 kcal maintenance: the rest of the week’s room is not for one day\.$/,
+      /^No single day goes above your 2,017 kcal maintenance, even with calories left in the week\.$/,
     );
     // The figure is the cap, a muted ceiling, never the 3,550 share.
     const perDay = view.getByTestId('budget-per-day');
@@ -597,7 +597,7 @@ describe('the budget face', () => {
   it('names the target on one line inside the bar area and says the bars open a day (S25 r5 TR-5, r11 TB-2)', async () => {
     mockTrends.mockReturnValue(state({ budget: budgetOf([1500, 0], 2, 1850) }));
     const view = await render(<Trends />);
-    expect(view.getByTestId('budget-target-label', { includeHiddenElements: true })).toHaveTextContent(/^Target 1,850$/);
+    expect(view.getByTestId('budget-target-label', { includeHiddenElements: true })).toHaveTextContent(/^Target 1,850 kcal$/);
     expect(view.getByTestId('budget-tap-hint')).toHaveTextContent('Tap a day to open it in History.');
     // The value never wraps away from its unit.
     expect(StyleSheet.flatten(view.getByTestId('budget-per-day').props.style).flexShrink).toBe(0);

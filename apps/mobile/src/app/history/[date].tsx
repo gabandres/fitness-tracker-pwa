@@ -201,7 +201,6 @@ function DayDetailScreen({ onRetry }: { onRetry: () => void }) {
     return { kcal: d.calorieTarget, protein: d.proteinTarget };
   }, [dayRecord, profile, logs, weights, dateKey, dayComplete]);
   const calorieTarget = dayTargets?.kcal ?? null;
-  const proteinTarget = dayTargets?.protein ?? null;
 
   // A failed load is said, not drawn as an empty day (UX_AUDIT S21): the
   // diary below used to render its four empty meal slots under "0" totals
@@ -281,6 +280,11 @@ function DayDetailScreen({ onRetry }: { onRetry: () => void }) {
   // figure is reconstructed (`dailyTargetsOn`), and Trends draws the same day
   // at today's target, so the two screens gave one day two targets. With
   // nothing to hold against it, "Nothing logged" says all there is.
+  // A plan window with its own protein target is the day's protein target, as
+  // it is Today's (UX r1 ignia-s-budget-day-N-FIGURE-2): the reconstructed usual
+  // 145 g read "150 g of 145 g · Target met" on a day the plan set 165 g with a
+  // 150 g minimum, and the minimum line could never show.
+  const proteinTarget = range?.proteinTarget ?? dayTargets?.protein ?? null;
   const showKcalTarget = !!calorieTarget && !unlogged;
   const proteinLogged = summary.totalProtein > 0;
   const showProteinTarget = !!proteinTarget && (!unlogged || proteinLogged);
@@ -429,7 +433,17 @@ function DayDetailScreen({ onRetry }: { onRetry: () => void }) {
                     ? formatNumber(summary.totalCalories, locale)
                     : `${formatNumber(summary.totalCalories, locale)}\u00a0${t('today.kcal')}`
                 }
-                of={showKcalTarget ? t('history.ofTarget', { n: formatNumber(calorieTarget!, locale) }) : null}
+                // A plan-range day is read against the range, so the range is its
+                // reference too (UX r1 ignia-s-budget-day-N-FIGURE-1): "of 2,334 kcal"
+                // beside "42 kcal under the 2,050 floor" gave the day two references,
+                // one of them above the 2,300 ceiling.
+                of={
+                  showKcalTarget
+                    ? range
+                      ? t('history.ofRange', { min: formatNumber(range.kcalMin, locale), max: formatNumber(range.kcalMax, locale) })
+                      : t('history.ofTarget', { n: formatNumber(calorieTarget!, locale) })
+                    : null
+                }
                 ofTestID={showKcalTarget ? 'day-calorie-target' : undefined}
                 status={
                   calorieTarget && unlogged

@@ -158,14 +158,26 @@ export const TARGET_STREAK_MIN_DAYS = MIN_INSIGHT_DAYS;
  * §S12 rules out. An unlogged day ends the run rather than counting either
  * way: nobody knows what was eaten. Pass COMPLETE days only (the caller drops
  * today — a lunchtime total is under every target).
+ *
+ * `ceilingOn` (UX r1, 2026-12-12): a day inside a plan calorie RANGE is held
+ * against the range's top, the ceiling History marks "over" — not the usual
+ * target, which can sit above the ceiling (2,331 against 2,050–2,300). Return
+ * null for a day with no range. No band on a ceiling: 2,001 is over a 2,000
+ * ceiling (the 25 kcal slack was reverted, 873a4a05f).
  */
-export function targetStreak(days: readonly DaySummary[], targetCalories: number, band = ON_TARGET_BAND_KCAL): number {
+export function targetStreak(
+  days: readonly DaySummary[],
+  targetCalories: number,
+  band = ON_TARGET_BAND_KCAL,
+  ceilingOn?: (dateKey: string) => number | null,
+): number {
   if (!(targetCalories > 0)) return 0;
   let n = 0;
   for (let i = days.length - 1; i >= 0; i--) {
     const d = days[i];
     if (!(d.mealCount > 0 && d.totalCalories > 0)) break;
-    if (d.totalCalories > targetCalories + band) break;
+    const ceiling = ceilingOn?.(d.dateKey) ?? null;
+    if (d.totalCalories > (ceiling ?? targetCalories + band)) break;
     n++;
   }
   return n;

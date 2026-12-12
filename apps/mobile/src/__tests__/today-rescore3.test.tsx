@@ -186,10 +186,10 @@ describe('History day — re-score 3', () => {
   // and over the ceiling are said in those words; protein between the minimum
   // and the target is a good day, only under the minimum is flagged.
   it.each([
-    [1900, 125, 'In the 1,850–2,000 range', '122 g minimum met'],
+    [1900, 125, 'In the 1,850–2,000 kcal range', '122 g minimum met'],
     [2100, 110, '100 kcal over the 2,000 ceiling', '12 g under the 122 g minimum'],
     [640, 42, '1,210 kcal under the 1,850 floor', '80 g under the 122 g minimum'],
-    [1950, 140, 'In the 1,850–2,000 range', 'Target met'],
+    [1950, 140, 'In the 1,850–2,000 kcal range', 'Target met'],
   ])('a range day at %i kcal / %i g reads "%s" and "%s"', async (kcal, protein, kcalText, proteinText) => {
     mockProfile = {
       targetMode: 'custom', manualCaloriesTarget: 1850, manualProteinTarget: 135, profileCompleted: true,
@@ -202,6 +202,28 @@ describe('History day — re-score 3', () => {
       const view = await render(<DayDetail />);
       expect(view.getByTestId('day-kcal-status')).toHaveTextContent(kcalText);
       expect(view.getByTestId('day-protein-status')).toHaveTextContent(proteinText);
+    } finally {
+      lunch.calories = 640;
+      lunch.protein = 42;
+    }
+  });
+
+  // UX r1 N-FIGURE-1/-2: a range day's references are the plan's — the range
+  // for calories, the window's own protein target (165) over the usual one (145).
+  it('a range day holds calories against the range and protein against the plan target', async () => {
+    mockProfile = {
+      targetMode: 'custom', manualCaloriesTarget: 2331, manualProteinTarget: 145, profileCompleted: true,
+      homePlan: { nutrition: [{ from: '2026-09-01', to: '2026-09-30', kcalMin: 2050, kcalMax: 2300, proteinTarget: 165, proteinFloor: 150 }] },
+    };
+    const lunch = mockLunch as { calories: number; protein?: number };
+    lunch.calories = 2008;
+    lunch.protein = 150;
+    try {
+      const view = await render(<DayDetail />);
+      expect(view.getByTestId('day-calorie-target')).toHaveTextContent('range 2,050–2,300 kcal');
+      expect(view.getByTestId('day-kcal-status')).toHaveTextContent('42 kcal under the 2,050 floor');
+      expect(view.getByTestId('day-protein-target')).toHaveTextContent('of 165 g');
+      expect(view.getByTestId('day-protein-status')).toHaveTextContent('150 g minimum met');
     } finally {
       lunch.calories = 640;
       lunch.protein = 42;

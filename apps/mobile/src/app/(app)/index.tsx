@@ -1055,7 +1055,10 @@ function TodayScreen({ onRetry }: { onRetry: () => void }) {
       <NumbersGlossary
         visible={glossaryOpen}
         onClose={() => setGlossaryOpen(false)}
-        lead={glossaryFromHero ? t('numbers.glossary.heroLead') : undefined}
+        // The lead names the number the hero actually shows (UX r1
+        // ignia-s-hero-tap): in protein first that is grams of protein to go.
+        lead={glossaryFromHero ? t(proteinFirst ? 'numbers.glossary.heroLeadProtein' : 'numbers.glossary.heroLead') : undefined}
+        plan={proteinFirst ? { floor: proteinFirst.proteinFloor != null, guide: proteinFirst.weeklyAvgMax != null } : null}
       />
 
       {/* One sheet, three jobs, and the row's own value picks which — tapping

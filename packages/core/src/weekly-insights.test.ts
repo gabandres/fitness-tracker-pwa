@@ -79,6 +79,16 @@ describe('balanceVerdict', () => {
 });
 
 describe('targetStreak', () => {
+  // UX r1: a plan-range day is held against the range's ceiling (no band), as
+  // History marks it, not the usual target above it.
+  it('holds a plan-range day against its ceiling', () => {
+    const ceiling = (k: string) => (k >= '2026-06-02' ? 2300 : null);
+    const days = [day('2026-06-01', 2400), day('2026-06-02', 2320), day('2026-06-03', 2300), day('2026-06-04', 2100)];
+    // 2,320 is over the 2,300 ceiling though under the 2,331 target + band.
+    expect(targetStreak(days, 2331, ON_TARGET_BAND_KCAL, ceiling)).toBe(2);
+    expect(targetStreak(days, 2331)).toBe(3);
+  });
+
   it('counts logged days at or under target back from the newest', () => {
     const days = [day('2026-06-01', 2600), day('2026-06-02', 1900), day('2026-06-03', 2000 + ON_TARGET_BAND_KCAL), day('2026-06-04', 1700)];
     expect(targetStreak(days, 2000)).toBe(3);

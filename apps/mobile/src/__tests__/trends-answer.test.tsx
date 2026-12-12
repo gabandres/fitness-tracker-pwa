@@ -110,7 +110,7 @@ describe('trendsAnswer — protein first', () => {
     const a = trendsAnswer({ ...base, insights: week, proteinFirst: pf });
     if (a.kind !== 'sentence') throw new Error('expected sentences');
     expect(plain(a.eating ?? '')).toBe(
-      'Over the last 7 days protein averaged 128 g a day; your target is 140 g. Calories are averaging 1,550, below your 1,850–2,150 range.',
+      'Over the last 7 days protein averaged 128 g a day; your target is 140 g. Calories are averaging 1,550 kcal, below your 1,850–2,150 kcal range.',
     );
     expect(a.eating).not.toMatch(/under your target|over your target/);
   });
@@ -119,14 +119,14 @@ describe('trendsAnswer — protein first', () => {
     const inside = trendsAnswer({ ...base, insights: { ...week, avgCalories: 2000 }, proteinFirst: pf });
     const above = trendsAnswer({ ...base, insights: { ...week, avgCalories: 2300 }, proteinFirst: pf });
     if (inside.kind !== 'sentence' || above.kind !== 'sentence') throw new Error('expected sentences');
-    expect(plain(inside.eating ?? '')).toMatch(/inside your 1,850–2,150 range/);
-    expect(plain(above.eating ?? '')).toMatch(/above your 1,850–2,150 range/);
+    expect(plain(inside.eating ?? '')).toMatch(/inside your 1,850–2,150 kcal range/);
+    expect(plain(above.eating ?? '')).toMatch(/above your 1,850–2,150 kcal range/);
   });
 
   it('prints a trip range rounded to 50, the top rounded down; the state uses the exact range (S25 r15 N6)', () => {
     const a = trendsAnswer({ ...base, insights: { ...week, avgCalories: 2320 }, proteinFirst: { ...pf, kcalMin: 1500, kcalMax: 2329 } });
     if (a.kind !== 'sentence') throw new Error('expected sentences');
-    expect(plain(a.eating ?? '')).toMatch(/inside your 1,500–2,300 range/);
+    expect(plain(a.eating ?? '')).toMatch(/inside your 1,500–2,300 kcal range/);
     // One unbreakable range (S25 r19 V18-3).
     expect(a.eating).toContain('1,500\u2060–\u20602,300');
   });
@@ -140,7 +140,7 @@ describe('trendsAnswer — protein first', () => {
     });
     if (a.kind !== 'sentence') throw new Error('expected sentences');
     expect(plain(a.eating ?? '')).toBe(
-      'In that time protein averaged 141 g a day; your target is 140 g. Calories are averaging 2,000, inside your 1,850–2,150 range.',
+      'In that time protein averaged 141 g a day; your target is 140 g. Calories are averaging 2,000 kcal, inside your 1,850–2,150 kcal range.',
     );
     // The Coach reads 14 days: its question never quotes the 4-week figure (S25 r17 CO-1).
     expect(a.coachQuestion).not.toMatch(/141/);
@@ -178,7 +178,7 @@ describe('trendsAnswer — protein first', () => {
     const a = trendsAnswer({ ...base, insights: week, planLabel: 'No-gym week', usualProteinTarget: 145, proteinFirst: own });
     if (a.kind !== 'sentence') throw new Error('expected sentences');
     expect(plain(a.eating ?? '')).toBe(
-      "Over the last 7 days protein averaged 128 g a day; your usual target is 145 g. Your no-gym week's own target is 160 g.",
+      "Your no-gym week's own target is 160 g, with a 120 g minimum. Over the last 7 days protein averaged 128 g a day; your usual target is 145 g.",
     );
     // The same target as the usual one, or no usual known: the sentence it was.
     const same = trendsAnswer({ ...base, insights: week, planLabel: 'No-gym week', usualProteinTarget: 160, proteinFirst: own });
@@ -195,7 +195,7 @@ describe('trendsAnswer — protein first', () => {
     const trip = { ...pf, source: 'trip' as const };
     const a = trendsAnswer({ ...base, insights: week, proteinFirst: trip, rangeSince: { from: '2026-12-04', avgCalories: 2410 } });
     if (a.kind !== 'sentence') throw new Error('expected sentences');
-    expect(plain(a.eating ?? '')).toMatch(/Since Dec 4, calories are averaging 2,410, above your 1,850–2,150 range\.$/);
+    expect(plain(a.eating ?? '')).toMatch(/Since Dec 4, calories are averaging 2,410 kcal, above your 1,850–2,150 kcal range\.$/);
     expect(plain(a.eating ?? '')).not.toMatch(/1,550/);
     // No finished day in the range yet: no calories sentence at all.
     const none = trendsAnswer({ ...base, insights: week, proteinFirst: trip, rangeSince: { from: '2026-12-06', avgCalories: null } });
