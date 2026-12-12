@@ -26,7 +26,10 @@ env:
 - takeScreenshot: ${OUT}/s-add-search
 - swipe: {start: '50%,80%', end: '50%,40%'}
 - takeScreenshot: ${OUT}/s-add-search-02
-- tapOn: {id: 'search-hit-(?!add-).*', index: 0, optional: true}
+# Back to the top first (UX r1): after the swipe, index 0 sat under the header
+# and the tap opened nothing, so s-food-detail repeated the list.
+- swipe: {start: '50%,40%', end: '50%,80%'}
+- tapOn: {id: 'search-hit-title-.*', index: 0, optional: true}
 - waitForAnimationToEnd: {timeout: 3000}
 - takeScreenshot: ${OUT}/s-food-detail
 - swipe: {start: '50%,80%', end: '50%,40%'}
@@ -184,7 +187,9 @@ env:
 - takeScreenshot: ${OUT}/s-history
 - swipe: {start: '50%,80%', end: '50%,40%'}
 - takeScreenshot: ${OUT}/s-history-02
-- tapOn: {id: 'recent-.*', index: 0, optional: true}
+# Yesterday's row (UX r1): 'recent-.*' index 0 is TODAY's row, which opens
+# Today, so s-history-day repeated Today. The pattern also matched sub/mark ids.
+- tapOn: {id: 'recent-\d{4}-\d{2}-\d{2}', index: 1, optional: true}
 - tapOn: {id: 'day-\d{4}-\d{2}-\d{2}', index: 3, optional: true}
 - waitForAnimationToEnd: {timeout: 3000}
 - takeScreenshot: ${OUT}/s-history-day
