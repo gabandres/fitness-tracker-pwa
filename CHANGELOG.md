@@ -4,6 +4,21 @@ Entries below that cite "the row in `apps/mobile/AGENTS.md`" mean the OTA/build
 ledger, which moved verbatim to `apps/mobile/docs/fingerprint-ledger.md` on
 2026-09-14 (AGENTS.md keeps only the current-fingerprint table).
 
+## 2026-12-13 — OTA: UX round 4 fixes
+
+Round 4 (`docs/ux/rounds/4/report.md`, 89.3/100 capped) verified 26 round-3 fixes and left 1 High, 9 Medium, 8 Low;
+the owner said "do all open". Fixed in `dd22901b`:
+- **Trends**: no line before the account's first day (a new user's Maintenance history drew the formula for the week
+  before sign-up); Weekly budget sits under the answer; Maintenance history opens from "How this number is worked
+  out"; Weight trend is one row that opens Body. Body's caption and Health row are one line each.
+- **Train**: progression lines name the template's load ("up from the template's 170 lb"); "usually N min" counts only
+  sessions with most sets done; 3 exercises + Show all; a new user's empty tab has one primary action.
+- **Large text**: Edit entry's servings and date rows, the measurement sheet (one column), hero lines, the
+  Sets-per-muscle icons. The rest bar wraps when its label doesn't fit (es-PR "Descanso").
+- **Wording**: es-PR "registro" throughout; pt-BR "Jejum", worded weight date. The first-ever log scrolls into view.
+
+Published from the PC: iOS group `ff7db1f6…` (`e6d2973e…`), Android vc 54 `a8ed0dc9…`, vc 53 `2561fd2e…`.
+
 ## 2026-12-13 — OTA: UX round 3 fixes
 
 Round 3 (`docs/ux/rounds/3/report.md`, 87.9/100) verified 43 round-2 fixes and left 0 High, 11 Medium, 13 Low; its
