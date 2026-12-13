@@ -1,0 +1,252 @@
+{
+  "round": 3,
+  "project": "ignia",
+  "mode": "default (changed screens = round-2 fixes, near-full matrix), two reviewers",
+  "rubric": "core 1.0.0",
+  "pack": "ios 1.0.0 + android 1.0.0 (P-MOB A1-A92)",
+  "commit": "4ed07512b",
+  "capture": {
+    "engine": "Maestro, Release build (main 4ed07512b), iPhone 17 + iPhone SE (3rd gen) simulators iOS 27.2; seeded 2026-12-13",
+    "combos": {
+      "en-dark": "tabs sheets fixups settings-pages train gaps (227)",
+      "es-PR-light": "tabs sheets settings-pages train (177)",
+      "pt-BR-dark": "tabs sheets train (123)",
+      "en-dark-ax5": "tabs sheets settings-pages, AX5 text (147)",
+      "en-dark-se": "tabs sheets, iPhone SE (93)",
+      "en-dark-first": "sign-up form f-01..f-04",
+      "en-dark-onb": "onboarding, server-made throwaway, deleted (32)"
+    }
+  },
+  "contrast": {
+    "pairs": 78,
+    "fail": 0
+  },
+  "locale_parity": {
+    "en": 3423,
+    "es-PR": 3423,
+    "pt-BR": 3423,
+    "missing": 0
+  },
+  "mojibake": {
+    "hits": 0
+  },
+  "readability": {
+    "en": {
+      "engine": "builtin",
+      "advisory": true,
+      "languages": {
+        "en": {
+          "strings": 3440,
+          "scored": 857,
+          "long_sentences": 29,
+          "mean": {
+            "flesch_reading_ease": 85.5,
+            "flesch_kincaid_grade": 3.5
+          }
+        }
+      }
+    },
+    "es-PR": {
+      "engine": "builtin",
+      "advisory": true,
+      "languages": {
+        "es": {
+          "strings": 3440,
+          "scored": 918,
+          "long_sentences": 40,
+          "mean": {
+            "fernandez_huerta": 77.2,
+            "szigriszt_pazos": 76.5
+          }
+        }
+      }
+    }
+  },
+  "page_length": {
+    "method": "frame-offset alignment (approximate; disagrees across locales by up to ~1 screen on Trends; AX5 unmeasurable)",
+    "note": "en-dark is the reference size; SE reported only; AX5 unmeasurable by the offset method.",
+    "by_combo": {
+      "en-dark": {
+        "page_length": {
+          "t-body": {
+            "screens": 1.82,
+            "source": "scroll",
+            "evidence": "scroll-en-dark.json",
+            "list_page": false
+          },
+          "t-settings": {
+            "screens": 2.95,
+            "source": "scroll",
+            "evidence": "scroll-en-dark.json",
+            "list_page": true
+          },
+          "t-today": {
+            "screens": 1.98,
+            "source": "scroll",
+            "evidence": "scroll-en-dark.json",
+            "list_page": true
+          },
+          "t-train": {
+            "screens": 2.02,
+            "source": "scroll",
+            "evidence": "scroll-en-dark.json",
+            "list_page": false
+          },
+          "t-trends": {
+            "screens": 3.07,
+            "source": "scroll",
+            "evidence": "scroll-en-dark.json",
+            "list_page": false
+          }
+        },
+        "viewport": null,
+        "combo": "en-dark"
+      },
+      "es-PR-light": {
+        "page_length": {
+          "t-body": {
+            "screens": 1.86,
+            "source": "scroll",
+            "evidence": "scroll-es-PR-light.json",
+            "list_page": false
+          },
+          "t-settings": {
+            "screens": 3.28,
+            "source": "scroll",
+            "evidence": "scroll-es-PR-light.json",
+            "list_page": true
+          },
+          "t-today": {
+            "screens": 2.12,
+            "source": "scroll",
+            "evidence": "scroll-es-PR-light.json",
+            "list_page": true
+          },
+          "t-train": {
+            "screens": 1.86,
+            "source": "scroll",
+            "evidence": "scroll-es-PR-light.json",
+            "list_page": false
+          },
+          "t-trends": {
+            "screens": 3.0,
+            "source": "scroll",
+            "evidence": "scroll-es-PR-light.json",
+            "list_page": false
+          }
+        },
+        "viewport": null,
+        "combo": "es-PR-light"
+      },
+      "pt-BR-dark": {
+        "page_length": {
+          "t-body": {
+            "screens": 1.78,
+            "source": "scroll",
+            "evidence": "scroll-pt-BR-dark.json",
+            "list_page": false
+          },
+          "t-settings": {
+            "screens": 3.12,
+            "source": "scroll",
+            "evidence": "scroll-pt-BR-dark.json",
+            "list_page": true
+          },
+          "t-today": {
+            "screens": 2.12,
+            "source": "scroll",
+            "evidence": "scroll-pt-BR-dark.json",
+            "list_page": true
+          },
+          "t-train": {
+            "screens": 1.93,
+            "source": "scroll",
+            "evidence": "scroll-pt-BR-dark.json",
+            "list_page": false
+          },
+          "t-trends": {
+            "screens": 2.91,
+            "source": "scroll",
+            "evidence": "scroll-pt-BR-dark.json",
+            "list_page": false
+          }
+        },
+        "viewport": null,
+        "combo": "pt-BR-dark"
+      },
+      "en-dark-ax5": {
+        "page_length": {
+          "t-body": {
+            "screens": 1.13,
+            "source": "scroll",
+            "evidence": "scroll-en-dark-ax5.json",
+            "list_page": false
+          },
+          "t-settings": {
+            "screens": 7.91,
+            "source": "scroll",
+            "evidence": "scroll-en-dark-ax5.json",
+            "list_page": true
+          },
+          "t-today": {
+            "screens": 1.0,
+            "source": "scroll",
+            "evidence": "scroll-en-dark-ax5.json",
+            "list_page": true
+          },
+          "t-train": {
+            "screens": 1.08,
+            "source": "scroll",
+            "evidence": "scroll-en-dark-ax5.json",
+            "list_page": false
+          },
+          "t-trends": {
+            "screens": 1.51,
+            "source": "scroll",
+            "evidence": "scroll-en-dark-ax5.json",
+            "list_page": false
+          }
+        },
+        "viewport": null,
+        "combo": "en-dark-ax5"
+      },
+      "en-dark-se": {
+        "page_length": {
+          "t-body": {
+            "screens": 2.16,
+            "source": "scroll",
+            "evidence": "scroll-en-dark-se.json",
+            "list_page": false
+          },
+          "t-settings": {
+            "screens": 4.19,
+            "source": "scroll",
+            "evidence": "scroll-en-dark-se.json",
+            "list_page": true
+          },
+          "t-today": {
+            "screens": 2.26,
+            "source": "scroll",
+            "evidence": "scroll-en-dark-se.json",
+            "list_page": true
+          },
+          "t-train": {
+            "screens": 1.72,
+            "source": "scroll",
+            "evidence": "scroll-en-dark-se.json",
+            "list_page": false
+          },
+          "t-trends": {
+            "screens": 4.25,
+            "source": "scroll",
+            "evidence": "scroll-en-dark-se.json",
+            "list_page": false
+          }
+        },
+        "viewport": null,
+        "combo": "en-dark-se"
+      }
+    }
+  },
+  "accessibility_audit": "not run"
+}

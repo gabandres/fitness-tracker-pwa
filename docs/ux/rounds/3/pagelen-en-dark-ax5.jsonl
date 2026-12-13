@@ -1,0 +1,1 @@
+{"id": "ignia-t-trends-M-LEN-1-1", "rule": "M-LEN-1", "criterion": "C5", "severity": "Low", "kind": "machine", "source": "machine", "screen": "t-trends", "summary": "t-trends is 1.51 screens long (over 1.5 on a non-list page)", "evidence": ["scroll-en-dark-ax5.json"], "status": "open", "combo": "en-dark-ax5", "value": 1.51, "threshold": 1.5}
