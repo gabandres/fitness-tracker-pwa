@@ -249,10 +249,11 @@ const SHEET_HANDOFF_MAX_MS = 1200;
 
 /** Rows shown before "Show all". */
 const MEASURE_PREVIEW = 4;
-// 2 (UX r1 8 → 5, r2 5 → 3, r3 3 → 2, ignia-t-body-M-LEN-2-1, M-LEN-1): the
-// chart above already plots every weigh-in; at 3 rows Body was still ~1.83
-// screens, and the owner's bar is 1.5.
-const WEIGH_PREVIEW = 2;
+// 1 (UX r1 8 → 5, r2 5 → 3, r3 3 → 2, r5 2 → 1, ignia-t-body-M-LEN-2-1,
+// M-LEN-1): the chart above already plots every weigh-in and "Show all (n)"
+// on the heading opens the list; at 2 rows Body was still ~1.62 screens, and
+// the owner's bar is 1.5. The newest row stays: it is the one a user edits.
+const WEIGH_PREVIEW = 1;
 
 /** Remount boundary for Retry — see Today for why a `key` bump is the
  *  mechanism (the feed hooks expose no reload; UX_AUDIT S18-7). */

@@ -249,3 +249,39 @@ describe('rangeStartKey (S25 r25 V23-3)', () => {
     expect(rangeStartKey(keys, 'd9', r, () => r)).toBeNull();
   });
 });
+
+describe("a new account's weekly budget starts on its first day (UX r5 ignia-f-43-trends-new-OQ-1)", () => {
+  const PROFILE = { heightIn: 70, age: 30, sex: 'male', activityLevel: 'moderate', targetPaceLbsPerWeek: 1, profileCompleted: true };
+
+  it('a Sunday sign-up budgets Sunday only: no assumed days before the account', async () => {
+    mockSnapshot = {
+      logs: [{ id: 'banana', date: dayAt(0, 9), calories: 122 }],
+      weights: {},
+      profile: { ...PROFILE, createdAt: dayAt(0, 8) },
+      loaded: true,
+      error: null,
+    };
+    const { result } = await renderHook(() => useTrends(30));
+    await waitFor(() => expect(result.current.budget).not.toBeNull());
+    const b = result.current.budget!;
+    expect(b.budgetDays).toBe(1);
+    expect(b.unloggedDays).toBe(0);
+    expect(b.weeklyBudget).toBe(b.dailyTarget);
+    expect(b.consumed).toBe(122);
+    expect(b.bars.filter((x) => x.preAccount)).toHaveLength(6);
+  });
+
+  it('no createdAt: no cut, the whole week (an unlogged Monday is still assumed)', async () => {
+    mockSnapshot = {
+      logs: [{ id: 'banana', date: dayAt(0, 9), calories: 122 }],
+      weights: {},
+      profile: { ...PROFILE },
+      loaded: true,
+      error: null,
+    };
+    const { result } = await renderHook(() => useTrends(30));
+    await waitFor(() => expect(result.current.budget).not.toBeNull());
+    expect(result.current.budget!.budgetDays).toBe(7);
+    expect(result.current.budget!.unloggedDays).toBe(6);
+  });
+});

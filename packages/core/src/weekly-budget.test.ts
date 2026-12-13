@@ -131,7 +131,7 @@ describe('computeWeeklyBudget', () => {
     const r = computeWeeklyBudget(week(1800, 1900, 2100), 3, TARGET)!;
     expect(r.bars).toHaveLength(7);
     expect(r.bars.map((b) => b.elapsed)).toEqual([true, true, true, false, false, false, false]);
-    expect(r.bars[0]).toEqual({ dateKey: '2026-06-08', calories: 1800, elapsed: true, assumed: false });
+    expect(r.bars[0]).toEqual({ dateKey: '2026-06-08', calories: 1800, elapsed: true, assumed: false, preAccount: false });
     expect(r.bars[3].calories).toBe(0);
   });
 
@@ -235,5 +235,43 @@ describe('computeWeeklyBudget — a day never gets more than maintenance (TR-1c)
     expect(r.perDayBelowFloor).toBe(true);
     expect(r.capped).toBe(false);
     expect(r.perDaySuggested).toBe(1500);
+  });
+});
+
+describe('computeWeeklyBudget — the first week starts on day one (UX r5 ignia-f-43-trends-new-OQ-1)', () => {
+  const TARGET = 1720;
+
+  it('a Sunday sign-up: one budget day, no assumed days, nothing on budget by default', () => {
+    const r = computeWeeklyBudget(week(0, 0, 0, 0, 0, 0, 122), 7, TARGET, undefined, undefined, WEEK[6])!;
+    expect(r.budgetDays).toBe(1);
+    expect(r.weeklyBudget).toBe(TARGET);
+    expect(r.unloggedDays).toBe(0);
+    expect(r.consumed).toBe(122);
+    expect(r.remaining).toBe(TARGET - 122);
+    expect(r.remaining).toBe(r.leftToday);
+    expect(r.bars.slice(0, 6).every((b) => b.preAccount && !b.assumed)).toBe(true);
+    expect(r.bars[6].preAccount).toBe(false);
+  });
+
+  it('a Wednesday sign-up: Wed..Sun budgeted, an unlogged Thursday still assumed', () => {
+    const r = computeWeeklyBudget(week(0, 0, 1800, 0, 500), 5, TARGET, undefined, undefined, WEEK[2])!;
+    expect(r.budgetDays).toBe(5);
+    expect(r.weeklyBudget).toBe(5 * TARGET);
+    expect(r.unloggedDays).toBe(1);
+    expect(r.bars.map((b) => b.preAccount)).toEqual([true, true, false, false, false, false, false]);
+    expect(r.remaining).toBe(5 * TARGET - 1800 - 500 - TARGET);
+  });
+
+  it('no first day, or one before the week: the full seven-day week', () => {
+    const plain = computeWeeklyBudget(week(2000, 0, 900), 3, TARGET)!;
+    expect(plain.budgetDays).toBe(7);
+    expect(computeWeeklyBudget(week(2000, 0, 900), 3, TARGET, undefined, undefined, null)).toEqual(plain);
+    expect(computeWeeklyBudget(week(2000, 0, 900), 3, TARGET, undefined, undefined, '2026-01-01')).toEqual(plain);
+  });
+
+  it('never cuts today or a later day', () => {
+    const r = computeWeeklyBudget(week(0, 0, 0), 3, TARGET, undefined, undefined, '2026-06-30')!;
+    expect(r.bars[2].preAccount).toBe(false);
+    expect(r.budgetDays).toBe(5);
   });
 });

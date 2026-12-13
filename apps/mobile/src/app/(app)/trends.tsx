@@ -959,20 +959,30 @@ function TrendsScreen({ onRetry }: { onRetry: () => void }) {
 
           {/* Evening hunger: the 7-day average and the rule it is read
               against. Self-gates on a rated day; display only. */}
-          <Animated.View entering={enterUp(6)}>
-            <HungerTrendsCard week={hunger} targetKcal={targetCalories} />
-          </Animated.View>
+          {/* Each self-gated card's wrapper is drawn only with its card: an
+              empty wrapper still took the column's gap, three of them a blank
+              band above "Sleep, water and fasting" (UX r5 M-LEN-2-1). The
+              gates repeat the cards' own. */}
+          {hunger?.average != null ? (
+            <Animated.View entering={enterUp(6)}>
+              <HungerTrendsCard week={hunger} targetKcal={targetCalories} />
+            </Animated.View>
+          ) : null}
 
           {/* Travel mode: is the trip's training keeping what was built?
               Self-gates to an active trip. */}
-          <Animated.View entering={enterUp(6)}>
-            <TravelMaintenanceCard data={travelCheck} />
-          </Animated.View>
+          {travelCheck && travelCheck.check.rows.length > 0 ? (
+            <Animated.View entering={enterUp(6)}>
+              <TravelMaintenanceCard data={travelCheck} />
+            </Animated.View>
+          ) : null}
 
           {/* Zone 2 (Program v2.1): in band, n of the last 6. Self-gates. */}
-          <Animated.View entering={enterUp(6)}>
-            <Zone2TrendsCard summary={zone2} />
-          </Animated.View>
+          {zone2 && zone2.sessions.length > 0 ? (
+            <Animated.View entering={enterUp(6)}>
+              <Zone2TrendsCard summary={zone2} />
+            </Animated.View>
+          ) : null}
 
           {/* 3. SLEEP, WATER AND FASTING — one section at the foot, collapsed
               by default (UX r3 ignia-t-trends-M-LEN-2-1, owner decision): the
@@ -1416,6 +1426,7 @@ function Budget({
         if (!budget) return '';
         const date = dayLabel(b.dateKey, locale);
         const kcal = formatNumber(Math.round(b.calories), locale);
+        if (b.preAccount) return t('trends.chart.budgetPointBefore', { date });
         if (!b.elapsed) return t('trends.chart.budgetPointFuture', { date });
         if (b.assumed) return t('trends.chart.budgetPointAssumed', { date });
         if (i === todayIdx) return t('trends.chart.budgetPointToday', { date, kcal });
@@ -1447,7 +1458,7 @@ function Budget({
   // stepper's own sentences. An assumed or future day is silence, not the
   // target and not a zero — it was never eaten.
   const budgetKeys = useMemo(() => bars.map((b) => b.dateKey), [bars]);
-  const budgetValues = useMemo(() => bars.map((b) => (b.elapsed && !b.assumed ? Math.round(b.calories) : null)), [bars]);
+  const budgetValues = useMemo(() => bars.map((b) => (b.elapsed && !b.assumed && !b.preAccount ? Math.round(b.calories) : null)), [bars]);
   const descriptor = useStripAudioGraph({
     title: t('trends.budgetTitle'),
     summary: typeof stepper.a11y.accessibilityLabel === 'string' ? stepper.a11y.accessibilityLabel : '',
@@ -1605,6 +1616,10 @@ function Budget({
     !budget.perDayBelowFloor &&
     budget.perDaySuggested != null &&
     budget.perDaySuggested > budget.dailyTarget;
+  // The budget's days: the week, or from day one in the account's first week
+  // (UX r5 ignia-f-43-trends-new-OQ-1) — "Sun · 1 × 1,720", not 7 ×.
+  const firstBudgetKey = (bars.find((b) => !b.preAccount) ?? bars[0]).dateKey;
+  const weekRange = dayRange(firstBudgetKey, bars[bars.length - 1].dateKey, locale);
   return (
     <View style={styles.card} testID="budget-card">
       {/* The title INSIDE its card (S25 r3 TR-3), like every other card on
@@ -1633,25 +1648,37 @@ function Budget({
       <Text
         style={styles.sub}
         accessibilityLabel={t(basis === 'target' ? 'trends.budgetWeekA11y' : basis === 'guide' ? 'trends.budgetWeekGuideA11y' : 'trends.budgetWeekCeilingA11y', {
-          range: dayRange(bars[0].dateKey, bars[bars.length - 1].dateKey, locale),
+          range: weekRange,
+          total: formatNumber(budget.weeklyBudget, locale),
           target: formatNumber(budget.dailyTarget, locale),
         })}
         testID="budget-week"
       >
         {keepUnitsTogether(
           t(basis === 'target' ? 'trends.budgetWeek' : basis === 'guide' ? 'trends.budgetWeekGuide' : 'trends.budgetWeekCeiling', {
-            range: dayRange(bars[0].dateKey, bars[bars.length - 1].dateKey, locale),
+            range: weekRange,
+            n: budget.budgetDays,
             target: formatNumber(budget.dailyTarget, locale),
           }),
         )}
       </Text>
-      <View style={styles.kv} accessible accessibilityLabel={`${t('trends.budgetUsed')}, ${used}`}>
-        <Text style={styles.kvLabel}>{t('trends.budgetUsed')}</Text>
-        {/* The figure keeps its line (UX r2 ignia-t-trends-U-HIER-2-1): at
-            375 pt both sides wrapped, "Used this / week" beside "11,892 of /
-            15,400 kcal", read as two rows. The label wraps first now. */}
-        <Text style={[styles.kvValue, styles.kvValueKeep]} testID="budget-used">{used}</Text>
+      <View style={[styles.kv, styles.kvWrap]} accessible accessibilityLabel={`${t('trends.budgetUsed')}, ${used}`} testID="budget-used-row">
+        <Text style={[styles.kvLabel, styles.kvLabelNoSqueeze]}>{t('trends.budgetUsed')}</Text>
+        {/* Label and figure each keep their line (UX r2 ignia-t-trends-U-HIER-2-1)
+            and neither squeezes the other (UX r5 ignia-f-43-trends-new-M-TRUNC-1-1:
+            "122 + 10,320 assumed of 12,040 kcal" left "Used this week" one
+            letter per line). When the two do not fit side by side the row
+            wraps: the label above, the figure under it, wrapping if it must. */}
+        <Text style={[styles.kvValue, styles.kvValueWrap]} testID="budget-used">{used}</Text>
       </View>
+      {/* What "assumed" means, in the same group as the figure that says it
+          (UX r5 ignia-t-trends-U-OTHER-1): it sat under the bars, a screen
+          lower. */}
+      {budget.unloggedDays > 0 ? (
+        <Text style={styles.sub} testID="budget-assumed">
+          {plural(t, locale, 'trends.budgetAssumed', budget.unloggedDays)}
+        </Text>
+      ) : null}
       {/* One adjustable element, not seven bars — a reader hears the week in a
           sentence and can step a day at a time (UX_AUDIT S18-5 made it one
           image; the review asked for the days back). The hairline is the
@@ -1700,6 +1727,11 @@ function Budget({
                 accessibilityElementsHidden
                 testID={`budget-bar-${b.dateKey}`}
               >
+                {b.preAccount ? (
+                  // Before day one (UX r5 ignia-f-43-trends-new-OQ-1): no
+                  // track, no target — the day is outside the budget.
+                  <View style={[styles.barTrack, styles.barTrackEmpty]} testID={`budget-bar-before-${b.dateKey}`} />
+                ) : (
                 <View style={styles.barTrack}>
                   {b.assumed ? (
                     <View style={styles.barAssumed} testID={`budget-bar-assumed-${b.dateKey}`} />
@@ -1722,12 +1754,13 @@ function Budget({
                       it mattered (WCAG 1.4.11). */}
                   <MedianLine bottomPct={70} />
                 </View>
+                )}
                 {/* Short names, not letters (S25 r13 TR-5): "T T" and "S S"
                     named no day. */}
                 {/* Today's bar says "Today" (S25 r20 TR-18): a partial day
                     under its weekday read as an under-eaten one. */}
                 <Text
-                  style={[styles.barDay, over && styles.barDayOver, i === budget.daysElapsed - 1 && styles.barDayToday]}
+                  style={[styles.barDay, over && styles.barDayOver, i === budget.daysElapsed - 1 && styles.barDayToday, b.preAccount && styles.barDayBefore]}
                   maxFontSizeMultiplier={CHART_TEXT_MAX_SCALE}
                   numberOfLines={1}
                   // Shrinks to fit a narrow column rather than cutting "TOD…"
@@ -1784,11 +1817,6 @@ function Budget({
             </Svg>
           </PressScale>
         </View>
-      ) : null}
-      {budget.unloggedDays > 0 ? (
-        <Text style={styles.weekHint} testID="budget-assumed">
-          {plural(t, locale, 'trends.budgetAssumed', budget.unloggedDays)}
-        </Text>
       ) : null}
       {/* The last day, within budget (S25 r22 TR-19b): the sentence above
           already leads with today's number, so no row repeats it and the
@@ -1967,6 +1995,12 @@ const createStyles = ({ colors, shadow, scheme }: Theme) =>
     kvHint: { fontSize: font.small, color: colors.faint },
     kvValue: { fontSize: font.body, color: colors.ink, fontWeight: '700', flexShrink: 1, textAlign: 'right' },
     kvValueKeep: { flexShrink: 0 },
+    // A row that wraps rather than squeezes (UX r5 M-TRUNC-1-1): line breaks
+    // are decided on each side's one-line width, so a value too long to sit
+    // beside its label drops under it, right-aligned, and may wrap there.
+    kvWrap: { flexWrap: 'wrap', rowGap: 2 },
+    kvLabelNoSqueeze: { flexShrink: 0, maxWidth: '100%' },
+    kvValueWrap: { flexGrow: 1, flexShrink: 1, maxWidth: '100%' },
     // A ceiling, not a goal (S25 r18 TR-1c): regular weight, muted.
     kvValueQuiet: { color: colors.muted, fontWeight: '400' },
     sub: { fontSize: font.small, color: colors.faint },
@@ -2038,6 +2072,8 @@ const createStyles = ({ colors, shadow, scheme }: Theme) =>
     barDayOver: { textDecorationLine: 'underline', fontWeight: '800', color: colors.ink },
     barDay: { fontSize: font.tiny, color: colors.faint, textTransform: 'uppercase' },
     barDayToday: { color: colors.ink, fontWeight: '800' },
+    // A day before the account (UX r5 OQ-1): greyed, outside the budget.
+    barDayBefore: { opacity: 0.55 },
     menu: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: space.xs },
     menuBtn: { minHeight: TARGET, justifyContent: 'center', paddingHorizontal: space.md, borderRadius: radius.pill, backgroundColor: colors.slab, borderWidth: 1, borderColor: colors.slabLine },
     menuText: { color: colors.onSlab, fontSize: font.small, fontWeight: '700' },

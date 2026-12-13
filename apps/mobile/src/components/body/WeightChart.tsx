@@ -92,7 +92,10 @@ import { type ChartFrame, dotsPath, nearestIndex, weightChartGeometry, xAxisLabe
  *   cursor never animates, it is placed.
  */
 
-const HEIGHT = 140;
+// 116 (UX r5 ignia-t-body-M-LEN-2-1; 140 until then): Body was ~1.62
+// screens against the owner's 1.5. Shared with BodySkeleton's placeholder.
+export const WEIGHT_CHART_HEIGHT = 116;
+const HEIGHT = WEIGHT_CHART_HEIGHT;
 /** The narrowest the left gutter gets; it widens to its widest label (below). */
 const AXIS_GUTTER_MIN = 40;
 /** Axis numerals scale with the OS text size, but only this far. */

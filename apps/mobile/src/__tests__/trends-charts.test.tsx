@@ -389,6 +389,10 @@ describe('the protein chart', () => {
       />,
     );
     const plot = view.getByTestId('protein-trend-chart-plot');
+    // Shorter than the 132 default (UX r5 ignia-t-trends-M-LEN-2-1).
+    expect(StyleSheet.flatten(plot.props.style).height).toBeLessThanOrEqual(90);
+    // The window sits beside the title, not on a line of its own.
+    expect(view.getByTestId('protein-trend-window')).toHaveTextContent(/4 days/);
     // The summary, then the chart type and axis span for a reader without
     // the audio graph (standards sweep 2026-11-19).
     expect(plot.props.accessibilityLabel).toMatch(

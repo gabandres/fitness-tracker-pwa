@@ -70,6 +70,30 @@ export function pickerLocaleTag(locale: Locale, mode: NativeDateMode = 'dateAndT
   return mode === 'date' ? 'es-ES' : 'es-US';
 }
 
+/**
+ * True where the iOS pill's text is drawn by us, not UIKit (UX r5
+ * ignia-s-weight-W-STYLE-2): a DATE-only pill in pt-BR. The pill's format is
+ * UIKit's, and no prop reaches it. The module sizes the picker to its
+ * compressed fitting size (`systemLayoutSizeFitting(.compressed)` in
+ * `NativeDatePickerModule.swift`), and at that size UIKit drew pt_BR's medium
+ * date ("13 de dez. de 2026", its widest) on one sheet and the short one
+ * ("13/12/2026") on another. Making the field wider (r4) changed nothing: the
+ * native view reports its own width. No Portuguese locale has a worded short
+ * style, so the es-PR trick (`pickerLocaleTag`) has no pt-BR twin. The
+ * Swift fix (measure at the medium style's width) needs a binary; until
+ * then the app writes the label, and the real picker sits over it,
+ * transparent, so a tap still opens the system calendar. Pure — tested.
+ */
+export function drawsOwnPillLabel(locale: Locale, mode: NativeDateMode): boolean {
+  return locale === 'pt-BR' && mode === 'date';
+}
+
+/** The pill text {@link drawsOwnPillLabel} draws: the medium date in words,
+ *  "13 de dez. de 2026". Pure — tested. */
+export function pillDateLabel(value: Date, locale: Locale): string {
+  return formatDate(value, locale, { day: 'numeric', month: 'short', year: 'numeric' });
+}
+
 /** The Android chip's text for `mode`. Pure — tested. */
 export function dateFieldLabel(value: Date, mode: NativeDateMode, locale: Locale): string {
   const day = formatDate(value, locale, { weekday: 'short', month: 'short', day: 'numeric' });
@@ -112,6 +136,51 @@ export function NativeDateField({
   const { colors } = useTheme();
   const styles = useThemedStyles(createStyles);
   const [opening, setOpening] = useState(false);
+  // Our pill's size and the native picker's, to stretch the transparent
+  // picker over the label (`drawsOwnPillLabel`).
+  const [pill, setPill] = useState<{ w: number; h: number } | null>(null);
+  const [native, setNative] = useState<{ w: number; h: number } | null>(null);
+
+  if (Platform.OS === 'ios' && NativeDatePickerView != null && drawsOwnPillLabel(locale, mode)) {
+    const Picker = NativeDatePickerView;
+    const scale = pill && native && native.w > 0 && native.h > 0
+      ? [{ scaleX: pill.w / native.w }, { scaleY: pill.h / native.h }]
+      : undefined;
+    return (
+      <View style={[styles.iosWrap, style]}>
+        {/* The label (hidden from VoiceOver: the picker over it speaks the
+            date itself) and, on top, the picker at 2% opacity, the least
+            UIKit still hit-tests (under 1% it lets taps through). */}
+        <View
+          style={styles.pill}
+          pointerEvents="none"
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
+          onLayout={(e) => setPill({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}
+          testID={testID ? `${testID}-label` : undefined}
+        >
+          <Text style={styles.pillText} maxFontSizeMultiplier={2}>{pillDateLabel(value, locale)}</Text>
+        </View>
+        <View style={styles.pillOverlay} pointerEvents="box-none">
+          <Picker
+            mode={mode}
+            value={value.getTime()}
+            minimumDate={minimumDate ? minimumDate.getTime() : null}
+            maximumDate={maximumDate ? maximumDate.getTime() : null}
+            locale={pickerLocaleTag(locale, mode)}
+            tintColor={colors.accent}
+            pickerAccessibilityLabel={accessibilityLabel}
+            pickerTestID={testID}
+            style={{ opacity: 0.02, transform: scale }}
+            onLayout={(e) => setNative({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}
+            onChange={(e) => {
+              onChange(clampDate(new Date(e.nativeEvent.timestamp), minimumDate, maximumDate));
+            }}
+          />
+        </View>
+      </View>
+    );
+  }
 
   if (Platform.OS === 'ios' && NativeDatePickerView != null) {
     const Picker = NativeDatePickerView;
@@ -183,4 +252,19 @@ const createStyles = ({ colors }: Theme) =>
       justifyContent: 'center',
     },
     chipText: { fontSize: font.body, fontWeight: '700', color: colors.ink },
+    // UIKit's compact pill, drawn (`drawsOwnPillLabel`): 8-pt corners, 17-pt
+    // regular text, in the app's own field fill and border (the chip's).
+    pill: {
+      minHeight: 34,
+      paddingHorizontal: 11,
+      paddingVertical: 6,
+      borderRadius: 8,
+      borderWidth: 1,
+      borderColor: colors.lineStrong,
+      backgroundColor: colors.inputBg,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    pillText: { fontSize: font.body, color: colors.ink },
+    pillOverlay: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center' },
   });

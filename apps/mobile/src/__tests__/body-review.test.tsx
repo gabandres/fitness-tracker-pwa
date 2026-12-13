@@ -113,6 +113,8 @@ const titleOf = (s: Screen) => String(within(s.getByTestId('weight-title')).getB
 
 describe('the weigh-in sheet names the day it writes (bug 4, C3, U2)', () => {
   it('a past row is "Edit weigh-in · Sep 20", and its note never says Today', async () => {
+    // The past day alone: Body lists one weigh-in inline (UX r5).
+    mockState = body({ weights: { '2026-09-20': 181.5 } });
     const s = await render(<BodyScreen />);
     await fireEvent.press(s.getByTestId('weighin-2026-09-20'));
     await waitFor(() => expect(titleOf(s)).toBe('Edit weigh-in · Sep 20'));

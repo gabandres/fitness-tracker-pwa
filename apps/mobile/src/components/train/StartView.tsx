@@ -65,6 +65,7 @@ import { durationText } from './FinishSheet';
 import { readCache } from '@/lib/offline-cache';
 import { formatDate } from '@/lib/date-format';
 import { ACCESSIBILITY_FONT_SCALE, useLegendGlyphScale, useStacked } from '@/lib/font-scale';
+import { Heading } from '@/components/Heading';
 import * as haptics from '@/lib/haptics';
 import { CountUpText, enterUp, rippleClip, type usePulse } from '@/lib/motion';
 import { showToast } from '@/components/Toast';
@@ -96,16 +97,19 @@ import { ProgramSignals } from './ProgramSignals';
 import { PausedSessionCard } from './PausedSessionCard';
 
 /** History rows shown inline before "Show all" (Train review item 32): the
- *  list rendered every one of the 50 loaded sessions, every visit. 3, not 10
- *  (UX r1 ignia-t-train-M-LEN-2-1): five or more cards took the tab past two
- *  screens; the last few sessions answer "what did I do last time", and
+ *  list rendered every one of the 50 loaded sessions, every visit. 2, not 10
+ *  (UX r1 ignia-t-train-M-LEN-2-1; 3 → 2 in r5, the tab was still ~1.8
+ *  screens): the last two sessions answer "what did I do last time", and
  *  "Show all" holds the rest. */
-const HISTORY_INLINE = 3;
+export const HISTORY_INLINE = 2;
 /** Catalog rows shown inline before "Show all" — the rest live in the
- *  library sheet. 3, the most recently trained (UX r4 ignia-t-train-M-LEN-2-1):
- *  five rows kept Train near two screens long; Body shows its last weigh-ins
- *  the same way. */
-const CATALOG_INLINE = 3;
+ *  library sheet. 2, the most recently trained (UX r4/r5
+ *  ignia-t-train-M-LEN-2-1): five, then three rows kept Train over 1.5
+ *  screens. */
+export const CATALOG_INLINE = 2;
+/** The screen gutters around a Train section heading (`styles.body`'s
+ *  padding, both sides), for `Heading`'s fit estimate. */
+const SECTION_INSET = space.xl * 2;
 
 /** The template's working sets — what a session of it is measured against
  *  for "usually N min" (UX r4 ignia-r-template-card-U-OTHER-1). Warm-ups,
@@ -203,6 +207,9 @@ export function StartView({
   // ignia-t-train-P-MOB-A14-1): at 16/14 dp beside AX5 text the row read as
   // plain text, not a link.
   const linkGlyph = useLegendGlyphScale();
+  // "Empty workout" / "Log a run" one per line once two no longer fit side by
+  // side (UX r5 ignia-t-train-P-IOS-01-2: at AX5 both ran off the edges).
+  const stackLinks = useStacked();
   // The tail under the last card: the tab bar's height, not the old ~200 pt
   // band (UX r3 ignia-t-train-M-LEN-2-1).
   const insets = useSafeAreaInsets();
@@ -549,7 +556,9 @@ export function StartView({
         // below printed the same sentence a second time (Train review item 10).
         <View style={styles.nextCard} testID="next-up-empty">
           <Text style={styles.nextCaption} accessibilityRole="header">{t('train.nextUp')}</Text>
-          <Text style={styles.nextMeta}>{t('train.noTemplates')}</Text>
+          {/* A new user's hero already says "No workouts yet — pick a starter
+              below" (UX r5 ignia-f-45-U-HIER-3-1): the screen says it once. */}
+          {fresh ? null : <Text style={styles.nextMeta} testID="next-up-no-templates">{t('train.noTemplates')}</Text>}
           <Touchable
             style={styles.startBtn}
             onPress={() => setStartersOpen(true)}
@@ -578,7 +587,7 @@ export function StartView({
           things to want; neither is what you came to the tab to do. "Log a
           run" is the cardio-only start the hook had and nothing called
           (Train review item 8, ADR-0025). */}
-      <View style={styles.secondaryRow}>
+      <View style={[styles.secondaryRow, stackLinks && styles.secondaryRowStacked]} testID="train-secondary-row">
         {/* Not while a home-plan week note is on (S25 r20 V19-1): its card's
             filled "Start a bodyweight workout" IS an empty workout. */}
         {!trip && activeHomeNotes(homePlan, today).length > 0 ? null : (
@@ -675,7 +684,9 @@ export function StartView({
 
       {fresh ? null : (
       <View style={styles.sectionHead}>
-        <Text style={styles.sectionTitle} accessibilityRole="header">{t('train.templates')}</Text>
+        {/* Never split inside the word (UX r5 ignia-t-train-P-IOS-01-2: AX5
+            drew "Template / s"); Starters / + New wrap below it. */}
+        <Heading level="h3" inset={SECTION_INSET} style={styles.sectionTitle} testID="templates-heading">{t('train.templates')}</Heading>
         <View style={styles.sectionActions}>
           <Touchable
             style={styles.textAction}
@@ -729,7 +740,7 @@ export function StartView({
       {train.catalog.length ? (
         <>
           <View style={styles.sectionHead}>
-            <Text style={styles.sectionTitle} accessibilityRole="header">{t('train.exercises')}</Text>
+            <Heading level="h3" inset={SECTION_INSET} style={styles.sectionTitle}>{t('train.exercises')}</Heading>
             {train.catalog.length > CATALOG_INLINE ? (
               <Touchable
                 style={styles.textAction}
@@ -765,9 +776,14 @@ export function StartView({
         </>
       ) : null}
 
-      <Text style={styles.sectionTitle} accessibilityRole="header">{t('train.history')}</Text>
-      {train.recentSessions.length === 0 ? (
-        <Text style={styles.empty}>{t(fresh ? 'train.noWorkoutsNew' : 'train.noWorkouts')}</Text>
+      {/* Not on a new user's tab (UX r5 ignia-t-train-U-HIER-3-1): the hero
+          already says "No workouts yet", and History said it again under the
+          same Starters button. It appears with the first workout. */}
+      {fresh ? null : (
+      <Heading level="h3" inset={SECTION_INSET} style={styles.sectionTitle} testID="history-heading">{t('train.history')}</Heading>
+      )}
+      {fresh ? null : train.recentSessions.length === 0 ? (
+        <Text style={styles.empty}>{t('train.noWorkouts')}</Text>
       ) : (
         <View style={styles.list}>
           {train.recentSessions.slice(0, HISTORY_INLINE).map((s) => (

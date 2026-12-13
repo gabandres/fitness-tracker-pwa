@@ -102,10 +102,10 @@ export function DayStepper({
         // label carries it. A past day needs nothing — the value IS it.
         accessibilityLabel={dateKey === maxKey ? `${t('entry.date')}, ${label}` : t('entry.date')}
         testID={`${testIDPrefix}-day`}
-        // The field spans the slot between the steppers, as Edit entry's does
-        // (UX r4 ignia-s-weight-W-STYLE-2): shrink-wrapped, the compact pill
-        // laid out narrow and UIKit fell back to the SHORT style, so pt-BR read
-        // "13/12/2026" here and "13 de dez. de 2026" on Edit entry.
+        // The field spans the slot between the steppers, as Edit entry's does.
+        // It did not decide UIKit's format (r4's guess): the native view sizes
+        // itself, and pt-BR read "13/12/2026" on both sheets in r5. pt-BR's
+        // label is now drawn by `NativeDateField` (`drawsOwnPillLabel`).
         style={styles.field}
       />
       {/* "Today" in sight under the pill (S25 r7 BD-2, partly): the iOS pill

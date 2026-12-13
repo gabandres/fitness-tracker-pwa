@@ -25,7 +25,7 @@ import { font, space, TARGET } from '@/theme';
 import { useWorkoutIntentRouter } from '@/hooks/useStartNextWorkoutIntent';
 import { useSessionIdleRouter } from '@/hooks/useSessionIdleRouter';
 import { sweepOrphans } from '@/lib/rest-timer-activity';
-import { GLASS_BAR_HEIGHT, GLASS_BAR_TINT_ALPHA, GLASS_TAB_BAR, TAB_PILL_ALPHA, glassBarGap, withAlpha } from '@/lib/glass';
+import { GLASS_BAR_HEIGHT, GLASS_BAR_TINT_ALPHA, GLASS_TAB_BAR, TAB_FADE_ABOVE, TAB_PILL_ALPHA, glassBarGap, withAlpha } from '@/lib/glass';
 import { ACCESSIBILITY_FONT_SCALE, RelayoutBoundary, useRelayoutGeneration } from '@/lib/font-scale';
 import { useColumnGutter } from '@/lib/content-width';
 
@@ -65,9 +65,8 @@ const TAB_LABEL_MIN_FIT = 0.75;
 const TAB_ICON_SIZE = 23;
 const TAB_ICON_SIZE_LARGE = 28;
 
-/** How far above the floating capsule its backing fade starts (S25 R4
- *  SHELL-1; 28 until r5). */
-const TAB_FADE_ABOVE = 48;
+// TAB_FADE_ABOVE (how far above the capsule the fade starts) lives in
+// `lib/glass`: Today's first-log scroll clears it too (UX r5).
 /** How far the raised + stands above the capsule (`pillSlot`'s note). The
  *  fade is near-opaque from here down (S25 r5 SHELL-1): at 28 with a
  *  proportional ramp, a line of text ("Used this week …") still read in full

@@ -7,8 +7,9 @@
  * keep its steppers); and that the Android chip opens the picker and reports
  * the clamped pick — or nothing, when dismissed.
  */
+let mockProfile: Record<string, unknown> | null = null;
 jest.mock('@/lib/auth', () => ({
-  useAuth: () => ({ user: { uid: 'u1' }, profile: null }),
+  useAuth: () => ({ user: { uid: 'u1' }, profile: mockProfile }),
 }));
 
 const mockShow = jest.fn();
@@ -31,7 +32,7 @@ jest.mock('../../modules/native-date-picker', () => {
 
 import { Text } from 'react-native';
 import { act, fireEvent, renderWithProviders as render } from '@/test-utils';
-import { NativeDateField, clampDate, dateFieldLabel, pickerLocaleTag } from '@/components/NativeDatePicker';
+import { NativeDateField, clampDate, dateFieldLabel, drawsOwnPillLabel, pickerLocaleTag, pillDateLabel } from '@/components/NativeDatePicker';
 
 const bridge = jest.requireMock('../../modules/native-date-picker').__state as { view: unknown; canShow: boolean };
 
@@ -41,6 +42,7 @@ beforeEach(() => {
   jest.clearAllMocks();
   bridge.view = null;
   bridge.canShow = false;
+  mockProfile = null;
 });
 
 describe('clampDate', () => {
@@ -78,6 +80,63 @@ describe('pickerLocaleTag (S25 ES-7)', () => {
   it('passes every other locale through', () => {
     expect(pickerLocaleTag('en')).not.toBe('es-US');
     expect(pickerLocaleTag('pt-BR')).toMatch(/^pt/);
+  });
+});
+
+describe('the drawn pt-BR date pill (UX r5 ignia-s-weight-W-STYLE-2)', () => {
+  it('only a date-only pt-BR pill is drawn by the app', () => {
+    expect(drawsOwnPillLabel('pt-BR', 'date')).toBe(true);
+    expect(drawsOwnPillLabel('pt-BR', 'time')).toBe(false);
+    expect(drawsOwnPillLabel('pt-BR', 'dateAndTime')).toBe(false);
+    expect(drawsOwnPillLabel('en', 'date')).toBe(false);
+    expect(drawsOwnPillLabel('es-PR', 'date')).toBe(false);
+  });
+
+  it('reads worded, like Today: "13 de dez. de 2026", never "13/12/2026"', () => {
+    const label = pillDateLabel(new Date(2026, 11, 13), 'pt-BR');
+    expect(label).toMatch(/^13 de dez\.? de 2026$/);
+    expect(label).not.toMatch(/\//);
+  });
+
+  it('iOS pt-BR: our label under a near-transparent picker stretched over it, still the a11y element', async () => {
+    mockProfile = { preferredLocale: 'pt-BR' };
+    const { View, StyleSheet } = require('react-native');
+    const Fake = jest.fn((props: Record<string, unknown>) => <View testID="native-picker" {...props} />);
+    bridge.view = Fake;
+    const onChange = jest.fn();
+    const ui = await render(
+      <NativeDateField mode="date" value={new Date(2026, 11, 13)} onChange={onChange} accessibilityLabel="Data" testID="field" />,
+    );
+    const label = ui.getByTestId('field-label', { includeHiddenElements: true });
+    expect(label).toHaveTextContent(/13 de dez\.? de 2026/);
+    expect(label.props.accessibilityElementsHidden).toBe(true);
+    expect(label.props.pointerEvents).toBe('none');
+    const picker = ui.getByTestId('native-picker');
+    // Measured: the picker 100×30, our pill 160×36 → stretched to cover it.
+    await act(async () => {
+      label.props.onLayout({ nativeEvent: { layout: { x: 0, y: 0, width: 160, height: 36 } } });
+      picker.props.onLayout({ nativeEvent: { layout: { x: 0, y: 0, width: 100, height: 30 } } });
+    });
+    const style = StyleSheet.flatten(ui.getByTestId('native-picker').props.style);
+    expect(style.opacity).toBeGreaterThanOrEqual(0.011);
+    expect(style.opacity).toBeLessThan(0.05);
+    expect(style.transform).toEqual([{ scaleX: 1.6 }, { scaleY: 1.2 }]);
+    const props = Fake.mock.calls[Fake.mock.calls.length - 1][0] as Record<string, any>;
+    expect(props.pickerAccessibilityLabel).toBe('Data');
+    await act(async () => {
+      props.onChange({ nativeEvent: { timestamp: new Date(2026, 11, 1).getTime() } });
+    });
+    expect((onChange.mock.calls[0][0] as Date).getDate()).toBe(1);
+  });
+
+  it('iOS en: the system pill as before, no drawn label', async () => {
+    const { View } = require('react-native');
+    bridge.view = jest.fn((props: Record<string, unknown>) => <View testID="native-picker" {...props} />);
+    const ui = await render(
+      <NativeDateField mode="date" value={new Date(2026, 11, 13)} onChange={jest.fn()} accessibilityLabel="Date" testID="field" />,
+    );
+    expect(ui.queryByTestId('field-label')).toBeNull();
+    expect(ui.getByTestId('native-picker')).toBeTruthy();
   });
 });
 

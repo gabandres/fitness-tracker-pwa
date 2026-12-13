@@ -1,7 +1,7 @@
 import Ionicons from '@/components/Icon';
 import { type Href, router, useFocusEffect, useLocalSearchParams, useScrollToTop } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Platform, RefreshControl, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { type LayoutChangeEvent, Platform, RefreshControl, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import Animated, {
   Extrapolation,
   interpolate,
@@ -82,7 +82,7 @@ import { recordPositiveMoment } from '@/lib/reviewPrompt';
 import { useTheme, useThemedStyles, type Theme } from '@/lib/theme-context';
 import { contentColumn, font, headerTitle, radius, space, TARGET, type } from '@/theme';
 import { formatDate } from '@/lib/date-format';
-import { TAB_SCROLL_BAND, tabTailBand } from '@/lib/glass';
+import { TAB_SCROLL_BAND, tabReadableBottom } from '@/lib/glass';
 import { useActiveWorkout } from '@/lib/active-workout-signal';
 import { PILL_TAB_CLEARANCE } from '@/components/train/ActiveWorkoutPill';
 import { useLargeTitle } from '@/lib/font-scale';
@@ -92,6 +92,9 @@ import { useLargeTitle } from '@/lib/font-scale';
 const FOOD_INDEX_WARM_DELAY_MS = 2500;
 /** After the first log's sheet closes: its slide-out and the new row's layout. */
 const FIRST_LOG_SCROLL_DELAY_MS = 450;
+/** How long after that scroll a re-layout of the meals block (the new row
+ *  landing late) scrolls again (UX r5 ignia-f-30-U-EMPTY-3-1). */
+const FIRST_LOG_FOLLOW_MS = 1500;
 /** The live-workout pill's height plus its clearance over the tab bar: what
  *  Today's scroll adds at its foot while a workout runs (`ActiveWorkoutPill`). */
 const PILL_BAND = TARGET + space.xs + PILL_TAB_CLEARANCE;
@@ -521,27 +524,55 @@ function TodayScreen({ onRetry }: { onRetry: () => void }) {
   const viewportH = useRef(0);
   const prevEverLogged = useRef(everLogged);
   const firstLogPending = useRef(false);
+  // Open while the first log's scroll may still follow the meals block: a
+  // re-layout in this window (the new row landing after the delay) scrolls
+  // again to the block's NEW bottom (UX r5 ignia-f-30-U-EMPTY-3-1: the block
+  // was measured before the row laid out, and the row stopped half under the
+  // tab bar's fade).
+  const firstLogFollow = useRef(false);
+  const scrollToMeals = useCallback(() => {
+    const box = mealsBox.current;
+    if (!box) return;
+    const y = firstLogScrollTarget({
+      blockY: box.y,
+      blockH: box.h,
+      viewportH: viewportH.current,
+      // The capsule AND the fade above it: the whole new row — name, time,
+      // kcal, protein — is readable, not just above the capsule.
+      coveredBottom: tabReadableBottom(insets.bottom),
+      currentY: scrollY.value,
+      topClear: space.lg,
+    });
+    if (y != null) scrollRef.current?.scrollTo({ y, animated: true });
+  }, [insets.bottom, scrollY]);
+  const onMealsLayout = useCallback(
+    (e: LayoutChangeEvent) => {
+      const { y, height } = e.nativeEvent.layout;
+      const prev = mealsBox.current;
+      mealsBox.current = { y, h: height };
+      if (firstLogFollow.current && (!prev || prev.y !== y || prev.h !== height)) scrollToMeals();
+    },
+    [scrollToMeals],
+  );
   useEffect(() => {
     if (prevEverLogged.current === false && everLogged === true) firstLogPending.current = true;
     prevEverLogged.current = everLogged;
     if (!firstLogPending.current || diary.sheetOpen) return;
-    // After the sheet's close and the new row's layout.
+    // After the sheet's close and the new row's layout; then a short window
+    // in which a late re-layout of the block scrolls again.
+    let stop: ReturnType<typeof setTimeout> | undefined;
     const timer = setTimeout(() => {
       firstLogPending.current = false;
-      const box = mealsBox.current;
-      if (!box) return;
-      const y = firstLogScrollTarget({
-        blockY: box.y,
-        blockH: box.h,
-        viewportH: viewportH.current,
-        coveredBottom: tabTailBand(insets.bottom),
-        currentY: scrollY.value,
-        topClear: space.lg,
-      });
-      if (y != null) scrollRef.current?.scrollTo({ y, animated: true });
+      firstLogFollow.current = true;
+      scrollToMeals();
+      stop = setTimeout(() => { firstLogFollow.current = false; }, FIRST_LOG_FOLLOW_MS);
     }, FIRST_LOG_SCROLL_DELAY_MS);
-    return () => clearTimeout(timer);
-  }, [everLogged, diary.sheetOpen, insets.bottom, scrollY]);
+    return () => {
+      clearTimeout(timer);
+      if (stop) clearTimeout(stop);
+      firstLogFollow.current = false;
+    };
+  }, [everLogged, diary.sheetOpen, scrollToMeals]);
   const headerEdge = useAnimatedStyle(() => ({
     opacity: interpolate(scrollY.value, [0, HEADER_EDGE_FADE], [0, 1], Extrapolation.CLAMP),
   }));
@@ -1368,7 +1399,7 @@ function TodayScreen({ onRetry }: { onRetry: () => void }) {
               + button. */}
           <Animated.View
             entering={enterUp(todayLogs.length === 0 ? 4 : 3)}
-            onLayout={(e) => { mealsBox.current = { y: e.nativeEvent.layout.y, h: e.nativeEvent.layout.height }; }}
+            onLayout={onMealsLayout}
             testID="today-meals-block"
           >
             <MealEntries

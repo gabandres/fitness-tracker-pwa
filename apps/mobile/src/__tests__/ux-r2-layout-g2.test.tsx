@@ -49,12 +49,15 @@ describe('the hero caption fits the ring (t-today-01, three findings)', () => {
   });
 });
 
-describe('Body shows 2 weigh-ins inline (ignia-t-body-M-LEN-2-1, r3)', () => {
+describe('Body shows 1 weigh-in inline (ignia-t-body-M-LEN-2-1, r3 → r5)', () => {
   it('the chart plots the rest', () => {
     jest.isolateModules(() => {
       // Read from the source: the screen module pulls the whole Body tree.
       const src = require('fs').readFileSync(require('path').join(__dirname, '../app/(app)/body.tsx'), 'utf8');
-      expect(src).toMatch(/const WEIGH_PREVIEW = 2;/);
+      expect(src).toMatch(/const WEIGH_PREVIEW = 1;/);
+      // r5: the hero chart is shorter too (140 → 116).
+      const chart = require('fs').readFileSync(require('path').join(__dirname, '../components/body/WeightChart.tsx'), 'utf8');
+      expect(chart).toMatch(/export const WEIGHT_CHART_HEIGHT = 116;/);
     });
   });
 });

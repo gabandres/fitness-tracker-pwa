@@ -113,7 +113,8 @@ describe('copy', () => {
 
 describe('SHELL-1 — the tab bar fade', () => {
   it('reaches further above the capsule and is near-opaque at the + ', () => {
-    const src = read('app/(app)/_layout.tsx');
+    // TAB_FADE_ABOVE moved to lib/glass in UX r5 (Today's first-log scroll clears it too).
+    const src = read('app/(app)/_layout.tsx') + read('lib/glass.ts');
     const num = (name: string) => Number(new RegExp(`const ${name} = ([\\d.]+);`).exec(src)?.[1]);
     expect(num('TAB_FADE_ABOVE')).toBeGreaterThanOrEqual(40);
     expect(num('TAB_FADE_AT_FAB')).toBeGreaterThanOrEqual(0.9);

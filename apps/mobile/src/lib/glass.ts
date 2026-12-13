@@ -68,6 +68,22 @@ export function tabTailBand(insetBottom: number): number {
   return tabBarOverlap(insetBottom) + FAB_PROUD + space.lg;
 }
 
+/** How far above the floating capsule its backing fade starts (S25 R4
+ *  SHELL-1; 28 until r5). `_layout`'s `TabBarFade` draws from here. */
+export const TAB_FADE_ABOVE = 48;
+
+/**
+ * How much of a tab's bottom edge nothing can be READ through: the capsule
+ * and the fade that rises above it (glass), or the + that overhangs the
+ * opaque bar. A row brought into view for the user to read (Today's first
+ * log) clears this, not just {@link tabTailBand}, which ends inside the
+ * fade's ramp (UX r5 ignia-f-30-U-EMPTY-3-1: "Banana, raw" scrolled up with
+ * its time and kcal still under the fade).
+ */
+export function tabReadableBottom(insetBottom: number): number {
+  return Math.max(tabTailBand(insetBottom), GLASS_TAB_BAR ? tabBarOverlap(insetBottom) + TAB_FADE_ABOVE + space.sm : 0);
+}
+
 /**
  * How opaque the selected-tab capsule is over the glass. iOS 26's own tab bar
  * draws a capsule behind the selected item for the same reason: glass takes

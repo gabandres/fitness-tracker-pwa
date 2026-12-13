@@ -406,6 +406,11 @@ describe('the home screen (bugs 6, 7, 9; items 8, 10, 14, 32)', () => {
     expect(ui.getByTestId('template-preview-row-0').props.accessibilityLabel).toBe('Bench, 3 × 8 · 170 lb');
     // Rows that do not share one prescription say their count instead.
     expect(ui.getByTestId('template-preview-row-1').props.accessibilityLabel).toBe('Row, 2 sets');
+    // The prescription sits under the name in one column, never beside it
+    // (UX r5 M-TRUNC-1: a long detail broke the name mid-word).
+    const col = within(ui.getByTestId('template-preview-col-0'));
+    expect(col.getByTestId('template-preview-name-0')).toHaveTextContent('Bench');
+    expect(col.getByTestId('template-preview-line-0')).toHaveTextContent('3 × 8 · 170 lb');
     expect(ui.getByTestId('template-preview-start')).toHaveTextContent('Start Push B');
     expect(ui.queryByTestId('template-name')).toBeNull();
     await fireEvent.press(ui.getByTestId('template-preview-start'));
@@ -413,6 +418,8 @@ describe('the home screen (bugs 6, 7, 9; items 8, 10, 14, 32)', () => {
   });
 
   it('prints "no templates" once, not twice', async () => {
+    // Not a new user (a new user's hero says it instead, UX r5 U-HIER-3).
+    mockTrain.recentSessions = [completed('s1', 10, [{ kind: 'working', weight: 100, reps: 5 }])];
     const ui = await render(<TrainScreen />);
     expect(ui.getAllByText('No templates yet. Create one to start a workout in a tap.')).toHaveLength(1);
   });
@@ -544,7 +551,42 @@ describe('the home screen (bugs 6, 7, 9; items 8, 10, 14, 32)', () => {
     expect(ui.queryByTestId('new-template')).toBeNull();
     expect(ui.queryByText('Templates')).toBeNull();
     expect(ui.getByText('No workouts yet — pick a starter below to begin.')).toBeTruthy();
-    expect(ui.getByText('No workouts yet. Pick a starter above to begin.')).toBeTruthy();
+  });
+
+  it("a new user's tab says \"no workouts yet\" once: no History heading, no Next up line (UX r5 U-HIER-3)", async () => {
+    const ui = await render(<TrainScreen />);
+    expect(ui.getAllByText(/no workouts yet/i)).toHaveLength(1);
+    expect(ui.queryByTestId('history-heading')).toBeNull();
+    expect(ui.queryByTestId('next-up-no-templates')).toBeNull();
+    expect(ui.queryByText('No templates yet. Create one to start a workout in a tap.')).toBeNull();
+  });
+
+  it('at AX5 the start links stack and the section heading is capped to fit its longest word (UX r5 P-IOS-01-2)', async () => {
+    mockTrain.recentSessions = [completed('s1', 10, [{ kind: 'working', weight: 100, reps: 5 }])];
+    const rn = jest.requireActual('react-native');
+    const spy = jest.spyOn(rn, 'useWindowDimensions').mockReturnValue({ width: 390, height: 844, scale: 3, fontScale: 3.571 });
+    try {
+      const ui = await render(<TrainScreen />);
+      const row = rn.StyleSheet.flatten(ui.getByTestId('train-secondary-row').props.style);
+      expect(row.flexDirection).toBe('column');
+      const cap = ui.getByTestId('templates-heading').props.maxFontSizeMultiplier;
+      expect(cap).toBeLessThan(3.571);
+      // "Templates" at 20pt × cap, ~0.6em a glyph, fits 390 − 48.
+      expect(20 * cap * 0.6 * 'Templates'.length).toBeLessThanOrEqual(390 - 48 + 1);
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
+  it('at standard text the start links sit side by side', async () => {
+    const rn = jest.requireActual('react-native');
+    const spy = jest.spyOn(rn, 'useWindowDimensions').mockReturnValue({ width: 390, height: 844, scale: 3, fontScale: 1 });
+    try {
+      const ui = await render(<TrainScreen />);
+      expect(rn.StyleSheet.flatten(ui.getByTestId('train-secondary-row').props.style).flexDirection).toBe('row');
+    } finally {
+      spy.mockRestore();
+    }
   });
 
   it('with a workout logged, the Templates heading and its links come back', async () => {
@@ -553,9 +595,10 @@ describe('the home screen (bugs 6, 7, 9; items 8, 10, 14, 32)', () => {
     expect(ui.getByTestId('browse-starters')).toBeTruthy();
     expect(ui.getByTestId('new-template')).toBeTruthy();
     expect(ui.queryByText('No workouts yet. Pick a starter above to begin.')).toBeNull();
+    expect(ui.getByTestId('history-heading')).toBeTruthy();
   });
 
-  it('Exercises shows the three most recently trained, with Show all on the heading (UX r4 M-LEN-2)', async () => {
+  it('Exercises shows the two most recently trained, with Show all on the heading (UX r4 M-LEN-2)', async () => {
     const saved = mockTrain.catalog;
     mockTrain.catalog = [
       ...saved,
@@ -571,7 +614,7 @@ describe('the home screen (bugs 6, 7, 9; items 8, 10, 14, 32)', () => {
       const ui = await render(<TrainScreen />);
       expect(ui.getByTestId('exercise-e2')).toBeTruthy();
       expect(ui.getByTestId('exercise-e3')).toBeTruthy();
-      expect(ui.getByTestId('exercise-e1')).toBeTruthy();
+      expect(ui.queryByTestId('exercise-e1')).toBeNull();
       expect(ui.queryByTestId('exercise-e4')).toBeNull();
       expect(ui.getByTestId('browse-exercises')).toHaveTextContent('Show all (4)');
     } finally {
@@ -588,12 +631,14 @@ describe('the home screen (bugs 6, 7, 9; items 8, 10, 14, 32)', () => {
     expect(catalogByRecency(cat, sessions).map((e) => e.id)).toEqual(['c', 'a', 'b', 'd']);
   });
 
-  it('caps history at three rows, with Show all for the rest (UX r1 M-LEN-2)', async () => {
+  it('caps history at two rows, with Show all for the rest (UX r1 M-LEN-2)', async () => {
     mockTrain.recentSessions = Array.from({ length: 12 }, (_, i) =>
       completed(`s${i}`, 1 + i, [{ kind: 'working', weight: 100, reps: 5 }]),
     );
     const ui = await render(<TrainScreen />);
-    expect(ui.queryByTestId('session-s3')).toBeNull();
+    expect(ui.getByTestId('session-s0')).toBeTruthy();
+    expect(ui.getByTestId('session-s1')).toBeTruthy();
+    expect(ui.queryByTestId('session-s2')).toBeNull();
     expect(ui.getByTestId('history-show-all')).toHaveTextContent('Show all (12)');
   });
 });

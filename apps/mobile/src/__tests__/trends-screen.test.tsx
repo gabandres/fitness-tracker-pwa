@@ -422,6 +422,34 @@ describe('the budget face', () => {
     expect(within(view.getByTestId('budget-bar-area')).getByTestId('budget-strip')).toBeTruthy();
   });
 
+  // UX r5 ignia-f-43-trends-new-OQ-1 / M-TRUNC-1-1 / U-OTHER-1: a Sunday
+  // sign-up's first week is that one day — no six "assumed" days before it.
+  it("a new account's first week starts on its first day", async () => {
+    const b = computeWeeklyBudget(WEEK.map((k, i) => day(k, i === 6 ? 122 : 0)), 7, 1720, undefined, undefined, WEEK[6]);
+    mockTrends.mockReturnValue(state({ budget: b }));
+    const view = await render(<Trends />);
+    expect(view.getByTestId('budget-used')).toHaveTextContent('122 of 1,720 kcal');
+    expect(view.queryByTestId('budget-assumed')).toBeNull();
+    expect(view.getByTestId('budget-week')).toHaveTextContent('This week · Dec 6 · 1 × 1,720 kcal');
+    expect(view.getByTestId('budget-week').props.accessibilityLabel).toMatch(/1,720 calories at 1,720 a day/);
+    expect(view.getByTestId(`budget-bar-before-${WEEK[0]}`, { includeHiddenElements: true })).toBeTruthy();
+    expect(view.queryByTestId(`budget-bar-assumed-${WEEK[0]}`, { includeHiddenElements: true })).toBeNull();
+  });
+
+  it('"Used this week" wraps under its label rather than squeezing it, and "assumed" is explained right under it', async () => {
+    mockTrends.mockReturnValue(state());
+    const view = await render(<Trends />);
+    const row = view.getByTestId('budget-used-row');
+    expect(StyleSheet.flatten(row.props.style).flexWrap).toBe('wrap');
+    const value = StyleSheet.flatten(view.getByTestId('budget-used').props.style);
+    expect(value.flexShrink).toBe(1);
+    // The explanation is the row's next sibling, above the bars.
+    const order = view
+      .getAllByTestId(/^budget-(used-row|assumed|bar-area)$/, { includeHiddenElements: true })
+      .map((n) => n.props.testID);
+    expect(order).toEqual(['budget-used-row', 'budget-assumed', 'budget-bar-area']);
+  });
+
   it('leads with one takeaway, under its title inside the card (S25 r3 TR-3)', async () => {
     mockTrends.mockReturnValue(state());
     const view = await render(<Trends />);

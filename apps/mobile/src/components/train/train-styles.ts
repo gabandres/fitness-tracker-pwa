@@ -465,7 +465,7 @@ export const createStyles = ({ colors, scheme, shadow }: Theme) => StyleSheet.cr
     columnGap: space.md,
     marginTop: space.sm,
   },
-  sectionActions: { flexDirection: 'row', gap: space.lg, marginLeft: 'auto' },
+  sectionActions: { flexDirection: 'row', flexWrap: 'wrap', gap: space.lg, marginLeft: 'auto' },
   sectionAction: { fontSize: font.small, color: colors.teal, fontWeight: '700' },
   /** The touchable around a text action: 44pt tall whatever the text is
    *  (Train review item 16 — these measured ~18-34pt). Row, so an icon can
@@ -1032,7 +1032,9 @@ export const createStyles = ({ colors, scheme, shadow }: Theme) => StyleSheet.cr
     justifyContent: 'center',
     gap: space.xl,
   },
-  secondaryLink: { fontSize: font.small, color: colors.teal, fontWeight: '700' },
+  // One link per line at large text (UX r5 ignia-t-train-P-IOS-01-2).
+  secondaryRowStacked: { flexDirection: 'column', alignItems: 'center', gap: 0 },
+  secondaryLink: { fontSize: font.small, color: colors.teal, fontWeight: '700', textAlign: 'center' },
   secondaryBtn: { minHeight: TARGET, justifyContent: 'center', paddingHorizontal: space.sm },
 
   // ── Exercise search (catalog + shipped library) ──

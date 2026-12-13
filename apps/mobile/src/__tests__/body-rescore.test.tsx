@@ -536,20 +536,19 @@ describe('UX r3 ignia-t-body-M-LEN-2-1 — Body under 1.5 screens', () => {
     Array.from({ length: 10 }, (_, i) => [`2026-09-${String(10 + i).padStart(2, '0')}`, 180 + i / 10]),
   );
 
-  it('two weigh-in rows, and "Show all" on the Weigh-ins heading row', async () => {
+  it('one weigh-in row (UX r5), and "Show all" on the Weigh-ins heading row', async () => {
     mockState = body({ weights: many });
     const s = await render(<BodyScreen />);
     expect(s.getByTestId('weighin-2026-09-19')).toBeTruthy();
-    expect(s.getByTestId('weighin-2026-09-18')).toBeTruthy();
-    expect(s.queryByTestId('weighin-2026-09-17')).toBeNull();
+    expect(s.queryByTestId('weighin-2026-09-18')).toBeNull();
     // The link shares a parent with the heading: no line of its own.
     const link = s.getByTestId('weighins-show-all');
     expect(link).toHaveTextContent('Show all (10)');
     expect(within(link.parent!.parent!).getByText('Weigh-ins')).toBeTruthy();
   });
 
-  it('two or fewer weigh-ins: no link', async () => {
-    mockState = body();
+  it('one weigh-in: no link', async () => {
+    mockState = body({ weights: { '2026-09-20': 181.5 } });
     const s = await render(<BodyScreen />);
     expect(s.queryByTestId('weighins-show-all')).toBeNull();
   });

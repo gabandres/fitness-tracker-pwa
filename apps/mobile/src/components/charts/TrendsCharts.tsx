@@ -33,6 +33,8 @@ import Svg, { Line as SvgLine } from 'react-native-svg';
 
 /** The legend's line swatch, in px — long enough for two dash periods. */
 const LEGEND_SWATCH_W = 18;
+/** The Protein chart's plot height (UX r5 ignia-t-trends-M-LEN-2-1). */
+export const PROTEIN_CHART_H = 84;
 
 /**
  * The two lines Trends was missing (review 2026-10-04: "Trends draws no line
@@ -1233,19 +1235,23 @@ function ProteinTrendCardImpl({ keys, protein, carbs, fat, days, target, dayTarg
   return (
     <View style={styles.card} testID="protein-trend-card">
       <View style={styles.titleBlock}>
-        <Heading level="h3" size={font.body} style={styles.title}>{view.title}</Heading>
-        <View style={styles.captionRow}>
+        {/* The window beside the title, not a line under it (UX r5
+            ignia-t-trends-M-LEN-2-1: Trends ran ~2.1 screens; the Protein
+            card is what sat past 2.0). It wraps under the title when the two
+            do not fit. */}
+        <View style={styles.head}>
+          <Heading level="h3" size={font.body} style={styles.title}>{view.title}</Heading>
           {range && onRange && cap ? (
             <RangeMenu range={range} onRange={onRange} cap={cap} days={view.k.length} t={t} testID="protein-trend-window" />
           ) : (
             <Text style={styles.caption} testID="protein-trend-window">{windowCaption(view.k.length, t)}</Text>
           )}
-          {view.readout ? (
-            <Text style={styles.readout} accessibilityElementsHidden importantForAccessibility="no" testID="protein-trend-readout">
-              {view.readout}
-            </Text>
-          ) : null}
         </View>
+        {view.readout ? (
+          <Text style={styles.readout} accessibilityElementsHidden importantForAccessibility="no" testID="protein-trend-readout">
+            {view.readout}
+          </Text>
+        ) : null}
       </View>
       {selectable ? (
         <SegmentedControl
@@ -1297,10 +1303,14 @@ function ProteinTrendCardImpl({ keys, protein, carbs, fat, days, target, dayTarg
           openDay={openDay}
           audioGraph={audioGraph}
           describeSpan={describeSpan}
+          // Shorter than the 132 default (UX r5 ignia-t-trends-M-LEN-2-1,
+          // owner: shorten the Protein chart): the protein band is narrow
+          // (a few tens of grams), so the line keeps its shape at this height.
+          height={PROTEIN_CHART_H}
           testID="protein-trend-chart"
         />
       )}
-      <View style={styles.legend} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+      <View style={[styles.legend, styles.legendTight]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
         <LegendItem color={lineColor} label={t('trends.legendProteinAvg')} />
         <LegendItem color={colors.lineStrong} label={dailyLegend} dot />
         {goal > 0 && !view.targetStep ? <LegendItem color={colors.muted} label={t('trends.legendTarget')} dotted /> : null}
@@ -1351,6 +1361,9 @@ const createStyles = ({ colors }: Theme) =>
     rangeFace: { flexDirection: 'row', alignItems: 'center', gap: 4 },
     rangeFaceText: { fontSize: font.small, color: colors.teal, fontWeight: '700' },
     legend: { flexDirection: 'row', flexWrap: 'wrap', gap: space.md },
+    // Protein's legend rows sit closer (UX r5 M-LEN-2-1); the items keep
+    // their column gap.
+    legendTight: { rowGap: space.xs },
     legendItem: { flexDirection: 'row', alignItems: 'center', gap: 6 },
     legendDot: { width: 6, height: 6, borderRadius: 3 },
     legendText: { fontSize: font.small, color: colors.muted, flexShrink: 1 },

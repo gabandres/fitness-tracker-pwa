@@ -2,6 +2,7 @@ import { StyleSheet, View } from 'react-native';
 import { useT } from '@/i18n';
 import { useThemedStyles, type Theme } from '@/lib/theme-context';
 import { contentColumn, radius, space } from '@/theme';
+import { WEIGHT_CHART_HEIGHT } from './WeightChart';
 
 /**
  * The shape of Body before its numbers arrive (Body review, Pf4).
@@ -54,7 +55,7 @@ const createStyles = ({ colors, scheme }: Theme) =>
     bar: { backgroundColor: colors.heroTrack, borderRadius: radius.sm },
     barHero: { width: 160, height: 56 },
     barCaption: { width: 120, height: 14 },
-    chart: { alignSelf: 'stretch', height: 140, backgroundColor: colors.heroTrack, borderRadius: radius.md, opacity: 0.5 },
+    chart: { alignSelf: 'stretch', height: WEIGHT_CHART_HEIGHT, backgroundColor: colors.heroTrack, borderRadius: radius.md, opacity: 0.5 },
     button: { height: 56, borderRadius: radius.md, backgroundColor: colors.inputBg, marginTop: space.md },
     row: { height: 52, borderRadius: radius.md, backgroundColor: colors.card, borderWidth: 1, borderColor: scheme === 'dark' ? `${colors.lineStrong}80` : colors.line },
   });

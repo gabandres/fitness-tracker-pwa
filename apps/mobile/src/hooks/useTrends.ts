@@ -714,14 +714,18 @@ export function useTrends(rangeDays: number = 30, opts: TrendsOptions = {}): Tre
     // The floor rides along so a per-day figure below it is flagged rather
     // than presented as a plan (audit 2026-10-15). The maintenance the hero
     // prints caps any one day's share (TR-1c); none while the hero prints none.
+    // The first week starts on day one (UX r5 ignia-f-43-trends-new-OQ-1):
+    // the days before the account existed are not "assumed at target" — the
+    // same day one the maintenance chart cuts at (r4 N-FIGURE-1).
     return computeWeeklyBudget(
       days,
       week.daysElapsed,
       budgetPlan?.daily ?? targets.calorieTarget,
       calorieFloor(profile),
       budgetCap.kcal,
+      seriesFirstDay(profile, historyLogs, weights),
     );
-  }, [logs, weights, targets, boundary, focusDay, profile, budgetCap, budgetPlan]);
+  }, [logs, historyLogs, weights, targets, boundary, focusDay, profile, budgetCap, budgetPlan]);
 
   // Zone 2 (Program v2.1). Trends holds no workout listener and gets none for
   // one card (ADR-0016): each focus reads Train's `workoutSessions` cache

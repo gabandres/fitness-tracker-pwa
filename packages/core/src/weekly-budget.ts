@@ -27,11 +27,21 @@ export interface DayBudgetBar {
    *  strip should draw it as "assumed", not as an empty column. Today is
    *  never `assumed`: it is still in progress. */
   readonly assumed: boolean;
+  /** A day before the user's first day (the `firstDay` passed in): the
+   *  account did not exist, so the day is outside the budget — not eaten, not
+   *  assumed, not in {@link WeeklyBudget.weeklyBudget}. Draw it empty
+   *  (UX r5 ignia-f-43-trends-new-OQ-1). Never today or a later day. */
+  readonly preAccount: boolean;
 }
 
 export interface WeeklyBudget {
-  /** dailyTarget × 7 — the whole week's allowance. */
+  /** dailyTarget × {@link budgetDays} — the whole week's allowance. */
   readonly weeklyBudget: number;
+  /** Days of this week the budget covers: 7, or fewer in the account's first
+   *  week, which starts on its first day (UX r5 ignia-f-43-trends-new-OQ-1:
+   *  the six days before sign-up were "assumed at target" and the first
+   *  week read "on budget" on day one). */
+  readonly budgetDays: number;
   /** Daily target, echoed for the bar baseline. */
   readonly dailyTarget: number;
   /** Calories actually logged across the elapsed days of the week. What the
@@ -168,17 +178,27 @@ export function computeWeeklyBudget(
   /** The maintenance the user is shown (Trends' hero), or null/undefined
    *  before there is one. Caps a day's share; see `maintenanceCap`. */
   maintenance?: number | null,
+  /** The user's first day (`seriesFirstDay`: profile createdAt, first log,
+   *  first weigh-in), `YYYY-MM-DD`. Days of the week before it are outside
+   *  the budget ({@link DayBudgetBar.preAccount}). Null/omitted: no cut. */
+  firstDay?: string | null,
 ): WeeklyBudget | null {
   if (dailyTarget <= 0) return null;
   if (weekDays.length !== DAYS_IN_WEEK) return null;
   const elapsed = Math.min(Math.max(Math.trunc(daysElapsed), 1), DAYS_IN_WEEK);
 
-  const weeklyBudget = dailyTarget * DAYS_IN_WEEK;
   const todayIdx = elapsed - 1;
-  const isAssumed = (i: number) => i < todayIdx && !(weekDays[i].totalCalories > 0);
+  // Before day one: outside the week's budget. Today and later never are.
+  const isPre = (i: number) => firstDay != null && i < todayIdx && weekDays[i].dateKey < firstDay;
+  let preDays = 0;
+  for (let i = 0; i < todayIdx; i++) if (isPre(i)) preDays++;
+  const budgetDays = DAYS_IN_WEEK - preDays;
+  const weeklyBudget = dailyTarget * budgetDays;
+  const isAssumed = (i: number) => i < todayIdx && !isPre(i) && !(weekDays[i].totalCalories > 0);
   let consumed = 0;
   let unloggedDays = 0;
   for (let i = 0; i < elapsed; i++) {
+    if (isPre(i)) continue;
     if (isAssumed(i)) unloggedDays++;
     else consumed += Math.max(0, weekDays[i].totalCalories);
   }
@@ -219,10 +239,12 @@ export function computeWeeklyBudget(
     calories: d.totalCalories,
     elapsed: i < elapsed,
     assumed: isAssumed(i),
+    preAccount: isPre(i),
   }));
 
   return {
     weeklyBudget,
+    budgetDays,
     dailyTarget,
     consumed,
     unloggedDays,

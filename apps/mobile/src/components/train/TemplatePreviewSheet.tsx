@@ -4,7 +4,6 @@ import { Touchable } from './Touchable';
 import { BottomSheet } from '@/components/BottomSheet';
 import { SheetHeader } from '@/components/SheetHeader';
 import { useLocale, useT } from '@/i18n';
-import { useStacked } from '@/lib/font-scale';
 import { useThemedStyles } from '@/lib/theme-context';
 import { useUnitSystem } from '@/lib/use-unit-system';
 import type { WorkoutSet, WorkoutTemplate } from '@/lib/workout';
@@ -60,8 +59,6 @@ export function TemplatePreviewSheet({
   const locale = useLocale();
   const styles = useThemedStyles(createStyles);
   const unitSystem = useUnitSystem();
-  // Large text: a lift's prescription goes under its name.
-  const stacked = useStacked();
   return (
     <BottomSheet native visible={visible && tpl != null} onClose={onClose} contentStyle={styles.sheetBody} maxHeight="85%">
       {tpl ? (
@@ -101,17 +98,15 @@ export function TemplatePreviewSheet({
                   accessibilityLabel={`${ex.name}, ${spoken}`}
                   testID={`template-preview-row-${i}`}
                 >
-                  {stacked ? (
-                    <View style={{ flex: 1 }}>
-                      <Text style={styles.histDate}>{ex.name}</Text>
-                      <Text style={styles.histSub}>{line}</Text>
-                    </View>
-                  ) : (
-                    <>
-                      <Text style={[styles.histDate, { flex: 1 }]}>{ex.name}</Text>
-                      <Text style={[styles.histSub, { fontVariant: ['tabular-nums'], flexShrink: 1, textAlign: 'right' }]}>{line}</Text>
-                    </>
-                  )}
+                  {/* The prescription goes UNDER the name, at every text size
+                      and locale (UX r5 ignia-r-template-card-M-TRUNC-1-1):
+                      side by side, es-PR's "3 × 8 · 180 lb · por encima de la
+                      plantilla (170 lb)" took the row and "Bench Press" broke
+                      letter by letter. */}
+                  <View style={{ flex: 1 }} testID={`template-preview-col-${i}`}>
+                    <Text style={styles.histDate} testID={`template-preview-name-${i}`}>{ex.name}</Text>
+                    <Text style={[styles.histSub, { fontVariant: ['tabular-nums'] }]} testID={`template-preview-line-${i}`}>{line}</Text>
+                  </View>
                 </View>
               );
             })}

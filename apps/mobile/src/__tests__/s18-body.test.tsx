@@ -95,10 +95,16 @@ beforeEach(() => {
   mockShowToast.mockClear();
   mockDeleteWeighIn.mockClear();
   mockBody.error = null;
+  mockBody.weighIns = [...ALL_WEIGH_INS];
 });
+const ALL_WEIGH_INS = [...mockBody.weighIns];
+// Body shows ONE weigh-in inline since UX r5 (ignia-t-body-M-LEN-2-1): the
+// past-row tests list only the past day, so it is that row.
+const pastOnly = () => { mockBody.weighIns = [{ dateKey: '2026-09-20', weight: 181.5 }]; };
 
 describe('Body — past weigh-ins', () => {
   it('tapping a row opens the sheet prefilled and saves to THAT day', async () => {
+    pastOnly();
     const screen = await render(<BodyScreen />);
 
     await fireEvent.press(screen.getByTestId('weighin-2026-09-20'));
@@ -111,6 +117,7 @@ describe('Body — past weigh-ins', () => {
   });
 
   it('delete is a row action, undone from the receipt — no confirm first (U5, C4)', async () => {
+    pastOnly();
     const screen = await render(<BodyScreen />);
 
     await fireEvent(screen.getByTestId('weighin-2026-09-20'), 'accessibilityAction', {
@@ -129,6 +136,7 @@ describe('Body — past weigh-ins', () => {
   });
 
   it('rows are buttons that announce their value', async () => {
+    pastOnly();
     const screen = await render(<BodyScreen />);
     const row = screen.getByTestId('weighin-2026-09-20');
     expect(row.props.accessibilityRole).toBe('button');
