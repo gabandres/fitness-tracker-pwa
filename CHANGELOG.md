@@ -4,6 +4,22 @@ Entries below that cite "the row in `apps/mobile/AGENTS.md`" mean the OTA/build
 ledger, which moved verbatim to `apps/mobile/docs/fingerprint-ledger.md` on
 2026-09-14 (AGENTS.md keeps only the current-fingerprint table).
 
+## 2026-12-13 — OTA: UX round 3 fixes
+
+Round 3 (`docs/ux/rounds/3/report.md`, 87.9/100) verified 43 round-2 fixes and left 0 High, 11 Medium, 13 Low; its
+stop rule sent three questions to the owner, who answered "do all". Fixed in `2e23bd55`:
+- **Trends** keeps the weekly answer, Maintenance, Protein and Weekly budget on top; Sleep, water and fasting sit in
+  one collapsed section. Trends, Body and Train end at the tab band; Body shows 2 weigh-ins with Show all on its
+  heading. A plan day's budget line names its guide or ceiling; Daily targets says when the usual pace applies again.
+- **iOS**: the Add sheet opens with the keyboard down when Quick add has meals (Android had it); sign-up and sign-in
+  keep the next field above the keyboard; the weight step shows lb/kg with the number pad up.
+- **Large text**: pace −/+ stay visible, the maintenance badge squares off, the History day header fits.
+- **Wording**: es-PR says "registrar" throughout and "mientras dure el plan"; ranges never break inside; pt-BR
+  calendar labels fit; "Day-complete check"; past-session "Set"; the auto-end toast names the saved length.
+- The email sign-up path is budgeted at 13 steps (its 4 account steps are typing; Apple ≈10), owner's call.
+
+Published from the PC: iOS group `b022ee10…` (`e6d2973e…`), Android vc 54 `95eb196d…`, vc 53 `398edd57…`.
+
 ## 2026-12-12 — OTA: UX round 2 fixes (full matrix: plan figures, locales, large text, first run)
 
 Round 2 was the first full round on the ux-review rubric (`docs/ux/rounds/2/report.md`, 87.7/100). The matrix was
