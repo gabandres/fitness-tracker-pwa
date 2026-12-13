@@ -16,17 +16,22 @@ appId: fit.ignia.app
       notVisible: {id: 'settings-open'}
     commands:
       - tapOn: {id: 'welcome-signin', optional: true}
-      - extendedWaitUntil: {visible: {id: 'signin-submit'}, timeout: 15000}
+      # On a 375 pt screen (iPhone SE) the form sits below the fold: scroll to each field, never assert it.
+      - extendedWaitUntil: {visible: {id: 'flame|email|signin-submit'}, timeout: 15000}
+      - scrollUntilVisible: {element: {id: 'email'}, direction: DOWN, timeout: 10000, optional: true}
       - tapOn: {id: 'email'}
       - eraseText: 80
       - inputText: ${EMAIL}
       - tapOn: {id: 'flame', optional: true}
+      - hideKeyboard
+      - scrollUntilVisible: {element: {id: 'password'}, direction: DOWN, timeout: 10000, optional: true}
       - tapOn: {id: 'toggle-password', optional: true}
       - tapOn: {id: 'password'}
       - eraseText: 80
       - inputText: ${PASSWORD}
       - pressKey: Enter
       - waitForAnimationToEnd: {timeout: 3000}
+      - scrollUntilVisible: {element: {id: 'signin-submit'}, direction: DOWN, timeout: 5000, optional: true}
       - tapOn: {id: 'signin-submit', optional: true}
       - tapOn: {text: 'Not Now', optional: true}
       - extendedWaitUntil: {visible: {id: 'settings-open|tour-skip'}, timeout: 60000}
