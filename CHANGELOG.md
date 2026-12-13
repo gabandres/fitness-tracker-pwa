@@ -4,6 +4,27 @@ Entries below that cite "the row in `apps/mobile/AGENTS.md`" mean the OTA/build
 ledger, which moved verbatim to `apps/mobile/docs/fingerprint-ledger.md` on
 2026-09-14 (AGENTS.md keeps only the current-fingerprint table).
 
+## 2026-12-12 — OTA: UX round 2 fixes (full matrix: plan figures, locales, large text, first run)
+
+Round 2 was the first full round on the ux-review rubric (`docs/ux/rounds/2/report.md`, 87.7/100). The matrix was
+en dark/light, es-PR, pt-BR, AX5 text, iPhone SE, Android and the first run, judged by two reviewers and two
+persona walkers, with two verify passes and a Fable juror. 19 of 23 round-1 findings were verified fixed. All 48 open
+findings (4 High, 21 Medium, 23 Low) were fixed in `e0917d88`:
+- **Plan figures**: while a plan runs, Settings, Daily targets and Advanced lead with its figures, and the weekly
+  budget caps a day at the plan's ceiling.
+- **Trends**: today counts once it has a meal, "Where you stand" adds this week's average, and the maintenance axis
+  has kcal. History weeks start on Monday.
+- **Locale**: weights and large numbers follow the app locale (pt-BR "179,8 lb", "2.731"). es-PR/pt-BR say
+  "g de proteína", with grammar and calque fixes. The tour points to the gear.
+- **Large text and small screens**: the hero caption wraps inside the ring, Quick add macros wrap, the measurement
+  sheet's header scrolls, Train pills fit, and Body shows 3 weigh-ins.
+- **Today**: a "Log today's weight" row shows until today has a weigh-in.
+- **First run**: the first name is optional, Next moves through every sign-up field, goal and activity advance on
+  tap, step 6 has Back and loses its duplicate button, and the first log no longer repeats "kcal left".
+
+Open owner question: the sign-up keyboard hand test on an iPhone SE. OTA groups: iOS `acc50589…` (build 75),
+Android vc 54 `0094f459…`, vc 53 `b4668bf6…`.
+
 ## 2026-12-12 — OTA: UX round 1 fixes (plan figures agree across screens)
 
 First round on the ux-review rubric (`docs/ux/rounds/1/report.md`): Maestro capture on the iOS simulator, two reviewers
