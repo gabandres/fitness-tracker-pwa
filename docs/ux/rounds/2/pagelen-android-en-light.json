@@ -1,0 +1,36 @@
+{
+  "page_length": {
+    "t-body": {
+      "screens": 2.47,
+      "source": "scroll",
+      "evidence": "docs\\ux\\rounds\\2\\scroll-android-en-light.json",
+      "list_page": false
+    },
+    "t-settings": {
+      "screens": 3.51,
+      "source": "scroll",
+      "evidence": "docs\\ux\\rounds\\2\\scroll-android-en-light.json",
+      "list_page": true
+    },
+    "t-today": {
+      "screens": 2.86,
+      "source": "scroll",
+      "evidence": "docs\\ux\\rounds\\2\\scroll-android-en-light.json",
+      "list_page": true
+    },
+    "t-train": {
+      "screens": 2.37,
+      "source": "scroll",
+      "evidence": "docs\\ux\\rounds\\2\\scroll-android-en-light.json",
+      "list_page": false
+    },
+    "t-trends": {
+      "screens": 3.91,
+      "source": "scroll",
+      "evidence": "docs\\ux\\rounds\\2\\scroll-android-en-light.json",
+      "list_page": false
+    }
+  },
+  "viewport": null,
+  "combo": "android-en-light"
+}

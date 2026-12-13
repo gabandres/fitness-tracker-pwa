@@ -1,0 +1,290 @@
+{
+  "round": 2,
+  "project": "ignia",
+  "mode": "full",
+  "rubric": "core 1.0.0",
+  "pack": "ios 1.0.0 + android 1.0.0 (P-MOB A1-A92)",
+  "commit": "dae9e7421 (app dc5feda4b)",
+  "capture": {
+    "engine": "Maestro, Release build, iPhone 17 + iPhone SE (3rd gen) simulators iOS 27.2; OnePlus 8T (vc 54 + OTA 6c5028c9) via adb/uiautomator",
+    "combos": {
+      "en-dark": "tabs sheets fixups settings-pages train gaps",
+      "en-light": "tabs sheets settings-pages train",
+      "es-PR-light": "tabs sheets settings-pages train",
+      "pt-BR-dark": "tabs sheets",
+      "en-dark-ax5": "tabs sheets (AX5 text)",
+      "en-dark-se": "tabs sheets (iPhone SE)",
+      "en-dark-first": "sign-up form f-01..f-04 (throwaway; Maestro typing on iOS 27 left the password empty, so no account was made)",
+      "android-en-light": "tabs, history, day, glossary, add, settings",
+      "en-dark-onb": "onboarding from a server-made throwaway account (onboard.yaml), f-05..f-48; deleted afterwards"
+    }
+  },
+  "contrast": {
+    "pairs": 78,
+    "fail": 0
+  },
+  "locale_parity": {
+    "en": 3400,
+    "es-PR": 3400,
+    "pt-BR": 3400,
+    "missing": 0
+  },
+  "mojibake": {
+    "hits": 0
+  },
+  "readability": {
+    "en": {
+      "engine": "builtin",
+      "advisory": true,
+      "languages": {
+        "en": {
+          "strings": 3400,
+          "scored": 846,
+          "long_sentences": 29,
+          "mean": {
+            "flesch_reading_ease": 85.5,
+            "flesch_kincaid_grade": 3.5
+          }
+        }
+      }
+    },
+    "es-PR": {
+      "engine": "builtin",
+      "advisory": true,
+      "languages": {
+        "es": {
+          "strings": 3400,
+          "scored": 902,
+          "long_sentences": 41,
+          "mean": {
+            "fernandez_huerta": 77.0,
+            "szigriszt_pazos": 76.2
+          }
+        }
+      }
+    }
+  },
+  "page_length": {
+    "method": "frame-offset alignment (approximate; disagrees across locales by up to ~1 screen on Trends; AX5 unmeasurable)",
+    "by_combo": {
+      "en-dark": {
+        "page_length": {
+          "t-body": {
+            "screens": 1.96,
+            "source": "scroll",
+            "evidence": "docs\\ux\\rounds\\2\\scroll-en-dark.json",
+            "list_page": false
+          },
+          "t-settings": {
+            "screens": 3.14,
+            "source": "scroll",
+            "evidence": "docs\\ux\\rounds\\2\\scroll-en-dark.json",
+            "list_page": true
+          },
+          "t-today": {
+            "screens": 2.08,
+            "source": "scroll",
+            "evidence": "docs\\ux\\rounds\\2\\scroll-en-dark.json",
+            "list_page": true
+          },
+          "t-train": {
+            "screens": 2.12,
+            "source": "scroll",
+            "evidence": "docs\\ux\\rounds\\2\\scroll-en-dark.json",
+            "list_page": false
+          },
+          "t-trends": {
+            "screens": 2.48,
+            "source": "scroll",
+            "evidence": "docs\\ux\\rounds\\2\\scroll-en-dark.json",
+            "list_page": false
+          }
+        },
+        "viewport": null,
+        "combo": "en-dark"
+      },
+      "en-light": {
+        "page_length": {
+          "t-body": {
+            "screens": 1.95,
+            "source": "scroll",
+            "evidence": "docs\\ux\\rounds\\2\\scroll-en-light.json",
+            "list_page": false
+          },
+          "t-settings": {
+            "screens": 3.14,
+            "source": "scroll",
+            "evidence": "docs\\ux\\rounds\\2\\scroll-en-light.json",
+            "list_page": true
+          },
+          "t-today": {
+            "screens": 2.07,
+            "source": "scroll",
+            "evidence": "docs\\ux\\rounds\\2\\scroll-en-light.json",
+            "list_page": true
+          },
+          "t-train": {
+            "screens": 2.12,
+            "source": "scroll",
+            "evidence": "docs\\ux\\rounds\\2\\scroll-en-light.json",
+            "list_page": false
+          },
+          "t-trends": {
+            "screens": 2.47,
+            "source": "scroll",
+            "evidence": "docs\\ux\\rounds\\2\\scroll-en-light.json",
+            "list_page": false
+          }
+        },
+        "viewport": null,
+        "combo": "en-light"
+      },
+      "es-PR-light": {
+        "page_length": {
+          "t-body": {
+            "screens": 2.0,
+            "source": "scroll",
+            "evidence": "docs\\ux\\rounds\\2\\scroll-es-PR-light.json",
+            "list_page": false
+          },
+          "t-settings": {
+            "screens": 3.26,
+            "source": "scroll",
+            "evidence": "docs\\ux\\rounds\\2\\scroll-es-PR-light.json",
+            "list_page": true
+          },
+          "t-today": {
+            "screens": 2.24,
+            "source": "scroll",
+            "evidence": "docs\\ux\\rounds\\2\\scroll-es-PR-light.json",
+            "list_page": true
+          },
+          "t-train": {
+            "screens": 2.12,
+            "source": "scroll",
+            "evidence": "docs\\ux\\rounds\\2\\scroll-es-PR-light.json",
+            "list_page": false
+          },
+          "t-trends": {
+            "screens": 1.91,
+            "source": "scroll",
+            "evidence": "docs\\ux\\rounds\\2\\scroll-es-PR-light.json",
+            "list_page": false
+          }
+        },
+        "viewport": null,
+        "combo": "es-PR-light"
+      },
+      "pt-BR-dark": {
+        "page_length": {
+          "t-body": {
+            "screens": 1.91,
+            "source": "scroll",
+            "evidence": "docs\\ux\\rounds\\2\\scroll-pt-BR-dark.json",
+            "list_page": false
+          },
+          "t-settings": {
+            "screens": 3.21,
+            "source": "scroll",
+            "evidence": "docs\\ux\\rounds\\2\\scroll-pt-BR-dark.json",
+            "list_page": true
+          },
+          "t-today": {
+            "screens": 2.12,
+            "source": "scroll",
+            "evidence": "docs\\ux\\rounds\\2\\scroll-pt-BR-dark.json",
+            "list_page": true
+          },
+          "t-train": {
+            "screens": 2.13,
+            "source": "scroll",
+            "evidence": "docs\\ux\\rounds\\2\\scroll-pt-BR-dark.json",
+            "list_page": false
+          },
+          "t-trends": {
+            "screens": 3.11,
+            "source": "scroll",
+            "evidence": "docs\\ux\\rounds\\2\\scroll-pt-BR-dark.json",
+            "list_page": false
+          }
+        },
+        "viewport": null,
+        "combo": "pt-BR-dark"
+      },
+      "android-en-light": {
+        "page_length": {
+          "t-body": {
+            "screens": 2.47,
+            "source": "scroll",
+            "evidence": "docs\\ux\\rounds\\2\\scroll-android-en-light.json",
+            "list_page": false
+          },
+          "t-settings": {
+            "screens": 3.51,
+            "source": "scroll",
+            "evidence": "docs\\ux\\rounds\\2\\scroll-android-en-light.json",
+            "list_page": true
+          },
+          "t-today": {
+            "screens": 2.86,
+            "source": "scroll",
+            "evidence": "docs\\ux\\rounds\\2\\scroll-android-en-light.json",
+            "list_page": true
+          },
+          "t-train": {
+            "screens": 2.37,
+            "source": "scroll",
+            "evidence": "docs\\ux\\rounds\\2\\scroll-android-en-light.json",
+            "list_page": false
+          },
+          "t-trends": {
+            "screens": 3.91,
+            "source": "scroll",
+            "evidence": "docs\\ux\\rounds\\2\\scroll-android-en-light.json",
+            "list_page": false
+          }
+        },
+        "viewport": null,
+        "combo": "android-en-light"
+      },
+      "en-dark-se": {
+        "page_length": {
+          "t-body": {
+            "screens": 2.34,
+            "source": "scroll",
+            "evidence": "scroll-en-dark-se.json",
+            "list_page": false
+          },
+          "t-settings": {
+            "screens": 4.21,
+            "source": "scroll",
+            "evidence": "scroll-en-dark-se.json",
+            "list_page": true
+          },
+          "t-today": {
+            "screens": 2.66,
+            "source": "scroll",
+            "evidence": "scroll-en-dark-se.json",
+            "list_page": true
+          },
+          "t-train": {
+            "screens": 1.84,
+            "source": "scroll",
+            "evidence": "scroll-en-dark-se.json",
+            "list_page": false
+          },
+          "t-trends": {
+            "screens": 3.94,
+            "source": "scroll",
+            "evidence": "scroll-en-dark-se.json",
+            "list_page": false
+          }
+        },
+        "viewport": null,
+        "combo": "en-dark-se"
+      }
+    },
+    "note": " en-dark-se (375 pt) is reported, not judged: the reference size is iPhone 17 (en-dark)."
+  },
+  "accessibility_audit": "not run"
+}

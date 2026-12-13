@@ -1,0 +1,36 @@
+{
+  "page_length": {
+    "t-body": {
+      "screens": 1.91,
+      "source": "scroll",
+      "evidence": "docs\\ux\\rounds\\2\\scroll-pt-BR-dark.json",
+      "list_page": false
+    },
+    "t-settings": {
+      "screens": 3.21,
+      "source": "scroll",
+      "evidence": "docs\\ux\\rounds\\2\\scroll-pt-BR-dark.json",
+      "list_page": true
+    },
+    "t-today": {
+      "screens": 2.12,
+      "source": "scroll",
+      "evidence": "docs\\ux\\rounds\\2\\scroll-pt-BR-dark.json",
+      "list_page": true
+    },
+    "t-train": {
+      "screens": 2.13,
+      "source": "scroll",
+      "evidence": "docs\\ux\\rounds\\2\\scroll-pt-BR-dark.json",
+      "list_page": false
+    },
+    "t-trends": {
+      "screens": 3.11,
+      "source": "scroll",
+      "evidence": "docs\\ux\\rounds\\2\\scroll-pt-BR-dark.json",
+      "list_page": false
+    }
+  },
+  "viewport": null,
+  "combo": "pt-BR-dark"
+}
