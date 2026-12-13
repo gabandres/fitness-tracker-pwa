@@ -51,7 +51,9 @@ it('ends an idle session by itself at the last set + 5 min, flagged auto-ended',
   await renderHook(() => useSessionIdle({ active: s, editingExisting: false, finishWorkout }, jest.fn(), false));
   await waitFor(() => expect(finishWorkout).toHaveBeenCalledTimes(1));
   expect(finishWorkout.mock.calls[0][0]).toEqual({ durationMin: 60, durationNote: expect.stringMatching(/^auto-ended: 100 → 60 min/) });
-  expect(mockToast).toHaveBeenCalled();
+  // The saved length is named, not a bare "(60 min)" beside "+ 5 min" (UX r3 ignia-t-train-W-UNIT-1).
+  await waitFor(() => expect(mockToast).toHaveBeenCalled());
+  expect(mockToast.mock.calls[0][0]).toMatch(/\(your last set \+ 5\smin\)\. Saved 60\smin\.$/);
   expect(mockConfirm).not.toHaveBeenCalled();
 });
 

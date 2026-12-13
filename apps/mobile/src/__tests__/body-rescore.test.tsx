@@ -526,3 +526,27 @@ describe('MS-6 — the sites line under the grid clears the keypad bar', () => {
     expect(300 - target!).toBeGreaterThanOrEqual(190 + 12);
   });
 });
+
+describe('UX r3 ignia-t-body-M-LEN-2-1 — Body under 1.5 screens', () => {
+  const many = Object.fromEntries(
+    Array.from({ length: 10 }, (_, i) => [`2026-09-${String(10 + i).padStart(2, '0')}`, 180 + i / 10]),
+  );
+
+  it('two weigh-in rows, and "Show all" on the Weigh-ins heading row', async () => {
+    mockState = body({ weights: many });
+    const s = await render(<BodyScreen />);
+    expect(s.getByTestId('weighin-2026-09-19')).toBeTruthy();
+    expect(s.getByTestId('weighin-2026-09-18')).toBeTruthy();
+    expect(s.queryByTestId('weighin-2026-09-17')).toBeNull();
+    // The link shares a parent with the heading: no line of its own.
+    const link = s.getByTestId('weighins-show-all');
+    expect(link).toHaveTextContent('Show all (10)');
+    expect(within(link.parent!.parent!).getByText('Weigh-ins')).toBeTruthy();
+  });
+
+  it('two or fewer weigh-ins: no link', async () => {
+    mockState = body();
+    const s = await render(<BodyScreen />);
+    expect(s.queryByTestId('weighins-show-all')).toBeNull();
+  });
+});

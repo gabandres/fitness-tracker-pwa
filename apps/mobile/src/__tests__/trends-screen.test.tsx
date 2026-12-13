@@ -45,6 +45,9 @@ import {
 import { act, fireEvent, renderWithProviders as render, within } from '@/test-utils';
 import Trends from '@/app/(app)/trends';
 import { openingTags } from './jsx-scan';
+import { sleepWindow, SLEEP_WINDOW_DAYS } from '@macrolog/core';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { radius } from '@/theme';
 
 /** Same rule as `a11y-roles.test.ts` (not imported: importing a test file
  *  re-registers its suites here). */
@@ -667,5 +670,74 @@ describe('every pressable on Trends announces a role', () => {
     // The budget columns are `accessible={false}` (they live inside one
     // adjustable element), which the scan treats as hidden.
     expect(findRoleless(readFileSync(join(SRC, file), 'utf8'))).toEqual([]);
+  });
+});
+
+// ─── UX round 3, group 1 ─────────────────────────────────────────
+
+describe('Sleep, water and fasting: one collapsed section at the foot (UX r3 ignia-t-trends-M-LEN-2-1)', () => {
+  const nightKeys = Array.from({ length: SLEEP_WINDOW_DAYS }, (_, i) => `2026-03-${String(i + 1).padStart(2, '0')}`);
+  const sleepCard = () => {
+    const byDay: Record<string, { hours: number; source: 'import' }> = {};
+    for (const k of nightKeys) byDay[k] = { hours: 7, source: 'import' };
+    return { kind: 'card', window: sleepWindow(byDay, nightKeys), contrast: null };
+  };
+
+  it('collapsed by default: the row, no card; a tap opens it and is remembered', async () => {
+    mockTrends.mockReturnValue(state({ sleep: sleepCard() }));
+    const ui = await render(<Trends />);
+    const toggle = ui.getByTestId('trends-habits-toggle');
+    expect(toggle).toHaveTextContent('Sleep, water and fasting');
+    expect(toggle.props.accessibilityState).toMatchObject({ expanded: false });
+    expect(ui.queryByTestId('sleep-card')).toBeNull();
+    await fireEvent.press(toggle);
+    expect(ui.getByTestId('sleep-card')).toBeTruthy();
+    expect(ui.getByTestId('trends-habits-toggle').props.accessibilityState).toMatchObject({ expanded: true });
+    expect(AsyncStorage.setItem).toHaveBeenCalledWith('trends.habits.open', 'open');
+    // Close it again so the module memo does not leak into the next test.
+    await fireEvent.press(ui.getByTestId('trends-habits-toggle'));
+    expect(ui.queryByTestId('sleep-card')).toBeNull();
+  });
+
+  it('no habit card: no section row (the stub rows render as before)', async () => {
+    mockTrends.mockReturnValue(state());
+    const ui = await render(<Trends />);
+    expect(ui.queryByTestId('trends-habits-toggle')).toBeNull();
+  });
+
+  it('it sits below the weekly budget', () => {
+    const src = readFileSync(join(__dirname, '..', 'app/(app)/trends.tsx'), 'utf8');
+    expect(src.indexOf('testID="trends-habits-section"')).toBeGreaterThan(src.indexOf('<Budget budget='));
+  });
+});
+
+describe('the last day under a plan names what is left of (UX r3 ignia-t-trends-W-UNIT-1)', () => {
+  const sunday = ['2026-12-07', '2026-12-08', '2026-12-09', '2026-12-10', '2026-12-11', '2026-12-12', '2026-12-13'];
+  const budget = () => computeWeeklyBudget(sunday.map((k, i) => day(k, [2000, 2000, 2000, 2000, 2000, 2000, 1464][i])), 7, 2200);
+
+  it('a guide: "736 kcal left to your 2,200 kcal guide"', async () => {
+    mockTrends.mockReturnValue(state({ budget: budget(), budgetBasis: 'guide', targetCalories: 2200 }));
+    const ui = await render(<Trends />);
+    expect(ui.getByTestId('budget-takeaway')).toHaveTextContent(/Today ends your week: 736\s+kcal left to your 2,200\s+kcal guide\./);
+  });
+
+  it('the usual target: unchanged', async () => {
+    mockTrends.mockReturnValue(state({ budget: budget(), targetCalories: 2200 }));
+    const ui = await render(<Trends />);
+    expect(ui.getByTestId('budget-takeaway')).toHaveTextContent(/Today ends your week: 736\s+kcal left\. /);
+  });
+});
+
+describe('the maintenance badge from AX1 (UX r3 ignia-t-trends-P-IOS-01-1)', () => {
+  afterEach(() => jest.restoreAllMocks());
+  const radiusOf = (ui: Awaited<ReturnType<typeof render>>) =>
+    StyleSheet.flatten(ui.getByTestId('tdee-badge').props.style).borderRadius;
+
+  it('a square-cornered block at accessibility sizes, a capsule below them', async () => {
+    mockTrends.mockReturnValue(state());
+    const dims = jest.spyOn(require('react-native'), 'useWindowDimensions').mockReturnValue({ width: 390, height: 844, scale: 3, fontScale: 2 });
+    expect(radiusOf(await render(<Trends />))).toBe(radius.sm);
+    dims.mockReturnValue({ width: 390, height: 844, scale: 3, fontScale: 1 });
+    expect(radiusOf(await render(<Trends />))).toBe(radius.pill);
   });
 });

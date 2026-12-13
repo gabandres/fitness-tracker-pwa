@@ -3,6 +3,7 @@ import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { DetailScrollView } from '@/components/DetailHeader';
+import { Glyph } from '@/components/charts/Glyph';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import {
   MAX_DAY_START_HOUR,
@@ -171,6 +172,7 @@ function Stepper({
 }) {
   const t = useT();
   const styles = useThemedStyles(createSettingsStyles);
+  const { colors } = useTheme();
   // Full width, the value centred between the buttons (S25 r19 ADV-2): the
   // Weekly pace stepper on Daily targets, for the same kind of value. It
   // was compact and left-aligned here.
@@ -185,7 +187,9 @@ function Stepper({
         accessibilityState={{ disabled: !canLower }}
         testID={minusTestID}
       >
-        <Text style={styles.stepText}>−</Text>
+        {/* A fixed-size glyph, not a scaled "−": at AX5 the text outgrew the
+            44-pt circle and vanished (UX r3 ignia-p-daily-targets-P-IOS-01-1). */}
+        <Glyph ios="minus" android="remove" size={20} color={colors.ink} />
       </TouchableOpacity>
       <Text style={[styles.hourValue, { fontSize: font.h3, flexShrink: 1 }]} accessibilityLabel={valueA11y} testID={valueTestID}>
         {value}
@@ -199,7 +203,7 @@ function Stepper({
         accessibilityState={{ disabled: !canRaise }}
         testID={plusTestID}
       >
-        <Text style={styles.stepText}>+</Text>
+        <Glyph ios="plus" android="add" size={20} color={colors.ink} />
       </TouchableOpacity>
     </View>
   );

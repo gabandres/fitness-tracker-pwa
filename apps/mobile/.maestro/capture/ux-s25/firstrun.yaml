@@ -22,6 +22,11 @@ appId: fit.ignia.app
 - scrollUntilVisible: {element: {id: 'email'}, direction: DOWN, timeout: 10000, optional: true}
 - tapOn: {id: 'email', optional: true}
 - inputText: ${NEW_EMAIL}
+- takeScreenshot: ${OUT}/f-04a-email-focused
+# The return key is Next: Password must be focused and visible above the keyboard (round 3 f-04).
+- pressKey: Enter
+- waitForAnimationToEnd: {timeout: 2000}
+- takeScreenshot: ${OUT}/f-04b-email-next
 - tapOn: {id: 'flame', optional: true}
 - scrollUntilVisible: {element: {id: 'password'}, direction: DOWN, timeout: 10000, optional: true}
 - tapOn: {id: 'toggle-password', optional: true}

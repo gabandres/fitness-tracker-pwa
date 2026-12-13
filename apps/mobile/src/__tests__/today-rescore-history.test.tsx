@@ -5,7 +5,7 @@
  * row, and the + lifted clear of the home indicator.
  */
 import React from 'react';
-import { fireEvent, renderWithProviders as render, within } from '@/test-utils';
+import { act, fireEvent, renderWithProviders as render, within } from '@/test-utils';
 import { type DailyLog, addDays, calendarDateKey, dayBoundaryOf, dayKeyAt, parseYmd } from '@macrolog/core';
 
 let mockDateParam = '2026-09-20';
@@ -105,7 +105,7 @@ jest.mock('@/hooks/useHistory', () => ({
   }),
 }));
 
-import DayDetail, { adjacentDays, leaveDay } from '@/app/history/[date]';
+import DayDetail, { adjacentDays, DAY_TITLE_MAX_FONT_SCALE, dayStepperMaxWidth, leaveDay } from '@/app/history/[date]';
 
 beforeEach(() => {
   mockShow.mockClear();
@@ -198,6 +198,34 @@ describe('History day — re-score', () => {
       expect(screen.getByRole('header', { name: /^Yesterday · / })).toBeTruthy();
     } finally {
       mockDateParam = '2026-09-20';
+    }
+  });
+
+  // UX r3 ignia-s-yesterday-P-MOB-A11-1: at AX5 "Yesterday · Sat, Dec 12" ran
+  // under the Back and pushed ▶ off-screen.
+  it('at large text says "Yesterday" alone, in a capsule bounded by the window', async () => {
+    const RN = require('react-native');
+    const before = { window: RN.Dimensions.get('window'), screen: RN.Dimensions.get('screen') };
+    const at = (fontScale: number) => {
+      const window = { width: 375, height: 667, scale: 2, fontScale };
+      return act(async () => RN.Dimensions.set({ window, screen: window }));
+    };
+    mockDateParam = calendarDateKey(addDays(parseYmd(dayKeyAt(new Date(), mockBoundary)), -1));
+    try {
+      await at(3.1);
+      const screen = await render(<DayDetail />);
+      const title = screen.getByTestId('day-title');
+      expect(title).toHaveTextContent('Yesterday');
+      expect(title.props.accessibilityLabel).toMatch(/^Yesterday · /);
+      expect(title.props.maxFontSizeMultiplier).toBe(DAY_TITLE_MAX_FONT_SCALE);
+      const cap = Object.assign({}, ...[screen.getByTestId('day-stepper').props.style].flat(3).filter(Boolean));
+      expect(cap.maxWidth).toBe(dayStepperMaxWidth(375));
+      // Room for both arrows and some text, and none past the right inset.
+      expect(dayStepperMaxWidth(375)).toBeLessThanOrEqual(375 - 44);
+      expect(dayStepperMaxWidth(375)).toBeGreaterThan(2 * 44 + 80);
+    } finally {
+      mockDateParam = '2026-09-20';
+      await act(async () => RN.Dimensions.set(before));
     }
   });
 

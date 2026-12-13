@@ -1296,7 +1296,12 @@ function FinishCallRow({
             })}
           </View>
         ) : null}
-        {why ? <Text style={styles.recReason} testID={`finish-call-${call.exerciseId}-reason`}>{text.reason}</Text> : null}
+        {/* Not on a lift logged in part (UX r3 ignia-r-finish-U-OTHER-1): the
+            engine's reason ("Held 8 reps on every set for 2 sessions.") is
+            why the template would step UP, and it sat over a default that
+            starts lower; the partial line under the chips is the reason
+            for that default, and the only one shown. */}
+        {why && !partial ? <Text style={styles.recReason} testID={`finish-call-${call.exerciseId}-reason`}>{text.reason}</Text> : null}
         {why && text.stall.length > 0 ? <Text style={styles.recNote}>{text.stall[0]}</Text> : null}
         {/* Why the template is the default for a lift logged in part (S25
             Train-2 kept it off then; r5 TR-1 says so beside the choice). */}

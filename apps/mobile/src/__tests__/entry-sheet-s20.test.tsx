@@ -459,10 +459,41 @@ describe('B6 — Manage, per section', () => {
     };
     await at(1);
     const screen = await render(
-      <EntrySheet visible editing={null} onSave={jest.fn()} onClose={jest.fn()} presets={[long]} onDeletePreset={jest.fn()} />,
+      <EntrySheet
+        visible
+        editing={null}
+        onSave={jest.fn()}
+        onClose={jest.fn()}
+        presets={[long, { id: 'p3', name: '3 eggs + toast', calories: 380, protein: 26 }]}
+        onDeletePreset={jest.fn()}
+      />,
     );
-    expect(RN.StyleSheet.flatten(screen.getByTestId('preset-p2').props.style).flexWrap).toBe('wrap');
+    // UX r3 ignia-s-add-empty-U-HIER-2-1: every chip stacks name over numbers,
+    // the short one as much as the long one.
+    expect(RN.StyleSheet.flatten(screen.getByTestId('preset-p2').props.style).flexDirection).toBe('column');
+    expect(RN.StyleSheet.flatten(screen.getByTestId('preset-p3').props.style).flexDirection).toBe('column');
     expect(screen.getByTestId('preset-p2-macros').props.numberOfLines).toBeUndefined();
+    await at(2);
+  });
+
+  it('lets a Recent name take two lines beside the numbers (UX r3 ignia-s-add-empty-M-TRUNC-1-1)', async () => {
+    const RN = require('react-native');
+    const at = (fontScale: number) => {
+      const window = { width: 390, height: 844, scale: 3, fontScale };
+      return act(async () => RN.Dimensions.set({ window, screen: window }));
+    };
+    await at(1);
+    const screen = await render(
+      <EntrySheet
+        visible
+        editing={null}
+        onSave={jest.fn()}
+        onClose={jest.fn()}
+        recentEntries={[{ ...recentLog, mealLabel: 'Greek yogurt, berries, granola' }]}
+        onHideRecent={jest.fn()}
+      />,
+    );
+    expect(screen.getByText('Greek yogurt, berries, granola').props.numberOfLines).toBe(2);
     await at(2);
   });
 

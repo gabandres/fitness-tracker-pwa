@@ -1,6 +1,8 @@
 import Ionicons from '@/components/Icon';
 import { memo, type ReactNode, useEffect, useMemo, useState } from 'react';
 import { FlatList, Pressable, Text, View, useWindowDimensions } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { tabTailBand } from '@/lib/glass';
 import { TRAIN_RIPPLE, Touchable } from './Touchable';
 import Animated, { type useAnimatedScrollHandler } from 'react-native-reanimated';
 import {
@@ -171,6 +173,9 @@ export function StartView({
   // round ends then clipped their first and last letters (UX r2
   // ignia-t-train-P-IOS-01-1: "eaviest set", "35 lb × 8").
   const blockChips = useStacked(ACCESSIBILITY_FONT_SCALE);
+  // The tail under the last card: the tab bar's height, not the old ~200 pt
+  // band (UX r3 ignia-t-train-M-LEN-2-1).
+  const insets = useSafeAreaInsets();
   const { colors } = useTheme();
   const unitSystem = useUnitSystem();
   // null = closed; a template = edit it; {} = create new.
@@ -367,7 +372,7 @@ export function StartView({
     return sessionStartLoad(row, completed, catalog.find((e) => e.id === row.exerciseId) ?? null);
   };
   return (
-    <Animated.ScrollView contentContainerStyle={styles.body} onScroll={onScroll} scrollEventThrottle={16} testID="train-start-scroll">
+    <Animated.ScrollView contentContainerStyle={[styles.body, { paddingBottom: tabTailBand(insets.bottom) }]} onScroll={onScroll} scrollEventThrottle={16} testID="train-start-scroll">
       {/* Outside the body's padding, so the row sits where the pinned one did. */}
       {header ? <View style={{ marginHorizontal: -space.xl, marginTop: -space.xl }}>{header}</View> : null}
       {/* Paused workouts (core `session-pause.ts`) come before anything new:

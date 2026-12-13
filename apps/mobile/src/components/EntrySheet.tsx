@@ -2050,7 +2050,10 @@ export function EntrySheet({
                   onPreviewPress={row.onEditFirst}
                 >
                   <Tappable
-                    style={[styles.presetChip, (stackedRows || !manageQuick) && styles.presetChipWrap]}
+                    // One layout for every chip (UX r3 ignia-s-add-empty-U-HIER-2-1):
+                    // the name over its numbers. Wrapping left some chips
+                    // inline and others stacked, by length, not by meaning.
+                    style={[styles.presetChip, manageQuick ? stackedRows && styles.presetChipWrap : styles.presetChipStacked]}
                     testID={`preset-${p.id}`}
                     accessibilityRole="button"
                     accessibilityLabel={
@@ -2076,11 +2079,11 @@ export function EntrySheet({
                         presets that begin alike are told apart by their
                         numbers, which stay. */}
                     <Text
-                      style={[styles.presetName, manageQuick && styles.presetNameManage, stackedRows && styles.presetNameFree]}
+                      style={[styles.presetName, manageQuick && styles.presetNameManage, (stackedRows || !manageQuick) && styles.presetNameFree]}
                       // Two lines while managing (S25 r5 QA-1): the name is all
                       // the chip says then, and it must be whole to remove the
                       // right one.
-                      numberOfLines={stackedRows ? undefined : manageQuick ? 2 : 1}
+                      numberOfLines={stackedRows ? undefined : 2}
                       maxFontSizeMultiplier={2.2}
                     >
                       {p.name}
@@ -2092,8 +2095,8 @@ export function EntrySheet({
                         ("28 g prot…"); removing is chosen by name. */}
                     {manageQuick ? null : (
                       // Never cut (UX r2 ignia-s-add-M-TRUNC-1-1): "55 g prote…"
-                      // on Android. The chip wraps, so numbers that do not fit
-                      // beside the name drop whole to a second line.
+                      // on Android. They sit whole on their own line under
+                      // the name (r3: on every chip, not only the long ones).
                       <Text style={styles.presetKcal} maxFontSizeMultiplier={2.2} testID={`preset-${p.id}-macros`}>
                         {`${formatNumber(Math.round(row.entry.calories), locale)} ${t('today.kcal')}`}
                         {row.entry.protein != null
@@ -2186,8 +2189,10 @@ export function EntrySheet({
             >
               {/* Whole, over its numbers, once the text is large (S25 AX-4):
                   two lines beside the numbers column still cut names off at
-                  AX sizes. One line at standard sizes, as before. */}
-              <Text style={[styles.rowName, stackedRows && styles.rowNameStacked]} numberOfLines={stackedRows ? undefined : 1} maxFontSizeMultiplier={2.2}>
+                  AX sizes. Up to two lines at standard sizes (UX r3
+                  ignia-s-add-empty-M-TRUNC-1-1): beside es-PR/pt-BR's wider
+                  "g de proteína" column one line cut "Greek yogurt, berries, gr…". */}
+              <Text style={[styles.rowName, stackedRows && styles.rowNameStacked]} numberOfLines={stackedRows ? undefined : 2} maxFontSizeMultiplier={2.2}>
                 {row.name}
               </Text>
               {row.tag ? <Text style={styles.rowTag} maxFontSizeMultiplier={2.2}>{row.tag}</Text> : null}
@@ -2506,11 +2511,12 @@ export function EntrySheet({
                 // The keyboard comes up with the sheet (U2): typing a food is
                 // what most opens are for, and a tap into the field first was
                 // a tap spent on nothing. Never over an edit or a carried-in
-                // draft — those open on the form, not here. On Android, not
-                // while Quick add has meals (UX r2 ignia-walk-quickadd-U-WALK-2-1):
-                // its keyboard covered the list after the 3rd chip, so a meal
+                // draft — those open on the form, not here. Not while Quick
+                // add has meals, on either platform (UX r2/r3
+                // ignia-walk-quickadd-U-WALK-2-1): the keyboard covered the
+                // list after the 3rd chip (only the 1st at AX5), so a meal
                 // saved 4th was out of reach; the field is one tap away.
-                autoFocus={visible && !editing && !(Platform.OS === 'android' && presets.length > 0)}
+                autoFocus={visible && !editing && presets.length === 0}
                 focusSignal={searchFocus}
                 onQuickLog={(est) =>
                   quickLog({ calories: est.calories, protein: est.protein, carbs: est.carbs, fat: est.fat, mealLabel: est.mealLabel })
@@ -3546,6 +3552,8 @@ const createStyles = ({ scheme, colors, shadow }: Theme) => StyleSheet.create({
   // xl (24) is a pill at one line (~44 tall) and a rounded card at two, so a
   // chip whose numbers wrapped keeps its text clear of the corners.
   presetChipWrap: { flexWrap: 'wrap', borderRadius: radius.xl },
+  // Name over numbers, left-aligned: the chip is as wide as its longer line.
+  presetChipStacked: { flexDirection: 'column', alignItems: 'flex-start', justifyContent: 'center', gap: 2, borderRadius: radius.xl },
   presetX: {
     width: 28, height: 28, borderRadius: 14,
     alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: colors.lineStrong,

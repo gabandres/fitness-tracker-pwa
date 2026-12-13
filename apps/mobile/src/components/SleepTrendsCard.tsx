@@ -320,7 +320,9 @@ export function SleepTrendsCard({
           <View style={[styles.legendSwatch, { backgroundColor: colors.ink }]} />
           <Text style={styles.legend}>
             {t('trends.sleepLegendMedian', {
-              dur: formatSleepDuration(window.medianHours, t('trends.sleepHeadline'), (n) => formatNumber(n, locale)),
+              // One unbreakable figure: "7 h / 9 min" split across lines
+              // (UX r3 ignia-t-trends-U-HIER-2-2).
+              dur: formatSleepDuration(window.medianHours, t('trends.sleepHeadline'), (n) => formatNumber(n, locale)).replace(/ /g, '\u00a0'),
             })}
           </Text>
         </View>

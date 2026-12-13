@@ -213,6 +213,9 @@ describe('a lift logged in part (S25 Train-2)', () => {
     expect(radios.indexOf('finish-keep-press')).toBeLessThan(radios.indexOf('finish-toggle-press'));
     expect(ui.queryByText(/move down/)).toBeNull();
     expect(ui.getByTestId('finish-call-press-partial')).toHaveTextContent(/too few to change the template, so next time starts at 100\slb\./);
+    // UX r3 ignia-r-finish-U-OTHER-1: the engine's "every cluster at the top"
+    // reason argued for the step up, over a default that starts lower.
+    expect(ui.queryByTestId('finish-call-press-reason')).toBeNull();
   });
 
   // S25 r23 TRN-45: the card, editor and session already showed the step

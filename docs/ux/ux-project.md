@@ -88,7 +88,7 @@ Budgets are provisional (proposed from S24's measured tap counts).
 
 | Persona | Task | Success state | Step budget |
 |---|---|---|---|
-| New user, no fitness vocabulary | Sign up → first meal logged | a row on Today, ring moved | 10 |
+| New user, no fitness vocabulary | Sign up → first meal logged | a row on Today, ring moved | 10 from the account created (Apple path ≈10 in all); email path 13, its 4 account steps are typing (owner, 2026-12-13) |
 | Daily logger | Log a meal already saved (Quick add) | row on Today | 3 |
 | Daily logger | Log a new food by search | row with kcal + protein | 5 |
 | Daily logger | Log by barcode | row on Today | 4 |

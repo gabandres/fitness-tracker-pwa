@@ -67,6 +67,12 @@ describe('dateFieldLabel', () => {
 describe('pickerLocaleTag (S25 ES-7)', () => {
   it('draws the es-PR pill in es-US, whose medium date is worded, not "11/30/2026"', () => {
     expect(pickerLocaleTag('es-PR')).toBe('es-US');
+    expect(pickerLocaleTag('es-PR', 'time')).toBe('es-US');
+    expect(pickerLocaleTag('es-PR', 'dateAndTime')).toBe('es-US');
+  });
+
+  it('draws a date-only es-PR pill day-first and lowercase, "13 dic 2026" (UX r3 ignia-s-weight-W-STYLE-1)', () => {
+    expect(pickerLocaleTag('es-PR', 'date')).toBe('es-ES');
   });
 
   it('passes every other locale through', () => {

@@ -14,6 +14,7 @@ import { capitalizeFirst } from '@/i18n/grammar';
 import { useTheme, useThemedStyles, type Theme } from '@/lib/theme-context';
 import { contentColumn, font, radius, space, TARGET } from '@/theme';
 import { formatDate, formatNumber } from '@/lib/date-format';
+import { cellMonthLabel } from '@/lib/calendar-label';
 
 // Narrow weekday letters, Monday first (Jan 2 2023 was a Monday). Built per
 // locale, not once at module load — the app language can differ from the
@@ -287,7 +288,7 @@ function HistoryCalendarScreen({ onRetry }: { onRetry: () => void }) {
               // the month, "Nov 1", "Dec 1".
               const dayNum = parseInt(cell.key.slice(8), 10);
               const withMonth = !view && (ci === 0 || dayNum === 1);
-              const label = withMonth ? formatDate(parseYmd(cell.key), locale, { month: 'short', day: 'numeric' }) : String(dayNum);
+              const label = withMonth ? cellMonthLabel(cell.key, locale) : String(dayNum);
               const mark = marks.get(cell.key) ?? null;
               const weighed = summary?.weightLb != null;
               const isToday = cell.key === todayKey;

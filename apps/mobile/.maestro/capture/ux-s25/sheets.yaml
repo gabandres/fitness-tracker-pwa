@@ -240,8 +240,9 @@ env:
 - takeScreenshot: ${OUT}/s-body-hero-tap
 - runFlow: reset.yaml
 - tapOn: {id: 'tab-body', optional: true}
+# AX5 pages run ~3x longer: 12 swipes never reached the row there (round 3).
 - repeat:
-    times: 12
+    times: 36
     while:
       notVisible: {id: 'add-measurement'}
     commands:

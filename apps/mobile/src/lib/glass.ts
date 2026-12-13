@@ -52,6 +52,22 @@ export function tabBarOverlap(insetBottom: number): number {
   return GLASS_TAB_BAR ? glassBarGap(insetBottom) + GLASS_BAR_HEIGHT : 0;
 }
 
+/** How far the raised + stands above the tab bar (`_layout`'s
+ *  `TAB_FAB_PROUD`). */
+const FAB_PROUD = 26;
+
+/**
+ * The bottom inset under a tab's LAST card: the tab bar's own height, the
+ * raised + standing above it, and one gap (UX r3 M-LEN-2: Trends, Body and
+ * Train ended in ~200 pt of empty canvas under `TAB_SCROLL_BAND`, which pads
+ * for the home indicator on top of a capsule that already clears it). Under
+ * glass the bar floats over the content, so the band is its overlap; under the
+ * opaque bar, which takes its own layout space, only the + overhangs.
+ */
+export function tabTailBand(insetBottom: number): number {
+  return tabBarOverlap(insetBottom) + FAB_PROUD + space.lg;
+}
+
 /**
  * How opaque the selected-tab capsule is over the glass. iOS 26's own tab bar
  * draws a capsule behind the selected item for the same reason: glass takes

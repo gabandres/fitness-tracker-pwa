@@ -221,7 +221,8 @@ describe('History day — re-score 3', () => {
     lunch.protein = 150;
     try {
       const view = await render(<DayDetail />);
-      expect(view.getByTestId('day-calorie-target')).toHaveTextContent('range 2,050–2,300 kcal');
+      // Joined either side of the dash: the range never breaks inside (UX r3 ignia-s-yesterday-U-OTHER-1).
+      expect(view.getByTestId('day-calorie-target')).toHaveTextContent('range 2,050\u2060–\u20602,300 kcal');
       expect(view.getByTestId('day-kcal-status')).toHaveTextContent('42 kcal under the 2,050 floor');
       expect(view.getByTestId('day-protein-target')).toHaveTextContent('of 165 g');
       expect(view.getByTestId('day-protein-status')).toHaveTextContent('150 g minimum met');

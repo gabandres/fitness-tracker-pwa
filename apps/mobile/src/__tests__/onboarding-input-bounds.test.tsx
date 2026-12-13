@@ -392,3 +392,28 @@ describe('US height band (S18-8, the other half)', () => {
     );
   });
 });
+
+describe('weight step under the number pad (UX r3 M-TRUNC-1)', () => {
+  it('scrolls the step to its end when the keyboard arrives, so the lb/kg toggle shows whole', async () => {
+    const RN = require('react-native');
+    const shows: (() => void)[] = [];
+    const realAdd = RN.Keyboard.addListener;
+    jest.spyOn(RN.Keyboard, 'addListener').mockImplementation((...a: unknown[]) => {
+      const [name, cb] = a as [string, () => void];
+      if (name === 'keyboardDidShow') shows.push(cb);
+      return realAdd.call(RN.Keyboard, name, cb);
+    });
+    const toEnd = jest.spyOn(RN.ScrollView.prototype, 'scrollToEnd').mockImplementation(() => {});
+    jest.spyOn(global, 'requestAnimationFrame').mockImplementation((cb: FrameRequestCallback) => {
+      cb(0);
+      return 0;
+    });
+    const screen = await render(<Onboarding />);
+    const before = shows.length;
+    await walkToWeight(screen);
+    expect(shows.length).toBeGreaterThan(before);
+    shows[shows.length - 1]();
+    expect(toEnd).toHaveBeenCalledWith({ animated: true });
+    jest.restoreAllMocks();
+  });
+});

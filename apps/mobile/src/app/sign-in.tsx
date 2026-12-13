@@ -11,6 +11,7 @@ import {
   TouchableOpacity,
   useWindowDimensions,
   View,
+  type LayoutChangeEvent,
 } from 'react-native';
 import Ionicons from '@/components/Icon';
 import * as AppleAuthentication from 'expo-apple-authentication';
@@ -26,6 +27,7 @@ import { type I18nKey, type TFn, useLocale, useT } from '@/i18n';
 import { ACCESSIBILITY_FONT_SCALE } from '@/lib/font-scale';
 import { enterUp } from '@/lib/motion';
 import { useRevealFocusedInput } from '@/lib/use-reveal-focused-input';
+import { nextBlockRoom } from '@/lib/sign-in-reveal';
 import { useTheme, useThemedStyles, type Theme } from '@/lib/theme-context';
 import { font, radius, space, TARGET, type } from '@/theme';
 
@@ -91,7 +93,23 @@ export default function SignIn() {
   // Android's KeyboardAwareScrollView already does this, so the ref is attached
   // on iOS only and the hook is a no-op there.
   const iosScrollRef = useRef<ScrollView>(null);
-  const { onScroll: onFormScroll, contentTopRef, revealFocused } = useRevealFocusedInput(iosScrollRef);
+  // The reveal keeps the NEXT field (or the submit) clear too (UX round 3,
+  // P-MOB-A39): with Email focused, Password sat wholly under the keyboard.
+  // Heights come from layout, so Dynamic Type and the sign-up checklist count.
+  const firstNameRef = useRef<TextInput>(null);
+  const blockH = useRef({ email: 0, password: 0, checklist: 0, submit: 0 });
+  const onBlockLayout = (key: keyof typeof blockH.current) => (e: LayoutChangeEvent) => {
+    blockH.current[key] = e.nativeEvent.layout.height;
+  };
+  const { onScroll: onFormScroll, contentTopRef, revealFocused } = useRevealFocusedInput(iosScrollRef, {
+    belowRoom: () =>
+      nextBlockRoom(TextInput.State.currentlyFocusedInput(), {
+        firstName: firstNameRef.current,
+        lastName: lastNameRef.current,
+        email: emailRef.current,
+        password: passwordRef.current,
+      }, blockH.current, { gap: space.md, signup: mode === 'signup' }),
+  });
   const onFieldFocus = Platform.OS === 'ios' ? revealFocused : undefined;
   // Where the error came from decides where it renders: a Google/Apple failure
   // under the provider buttons that raised it, a password one by the submit
@@ -416,6 +434,7 @@ export default function SignIn() {
                 <View style={[styles.field, !stackNames && styles.nameField]}>
                   <FieldLabel text={t('signIn.firstName')} styles={styles} />
                   <TextInput
+                    ref={firstNameRef}
                     style={styles.input}
                     placeholderTextColor={colors.faint}
                     autoCapitalize="words"
@@ -460,7 +479,7 @@ export default function SignIn() {
                 moment the user types. The label is hidden from screen readers
                 because the field's own accessibilityLabel says the same words —
                 one focus stop, not two. */}
-            <View style={styles.field}>
+            <View style={styles.field} onLayout={onBlockLayout('email')}>
             <FieldLabel text={t('signIn.email')} styles={styles} />
             <TextInput
               ref={emailRef}
@@ -488,7 +507,7 @@ export default function SignIn() {
             {fieldError?.field === 'email' ? <FieldError text={fieldError.text} testID="email-error" styles={styles} /> : null}
             </View>
 
-            <View style={styles.field}>
+            <View style={styles.field} onLayout={onBlockLayout('password')}>
             <FieldLabel text={t('signIn.password')} styles={styles} />
             <View style={styles.pwWrap}>
               {/* Sign-up offers a NEW password (iOS strong-password
@@ -536,7 +555,7 @@ export default function SignIn() {
             </View>
 
             {mode === 'signup' ? (
-              <Animated.View entering={FadeIn.duration(200)} style={styles.checklist}>
+              <Animated.View entering={FadeIn.duration(200)} style={styles.checklist} onLayout={onBlockLayout('checklist')}>
                 <ReqRow met={reqLen} label={t('signIn.reqLen')} styles={styles} colors={colors} />
                 <ReqRow met={reqUpper} label={t('signIn.reqUpper')} styles={styles} colors={colors} />
                 <ReqRow met={reqLower} label={t('signIn.reqLower')} styles={styles} colors={colors} />
@@ -560,6 +579,7 @@ export default function SignIn() {
             <TouchableOpacity
               style={[styles.button, busy && styles.buttonBusy]}
               onPress={onSubmit}
+              onLayout={onBlockLayout('submit')}
               disabled={busy}
               testID="signin-submit"
               accessibilityRole="button"

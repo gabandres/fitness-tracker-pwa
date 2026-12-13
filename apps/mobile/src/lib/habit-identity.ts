@@ -31,6 +31,10 @@ export const HABIT_TABS = ['sleep', 'fasting', 'water'] as const;
  *  navigating (`setPersistedTab`). */
 export const TRENDS_HABIT_TAB_KEY = 'trends.tab.habits';
 
+/** Whether Trends' "Sleep, water and fasting" section is open ('open' |
+ *  'closed'), remembered per device (UX r3: collapsed by default). */
+export const TRENDS_HABITS_OPEN_KEY = 'trends.habits.open';
+
 /**
  * The habit's identity colour, from the ACTIVE palette — pass
  * `useTheme().colors`, so the value tracks the theme. A function rather than a

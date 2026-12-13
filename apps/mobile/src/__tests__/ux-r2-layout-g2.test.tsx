@@ -49,12 +49,12 @@ describe('the hero caption fits the ring (t-today-01, three findings)', () => {
   });
 });
 
-describe('Body shows 3 weigh-ins inline (ignia-t-body-M-LEN-2-1)', () => {
+describe('Body shows 2 weigh-ins inline (ignia-t-body-M-LEN-2-1, r3)', () => {
   it('the chart plots the rest', () => {
     jest.isolateModules(() => {
       // Read from the source: the screen module pulls the whole Body tree.
       const src = require('fs').readFileSync(require('path').join(__dirname, '../app/(app)/body.tsx'), 'utf8');
-      expect(src).toMatch(/const WEIGH_PREVIEW = 3;/);
+      expect(src).toMatch(/const WEIGH_PREVIEW = 2;/);
     });
   });
 });

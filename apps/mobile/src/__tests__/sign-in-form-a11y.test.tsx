@@ -110,6 +110,24 @@ it('every sign-up field’s Next goes on to the next field (UX r2 P-MOB-A39)', a
   expect(screen.getByTestId('password').props.returnKeyType).toBe('go');
 });
 
+it('the Next key moves focus field to field, Email → Password (UX r3 P-MOB-A39)', async () => {
+  const focused: (string | undefined)[] = [];
+  jest.spyOn(RN.TextInput.prototype as unknown as { focus: () => void }, 'focus').mockImplementation(function (this: {
+    props: { testID?: string };
+  }) {
+    focused.push(this.props.testID);
+  });
+  const screen = await render(<SignIn />);
+  await openSignUp(screen);
+  await fireEvent(screen.getByTestId('firstName'), 'submitEditing');
+  await fireEvent(screen.getByTestId('lastName'), 'submitEditing');
+  await fireEvent(screen.getByTestId('email'), 'submitEditing');
+  expect(focused).toEqual(['lastName', 'email', 'password']);
+  // Email's action key keeps the keyboard up for the next field.
+  expect(screen.getByTestId('email').props.submitBehavior).toBe('submit');
+  jest.restoreAllMocks();
+});
+
 it('stacks the name row at accessibility text sizes', async () => {
   const screen = await render(<SignIn />);
   await openSignUp(screen);

@@ -92,6 +92,24 @@ describe('TRN-9— one key line over the set rows, and no "lb" hanging after eac
   });
 });
 
+describe('the past-session tile counts its sets as Finish does (UX r3 ignia-r-past-session-W-STYLE-1)', () => {
+  const one = (n: number) =>
+    ({
+      id: 's1', status: 'completed', date: new Date('2026-11-30T12:00:00Z'), templateName: 'Upper A',
+      exercises: [{ exerciseId: 'bench', name: 'Bench Press', cues: [], logStyle: 'weight-reps',
+        sets: Array.from({ length: n }, () => ({ kind: 'working', weight: 170, reps: 8, done: true })) }],
+    }) as unknown as WorkoutSession;
+  it.each([[1, 'Set', '1 set'], [3, 'Sets', '3 sets']] as const)('%i set(s): "%s", spoken "%s"', async (n, label, spoken) => {
+    const s = one(n);
+    const ui = await render(
+      <SessionDetailSheet visible session={s} history={[s]} onClose={() => {}} onEdit={() => {}} onShare={() => {}} onDelete={() => {}} />,
+    );
+    const tile = ui.getByTestId('detail-sets');
+    expect(tile.props.accessibilityLabel).toBe(spoken);
+    expect(within(tile).getByText(label)).toBeTruthy();
+  });
+});
+
 describe('TRN-5 —the glossary points at the RIR box the rows show', () => {
   it('says to tap the RIR box, with the set number as the other way in', async () => {
     const ui = await render(<TrainGlossary visible onClose={() => {}} />);

@@ -8,7 +8,7 @@ import Animated, {
   useAnimatedStyle,
   useSharedValue,
 } from 'react-native-reanimated';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   type Measurement,
   type UnitSystem,
@@ -65,7 +65,7 @@ import { CountUpText, enterUp, usePulse } from '@/lib/motion';
 import { useTheme, useThemedStyles, type Theme } from '@/lib/theme-context';
 import { contentColumn, font, radius, space, TARGET, type } from '@/theme';
 import { formatDate, formatDayRange, formatNumber, localeTag } from '@/lib/date-format';
-import { TAB_SCROLL_BAND } from '@/lib/glass';
+import { tabTailBand } from '@/lib/glass';
 import { HERO_TEXT_MAX_SCALE, useLargeTitle, useStacked } from '@/lib/font-scale';
 import { Touchable } from '@/components/Touchable';
 import { AdaptiveRow } from '@/components/AdaptiveRow';
@@ -249,9 +249,10 @@ const SHEET_HANDOFF_MAX_MS = 1200;
 
 /** Rows shown before "Show all". */
 const MEASURE_PREVIEW = 4;
-// 3 (UX r1 8 → 5, r2 5 → 3, ignia-t-body-M-LEN-2-1, M-LEN-1): the chart
-// above already plots every weigh-in; at 5 rows Body was still ~1.96 screens.
-const WEIGH_PREVIEW = 3;
+// 2 (UX r1 8 → 5, r2 5 → 3, r3 3 → 2, ignia-t-body-M-LEN-2-1, M-LEN-1): the
+// chart above already plots every weigh-in; at 3 rows Body was still ~1.83
+// screens, and the owner's bar is 1.5.
+const WEIGH_PREVIEW = 2;
 
 /** Remount boundary for Retry — see Today for why a `key` bump is the
  *  mechanism (the feed hooks expose no reload; UX_AUDIT S18-7). */
@@ -286,6 +287,7 @@ function BodyScreen({ onRetry }: { onRetry: () => void }) {
   // as one that may still be mutated, and then could not keep the
   // `weighInSections` memo below — it skipped the whole screen.
   const weighIns = body.weighIns ?? NO_WEIGH_INS;
+  const insets = useSafeAreaInsets();
   const weights = body.weights ?? {};
   const weightPoints = body.weightPoints ?? [];
   const trendPoints = body.trendPoints ?? [];
@@ -813,7 +815,7 @@ function BodyScreen({ onRetry }: { onRetry: () => void }) {
           testID="body-scroll"
           onScroll={onScroll}
           scrollEventThrottle={16}
-          contentContainerStyle={styles.body}
+          contentContainerStyle={[styles.body, { paddingBottom: tabTailBand(insets.bottom) }]}
           refreshControl={<RefreshControl refreshing={pulling} onRefresh={onPullRefresh} tintColor={colors.muted} colors={[colors.accent]} />}
         >
           {error ? (
@@ -1188,22 +1190,27 @@ function BodyScreen({ onRetry }: { onRetry: () => void }) {
           </>
           )}
 
-          <Heading level="h3" inset={48} style={styles.sectionTitle}>{t('body.history')}</Heading>
+          {/* "Show all" rides the heading's row, as Measurements' Add does
+              (UX r3 ignia-t-body-M-LEN-2-1): on a line of its own under the
+              rows it cost Body ~50 pt for one link. */}
+          <AdaptiveRow style={styles.sectionHeader}>
+            <Heading level="h3" inset={48} style={[styles.sectionTitleInline, styles.grow]}>{t('body.history')}</Heading>
+            {weighIns.length > WEIGH_PREVIEW ? (
+              <TouchableOpacity
+                onPress={() => setAllWeighIns(true)}
+                style={styles.showMore}
+                accessibilityRole="button"
+                testID="weighins-show-all"
+              >
+                <Text style={styles.link}>{t('body.showAllCount', { n: formatNumber(weighIns.length, locale) })}</Text>
+              </TouchableOpacity>
+            ) : null}
+          </AdaptiveRow>
           {weighIns.length === 0 ? (
             <Text style={styles.empty}>{t('body.noWeighIns')}</Text>
           ) : (
             <View style={styles.list}>
               {weighIns.slice(0, WEIGH_PREVIEW).map((w) => weighInRow(w, false))}
-              {weighIns.length > WEIGH_PREVIEW ? (
-                <TouchableOpacity
-                  onPress={() => setAllWeighIns(true)}
-                  style={styles.showMore}
-                  accessibilityRole="button"
-                  testID="weighins-show-all"
-                >
-                  <Text style={styles.link}>{t('body.showAllCount', { n: formatNumber(weighIns.length, locale) })}</Text>
-                </TouchableOpacity>
-              ) : null}
             </View>
           )}
 
@@ -1302,7 +1309,9 @@ const createStyles = ({ colors, shadow }: Theme) => StyleSheet.create({
   headerHelp: { marginLeft: 'auto', marginRight: space.xs, minWidth: TARGET, minHeight: TARGET, alignItems: 'center', justifyContent: 'center' },
   showMore: { minHeight: TARGET, alignItems: 'center', justifyContent: 'center' },
   // See FAB_BAND — the + button overhangs every tab's scroll area.
-  body: { ...contentColumn, padding: space.xl, paddingBottom: TAB_SCROLL_BAND, gap: space.md },
+  // `paddingBottom` is `tabTailBand`, set at the ScrollView (it needs the
+  // safe-area inset; UX r3 trimmed the old ~200 pt tail to the tab bar).
+  body: { ...contentColumn, padding: space.xl, gap: space.md },
   error: { color: colors.danger, fontSize: font.small, flex: 1 },
   errorRow: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   retryBtn: { borderWidth: 1, borderColor: colors.ink, borderRadius: radius.pill, paddingHorizontal: space.md, minHeight: TARGET, justifyContent: 'center' },

@@ -495,6 +495,26 @@ describe('quick add focus', () => {
     expect(mockDeferredFocus).toHaveBeenLastCalledWith(false);
   });
 
+  it('opens with the keyboard down when Quick add has meals, on iOS too (UX r3 ignia-walk-quickadd-U-WALK-2-1)', async () => {
+    const { Platform } = jest.requireActual<typeof import('react-native')>('react-native');
+    jest.replaceProperty(Platform, 'OS', 'ios');
+    try {
+      await render(
+        <EntrySheet
+          visible
+          editing={null}
+          onSave={jest.fn()}
+          onClose={jest.fn()}
+          presets={[{ id: 'p1', name: '3 eggs + toast', calories: 380, protein: 24 }]}
+          onDeletePreset={jest.fn()}
+        />,
+      );
+      expect(mockDeferredFocus).not.toHaveBeenCalledWith(true);
+    } finally {
+      jest.restoreAllMocks();
+    }
+  });
+
   it('never asks for focus when editing', async () => {
     await render(
       <EntrySheet

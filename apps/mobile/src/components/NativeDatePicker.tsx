@@ -56,11 +56,18 @@ export function clampDate(value: Date, min?: Date | null, max?: Date | null): Da
  * draws the pill in the locale's MEDIUM date style, and CLDR's es_PR medium
  * style is all digits ("11/30/2026") — beside our own "lun, 30 nov" labels.
  * es_US is the same Spanish with the same US conventions (month-first short
- * dates, 12-hour clock) and a worded medium style ("30 nov 2026"). Every
- * other locale is passed through. Pure — tested.
+ * dates, 12-hour clock) and a worded medium style. Every other locale is
+ * passed through. Pure — tested.
+ *
+ * A DATE-only pill is es-ES (UX r3 ignia-s-weight-W-STYLE-1): es_US's medium
+ * style drew "Dic 13, 2026" on device, month-first and capitalised, beside
+ * our own "dom, 13 dic"; es_ES's is "13 dic 2026", the app's order and case.
+ * Not for a pill with a time in it: es_ES draws a 24-hour clock, and Puerto
+ * Rico reads "1:00 p. m.".
  */
-export function pickerLocaleTag(locale: Locale): string {
-  return locale === 'es-PR' ? 'es-US' : localeTag(locale);
+export function pickerLocaleTag(locale: Locale, mode: NativeDateMode = 'dateAndTime'): string {
+  if (locale !== 'es-PR') return localeTag(locale);
+  return mode === 'date' ? 'es-ES' : 'es-US';
 }
 
 /** The Android chip's text for `mode`. Pure — tested. */
@@ -116,7 +123,7 @@ export function NativeDateField({
           minimumDate={minimumDate ? minimumDate.getTime() : null}
           maximumDate={maximumDate ? maximumDate.getTime() : null}
           minuteInterval={minuteInterval}
-          locale={pickerLocaleTag(locale)}
+          locale={pickerLocaleTag(locale, mode)}
           tintColor={colors.accent}
           pickerAccessibilityLabel={accessibilityLabel}
           pickerTestID={testID}

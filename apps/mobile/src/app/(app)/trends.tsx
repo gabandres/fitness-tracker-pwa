@@ -18,7 +18,7 @@ import Animated, {
   useReducedMotion,
   useSharedValue,
 } from 'react-native-reanimated';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   type ProteinFirstView,
   type TdeeResult,
@@ -69,7 +69,7 @@ import { TrendsAnswerCard } from '@/components/TrendsAnswerCard';
 import { useAdjustableDays } from '@/components/charts/useAdjustableDays';
 import { useTrends } from '@/hooks/useTrends';
 import { usePersistedTab } from '@/hooks/usePersistedTab';
-import { HABIT_TABS, TRENDS_HABIT_TAB_KEY, habitColor } from '@/lib/habit-identity';
+import { HABIT_TABS, TRENDS_HABITS_OPEN_KEY, TRENDS_HABIT_TAB_KEY, habitColor } from '@/lib/habit-identity';
 import { useActivitySuggestion } from '@/lib/activity-suggestion';
 import { useAuth } from '@/lib/auth';
 import { maintenanceStatusText } from '@/lib/maintenance-status';
@@ -86,8 +86,8 @@ import { CompositionLine, RecompCard } from '@/components/CompositionCards';
 import { StepsTrendCard } from '@/components/StepsTrendCard';
 import { useUnitSystem } from '@/lib/use-unit-system';
 import { useCountViewPerFocus } from '@/hooks/useCountViewPerFocus';
-import { TAB_SCROLL_BAND } from '@/lib/glass';
-import { HERO_TEXT_MAX_SCALE, useLargeTitle, useStacked } from '@/lib/font-scale';
+import { tabTailBand } from '@/lib/glass';
+import { ACCESSIBILITY_FONT_SCALE, HERO_TEXT_MAX_SCALE, useLargeTitle, useStacked } from '@/lib/font-scale';
 import { Touchable } from '@/components/Touchable';
 import { AdaptiveRow } from '@/components/AdaptiveRow';
 
@@ -156,6 +156,10 @@ function TrendsScreen({ onRetry }: { onRetry: () => void }) {
   // Header wraps at accessibility sizes (`lib/font-scale.ts`, S21).
   const largeTitle = useLargeTitle();
   const stacked = useStacked();
+  // From AX1 the hero's badge wraps, and a capsule's round ends left its first
+  // and last lines outside it (UX r3 ignia-t-trends-P-IOS-01-1): the Train
+  // chips' rule, a square-cornered block.
+  const blockBadge = useStacked(ACCESSIBILITY_FONT_SCALE);
   const router = useRouter();
   const reduceMotion = useReducedMotion();
   const { isPro } = useSubscription();
@@ -249,6 +253,13 @@ function TrendsScreen({ onRetry }: { onRetry: () => void }) {
   const habitsY = useRef(0);
   const pendingHabitsScroll = useRef<string | null>(null);
   const { habits: habitsNonce } = useLocalSearchParams<{ habits?: string }>();
+  const insets = useSafeAreaInsets();
+  // Sleep, water and fasting share ONE section at the foot of the screen,
+  // collapsed by default (UX r3 ignia-t-trends-M-LEN-2-1, owner decision:
+  // Trends in about two screens). Open or closed is remembered per device,
+  // the same AsyncStorage cache as the strip's face and the range.
+  const [habitsOpenRaw, setHabitsOpenRaw] = usePersistedTab(TRENDS_HABITS_OPEN_KEY, HABITS_OPEN_STATES, 'closed');
+  const habitsOpen = habitsOpenRaw === 'open';
   // Two-sided handshake, because the two arrival orders are both real
   // (device-found 2026-08-31: a rAF-next-frame version scrolled to y=0 on a
   // fresh mount — the param lands while `loading` still shows the spinner, so
@@ -257,20 +268,32 @@ function TrendsScreen({ onRetry }: { onRetry: () => void }) {
   //  - FRESH mount: park the nonce; the panel's onLayout completes it.
   // Reduce Motion jumps instead of gliding — a long programmatic scroll is
   // exactly the kind of large movement the setting exists to stop.
+  //  - CLOSED section (UX r3): the chip opens it, and the opened body's
+  //    onLayout completes the scroll once the cards have height, since a
+  //    scroll to the foot of a still-short page clamps short of the section.
+  const handledHabitsNonce = useRef<string | null>(null);
   useEffect(() => {
-    if (!habitsNonce) return;
+    if (!habitsNonce || handledHabitsNonce.current === habitsNonce) return;
+    handledHabitsNonce.current = habitsNonce;
     pendingHabitsScroll.current = habitsNonce;
+    if (!habitsOpen) {
+      setHabitsOpenRaw('open');
+      return;
+    }
     if (habitsY.current > 0 && scrollRef.current) {
       scrollRef.current.scrollTo({ y: habitsY.current, animated: !reduceMotion });
       pendingHabitsScroll.current = null;
     }
-  }, [habitsNonce, reduceMotion]);
-  function onHabitsLayout(y: number) {
-    habitsY.current = y;
-    if (pendingHabitsScroll.current && y > 0) {
-      scrollRef.current?.scrollTo({ y, animated: !reduceMotion });
+  }, [habitsNonce, habitsOpen, reduceMotion, setHabitsOpenRaw]);
+  function finishHabitsScroll() {
+    if (habitsOpen && pendingHabitsScroll.current && habitsY.current > 0) {
+      scrollRef.current?.scrollTo({ y: habitsY.current, animated: !reduceMotion });
       pendingHabitsScroll.current = null;
     }
+  }
+  function onHabitsLayout(y: number) {
+    habitsY.current = y;
+    finishHabitsScroll();
   }
   // The habits strip's face, remembered per device in AsyncStorage — a cache,
   // not a setting (no profile field, so no `firestore.rules` change; ADR-0034).
@@ -505,7 +528,7 @@ function TrendsScreen({ onRetry }: { onRetry: () => void }) {
           testID="trends-scroll"
           onScroll={onScroll}
           scrollEventThrottle={16}
-          contentContainerStyle={styles.body}
+          contentContainerStyle={[styles.body, { paddingBottom: tabTailBand(insets.bottom) }]}
           refreshControl={<RefreshControl refreshing={pulling} onRefresh={onPullRefresh} tintColor={colors.muted} colors={[colors.accent]} />}
         >
           {error ? (
@@ -576,7 +599,7 @@ function TrendsScreen({ onRetry }: { onRetry: () => void }) {
               onPress={() => { haptics.tap(); openBody(); }}
               testID="tdee-open-body"
             >
-              <View style={styles.badge}>
+              <View style={[styles.badge, blockBadge && styles.badgeBlock]} testID="tdee-badge">
                 <Text style={styles.badgeText} testID="tdee-status">{statusText}</Text>
               </View>
               {/* "Your maintenance" under a MEASURED badge — "estimate" there
@@ -940,85 +963,6 @@ function TrendsScreen({ onRetry }: { onRetry: () => void }) {
             <Budget budget={budget} basis={budgetBasis} capBy={budgetCapBy} onOpenDay={openDay} styles={styles} colors={colors} t={t} locale={locale} />
           </Animated.View>
 
-          {/* 3. HABITS PANEL — Sleep ⇄ Fasting ⇄ Water.
-              These were the strongest case for consolidating anything on this
-              screen: each draws a fourteen-column strip with a median line and a
-              headline number, so stacked they read as one chart rendered three
-              times.
-
-              **The strip carries exactly the faces that HAVE a card**, which is
-              the three-state contract respected rather than worked around: a tab
-              leading to a stub row is a tab promising something it cannot show.
-              With one card it renders alone with its own header; with none, the
-              stub rows render exactly as they did before.
-
-              That rule is a GENERALISATION of the two-face version, not a change
-              of policy — and generalising it is what made a third face safe to
-              add. #115 warned that a third tab would bury two faces instead of
-              one, and it would have, under the old all-or-nothing condition:
-              only 4 of 43 accounts have a water card and 2 have a fasting one,
-              so demanding all three would have shut the strip for everybody and
-              a face short of its bar would have taken the other two down with
-              it. Selecting on presence means the strip only ever holds tabs that
-              lead somewhere, and a user sees two tabs, or three, or none.
-
-              Faces WITHOUT a card still render below the panel — their stub rows
-              are how you learn the feature exists at all, and #115 §0 measured
-              that those rows are what ~90% of accounts actually meet. */}
-          {habitFaces.length >= 2 ? (
-            <>
-              <Animated.View
-                entering={enterUp(4)}
-                onLayout={(e) => onHabitsLayout(e.nativeEvent.layout.y)}
-              >
-                <PanelTabs
-                  // Each face carries its identity dot — the same hue that
-                  // tints the habit's shortcut chip on Today and its chart
-                  // bars below, so the colour follows the metric across
-                  // screens (user-requested, 2026-08-30).
-                  tabs={habitFaces.map((key) => ({
-                    key,
-                    label: t(HABIT_TAB_LABEL[key]),
-                    dot: habitColor(colors, key),
-                  }))}
-                  active={activeHabit}
-                  onSelect={setHabitTab}
-                />
-                {activeHabit === 'sleep' ? (
-                  <SleepTrendsCard sleep={sleep} hideHeader />
-                ) : activeHabit === 'fasting' ? (
-                  <FastingTrendsCard fasting={fasting} hideHeader />
-                ) : (
-                  <WaterTrendsCard water={water} hideHeader />
-                )}
-              </Animated.View>
-              {/* Each card self-gates, so these render a stub row or nothing.
-                  Guarded on `kind` anyway rather than relying on that: a face
-                  already drawn inside the panel above must not also appear
-                  below it, and `hideHeader` is not what decides that. */}
-              <Animated.View entering={enterUp(5)}>
-                {sleep.kind !== 'card' ? <SleepTrendsCard sleep={sleep} /> : null}
-                {fasting.kind !== 'card' ? <FastingTrendsCard fasting={fasting} /> : null}
-                {water.kind !== 'card' ? <WaterTrendsCard water={water} /> : null}
-              </Animated.View>
-            </>
-          ) : (
-            <>
-              <Animated.View
-                entering={enterUp(4)}
-                onLayout={(e) => onHabitsLayout(e.nativeEvent.layout.y)}
-              >
-                <SleepTrendsCard sleep={sleep} />
-              </Animated.View>
-              <Animated.View entering={enterUp(5)}>
-                <FastingTrendsCard fasting={fasting} />
-              </Animated.View>
-              <Animated.View entering={enterUp(6)}>
-                <WaterTrendsCard water={water} />
-              </Animated.View>
-            </>
-          )}
-
           {/* Evening hunger: the 7-day average and the rule it is read
               against. Self-gates on a rated day; display only. */}
           <Animated.View entering={enterUp(6)}>
@@ -1035,6 +979,79 @@ function TrendsScreen({ onRetry }: { onRetry: () => void }) {
           <Animated.View entering={enterUp(6)}>
             <Zone2TrendsCard summary={zone2} />
           </Animated.View>
+
+          {/* 3. SLEEP, WATER AND FASTING — one section at the foot, collapsed
+              by default (UX r3 ignia-t-trends-M-LEN-2-1, owner decision): the
+              three habit cards were the bulk of Trends' third screen. Drawn
+              only when at least one has a card; with none, the stub rows
+              render on their own, as before. Inside, the panel rules below
+              are unchanged. */}
+          {habitFaces.length >= 1 ? (
+            <View onLayout={(e) => onHabitsLayout(e.nativeEvent.layout.y)} testID="trends-habits-section">
+              <Touchable
+                onPress={() => { haptics.tap(); setHabitsOpenRaw(habitsOpen ? 'closed' : 'open'); }}
+                style={styles.habitsToggle}
+                accessibilityRole="button"
+                accessibilityState={{ expanded: habitsOpen }}
+                accessibilityLabel={t('trends.habitsSection')}
+                testID="trends-habits-toggle"
+              >
+                <Text style={styles.habitsToggleText} accessibilityRole="header">{t('trends.habitsSection')}</Text>
+                <Glyph ios={habitsOpen ? 'chevron.up' : 'chevron.down'} android={habitsOpen ? 'chevron-up' : 'chevron-down'} size={16} color={colors.muted} />
+              </Touchable>
+              {habitsOpen ? (
+                <View onLayout={finishHabitsScroll} testID="trends-habits-body">
+                  {habitFaces.length >= 2 ? (
+                  <>
+                    <View>
+                      <PanelTabs
+                        // Each face carries its identity dot — the same hue that
+                        // tints the habit's shortcut chip on Today and its chart
+                        // bars below, so the colour follows the metric across
+                        // screens (user-requested, 2026-08-30).
+                        tabs={habitFaces.map((key) => ({
+                          key,
+                          label: t(HABIT_TAB_LABEL[key]),
+                          dot: habitColor(colors, key),
+                        }))}
+                        active={activeHabit}
+                        onSelect={setHabitTab}
+                      />
+                      {activeHabit === 'sleep' ? (
+                        <SleepTrendsCard sleep={sleep} hideHeader />
+                      ) : activeHabit === 'fasting' ? (
+                        <FastingTrendsCard fasting={fasting} hideHeader />
+                      ) : (
+                        <WaterTrendsCard water={water} hideHeader />
+                      )}
+                    </View>
+                    {/* Each card self-gates, so these render a stub row or nothing.
+                        Guarded on `kind` anyway rather than relying on that: a face
+                        already drawn inside the panel above must not also appear
+                        below it, and `hideHeader` is not what decides that. */}
+                    {sleep.kind !== 'card' ? <SleepTrendsCard sleep={sleep} /> : null}
+                    {fasting.kind !== 'card' ? <FastingTrendsCard fasting={fasting} /> : null}
+                    {water.kind !== 'card' ? <WaterTrendsCard water={water} /> : null}
+                  </>
+                ) : (
+                  // One card: no strip; the section row already names the group,
+                  // so the card drops its own header.
+                  <>
+                    <SleepTrendsCard sleep={sleep} hideHeader={sleep.kind === 'card'} />
+                    <FastingTrendsCard fasting={fasting} hideHeader={fasting.kind === 'card'} />
+                    <WaterTrendsCard water={water} hideHeader={water.kind === 'card'} />
+                  </>
+                  )}
+                </View>
+              ) : null}
+            </View>
+          ) : (
+            <>
+              <SleepTrendsCard sleep={sleep} />
+              <FastingTrendsCard fasting={fasting} />
+              <WaterTrendsCard water={water} />
+            </>
+          )}
 
           {/* 6. Coach — the Pro AI action. Not repeated at the foot when the
               answer card at the top already offers it (S25 r2: one action,
@@ -1110,6 +1127,9 @@ function TrendsScreen({ onRetry }: { onRetry: () => void }) {
  *  tabs are now built from a filtered list, and a chain that has to stay in
  *  step with `HABIT_TABS` is the thing that goes stale when a fourth face
  *  arrives. */
+/** The Sleep, water and fasting section's two persisted states. */
+const HABITS_OPEN_STATES = ['open', 'closed'] as const;
+
 const HABIT_TAB_LABEL: Record<(typeof HABIT_TABS)[number], I18nKey> = {
   sleep: 'trends.sleepTitle',
   fasting: 'trends.fastingTitle',
@@ -1501,6 +1521,14 @@ function Budget({
   // put it over, so there is no per-day plan to offer after today.
   const short = !over && after != null && after < 0;
   const perDay = budget.perDaySuggested != null ? formatNumber(budget.perDaySuggested, locale) : '';
+  // "2,200 kcal guide" / "ceiling": what today's "left" is measured to while a
+  // plan range runs; '' on the usual target, which Today prints as "left".
+  const planRef =
+    basis === 'target'
+      ? ''
+      : t(basis === 'guide' ? 'trends.answer.weekRefGuide' : 'trends.answer.weekRefCeiling', {
+          kcal: formatNumber(budget.dailyTarget, locale),
+        });
   const onTrack =
     !over && !short && !budget.perDayBelowFloor && (after == null ? budget.remaining >= budget.leftToday : after >= budget.dailyTarget);
   const takeaway = over
@@ -1516,17 +1544,25 @@ function Budget({
           // permission to eat 1,447 over the target. It leads with today's
           // number (Today's own) and gives the earlier days' saving as the
           // reason the week is on budget, never as an amount to eat.
+          // While a plan range covers today the "left" is the gap to its
+          // guide or ceiling, and Today prints a range with no "left" — so
+          // the sentence names the figure it is left of (UX r3 W-UNIT-1).
           budget.remaining < budget.leftToday
           ? t('trends.budgetTakeShort', { kcal: remainingText, left: leftTodayText })
           : budget.leftToday < 0
-            ? t('trends.budgetTakeLastOver', { kcal: remainingText, left: leftTodayText })
+            ? planRef
+              ? t('trends.budgetTakeLastOverPlan', { kcal: remainingText, left: leftTodayText, ref: planRef })
+              : t('trends.budgetTakeLastOver', { kcal: remainingText, left: leftTodayText })
             : Math.round(budget.remaining - budget.leftToday) <= 0
               ? // Earlier days exactly on target (or unlogged, counted at
                 // it): no "came in 0 kcal under" (S25 r22 review).
-                t('trends.budgetTakeLastEven', { left: leftTodayText })
-              : t('trends.budgetTakeLast', {
+                planRef
+                ? t('trends.budgetTakeLastEvenPlan', { left: leftTodayText, ref: planRef })
+                : t('trends.budgetTakeLastEven', { left: leftTodayText })
+              : t(planRef ? 'trends.budgetTakeLastPlan' : 'trends.budgetTakeLast', {
                   left: leftTodayText,
                   saved: formatNumber(Math.round(budget.remaining - budget.leftToday), locale),
+                  ref: planRef,
                 })
         : budget.perDayBelowFloor
           ? t('trends.budgetBelowFloor', { kcal: formatNumber(after, locale), floor: perDay })
@@ -1855,7 +1891,9 @@ const createStyles = ({ colors, shadow, scheme }: Theme) =>
     // overhangs the scroll area, and 24 dp left the last element under it.
     // That is #96 — the Coach row was untappable — and it caught the fasting
     // card's footer too once #98 added a sixth element below Coach.
-    body: { ...contentColumn, padding: space.xl, paddingBottom: TAB_SCROLL_BAND, gap: space.sm },
+    // `paddingBottom` is set at the ScrollView: `tabTailBand` needs the
+    // safe-area inset (UX r3: the old band left ~200 pt under the last card).
+    body: { ...contentColumn, padding: space.xl, gap: space.sm },
     error: { color: colors.danger, fontSize: font.small, flex: 1 },
     errorRow: { flexDirection: 'row', alignItems: 'center', gap: space.md },
     retryBtn: { borderWidth: 1, borderColor: colors.ink, borderRadius: radius.pill, paddingHorizontal: space.md, minHeight: TARGET, justifyContent: 'center' },
@@ -1891,6 +1929,7 @@ const createStyles = ({ colors, shadow, scheme }: Theme) =>
     trendChipValue: { fontSize: font.small, color: colors.heroText, fontFamily: type.heading },
     badge: { backgroundColor: colors.heroTrack, borderRadius: radius.pill, paddingHorizontal: space.md, paddingVertical: 3 },
     // Sentence case, as Today writes the same status (S25 r6 TR-7).
+    badgeBlock: { borderRadius: radius.sm, paddingVertical: space.xs, marginBottom: space.xs },
     badgeText: { color: colors.heroText, fontSize: font.small, fontWeight: '600' },
     section: { fontSize: font.small, color: colors.muted, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.5, marginTop: space.lg, marginBottom: space.xs },
     card: { backgroundColor: colors.card, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.line, padding: space.lg, gap: space.sm },
@@ -1919,6 +1958,10 @@ const createStyles = ({ colors, shadow, scheme }: Theme) =>
     weekLine: { fontSize: font.small, color: colors.ink },
     dayPair: { gap: space.xs, marginTop: space.xs },
     budgetBlock: { gap: space.xs, marginTop: space.lg },
+    // The Sleep, water and fasting disclosure row: a full-width target, the
+    // section label's size so it reads as one more heading, not a card.
+    habitsToggle: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.sm, minHeight: TARGET, marginTop: space.lg, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line },
+    habitsToggleText: { flex: 1, fontSize: font.body, color: colors.ink, fontWeight: '700' },
     // The chart cards' title and readout styles (`TrendsCharts`), so the
     // budget reads as one of them.
     budgetTitle: { fontFamily: type.heading, fontSize: font.body, color: colors.ink },

@@ -6,6 +6,7 @@ import { finishSummary, formatLoad, otherSetCells, rowUnitSystem, sessionCardioS
 import { BottomSheet } from '@/components/BottomSheet';
 import { SheetHeader } from '@/components/SheetHeader';
 import { type I18nKey, useLocale, useT } from '@/i18n';
+import { plural } from '@/i18n/grammar';
 import { formatDate } from '@/lib/date-format';
 import { useTheme, useThemedStyles } from '@/lib/theme-context';
 import { useUnitSystem } from '@/lib/use-unit-system';
@@ -126,9 +127,16 @@ export function SessionDetailSheet({
               </Text>
               <Text style={styles.summaryLabel}>{t('train.summaryVolume')}</Text>
             </View>
-            <View style={styles.summaryTile} accessible accessibilityLabel={`${t('train.summarySets')}: ${counts.sets}`}>
+            {/* "1 / SET", spoken "1 set", as the Finish sheet says it (UX r3
+                ignia-r-past-session-W-STYLE-1): it read "1 / SETS", "Sets: 1". */}
+            <View
+              style={styles.summaryTile}
+              accessible
+              accessibilityLabel={plural(t, locale, 'train.summarySetsA11y', counts.sets)}
+              testID="detail-sets"
+            >
               <Text style={styles.summaryValue}>{counts.sets}</Text>
-              <Text style={styles.summaryLabel}>{t('train.summarySets')}</Text>
+              <Text style={styles.summaryLabel}>{t(counts.sets === 1 ? 'train.summarySet' : 'train.summarySets')}</Text>
             </View>
           </View>
 

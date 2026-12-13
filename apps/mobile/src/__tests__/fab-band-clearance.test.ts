@@ -34,6 +34,8 @@ const TABS: { label: string; file: string }[] = [
   // Train's styles are extracted to a component module rather than living in
   // the route file, so the scan follows the styles, not the screen.
   { label: 'Train', file: 'components/train/train-styles.ts' },
+  // Train's start page sets its own tail since UX r3 (`tabTailBand`).
+  { label: 'Train start', file: 'components/train/StartView.tsx' },
 ];
 
 const read = (rel: string) => readFileSync(join(__dirname, '..', rel), 'utf8');
@@ -42,8 +44,9 @@ describe('the floating + button does not cover the bottom of a tab', () => {
   it.each(TABS)('$label reserves FAB_BAND at the bottom of its scroll content', ({ file }) => {
     const src = read(file);
     // Directly, or through `TAB_SCROLL_BAND` (`lib/glass.ts`), which is
-    // FAB_BAND plus the floating glass bar's own height on iOS 26.
-    expect(src).toMatch(/FAB_BAND|TAB_SCROLL_BAND/);
+    // FAB_BAND plus the floating glass bar's own height on iOS 26, or
+    // `tabTailBand` (UX r3: the tab bar's overlap, the raised +, one gap).
+    expect(src).toMatch(/FAB_BAND|TAB_SCROLL_BAND|tabTailBand/);
     // Imported from the shared module, never redeclared. A local copy is the
     // original defect: it cannot be found by the next tab.
     expect(src).not.toMatch(/const\s+FAB_BAND\s*=/);

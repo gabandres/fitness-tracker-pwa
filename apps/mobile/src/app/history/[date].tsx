@@ -1,7 +1,7 @@
 import Ionicons from '@/components/Icon';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
-import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, TouchableOpacity, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   addDays,
@@ -62,6 +62,18 @@ export function dayTitle(dateKey: string, locale: Locale, now: Date = new Date()
     day: 'numeric',
     ...(d.getFullYear() !== now.getFullYear() ? { year: 'numeric' as const } : {}),
   });
+}
+
+/** The header's text-size ceiling: a 36 pt capsule holds one line of it. */
+export const DAY_TITLE_MAX_FONT_SCALE = 1.6;
+
+/**
+ * The ◀ day ▶ capsule's widest: the window less the Back (a target plus the
+ * bar's inset) and the capsule's own margin on the left, the bar's inset on
+ * the right. Exported for test.
+ */
+export function dayStepperMaxWidth(windowWidth: number): number {
+  return Math.max(0, windowWidth - (TARGET + space.lg + space.md) - space.lg);
 }
 
 /** "Dec 2" (the year only when not this one): the add sheet's "Add to …"
@@ -264,10 +276,20 @@ function DayDetailScreen({ onRetry }: { onRetry: () => void }) {
   }, [validKey, dateKey, todayKey, profile]);
   // "Yesterday · Thu, Dec 3" (S25 r17 PAST-1): the date alone did not say which
   // day the "+ Add" rows log to when it is the day before today.
-  const title =
-    calendarDateKey(addDays(parseYmd(todayKey), -1)) === dateKey
-      ? t('history.titleYesterday', { date: dayTitle(dateKey, locale) })
-      : dayTitle(dateKey, locale);
+  const isYesterday = calendarDateKey(addDays(parseYmd(todayKey), -1)) === dateKey;
+  const title = isYesterday
+    ? t('history.titleYesterday', { date: dayTitle(dateKey, locale) })
+    : dayTitle(dateKey, locale);
+  // At large text the capsule says "Yesterday" alone (UX r3
+  // ignia-s-yesterday-P-MOB-A11-1): at AX5 "Yesterday · Sat, Dec 12" ran
+  // under the Back and off the right edge, the ▶ gone. The full title is
+  // still what a screen reader hears.
+  const shownTitle = stacked && isYesterday ? t('today.openYesterday') : title;
+  // The capsule never wider than the room right of the Back (same r3
+  // finding): unbounded, iOS sized the title view to its text, so
+  // `adjustsFontSizeToFit` had nothing to fit into.
+  const { width: windowWidth } = useWindowDimensions();
+  const stepperMaxW = dayStepperMaxWidth(windowWidth);
   const days = adjacentDays(dateKey, todayKey);
   // A past day with no calories logged is UNLOGGED (S25 r23 DAY-3), by the
   // same test as the calendar's "no mark" and the weekly budget's assumed day
@@ -338,7 +360,7 @@ function DayDetailScreen({ onRetry }: { onRetry: () => void }) {
             // buttons side by side, both pointing left, read as two Backs.
             // The stepper is now one control holding its date, set apart from
             // the round Back.
-            <View style={styles.headerTitleRow} testID="day-stepper">
+            <View style={[styles.headerTitleRow, { maxWidth: stepperMaxW }]} testID="day-stepper">
               <TouchableOpacity
                 onPress={() => goToDay(days.prev)}
                 style={styles.dayArrow}
@@ -351,8 +373,17 @@ function DayDetailScreen({ onRetry }: { onRetry: () => void }) {
                     chevron pair read as two Backs. A day STEPPER's mark. */}
                 <Ionicons name="caret-back" size={16} color={colors.ink} />
               </TouchableOpacity>
-              <Text style={styles.headerTitle} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} accessibilityRole="header">
-                {title}
+              <Text
+                style={styles.headerTitle}
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                minimumFontScale={0.6}
+                maxFontSizeMultiplier={DAY_TITLE_MAX_FONT_SCALE}
+                accessibilityRole="header"
+                accessibilityLabel={title}
+                testID="day-title"
+              >
+                {shownTitle}
               </Text>
               <TouchableOpacity
                 onPress={() => days.next && goToDay(days.next)}
@@ -440,7 +471,11 @@ function DayDetailScreen({ onRetry }: { onRetry: () => void }) {
                 of={
                   showKcalTarget
                     ? range
-                      ? t('history.ofRange', { min: formatNumber(range.kcalMin, locale), max: formatNumber(range.kcalMax, locale) })
+                      ? // Word joiners either side of the dash (UX r3
+                        // ignia-s-yesterday-U-OTHER-1): "range 2,050–" /
+                        // "2,300 kcal" broke the range inside itself; as
+                        // trend-copy and the glossary already join theirs.
+                        t('history.ofRange', { min: `${formatNumber(range.kcalMin, locale)}\u2060`, max: `\u2060${formatNumber(range.kcalMax, locale)}` })
                       : t('history.ofTarget', { n: formatNumber(calorieTarget!, locale) })
                     : null
                 }
@@ -461,7 +496,7 @@ function DayDetailScreen({ onRetry }: { onRetry: () => void }) {
                             // the status says only that the day is in it.
                             showKcalTarget
                             ? { text: t('history.kcalInRangeShort'), tone: 'left' as const }
-                            : { text: t('history.kcalInRange', { min: n(range.kcalMin), max: n(range.kcalMax) }), tone: 'left' as const };
+                            : { text: t('history.kcalInRange', { min: `${n(range.kcalMin)}\u2060`, max: `\u2060${n(range.kcalMax)}` }), tone: 'left' as const };
                       })()
                     : calorieTarget
                     ? summary.totalCalories > calorieTarget
@@ -776,6 +811,7 @@ const createStyles = ({ colors }: Theme) => StyleSheet.create({
   headerTitle: { flexShrink: 1, textAlign: 'center', fontSize: font.body, fontWeight: '700', color: colors.ink },
   // A segment of the capsule, not a circle of its own.
   dayArrow: {
+    flexShrink: 0,
     width: TARGET - 4,
     alignSelf: 'stretch',
     alignItems: 'center',

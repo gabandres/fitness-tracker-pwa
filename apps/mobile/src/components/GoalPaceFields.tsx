@@ -15,7 +15,8 @@ import { paceText as weightPaceText } from '@/components/charts/trend-copy';
 import { type I18nKey, useLocale, useT } from '@/i18n';
 import { formatNumber } from '@/lib/date-format';
 import { useStacked } from '@/lib/font-scale';
-import { useThemedStyles, type Theme } from '@/lib/theme-context';
+import { useTheme, useThemedStyles, type Theme } from '@/lib/theme-context';
+import { Glyph } from '@/components/charts/Glyph';
 import { ChoiceRow } from '@/components/settings/SettingsParts';
 import { font, space, TARGET } from '@/theme';
 
@@ -56,6 +57,7 @@ export function GoalPaceFields({
   actualLbPerWeek,
   paceLocked = false,
   planKcal = null,
+  planUntil = null,
 }: {
   goal: GoalDirection;
   pace: number;
@@ -76,10 +78,14 @@ export function GoalPaceFields({
    *  ignia-p-daily-targets-N-FIGURE-1): "eating at your target" named a
    *  target that does not apply while the plan runs. */
   planKcal?: number | null;
+  /** That plan's last day, short ("Feb 10"): the stepper's pace applies
+   *  after it. */
+  planUntil?: string | null;
 }) {
   const t = useT();
   const locale = useLocale();
   const styles = useThemedStyles(createStyles);
+  const { colors } = useTheme();
   const metric = unitSystem === 'metric';
   const stacked = useStacked();
 
@@ -193,7 +199,9 @@ export function GoalPaceFields({
               accessibilityLabel={t('settings.stepLower', { what: t('refine.pace') })}
               testID="refine-pace-minus"
             >
-              <Text style={styles.stepText}>−</Text>
+              {/* Fixed-size glyphs: a scaled "−" outgrew the 44-pt circle
+                  and vanished at AX5 (UX r3 ignia-p-daily-targets-P-IOS-01-1). */}
+              <Glyph ios="minus" android="remove" size={22} color={colors.ink} />
             </TouchableOpacity>
             {stacked ? null : (
               <Text style={styles.paceValue} testID="refine-pace">
@@ -208,10 +216,17 @@ export function GoalPaceFields({
               accessibilityLabel={t('settings.stepRaise', { what: t('refine.pace') })}
               testID="refine-pace-plus"
             >
-              <Text style={styles.stepText}>+</Text>
+              <Glyph ios="plus" android="add" size={22} color={colors.ink} />
             </TouchableOpacity>
           </View>
           </View>
+          {/* While a plan runs the stepper sets the pace that follows it: say
+              so beside it, not only further down (UX r3
+              ignia-p-daily-targets-U-OTHER-1: "Lose 0.8 lb a week" sat over
+              the plan's 1.1 with nothing saying which was in force). */}
+          {planUntil ? (
+            <Text style={styles.hint} testID="refine-pace-usual">{t('refine.paceUsual', { date: planUntil })}</Text>
+          ) : null}
           </>
         )}
         {/* The pace asked for beside the pace happening (S25 r7 SET-13): the
@@ -277,7 +292,6 @@ const createStyles = ({ colors }: Theme) =>
       justifyContent: 'center',
       backgroundColor: colors.inputBg,
     },
-    stepText: { fontSize: font.h2, color: colors.ink, fontWeight: '700' },
     paceValue: { fontSize: font.h3, color: colors.ink, fontWeight: '700', flexShrink: 1, textAlign: 'center' },
     paceValueStacked: { textAlign: 'left' },
     paceNote: { fontSize: font.small, color: colors.ink, marginTop: space.sm },

@@ -1,7 +1,7 @@
 import Ionicons from '@/components/Icon';
 import { useRouter } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, BackHandler, Platform, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, BackHandler, Keyboard, Platform, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import Animated, { FadeInLeft, FadeInRight, ReduceMotion } from 'react-native-reanimated';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
@@ -839,6 +839,19 @@ export default function Onboarding() {
     });
     return () => sub.remove();
   });
+  // The weight step under the number pad (UX round 3, M-TRUNC-1): the empty
+  // field plus the footer's "Enter your weight" reason left the lb/kg toggle
+  // half under the ScrollView's bottom edge, next to Continue. Once the pad is
+  // up, scroll to the end — only the overflow, a few points, so the step label
+  // and the question keep their place (round 2's U-HIER-2).
+  const stepScrollRef = useRef<ScrollView>(null);
+  useEffect(() => {
+    if (step !== 'weight') return;
+    const sub = Keyboard.addListener('keyboardDidShow', () => {
+      requestAnimationFrame(() => stepScrollRef.current?.scrollToEnd({ animated: true }));
+    });
+    return () => sub.remove();
+  }, [step]);
   // The unit toggle: a first-run choice. A redo keeps the profile's unit and
   // sees the screen exactly as before (Settings owns the unit for them).
   const unitToggle = !isRedo;
@@ -918,6 +931,7 @@ export default function Onboarding() {
             clipped on a short/large viewport — the iPad failure mode Apple
             rejected on sign-in. The footer CTA stays pinned below. */}
         <ScrollView
+          ref={stepScrollRef}
           style={styles.fill}
           contentContainerStyle={styles.stepScroll}
           keyboardShouldPersistTaps="handled"

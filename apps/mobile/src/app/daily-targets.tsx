@@ -426,6 +426,7 @@ export default function DailyTargetsScreen() {
             actualLbPerWeek={view.loaded ? (view.pace?.lbPerWeek ?? null) : null}
             paceLocked={mode === 'custom'}
             planKcal={plan ? (plan.guide ?? plan.kcalMax) : null}
+            planUntil={plan?.until ?? null}
           />
 
           {/* The Settings choice control (r6 SET-1): the same segmented control as
