@@ -10,9 +10,9 @@ appId: fit.ignia.app
 - extendedWaitUntil: {visible: {id: 'signin-submit'}, timeout: 15000}
 - tapOn: {id: 'email'}
 - inputText: ${NEW_EMAIL}
-- tapOn: {id: 'flame', optional: true}
-- tapOn: {id: 'toggle-password', optional: true}
-- tapOn: {id: 'password'}
+# Email's return key is Next: it focuses Password. A tap there raced the reveal scroll and lost the typing (round 4).
+- pressKey: Enter
+- waitForAnimationToEnd: {timeout: 2000}
 - inputText: ${PASSWORD}
 - pressKey: Enter
 - waitForAnimationToEnd: {timeout: 3000}
