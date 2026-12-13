@@ -4,6 +4,21 @@ Entries below that cite "the row in `apps/mobile/AGENTS.md`" mean the OTA/build
 ledger, which moved verbatim to `apps/mobile/docs/fingerprint-ledger.md` on
 2026-09-14 (AGENTS.md keeps only the current-fingerprint table).
 
+## 2026-12-13 — OTA: UX round 5 fixes
+
+Round 5 (`docs/ux/rounds/5/report.md`, 94.6/100, no cap) verified 13 round-4 fixes and left 0 High, 4 Medium, 8 Low
+and one owner question, answered "fix all". Fixed in `96853c7e`:
+- **Weekly budget** counts only from the account's first day (a new account counted the 6 days before sign-up "at
+  target"); "Used this week" wraps instead of squeezing, and "assumed" is explained right under it.
+- **Shorter**: Protein chart (Trends ≈1.9 screens), Body (one inline weigh-in, shorter chart), Train (2 rows each in
+  History and Exercises). The first-ever log scrolls its whole row above the tab bar.
+- **Train**: the template preview puts the detail under the exercise name; at large text the start links stack and
+  titles never split; a new user hears "no workouts yet" once.
+- **pt-BR** date pills read "13 de dez. de 2026" (the app draws it over a transparent native picker until a binary
+  carries the Swift fix); Quick add is "Atajos" (es-PR) / "Atalhos" (pt-BR), since "registro" names an entry.
+
+Published from the PC: iOS group `467b487e…` (`e6d2973e…`), Android vc 54 `81f4f5e0…`, vc 53 `fe3adb89…`.
+
 ## 2026-12-13 — OTA: UX round 4 fixes
 
 Round 4 (`docs/ux/rounds/4/report.md`, 89.3/100 capped) verified 26 round-3 fixes and left 1 High, 9 Medium, 8 Low;
