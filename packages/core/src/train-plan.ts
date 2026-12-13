@@ -37,6 +37,8 @@ import type {
   WorkoutSet,
   WorkoutTemplate,
 } from './workout';
+import { isLoggedSet } from './workout';
+import { isWorkingSet } from './workout-progression';
 import { toDisplayLoad } from './load-units';
 import { MIDNIGHT, dayKeyAt, type DayBoundary } from './day-boundary';
 import { parseYmd } from './date';
@@ -171,14 +173,30 @@ export const RECENT_DURATION_SESSIONS = 3;
  * the better number once there is one. A median, so one session cut short
  * (or left running) does not move it. A partial session (closed early) is
  * not a sample of the whole template.
+ *
+ * Nor is one that FINISHED with most of the template undone (UX r4
+ * ignia-r-template-card-U-OTHER-1): two 1-set, 5-minute sessions of a 9-set
+ * Upper A outvoted its one full 59-minute run and the card said "usually
+ * 5 min". With `plannedSets` (the template's working sets) a session counts
+ * only when it logged more than half of them — the same logged-vs-planned
+ * working-set count Finish calls a lift "partial" by. None counts → `null`.
  */
 export function recentTemplateMinutes(
   templateId: string,
-  sessions: readonly Pick<WorkoutSession, 'templateId' | 'status' | 'durationMin' | 'date' | 'partial'>[],
+  sessions: readonly Pick<WorkoutSession, 'templateId' | 'status' | 'durationMin' | 'date' | 'partial' | 'exercises'>[],
+  plannedSets?: number,
 ): number | null {
+  const mostDone = (s: Pick<WorkoutSession, 'exercises'>): boolean => {
+    if (plannedSets == null || plannedSets <= 0) return true;
+    let logged = 0;
+    for (const ex of s.exercises ?? []) {
+      for (const set of ex.sets) if (isWorkingSet(set) && isLoggedSet(set, ex.logStyle)) logged++;
+    }
+    return logged * 2 > plannedSets;
+  };
   const samples = sessions
     .filter((s) => s.templateId === templateId && s.status === 'completed' && !s.partial
-      && typeof s.durationMin === 'number' && s.durationMin > 0)
+      && typeof s.durationMin === 'number' && s.durationMin > 0 && mostDone(s))
     .sort((a, b) => b.date.getTime() - a.date.getTime())
     .slice(0, RECENT_DURATION_SESSIONS)
     .map((s) => s.durationMin as number)

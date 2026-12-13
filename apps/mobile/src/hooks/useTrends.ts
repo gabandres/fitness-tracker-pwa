@@ -35,6 +35,7 @@ import {
   isoWeek,
   targetStreak,
   tdeeSeries,
+  seriesFirstDay,
   trailingDateKeys,
   type WeightPace,
   type PaceBalance,
@@ -597,6 +598,9 @@ export function useTrends(rangeDays: number = 30, opts: TrendsOptions = {}): Tre
     let cancelled = false;
     let done = have;
     let cancelNext: () => void = () => {};
+    // Day one (UX r4 ignia-t-trends-N-FIGURE-1): no line before the account
+    // existed — the "All" range's 7-day floor stays an axis span only.
+    const firstDay = seriesFirstDay(profile, historyLogs, weights);
     const step = () => {
       if (cancelled) return;
       const n = Math.min(REPLAY_CHUNK_DAYS, wantDays - done);
@@ -607,6 +611,7 @@ export function useTrends(rangeDays: number = 30, opts: TrendsOptions = {}): Tre
         maxDays,
         windowRows: LOG_WINDOW_ROWS,
         dayComplete,
+        firstDay,
       });
       // A fresh signature starts from 0, so a stale series stays on screen
       // and is replaced day by day rather than blanking the chart.

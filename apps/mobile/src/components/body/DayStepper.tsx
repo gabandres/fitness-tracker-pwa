@@ -102,6 +102,11 @@ export function DayStepper({
         // label carries it. A past day needs nothing — the value IS it.
         accessibilityLabel={dateKey === maxKey ? `${t('entry.date')}, ${label}` : t('entry.date')}
         testID={`${testIDPrefix}-day`}
+        // The field spans the slot between the steppers, as Edit entry's does
+        // (UX r4 ignia-s-weight-W-STYLE-2): shrink-wrapped, the compact pill
+        // laid out narrow and UIKit fell back to the SHORT style, so pt-BR read
+        // "13/12/2026" here and "13 de dez. de 2026" on Edit entry.
+        style={styles.field}
       />
       {/* "Today" in sight under the pill (S25 r7 BD-2, partly): the iOS pill
           writes "Dec 1, 2026" in UIKit's own format and never says Today.
@@ -202,6 +207,7 @@ const createStyles = ({ colors }: Theme) =>
     // No `flex: 1` in a column: it resolves to a zero basis there and the
     // picker collapses (the 2026-08-05 measurement-field bug).
     nativeStacked: { alignSelf: 'stretch', alignItems: 'center' },
+    field: { alignSelf: 'stretch' },
     todayCaption: { fontSize: font.small, color: colors.muted, textAlign: 'center', marginTop: 2 },
     text: { flexShrink: 1, textAlign: 'center', fontSize: font.body, color: colors.ink, fontWeight: '700' },
   });

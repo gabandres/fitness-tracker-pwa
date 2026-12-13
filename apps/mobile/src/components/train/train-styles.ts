@@ -98,6 +98,8 @@ export const createStyles = ({ colors, scheme, shadow }: Theme) => StyleSheet.cr
     paddingHorizontal: space.md,
   },
   heroLinkText: { fontSize: font.small, color: colors.heroText, fontWeight: '700' },
+  // Wraps beside its icons rather than pushing the chevron out (UX r4).
+  heroLinkTextShrink: { flexShrink: 1, textAlign: 'center' },
   startBtn: { backgroundColor: colors.ink, borderRadius: radius.md, paddingVertical: space.lg, alignItems: 'center' },
   startBtnText: { color: colors.onInk, fontWeight: '700', fontSize: font.h3 },
   // Start as the secondary choice (S25 r14 F1): outlined, as a starter's Add.
@@ -903,6 +905,11 @@ export const createStyles = ({ colors, scheme, shadow }: Theme) => StyleSheet.cr
     ...shadow.e3,
   },
   restBarRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  // The label over its buttons when it would not fit beside them (UX r4).
+  restBarRowStacked: { flexDirection: 'column', alignItems: 'stretch', gap: space.xs },
+  restActionsStacked: { alignSelf: 'flex-end' },
+  // Measures the label's natural width; never seen or tapped.
+  restLabelMeasure: { position: 'absolute', left: 0, top: 0, opacity: 0, pointerEvents: 'none' },
   // Tabular figures, so the countdown does not jitter as 1:11 becomes 1:10.
   restLabel: { color: colors.onInk, fontWeight: '800', fontSize: font.body, fontVariant: ['tabular-nums'] },
   // The countdown is a button now — it opens this lift's rest picker (L16).

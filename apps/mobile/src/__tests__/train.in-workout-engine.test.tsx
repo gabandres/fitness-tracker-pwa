@@ -114,11 +114,11 @@ describe('RecommendationNote — the live card (inline)', () => {
     reason: hold25.reason,
   };
 
-  it('folds the template\'s load into one sentence: "175 lb today, up from 170 lb."', async () => {
+  it('folds the template\'s load into one sentence: "175 lb today, up from the template\'s 170 lb."', async () => {
     const ui = await render(
       <RecommendationNote rec={up} inline currentLoad={175} templateLoad={170} onAccept={jest.fn()} testID="rec" />,
     );
-    expect(ui.getByTestId('rec-plain')).toHaveTextContent(/^175 lb today, up from 170 lb\./);
+    expect(ui.getByTestId('rec-plain')).toHaveTextContent(/^175 lb today, up from the template's 170 lb\./);
     expect(ui.queryByTestId('rec-template')).toBeNull();
     expect(ui.queryByText(/^Template:/)).toBeNull();
     expect(ui.queryByTestId('rec-settings')).toBeNull();

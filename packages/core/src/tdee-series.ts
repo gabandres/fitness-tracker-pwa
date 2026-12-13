@@ -105,6 +105,44 @@ export interface TdeeSeriesOptions {
   /** "Day fully logged?" answers (`complete-day.ts`), handed to every replay
    *  — the hero's `dailyTargets` call reads the same map. */
   dayComplete?: DayCompleteMap;
+  /**
+   * The user's first day ({@link seriesFirstDay}). A day before it gets an
+   * empty point (`kcal: null`, as a seed day): the account did not exist, and
+   * a replay there would draw the formula from the goal weight (or 180 lb)
+   * with no weigh-in yet — a number the hero never showed (UX r4
+   * ignia-t-trends-N-FIGURE-1). Omit for no cut.
+   */
+  firstDay?: DateKey | null;
+}
+
+/**
+ * The user's day one, as a `YYYY-MM-DD` key: the earliest of the profile's
+ * `createdAt`, the first log and the first weigh-in (an imported weight
+ * history reaches back before sign-up, and its days are real data). Keyed at
+ * `MIDNIGHT`, like the series. Null when the profile has no `createdAt`.
+ */
+export function seriesFirstDay(
+  profile: { createdAt?: Date | null } | null,
+  logs: readonly DailyLog[],
+  dailyWeights: Readonly<Record<string, number>>,
+): DateKey | null {
+  let first: string | null = null;
+  const take = (k: string | null) => {
+    if (k && (first == null || k < first)) first = k;
+  };
+  // No account date → no cut: the logs a screen holds may be a window (the
+  // 14-row RecentLogs cache), and their oldest day is not the user's first.
+  const created = profile?.createdAt;
+  if (!(created instanceof Date) || Number.isNaN(created.getTime())) return null;
+  take(dayKeyAt(created, MIDNIGHT));
+  for (const l of logs ?? []) {
+    if (l?.date instanceof Date && !Number.isNaN(l.date.getTime())) take(dayKeyAt(l.date, MIDNIGHT));
+  }
+  for (const k of Object.keys(dailyWeights ?? {})) {
+    const v = dailyWeights[k];
+    if (typeof v === 'number' && Number.isFinite(v) && v > 0 && /^\d{4}-\d{2}-\d{2}$/.test(k)) take(k);
+  }
+  return first as DateKey | null;
 }
 
 /**
@@ -173,6 +211,10 @@ export function tdeeSeries(
   for (let i = endOffset + days - 1; i >= endOffset; i--) {
     const isToday = i === 0;
     const key = calendarDateKey(addDays(anchor, -i));
+    if (!isToday && opts.firstDay && key < opts.firstDay) {
+      out.push({ dateKey: key, kcal: null, source: 'seed', ci95: null, holding: false });
+      continue;
+    }
     let result: TdeeResult;
     if (windowRows != null && rowKeys) {
       if (isToday) {

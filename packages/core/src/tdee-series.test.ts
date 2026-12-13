@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { dailyTargets } from './targets';
 import { calculateTdee } from './tdee';
-import { TDEE_SERIES_MAX_DAYS, TDEE_SERIES_PRO_MAX_DAYS, tdeeSeries, weightTrendSeries } from './tdee-series';
+import { TDEE_SERIES_MAX_DAYS, TDEE_SERIES_PRO_MAX_DAYS, seriesFirstDay, tdeeSeries, weightTrendSeries } from './tdee-series';
 import { MIDNIGHT } from './day-boundary';
 import type { DateKey } from './date';
 import type { DailyLog, Profile } from './types';
@@ -162,6 +162,48 @@ describe('tdeeSeries', () => {
       const merged = seen.map((l) => ({ ...l, weight: weights[key(Math.round((NOW.getTime() - l.date.getTime()) / 86_400_000))] }));
       expect(p.kcal).toBe(calculateTdee(merged, PROFILE as never, MIDNIGHT, cutoff).trueTdee);
     });
+  });
+});
+
+describe('day one (UX r4 ignia-t-trends-N-FIGURE-1)', () => {
+  // A new account: created today, weighed in at 210 lb today, one meal. The
+  // goal weight (170) is what a pre-weigh-in replay used to draw from.
+  const fresh = { ...PROFILE, goalWeightLbs: 170, createdAt: at(0, 8) } as unknown as Profile;
+  const logs: DailyLog[] = [{ date: at(0, 10), calories: 105 }];
+  const weights = { [key(0)]: 210 };
+
+  it('is the earliest of creation, first log and first weigh-in', () => {
+    expect(seriesFirstDay(fresh, logs, weights)).toBe(key(0));
+    expect(seriesFirstDay(fresh, logs, { ...weights, [key(40)]: 215 })).toBe(key(40));
+    expect(seriesFirstDay(fresh, [{ date: at(3), calories: 500 }, ...logs], weights)).toBe(key(3));
+    expect(seriesFirstDay(null, [], {})).toBeNull();
+    // No account date: the logs held may be a window, so no cut at all.
+    expect(seriesFirstDay({ createdAt: null }, logs, weights)).toBeNull();
+  });
+
+  it('draws nothing before day one, and day one is the hero figure ("All" = 7 days)', () => {
+    const firstDay = seriesFirstDay(fresh, logs, weights);
+    const series = tdeeSeries(fresh, logs, weights, { days: 7, now: NOW, firstDay });
+    expect(series).toHaveLength(7);
+    for (const p of series.slice(0, 6)) {
+      expect(p.kcal).toBeNull();
+      expect(p.source).toBe('seed');
+    }
+    const hero = dailyTargets(fresh, logs, weights, NOW).tdee;
+    const today = series[6];
+    expect(today.dateKey).toBe(key(0));
+    expect(today.source).toBe('formula');
+    expect(today.kcal).toBe(hero.trueTdee);
+    // Without the cut the earlier days drew the goal-weight formula: a
+    // different number from the hero's.
+    const uncut = tdeeSeries(fresh, logs, weights, { days: 7, now: NOW });
+    expect(uncut[0].kcal).not.toBe(hero.trueTdee);
+  });
+
+  it('keeps every day on or after day one exactly as before', () => {
+    const { logs: l, weights: w } = history(30);
+    const firstDay = seriesFirstDay(PROFILE, l, w);
+    expect(tdeeSeries(PROFILE, l, w, { days: 20, now: NOW, firstDay })).toEqual(tdeeSeries(PROFILE, l, w, { days: 20, now: NOW }));
   });
 });
 

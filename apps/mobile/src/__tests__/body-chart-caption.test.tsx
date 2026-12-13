@@ -70,8 +70,9 @@ jest.mock('@/hooks/useDailyTargets', () => ({
 import BodyScreen from '@/app/(app)/body';
 
 // The chart became the long-range one (Body review U4): dots are readings,
-// the line is the trend over all of them, the dash still the 28-day fit.
-const CAPTION = 'Dots are weigh-ins, the line is your trend · the dash projects your 4-week pace';
+// the line is the trend over all of them, the dash still the 28-day fit. One
+// line since UX r4 (ignia-t-body-M-LEN-2-1).
+const CAPTION = 'Dots: weigh-ins · line: trend · dash: your pace';
 
 const pts = (vals: number[]) => vals.map((weightLb, i) => ({ dateKey: `2026-09-${String(10 + i).padStart(2, '0')}`, weightLb }));
 

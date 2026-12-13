@@ -151,6 +151,17 @@ describe('the by-muscle link and the history rows (train-ux H1, H2, S23-13)', ()
     expect(ui.getByTestId('weekly-volume-open')).toHaveTextContent('Sets per muscle', { exact: false });
   });
 
+  it('its icon and chevron grow with the label at large text (UX r4 ignia-t-train-P-MOB-A14-1)', async () => {
+    // jest's window reports fontScale 2.
+    const ui = await render(<TrainScreen />);
+    const size = (id: string) => {
+      const el = ui.getByTestId(id, { includeHiddenElements: true });
+      return el.props.size ?? require('react-native').StyleSheet.flatten(el.props.style)?.fontSize;
+    };
+    expect(size('weekly-volume-icon')).toBe(32);
+    expect(size('weekly-volume-chevron')).toBe(28);
+  });
+
   it('shows it for a straight-set lifter too — the sheet counts hard sets since S23-13', async () => {
     mockTrain.recentSessions = [straight('s9', 1)];
     const ui = await render(<TrainScreen />);

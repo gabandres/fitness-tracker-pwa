@@ -9,7 +9,8 @@ import Animated, {
   useAnimatedStyle,
   useSharedValue,
 } from 'react-native-reanimated';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { firstLogScrollTarget } from '@/lib/first-log-scroll';
 import { captureAndShare } from '@/lib/shareCapture';
 import type { DateKey, MealSlot, MealType } from '@macrolog/core';
 import { activeTravel, addDays, formatBodyWeight, calendarDateKey, checkInToday, dayBefore, dayBoundaryOf, isTravelDay, estimatedMealDone, estimatedMealToday, estimatedMealType, fastLengthHours, homePlanOf, pastFastPrefill, maintenanceView, parseYmd, proteinFirstForDay, type ProteinFirstProfile, travelPeriodsOf, usualSteps, USUAL_STEPS_WINDOW_DAYS } from '@macrolog/core';
@@ -81,7 +82,7 @@ import { recordPositiveMoment } from '@/lib/reviewPrompt';
 import { useTheme, useThemedStyles, type Theme } from '@/lib/theme-context';
 import { contentColumn, font, headerTitle, radius, space, TARGET, type } from '@/theme';
 import { formatDate } from '@/lib/date-format';
-import { TAB_SCROLL_BAND } from '@/lib/glass';
+import { TAB_SCROLL_BAND, tabTailBand } from '@/lib/glass';
 import { useActiveWorkout } from '@/lib/active-workout-signal';
 import { PILL_TAB_CLEARANCE } from '@/components/train/ActiveWorkoutPill';
 import { useLargeTitle } from '@/lib/font-scale';
@@ -89,6 +90,8 @@ import { useLargeTitle } from '@/lib/font-scale';
 /** After Today mounts, before the food index starts building in idle time —
  *  long enough for the first paint and the listeners' first answers to land. */
 const FOOD_INDEX_WARM_DELAY_MS = 2500;
+/** After the first log's sheet closes: its slide-out and the new row's layout. */
+const FIRST_LOG_SCROLL_DELAY_MS = 450;
 /** The live-workout pill's height plus its clearance over the tab bar: what
  *  Today's scroll adds at its foot while a workout runs (`ActiveWorkoutPill`). */
 const PILL_BAND = TARGET + space.xs + PILL_TAB_CLEARANCE;
@@ -509,6 +512,36 @@ function TodayScreen({ onRetry }: { onRetry: () => void }) {
   const onScroll = useAnimatedScrollHandler((e) => {
     scrollY.value = e.contentOffset.y;
   });
+  // The FIRST-ever log (UX r4 ignia-f-30-U-EMPTY-3-1): once its sheet closes,
+  // bring the meals up above the tab bar — the new row sat under the one-time
+  // cards, below the fold. Only on the false → true flip of `everLogged`, so a
+  // returning user's load (null → true) and every later log never scroll.
+  const insets = useSafeAreaInsets();
+  const mealsBox = useRef<{ y: number; h: number } | null>(null);
+  const viewportH = useRef(0);
+  const prevEverLogged = useRef(everLogged);
+  const firstLogPending = useRef(false);
+  useEffect(() => {
+    if (prevEverLogged.current === false && everLogged === true) firstLogPending.current = true;
+    prevEverLogged.current = everLogged;
+    if (!firstLogPending.current || diary.sheetOpen) return;
+    // After the sheet's close and the new row's layout.
+    const timer = setTimeout(() => {
+      firstLogPending.current = false;
+      const box = mealsBox.current;
+      if (!box) return;
+      const y = firstLogScrollTarget({
+        blockY: box.y,
+        blockH: box.h,
+        viewportH: viewportH.current,
+        coveredBottom: tabTailBand(insets.bottom),
+        currentY: scrollY.value,
+        topClear: space.lg,
+      });
+      if (y != null) scrollRef.current?.scrollTo({ y, animated: true });
+    }, FIRST_LOG_SCROLL_DELAY_MS);
+    return () => clearTimeout(timer);
+  }, [everLogged, diary.sheetOpen, insets.bottom, scrollY]);
   const headerEdge = useAnimatedStyle(() => ({
     opacity: interpolate(scrollY.value, [0, HEADER_EDGE_FADE], [0, 1], Extrapolation.CLAMP),
   }));
@@ -1118,6 +1151,7 @@ function TodayScreen({ onRetry }: { onRetry: () => void }) {
           ref={scrollRef}
           onScroll={onScroll}
           scrollEventThrottle={16}
+          onLayout={(e) => { viewportH.current = e.nativeEvent.layout.height; }}
           contentContainerStyle={styles.body}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.muted} />}
         >
@@ -1332,7 +1366,11 @@ function TodayScreen({ onRetry }: { onRetry: () => void }) {
               (review U3) — so an empty day is the diary waiting to be filled,
               where it used to be "No entries yet" and a hint pointing at the
               + button. */}
-          <Animated.View entering={enterUp(todayLogs.length === 0 ? 4 : 3)}>
+          <Animated.View
+            entering={enterUp(todayLogs.length === 0 ? 4 : 3)}
+            onLayout={(e) => { mealsBox.current = { y: e.nativeEvent.layout.y, h: e.nativeEvent.layout.height }; }}
+            testID="today-meals-block"
+          >
             <MealEntries
               logs={todayLogs}
               onPress={diary.openEdit}

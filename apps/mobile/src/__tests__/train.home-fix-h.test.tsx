@@ -196,8 +196,8 @@ describe('the template preview opens at the session\'s load (S25 r7 TRN-1)', () 
     await fireEvent.press(ui.getByTestId('edit-template-t1'));
     const row = await waitFor(() => ui.getByTestId('template-preview-row-0'));
     // In words, as the spoken label already said (S25 r8 TRN-4).
-    expect(row).toHaveTextContent(/^Bench3 × 8 · 175\slb · up from 170\slb$/);
-    expect(row.props.accessibilityLabel.replace(/ /g, ' ')).toBe('Bench, 3 × 8 · 175 lb, up from 170 lb');
+    expect(row).toHaveTextContent(/^Bench3 × 8 · 175\slb · up from the template's 170\slb$/);
+    expect(row.props.accessibilityLabel.replace(/ /g, ' ')).toBe("Bench, 3 × 8 · 175 lb, up from the template's 170 lb");
   });
 
   it('keeps the template\'s load when the call holds it', async () => {

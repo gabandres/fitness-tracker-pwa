@@ -2443,6 +2443,55 @@ export function EntrySheet({
     }),
   );
 
+  // The Date row's three parts, laid out in a row or, at large text, the day
+  // over its arrows (below, UX r4 ignia-s-entry-edit-02-P-MOB-A11-2).
+  // The portion row's boxes (S25 r6 TL-10), with the day arrows ‹ › that Log
+  // weight's day uses (S25 r12 ROW-2): − / + read as an amount, not a day.
+  const dateIsToday = isSameDay(entryDate, new Date());
+  // "× 452 kcal": what the servings count multiplies (S25 r6 TL-10).
+  const portionKcal = num(portionNow?.base.cal ?? calories);
+  const portionOfKcal = portionKcal != null ? `× ${withUnit(formatNumber(portionKcal, locale), t('today.kcal'))}` : '×';
+  const datePrev = (
+    <TouchableOpacity style={styles.dateStep} onPress={() => shiftEntryDate(-1)} accessibilityRole="button" accessibilityLabel={t('entry.datePrevA11y')} testID="entry-date-prev">
+      <Ionicons name="chevron-back" size={DAY_STEP_ICON} color={colors.ink} />
+    </TouchableOpacity>
+  );
+  // The system date picker where the binary has one (re-score gap 10) — a day
+  // last week is one pick, not seven taps — with ±1 either side for the common
+  // yesterday, as the weigh-in day does.
+  const dateDay = hasNativeDateField ? (
+    <NativeDateField
+      mode="date"
+      value={entryDate}
+      onChange={applyEntryDay}
+      // Never below the value shown (S25 r5 EDIT-2): a cap under it makes the
+      // picker DRAW the cap.
+      maximumDate={new Date(Math.max(Date.now(), entryDate.getTime()))}
+      accessibilityLabel={t('entry.date')}
+      testID="entry-date-native"
+      style={stackMacros ? undefined : styles.dateNative}
+    />
+  ) : (
+    <Text style={styles.dateLabel} testID="entry-date" maxFontSizeMultiplier={2.2}>
+      {formatDate(entryDate, locale, { weekday: 'short', month: 'short', day: 'numeric' })}
+    </Text>
+  );
+  // Faint as a whole on today, as Log weight's › is (S25 r20 EDIT-1): a faint
+  // glyph in a full-strength box looked as live as ‹.
+  const dateNext = (
+    <TouchableOpacity
+      style={[styles.dateStep, dateIsToday && styles.portionStepOff]}
+      onPress={() => shiftEntryDate(1)}
+      disabled={dateIsToday}
+      accessibilityRole="button"
+      accessibilityLabel={t('entry.dateNextA11y')}
+      accessibilityState={{ disabled: dateIsToday }}
+      testID="entry-date-next"
+    >
+      <Ionicons name="chevron-forward" size={DAY_STEP_ICON} color={dateIsToday ? colors.faint : colors.ink} />
+    </TouchableOpacity>
+  );
+
   return (
     <BottomSheet
       native
@@ -2923,7 +2972,7 @@ export function EntrySheet({
                               grams for a weighed food, servings otherwise. */}
                           {t(gramCtx ? 'entry.portionWeight' : 'entry.portion')}
                         </Text>
-                        <View style={styles.portionCtl}>
+                        <View style={styles.portionCtl} testID="entry-portion-ctl">
                           <Tappable
                             style={styles.portionStep}
                             onPress={() => stepPortionBy(-1)}
@@ -2993,12 +3042,15 @@ export function EntrySheet({
                               />
                               {/* What the count multiplies (S25 r6 TL-10): "1 ×"
                                   alone said nothing; "× 452 kcal" is the one
-                                  portion it opened with. */}
-                              <Text style={styles.gramsUnit} importantForAccessibility="no" accessibilityElementsHidden testID="entry-portion-of-kcal">
-                                {num(portionNow?.base.cal ?? calories) != null
-                                  ? `× ${withUnit(formatNumber(num(portionNow?.base.cal ?? calories) ?? 0, locale), t('today.kcal'))}`
-                                  : '×'}
-                              </Text>
+                                  portion it opened with. At large text it takes
+                                  its own line under the stepper (UX r4
+                                  ignia-s-entry-edit-02-P-MOB-A11-1): beside it,
+                                  it pushed + off the sheet. */}
+                              {stackMacros ? null : (
+                                <Text style={styles.gramsUnit} importantForAccessibility="no" accessibilityElementsHidden testID="entry-portion-of-kcal">
+                                  {portionOfKcal}
+                                </Text>
+                              )}
                             </View>
                           )}
                           <Tappable
@@ -3012,6 +3064,11 @@ export function EntrySheet({
                           </Tappable>
                         </View>
                       </View>
+                      {stackMacros && !gramCtx ? (
+                        <Text style={[styles.gramsUnit, styles.portionOf]} importantForAccessibility="no" accessibilityElementsHidden testID="entry-portion-of-kcal">
+                          {portionOfKcal}
+                        </Text>
+                      ) : null}
                       {/* How many of the picked portion that weight is — "1.5 ×
                           118 g" — so the stepper's unit is never a guess. */}
                       {gramCtx?.basis && gramCtx.grams != null && Math.abs(gramCtx.grams - gramCtx.basis.grams) > 0.05 ? (
@@ -3087,49 +3144,26 @@ export function EntrySheet({
 
                   {showDateRow ? (
                     <Field label={t('entry.date')}>
-                      <View style={[styles.dateRow, fontScale > STACK_FONT_SCALE && styles.dateRowWrap]}>
-                        {/* The portion row's boxes (S25 r6 TL-10), with the
-                            day arrows ‹ › that Log weight's day uses (S25 r12
-                            ROW-2): − / + read as an amount, not a day. */}
-                        <TouchableOpacity style={styles.dateStep} onPress={() => shiftEntryDate(-1)} accessibilityRole="button" accessibilityLabel={t('entry.datePrevA11y')} testID="entry-date-prev">
-                          <Ionicons name="chevron-back" size={DAY_STEP_ICON} color={colors.ink} />
-                        </TouchableOpacity>
-                        {/* The system date picker where the binary has one (re-score
-                            gap 10) — a day last week is one pick, not seven
-                            taps — with ±1 either side for the common
-                            yesterday, as the weigh-in day does. */}
-                        {hasNativeDateField ? (
-                          <NativeDateField
-                            mode="date"
-                            value={entryDate}
-                            onChange={applyEntryDay}
-                            // Never below the value shown (S25 r5 EDIT-2): a
-                            // cap under it makes the picker DRAW the cap.
-                            maximumDate={new Date(Math.max(Date.now(), entryDate.getTime()))}
-                            accessibilityLabel={t('entry.date')}
-                            testID="entry-date-native"
-                            style={styles.dateNative}
-                          />
-                        ) : (
-                          <Text style={styles.dateLabel} testID="entry-date" maxFontSizeMultiplier={2.2}>
-                            {formatDate(entryDate, locale, { weekday: 'short', month: 'short', day: 'numeric' })}
-                          </Text>
-                        )}
-                        {/* Faint as a whole on today, as Log weight's › is (S25
-                            r20 EDIT-1): a faint glyph in a full-strength box
-                            looked as live as ‹. */}
-                        <TouchableOpacity
-                          style={[styles.dateStep, isSameDay(entryDate, new Date()) && styles.portionStepOff]}
-                          onPress={() => shiftEntryDate(1)}
-                          disabled={isSameDay(entryDate, new Date())}
-                          accessibilityRole="button"
-                          accessibilityLabel={t('entry.dateNextA11y')}
-                          accessibilityState={{ disabled: isSameDay(entryDate, new Date()) }}
-                          testID="entry-date-next"
-                        >
-                          <Ionicons name="chevron-forward" size={DAY_STEP_ICON} color={isSameDay(entryDate, new Date()) ? colors.faint : colors.ink} />
-                        </TouchableOpacity>
-                      </View>
+                      {/* At large text the day takes its own line over the
+                          arrows (UX r4 ignia-s-entry-edit-02-P-MOB-A11-2), as
+                          Log weight's day does (`DayStepper`, S25 AX-11): the
+                          native compact pill ignores the text cap and, between
+                          the arrows, drew over both. */}
+                      {stackMacros ? (
+                        <View style={styles.dateStack} testID="entry-date-stacked">
+                          <View style={styles.dateStackDay}>{dateDay}</View>
+                          <View style={styles.dateRow}>
+                            {datePrev}
+                            {dateNext}
+                          </View>
+                        </View>
+                      ) : (
+                        <View style={styles.dateRow}>
+                          {datePrev}
+                          {dateDay}
+                          {dateNext}
+                        </View>
+                      )}
                     </Field>
                   ) : null}
 
@@ -3745,9 +3779,12 @@ const createStyles = ({ scheme, colors, shadow }: Theme) => StyleSheet.create({
   formError: { color: colors.danger, fontSize: font.small, paddingTop: space.sm },
   savePresetText: { fontSize: font.small, color: colors.teal, fontWeight: '700' },
   dateRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.md },
-  // A large text size lets the day wrap under its steppers instead of
-  // squeezing them (A1).
-  dateRowWrap: { flexWrap: 'wrap' },
+  // Large text: the day on its own line, the arrows under it at either end
+  // (UX r4 ignia-s-entry-edit-02-P-MOB-A11-2; `DayStepper`'s stack).
+  dateStack: { gap: space.sm },
+  // No `flex: 1` in a column: it resolves to a zero basis there and the
+  // picker collapses (`DayStepper` nativeStacked).
+  dateStackDay: { alignSelf: 'stretch', alignItems: 'center' },
   dateLabel: { flex: 1, textAlign: 'center', fontSize: font.body, color: colors.ink, fontWeight: '700' },
   // The native date pill between the steppers, centred where the label was.
   dateNative: { flex: 1 },

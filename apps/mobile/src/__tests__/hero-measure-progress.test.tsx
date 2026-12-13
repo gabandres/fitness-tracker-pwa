@@ -118,7 +118,21 @@ describe('HeroRings legend at accessibility sizes', () => {
     for (const node of texts) {
       expect(node.props.numberOfLines).toBe(1);
       expect(node.props.adjustsFontSizeToFit).toBe(true);
-      expect(node.props.maxFontSizeMultiplier).toBe(1.5);
+      // 2× since UX r4 (ignia-t-today-01-P-MOB-A14-1); shrink-to-fit keeps the line.
+      expect(node.props.maxFontSizeMultiplier).toBe(2);
     }
+  });
+});
+
+describe('HeroRings at accessibility sizes (UX r4 ignia-t-today-01-P-MOB-A14-1)', () => {
+  it('the caption grows to the number\'s cap and the two legend lines to 2×', async () => {
+    const { CAPTION_MAX_FONT_SCALE, LEGEND_LINE_MAX_FONT_SCALE, LEGEND_MAX_FONT_SCALE } = require('@/components/HeroRings');
+    const { getByTestId } = await render(<HeroRings {...base} maintenance={null} progress={null} />);
+    expect(getByTestId('hero-center-caption', { includeHiddenElements: true }).props.maxFontSizeMultiplier).toBe(CAPTION_MAX_FONT_SCALE);
+    expect(CAPTION_MAX_FONT_SCALE).toBe(1.3);
+    for (const id of ['hero-legend-kcal', 'hero-legend-protein']) {
+      expect(getByTestId(id, { includeHiddenElements: true }).props.maxFontSizeMultiplier).toBe(LEGEND_LINE_MAX_FONT_SCALE);
+    }
+    expect(LEGEND_LINE_MAX_FONT_SCALE).toBeGreaterThan(LEGEND_MAX_FONT_SCALE);
   });
 });

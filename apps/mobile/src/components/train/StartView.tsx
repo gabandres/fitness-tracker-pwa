@@ -64,7 +64,7 @@ import { useAuth } from '@/lib/auth';
 import { durationText } from './FinishSheet';
 import { readCache } from '@/lib/offline-cache';
 import { formatDate } from '@/lib/date-format';
-import { ACCESSIBILITY_FONT_SCALE, useStacked } from '@/lib/font-scale';
+import { ACCESSIBILITY_FONT_SCALE, useLegendGlyphScale, useStacked } from '@/lib/font-scale';
 import * as haptics from '@/lib/haptics';
 import { CountUpText, enterUp, rippleClip, type usePulse } from '@/lib/motion';
 import { showToast } from '@/components/Toast';
@@ -101,9 +101,35 @@ import { PausedSessionCard } from './PausedSessionCard';
  *  screens; the last few sessions answer "what did I do last time", and
  *  "Show all" holds the rest. */
 const HISTORY_INLINE = 3;
-/** Catalog rows shown inline before "Browse all" — the rest live in the
- *  library sheet. */
-const CATALOG_INLINE = 5;
+/** Catalog rows shown inline before "Show all" — the rest live in the
+ *  library sheet. 3, the most recently trained (UX r4 ignia-t-train-M-LEN-2-1):
+ *  five rows kept Train near two screens long; Body shows its last weigh-ins
+ *  the same way. */
+const CATALOG_INLINE = 3;
+
+/** The template's working sets — what a session of it is measured against
+ *  for "usually N min" (UX r4 ignia-r-template-card-U-OTHER-1). Warm-ups,
+ *  drops and mobility holds are not the work (core `isWorkingSet`). */
+function plannedWorkingSets(tpl: Pick<WorkoutTemplate, 'exercises'>): number {
+  return (tpl.exercises ?? []).reduce(
+    (n, ex) => n + ex.plannedSets.filter((s) => s.kind !== 'warmup' && s.kind !== 'drop' && s.kind !== 'mobility').length,
+    0,
+  );
+}
+
+/** The catalog, most recently trained first (sessions come newest first);
+ *  never-trained lifts keep catalog order after them. Pure. */
+export function catalogByRecency<E extends { id?: string }>(
+  catalog: readonly E[],
+  sessions: readonly Pick<WorkoutSession, 'exercises'>[],
+): E[] {
+  const rank = new Map<string, number>();
+  for (const s of sessions) {
+    for (const ex of s.exercises) if (!rank.has(ex.exerciseId)) rank.set(ex.exerciseId, rank.size);
+  }
+  const r = (e: E) => (e.id != null ? rank.get(e.id) : undefined) ?? Number.MAX_SAFE_INTEGER;
+  return catalog.map((e, i) => ({ e, i })).sort((a, b) => r(a.e) - r(b.e) || a.i - b.i).map(({ e }) => e);
+}
 
 /** A sheet closing hands off to the screen after it has gone — a native
  *  sheet must be dismissed by an owner that is still mounted, and reopening a
@@ -173,6 +199,10 @@ export function StartView({
   // round ends then clipped their first and last letters (UX r2
   // ignia-t-train-P-IOS-01-1: "eaviest set", "35 lb × 8").
   const blockChips = useStacked(ACCESSIBILITY_FONT_SCALE);
+  // "Sets per muscle ›"'s icon and chevron grow with its label (UX r4
+  // ignia-t-train-P-MOB-A14-1): at 16/14 dp beside AX5 text the row read as
+  // plain text, not a link.
+  const linkGlyph = useLegendGlyphScale();
   // The tail under the last card: the tab bar's height, not the old ~200 pt
   // band (UX r3 ignia-t-train-M-LEN-2-1).
   const insets = useSafeAreaInsets();
@@ -300,7 +330,7 @@ export function StartView({
   // The inline exercise rows say what you last did there (S25 Train-9):
   // "Weight × reps" on every row told nobody anything.
   const inlineCatalog = useMemo(
-    () => train.catalog.filter((e) => !e.pickerHidden).slice(0, CATALOG_INLINE).map((e) => {
+    () => catalogByRecency(train.catalog.filter((e) => !e.pickerHidden), train.recentSessions).slice(0, CATALOG_INLINE).map((e) => {
       const style = e.logStyle ?? 'weight-reps';
       const sug = suggestProgression(previousHistory(train.recentSessions, { exerciseId: e.id ?? '' }), undefined, style);
       const last = lastHint(sug, style, t, unitSystem);
@@ -327,13 +357,26 @@ export function StartView({
   // a starter's, a template never run — is scaled by it, so "≈ 32 min" for
   // 17 sets no longer sits beside "usually 61 min" for 9.
   const pace = useMemo(
-    () => personalPace(train.templates, (id) => recentTemplateMinutes(id, train.recentSessions), (id) => train.catalog.find((e) => e.id === id)?.muscles),
+    () => personalPace(
+      train.templates,
+      (id) => {
+        const tp = train.templates.find((x) => x.id === id);
+        return recentTemplateMinutes(id, train.recentSessions, tp ? plannedWorkingSets(tp) : undefined);
+      },
+      (id) => train.catalog.find((e) => e.id === id)?.muscles,
+    ),
     [train.templates, train.recentSessions, train.catalog],
   );
   const archivedTemplates = useMemo(
     () => train.templates.filter((tp) => isArchivedTemplate(tp) || isExpiredOneOff(tp, today)),
     [train.templates, today],
   );
+  // A new user's tab (UX r4 ignia-f-45-U-HIER-1-1): no template and no
+  // workout. It offered six ways in — Starters twice, Build your own beside
+  // "+ New" — with nothing above the rest. Now Starters is the one primary
+  // (Next up), Empty workout · Log a run the one secondary row, the empty
+  // Templates heading goes, and the hero and History copy name Starters.
+  const fresh = train.templates.length === 0 && train.recentSessions.length === 0;
 
   function confirmDeleteSession(id: string, s: WorkoutSession) {
     // Long-press used to delete a logged workout outright — undiscoverable
@@ -431,7 +474,7 @@ export function StartView({
             </Text>
           </View>
           {stats.count === 0 ? (
-            <Text style={styles.heroHint}>{t('train.weekEmpty')}</Text>
+            <Text style={styles.heroHint}>{t(fresh ? 'train.weekEmptyNew' : 'train.weekEmpty')}</Text>
           ) : (
             <View style={styles.heroChips}>
               {stats.volume > 0 ? (
@@ -467,9 +510,9 @@ export function StartView({
               accessibilityLabel={t('train.volume.open')}
               testID="weekly-volume-open"
             >
-              <Ionicons name="stats-chart-outline" size={16} color={colors.heroText} />
-              <Text style={styles.heroLinkText}>{t('train.volume.open')}</Text>
-              <Ionicons name="chevron-forward" size={14} color={colors.heroMuted} />
+              <Ionicons name="stats-chart-outline" size={Math.round(16 * linkGlyph)} color={colors.heroText} testID="weekly-volume-icon" />
+              <Text style={[styles.heroLinkText, styles.heroLinkTextShrink]}>{t('train.volume.open')}</Text>
+              <Ionicons name="chevron-forward" size={Math.round(14 * linkGlyph)} color={colors.heroMuted} testID="weekly-volume-chevron" />
             </Touchable>
           ) : null}
         </Animated.View>
@@ -630,6 +673,7 @@ export function StartView({
         templates={plannedTemplates}
       />
 
+      {fresh ? null : (
       <View style={styles.sectionHead}>
         <Text style={styles.sectionTitle} accessibilityRole="header">{t('train.templates')}</Text>
         <View style={styles.sectionActions}>
@@ -653,6 +697,7 @@ export function StartView({
           </Touchable>
         </View>
       </View>
+      )}
       {activeTemplates.length > 0 ? (
         <View style={styles.list}>
           {activeTemplates.map((tpl) => (
@@ -692,7 +737,7 @@ export function StartView({
                 accessibilityRole="button"
                 testID="browse-exercises"
               >
-                <Text style={styles.sectionAction}>{t('train.browseExercises', { n: train.catalog.length })}</Text>
+                <Text style={styles.sectionAction}>{t('train.showAll', { n: train.catalog.length })}</Text>
               </Touchable>
             ) : null}
           </View>
@@ -722,7 +767,7 @@ export function StartView({
 
       <Text style={styles.sectionTitle} accessibilityRole="header">{t('train.history')}</Text>
       {train.recentSessions.length === 0 ? (
-        <Text style={styles.empty}>{t('train.noWorkouts')}</Text>
+        <Text style={styles.empty}>{t(fresh ? 'train.noWorkoutsNew' : 'train.noWorkouts')}</Text>
       ) : (
         <View style={styles.list}>
           {train.recentSessions.slice(0, HISTORY_INLINE).map((s) => (
@@ -906,9 +951,12 @@ const TemplateCard = memo(function TemplateCard({
   // A measured figure says so — "usually 59 min" (S25 r6 TR-7): "≈ 61 min"
   // for 9 sets sat beside a starter's formula "≈ 32 min" for 17 and read as
   // the same kind of number.
+  // Only sessions that did most of the template count (UX r4 U-OTHER-1): two
+  // 1-set runs said "usually 5 min" for a 9-set, 59-minute Upper A.
+  const plannedWorking = useMemo(() => plannedWorkingSets(tpl), [tpl]);
   const usual = useMemo(
-    () => (tpl.id ? recentTemplateMinutes(tpl.id, train.recentSessions) : null),
-    [tpl.id, train.recentSessions],
+    () => (tpl.id ? recentTemplateMinutes(tpl.id, train.recentSessions, plannedWorking) : null),
+    [tpl.id, train.recentSessions, plannedWorking],
   );
   const minutes = useMemo(
     () => usual

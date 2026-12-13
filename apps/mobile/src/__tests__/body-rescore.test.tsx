@@ -515,6 +515,10 @@ describe('MS-6 — the sites line under the grid clears the keypad bar', () => {
     expect([0, 1, 2, 3, 4].map((i) => inLastMeasureRow(i, 5))).toEqual([false, false, false, false, true]);
   });
 
+  it('in one column (accessibility sizes) only the last field is in the last row (UX r4 ignia-s-measure-P-IOS-01-1)', () => {
+    expect([0, 1, 2, 3].map((i) => inLastMeasureRow(i, 4, 1))).toEqual([false, false, false, true]);
+  });
+
   it('scrolls Waist up until the whole sites line is above the bar (the r26 frame)', () => {
     // Waist 300–344, Chest row to 454, sites line (two lines + margin, 48) to
     // 502; the keypad bar's top at 480. The row-only room left the line under it.

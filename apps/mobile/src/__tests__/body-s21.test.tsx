@@ -134,7 +134,7 @@ describe('the weight chart range control', () => {
     const p = pts(['2025-06-01', '2025-12-01', '2026-05-01', '2026-08-01', '2026-09-28', '2026-10-01', '2026-10-05']);
     const s = await render(<WeightChart {...props} points={p} trend={p} testID="wc" />);
     await fireEvent.press(s.getByTestId('weight-range-1Y'));
-    expect(s.getByTestId('wc-caption')).toHaveTextContent('Dots are weigh-ins, the line is your trend');
+    expect(s.getByTestId('wc-caption')).toHaveTextContent('Dots: weigh-ins · line: trend');
   });
 });
 

@@ -2,13 +2,28 @@ import { describe, it, expect } from 'vitest';
 import { recentTemplateMinutes } from './train-plan';
 import type { WorkoutSession } from './workout';
 
-type S = Pick<WorkoutSession, 'templateId' | 'status' | 'durationMin' | 'date' | 'partial'>;
+type S = Pick<WorkoutSession, 'templateId' | 'status' | 'durationMin' | 'date' | 'partial' | 'exercises'>;
 const s = (day: number, durationMin: number | undefined, extra: Partial<S> = {}): S => ({
   templateId: 'upper-a',
   status: 'completed',
   date: new Date(2026, 10, day),
   durationMin,
+  exercises: [],
   ...extra,
+});
+
+/** A session that logged `n` working sets (and one warm-up, which never counts). */
+const withSets = (n: number): Partial<S> => ({
+  exercises: [{
+    exerciseId: 'bench',
+    name: 'Bench',
+    cues: [],
+    sets: [
+      { kind: 'warmup', weight: 95, reps: 5 },
+      ...Array.from({ length: n }, () => ({ kind: 'working' as const, weight: 175, reps: 8 })),
+      { kind: 'working', weight: 175 },
+    ],
+  }] as unknown as WorkoutSession['exercises'],
 });
 
 describe('recentTemplateMinutes (S25 r5 TR-11)', () => {
@@ -32,6 +47,16 @@ describe('recentTemplateMinutes (S25 r5 TR-11)', () => {
       s(10, 47),
     ];
     expect(recentTemplateMinutes('upper-a', sessions)).toBe(47);
+  });
+
+  it('with the planned sets, a session that finished with most of them undone is not a sample (UX r4 U-OTHER-1)', () => {
+    // Upper A plans 9: two 1-set 5-minute runs no longer outvote the full 59.
+    const sessions = [s(13, 5, withSets(1)), s(12, 5, withSets(1)), s(11, 59, withSets(9))];
+    expect(recentTemplateMinutes('upper-a', sessions)).toBe(5);
+    expect(recentTemplateMinutes('upper-a', sessions, 9)).toBe(59);
+    // More than half: 5 of 9 counts, 4 of 9 (an unticked row is not logged) does not.
+    expect(recentTemplateMinutes('upper-a', [s(1, 40, withSets(5))], 9)).toBe(40);
+    expect(recentTemplateMinutes('upper-a', [s(1, 40, withSets(4))], 9)).toBeNull();
   });
 
   it('is null with nothing recorded, so the caller falls back to its estimate', () => {

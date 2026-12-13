@@ -62,11 +62,15 @@ const CENTER_MAX_W = 112;
  */
 export const CAPTION_MAX_W = 96;
 /** The caption wraps to 2 lines before it shrinks, and never below 0.8 ×
- *  14 = 11.2pt (the 11pt floor). Its cap is 1.1, below the number's 1.3:
- *  two lines at 1.3 no longer fit the hole, and the ring button's spoken
- *  sentence carries the caption at any size. Exported for test. */
+ *  14 = 11.2pt (the 11pt floor). Its cap is the number's 1.3 (UX r4
+ *  ignia-t-today-01-P-MOB-A14-1: at 1.1 the hero's caption was the smallest
+ *  text on an AX5 screen). Not the legend's 1.5: the number and two caption
+ *  lines at 1.5 end ~61dp below the centre, where the hole's chord (~53dp)
+ *  is narrower than "target"; at 1.3 they end ~57dp down, chord ~68dp. The
+ *  ring button's spoken sentence carries the caption at any size. Exported
+ *  for test. */
 export const CAPTION_MIN_SCALE = 0.8;
-export const CAPTION_MAX_FONT_SCALE = 1.1;
+export const CAPTION_MAX_FONT_SCALE = 1.3;
 /** Text scale from which the legend stacks — the two entries no longer fit
  *  side by side in the panel at 360dp. */
 const STACK_AT_FONT_SCALE = 1.35;
@@ -78,6 +82,12 @@ export const LOG_TICK_DELAY_MS = 380;
  *  floating between them (S21 simulator QA). The ring's sentence carries the
  *  same figures to the reader, and the large-content path is the a11y one. */
 export const LEGEND_MAX_FONT_SCALE = 1.5;
+/** The two legend lines (kcal, protein) grow further: they stack one per line
+ *  from 1.35×, so each has the panel's width, and they shrink to fit no lower
+ *  than 2 × 0.7 = 1.4×, about where the 1.5 cap left them (UX r4
+ *  ignia-t-today-01-P-MOB-A14-1: the day's figures were its smallest text at
+ *  AX5). Exported for test. */
+export const LEGEND_LINE_MAX_FONT_SCALE = 2;
 /** The cap on the hero's secondary text — the maintenance line and its
  *  status (S25 AX-12). Uncapped at AX5 it outgrew the ring's own number and
  *  the panel lost its hierarchy; 1.5× still reads well past the default. */
@@ -671,10 +681,11 @@ export function HeroRings({
           <View style={[styles.dot, { backgroundColor: colors.ring }]} />
           <Text
             style={styles.legendText}
-            maxFontSizeMultiplier={LEGEND_MAX_FONT_SCALE}
+            maxFontSizeMultiplier={LEGEND_LINE_MAX_FONT_SCALE}
             numberOfLines={1}
             adjustsFontSizeToFit
             minimumFontScale={LEGEND_MIN_FIT}
+            testID="hero-legend-kcal"
           >
             {pf && !oneNumber
               ? t('today.pf.kcalRange', { kcal: formatNumber(calConsumed, locale), min: formatNumber(displayKcalRange(pf).min, locale), max: formatNumber(displayKcalRange(pf).max, locale) })
@@ -693,10 +704,11 @@ export function HeroRings({
           <View style={[styles.dot, { backgroundColor: colors.protein }]} />
           <Text
             style={styles.legendText}
-            maxFontSizeMultiplier={LEGEND_MAX_FONT_SCALE}
+            maxFontSizeMultiplier={LEGEND_LINE_MAX_FONT_SCALE}
             numberOfLines={1}
             adjustsFontSizeToFit
             minimumFontScale={LEGEND_MIN_FIT}
+            testID="hero-legend-protein"
           >
             {/* Under the minimum: the distance to it and what it is (UX r1
                 ignia-t-today-01-U-HIER-3-1): "· 50 g to target" here repeated the

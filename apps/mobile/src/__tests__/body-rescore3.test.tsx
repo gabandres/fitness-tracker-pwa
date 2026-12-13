@@ -318,11 +318,11 @@ describe('the weight chart', () => {
     // A June reading, so the longer ranges draw something the 1M one does not.
     const p = pts(['2026-06-01', '2026-09-28', '2026-10-01', '2026-10-05']);
     const s = await render(<WeightChart {...props} points={p} trend={p} slopeLbPerWeek={-1} hasOlderHistory={false} testID="wc" />);
-    expect(s.getByTestId('wc-caption')).toHaveTextContent(/the dash projects/);
+    expect(s.getByTestId('wc-caption')).toHaveTextContent(/dash: your pace/);
     await fireEvent.press(s.getByTestId('weight-range-6M'));
     // S21: the dots/line legend stays on every range; only the dash's half
     // of the sentence goes with the dash.
-    expect(s.getByTestId('wc-caption')).toHaveTextContent('Dots are weigh-ins, the line is your trend');
+    expect(s.getByTestId('wc-caption')).toHaveTextContent('Dots: weigh-ins · line: trend');
     expect(s.getByTestId('wc-caption')).not.toHaveTextContent(/dash/);
   });
 
@@ -345,7 +345,7 @@ describe('the weight chart', () => {
     const four = pts(['2026-09-10', '2026-09-24', '2026-10-05']);
     const s = await render(<WeightChart {...props} points={four} trend={four} slopeLbPerWeek={-1} hasOlderHistory={false} testID="wc" />);
     expect(s.queryByTestId('weight-range')).toBeNull();
-    expect(s.getByTestId('wc-caption')).toHaveTextContent(/the dash projects/);
+    expect(s.getByTestId('wc-caption')).toHaveTextContent(/dash: your pace/);
     const june = pts(['2026-06-01', '2026-09-28', '2026-10-05']);
     const t = await render(<WeightChart {...props} points={june} trend={june} slopeLbPerWeek={-1} hasOlderHistory={false} testID="wc" />);
     expect(t.getByTestId('weight-range-1M')).toBeTruthy();

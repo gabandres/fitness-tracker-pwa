@@ -78,6 +78,9 @@ export function HealthFooter() {
 
 const createStyles = ({ colors }: Theme) =>
   StyleSheet.create({
-    row: { flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: TARGET, marginTop: space.sm },
+    // One TARGET-tall line, no extra top margin (UX r4 ignia-t-body-M-LEN-2-1):
+    // the "off" sentence was cut to fit one line and the row sat 8 pt apart
+    // from the list it belongs to.
+    row: { flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: TARGET },
     text: { flex: 1, fontSize: font.small, color: colors.muted },
   });

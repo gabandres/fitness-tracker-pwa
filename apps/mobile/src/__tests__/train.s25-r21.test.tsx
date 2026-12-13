@@ -109,7 +109,7 @@ describe('TRN-37/38 — the set boxes and the line say the same weight', () => {
     const ui = await openBench();
     expect(ui.getByTestId('template-set-weight-0-0').props.value).toBe('175');
     const meta = ui.getByTestId('template-ex-meta-0');
-    expect(meta).toHaveTextContent(/175 lb · up from 170 lb$/);
+    expect(meta).toHaveTextContent(/175 lb · up from the template's 170 lb$/);
     expect(meta).not.toHaveTextContent(/next session/);
     expect(ui.getByTestId('template-grid-next-0')).toHaveTextContent(
       'Ignia moved this from 170 lb after your last session. Type another weight to start there instead.',

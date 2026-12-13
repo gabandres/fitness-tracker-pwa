@@ -9,7 +9,7 @@
  * never answers, and the receipts that say what happened.
  */
 import React from 'react';
-import { fireEvent, renderWithProviders as render, waitFor, within } from '@/test-utils';
+import { act, fireEvent, renderWithProviders as render, waitFor, within } from '@/test-utils';
 
 // Body calls `useScrollToTop`, which needs a navigator's route — there is
 // none in a screen test. The rest mirrors `jest.setup.js`'s expo-router mock.
@@ -484,6 +484,28 @@ describe('S25 Body (TB-4, TB-8, TB-9)', () => {
     await fireEvent.changeText(s.getByTestId('measure-waist'), '32.5');
     expect(s.queryByTestId('measure-hint')).toBeNull();
     expect(s.getByTestId('measure-waist-last', { includeHiddenElements: true })).toHaveTextContent('Last 33 in');
+  });
+
+  it('Add measurement: one column from the first accessibility size, "Last …" whole (UX r4 ignia-s-measure-P-IOS-01-1)', async () => {
+    const RN = require('react-native');
+    const { StyleSheet } = RN;
+    const at = (fontScale: number) => {
+      const window = { width: 390, height: 844, scale: 3, fontScale };
+      return act(async () => RN.Dimensions.set({ window, screen: window }));
+    };
+    mockState = body({ measurements: [{ id: 'a', date: new Date(2026, 8, 20, 12), waist: 34.2, neck: 15 }] });
+    try {
+      // jest's window: fontScale 2, an accessibility size.
+      const s = await render(<BodyScreen />);
+      await fireEvent.press(s.getByTestId('add-measurement'));
+      expect(StyleSheet.flatten(s.getByTestId('measure-waist-field').props.style).width).toBe('100%');
+      expect(s.getByTestId('measure-waist-last', { includeHiddenElements: true }).props.numberOfLines).toBeUndefined();
+      await at(1);
+      expect(StyleSheet.flatten(s.getByTestId('measure-waist-field').props.style).width).toBe('47%');
+      expect(s.getByTestId('measure-waist-last', { includeHiddenElements: true }).props.numberOfLines).toBe(1);
+    } finally {
+      await at(2);
+    }
   });
 
   it('Add measurement on a day that already has a tape says so (S25 r11 TB-7)', async () => {

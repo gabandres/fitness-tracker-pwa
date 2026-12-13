@@ -57,7 +57,7 @@ import {
   RangeChips,
   TREND_RANGES,
   type TrendRange,
-  WeightTrendCard,
+  WeightTrendRow,
   fitsAllRange,
   rangeDays,
   rangesFor,
@@ -458,8 +458,6 @@ function TrendsScreen({ onRetry }: { onRetry: () => void }) {
   const holding = tdee.source === 'measured' && tdee.estimateState === 'holding';
   const outliers = tdee.source === 'measured' ? tdee.outliersDropped : 0;
   const smoothedNote = display != null && display.displayed !== display.raw;
-  const completenessNote = !holding && tdee.source === 'measured' && tdee.loggingCompletenessPct != null;
-  const hasMethod = !incomplete && (breakdown != null || smoothedNote || completenessNote || outliers > 0);
   // The range the hero shows, for the glossary's example (S25 r12 TR-5).
   const heroRange = display
     ? display.range
@@ -583,6 +581,14 @@ function TrendsScreen({ onRetry }: { onRetry: () => void }) {
               />
             ) : null}
           </TrendsAnswerCard>
+
+          {/* 0a. WEEKLY BUDGET — the Mon–Sun week, because banking only means
+              something inside a fixed week. Right under the answer since UX r4
+              (ignia-t-trends-M-LEN-2-1): it answers "am I on track this
+              week?", and as the last card it sat past the second screen. */}
+          <Animated.View entering={enterUp(0)} style={styles.budgetBlock}>
+            <Budget budget={budget} basis={budgetBasis} capBy={budgetCapBy} onOpenDay={openDay} styles={styles} colors={colors} t={t} locale={locale} />
+          </Animated.View>
 
           {/* 1. Maintenance hero — the anchor, always populated with at least
               a formula estimate (never a dash once onboarding is done). */}
@@ -746,18 +752,18 @@ function TrendsScreen({ onRetry }: { onRetry: () => void }) {
                 {outliers === 1 ? t('today.maintenanceOutlier') : t('today.maintenanceOutliers', { n: outliers })}
               </Text>
             ) : null}
-            {hasMethod ? (
-              <TouchableOpacity
-                onPress={() => { haptics.tap(); setMethodOpen((v) => !v); }}
-                style={styles.methodToggle}
-                accessibilityRole="button"
-                accessibilityState={{ expanded: methodOpen }}
-                testID="tdee-method-toggle"
-              >
-                <Text style={styles.methodToggleText}>{t(methodOpen ? 'trends.methodHide' : 'trends.methodShow')}</Text>
-                <Glyph ios={methodOpen ? 'chevron.up' : 'chevron.down'} android={methodOpen ? 'chevron-up' : 'chevron-down'} size={14} color={colors.heroText} />
-              </TouchableOpacity>
-            ) : null}
+            {/* Always offered: the maintenance history lives behind it (UX r4
+                ignia-t-trends-M-LEN-2-1), so there is always something to open. */}
+            <TouchableOpacity
+              onPress={() => { haptics.tap(); setMethodOpen((v) => !v); }}
+              style={styles.methodToggle}
+              accessibilityRole="button"
+              accessibilityState={{ expanded: methodOpen }}
+              testID="tdee-method-toggle"
+            >
+              <Text style={styles.methodToggleText}>{t(methodOpen ? 'trends.methodHide' : 'trends.methodShow')}</Text>
+              <Glyph ios={methodOpen ? 'chevron.up' : 'chevron.down'} android={methodOpen ? 'chevron-up' : 'chevron-down'} size={14} color={colors.heroText} />
+            </TouchableOpacity>
             {/* Formula mode: how far the measured burn is — the same readout
                 as Today's hero footer, off the same thresholds. */}
             {progress && tdee.source === 'formula' && !incomplete ? (
@@ -774,11 +780,7 @@ function TrendsScreen({ onRetry }: { onRetry: () => void }) {
             ) : null}
           </Animated.View>
 
-          {/* 1a. The hero's HISTORY — what the estimate said each day, with
-              intake and the target against it (review 2026-10-04: "Trends
-              draws no line over time"). Directly under the number it
-              explains. */}
-          {/* ONE time range for the three charts below (S25 TB-6/TB-11):
+          {/* ONE time range for the charts below (maintenance history, protein) (S25 TB-6/TB-11):
               it sat inside the maintenance card while the weight and protein
               cards each carried a pull-down of their own — two picker styles
               for one setting, and a reader counted six windows on the page.
@@ -792,28 +794,35 @@ function TrendsScreen({ onRetry }: { onRetry: () => void }) {
               <RangeChips range={range} onChange={setRange} cap={cap} historyDays={historyDays} t={t} />
             </Animated.View>
           ) : null}
-          <Animated.View entering={enterUp(1)}>
-            <ExpenditureCard
-              keys={chartKeys}
-              intake={intakeSeries}
-              series={expenditure}
-              days={shownDays}
-              target={targetCalories}
-              calorieRange={proteinFirst}
-              rangeFrom={rangeFrom}
-              held={heldForTravel}
-              milestones={milestones}
-              onOpenDay={openDay}
-              todayKey={todayKey}
-              t={t}
-              locale={locale}
-            />
-            {historyClip && shownDays < windowDays ? (
-              <Text style={styles.clipNote} testID="trends-history-clip">
-                {t('trends.chart.clipped', { n: historyClip.days })}
-              </Text>
-            ) : null}
-          </Animated.View>
+          {/* 1a. The hero's HISTORY — what the estimate said each day, with
+              intake and the target against it. Inside the hero's "How this
+              number is worked out" since UX r4 (ignia-t-trends-M-LEN-2-1,
+              owner decision): collapsed by default, it is the working behind
+              the number, not a card of its own. */}
+          {methodOpen ? (
+            <Animated.View entering={enterUp(1)}>
+              <ExpenditureCard
+                keys={chartKeys}
+                intake={intakeSeries}
+                series={expenditure}
+                days={shownDays}
+                target={targetCalories}
+                calorieRange={proteinFirst}
+                rangeFrom={rangeFrom}
+                held={heldForTravel}
+                milestones={milestones}
+                onOpenDay={openDay}
+                todayKey={todayKey}
+                t={t}
+                locale={locale}
+              />
+              {historyClip && shownDays < windowDays ? (
+                <Text style={styles.clipNote} testID="trends-history-clip">
+                  {t('trends.chart.clipped', { n: historyClip.days })}
+                </Text>
+              ) : null}
+            </Animated.View>
+          ) : null}
 
           {composition.enabled && composition.recomp ? (
             <RecompCard signal={composition.recomp} unitSystem={compUnits} lastTapeAt={composition.lastTapeAt} female={composition.female} />
@@ -906,19 +915,13 @@ function TrendsScreen({ onRetry }: { onRetry: () => void }) {
               estimate above is built from this line's slope; showing the two
               together is what makes the maintenance number checkable. */}
           <Animated.View entering={enterUp(2)}>
-            <WeightTrendCard
-              keys={chartKeys}
+            {/* One line that opens Body (UX r4 ignia-t-trends-M-LEN-2-1): the
+                chart is Body's; Trends keeps where the trend stands now. */}
+            <WeightTrendRow
               series={weightSeries}
-              // The shared window (S25 r4 TB-3, r5 TR-6). Weigh-ins are not
-              // clipped by the food rows.
-              days={windowDays}
               unitSystem={compUnits}
-              milestones={milestones}
-              tripPeriods={travelPeriods}
-              paceLbPerWeek={pace?.lbPerWeek ?? null}
               onOpenBody={openBody}
               onLogWeight={logWeight}
-              onOpenDay={openDay}
               t={t}
               locale={locale}
             />
@@ -952,15 +955,6 @@ function TrendsScreen({ onRetry }: { onRetry: () => void }) {
               t={t}
               locale={locale}
             />
-          </Animated.View>
-
-          {/* 2. WEEKLY BUDGET — the Mon–Sun week, because banking only means
-              something inside a fixed week. It shared a tab strip with "Last 7
-              days" (ADR-0034 decision 4) until S25 r2 folded that face into the
-              answer card at the top, so this is the one weekly card left, under
-              its own heading. */}
-          <Animated.View entering={enterUp(3)} style={styles.budgetBlock}>
-            <Budget budget={budget} basis={budgetBasis} capBy={budgetCapBy} onOpenDay={openDay} styles={styles} colors={colors} t={t} locale={locale} />
           </Animated.View>
 
           {/* Evening hunger: the 7-day average and the rule it is read

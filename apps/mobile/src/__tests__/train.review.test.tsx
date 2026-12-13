@@ -102,6 +102,7 @@ jest.mock('@/hooks/useRestTimer', () => ({
 
 import TrainScreen from '@/app/(app)/train';
 import * as haptics from '@/lib/haptics';
+import { catalogByRecency } from '@/components/train/StartView';
 
 function session(over: Partial<WorkoutSession> = {}): WorkoutSession {
   return {
@@ -474,7 +475,9 @@ describe('the home screen (bugs 6, 7, 9; items 8, 10, 14, 32)', () => {
 
   it('a nameless Save says why, under the field, instead of a grey button (train-ux T10)', async () => {
     const ui = await render(<TrainScreen />);
-    await fireEvent.press(ui.getByTestId('new-template'));
+    // A new user's way in is the Next up card's (UX r4 U-HIER-1): the empty
+    // Templates heading and its "+ New" are gone until something exists.
+    await fireEvent.press(ui.getByTestId('next-up-build-own'));
     await waitFor(() => expect(ui.getByTestId('save-template')).toBeTruthy());
     expect(ui.getByTestId('save-template').props.accessibilityState).toEqual(expect.objectContaining({ disabled: false }));
     await fireEvent.press(ui.getByTestId('save-template'));
@@ -530,6 +533,59 @@ describe('the home screen (bugs 6, 7, 9; items 8, 10, 14, 32)', () => {
     expect(row.props.accessibilityHint).toBe('Opens this workout.');
     await fireEvent(row, 'accessibilityAction', { nativeEvent: { actionName: 'delete' } });
     expect(mockConfirm).toHaveBeenCalledWith(expect.objectContaining({ confirmText: 'Delete' }));
+  });
+
+  it("a new user's tab has one primary (Starters), one secondary row, and copy that points at it (UX r4 U-HIER-1)", async () => {
+    const ui = await render(<TrainScreen />);
+    expect(ui.getByTestId('next-up-starters')).toBeTruthy();
+    expect(ui.getByTestId('start-workout')).toBeTruthy();
+    expect(ui.getByTestId('start-run')).toBeTruthy();
+    expect(ui.queryByTestId('browse-starters')).toBeNull();
+    expect(ui.queryByTestId('new-template')).toBeNull();
+    expect(ui.queryByText('Templates')).toBeNull();
+    expect(ui.getByText('No workouts yet — pick a starter below to begin.')).toBeTruthy();
+    expect(ui.getByText('No workouts yet. Pick a starter above to begin.')).toBeTruthy();
+  });
+
+  it('with a workout logged, the Templates heading and its links come back', async () => {
+    mockTrain.recentSessions = [completed('s1', 10, [{ kind: 'working', weight: 100, reps: 5 }])];
+    const ui = await render(<TrainScreen />);
+    expect(ui.getByTestId('browse-starters')).toBeTruthy();
+    expect(ui.getByTestId('new-template')).toBeTruthy();
+    expect(ui.queryByText('No workouts yet. Pick a starter above to begin.')).toBeNull();
+  });
+
+  it('Exercises shows the three most recently trained, with Show all on the heading (UX r4 M-LEN-2)', async () => {
+    const saved = mockTrain.catalog;
+    mockTrain.catalog = [
+      ...saved,
+      { id: 'e3', name: 'Squat', muscles: ['quads'], defaultCues: [], logStyle: 'weight-reps', createdAt: day(1) },
+      { id: 'e4', name: 'Curl', muscles: ['biceps'], defaultCues: [], logStyle: 'weight-reps', createdAt: day(1) },
+    ];
+    try {
+      // Newest first: Row (e2) on day 12, then Squat (e3) on day 11.
+      mockTrain.recentSessions = [
+        completed('a', 12, [{ kind: 'working', weight: 100, reps: 5 }], 'e2'),
+        { ...completed('b', 11, [{ kind: 'working', weight: 200, reps: 5 }]), exercises: [{ exerciseId: 'e3', name: 'Squat', logStyle: 'weight-reps', cues: [], sets: [{ kind: 'working', weight: 200, reps: 5 }] }] } as WorkoutSession,
+      ];
+      const ui = await render(<TrainScreen />);
+      expect(ui.getByTestId('exercise-e2')).toBeTruthy();
+      expect(ui.getByTestId('exercise-e3')).toBeTruthy();
+      expect(ui.getByTestId('exercise-e1')).toBeTruthy();
+      expect(ui.queryByTestId('exercise-e4')).toBeNull();
+      expect(ui.getByTestId('browse-exercises')).toHaveTextContent('Show all (4)');
+    } finally {
+      mockTrain.catalog = saved;
+    }
+  });
+
+  it('catalogByRecency: most recently trained first, the rest in catalog order', () => {
+    const cat = [{ id: 'a' }, { id: 'b' }, { id: 'c' }, { id: 'd' }];
+    const sessions = [
+      { exercises: [{ exerciseId: 'c' }] },
+      { exercises: [{ exerciseId: 'a' }, { exerciseId: 'c' }] },
+    ] as unknown as WorkoutSession[];
+    expect(catalogByRecency(cat, sessions).map((e) => e.id)).toEqual(['c', 'a', 'b', 'd']);
   });
 
   it('caps history at three rows, with Show all for the rest (UX r1 M-LEN-2)', async () => {

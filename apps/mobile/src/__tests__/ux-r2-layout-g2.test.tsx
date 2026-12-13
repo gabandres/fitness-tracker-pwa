@@ -45,7 +45,7 @@ describe('the hero caption fits the ring (t-today-01, three findings)', () => {
   it('wraps inside the chord below the number and never shrinks under 11 pt', () => {
     expect(CAPTION_MAX_W).toBeLessThan(112);
     expect(14 * CAPTION_MIN_SCALE).toBeGreaterThanOrEqual(11);
-    expect(CAPTION_MAX_FONT_SCALE).toBeLessThan(1.3);
+    expect(CAPTION_MAX_FONT_SCALE).toBeLessThanOrEqual(1.3);
   });
 });
 

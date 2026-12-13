@@ -68,7 +68,6 @@ export function measureBelowRoom(rowHeight: number, hintHeight = 0, lastRow = fa
   return (rowHeight > 0 ? rowHeight + space.md : TARGET + space.lg) + hintHeight;
 }
 
-/** Is field `index` of `count` in the two-column grid's last row? */
 /** The room to keep above a focused field's box: its label and "Last …"
  *  lines and the column gap under them (UX r2 ignia-s-measure-P-MOB-A34-1).
  *  Unmeasured yet: two small lines. */
@@ -76,7 +75,10 @@ export function measureAboveRoom(labelHeight: number): number {
   return (labelHeight > 0 ? labelHeight : 2 * 17) + space.xs;
 }
 
-export function inLastMeasureRow(index: number, count: number): boolean {
+/** Is field `index` of `count` in the grid's last row? Two columns, or one
+ *  at accessibility sizes (`columns` 1). */
+export function inLastMeasureRow(index: number, count: number, columns: 1 | 2 = 2): boolean {
+  if (columns === 1) return index === count - 1;
   return index >= Math.floor((count - 1) / 2) * 2;
 }
 
@@ -637,8 +639,12 @@ function MeasureFields({
   styles: ReturnType<typeof createStyles>;
   hasBodyFat: boolean;
 }) {
+  // One column from the first accessibility size (UX r4
+  // ignia-s-measure-P-IOS-01-1): in half a row at AX5 "Last 34.2 in" was cut
+  // to "Last 3…", the number the line is there to show.
+  const oneColumn = useStacked(ACCESSIBILITY_FONT_SCALE);
   return (
-    <View style={styles.measureGrid}>
+    <View style={styles.measureGrid} testID="measure-grid">
       {fields.map((f, i) => (
         <MeasureField
           key={f.key}
@@ -657,12 +663,13 @@ function MeasureFields({
                 : undefined
           }
           onSubmitLast={onSubmitLast}
-          onFocusField={() => onFocusField(inLastMeasureRow(i, fields.length))}
+          onFocusField={() => onFocusField(inLastMeasureRow(i, fields.length, oneColumn ? 1 : 2))}
           onLayoutHeight={i === 0 ? onRowLayout : undefined}
           onLabelLayout={i === 0 ? onLabelLayout : undefined}
           last={lastFor(f.key)}
           unitName={unitName}
           unitShort={unitShort}
+          oneColumn={oneColumn}
           styles={styles}
         />
       ))}
@@ -684,9 +691,12 @@ function MeasureField({
   last,
   unitName,
   unitShort,
+  oneColumn,
   styles,
 }: {
   field: { key: MeasureKey; labelKey: I18nKey };
+  /** Full width, one field a row (accessibility sizes). */
+  oneColumn: boolean;
   onLayoutHeight?: (height: number) => void;
   /** The label + "Last …" lines' height (the first field reports it). */
   onLabelLayout?: (height: number) => void;
@@ -712,7 +722,8 @@ function MeasureField({
   const [focused, setFocused] = useState(false);
   return (
     <View
-      style={styles.measureField}
+      style={[styles.measureField, oneColumn && styles.measureFieldFull]}
+      testID={`measure-${field.key}-field`}
       onLayout={onLayoutHeight ? (e) => onLayoutHeight(Math.round(e.nativeEvent.layout.height)) : undefined}
     >
       <View
@@ -726,7 +737,9 @@ function MeasureField({
           the two-column grid stays aligned. */}
       <Text
         style={styles.lastLine}
-        numberOfLines={1}
+        // Whole at any size: one line in the two-column grid, as many as it
+        // needs in the one column (UX r4 ignia-s-measure-P-IOS-01-1).
+        numberOfLines={oneColumn ? undefined : 1}
         // The field's own name carries it for a screen reader.
         accessibilityElementsHidden
         importantForAccessibility="no"
@@ -798,6 +811,7 @@ const createStyles = ({ colors }: Theme) =>
     sheetNoteBad: { color: colors.danger },
     measureGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: space.md },
     measureField: { width: '47%', gap: space.xs },
+    measureFieldFull: { width: '100%' },
     measureLabelBlock: { gap: space.xs },
     // The day and links at the scroll's head, at accessibility sizes.
     dayInScroll: { gap: space.xs, marginBottom: space.sm },

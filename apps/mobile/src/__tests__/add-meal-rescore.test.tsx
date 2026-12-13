@@ -1,6 +1,6 @@
 import React from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { act, fireEvent, renderWithProviders as render, waitFor } from '@/test-utils';
+import { act, fireEvent, renderWithProviders as render, waitFor, within } from '@/test-utils';
 import type { CustomFood, DailyLog, MealPreset } from '@macrolog/core';
 import { settleWithin } from '@/lib/entry-input';
 
@@ -279,5 +279,39 @@ describe('stepper names', () => {
     );
     expect(screen.getByTestId('food-qty-minus').props.accessibilityLabel).toBe('Fewer servings');
     expect(screen.getByTestId('food-qty-plus').props.accessibilityLabel).toBe('More servings');
+  });
+});
+
+describe('UX r4 — Edit entry rows at large text (ignia-s-entry-edit-02)', () => {
+  const RN = require('react-native');
+  const at = (fontScale: number) => {
+    const window = { width: 390, height: 844, scale: 3, fontScale };
+    return act(async () => RN.Dimensions.set({ window, screen: window }));
+  };
+  afterEach(() => at(2));
+
+  it('the day sits on its own line over its arrows past the stacking scale (P-MOB-A11-2)', async () => {
+    // jest's window reports fontScale 2: large text.
+    const screen = await render(sheet({ dateKey: '2026-10-01' }));
+    await fireEvent.press(screen.getByTestId('open-manual'));
+    const stack = screen.getByTestId('entry-date-stacked');
+    expect(within(stack).getByTestId('entry-date-prev')).toBeTruthy();
+    expect(within(stack).getByTestId('entry-date-next')).toBeTruthy();
+    await at(1);
+    expect(screen.queryByTestId('entry-date-stacked')).toBeNull();
+    expect(screen.getByTestId('entry-date-prev')).toBeTruthy();
+  });
+
+  it('"× N kcal" leaves the servings stepper for its own line at large text, so + stays on screen (P-MOB-A11-1)', async () => {
+    const screen = await render(sheet());
+    await fireEvent.press(screen.getByTestId('open-manual'));
+    await fireEvent.changeText(screen.getByTestId('entry-calories'), '452');
+    const ctl = () => screen.getByTestId('entry-portion-ctl');
+    const ofIn = () => within(ctl()).queryByTestId('entry-portion-of-kcal', { includeHiddenElements: true });
+    expect(ofIn()).toBeNull();
+    expect(within(ctl()).getByTestId('entry-portion-more')).toBeTruthy();
+    expect(String(screen.getByTestId('entry-portion-of-kcal', { includeHiddenElements: true }).props.children).replace(/\s/g, ' ')).toBe('× 452 kcal');
+    await at(1);
+    expect(ofIn()).not.toBeNull();
   });
 });

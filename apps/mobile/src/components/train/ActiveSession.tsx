@@ -2237,6 +2237,20 @@ export function ActiveSession({
  *  set being rested for sat under it (S23-3 / F7, R12, R27). */
 const REST_COMPACT_LABEL_CAP = 1.4;
 const REST_COMPACT_BUTTON_CAP = 1.3;
+/** Do the rest bar's −30s / +30s / Skip go on their own row under the label?
+ *  Only at normal sizes, without the ask in the row, and once all three
+ *  widths are measured: when the label's natural width is more than the row
+ *  leaves it beside the buttons. Exported for test. */
+export function restActionsStack(m: {
+  compact: boolean;
+  inlineAsk: boolean;
+  rowW: number;
+  actionsW: number;
+  labelW: number;
+}): boolean {
+  if (m.compact || m.inlineAsk || m.rowW <= 0 || m.actionsW <= 0 || m.labelW <= 0) return false;
+  return m.labelW > m.rowW - m.actionsW;
+}
 /** The countdown button's slop while the rest ask shares its row (S25 r8
  *  TRN-3): drawn 26 pt under the question, it still answers 44 pt. */
 const ASK_SLOP = 9;
@@ -2309,6 +2323,16 @@ function RestBar({
   const buttonCap = compact ? REST_COMPACT_BUTTON_CAP : undefined;
   // The one-time ask, in the bar's own row at normal sizes (S25 r8 TRN-3).
   const inlineAsk = notify && !compact ? notify : null;
+  // The label's whole width against the room the three buttons leave it (UX
+  // r4 ignia-r-session-bottom-M-TRUNC-1-1): es-PR's "Descanso · 0:15" was cut
+  // to "Desca… 0:15" beside −30 s / +30 s / Saltar at the default size. When
+  // it does not fit, the buttons take their own row under it. Not compact:
+  // there the bar stays one line on purpose (S23-3) and the heading gives way.
+  const [rowW, setRowW] = useState(0);
+  const [actionsW, setActionsW] = useState(0);
+  const [labelW, setLabelW] = useState(0);
+  const labelText = `${heading ?? t('train.rest')} · `;
+  const stackActions = restActionsStack({ compact: !!compact, inlineAsk: !!inlineAsk, rowW, actionsW, labelW });
   return (
     <View
       style={[styles.restBarFloat, lift > 0 && { marginBottom: lift }, gutter > 0 && { left: space.xl + gutter, right: space.xl + gutter }]}
@@ -2329,7 +2353,25 @@ function RestBar({
       {nextLine && !compact ? (
         <Text style={styles.restNext} numberOfLines={2} testID="rest-next">{nextLine}</Text>
       ) : null}
-      <View style={styles.restBarRow}>
+      <View
+        style={[styles.restBarRow, stackActions && styles.restBarRowStacked]}
+        onLayout={(e) => setRowW(Math.round(e.nativeEvent.layout.width))}
+        testID="rest-bar-row"
+      >
+        {/* The label at its natural width, never drawn: what decides the
+            stacking above. */}
+        {!compact && !inlineAsk ? (
+          <Text
+            style={[styles.restLabel, styles.restLabelMeasure]}
+            numberOfLines={1}
+            onLayout={(e) => setLabelW(Math.ceil(e.nativeEvent.layout.width))}
+            accessibilityElementsHidden
+            importantForAccessibility="no"
+            testID="rest-label-measure"
+          >
+            {`${labelText}${label}`}
+          </Text>
+        ) : null}
         {/* The countdown never wraps or truncates: the heading gives way first.
             While the one-time ask is open (S25 r8 TRN-3) the question sits over
             it and Not now / Yes stand where −30s / +30s / Skip go, so the bar
@@ -2352,7 +2394,7 @@ function RestBar({
             accessibilityHint={onChangeRest ? t('train.restChangeHint') : undefined}
             testID="rest-label"
           >
-            <Text style={[styles.restLabel, { flexShrink: 1 }]} numberOfLines={1} maxFontSizeMultiplier={labelCap}>{`${heading ?? t('train.rest')} · `}</Text>
+            <Text style={[styles.restLabel, { flexShrink: 1 }]} numberOfLines={1} maxFontSizeMultiplier={labelCap}>{labelText}</Text>
             <Text style={styles.restLabel} numberOfLines={1} maxFontSizeMultiplier={labelCap} testID="rest-time">{label}</Text>
           </Touchable>
         </View>
@@ -2361,7 +2403,11 @@ function RestBar({
         ) : (
         /* 4pt apart the three read as one string, "−30s+30sSKIP" (L-N9, R3):
            compact, a little more air between them. */
-        <View style={[styles.restActions, compact ? { gap: space.sm } : null]}>
+        <View
+          style={[styles.restActions, compact ? { gap: space.sm } : null, stackActions && styles.restActionsStacked]}
+          onLayout={(e) => setActionsW(Math.round(e.nativeEvent.layout.width))}
+          testID="rest-actions"
+        >
           {/* 44-pt targets (UX_AUDIT S18-15): the text is small on purpose
               inside a floating bar, so the box around it does the work. */}
           <Touchable

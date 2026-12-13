@@ -199,7 +199,10 @@ describe('the first load and a young account', () => {
     mockTrends.mockReturnValue(state({ historyDays: 12 }));
     const view = await render(<Trends />);
     expect(view.queryByTestId('trends-range-block')).toBeNull();
-    expect(view.getByTestId('weight-trend-window')).toHaveTextContent('Last 12 days');
+    // The window is named on the cards; the maintenance history sits behind
+    // the hero's disclosure since UX r4.
+    await fireEvent.press(view.getByTestId('tdee-method-toggle'));
+    expect(view.getByTestId('expenditure-window')).toHaveTextContent('Last 12 days');
   });
 
   it('with more history than a month offers 1M and honours a chip tapped', async () => {

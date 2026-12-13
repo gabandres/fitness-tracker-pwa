@@ -159,7 +159,9 @@ describe('the last-7-days tile', () => {
     const view = await render(<Trends />);
     expect(within(view.getByTestId('trends-answer')).getByTestId('insights-card')).toBeTruthy();
     expect(view.queryByTestId('panel-tab-week')).toBeNull();
-    expect(view.queryByTestId('weight-trend-row')).toBeNull();
+    // The weight card at the foot of the answer is gone; weight is one row
+    // further down (UX r4), never inside the answer card.
+    expect(within(view.getByTestId('trends-answer')).queryByTestId('weight-trend-row')).toBeNull();
   });
 
   it('is one screen-reader stop per tile, not four fragments (re-score 3, A1)', async () => {
@@ -243,7 +245,8 @@ describe('the last-7-days tile', () => {
   it('a young account\'s three charts share the pace\'s 4 weeks (S25 r4 TB-3, r5 TR-6)', async () => {
     mockTrends.mockReturnValue(state({ historyDays: 21, pace: { lbPerWeek: -1.4 } }));
     const view = await render(<Trends />);
-    expect(view.getByTestId('weight-trend-chart-plot').props.accessibilityLabel).toMatch(/^Weight, last 28 days,/);
+    await fireEvent.press(view.getByTestId('tdee-method-toggle'));
+    expect(view.getByTestId('expenditure-window')).toHaveTextContent('Last 4 weeks');
     // ONE window: maintenance and protein said "Last 21 days" beside it.
     expect(view.getByTestId('protein-trend-chart-plot').props.accessibilityLabel).toMatch(/last 28 days/);
     expect(view.queryByText('Last 21 days')).toBeNull();
@@ -340,8 +343,11 @@ describe('the charts', () => {
   it('draws the expenditure history and the weight trend, and asks for the 30-day range by default', async () => {
     mockTrends.mockReturnValue(state());
     const view = await render(<Trends />);
+    // UX r4: the history opens from the hero's disclosure; weight is a row.
+    expect(view.queryByTestId('expenditure-chart')).toBeNull();
+    expect(view.getByTestId('weight-trend-row')).toBeTruthy();
+    await fireEvent.press(view.getByTestId('tdee-method-toggle'));
     expect(view.getByTestId('expenditure-chart')).toBeTruthy();
-    expect(view.getByTestId('weight-trend-chart')).toBeTruthy();
     // v1 forces `isPro`, so the chart cap is a year, not the free 90 days.
     expect(mockTrends).toHaveBeenCalledWith(30, expect.objectContaining({ maxDays: 365, refreshKey: 0 }));
     expect(view.getByTestId('expenditure-chart-plot').props.accessibilityLabel).toMatch(
@@ -360,13 +366,13 @@ describe('the charts', () => {
     const view = await render(<Trends />);
     expect(view.getByTestId('protein-trend-chart')).toBeTruthy();
     expect(view.getByTestId('protein-trend-window')).toHaveTextContent('Last 30 days');
-    expect(view.getByTestId('weight-trend-window')).toHaveTextContent('Last 30 days');
     expect(view.getByTestId('protein-trend-chart-plot').props.accessibilityLabel).toMatch(/^Protein over the last 30 days, /);
   });
 
   it('clips to the days it has in full when the older rows could not load, and says so', async () => {
     mockTrends.mockReturnValue(state({ historyClip: { days: 20, reason: 'failed' } }));
     const view = await render(<Trends />);
+    await fireEvent.press(view.getByTestId('tdee-method-toggle'));
     expect(view.getByTestId('trends-history-clip')).toHaveTextContent(/showing the last 20 days/);
     expect(view.getByTestId('expenditure-chart-plot').props.accessibilityLabel).toMatch(/over the last 20 days/);
   });
@@ -374,6 +380,7 @@ describe('the charts', () => {
   it('pull-to-refresh re-runs the replay in place, holds the spinner until it settles, then says so', async () => {
     mockTrends.mockReturnValue(state());
     const view = await render(<Trends />);
+    await fireEvent.press(view.getByTestId('tdee-method-toggle'));
     await act(async () => {
       view.getByTestId('trends-scroll').props.refreshControl.props.onRefresh();
     });
@@ -390,6 +397,7 @@ describe('the charts', () => {
   it('a placeholder holds the space while the series is still being computed', async () => {
     mockTrends.mockReturnValue(state({ expenditure: null }));
     const view = await render(<Trends />);
+    await fireEvent.press(view.getByTestId('tdee-method-toggle'));
     expect(view.getByTestId('expenditure-pending')).toBeTruthy();
   });
 });
@@ -739,5 +747,49 @@ describe('the maintenance badge from AX1 (UX r3 ignia-t-trends-P-IOS-01-1)', () 
     expect(radiusOf(await render(<Trends />))).toBe(radius.sm);
     dims.mockReturnValue({ width: 390, height: 844, scale: 3, fontScale: 1 });
     expect(radiusOf(await render(<Trends />))).toBe(radius.pill);
+  });
+});
+
+describe('UX r4 layout (ignia-t-trends-M-LEN-2-1)', () => {
+  const order = (json: unknown) => {
+    const ids: string[] = [];
+    const walk = (n: unknown) => {
+      if (n == null || typeof n !== 'object') return;
+      if (Array.isArray(n)) return n.forEach(walk);
+      const node = n as { props?: { testID?: unknown }; children?: unknown[] | null };
+      if (typeof node.props?.testID === 'string') ids.push(node.props.testID);
+      (node.children ?? []).forEach(walk);
+    };
+    walk(json);
+    return ids;
+  };
+
+  it('the weekly budget follows the answer, before the maintenance hero', async () => {
+    mockTrends.mockReturnValue(state());
+    const view = await render(<Trends />);
+    const ids = order(view.toJSON());
+    expect(ids.indexOf('trends-answer')).toBeGreaterThan(-1);
+    expect(ids.indexOf('budget-card')).toBeGreaterThan(ids.indexOf('trends-answer'));
+    expect(ids.indexOf('budget-card')).toBeLessThan(ids.indexOf('tdee-card'));
+  });
+
+  it('the maintenance history opens from "How this number is worked out", collapsed by default', async () => {
+    mockTrends.mockReturnValue(state());
+    const view = await render(<Trends />);
+    expect(view.queryByTestId('expenditure-card')).toBeNull();
+    const toggle = view.getByTestId('tdee-method-toggle');
+    expect(toggle.props.accessibilityState).toEqual({ expanded: false });
+    await fireEvent.press(toggle);
+    expect(view.getByTestId('expenditure-card')).toBeTruthy();
+    await fireEvent.press(view.getByTestId('tdee-method-toggle'));
+    expect(view.queryByTestId('expenditure-card')).toBeNull();
+  });
+
+  it('weight is one row that opens Body, not a second chart', async () => {
+    mockTrends.mockReturnValue(state());
+    const view = await render(<Trends />);
+    expect(view.queryByTestId('weight-trend-card')).toBeNull();
+    await fireEvent.press(view.getByTestId('weight-trend-row'));
+    expect(mockNavigate).toHaveBeenCalledWith('/body');
   });
 });

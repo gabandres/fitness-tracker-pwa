@@ -917,6 +917,67 @@ function WeightTrendCardImpl({ keys, series, days, unitSystem, milestones, onOpe
 
 export const WeightTrendCard = memo(WeightTrendCardImpl);
 
+export interface WeightTrendRowProps {
+  /** `weightTrendSeries` over the page's keys; the newest trend is read. */
+  series: readonly WeightSeriesPoint[];
+  unitSystem: UnitSystem;
+  onOpenBody: () => void;
+  /** With no weigh-in yet the row's action logs one instead. */
+  onLogWeight?: () => void;
+  t: TFn;
+  locale: Locale;
+}
+
+/**
+ * Weight on Trends as ONE line that opens Body (UX r4
+ * ignia-t-trends-M-LEN-2-1, owner decision): the chart is Body's, drawn in
+ * full there; Trends at ~2.65 screens kept a second copy of it. The row keeps
+ * the one figure Trends needs — where the trend stands now.
+ */
+function WeightTrendRowImpl({ series, unitSystem, onOpenBody, onLogWeight, t, locale }: WeightTrendRowProps) {
+  const styles = useThemedStyles(createStyles);
+  const { colors } = useTheme();
+  let last: number | null = null;
+  for (let i = series.length - 1; i >= 0; i--) {
+    if (series[i].trend != null) {
+      last = series[i].trend;
+      break;
+    }
+  }
+  const unit = bodyWeightUnit(unitSystem);
+  const readout =
+    last != null
+      ? t('trends.weightTrendNow', {
+          trend: formatNumber(toDisplayWeight(last, unitSystem), locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 }),
+          u: unit,
+        })
+      : null;
+  const empty = readout == null && onLogWeight != null;
+  const title = t('trends.weightChartTitle');
+  return (
+    <PressScale
+      style={[styles.card, styles.row]}
+      accessibilityRole="button"
+      accessibilityLabel={[title, readout ?? (empty ? t('body.logWeight') : t('trends.openBodyShort'))].join(', ')}
+      accessibilityHint={empty ? undefined : t('a11y.opensBody')}
+      onPress={() => {
+        haptics.tap();
+        if (empty) onLogWeight?.();
+        else onOpenBody();
+      }}
+      testID="weight-trend-row"
+    >
+      <Text style={[styles.title, styles.rowTitle]} numberOfLines={2}>{title}</Text>
+      <Text style={empty ? styles.linkText : styles.readout} testID="weight-trend-readout">
+        {readout ?? (empty ? t('body.logWeight') : t('trends.openBodyShort'))}
+      </Text>
+      <Glyph ios="chevron.right" android="chevron-forward" size={14} color={colors.muted} />
+    </PressScale>
+  );
+}
+
+export const WeightTrendRow = memo(WeightTrendRowImpl);
+
 // ─── Macros (protein, carbs, fat) ────────────────────────────────────────────
 
 /** The protein line's smoothing: a trailing average over this many days. A
@@ -1296,4 +1357,7 @@ const createStyles = ({ colors }: Theme) =>
     legendMilestone: { flexBasis: '100%' },
     link: { minHeight: TARGET, justifyContent: 'center', paddingHorizontal: space.xs },
     linkText: { fontSize: font.small, color: colors.teal, fontWeight: '700' },
+    // The one-line weight row (UX r4): a card's frame, one TARGET-tall line.
+    row: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', minHeight: TARGET, paddingVertical: space.md, columnGap: space.sm },
+    rowTitle: { flexGrow: 1, flexShrink: 1 },
   });

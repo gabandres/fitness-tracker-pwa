@@ -1,6 +1,6 @@
 import React from 'react';
 import { StyleSheet } from 'react-native';
-import { fireEvent, renderWithProviders as render, waitFor } from '@/test-utils';
+import { act, fireEvent, renderWithProviders as render, waitFor } from '@/test-utils';
 import { finishSummary } from '@macrolog/core';
 import type { WorkoutSession, WorkoutTemplate } from '@/lib/workout';
 
@@ -425,5 +425,52 @@ describe('L11 — cardio: one-tap target, and a run is called a run', () => {
     await fireEvent.press(ui.getByTestId('cardio-accept-target-0'));
     expect(mockTrain.dispatch).toHaveBeenCalledWith({ type: 'patchCardio', blockIndex: 0, patch: { durationSec: 600 } }, { defer: true });
     expect(mockTrain.commitActive).toHaveBeenCalled();
+  });
+});
+
+describe('UX r4 — the rest label is never cut (ignia-r-session-bottom-M-TRUNC-1-1)', () => {
+  it('stacks −30s / +30s / Skip under the label only when it does not fit beside them', () => {
+    const { restActionsStack } = require('@/components/train/ActiveSession');
+    const base = { compact: false, inlineAsk: false, rowW: 330, actionsW: 200 };
+    // "Desca… 0:15": 150 of label in the 130 the buttons leave.
+    expect(restActionsStack({ ...base, labelW: 150 })).toBe(true);
+    expect(restActionsStack({ ...base, labelW: 110 })).toBe(false);
+    // Not before everything is measured, not with the ask in the row, not compact.
+    expect(restActionsStack({ ...base, labelW: 0 })).toBe(false);
+    expect(restActionsStack({ ...base, labelW: 150, inlineAsk: true })).toBe(false);
+    expect(restActionsStack({ ...base, labelW: 150, compact: true })).toBe(false);
+  });
+
+  it('es-PR and pt-BR write −30s / +30s as en does (no space)', () => {
+    const { esPR: es } = require('@/i18n/es-PR');
+    const { ptBR: pt } = require('@/i18n/pt-BR');
+    for (const d of [es, pt]) {
+      expect(d['train.restMinusShort']).toBe('−30s');
+      expect(d['train.restPlusShort']).toBe('+30s');
+    }
+  });
+
+  it('moves the buttons to their own row once the measured label overflows', async () => {
+    const RN = require('react-native');
+    const at = (fontScale: number) => {
+      const window = { width: 390, height: 844, scale: 3, fontScale };
+      return act(async () => RN.Dimensions.set({ window, screen: window }));
+    };
+    await at(1);
+    try {
+      mockRestRemaining = 60;
+      const ui = await render(<TrainScreen />);
+      await fireEvent.press(ui.getByTestId('set-done-0-0'));
+      const layout = (id: string, width: number) =>
+        fireEvent(ui.getByTestId(id, { includeHiddenElements: true }), 'layout', { nativeEvent: { layout: { x: 0, y: 0, width, height: 44 } } });
+      await layout('rest-bar-row', 330);
+      await layout('rest-actions', 200);
+      await layout('rest-label-measure', 110);
+      expect(StyleSheet.flatten(ui.getByTestId('rest-bar-row').props.style).flexDirection).toBe('row');
+      await layout('rest-label-measure', 150);
+      expect(StyleSheet.flatten(ui.getByTestId('rest-bar-row').props.style).flexDirection).toBe('column');
+    } finally {
+      await at(2);
+    }
   });
 });
