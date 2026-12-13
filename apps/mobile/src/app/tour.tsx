@@ -111,9 +111,10 @@ const STEPS: Step[] = [
       { icon: 'stats-chart-outline', labelKey: 'tour.map.trends', subKey: 'tour.map.trendsSub' },
       { icon: 'body-outline', labelKey: 'tour.map.bodyTab', subKey: 'tour.map.bodySub' },
       { icon: 'add-circle', labelKey: 'tour.map.add', subKey: 'tour.map.addSub' },
-      // The avatar is the only door to Settings, and later cards say
-      // "Settings →" — so the map has to say where Settings is (S21 #10).
-      { icon: 'person-circle-outline', labelKey: 'tour.map.settings', subKey: 'tour.map.settingsSub' },
+      // The header gear is the only door to Settings, and later cards say
+      // "Settings →" — so the map has to say where Settings is (S21 #10). The
+      // same gear HeaderAvatar draws since S25 (UX round 2, A-3.2.4).
+      { icon: 'settings-outline', labelKey: 'tour.map.settings', subKey: 'tour.map.settingsSub' },
     ],
   },
   {

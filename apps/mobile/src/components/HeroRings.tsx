@@ -52,6 +52,21 @@ const INNER_R = OUTER_R - OUTER_STROKE - 7;
  * ran across the ring (UX_AUDIT Today review #5).
  */
 const CENTER_MAX_W = 112;
+/**
+ * The caption sits below the number, where the hole's chord is narrower: a
+ * block ~96dp tall (number + two caption lines) ends 48dp below the centre,
+ * where the chord is 2·√(66.5² − 48²) ≈ 92dp. 96 keeps the wrapped lines
+ * (each shorter than the box) off the track. Before this the caption was one
+ * line 112 wide: at AX5, on Android and in es-PR/pt-BR it ran onto the
+ * protein ring or shrank under 11pt (UX round 2, t-today-01).
+ */
+export const CAPTION_MAX_W = 96;
+/** The caption wraps to 2 lines before it shrinks, and never below 0.8 ×
+ *  14 = 11.2pt (the 11pt floor). Its cap is 1.1, below the number's 1.3:
+ *  two lines at 1.3 no longer fit the hole, and the ring button's spoken
+ *  sentence carries the caption at any size. Exported for test. */
+export const CAPTION_MIN_SCALE = 0.8;
+export const CAPTION_MAX_FONT_SCALE = 1.1;
 /** Text scale from which the legend stacks — the two entries no longer fit
  *  side by side in the panel at 360dp. */
 const STACK_AT_FONT_SCALE = 1.35;
@@ -588,8 +603,9 @@ export function HeroRings({
         {/* Clamped to the inner ring's clear width (`CENTER_MAX_W`), and both
             lines capped below the app's 1.4 default: at the largest text
             sizes the number and its caption ran out over the ring. The
-            caption shrinks to fit as the last resort rather than wrapping
-            into the track. */}
+            caption fits the narrower chord below the number
+            (`CAPTION_MAX_W`): it wraps to two lines first, then shrinks,
+            never under 11pt. */}
         <View style={[styles.center, { pointerEvents: 'none' }]}>
           <Animated.View style={[styles.centerInner, centerStyle]} testID="hero-center">
             <CountUpText
@@ -607,10 +623,11 @@ export function HeroRings({
             />
             <Text
               style={styles.centerCaption}
-              maxFontSizeMultiplier={1.3}
-              numberOfLines={1}
+              maxFontSizeMultiplier={CAPTION_MAX_FONT_SCALE}
+              numberOfLines={2}
               adjustsFontSizeToFit
-              minimumFontScale={0.7}
+              minimumFontScale={CAPTION_MIN_SCALE}
+              testID="hero-center-caption"
             >
               {pf ? t(protMet ? 'today.pf.met' : toFloor != null ? 'today.pf.toTarget' : 'today.pf.left') :`${t('today.kcal')} ${over ? t('today.over') : t('today.left')}`}
             </Text>
@@ -984,7 +1001,14 @@ function createStyles({ colors, shadow, scheme }: Theme) {
     },
     centerInner: { maxWidth: CENTER_MAX_W, alignItems: 'center' },
     centerValue: { fontFamily: type.display, fontSize: font.hero, color: colors.heroText },
-    centerCaption: { fontSize: font.small, color: colors.heroMuted, marginTop: 2, textAlign: 'center' },
+    centerCaption: {
+      fontSize: font.small,
+      lineHeight: 17,
+      color: colors.heroMuted,
+      marginTop: 2,
+      textAlign: 'center',
+      maxWidth: CAPTION_MAX_W,
+    },
     legendRow: {
       flexDirection: 'row',
       flexWrap: 'wrap',

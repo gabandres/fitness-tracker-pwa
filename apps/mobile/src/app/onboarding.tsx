@@ -74,6 +74,8 @@ import { font, motion, radius, space, STEP_TOP, TARGET, type } from '@/theme';
  *  the plan reads it, and it stood between a new user and the first log. It is
  *  a field on Settings → Daily targets now. */
 type StepId = 'goal' | 'weight' | 'body' | 'activity' | 'plan' | 'firstLog';
+/** The beat between tapping a goal/activity row and the next step. */
+const AUTO_ADVANCE_MS = 250;
 const ORDER: StepId[] = ['goal', 'weight', 'body', 'activity', 'plan'];
 /** Steps that get a progress dot. `firstLog` is the last one on a first run;
  *  a redo never reaches it, so it gets no dot there. */
@@ -252,6 +254,11 @@ export default function Onboarding() {
   const weightUnit = bodyWeightUnit(unitSystem);
 
   const [step, setStep] = useState<StepId>('goal');
+  /** The pending auto-advance of a single-choice step (`chooseAndAdvance`). */
+  const advanceTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => {
+    if (advanceTimer.current) clearTimeout(advanceTimer.current);
+  }, []);
   const [dir, setDir] = useState<1 | -1>(1);
 
   // ── Funnel instrumentation (`@macrolog/core/usage-events`) ───────────
@@ -615,12 +622,33 @@ export default function Onboarding() {
     // land on the FIRST of the two steps that were passed over, not the last:
     // arriving on the activity question having never been asked the body one
     // is how a back button becomes a maze.
+    // Step 6 follows the saved plan and is in no ORDER: Back returns to the
+    // plan, where a change saves again (UX round 2, P-MOB-A28).
+    if (delta === -1 && step === 'firstLog') {
+      setStep('plan');
+      return;
+    }
     if (delta === -1 && step === 'plan' && skippedBody) {
       setSkippedBody(false);
       setStep('body');
       return;
     }
     setStep((s) => neighbor(s, delta));
+  }
+
+  /** A single-choice step (goal, activity) moves on by itself once a choice
+   *  is tapped (UX round 2, U-EFF-1: sign-up to first meal took 20 taps). A
+   *  short beat first, so the checkmark is seen landing on the chosen row.
+   *  Only from the step the tap was on: a Back pressed in that beat wins. */
+  function chooseAndAdvance(from: StepId, choose: () => void): void {
+    haptics.tap();
+    choose();
+    if (advanceTimer.current) clearTimeout(advanceTimer.current);
+    advanceTimer.current = setTimeout(() => {
+      advanceTimer.current = null;
+      setDir(1);
+      setStep((s) => (s === from ? neighbor(s, 1) : s));
+    }, AUTO_ADVANCE_MS);
   }
 
   /** Give up on the body/activity pair and take the weight-only estimate. */
@@ -786,8 +814,9 @@ export default function Onboarding() {
   }
 
   const entering = (dir === 1 ? FadeInRight : FadeInLeft).duration(motion.dur.base).reduceMotion(ReduceMotion.System);
-  // Goal is the first step for everyone now, so nothing sits behind it.
-  const showBack = step !== 'goal' && step !== 'firstLog';
+  // Goal is the first step for everyone now, so nothing sits behind it. Step
+  // 6 has one too (UX round 2, P-MOB-A28): the plan just shown is one Back away.
+  const showBack = step !== 'goal';
 
   // Android hardware back follows the on-screen controls (09-22 item): it
   // quit the app from the middle of the wizard, losing every answer. Where
@@ -802,7 +831,6 @@ export default function Onboarding() {
         go(-1);
         return true;
       }
-      if (step === 'firstLog') return true;
       if (isRedo) {
         router.replace('/settings');
         return true;
@@ -920,10 +948,7 @@ export default function Onboarding() {
                       key={g.key}
                       style={[styles.goalCard, on && sel.on]}
                       scaleTo={0.97}
-                      onPress={() => {
-                        haptics.tap();
-                        setGoal(g.key);
-                      }}
+                      onPress={() => chooseAndAdvance('goal', () => setGoal(g.key))}
                       accessibilityRole="radio"
                       accessibilityState={{ selected: on }}
                       // Named explicitly (S25 FR-9): left to its children the
@@ -972,19 +997,6 @@ export default function Onboarding() {
           {step === 'weight' ? (
             <View style={styles.step}>
               <Text style={styles.question} accessibilityRole="header">{t('onboarding.weightQ')}</Text>
-              {unitToggle ? (
-                <UnitToggle
-                  value={unitSystem}
-                  onChange={switchUnit}
-                  label={t('onboarding.units')}
-                  options={[
-                    { value: 'us', text: bodyWeightUnit('us'), a11y: t('onboarding.unitLb') },
-                    { value: 'metric', text: bodyWeightUnit('metric'), a11y: t('onboarding.unitKg') },
-                  ]}
-                  styles={styles}
-                  testID="onboarding-unit-weight"
-                />
-              ) : null}
               {/* No placeholder number (S25 FR-1): a faint "180" at 72 pt read
                   as a value already entered. The hint is words, under the
                   question. */}
@@ -1014,6 +1026,24 @@ export default function Onboarding() {
                 <Text style={styles.error} accessibilityRole="alert" accessibilityLiveRegion="polite" testID="onboarding-weight-error">
                   {t('onboarding.weightRange', { min: weightBand.min, max: weightBand.max, unit: weightUnit })}
                 </Text>
+              ) : null}
+              {/* The unit toggle sits UNDER the number (UX round 2, U-HIER-2):
+                  above it, the step was too tall to fit over the number pad,
+                  so iOS scrolled the focused field up and the "STEP 2 OF 6"
+                  eyebrow and the title left the place every other step keeps
+                  them in. */}
+              {unitToggle ? (
+                <UnitToggle
+                  value={unitSystem}
+                  onChange={switchUnit}
+                  label={t('onboarding.units')}
+                  options={[
+                    { value: 'us', text: bodyWeightUnit('us'), a11y: t('onboarding.unitLb') },
+                    { value: 'metric', text: bodyWeightUnit('metric'), a11y: t('onboarding.unitKg') },
+                  ]}
+                  styles={styles}
+                  testID="onboarding-unit-weight"
+                />
               ) : null}
             </View>
           ) : null}
@@ -1196,7 +1226,7 @@ export default function Onboarding() {
                       key={a.value}
                       style={[styles.activityRow, on && sel.on]}
                       scaleTo={0.98}
-                      onPress={() => { haptics.tap(); setActivity(a.value); }}
+                      onPress={() => chooseAndAdvance('activity', () => setActivity(a.value))}
                       accessibilityRole="radio"
                       accessibilityState={{ selected: on }}
                       accessibilityLabel={`${t(a.labelKey)}, ${t(a.hintKey)}`}
@@ -1249,7 +1279,9 @@ export default function Onboarding() {
                   <PlanStat
                     editing={editing === 'protein'}
                     value={protein}
-                    suffix="g"
+                    // "120 g", spaced, as Today writes it (UX round 2,
+                    // W-STYLE): the unit slot kcal uses, not a glued suffix.
+                    unit="g"
                     draft={proteinDraft ?? ''}
                     onChangeDraft={setProteinDraft}
                     onOpen={() => openEditor('protein')}
@@ -1419,35 +1451,29 @@ export default function Onboarding() {
         </ScrollView>
 
         <View style={styles.footer}>
+          {/* Step 6: the three method rows ARE the choices; the filled "Log my
+              last meal" button opened the same search as the first row, a
+              fourth door that read as "continue" (UX round 2, U-IA-3). "I'll
+              do it later" is the only footer action, under the rows. */}
           {step === 'firstLog' ? (
             <PressScale style={styles.ctaGhost} scaleTo={0.98} disabled={busy} onPress={leaveOnboarding} accessibilityRole="button" accessibilityState={{ disabled: busy }} testID="onboarding-first-log-later">
               <Text style={styles.ctaGhostText}>{t('onboarding.firstLogLater')}</Text>
             </PressScale>
-          ) : null}
+          ) : (
           <PressScale
             style={[styles.cta, !canAdvance && styles.ctaDisabled]}
             scaleTo={0.98}
             disabled={!canAdvance || busy}
             accessibilityRole="button"
             accessibilityState={{ disabled: !canAdvance || busy, busy }}
-            onPress={
-              step === 'firstLog' ? () => onFirstLog('search')
-              : step === 'plan' ? onFinish
-              : () => go(1)
-            }
-            testID={
-              step === 'firstLog' ? 'onboarding-first-log-cta'
-              : step === 'plan' ? 'onboarding-save'
-              : 'onboarding-next'
-            }
+            onPress={step === 'plan' ? onFinish : () => go(1)}
+            testID={step === 'plan' ? 'onboarding-save' : 'onboarding-next'}
           >
             {busy ? (
               <ActivityIndicator color={colors.onInk} />
             ) : (
               <Text style={styles.ctaText}>
-                {step === 'firstLog'
-                    ? t('onboarding.firstLogCta')
-                  : step === 'plan'
+                {step === 'plan'
                     ? isRedo
                       ? t('onboarding.saveEdit')
                       : t('onboarding.saveNew')
@@ -1455,6 +1481,7 @@ export default function Onboarding() {
               </Text>
             )}
           </PressScale>
+          )}
           {/* Why the CTA is grey, said (S25 FR-1). A disabled button with no
               stated reason is a locked door. */}
           {ctaReason ? (
@@ -1670,7 +1697,10 @@ function BigInput({
         value={value}
         onChangeText={onChangeText}
         keyboardType="numeric"
-        returnKeyType="go"
+        // Android's number pad carries an action key anyway; on iOS a return
+        // key type adds a floating "Go" pill over the pad, a second submit
+        // beside Continue (UX round 2, U-HIER-2): one submit, the button.
+        returnKeyType={Platform.OS === 'android' ? 'go' : undefined}
         onSubmitEditing={onSubmit}
         // The caret is the only mark in an empty field; it carries the accent.
         cursorColor={colors.accent}

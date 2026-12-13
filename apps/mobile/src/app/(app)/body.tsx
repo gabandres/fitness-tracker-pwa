@@ -249,9 +249,9 @@ const SHEET_HANDOFF_MAX_MS = 1200;
 
 /** Rows shown before "Show all". */
 const MEASURE_PREVIEW = 4;
-// 5, not 8 (UX r1 ignia-t-body-M-LEN-2-1, juror: M-LEN-1): the chart above
-// already plots every weigh-in, and eight rows took Body to ~2.2 screens.
-const WEIGH_PREVIEW = 5;
+// 3 (UX r1 8 → 5, r2 5 → 3, ignia-t-body-M-LEN-2-1, M-LEN-1): the chart
+// above already plots every weigh-in; at 5 rows Body was still ~1.96 screens.
+const WEIGH_PREVIEW = 3;
 
 /** Remount boundary for Retry — see Today for why a `key` bump is the
  *  mechanism (the feed hooks expose no reload; UX_AUDIT S18-7). */
@@ -887,7 +887,10 @@ function BodyScreen({ onRetry }: { onRetry: () => void }) {
                 )}
                 <Text style={styles.heroUnit} maxFontSizeMultiplier={1.4}>{unit}</Text>
               </Touchable>
-              <Text style={[styles.heroCaption, stackedRows && styles.heroCaptionStacked]} testID="hero-caption">
+              {/* Capped with the pace sentence under it (UX r2
+                  ignia-t-trends-P-MOB-A14-1): uncapped, the label grew ~3×
+                  over a pace line held at the hero cap. */}
+              <Text style={[styles.heroCaption, stackedRows && styles.heroCaptionStacked]} maxFontSizeMultiplier={HERO_TEXT_MAX_SCALE} testID="hero-caption">
                 {heroCaption}
               </Text>
               </View>

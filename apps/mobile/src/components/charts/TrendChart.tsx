@@ -173,6 +173,11 @@ export interface TrendChartProps {
   /** The unit, after the TOP tick only ("186 lb"): the axis said no unit
    *  (S25 r13 TR-4). Spoken labels already carry it via `audioGraph`. */
   yUnit?: string;
+  /** Print {@link yUnit} on its own line under the top tick instead of after
+   *  it, so the gutter stays as wide as the numbers (Maintenance, UX r2
+   *  ignia-t-trends-X-ignia-04-2: "3,000 kcal" in one line widened the gutter
+   *  enough to push "Measured from here" off its stub, S25 TR-7). */
+  yUnitStacked?: boolean;
   /** The date under the axis for a day key (already localised, short). Three
    *  to five evenly spaced days are labelled, always the first and last. */
   xTickLabel?: (dateKey: string) => string;
@@ -253,6 +258,7 @@ function TrendChartImpl({
   bubbleLabels,
   formatY,
   yUnit,
+  yUnitStacked = false,
   xTickLabel,
   openDay,
   audioGraph,
@@ -294,9 +300,9 @@ function TrendChartImpl({
         ? scale.ticks
             .map((v) => ({ v, label: formatY(v) }))
             .reverse()
-            .map((tk, i) => (i === 0 && yUnit ? { ...tk, label: `${tk.label} ${yUnit}` } : tk))
+            .map((tk, i) => (i === 0 && yUnit && !yUnitStacked ? { ...tk, label: `${tk.label} ${yUnit}` } : tk))
         : null,
-    [scale, formatY, yUnit],
+    [scale, formatY, yUnit, yUnitStacked],
   );
   // The left gutter: the widest tick label plus a gap — the ticks live there
   // and the data starts after it.
@@ -756,6 +762,18 @@ function TrendChartImpl({
                 {tk.label}
               </Text>
             ))}
+            {yUnitStacked && yUnit && ticks.length > 0 ? (
+              <Text
+                style={[styles.tick, tickStyle, { top: yAt(ticks[0].v, domain, frame) + axisFont * 0.65 }]}
+                maxFontSizeMultiplier={AXIS_MAX_SCALE}
+                numberOfLines={1}
+                importantForAccessibility="no"
+                accessibilityElementsHidden
+                testID={testID ? `${testID}-tick-unit` : undefined}
+              >
+                {yUnit}
+              </Text>
+            ) : null}
             {reference && geometry.refBox ? (
               <Text
                 style={[

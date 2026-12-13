@@ -396,6 +396,13 @@ export function ToastTabSlot({ active }: { active: boolean }) {
   return <ToastHost toast={ctx.current} onHide={ctx.hide} placement="slot" />;
 }
 
+/** Whether a toast is on screen now. Today holds the first log's milestone
+ *  line until the first-log toast is gone (UX round 2, U-HIER-3): four
+ *  notices on one screen said the same moment four times. */
+export function useToastShowing(): boolean {
+  return useContext(ToastStateContext)?.current != null;
+}
+
 export function useToast(): ToastApi {
   const ctx = useContext(ToastContext);
   if (!ctx) throw new Error('useToast must be used inside <ToastProvider>');

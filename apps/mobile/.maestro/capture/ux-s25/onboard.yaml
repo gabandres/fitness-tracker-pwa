@@ -63,7 +63,7 @@ appId: fit.ignia.app
 - tapOn: {id: 'onboarding-save', optional: true}
 - waitForAnimationToEnd: {timeout: 4000}
 - takeScreenshot: ${OUT}/f-18-first-log
-- tapOn: {id: 'onboarding-first-log-cta', optional: true}
+- tapOn: {id: 'onboarding-first-log-search', optional: true}
 - waitForAnimationToEnd: {timeout: 4000}
 - takeScreenshot: ${OUT}/f-19-first-log-sheet
 - inputText: 'banana'

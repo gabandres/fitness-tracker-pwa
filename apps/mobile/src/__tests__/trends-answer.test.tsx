@@ -178,7 +178,7 @@ describe('trendsAnswer — protein first', () => {
     const a = trendsAnswer({ ...base, insights: week, planLabel: 'No-gym week', usualProteinTarget: 145, proteinFirst: own });
     if (a.kind !== 'sentence') throw new Error('expected sentences');
     expect(plain(a.eating ?? '')).toBe(
-      "Your no-gym week's own target is 160 g, with a 120 g minimum. Over the last 7 days protein averaged 128 g a day; your usual target is 145 g.",
+      "Your no-gym week sets its own protein target: 160 g, with a 120 g minimum. Over the last 7 days protein averaged 128 g a day; your usual target is 145 g.",
     );
     // The same target as the usual one, or no usual known: the sentence it was.
     const same = trendsAnswer({ ...base, insights: week, planLabel: 'No-gym week', usualProteinTarget: 160, proteinFirst: own });

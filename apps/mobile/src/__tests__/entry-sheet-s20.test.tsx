@@ -423,7 +423,10 @@ describe('B6 — Manage, per section', () => {
     const textStyle = (text: string) => StyleSheet.flatten(screen.getByText(text).props.style);
     expect(textStyle('Done').textTransform).toBeUndefined();
     expect(textStyle('Done').fontSize).toBe(textStyle('Edit').fontSize);
-    expect(textStyle('Done').color).not.toBe(textStyle('Edit').color);
+    // UX r2 ignia-s-quickadd-manage-W-STYLE-1: the same accent as Edit in the
+    // same slot (ink was a second style), bold as the commit.
+    expect(textStyle('Done').color).toBe(textStyle('Edit').color);
+    expect(textStyle('Done').fontWeight).toBe('700');
   });
 
   it('keeps a managed chip one row, the name on up to two lines before the × (S25 r4 QA-2, r5 QA-1)', async () => {
@@ -444,6 +447,22 @@ describe('B6 — Manage, per section', () => {
     expect(StyleSheet.flatten(screen.getByTestId('preset-p2').props.style).flexWrap).not.toBe('wrap');
     expect(screen.getByText(long.name).props.numberOfLines).toBe(2);
     expect(screen.getByTestId('preset-p2')).not.toHaveTextContent(/kcal/);
+    await at(2);
+  });
+
+  it('at default size a chip\'s numbers wrap whole under the name, never cut (UX r2 ignia-s-add-M-TRUNC-1-1)', async () => {
+    const long: MealPreset = { id: 'p2', name: 'Chicken + rice (meal prep)', calories: 610, protein: 55 };
+    const RN = require('react-native');
+    const at = (fontScale: number) => {
+      const window = { width: 390, height: 844, scale: 3, fontScale };
+      return act(async () => RN.Dimensions.set({ window, screen: window }));
+    };
+    await at(1);
+    const screen = await render(
+      <EntrySheet visible editing={null} onSave={jest.fn()} onClose={jest.fn()} presets={[long]} onDeletePreset={jest.fn()} />,
+    );
+    expect(RN.StyleSheet.flatten(screen.getByTestId('preset-p2').props.style).flexWrap).toBe('wrap');
+    expect(screen.getByTestId('preset-p2-macros').props.numberOfLines).toBeUndefined();
     await at(2);
   });
 

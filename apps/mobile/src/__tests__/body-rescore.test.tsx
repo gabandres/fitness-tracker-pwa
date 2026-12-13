@@ -402,6 +402,24 @@ describe('measureBelowRoom', () => {
 // ~110 pt, which sliced the day stepper under the title. The stepper now sits
 // with the title, outside the scroll, so no reveal can take it away.
 describe('MS-4 — the day stepper is pinned with the title', () => {
+  // Below the accessibility sizes (the RN jest mock reports fontScale 2): from
+  // AX1 the day scrolls with the fields (UX r2 ignia-s-measure-P-MOB-A39-1).
+  let dims: jest.SpyInstance;
+  beforeEach(() => {
+    dims = jest.spyOn(require('react-native'), 'useWindowDimensions').mockReturnValue({ width: 390, height: 844, scale: 3, fontScale: 1 });
+  });
+  afterEach(() => dims.mockRestore());
+  it('at accessibility sizes leads the scroll instead, so a field fits above the keypad (UX r2 ignia-s-measure-P-MOB-A39-1)', async () => {
+    dims.mockReturnValue({ width: 390, height: 844, scale: 3, fontScale: 3.1 });
+    const s = await render(
+      <MeasurementSheet visible initial={null} latest={[]} todayKey={TODAY} onSave={jest.fn()} onClose={jest.fn()} unitSystem="us" />,
+    );
+    const scroll = s.getByTestId('measure-scroll');
+    expect(within(scroll).getByTestId('measure-day-in-scroll')).toBeTruthy();
+    expect(within(scroll).getByTestId('measure-day-prev')).toBeTruthy();
+    expect(within(scroll).getByTestId('measure-sheet-how')).toBeTruthy();
+    expect(within(s.getByTestId('measure-header')).queryByTestId('measure-day-prev')).toBeNull();
+  });
   it('sits in the fixed header, not in the scrolled content, while the fields scroll', async () => {
     const s = await render(
       <MeasurementSheet visible initial={null} latest={[]} todayKey={TODAY} onSave={jest.fn()} onClose={jest.fn()} unitSystem="us" />,
@@ -438,6 +456,13 @@ describe('MS-4 — the day stepper is pinned with the title', () => {
 // fat." was left alone under "Today". It now follows the fields it explains,
 // and the header draws a hairline once anything has scrolled under it.
 describe('MS-5 — the sites line follows the fields; the header draws its edge once scrolled', () => {
+  // Below the accessibility sizes (the RN jest mock reports fontScale 2): from
+  // AX1 the day scrolls with the fields (UX r2 ignia-s-measure-P-MOB-A39-1).
+  let dims: jest.SpyInstance;
+  beforeEach(() => {
+    dims = jest.spyOn(require('react-native'), 'useWindowDimensions').mockReturnValue({ width: 390, height: 844, scale: 3, fontScale: 1 });
+  });
+  afterEach(() => dims.mockRestore());
   it('puts the sites line after the tape fields, inside the scroll', async () => {
     const s = await render(
       <MeasurementSheet visible initial={null} latest={[]} todayKey={TODAY} onSave={jest.fn()} onClose={jest.fn()} unitSystem="us" sex="male" />,

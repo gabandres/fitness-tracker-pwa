@@ -1,4 +1,4 @@
-import { fireEvent, renderWithProviders as render } from '@/test-utils';
+import { fireEvent, renderWithProviders as render, waitFor } from '@/test-utils';
 import { attestIfAsked } from '@/test-support/onboarding';
 import type { Profile } from '@macrolog/core';
 import { parseEntryPrefill } from '@/lib/entry-prefill';
@@ -93,15 +93,23 @@ describe('onboarding ends by offering the first log', () => {
     await walkToFirstLog(screen);
     expect(mockSave).toHaveBeenCalledTimes(1);
     expect(screen.getByTestId('onboarding-first-log')).toBeTruthy();
-    expect(screen.queryByTestId('onboarding-back')).toBeNull();
     expect(mockReplace).not.toHaveBeenCalled();
     expect(mockHoldTour).not.toHaveBeenCalled();
   });
 
-  it('"Log my last meal" lands on Today with the add sheet open and the tour held', async () => {
+  it('has Back to the plan, and no duplicate "Log my last meal" button (UX r2 P-MOB-A28, U-IA-3)', async () => {
     const screen = await render(<Onboarding />);
     await walkToFirstLog(screen);
-    await fireEvent.press(screen.getByTestId('onboarding-first-log-cta'));
+    expect(screen.queryByTestId('onboarding-first-log-cta')).toBeNull();
+    expect(screen.queryByTestId('onboarding-next')).toBeNull();
+    await fireEvent.press(screen.getByTestId('onboarding-back'));
+    expect(screen.getByTestId('onboarding-preview')).toBeTruthy();
+  });
+
+  it('"Search a food" lands on Today with the add sheet open and the tour held', async () => {
+    const screen = await render(<Onboarding />);
+    await walkToFirstLog(screen);
+    await fireEvent.press(screen.getByTestId('onboarding-first-log-search'));
     expect(mockHoldTour).toHaveBeenCalledTimes(1);
     expect(mockReplace).toHaveBeenCalledTimes(1);
     const arg = mockReplace.mock.calls[0][0] as { pathname: string; params: { openAdd: string } };
@@ -179,3 +187,20 @@ describe('the three first-log options are real buttons (S25 FR-4)', () => {
     expect(mockReplace.mock.invocationCallOrder[0]).toBeLessThan(mockPush.mock.invocationCallOrder[0]);
   });
 });
+
+describe('fewer taps to the first log (UX round 2, U-EFF-1 / U-HIER-2)', () => {
+  it('a goal tap moves on by itself', async () => {
+    const screen = await render(<Onboarding />);
+    await fireEvent.press(screen.getByTestId('onboarding-goal-lose'));
+    await waitFor(() => expect(screen.getByTestId('onboarding-weight')).toBeTruthy());
+  });
+
+  it('the weight step keeps the step eyebrow and has one submit on iOS (no return key pill)', async () => {
+    const screen = await render(<Onboarding />);
+    await fireEvent.press(screen.getByTestId('onboarding-goal-lose'));
+    await waitFor(() => expect(screen.getByTestId('onboarding-weight')).toBeTruthy());
+    expect(screen.getByTestId('onboarding-step-label', { includeHiddenElements: true })).toHaveTextContent(/2/);
+    expect(screen.getByTestId('onboarding-weight').props.returnKeyType).toBeUndefined();
+  });
+});
+

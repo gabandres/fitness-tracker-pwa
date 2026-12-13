@@ -456,7 +456,12 @@ function DayDetailScreen({ onRetry }: { onRetry: () => void }) {
                           ? { text: t('history.kcalBelowRange', { n: n(range.kcalMin - summary.totalCalories), min: n(range.kcalMin), max: n(range.kcalMax) }), tone: 'left' as const }
                           : state === 'above'
                           ? { text: t('history.kcalAboveRange', { n: n(summary.totalCalories - range.kcalMax), min: n(range.kcalMin), max: n(range.kcalMax) }), tone: 'over' as const }
-                          : { text: t('history.kcalInRange', { min: n(range.kcalMin), max: n(range.kcalMax) }), tone: 'left' as const };
+                          : // The range is already the line above ("range 2,050–2,300
+                            // kcal") whenever it is shown (UX r2 ignia-s-yesterday-U-HIER-3-1):
+                            // the status says only that the day is in it.
+                            showKcalTarget
+                            ? { text: t('history.kcalInRangeShort'), tone: 'left' as const }
+                            : { text: t('history.kcalInRange', { min: n(range.kcalMin), max: n(range.kcalMax) }), tone: 'left' as const };
                       })()
                     : calorieTarget
                     ? summary.totalCalories > calorieTarget

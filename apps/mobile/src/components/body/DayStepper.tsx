@@ -83,7 +83,7 @@ export function DayStepper({
       accessibilityState={{ disabled: !canBack }}
       testID={`${testIDPrefix}-day-prev`}
     >
-      <BodyIcon sf="chevron.left" ion="chevron-back" size={18} color={colors.ink} />
+      <BodyIcon sf="chevron.left" ion="chevron-back" size={DAY_STEP_ICON} color={colors.ink} />
     </PressScale>
   );
   // The day itself: the platform's date picker where the binary has one
@@ -110,6 +110,10 @@ export function DayStepper({
       {dateKey === maxKey && !titleSaysToday ? (
         <Text
           style={styles.todayCaption}
+          // Capped (UX r2 ignia-s-measure-P-MOB-A39-1): at AX5 the caption
+          // alone was a line as tall as the pill over it, in a sheet whose
+          // fields had no room left above the keypad.
+          maxFontSizeMultiplier={1.5}
           accessibilityElementsHidden
           importantForAccessibility="no"
           testID={`${testIDPrefix}-day-today`}
@@ -145,7 +149,7 @@ export function DayStepper({
       accessibilityState={{ disabled: !canForward }}
       testID={`${testIDPrefix}-day-next`}
     >
-      <BodyIcon sf="chevron.right" ion="chevron-forward" size={18} color={colors.ink} />
+      <BodyIcon sf="chevron.right" ion="chevron-forward" size={DAY_STEP_ICON} color={colors.ink} />
     </PressScale>
   );
 
@@ -169,20 +173,30 @@ export function DayStepper({
   );
 }
 
+/**
+ * The ‹ › day button's look, shared with Edit entry's date row (UX r2
+ * ignia-s-entry-edit-U-OTHER-1: rounded squares there, circles here — one
+ * control, two shapes). Exported for that one caller.
+ */
+export const dayStepButtonStyle = (colors: Theme['colors']) =>
+  ({
+    minWidth: TARGET,
+    minHeight: TARGET,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: radius.pill,
+    borderWidth: 1,
+    borderColor: colors.lineStrong,
+  }) as const;
+/** The chevron's size inside it. */
+export const DAY_STEP_ICON = 18;
+
 const createStyles = ({ colors }: Theme) =>
   StyleSheet.create({
     row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.sm },
     stack: { gap: space.sm },
     stackDay: { alignItems: 'center' },
-    btn: {
-      minWidth: TARGET,
-      minHeight: TARGET,
-      alignItems: 'center',
-      justifyContent: 'center',
-      borderRadius: radius.pill,
-      borderWidth: 1,
-      borderColor: colors.lineStrong,
-    },
+    btn: dayStepButtonStyle(colors),
     btnOff: { opacity: 0.35 },
     native: { flex: 1, alignItems: 'center' },
     // No `flex: 1` in a column: it resolves to a zero basis there and the

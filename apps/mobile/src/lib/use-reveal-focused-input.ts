@@ -54,6 +54,11 @@ export type RevealMeasure = {
   /** Extra room to keep clear BELOW the input (e.g. the next field of a
    *  stacked form, S25 r22 MS-3). Never moves the input past the top edge. */
   belowRoom?: number;
+  /** Extra room to keep clear ABOVE the input, under the top edge: its own
+   *  label and hint lines, when they sit over the box (UX r2
+   *  ignia-s-measure-P-MOB-A34-1: the tape sheet's "Waist" went under the
+   *  pinned header and only "Last 33.3 in" showed). Wins over `belowRoom`. */
+  aboveRoom?: number;
   /** Whether the input is IN this ScrollView's content, when the caller
    *  knows (ancestry, or its position against the content's top). Unknown →
    *  geometry alone: an input wholly above the top edge is taken as outside. */
@@ -82,7 +87,7 @@ export function revealTarget(m: RevealMeasure): number | null {
   const visibleBottom = Math.min(m.keyboardTop, m.viewBottom);
   // How far the input may move up before its top meets the top edge (negative
   // when it is already clipped there).
-  const room = m.inputTop - (m.viewTop + m.margin);
+  const room = m.inputTop - (m.viewTop + m.margin + (m.aboveRoom ?? 0));
   const below = m.inputBottom + m.margin + (m.belowRoom ?? 0) - visibleBottom;
   const delta = room < 0 ? room : Math.min(Math.max(below, 0), room);
   if (delta === 0) return null;
@@ -96,6 +101,7 @@ function revealIos(
   input: Measurable,
   kbTop: number,
   belowRoom = 0,
+  aboveRoom = 0,
 ): void {
   const scroller = scrollRef.current;
   const marker = contentTopRef.current;
@@ -112,6 +118,7 @@ function revealIos(
           inputBottom: y + h,
           margin: space.md,
           belowRoom,
+          aboveRoom,
           inside: inputInside(scroller, input, { inputTop: y, inputBottom: y + h, viewTop: sy, contentTop: my }),
         });
         if (target != null) scroller.scrollTo({ y: target, animated: true });
@@ -162,9 +169,11 @@ export function useRevealFocusedInput(
   // A getter is read when the reveal runs, so the room can depend on WHICH
   // field has the cursor (S25 r27 MS-6: the tape sheet's last row needs only
   // the line under it, its first row the next row plus that line).
-  opts: { belowRoom?: number | (() => number) } = {},
+  // `aboveRoom`: the focused field's label lines (see `RevealMeasure`).
+  opts: { belowRoom?: number | (() => number); aboveRoom?: number | (() => number) } = {},
 ) {
   const belowRoomOpt = opts.belowRoom ?? 0;
+  const aboveRoomOpt = opts.aboveRoom ?? 0;
   const offsetY = useRef(0);
   const contentTopRef = useRef<View>(null);
   /** iOS: the input the last reveal was for, re-checked once the keyboard
@@ -181,20 +190,39 @@ export function useRevealFocusedInput(
       const scroller = scrollRef.current;
       if (!input || !scroller) return;
       const belowRoom = typeof belowRoomOpt === 'function' ? belowRoomOpt() : belowRoomOpt;
+      const aboveRoom = typeof aboveRoomOpt === 'function' ? aboveRoomOpt() : aboveRoomOpt;
       if (ios) {
         lastRef.current = input;
-        revealIos(scrollRef, contentTopRef, input, kbTop, belowRoom);
+        revealIos(scrollRef, contentTopRef, input, kbTop, belowRoom, aboveRoom);
         return;
       }
       (scroller as unknown as Measurable).measureInWindow((_sx, sy, _sw, sh) => {
         input.measureInWindow((_x, y, _w, h) => {
           if (y < sy) return;
+          if (aboveRoom > 0) {
+            // Only a caller that keeps a label in sight takes the shared rule;
+            // every other Android caller keeps HEAD's path below.
+            const target = revealTarget({
+              offset: offsetY.current,
+              viewTop: sy,
+              viewBottom: sy + sh,
+              keyboardTop: kbTop,
+              inputTop: y,
+              inputBottom: y + h,
+              margin: space.md,
+              belowRoom,
+              aboveRoom,
+              inside: true,
+            });
+            if (target != null) scroller.scrollTo({ y: target, animated: true });
+            return;
+          }
           const overlap = y + h + space.md + belowRoom - Math.min(kbTop, sy + sh);
           if (overlap > 0) scroller.scrollTo({ y: offsetY.current + overlap, animated: true });
         });
       });
     },
-    [scrollRef, belowRoomOpt],
+    [scrollRef, belowRoomOpt, aboveRoomOpt],
   );
   /**
    * For an input's `onFocus`: moving field to field with the keyboard already

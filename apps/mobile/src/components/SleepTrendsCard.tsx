@@ -201,6 +201,8 @@ export function SleepTrendsCard({
   // nights beside a fully logged day; past them, the groups may simply have
   // eaten the same, and that is the answer.
   const gate = sleep.gate;
+  // No pattern is one short line, not a paragraph (UX r2
+  // ignia-t-trends-M-LEN-2-1: the card is past Trends' second screen).
   const noClaim =
     gate?.kind === 'no-link'
       ? t('trends.sleepNoLink', { n: formatNumber(gate.paired, locale) })

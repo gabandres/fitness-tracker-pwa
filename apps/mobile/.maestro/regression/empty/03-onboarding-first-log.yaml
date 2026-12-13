@@ -102,7 +102,7 @@ tags:
     timeout: 10000
 - takeScreenshot: .maestro/regression/shots/empty-03-first-log
 - tapOn:
-    id: 'onboarding-first-log-cta'
+    id: 'onboarding-first-log-search'
 # Today, with the add sheet already open — `open-more` is the sheet's own id
 # (flow 11 waits on the same one after `?openAdd=`).
 - extendedWaitUntil:

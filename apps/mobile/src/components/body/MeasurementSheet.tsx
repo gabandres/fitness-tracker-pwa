@@ -37,6 +37,7 @@ import { formatDate, formatNumber } from '@/lib/date-format';
 import { useThemedStyles, type Theme } from '@/lib/theme-context';
 import { font, radius, space, TARGET } from '@/theme';
 import { DayStepper } from './DayStepper';
+import { ACCESSIBILITY_FONT_SCALE, useStacked } from '@/lib/font-scale';
 
 export type MeasureKey = 'waist' | 'neck' | 'hip' | 'chest' | 'bicep';
 type MeasureFieldDef = { key: MeasureKey; labelKey: I18nKey };
@@ -68,6 +69,13 @@ export function measureBelowRoom(rowHeight: number, hintHeight = 0, lastRow = fa
 }
 
 /** Is field `index` of `count` in the two-column grid's last row? */
+/** The room to keep above a focused field's box: its label and "Last …"
+ *  lines and the column gap under them (UX r2 ignia-s-measure-P-MOB-A34-1).
+ *  Unmeasured yet: two small lines. */
+export function measureAboveRoom(labelHeight: number): number {
+  return (labelHeight > 0 ? labelHeight : 2 * 17) + space.xs;
+}
+
 export function inLastMeasureRow(index: number, count: number): boolean {
   return index >= Math.floor((count - 1) / 2) * 2;
 }
@@ -186,9 +194,20 @@ export function MeasurementSheet({
   // whether the cursor is in the grid's last row: read when a reveal runs.
   const [hintHeight, setHintHeight] = useState(0);
   const lastRowFocused = useRef(false);
+  // The height of a field's label and "Last …" lines over its box (UX r2
+  // ignia-s-measure-P-MOB-A34-1): a reveal kept only the box clear of the
+  // pinned header, so "Waist" and "Neck" went under it and the two boxes
+  // were told apart by nothing.
+  const [labelHeight, setLabelHeight] = useState(0);
   const { onScroll, contentTopRef, revealFocused } = useRevealFocusedInput(scrollRef, {
     belowRoom: () => measureBelowRoom(rowHeight, hintHeight, lastRowFocused.current),
+    aboveRoom: () => measureAboveRoom(labelHeight),
   });
+  // At accessibility sizes only the title stays pinned (UX r2
+  // ignia-s-measure-P-MOB-A39-1): at AX5 the pinned day and links filled the
+  // whole sheet above the keypad and no field showed at all. They lead the
+  // scroll instead, where a reveal may pass them by.
+  const pinDay = !useStacked(ACCESSIBILITY_FONT_SCALE);
   // A hairline under the pinned header once the fields have scrolled (S25 r25
   // MS-5): what passes under it is cut at a drawn edge, not mid-air.
   const [scrolled, setScrolled] = useState(false);
@@ -395,6 +414,33 @@ export function MeasurementSheet({
     return false;
   }
 
+  const dayAndLinks = (
+    <>
+      {/* The day stays pinned under the title (S25 r24 MS-4): inside the
+          scroll, revealing the focused field AND the next row (MS-3b)
+          scrolled the stepper under the title, and the one control that
+          says which day the tape is for was cut in two. */}
+      <DayStepper dateKey={dateKey} onChange={setDateKey} maxKey={todayKey} testIDPrefix="measure" />
+      {/* "More" sits beside "How to measure", above the fields (S25 r8 BD-6):
+          under the last field it was under the decimal pad too, and the sheet
+          had nothing to scroll, so the swipe that should find it moved
+          nothing. Pinned under the header, outside the scroll (UX r1
+          ignia-s-measure-M-TRUNC-2-1): revealing the focused field scrolled
+          this row half under the header, cut at its edge. */}
+      <View style={styles.linksRow}>
+        <TouchableOpacity
+          onPress={() => setHowOpen((v) => !v)}
+          style={styles.howToggle}
+          accessibilityRole="button"
+          accessibilityState={{ expanded: howOpen }}
+          testID="measure-sheet-how"
+        >
+          <Text style={styles.howText}>{howOpen ? t('body.howToMeasureHide') : t('body.howToMeasure')}</Text>
+        </TouchableOpacity>
+        {moreButton}
+      </View>
+    </>
+  );
   return (
     <BottomSheet
       visible={visible}
@@ -431,29 +477,7 @@ export function MeasurementSheet({
           }}
           testID="measure-title"
         />
-        {/* The day stays pinned under the title (S25 r24 MS-4): inside the
-            scroll, revealing the focused field AND the next row (MS-3b)
-            scrolled the stepper under the title, and the one control that
-            says which day the tape is for was cut in two. */}
-        <DayStepper dateKey={dateKey} onChange={setDateKey} maxKey={todayKey} testIDPrefix="measure" />
-        {/* "More" sits beside "How to measure", above the fields (S25 r8 BD-6):
-            under the last field it was under the decimal pad too, and the sheet
-            had nothing to scroll, so the swipe that should find it moved
-            nothing. Pinned under the header, outside the scroll (UX r1
-            ignia-s-measure-M-TRUNC-2-1): revealing the focused field scrolled
-            this row half under the header, cut at its edge. */}
-        <View style={styles.linksRow}>
-          <TouchableOpacity
-            onPress={() => setHowOpen((v) => !v)}
-            style={styles.howToggle}
-            accessibilityRole="button"
-            accessibilityState={{ expanded: howOpen }}
-            testID="measure-sheet-how"
-          >
-            <Text style={styles.howText}>{howOpen ? t('body.howToMeasureHide') : t('body.howToMeasure')}</Text>
-          </TouchableOpacity>
-          {moreButton}
-        </View>
+        {pinDay ? dayAndLinks : null}
       </View>
       <ScrollView
         ref={scrollRef}
@@ -466,6 +490,7 @@ export function MeasurementSheet({
         testID="measure-scroll"
       >
       <View ref={contentTopRef} collapsable={false} style={styles.contentTop} />
+      {pinDay ? null : <View style={styles.dayInScroll} testID="measure-day-in-scroll">{dayAndLinks}</View>}
       {/* What is wrong with a value, or — once the grey Save was tapped —
           why it is grey (S25 r12 BD-3: a resting line before). */}
       {rangeHint || (needOne && needOneAsked) ? (
@@ -497,6 +522,7 @@ export function MeasurementSheet({
           revealFocused();
         }}
         onRowLayout={setRowHeight}
+        onLabelLayout={setLabelHeight}
       />
       {/* The day already has a tape (S25 r11 TB-7) and which sites feed the
           estimate (S25 r4 BD-2), as one line (S25 r12 BD-3), under the fields
@@ -592,11 +618,13 @@ function MeasureFields({
   onSubmitLast,
   onFocusField,
   onRowLayout,
+  onLabelLayout,
 }: {
   /** The fields in sight, in order — the ‹ › / Next chain walks these only. */
   fields: readonly MeasureFieldDef[];
   /** The first field's laid-out height: one grid row (MS-3b). */
   onRowLayout: (height: number) => void;
+  onLabelLayout: (height: number) => void;
   onSubmitLast: () => void;
   /** `lastRow`: the field sits in the grid's last row (MS-6). */
   onFocusField: (lastRow: boolean) => void;
@@ -631,6 +659,7 @@ function MeasureFields({
           onSubmitLast={onSubmitLast}
           onFocusField={() => onFocusField(inLastMeasureRow(i, fields.length))}
           onLayoutHeight={i === 0 ? onRowLayout : undefined}
+          onLabelLayout={i === 0 ? onLabelLayout : undefined}
           last={lastFor(f.key)}
           unitName={unitName}
           unitShort={unitShort}
@@ -651,6 +680,7 @@ function MeasureField({
   onSubmitLast,
   onFocusField,
   onLayoutHeight,
+  onLabelLayout,
   last,
   unitName,
   unitShort,
@@ -658,6 +688,8 @@ function MeasureField({
 }: {
   field: { key: MeasureKey; labelKey: I18nKey };
   onLayoutHeight?: (height: number) => void;
+  /** The label + "Last …" lines' height (the first field reports it). */
+  onLabelLayout?: (height: number) => void;
   value: string;
   onChange: (text: string) => void;
   inputRef: (r: TextInput | null) => void;
@@ -683,6 +715,10 @@ function MeasureField({
       style={styles.measureField}
       onLayout={onLayoutHeight ? (e) => onLayoutHeight(Math.round(e.nativeEvent.layout.height)) : undefined}
     >
+      <View
+        style={styles.measureLabelBlock}
+        onLayout={onLabelLayout ? (e) => onLabelLayout(Math.round(e.nativeEvent.layout.height)) : undefined}
+      >
       <Text style={styles.fieldLabel}>{label}</Text>
       {/* The last value as a permanent line under the label (S25 r4 BD-2):
           as a placeholder it vanished on the first keystroke — exactly when
@@ -698,6 +734,7 @@ function MeasureField({
       >
         {last ? t('body.measureLast', { n: last, unit: unitShort }) : t('body.measureNoLast')}
       </Text>
+      </View>
       {/* The unit INSIDE the field (S25 r3 BD-5): "33.3" with no unit sat
           under a paragraph that was the only place inches were named. Drawn
           over the field's right padding, not a sibling, so the input keeps
@@ -761,6 +798,9 @@ const createStyles = ({ colors }: Theme) =>
     sheetNoteBad: { color: colors.danger },
     measureGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: space.md },
     measureField: { width: '47%', gap: space.xs },
+    measureLabelBlock: { gap: space.xs },
+    // The day and links at the scroll's head, at accessibility sizes.
+    dayInScroll: { gap: space.xs, marginBottom: space.sm },
     fieldLabel: { fontSize: font.small, color: colors.muted, fontWeight: '600' },
     lastLine: { fontSize: font.small, color: colors.muted },
     bfSitesLine: { fontSize: font.small, color: colors.muted, marginTop: space.md },

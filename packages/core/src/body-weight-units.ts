@@ -1,7 +1,7 @@
 import { kgToLb, lbToKg } from './health-mapping';
 import type { UnitSystem } from './unit-system';
 import { WEIGHT_MAX_LB, WEIGHT_MIN_LB } from './weight-bounds';
-import { withUnit } from './unit-text';
+import { formatDisplayNumber, withUnit } from './unit-text';
 
 /**
  * Body weight in the unit the user reads and types, over a store that is
@@ -78,10 +78,11 @@ export function weightBoundsFor(unitSystem: UnitSystem | undefined): { min: numb
   };
 }
 
-/** `"178.5 lb"` / `"81.0 kg"` — the one place the number and its unit are
- *  joined, so no screen has to remember to print the glyph. */
+/** `"178.5 lb"` / `"81 kg"` — the one place the number and its unit are
+ *  joined, so no screen has to remember to print the glyph. The number
+ *  follows the app's locale (`setNumberLocale`): pt-BR reads `"179,8 lb"`. */
 export function formatBodyWeight(lb: number, unitSystem: UnitSystem | undefined): string {
-  return withUnit(toDisplayWeight(lb, unitSystem), bodyWeightUnit(unitSystem));
+  return withUnit(formatDisplayNumber(toDisplayWeight(lb, unitSystem), DECIMALS), bodyWeightUnit(unitSystem));
 }
 
 /**

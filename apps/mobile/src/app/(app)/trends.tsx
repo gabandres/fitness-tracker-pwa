@@ -39,7 +39,7 @@ import {
 import { HeaderAvatar } from '@/components/HeaderAvatar';
 import { HeaderIconButton } from '@/components/HeaderIconButton';
 import { OfflineBanner } from '@/components/OfflineBanner';
-import { NumbersGlossary } from '@/components/NumbersGlossary';
+import { NumbersGlossary, glossaryPlanOf } from '@/components/NumbersGlossary';
 import { SleepTrendsCard } from '@/components/SleepTrendsCard';
 import { FastingTrendsCard } from '@/components/FastingTrendsCard';
 import { WaterTrendsCard } from '@/components/WaterTrendsCard';
@@ -64,7 +64,7 @@ import {
 } from '@/components/charts/TrendsCharts';
 import { SegmentedControl } from '@/components/charts/SegmentedControl';
 import { TrendsSkeleton } from '@/components/charts/TrendsSkeleton';
-import { keepUnitsTogether, maintenanceBreakdown, maintenanceLine, trendsAnswer } from '@/components/charts/trend-copy';
+import { keepUnitsTogether, maintenanceBreakdown, maintenanceLine, thisWeekLine, trendsAnswer } from '@/components/charts/trend-copy';
 import { TrendsAnswerCard } from '@/components/TrendsAnswerCard';
 import { useAdjustableDays } from '@/components/charts/useAdjustableDays';
 import { useTrends } from '@/hooks/useTrends';
@@ -87,7 +87,7 @@ import { StepsTrendCard } from '@/components/StepsTrendCard';
 import { useUnitSystem } from '@/lib/use-unit-system';
 import { useCountViewPerFocus } from '@/hooks/useCountViewPerFocus';
 import { TAB_SCROLL_BAND } from '@/lib/glass';
-import { useLargeTitle, useStacked } from '@/lib/font-scale';
+import { HERO_TEXT_MAX_SCALE, useLargeTitle, useStacked } from '@/lib/font-scale';
 import { Touchable } from '@/components/Touchable';
 import { AdaptiveRow } from '@/components/AdaptiveRow';
 
@@ -189,7 +189,7 @@ function TrendsScreen({ onRetry }: { onRetry: () => void }) {
   const [refreshKey, setRefreshKey] = useState(0);
   const [pulling, setPulling] = useState(false);
   const {
-    loading, error, insights, leadInsights, loggedThisWeek, proteinTarget, tdee, targetCalories, budget, budgetBasis, basalKcal,
+    loading, error, insights, leadInsights, loggedThisWeek, proteinTarget, tdee, targetCalories, budget, budgetBasis, budgetCapBy, basalKcal,
     activityLevel, sleep, fasting, water, composition, chartKeys, weightSeries, intakeSeries,
     proteinSeries, proteinTargetSeries, proteinFloorSeries, rangeFrom, carbsSeries, fatSeries, todayKey, historyClip, insightWindow, streak, settledKey,
     expenditure, historyDays, milestones, progress, zone2, hunger, travelCheck, display, travelPeriods, proteinFirst, pace, paceBalance,
@@ -337,6 +337,7 @@ function TrendsScreen({ onRetry }: { onRetry: () => void }) {
         insights,
         leadInsights,
         loggedThisWeek,
+        todayLogged: (intakeSeries[chartKeys.indexOf(todayKey)] ?? 0) > 0,
         weighIns: weightSeries.reduce((n, p) => (p.scale != null && !p.onTrip ? n + 1 : n), 0),
         hasTarget: targetCalories > 0,
         proteinFirst,
@@ -347,8 +348,12 @@ function TrendsScreen({ onRetry }: { onRetry: () => void }) {
         t,
         locale,
       }),
-    [insights, leadInsights, loggedThisWeek, weightSeries, targetCalories, proteinFirst, planLabel, proteinTarget, rangeSince, compUnits, t, locale],
+    [insights, leadInsights, loggedThisWeek, intakeSeries, chartKeys, todayKey, weightSeries, targetCalories, proteinFirst, planLabel, proteinTarget, rangeSince, compUnits, t, locale],
   );
+  // This week, in one sentence under the answer (UX r2 U-WALK-3-1): the
+  // budget's Monday-start week, its finished days against the same daily
+  // figure the budget card uses.
+  const weekLine = useMemo(() => thisWeekLine(budget, budgetBasis, t, locale), [budget, budgetBasis, t, locale]);
   // Whether the answer card draws its "Ask the Coach about this" (its one
   // action once the weight direction is known) — mirrors `TrendsAnswerCard`.
   const answerHasCoach = answer.kind === 'sentence' && !answer.needsWeighIns && (answer.weight != null || answer.eating != null);
@@ -490,7 +495,7 @@ function TrendsScreen({ onRetry }: { onRetry: () => void }) {
         composition={composition.enabled}
         from="trends"
         range={heroRange}
-        plan={proteinFirst ? { floor: proteinFirst.proteinFloor != null, guide: proteinFirst.weeklyAvgMax != null } : null}
+        plan={proteinFirst ? glossaryPlanOf(proteinFirst, proteinTarget, locale) : null}
       />
       {loading ? (
         <TrendsSkeleton />
@@ -527,6 +532,7 @@ function TrendsScreen({ onRetry }: { onRetry: () => void }) {
               with "241 under target" beside this card's "about 240". */}
           <TrendsAnswerCard
             answer={answer}
+            weekLine={weekLine}
             onLogFood={logFood}
             onLogWeight={logWeight}
             // The Coach from the answer it would be asked about (S25 TB-15 /
@@ -931,7 +937,7 @@ function TrendsScreen({ onRetry }: { onRetry: () => void }) {
               answer card at the top, so this is the one weekly card left, under
               its own heading. */}
           <Animated.View entering={enterUp(3)} style={styles.budgetBlock}>
-            <Budget budget={budget} basis={budgetBasis} onOpenDay={openDay} styles={styles} colors={colors} t={t} locale={locale} />
+            <Budget budget={budget} basis={budgetBasis} capBy={budgetCapBy} onOpenDay={openDay} styles={styles} colors={colors} t={t} locale={locale} />
           </Animated.View>
 
           {/* 3. HABITS PANEL — Sleep ⇄ Fasting ⇄ Water.
@@ -1242,7 +1248,8 @@ function ThisWeek({
         accessibilityState={{ expanded: moreOpen }}
         testID="insights-more"
       >
-        <Text style={styles.weekMoreText}>{t(moreOpen ? 'trends.weekLess' : 'trends.weekMore')}</Text>
+        {/* Capped with the answer above it (UX r2 ignia-t-trends-P-MOB-A14-1). */}
+        <Text style={styles.weekMoreText} maxFontSizeMultiplier={HERO_TEXT_MAX_SCALE}>{t(moreOpen ? 'trends.weekLess' : 'trends.weekMore')}</Text>
         <Glyph ios={moreOpen ? 'chevron.up' : 'chevron.down'} android={moreOpen ? 'chevron-up' : 'chevron-down'} size={14} color={colors.teal} />
       </TouchableOpacity>
       {moreOpen ? (
@@ -1361,6 +1368,7 @@ function StatTile({
 function Budget({
   budget,
   basis = 'target',
+  capBy = 'maintenance',
   onOpenDay,
   styles,
   colors,
@@ -1370,6 +1378,8 @@ function Budget({
   budget: WeeklyBudget | null;
   /** The daily share's source: the usual target, or a plan's guide or ceiling. */
   basis?: 'target' | 'guide' | 'ceiling';
+  /** What caps a day's share: maintenance, or a plan's lower ceiling (UX r2). */
+  capBy?: 'maintenance' | 'plan';
   onOpenDay: (dateKey: string) => void;
   styles: ReturnType<typeof createStyles>;
   colors: Theme['colors'];
@@ -1552,10 +1562,10 @@ function Budget({
           const room = Math.max(0, Math.round(budget.maintenanceCap! - (budget.dailyTarget - budget.leftToday)));
           const maintenance = formatNumber(budget.maintenanceCap!, locale);
           return room > 0
-            ? t('trends.budgetCappedLast', { maintenance, n: formatNumber(room, locale) })
-            : t('trends.budgetCappedLastReached', { maintenance });
+            ? t(capBy === 'plan' ? 'trends.budgetCappedLastPlan' : 'trends.budgetCappedLast', { maintenance, n: formatNumber(room, locale) })
+            : t(capBy === 'plan' ? 'trends.budgetCappedLastReachedPlan' : 'trends.budgetCappedLastReached', { maintenance });
         })()
-      : t('trends.budgetCapped', { maintenance: formatNumber(budget.maintenanceCap!, locale) });
+      : t(capBy === 'plan' ? 'trends.budgetCappedPlan' : 'trends.budgetCapped', { maintenance: formatNumber(budget.maintenanceCap!, locale) });
   // Where a share above the target comes from (S25 r14 TR-1, r17 TR-1b).
   const aboveTarget =
     after != null &&
@@ -1607,7 +1617,10 @@ function Budget({
       </Text>
       <View style={styles.kv} accessible accessibilityLabel={`${t('trends.budgetUsed')}, ${used}`}>
         <Text style={styles.kvLabel}>{t('trends.budgetUsed')}</Text>
-        <Text style={styles.kvValue}>{used}</Text>
+        {/* The figure keeps its line (UX r2 ignia-t-trends-U-HIER-2-1): at
+            375 pt both sides wrapped, "Used this / week" beside "11,892 of /
+            15,400 kcal", read as two rows. The label wraps first now. */}
+        <Text style={[styles.kvValue, styles.kvValueKeep]} testID="budget-used">{used}</Text>
       </View>
       {/* One adjustable element, not seven bars — a reader hears the week in a
           sentence and can step a day at a time (UX_AUDIT S18-5 made it one
@@ -1687,6 +1700,10 @@ function Budget({
                   style={[styles.barDay, over && styles.barDayOver, i === budget.daysElapsed - 1 && styles.barDayToday]}
                   maxFontSizeMultiplier={CHART_TEXT_MAX_SCALE}
                   numberOfLines={1}
+                  // Shrinks to fit a narrow column rather than cutting "TOD…"
+                  // (UX r2 ignia-t-trends-M-TRUNC-1-1, iPhone SE).
+                  adjustsFontSizeToFit
+                  minimumFontScale={0.7}
                   testID={i === budget.daysElapsed - 1 ? 'budget-bar-today' : undefined}
                 >
                   {i === budget.daysElapsed - 1 ? t('trends.budgetTodayBar') : weekdayShort(b.dateKey, locale)}

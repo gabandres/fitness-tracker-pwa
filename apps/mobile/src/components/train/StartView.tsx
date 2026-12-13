@@ -62,6 +62,7 @@ import { useAuth } from '@/lib/auth';
 import { durationText } from './FinishSheet';
 import { readCache } from '@/lib/offline-cache';
 import { formatDate } from '@/lib/date-format';
+import { ACCESSIBILITY_FONT_SCALE, useStacked } from '@/lib/font-scale';
 import * as haptics from '@/lib/haptics';
 import { CountUpText, enterUp, rippleClip, type usePulse } from '@/lib/motion';
 import { showToast } from '@/components/Toast';
@@ -166,6 +167,10 @@ export function StartView({
   const t = useT();
   const locale = useLocale();
   const styles = useThemedStyles(createStyles);
+  // From AX1 the hero's stat chips wrap to several lines, and a capsule's
+  // round ends then clipped their first and last letters (UX r2
+  // ignia-t-train-P-IOS-01-1: "eaviest set", "35 lb × 8").
+  const blockChips = useStacked(ACCESSIBILITY_FONT_SCALE);
   const { colors } = useTheme();
   const unitSystem = useUnitSystem();
   // null = closed; a template = edit it; {} = create new.
@@ -425,7 +430,7 @@ export function StartView({
           ) : (
             <View style={styles.heroChips}>
               {stats.volume > 0 ? (
-                <Text style={styles.trendChip}>
+                <Text style={[styles.trendChip, blockChips && styles.trendChipBlock]} testID="hero-volume">
                   {t('train.weekVolume')}  <Text style={styles.trendChipValue}>{formatLoad(stats.volume, unitSystem, 0)}</Text>
                 </Text>
               ) : null}
@@ -436,7 +441,7 @@ export function StartView({
                   Back Squat 235 lb × 8" — "top set" was jargon, and a load
                   with no reps was half a set. */}
               {stats.topSet ? (
-                <Text style={styles.trendChip} testID="hero-top-set">
+                <Text style={[styles.trendChip, blockChips && styles.trendChipBlock]} testID="hero-top-set">
                   {t('train.topSet')} · {stats.topSet.name}  <Text style={styles.trendChipValue}>
                     {formatLoad(stats.topSet.weight, unitSystem, 0)}
                     {stats.topSet.reps != null && stats.topSet.reps > 0 ? ` × ${stats.topSet.reps}` : ''}
@@ -1413,8 +1418,12 @@ const SessionRow = memo(function SessionRow({
       }}
     >
       <View style={styles.histMain}>
-        <Text style={styles.histDate}>{title}</Text>
-        {sub ? <Text style={styles.histSub}>{sub}</Text> : null}
+        {/* The date rides the name's line, muted (UX r2 ignia-t-train-M-LEN-2-1):
+            a line of its own per row took Train past 2 screens. */}
+        <Text style={styles.histDate} testID={`session-${s.id}-title`}>
+          {title}
+          {sub ? <Text style={styles.histSubInline}>{`  ·  ${sub}`}</Text> : null}
+        </Text>
         <Text style={styles.histSub} testID={`session-${s.id}-detail`}>{sub ? detail : keep(`${date} · ${detail}`)}</Text>
       </View>
       {/* It opens the workout (S25 r3 TR-15), like the Exercises rows above. */}

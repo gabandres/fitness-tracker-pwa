@@ -28,6 +28,7 @@ import { Touchable } from '@/components/Touchable';
 import { ChoiceRow, NavRow, SettingsSection, SwitchRow, createSettingsStyles } from '@/components/settings/SettingsParts';
 import { useIsOffline } from '@/lib/connectivity';
 import { formatNumber } from '@/lib/date-format';
+import { planInForceToday, planRangeText } from '@/lib/plan-in-force';
 import { ACCESSIBILITY_FONT_SCALE, useStacked } from '@/lib/font-scale';
 import * as haptics from '@/lib/haptics';
 import { type I18nKey, useLocale, useT } from '@/i18n';
@@ -228,6 +229,10 @@ export default function SettingsAdvanced() {
   const doneKey = useDoneKeyProps();
   const targetsView = useDailyTargets();
   const targets = targetsView.loaded ? targetsView.targets : null;
+  // A plan covering today (UX r2 ignia-p-advanced-N-FIGURE-1 / W-TERM-1):
+  // "Today's target" names the plan's range, and the minimums say they guard
+  // the usual targets while the plan's own minimum is the one in force.
+  const plan = planInForceToday(profile, targets, locale);
   const stacked = useStacked(ACCESSIBILITY_FONT_SCALE);
   const [savingDayStart, setSavingDayStart] = useState(false);
 
@@ -610,6 +615,14 @@ export default function SettingsAdvanced() {
           {/* Said once, before the first stepper (S25 r19 ADV-2): Daily
               targets and About you wait for Save, these rows do not. */}
           <Text style={styles.rowValue} testID="settings-floors-saves">{t('settings.floorsSaveOnTap')}</Text>
+          {plan ? (
+            <Text style={styles.rowValue} testID="settings-floors-plan">
+              {t(plan.floor != null ? 'settings.floorsPlanNoteFloor' : 'settings.floorsPlanNote', {
+                date: plan.until,
+                floor: plan.floor != null ? formatNumber(plan.floor, locale) : '',
+              })}
+            </Text>
+          ) : null}
           <View style={styles.floorStacked} testID="settings-calorie-floor-row">
             <View>
               <Text style={styles.rowLabel}>{t('settings.calorieFloor')}</Text>
@@ -618,7 +631,9 @@ export default function SettingsAdvanced() {
                   no sense of how far below today's target it is. */}
               {targets?.calorieTarget ? (
                 <Text style={styles.rowValue} testID="calorie-floor-today">
-                  {t('settings.calorieFloorToday', { n: formatNumber(targets.calorieTarget, locale) })}
+                  {plan
+                    ? t('settings.calorieFloorTodayPlan', { range: planRangeText(plan, locale), n: formatNumber(targets.calorieTarget, locale) })
+                    : t('settings.calorieFloorToday', { n: formatNumber(targets.calorieTarget, locale) })}
                 </Text>
               ) : null}
             </View>

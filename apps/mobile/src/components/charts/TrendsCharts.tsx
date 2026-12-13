@@ -523,9 +523,13 @@ function ExpenditureCardImpl({ keys, intake, series, days, target, calorieRange,
     const leadEmpty = firstDot < 0 ? dots.length : firstDot;
     // A shaded band over those days, labelled inside (S25 r11 TB-4): a bare
     // note at the baseline read as an axis label.
+    // With only today logged the dots are still empty (the live day is not
+    // drawn); the band then says when today appears, not "No meals logged"
+    // right after a log (UX r2 ignia-walk-signup-first-meal-U-WALK-4-1).
+    const todayOnly = firstDot < 0 && live >= 0 && (eat[live] ?? 0) > 0;
     const leadNote =
       leadEmpty >= LEAD_NOTE_MIN_DAYS && kcal.slice(0, leadEmpty).some((v) => v != null)
-        ? { label: t('trends.chart.leadNothingLogged'), days: leadEmpty }
+        ? { label: t(todayOnly ? 'trends.chart.leadTodayTomorrow' : 'trends.chart.leadNothingLogged'), days: leadEmpty }
         : undefined;
     // The chart's own axis maths, so the legend names the hollow pinned dot
     // exactly when the chart draws one (S25 r8 TR-8).
@@ -629,6 +633,10 @@ function ExpenditureCardImpl({ keys, intake, series, days, target, calorieRange,
           pointLabels={view.labels}
           bubbleLabels={view.bubbles}
           formatY={formatY}
+          // The unit under the top tick (UX r2 ignia-t-trends-X-ignia-04-2),
+          // stacked so the gutter keeps the numbers' width (S25 TR-7).
+          yUnit={t('trends.kcalUnit')}
+          yUnitStacked
           xTickLabel={xTickLabel}
           openDay={openDay}
           audioGraph={audioGraph}
@@ -1220,8 +1228,9 @@ function ProteinTrendCardImpl({ keys, protein, carbs, fat, days, target, dayTarg
           bubbleLabels={view.bubbles}
           formatY={formatY}
           // The top tick carries its unit, as the Weight chart's does (S25 r18
-          // TR-11): "180" stood bare. Not on Maintenance: "3,000 kcal" widens
-          // the gutter enough to push "Measured from here" off its stub (TR-7).
+          // TR-11): "180" stood bare. Maintenance stacks its "kcal" under the
+          // tick instead: on one line it widens the gutter enough to push
+          // "Measured from here" off its stub (TR-7).
           yUnit={t('unit.g')}
           xTickLabel={xTickLabel}
           openDay={openDay}

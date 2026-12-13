@@ -1,8 +1,7 @@
 import Ionicons from '@/components/Icon';
 import { StyleSheet, Text, View } from 'react-native';
 import { Touchable } from '@/components/Touchable';
-import { useLocale, useT } from '@/i18n';
-import { formatNumber } from '@/lib/date-format';
+import { useT } from '@/i18n';
 import * as haptics from '@/lib/haptics';
 import { useTheme, useThemedStyles, type Theme } from '@/lib/theme-context';
 import { font, radius, space, TARGET } from '@/theme';
@@ -51,43 +50,23 @@ export function FirstMealCard({ onLog }: { onLog: () => void }) {
  * dismissing marks the tour seen, exactly as its own Skip does, and Settings →
  * How Ignia works still replays it.
  *
- * @param firstDayLeft kcal left today on the account's FIRST day of logging —
- *   the confirmation line — or null on any other day (an existing user who
- *   never saw the tour gets the offer without a "first log" message that would
- *   not be true for them).
+ * It used to open with "Logged — 1,598 kcal left today.", the third copy of
+ * that number on the screen beside the hero and the add toast; the toast
+ * (with its Undo) is the confirmation now (UX round 2, U-HIER-3).
  */
 export function HowIgniaWorksCard({
-  firstDayLeft,
   onOpen,
   onDismiss,
 }: {
-  firstDayLeft: number | null;
   onOpen: () => void;
   onDismiss: () => void;
 }) {
   const t = useT();
-  const locale = useLocale();
   const { colors } = useTheme();
   const styles = useThemedStyles(createStyles);
   const title = t('settings.tour');
   return (
     <View style={styles.card} testID="tour-card">
-      {firstDayLeft != null ? (
-        <View style={styles.loggedRow} accessible accessibilityRole="text" testID="tour-card-logged">
-          <Ionicons
-            name="checkmark-circle"
-            size={20}
-            color={colors.accent}
-            accessibilityElementsHidden
-            importantForAccessibility="no"
-          />
-          <Text style={styles.title}>
-            {firstDayLeft >= 0
-              ? t('tourCard.logged', { n: formatNumber(Math.round(firstDayLeft), locale) })
-              : t('tourCard.loggedOver', { n: formatNumber(Math.round(-firstDayLeft), locale) })}
-          </Text>
-        </View>
-      ) : null}
       <View style={styles.offerRow}>
         <Touchable
           style={styles.offer}
@@ -157,7 +136,6 @@ const createStyles = ({ colors }: Theme) =>
       justifyContent: 'center',
     },
     ctaText: { fontSize: font.small, fontWeight: '800', color: colors.onFill },
-    loggedRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
     // The offer is one line: the whole row opens the tour, the X beside it
     // dismisses. Both are full targets.
     offerRow: { flexDirection: 'row', alignItems: 'center', gap: space.xs },

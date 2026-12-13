@@ -9,6 +9,7 @@ import {
   GAIN_SURPLUS_LBS_PER_WEEK,
   paceReality,
   withUnit,
+  KCAL_PER_POUND,
 } from '@macrolog/core';
 import { paceText as weightPaceText } from '@/components/charts/trend-copy';
 import { type I18nKey, useLocale, useT } from '@/i18n';
@@ -54,6 +55,7 @@ export function GoalPaceFields({
   profile,
   actualLbPerWeek,
   paceLocked = false,
+  planKcal = null,
 }: {
   goal: GoalDirection;
   pace: number;
@@ -69,6 +71,11 @@ export function GoalPaceFields({
   actualLbPerWeek?: number | null;
   /** Custom targets: the typed calories set the pace, so no stepper. */
   paceLocked?: boolean;
+  /** A plan covering today: the kcal it has the user eat (its 7-day guide,
+   *  else its ceiling). The pace sentence then reads against it (UX r2
+   *  ignia-p-daily-targets-N-FIGURE-1): "eating at your target" named a
+   *  target that does not apply while the plan runs. */
+  planKcal?: number | null;
 }) {
   const t = useT();
   const locale = useLocale();
@@ -84,12 +91,20 @@ export function GoalPaceFields({
   // floor that already explains a slower pace, and not inside a quarter-pound.
   const actualInGoalDir =
     actualLbPerWeek == null ? null : goal === 'lose' ? -actualLbPerWeek : goal === 'gain' ? actualLbPerWeek : null;
+  // Under a plan the expected pace is the plan's: measured maintenance less
+  // the plan's kcal, in the goal's direction. None when the plan does not
+  // move weight that way (then no gap is claimed).
+  const planPace =
+    planKcal != null && planKcal > 0 && tdee?.source === 'measured' && (goal === 'lose' || goal === 'gain')
+      ? (((goal === 'lose' ? tdee.trueTdee - planKcal : planKcal - tdee.trueTdee) * 7) / KCAL_PER_POUND)
+      : null;
+  const expected = planKcal != null ? planPace : pace;
   const paceGap: 'faster' | 'slower' | null =
-    paceLocked || paceLimit || tdee?.source !== 'measured' || actualInGoalDir == null || actualInGoalDir <= 0
+    paceLocked || paceLimit || tdee?.source !== 'measured' || actualInGoalDir == null || actualInGoalDir <= 0 || expected == null || expected <= 0
       ? null
-      : actualInGoalDir - pace >= PACE_GAP_LB
+      : actualInGoalDir - expected >= PACE_GAP_LB
         ? 'faster'
-        : pace - actualInGoalDir >= PACE_GAP_LB
+        : expected - actualInGoalDir >= PACE_GAP_LB
           ? 'slower'
           : null;
 
@@ -216,10 +231,16 @@ export function GoalPaceFields({
             the chosen pace, so eating right at it lands near that pace. */}
         {paceGap ? (
           <Text style={styles.hint} testID="refine-pace-gap">
-            {t(paceGap === 'faster' ? 'refine.paceGapFaster' : 'refine.paceGapSlower', {
-              pace: actualLbPerWeek != null ? weightPaceText(actualLbPerWeek, unitSystem, t, locale) : '',
-              rate: paceAmount(pace),
-            })}
+            {planKcal != null && expected != null
+              ? t(paceGap === 'faster' ? 'refine.paceGapPlanFaster' : 'refine.paceGapPlanSlower', {
+                  pace: actualLbPerWeek != null ? weightPaceText(actualLbPerWeek, unitSystem, t, locale) : '',
+                  rate: paceAmount(Math.round(expected * 10) / 10),
+                  kcal: formatNumber(planKcal, locale),
+                })
+              : t(paceGap === 'faster' ? 'refine.paceGapFaster' : 'refine.paceGapSlower', {
+                  pace: actualLbPerWeek != null ? weightPaceText(actualLbPerWeek, unitSystem, t, locale) : '',
+                  rate: paceAmount(pace),
+                })}
           </Text>
         ) : null}
         {paceLimit ? (

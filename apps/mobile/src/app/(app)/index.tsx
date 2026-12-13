@@ -21,15 +21,16 @@ import { confirmNative } from '@/components/ConfirmSheet';
 import { onPendingLogsRejected } from '@/lib/pending-logs';
 import { CONTEXT_MENUS, ContextMenu } from '@/components/ContextMenu';
 import { Flame } from '@/components/Flame';
-import { useToast } from '@/components/Toast';
+import { useToast, useToastShowing } from '@/components/Toast';
 import { useAddReceipt } from '@/hooks/useAddReceipt';
 import { useSetParamsWhenReady } from '@/lib/route-params';
 import { DailyMetrics, eveningAsks, metricRows, useDayLoggedClock } from '@/components/DailyMetrics';
 import { SkeletonMetricsCard, SkeletonRows } from '@/components/DaySkeleton';
 import { HeaderAvatar } from '@/components/HeaderAvatar';
 import { HeaderIconButton } from '@/components/HeaderIconButton';
-import { NumbersGlossary } from '@/components/NumbersGlossary';
+import { NumbersGlossary, glossaryPlanOf } from '@/components/NumbersGlossary';
 import { PlusHint } from '@/components/PlusHint';
+import { LogWeightRow, showLogWeightRow } from '@/components/LogWeightRow';
 import { noteStreak } from '@/lib/known-streak';
 import { EntrySheet } from '@/components/EntrySheet';
 import { FastSheet } from '@/components/FastSheet';
@@ -224,9 +225,13 @@ function TodaySkeleton({ inline = false }: { inline?: boolean }) {
   );
 }
 
+/** One stable empty list for a held milestone line (no new array per render). */
+const NO_MILESTONES: readonly never[] = [];
+
 function TodayScreen({ onRetry }: { onRetry: () => void }) {
   const t = useT();
   const toast = useToast();
+  const toastShowing = useToastShowing();
   // Water and sleep are fire-and-forget taps; a refused write (rules, a bad
   // value) said nothing and surfaced as an unhandled rejection (Body review 12).
   function metricFailed(e: unknown, where: string) {
@@ -1058,7 +1063,7 @@ function TodayScreen({ onRetry }: { onRetry: () => void }) {
         // The lead names the number the hero actually shows (UX r1
         // ignia-s-hero-tap): in protein first that is grams of protein to go.
         lead={glossaryFromHero ? t(proteinFirst ? 'numbers.glossary.heroLeadProtein' : 'numbers.glossary.heroLead') : undefined}
-        plan={proteinFirst ? { floor: proteinFirst.proteinFloor != null, guide: proteinFirst.weeklyAvgMax != null } : null}
+        plan={proteinFirst ? glossaryPlanOf(proteinFirst, targets.proteinTarget, locale) : null}
       />
 
       {/* One sheet, three jobs, and the row's own value picks which — tapping
@@ -1164,6 +1169,18 @@ function TodayScreen({ onRetry }: { onRetry: () => void }) {
               }}
             />
           )}
+          {/* The morning weigh-in from the screen the app opens on (UX r2
+              ignia-walk-weigh-in-U-EFF-1-1): Body's sheet, on today, until
+              today has one. The plan's check-in row asks for it instead. */}
+          {showLogWeightRow({
+            weighedInBeforeToday,
+            todayWeightLb,
+            planCheckIn: !trip && checkInToday(homePlan, todayKey) != null,
+          }) ? (
+            <LogWeightRow
+              onPress={() => router.navigate({ pathname: '/body', params: { weigh: String(Date.now()) } } as Href)}
+            />
+          ) : null}
           {/* A dose day, a dose logged today, or a dose day with no entry —
               and nothing at all for anyone with no medication set up. */}
           <MedicationTodayCard uid={user?.uid} />
@@ -1217,15 +1234,11 @@ function TodayScreen({ onRetry }: { onRetry: () => void }) {
               onLog={() => router.navigate({ pathname: '/(app)', params: { openAdd: String(Date.now()) } } as Href)}
             />
           ) : null}
-          {/* Its successor once food is logged: the first log confirmed (first
-              day only) and the tour offered in one dismissible line. */}
+          {/* Its successor once food is logged: the tour offered in one
+              dismissible line. It no longer repeats "kcal left": the hero and
+              the add toast already say it (UX round 2, U-HIER-3). */}
           {nudge === 'tour' ? (
             <HowIgniaWorksCard
-              firstDayLeft={
-                !hasPriorLogs && todayLogs.length > 0 && targets.calorieTarget > 0
-                  ? targets.calorieTarget - summary.totalCalories
-                  : null
-              }
               onOpen={() => router.push('/tour' as Href)}
               onDismiss={() => void markTourSeen()}
             />
@@ -1245,7 +1258,10 @@ function TodayScreen({ onRetry }: { onRetry: () => void }) {
               diary. Below the hero: your numbers, then what they added up to.
               The recalibration half still waits for its Nudge slot. */}
           <TodayNote
-            milestones={todaysMilestones}
+            // The first log's day: the milestone line ("First weigh-in") waits
+            // for the add toast to go, not a fourth notice beside it (UX
+            // round 2, U-HIER-3).
+            milestones={!hasPriorLogs && todayLogs.length > 0 && toastShowing ? NO_MILESTONES : todaysMilestones}
             dayKey={todayKey}
             onOpenMilestones={() => router.push({ pathname: '/milestones', params: { streak: String(streak) } } as Href)}
             recalibration={recalibration}

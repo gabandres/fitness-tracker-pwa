@@ -42,6 +42,7 @@ import { CONTENT_MAX_WIDTH, contentColumn, font, radius, space, TARGET } from '@
 import { useHeaderSave } from '@/components/HeaderSaveButton';
 import { ConfirmHost, confirm } from '@/components/ConfirmSheet';
 import { GoalPaceFields, paceFor } from '@/components/GoalPaceFields';
+import { planInForceToday, planRangeText } from '@/lib/plan-in-force';
 import { ChoiceRow } from '@/components/settings/SettingsParts';
 
 /**
@@ -158,6 +159,11 @@ export default function DailyTargetsScreen() {
 
   const [mode, setMode] = useState<TargetMode>(profile?.targetMode === 'custom' ? 'custom' : 'auto');
   const computed = view.loaded ? view.targets : null;
+  // A plan covering today leads (UX r2 ignia-p-daily-targets-N-FIGURE-1):
+  // the page showed only the usual 2,331 kcal / 145 g while Today ran on the
+  // plan's range. The fields below stay the usual targets (what is edited
+  // here, and what comes back after the plan).
+  const plan = useMemo(() => planInForceToday(profile, computed, locale), [profile, computed, locale]);
   const [kcal, setKcal] = useState(() => String(profile?.manualCaloriesTarget ?? ''));
   const [protein, setProtein] = useState(() => String(profile?.manualProteinTarget ?? ''));
   // The goal weight (moved here from onboarding, S24-4): optional, and only
@@ -419,6 +425,7 @@ export default function DailyTargetsScreen() {
             profile={profile}
             actualLbPerWeek={view.loaded ? (view.pace?.lbPerWeek ?? null) : null}
             paceLocked={mode === 'custom'}
+            planKcal={plan ? (plan.guide ?? plan.kcalMax) : null}
           />
 
           {/* The Settings choice control (r6 SET-1): the same segmented control as
@@ -443,6 +450,20 @@ export default function DailyTargetsScreen() {
               explanations stood between the screen's top and its first number. */}
           <Text style={styles.note} testID="targets-mode-body">{t(custom ? 'targets.customBody' : 'targets.autoBody')}</Text>
           </View>
+
+          {plan ? (
+            <View style={styles.field} testID="targets-plan">
+              <Text style={styles.label} accessibilityRole="header">{t('targets.planLabel', { date: plan.until })}</Text>
+              <Text style={styles.planValue} testID="targets-plan-figures">
+                {t(plan.floor != null ? 'targets.planFiguresFloor' : 'targets.planFigures', {
+                  range: planRangeText(plan, locale),
+                  protein: formatNumber(plan.protein, locale),
+                  floor: plan.floor != null ? formatNumber(plan.floor, locale) : '',
+                })}
+              </Text>
+              <Text style={styles.note}>{t('targets.planUsualBelow', { date: plan.until })}</Text>
+            </View>
+          ) : null}
 
           <View style={styles.field}>
             <Text style={styles.label} accessibilityRole="header">{t('targets.calories')}</Text>
@@ -645,6 +666,7 @@ const createStyles = ({ colors }: Theme) =>
     inputBad: { borderColor: colors.danger },
     unit: { fontSize: font.body, color: colors.muted },
     autoValue: { fontSize: font.h2, fontWeight: '800', color: colors.ink },
+    planValue: { fontSize: font.h3, fontWeight: '700', color: colors.ink },
     note: { fontSize: font.small, color: colors.muted },
     noteBad: { color: colors.danger },
     textBtn: { minHeight: TARGET, justifyContent: 'center', alignSelf: 'flex-start' },

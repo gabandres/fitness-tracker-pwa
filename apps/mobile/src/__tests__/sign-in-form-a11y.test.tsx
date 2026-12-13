@@ -7,7 +7,7 @@ import { BackHandler, Platform, StyleSheet } from 'react-native';
  * The sign-in form's first-run standards fixes (OTA-1 sweep):
  * - every field has a visible label, hidden from screen readers because the
  *   field's own accessible name says the same words (WCAG 3.3.2);
- * - a blank first name is shown under the field, as well as by the button;
+ * - the first name is optional: a blank one signs up (UX round 2, P-MOB-A43);
  * - the name row stacks at accessibility text sizes;
  * - an unclassified failure's raw code stays out of the visible message;
  * - Android back on the form returns to the intro instead of leaving the app.
@@ -89,17 +89,25 @@ it('labels every field visibly, without a second focus stop', async () => {
   }
 });
 
-it('shows a blank first name under the field as well as by the button', async () => {
+it('signs up with a blank first name: the name is optional (UX r2 P-MOB-A43)', async () => {
   const screen = await render(<SignIn />);
   await openSignUp(screen);
 
+  await fireEvent.changeText(screen.getByTestId('email'), 'ana@example.com');
+  await fireEvent.changeText(screen.getByTestId('password'), 'Abcdefgh12');
   await fireEvent.press(screen.getByTestId('signin-submit'));
 
-  expect(screen.getByTestId('firstName-error')).toBeTruthy();
-  expect(screen.getByTestId('signin-error')).toBeTruthy();
-
-  await fireEvent.changeText(screen.getByTestId('firstName'), 'Ana');
   expect(screen.queryByTestId('firstName-error')).toBeNull();
+  await waitFor(() => expect(mockAuthValue.signUp).toHaveBeenCalledWith('ana@example.com', 'Abcdefgh12', '', expect.anything()));
+});
+
+it('every sign-up field’s Next goes on to the next field (UX r2 P-MOB-A39)', async () => {
+  const screen = await render(<SignIn />);
+  await openSignUp(screen);
+  for (const id of ['firstName', 'lastName', 'email']) {
+    expect(screen.getByTestId(id).props.returnKeyType).toBe('next');
+  }
+  expect(screen.getByTestId('password').props.returnKeyType).toBe('go');
 });
 
 it('stacks the name row at accessibility text sizes', async () => {

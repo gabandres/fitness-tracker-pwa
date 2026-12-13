@@ -296,15 +296,22 @@ export default function Settings() {
     : null;
   const planWindow = pfToday?.source === 'plan' ? nutritionWindowToday(homePlanOf(profile as { homePlan?: unknown } | null), todayKey) : null;
   const planUntil = planWindow ? formatDate(parseYmd(planWindow.to), locale, { month: 'short', day: 'numeric' }) : null;
-  const planLine =
+  // The figure in force leads (UX r2 ignia-t-settings-U-OTHER-2): while a
+  // plan runs, the row's large line is the plan's, and the usual targets are
+  // named as what comes back after it. The usual 2,331 / 145 g led in large
+  // text with the plan a small grey third line.
+  const planSub =
     pfToday && planWindow && planUntil
-      ? t(pfToday.proteinFloor != null ? 'settings.planInForceFloor' : 'settings.planInForce', {
-          date: planUntil,
+      ? t(pfToday.proteinFloor != null ? 'settings.planNowFloor' : 'settings.planNow', {
           min: formatNumber(displayKcalRange(pfToday).min, locale),
           max: formatNumber(displayKcalRange(pfToday).max, locale),
           protein: formatNumber(pfToday.proteinTarget, locale),
           floor: pfToday.proteinFloor != null ? formatNumber(pfToday.proteinFloor, locale) : '',
         })
+      : null;
+  const usualLine =
+    planSub && planUntil && kcal != null && protein != null
+      ? t('settings.usualAfter', { kcal: formatNumber(kcal, locale), protein: formatNumber(protein, locale), date: planUntil })
       : null;
   const pfForced = pfToday != null && pfToday.source !== 'setting';
   const goalKey = profile?.goalDirection ? GOAL_LABEL[profile.goalDirection] : null;
@@ -379,18 +386,21 @@ export default function Settings() {
               second line, and the goal took a third. */}
           <NavRow
             label={t('settings.dailyTargets')}
-            sub={[
-              kcal != null ? keepTogether(`${formatNumber(kcal, locale)} ${t('settings.kcalUnit')}`) : '—',
-              // "145 g", spaced and grouped like every other gram figure (S21 QA).
-              protein != null ? keepTogether(`${formatNumber(protein, locale)} ${t('settings.proteinUnit')}`) : null,
-            ]
-              .filter(Boolean)
-              .join(' · ')}
+            sub={
+              planSub ??
+              [
+                kcal != null ? keepTogether(`${formatNumber(kcal, locale)} ${t('settings.kcalUnit')}`) : '—',
+                // "145 g", spaced and grouped like every other gram figure (S21 QA).
+                protein != null ? keepTogether(`${formatNumber(protein, locale)} ${t('settings.proteinUnit')}`) : null,
+              ]
+                .filter(Boolean)
+                .join(' · ')
+            }
             note={[
+              usualLine,
               [t(profile?.targetMode === 'custom' ? 'targets.summaryCustom' : 'targets.summaryAuto'), goalKey ? t(goalKey) : null]
                 .filter(Boolean)
                 .join(' · '),
-              planLine,
             ]
               .filter(Boolean)
               .join('\n')}

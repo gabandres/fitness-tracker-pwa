@@ -255,6 +255,9 @@ export interface TrendsState {
    *  usual target, or — while a plan calorie range covers today — the plan's
    *  7-day guide (`weeklyAvgMax`), else its ceiling. */
   budgetBasis: 'target' | 'guide' | 'ceiling';
+  /** What caps one day's share of the budget: maintenance, or — while a plan
+   *  covers today and its ceiling is the lower — the plan's ceiling. */
+  budgetCapBy: 'maintenance' | 'plan';
   /** Bare Mifflin BMR off the profile + latest weight — the basal the
    *  activity-level correction compares against. 0 when the profile can't
    *  produce one (no sex/height/age or no weight yet). */
@@ -683,9 +686,20 @@ export function useTrends(rangeDays: number = 30, opts: TrendsOptions = {}): Tre
     const w = nutritionWindowToday(homePlanOf(profile as { homePlan?: unknown } | null), dayKeyAt(focusDay, boundary));
     if (!w || !(w.kcalMin < w.kcalMax)) return null;
     return w.weeklyAvgMax != null
-      ? { daily: w.weeklyAvgMax, basis: 'guide' as const }
-      : { daily: w.kcalMax, basis: 'ceiling' as const };
+      ? { daily: w.weeklyAvgMax, basis: 'guide' as const, ceiling: w.kcalMax }
+      : { daily: w.kcalMax, basis: 'ceiling' as const, ceiling: w.kcalMax };
   }, [profile, focusDay, boundary]);
+  // A day's cap under a plan (UX r2 ignia-t-trends-N-FIGURE-2): the lower of
+  // maintenance and the plan's ceiling. Capped at maintenance alone, the card
+  // offered "up to 2,731 kcal" for a day the plan marks over its 2,300
+  // ceiling. `budgetCapBy` names which one binds, for the card's sentence.
+  const budgetCap = useMemo(() => {
+    const maintenance = shownMaintenance(targets.tdee, display);
+    if (!budgetPlan) return { kcal: maintenance, by: 'maintenance' as const };
+    return maintenance != null && maintenance < budgetPlan.ceiling
+      ? { kcal: maintenance, by: 'maintenance' as const }
+      : { kcal: budgetPlan.ceiling, by: 'plan' as const };
+  }, [targets.tdee, display, budgetPlan]);
   const budget = useMemo<WeeklyBudget | null>(() => {
     // ISO-local week (Monday-start): the seven Mon→Sun date keys and today's
     // 1-based position. Monday is at most 6 days back, so the log window covers
@@ -700,9 +714,9 @@ export function useTrends(rangeDays: number = 30, opts: TrendsOptions = {}): Tre
       week.daysElapsed,
       budgetPlan?.daily ?? targets.calorieTarget,
       calorieFloor(profile),
-      shownMaintenance(targets.tdee, display),
+      budgetCap.kcal,
     );
-  }, [logs, weights, targets, boundary, focusDay, profile, display, budgetPlan]);
+  }, [logs, weights, targets, boundary, focusDay, profile, budgetCap, budgetPlan]);
 
   // Zone 2 (Program v2.1). Trends holds no workout listener and gets none for
   // one card (ADR-0016): each focus reads Train's `workoutSessions` cache
@@ -887,6 +901,7 @@ export function useTrends(rangeDays: number = 30, opts: TrendsOptions = {}): Tre
     progress,
     budget,
     budgetBasis: budgetPlan?.basis ?? 'target',
+    budgetCapBy: budgetCap.by,
     basalKcal,
     activityLevel: profile?.activityLevel ?? null,
     sleep,

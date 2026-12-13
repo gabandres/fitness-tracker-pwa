@@ -70,9 +70,9 @@ export function startOfMonth(d: Date): Date {
  * 6×7 (42-cell) Sunday-first grid covering the month containing `d`.
  * Cells outside the month carry `inMonth: false`. Useful for calendar UIs.
  */
-export function monthGrid(d: Date): { date: Date; inMonth: boolean; key: DateKey }[] {
+export function monthGrid(d: Date, weekStartsOn: 0 | 1 = 0): { date: Date; inMonth: boolean; key: DateKey }[] {
   const first = startOfMonth(d);
-  const start = addDays(first, -first.getDay());
+  const start = addDays(first, -((first.getDay() - weekStartsOn + 7) % 7));
   const cells: { date: Date; inMonth: boolean; key: DateKey }[] = [];
   for (let i = 0; i < 42; i++) {
     const date = addDays(start, i);
@@ -82,15 +82,18 @@ export function monthGrid(d: Date): { date: Date; inMonth: boolean; key: DateKey
 }
 
 /**
+ * `weekStartsOn` (both grids): 0 Sunday (the default), 1 Monday — History
+ * passes 1 so its rows are the weekly budget's ISO week (UX r2 U-WALK-3-2).
+ *
  * The last `weeks` Sunday-first weeks ending with the week that holds `today`
  * (S25 r5 HIST-1) — History's opening view. On the 1st of a month the month
  * grid was a row of past days over five rows of future ones; this is the
  * recent past, always. Same cell shape as {@link monthGrid}; `inMonth` here
  * means "not after today", so the trailing days of this week draw dimmed.
  */
-export function recentWeeksGrid(today: Date, weeks = 5): { date: Date; inMonth: boolean; key: DateKey }[] {
+export function recentWeeksGrid(today: Date, weeks = 5, weekStartsOn: 0 | 1 = 0): { date: Date; inMonth: boolean; key: DateKey }[] {
   const day = new Date(today.getFullYear(), today.getMonth(), today.getDate());
-  const start = addDays(day, -day.getDay() - 7 * (weeks - 1));
+  const start = addDays(day, -((day.getDay() - weekStartsOn + 7) % 7) - 7 * (weeks - 1));
   const cells: { date: Date; inMonth: boolean; key: DateKey }[] = [];
   for (let i = 0; i < weeks * 7; i++) {
     const date = addDays(start, i);

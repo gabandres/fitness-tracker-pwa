@@ -26,9 +26,13 @@ export function TrendsAnswerCard({
   onLogFood,
   onLogWeight,
   onAskCoach,
+  weekLine,
   children,
 }: {
   answer: TrendsAnswer;
+  /** This week's daily average against the guide or target, one sentence
+   *  (`thisWeekLine`, UX r2 U-WALK-3-1). Sentence face only. */
+  weekLine?: string | null;
   onLogFood: () => void;
   onLogWeight: () => void;
   /** Open the Coach with a question about these sentences already typed
@@ -61,6 +65,9 @@ export function TrendsAnswerCard({
             {answer.eating ? <Text testID="trends-answer-eating">{answer.eating}</Text> : null}
           </Text>
         ) : null}
+        {weekLine ? (
+          <Text style={styles.body} maxFontSizeMultiplier={HERO_TEXT_MAX_SCALE} testID="trends-answer-week">{weekLine}</Text>
+        ) : null}
         {answer.needsWeighIns ? (
           <Touchable
             style={styles.link}
@@ -69,7 +76,7 @@ export function TrendsAnswerCard({
             accessibilityLabel={t('trends.answer.weighToSee')}
             testID="trends-answer-weigh"
           >
-            <Text style={styles.linkText}>{t('trends.answer.weighToSee')}</Text>
+            <Text style={styles.linkText} maxFontSizeMultiplier={HERO_TEXT_MAX_SCALE}>{t('trends.answer.weighToSee')}</Text>
           </Touchable>
         ) : null}
         {coach ? (
@@ -86,7 +93,9 @@ export function TrendsAnswerCard({
             testID="trends-answer-coach"
           >
             <Glyph ios="sparkles" android="sparkles-outline" size={16} color={colors.teal} />
-            <Text style={styles.linkText}>{t('coach.askAbout')}</Text>
+            {/* At the answer's own cap (UX r2 ignia-t-trends-P-MOB-A14-1): at
+                AX5 the link grew ~3× over the capped answer it follows. */}
+            <Text style={styles.linkText} maxFontSizeMultiplier={HERO_TEXT_MAX_SCALE}>{t('coach.askAbout')}</Text>
           </Touchable>
         ) : null}
         {children ? (
@@ -149,6 +158,11 @@ export function TrendsAnswerCard({
           </Touchable>
         );
       })}
+      {/* Today is in the count, and the averages start from complete days
+          (UX r2 ignia-walk-signup-first-meal-U-WALK-4-1). */}
+      {answer.todayCounted ? (
+        <Text style={styles.body} testID="trends-checklist-today">{t('trends.answer.todayCounted')}</Text>
+      ) : null}
     </View>
   );
 }

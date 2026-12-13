@@ -1,6 +1,6 @@
 import { kgToLb, lbToKg } from './health-mapping';
 import type { UnitSystem } from './unit-system';
-import { withUnit } from './unit-text';
+import { formatDisplayNumber, withUnit } from './unit-text';
 
 /**
  * Lifted load — barbell weight, dumbbell weight, volume, e1RM — in the unit
@@ -86,13 +86,14 @@ export function parseLoadToLb(
   return unitSystem === 'metric' ? kgToLb(n) : n;
 }
 
-/** `"225 lb"` / `"102.1 kg"`. */
+/** `"225 lb"` / `"102.1 kg"`; the number follows the app's locale
+ *  (`setNumberLocale`): pt-BR volume reads `"30.735 lb"`. */
 export function formatLoad(
   lb: number,
   unitSystem: UnitSystem | undefined,
   decimals: 0 | 1 = 1,
 ): string {
-  return withUnit(toDisplayLoad(lb, unitSystem, decimals).toLocaleString(), loadUnit(unitSystem));
+  return withUnit(formatDisplayNumber(toDisplayLoad(lb, unitSystem, decimals), decimals), loadUnit(unitSystem));
 }
 
 /** The bar, IN THE DISPLAY UNIT. Feed this to `computePlateLoad` together

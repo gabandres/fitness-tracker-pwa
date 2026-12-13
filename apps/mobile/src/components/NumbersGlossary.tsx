@@ -1,4 +1,5 @@
-import { useLocale } from '@/i18n';
+import type { ProteinFirstView } from '@macrolog/core';
+import { useLocale, type Locale } from '@/i18n';
 import { formatNumber } from '@/lib/date-format';
 import { Glossary, type GlossarySection } from './Glossary';
 
@@ -39,9 +40,30 @@ const SECTIONS: GlossarySection[] = [
  *  Today leads with protein: the hero then shows a calorie range, maybe a
  *  protein minimum and a 7-day guide, none of which "Your daily target"
  *  describes. They take the single target's place in Today's section. */
-function todayTerms(plan: { floor: boolean; guide: boolean } | null): string[] {
+function todayTerms(plan: GlossaryPlan | null): string[] {
   if (!plan) return SECTIONS[0].terms;
-  return ['kcal', 'calorieRange', 'protein', ...(plan.floor ? ['proteinMinimum'] : []), ...(plan.guide ? ['weeklyGuide'] : []), 'maintenance', 'measured', 'streak'];
+  // A plan with its own protein target says so (UX r2
+  // ignia-s-today-glossary-W-TERM-1): "Protein target" defined the usual
+  // weight-based 145 g while the hero counted to the plan's 165 g.
+  return ['kcal', 'calorieRange', plan.ownProtein ? 'proteinPlan' : 'protein', ...(plan.floor ? ['proteinMinimum'] : []), ...(plan.guide ? ['weeklyGuide'] : []), 'maintenance', 'measured', 'streak'];
+}
+
+/** What the plan terms need: whether it has a minimum and a guide, and —
+ *  when the plan sets its own protein target — that target and the usual one,
+ *  formatted. */
+export type GlossaryPlan = { floor: boolean; guide: boolean; ownProtein?: { plan: string; usual: string } | null };
+
+/** The glossary's plan prop from the protein-first view Today and Trends
+ *  already hold, and the usual protein target. */
+export function glossaryPlanOf(pf: ProteinFirstView, usualProtein: number, locale: Locale): GlossaryPlan {
+  return {
+    floor: pf.proteinFloor != null,
+    guide: pf.weeklyAvgMax != null,
+    ownProtein:
+      pf.ownTarget && usualProtein > 0 && Math.round(usualProtein) !== Math.round(pf.proteinTarget)
+        ? { plan: formatNumber(pf.proteinTarget, locale), usual: formatNumber(Math.round(usualProtein), locale) }
+        : null,
+  };
 }
 
 /** The composition terms (ADR-0043), listed only where that line is shown. */
@@ -68,7 +90,7 @@ export function NumbersGlossary({
   range?: { low: string; high: string } | null;
   /** Protein-first mode on today (a plan window, a trip or the setting): its
    *  range, minimum and guide get their own entries. */
-  plan?: { floor: boolean; guide: boolean } | null;
+  plan?: GlossaryPlan | null;
   /** One line above the list, for a sheet opened by tapping a number. */
   lead?: string;
 }) {
@@ -94,7 +116,7 @@ export function NumbersGlossary({
       lead={lead}
       prefix="numbers.glossary"
       sections={sections}
-      termParams={{ range: example }}
+      termParams={{ range: example, ...(plan?.ownProtein ? { proteinPlan: plan.ownProtein } : {}) }}
       testID="numbers-glossary-title"
     />
   );

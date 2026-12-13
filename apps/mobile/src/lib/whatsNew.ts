@@ -245,7 +245,10 @@ export interface WhatsNewItem {
   /** `labelKeyInSettings`: the label when the screen was opened from
    *  Settings, where "…in Settings" says where the reader already is
    *  (S25 r24 WN-5). */
-  link?: { labelKey: I18nKey; labelKeyInSettings?: I18nKey; href: WhatsNewHref };
+  /** `onWhenProteinFirst`: said instead of the link while Protein first is
+   *  already in effect (the setting, a plan or a trip): "Turn on Protein
+   *  first" offered what was already on (UX r2 ignia-p-whats-new-U-OTHER-1). */
+  link?: { labelKey: I18nKey; labelKeyInSettings?: I18nKey; href: WhatsNewHref; onWhenProteinFirst?: I18nKey };
 }
 
 /** Where a What's new link goes. `/add` is Today with its add sheet open
@@ -273,7 +276,7 @@ export const WHATS_NEW_ITEMS: readonly WhatsNewItem[] = [
     bodyKeyFor: { ios: 'whatsNew.proteinSurfaces.bodyIos' },
     // A link, as Medication's (S25 r14 WN-1): "Settings → Protein first" as
     // plain text beside a tappable "Open Medication" was two ways to point.
-    link: { labelKey: 'whatsNew.proteinSurfaces.link', labelKeyInSettings: 'whatsNew.proteinSurfaces.linkHere', href: '/settings' },
+    link: { labelKey: 'whatsNew.proteinSurfaces.link', labelKeyInSettings: 'whatsNew.proteinSurfaces.linkHere', href: '/settings', onWhenProteinFirst: 'whatsNew.proteinSurfaces.isOn' },
   },
 ];
 

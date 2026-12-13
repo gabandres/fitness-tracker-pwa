@@ -25,6 +25,7 @@ import { isLinkCaptured, type PendingLink } from '@/lib/link-error';
 import { type I18nKey, type TFn, useLocale, useT } from '@/i18n';
 import { ACCESSIBILITY_FONT_SCALE } from '@/lib/font-scale';
 import { enterUp } from '@/lib/motion';
+import { useRevealFocusedInput } from '@/lib/use-reveal-focused-input';
 import { useTheme, useThemedStyles, type Theme } from '@/lib/theme-context';
 import { font, radius, space, TARGET, type } from '@/theme';
 
@@ -82,15 +83,22 @@ export default function SignIn() {
   // all on iOS. Firebase's own errors keep the slot above the button.
   const [fieldError, setFieldError] = useState<{ field: 'email' | 'password'; text: string } | null>(null);
   const emailRef = useRef<TextInput>(null);
+  const lastNameRef = useRef<TextInput>(null);
+  // iOS: the keyboard's Next moves focus with the keyboard already up, which
+  // `automaticallyAdjustKeyboardInsets` does not answer, so the next field
+  // stayed under the keyboard (UX round 2, P-MOB-A39). The shared reveal hook
+  // scrolls the focused field into view on focus and on the keyboard's arrival.
+  // Android's KeyboardAwareScrollView already does this, so the ref is attached
+  // on iOS only and the hook is a no-op there.
+  const iosScrollRef = useRef<ScrollView>(null);
+  const { onScroll: onFormScroll, contentTopRef, revealFocused } = useRevealFocusedInput(iosScrollRef);
+  const onFieldFocus = Platform.OS === 'ios' ? revealFocused : undefined;
   // Where the error came from decides where it renders: a Google/Apple failure
   // under the provider buttons that raised it, a password one by the submit
   // button. One slot at the bottom left a provider error below the fold once
   // the providers moved to the top (S21 #6).
   const [errorFrom, setErrorFrom] = useState<'password' | 'federated'>('password');
   const [notice, setNotice] = useState<string | null>(null);
-  // A blank first name is shown UNDER the field too, not only by the submit
-  // button: the message belongs to the field it is about (WCAG 3.3.1).
-  const [nameError, setNameError] = useState(false);
   // The first/last name row stacks at accessibility text sizes, as the other
   // side-by-side rows do (settings' floors) — two fields at AX5 were a few
   // characters wide each.
@@ -127,20 +135,11 @@ export default function SignIn() {
     setErrorFrom('password');
     setError(null);
     setNotice(null);
-    setNameError(false);
     setFieldError(null);
-    if (mode === 'signup' && !firstName.trim()) {
-      setNameError(true);
-      setError(t('signIn.errName'));
-      return;
-    }
     if (emptyField(true)) return;
+    // The first name is optional (UX round 2, P-MOB-A43): no target needs it,
+    // and greetings fall back when there is none. A blank one is not an error.
     if (mode === 'signup') {
-      if (!firstName.trim()) {
-        setNameError(true);
-        setError(t('signIn.errName'));
-        return;
-      }
       if (!strongPassword) {
         // The checklist right above already lists the rules; repeating them
         // in red under it said the same thing twice (S25 FR-7).
@@ -193,7 +192,6 @@ export default function SignIn() {
     if (next === mode) return;
     setError(null);
     setNotice(null);
-    setNameError(false);
     // The prompt says "sign in below and we'll link it" — meaningless once the
     // user has switched to Sign up, and it used to outlive the mode switch and
     // go on hiding every error raised there.
@@ -293,6 +291,10 @@ export default function SignIn() {
           the ScrollView is keyboard-controller's KeyboardAwareScrollView, which
           scrolls the focused field above the keyboard. */}
       <FormScroll
+        // FormScroll is a plain ScrollView on iOS, the only platform given the ref.
+        ref={Platform.OS === 'ios' ? (iosScrollRef as never) : undefined}
+        onScroll={Platform.OS === 'ios' ? onFormScroll : undefined}
+        scrollEventThrottle={16}
         bottomOffset={space.lg}
         style={styles.fill}
         contentContainerStyle={styles.scroll}
@@ -301,6 +303,7 @@ export default function SignIn() {
         automaticallyAdjustKeyboardInsets
         showsVerticalScrollIndicator={false}
       >
+        <View ref={contentTopRef} collapsable={false} style={{ height: 0 }} />
         <View style={styles.body}>
           <Animated.View style={styles.hero} entering={enterUp(0)}>
             <BrandMark />
@@ -419,18 +422,14 @@ export default function SignIn() {
                     textContentType="givenName"
                     autoComplete="given-name"
                     value={firstName}
-                    onChangeText={(v) => {
-                      setFirstName(v);
-                      if (nameError && v.trim()) setNameError(false);
-                    }}
+                    onChangeText={setFirstName}
                     accessibilityLabel={t('signIn.firstName')}
                     testID="firstName"
+                    returnKeyType="next"
+                    submitBehavior="submit"
+                    onSubmitEditing={() => lastNameRef.current?.focus()}
+                    onFocus={onFieldFocus}
                   />
-                  {nameError ? (
-                    <Text style={styles.error} testID="firstName-error">
-                      {t('signIn.errName')}
-                    </Text>
-                  ) : null}
                 </View>
                 <View style={[styles.field, !stackNames && styles.nameField]}>
                   <FieldLabel text={t('signIn.lastNameOptional')} styles={styles} />
@@ -441,9 +440,14 @@ export default function SignIn() {
                     textContentType="familyName"
                     autoComplete="family-name"
                     value={lastName}
+                    ref={lastNameRef}
                     onChangeText={setLastName}
                     accessibilityLabel={t('signIn.lastNameOptional')}
                     testID="lastName"
+                    returnKeyType="next"
+                    submitBehavior="submit"
+                    onSubmitEditing={() => emailRef.current?.focus()}
+                    onFocus={onFieldFocus}
                   />
                 </View>
               </Animated.View>
@@ -479,6 +483,7 @@ export default function SignIn() {
               returnKeyType="next"
               submitBehavior="submit"
               onSubmitEditing={() => passwordRef.current?.focus()}
+              onFocus={onFieldFocus}
             />
             {fieldError?.field === 'email' ? <FieldError text={fieldError.text} testID="email-error" styles={styles} /> : null}
             </View>
@@ -510,6 +515,7 @@ export default function SignIn() {
                 returnKeyType="go"
                 submitBehavior="blurAndSubmit"
                 onSubmitEditing={onSubmit}
+                onFocus={onFieldFocus}
               />
               <TouchableOpacity
                 style={styles.eye}

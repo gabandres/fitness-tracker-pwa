@@ -100,6 +100,7 @@ import { useStacked } from '@/lib/font-scale';
 import { useFormFit } from '@/lib/form-fit';
 import { font, radius, space, TARGET } from '@/theme';
 import { formatDate, formatNumber } from '@/lib/date-format';
+import { DAY_STEP_ICON, dayStepButtonStyle } from './body/DayStepper';
 
 /** What a screen's `onSave` may answer with: the durable write's receipt.
  *  Optional — a screen that resolves `void` is read as "landed". */
@@ -369,10 +370,6 @@ export function EntrySheet({
   // the date row.
   const [entryDate, setEntryDate] = useState<Date>(new Date());
   const showDateRow = editing != null || dateKey != null;
-  // Time joins the Meal label's line (S25 r14 LOG-1) on every form, the
-  // edit and a past-day add too (S25 r22 EDIT-3: same field, one place; Edit
-  // had it on its own row under the date while Add put it beside Meal).
-  const timeBesideMeal = hasNativeDateField;
 
   // The TIME row shows on every form, today-adds included (2026-10-03: a day
   // logged at night stamped breakfast at 22:00, and fixing it was an add, an
@@ -2053,7 +2050,7 @@ export function EntrySheet({
                   onPreviewPress={row.onEditFirst}
                 >
                   <Tappable
-                    style={[styles.presetChip, stackedRows && styles.presetChipWrap]}
+                    style={[styles.presetChip, (stackedRows || !manageQuick) && styles.presetChipWrap]}
                     testID={`preset-${p.id}`}
                     accessibilityRole="button"
                     accessibilityLabel={
@@ -2094,7 +2091,10 @@ export function EntrySheet({
                         both the name ("Chicken + rice (meal pr…") and themselves
                         ("28 g prot…"); removing is chosen by name. */}
                     {manageQuick ? null : (
-                      <Text style={styles.presetKcal} numberOfLines={stackedRows ? undefined : 1} maxFontSizeMultiplier={2.2}>
+                      // Never cut (UX r2 ignia-s-add-M-TRUNC-1-1): "55 g prote…"
+                      // on Android. The chip wraps, so numbers that do not fit
+                      // beside the name drop whole to a second line.
+                      <Text style={styles.presetKcal} maxFontSizeMultiplier={2.2} testID={`preset-${p.id}-macros`}>
                         {`${formatNumber(Math.round(row.entry.calories), locale)} ${t('today.kcal')}`}
                         {row.entry.protein != null
                           ? ` · ${t('entry.proteinAmount', { n: formatNumber(Math.round(row.entry.protein), locale) })}`
@@ -2506,8 +2506,11 @@ export function EntrySheet({
                 // The keyboard comes up with the sheet (U2): typing a food is
                 // what most opens are for, and a tap into the field first was
                 // a tap spent on nothing. Never over an edit or a carried-in
-                // draft — those open on the form, not here.
-                autoFocus={visible && !editing}
+                // draft — those open on the form, not here. On Android, not
+                // while Quick add has meals (UX r2 ignia-walk-quickadd-U-WALK-2-1):
+                // its keyboard covered the list after the 3rd chip, so a meal
+                // saved 4th was out of reach; the field is one tap away.
+                autoFocus={visible && !editing && !(Platform.OS === 'android' && presets.length > 0)}
                 focusSignal={searchFocus}
                 onQuickLog={(est) =>
                   quickLog({ calories: est.calories, protein: est.protein, carbs: est.carbs, fat: est.fat, mealLabel: est.mealLabel })
@@ -3057,50 +3060,24 @@ export function EntrySheet({
                     </View>
                   ) : null}
 
-                  {/* Time rides the Meal label's line when there is no date row
-                      (S25 r14 LOG-1): on its own row under the chips it sat
-                      half under the pinned Add bar, and the edge fade drew it
-                      as a ghost pill. */}
-                  {timeBesideMeal ? (
-                    <View style={{ gap: space.xs }}>
-                      <AdaptiveRow gap={space.md} testID="entry-time-row">
-                        <Text style={[styles.fieldLabel, styles.mealTimeLabel]} maxFontSizeMultiplier={2.2}>
-                          {t('entry.meal')}
-                        </Text>
-                        <View style={styles.mealTimeRight}>
-                          {/* The picker carries the same name; read once. */}
-                          <Text style={styles.fieldLabel} maxFontSizeMultiplier={2.2} importantForAccessibility="no" accessibilityElementsHidden>
-                            {t('entry.time')}
-                          </Text>
-                          <TimeOfDayRow
-                            at={entryDate}
-                            draft={timeDraft}
-                            onDraftChange={setTimeDraft}
-                            onStep={shiftEntryTime}
-                            onCommit={commitTypedTime}
-                            onSet={(next) => applyEntryTime(next, Platform.OS === 'ios')}
-                          />
-                        </View>
-                      </AdaptiveRow>
-                      <MealSlotChips
-                        value={mealType}
-                        onChange={(next) => {
-                          setMealTouched(true);
-                          setMealType(next);
-                        }}
-                      />
-                    </View>
-                  ) : (
-                    <Field label={t('entry.meal')}>
-                      <MealSlotChips
-                        value={mealType}
-                        onChange={(next) => {
-                          setMealTouched(true);
-                          setMealType(next);
-                        }}
-                      />
-                    </Field>
-                  )}
+                  {/* Meal's chips directly under "Meal", then Time on its own
+                      row, label left and pill right (UX r2
+                      ignia-s-food-detail-U-HIER-2-1): with the time pill on
+                      the Meal label's line it read as Meal's value and the
+                      chips as unlabelled. The row is followed by the note
+                      link, so it no longer ends the form under the pinned
+                      Add bar (why S25 r14 LOG-1 had moved it up). Every form
+                      puts it in the same place, after the date when there is
+                      one (S25 r22 EDIT-3). */}
+                  <Field label={t('entry.meal')}>
+                    <MealSlotChips
+                      value={mealType}
+                      onChange={(next) => {
+                        setMealTouched(true);
+                        setMealType(next);
+                      }}
+                    />
+                  </Field>
 
                   {showDateRow ? (
                     <Field label={t('entry.date')}>
@@ -3108,8 +3085,8 @@ export function EntrySheet({
                         {/* The portion row's boxes (S25 r6 TL-10), with the
                             day arrows ‹ › that Log weight's day uses (S25 r12
                             ROW-2): − / + read as an amount, not a day. */}
-                        <TouchableOpacity style={styles.portionStep} onPress={() => shiftEntryDate(-1)} accessibilityRole="button" accessibilityLabel={t('entry.datePrevA11y')} testID="entry-date-prev">
-                          <Ionicons name="chevron-back" size={20} color={colors.ink} />
+                        <TouchableOpacity style={styles.dateStep} onPress={() => shiftEntryDate(-1)} accessibilityRole="button" accessibilityLabel={t('entry.datePrevA11y')} testID="entry-date-prev">
+                          <Ionicons name="chevron-back" size={DAY_STEP_ICON} color={colors.ink} />
                         </TouchableOpacity>
                         {/* The system date picker where the binary has one (re-score
                             gap 10) — a day last week is one pick, not seven
@@ -3136,7 +3113,7 @@ export function EntrySheet({
                             r20 EDIT-1): a faint glyph in a full-strength box
                             looked as live as ‹. */}
                         <TouchableOpacity
-                          style={[styles.portionStep, isSameDay(entryDate, new Date()) && styles.portionStepOff]}
+                          style={[styles.dateStep, isSameDay(entryDate, new Date()) && styles.portionStepOff]}
                           onPress={() => shiftEntryDate(1)}
                           disabled={isSameDay(entryDate, new Date())}
                           accessibilityRole="button"
@@ -3144,7 +3121,7 @@ export function EntrySheet({
                           accessibilityState={{ disabled: isSameDay(entryDate, new Date()) }}
                           testID="entry-date-next"
                         >
-                          <Ionicons name="chevron-forward" size={20} color={isSameDay(entryDate, new Date()) ? colors.faint : colors.ink} />
+                          <Ionicons name="chevron-forward" size={DAY_STEP_ICON} color={isSameDay(entryDate, new Date()) ? colors.faint : colors.ink} />
                         </TouchableOpacity>
                       </View>
                     </Field>
@@ -3154,7 +3131,7 @@ export function EntrySheet({
                       WRITE-1): on its own line under "Time" the chip sat half
                       under the keyboard at rest. The typed field and its four
                       steps keep the full row they need. */}
-                  {timeBesideMeal ? null : hasNativeDateField ? (
+                  {hasNativeDateField ? (
                     <AdaptiveRow gap={space.md} testID="entry-time-row">
                       {/* The picker carries the same name; read once. */}
                       <Text style={styles.fieldLabel} maxFontSizeMultiplier={2.2} importantForAccessibility="no" accessibilityElementsHidden>
@@ -3517,7 +3494,9 @@ const createStyles = ({ scheme, colors, shadow }: Theme) => StyleSheet.create({
   // action colour, so the mode's way out reads as a button, not a label.
   // One action style for both lists' Manage/Edit ⇄ Done (S25 r4 QA-2): the
   // open state inks the same caps rather than switching to teal sentence case.
-  manageOn: { color: colors.ink },
+  // Same accent as "Edit" in the same slot, bold as the commit (UX r2
+  // ignia-s-quickadd-manage-W-STYLE-1: it was ink, a second style).
+  manageOn: { color: colors.teal, fontWeight: '700' },
   // The section gap above it (UX r1 ignia-s-quickadd-manage-U-HIER-2-1): at
   // ~10 px under the last chip it read as part of that chip.
   manageNote: { fontSize: font.small, color: colors.muted, marginTop: space.md },
@@ -3564,7 +3543,9 @@ const createStyles = ({ scheme, colors, shadow }: Theme) => StyleSheet.create({
   presetName: { fontSize: font.small, fontWeight: '600', color: colors.ink, flexShrink: 0, maxWidth: '72%' },
   presetKcal: { fontSize: font.tiny, color: colors.ink, flexShrink: 1 },
   presetNameManage: { flexShrink: 1, maxWidth: '100%' },
-  presetChipWrap: { flexWrap: 'wrap', borderRadius: radius.lg },
+  // xl (24) is a pill at one line (~44 tall) and a rounded card at two, so a
+  // chip whose numbers wrapped keeps its text clear of the corners.
+  presetChipWrap: { flexWrap: 'wrap', borderRadius: radius.xl },
   presetX: {
     width: 28, height: 28, borderRadius: 14,
     alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: colors.lineStrong,
@@ -3691,8 +3672,6 @@ const createStyles = ({ scheme, colors, shadow }: Theme) => StyleSheet.create({
   fieldError: { color: colors.danger, fontSize: font.small },
   kcalHint: { color: colors.muted, fontSize: font.small },
   fieldLabel: { fontSize: font.small, color: colors.muted, fontWeight: '600' },
-  mealTimeLabel: { flex: 1 },
-  mealTimeRight: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   input: {
     backgroundColor: colors.inputBg,
     borderWidth: 1,
@@ -3732,6 +3711,9 @@ const createStyles = ({ scheme, colors, shadow }: Theme) => StyleSheet.create({
     width: 48, height: 48, borderRadius: radius.md, borderWidth: 1,
     borderColor: colors.lineStrong, backgroundColor: colors.inputBg, alignItems: 'center', justifyContent: 'center',
   },
+  // The ‹ › day buttons are the weigh-in sheet's (`DayStepper`), circles
+  // there and here (UX r2 ignia-s-entry-edit-U-OTHER-1).
+  dateStep: dayStepButtonStyle(colors),
   // The day stepper's disabled look (`DayStepper` btnOff).
   portionStepOff: { opacity: 0.35 },
   portionInput: {

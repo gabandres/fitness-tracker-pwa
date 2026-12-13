@@ -149,6 +149,25 @@ describe('hero (N4, N5)', () => {
     expect(ui.getByTestId('session-s1-detail')).toHaveTextContent(/^1\sexercise · 3\ssets · 58\smin · Volume 2,775\slb$/);
   });
 
+  it('a named row carries its date on the name\'s line, not a line of its own (UX r2 ignia-t-train-M-LEN-2-1)', async () => {
+    mockTrain.recentSessions = [{ ...done('s1', 2, [{ id: 'sq', name: 'Back Squat', weight: 185, reps: 5 }], 't1'), templateName: 'Upper A', durationMin: 58 }];
+    const ui = await render(<TrainScreen />);
+    expect(ui.getByTestId('session-s1-title')).toHaveTextContent(/^Upper A · \w{3}, \w{3} \d+$/);
+    expect(ui.getByTestId('session-s1-detail')).toHaveTextContent(/^1\sexercise/);
+  });
+
+  it('at accessibility sizes the stat chips drop the capsule ends that clipped their letters (UX r2 ignia-t-train-P-IOS-01-1)', async () => {
+    mockTrain.recentSessions = [done('s1', 2, [{ id: 'sq', name: 'Back Squat', weight: 185, reps: 5 }])];
+    const rn = require('react-native');
+    const spy = jest.spyOn(rn, 'useWindowDimensions').mockReturnValue({ width: 390, height: 844, scale: 3, fontScale: 3.1 });
+    try {
+      const ui = await render(<TrainScreen />);
+      expect(ui.getByTestId('hero-top-set')).toHaveStyle({ borderRadius: 8 });
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
   it('an empty week says so in the same words, with no top set', async () => {
     mockTrain.recentSessions = [done('s2', 40, [{ id: 'dl', name: 'Deadlift', weight: 315 }])];
     const ui = await render(<TrainScreen />);

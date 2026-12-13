@@ -6,7 +6,9 @@ import Animated, { FadeInDown, FadeInUp, ReduceMotion } from 'react-native-reani
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Flame } from '@/components/Flame';
 import { HeaderBack, needsDrawnBack, useDetailHeaderOptions } from '@/components/DetailHeader';
+import { activeTravel, dayBoundaryOf, dayKeyAt, homePlanOf, nutritionWindowToday, travelPeriodsOf, type ProteinFirstProfile } from '@macrolog/core';
 import { useT } from '@/i18n';
+import { useAuth } from '@/lib/auth';
 import * as haptics from '@/lib/haptics';
 import { PressScale } from '@/lib/motion';
 import { useTheme, useThemedStyles, type Theme } from '@/lib/theme-context';
@@ -60,6 +62,17 @@ export default function WhatsNew() {
   const { from } = useLocalSearchParams<{ from?: string }>();
   const fromSettings = from === WHATS_NEW_FROM_SETTINGS;
   const detailHeader = useDetailHeaderOptions();
+  // Protein first already in effect today (the setting, a plan or a trip):
+  // its item says so instead of offering to turn it on (UX r2
+  // ignia-p-whats-new-U-OTHER-1). The three sources `proteinFirstForDay`
+  // reads, without the targets it needs only for its figures.
+  const { profile } = useAuth();
+  const pfProfile = profile as ProteinFirstProfile | null;
+  const todayKey = dayKeyAt(new Date(), dayBoundaryOf(profile));
+  const proteinFirstOn =
+    pfProfile?.proteinFirst === true ||
+    nutritionWindowToday(homePlanOf(pfProfile), todayKey) != null ||
+    activeTravel(todayKey, travelPeriodsOf(pfProfile)) != null;
   // Opening it on purpose is reading it: a swipe back must not leave the
   // automatic open still owed.
   useEffect(() => {
@@ -149,7 +162,9 @@ export default function WhatsNew() {
               <View style={styles.rowText}>
                 <Text style={styles.rowTitle}>{t(item.titleKey)}</Text>
                 <Text style={styles.rowBody}>{t(item.bodyKey)}</Text>
-                {item.link ? (
+                {item.link?.onWhenProteinFirst && proteinFirstOn ? (
+                  <Text style={styles.rowBody} testID={`whats-new-on-${i}`}>{t(item.link.onWhenProteinFirst)}</Text>
+                ) : item.link ? (
                   <PressScale
                     style={styles.link}
                     scaleTo={0.96}

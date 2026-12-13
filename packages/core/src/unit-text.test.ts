@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
-import { bindUnits, NBSP, withUnit } from './unit-text';
+import { afterEach, describe, expect, it } from 'vitest';
+import { bindUnits, formatDisplayNumber, NBSP, setNumberLocale, withUnit } from './unit-text';
 import { formatBodyWeight } from './body-weight-units';
 import { formatMeasure } from './body-measure-units';
 import { formatLoad } from './load-units';
@@ -41,5 +41,27 @@ describe('unit text', () => {
   it('is idempotent', () => {
     const once = bindUnits('145 g protein');
     expect(bindUnits(once)).toBe(once);
+  });
+});
+
+describe('display numbers follow the app locale (UX round 2, X-ignia-04)', () => {
+  afterEach(() => setNumberLocale('en-US'));
+
+  it('writes weights and loads the pt-BR way once the app sets pt-BR', () => {
+    setNumberLocale('pt-BR');
+    expect(formatBodyWeight(179.8, 'us')).toBe(`179,8${NBSP}lb`);
+    expect(formatLoad(30735, 'us', 0)).toBe(`30.735${NBSP}lb`);
+    expect(formatDisplayNumber(2731, 0)).toBe('2.731');
+  });
+
+  it('keeps the US form by default, and es-PR uses the decimal point', () => {
+    expect(formatBodyWeight(179.8, 'us')).toBe(`179.8${NBSP}lb`);
+    expect(formatLoad(30735, 'us', 0)).toBe(`30,735${NBSP}lb`);
+    setNumberLocale('es-PR');
+    expect(formatBodyWeight(179.8, 'us')).toBe(`179.8${NBSP}lb`);
+  });
+
+  it('never shows a trailing zero decimal', () => {
+    expect(formatBodyWeight(180, 'us')).toBe(`180${NBSP}lb`);
   });
 });

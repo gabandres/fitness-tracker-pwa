@@ -115,7 +115,9 @@ describe('onboarding goes from the saved plan straight to the first log', () => 
     const screen = await render(<Onboarding />);
     await walkToSavedPlan(screen);
     await waitFor(() => expect(screen.getByTestId('onboarding-first-log')).toBeTruthy());
-    expect(screen.getByText(en['onboarding.firstLogCta'])).toBeTruthy();
+    expect(screen.getByTestId('onboarding-first-log-search')).toBeTruthy();
+    // The rows are the choices; no fourth "Log my last meal" door (UX r2 U-IA-3).
+    expect(screen.queryByTestId('onboarding-first-log-cta')).toBeNull();
     expect(screen.getByText(en['onboarding.firstLogLater'])).toBeTruthy();
     expect(screen.queryByText(/remind|notif/i)).toBeNull();
   });

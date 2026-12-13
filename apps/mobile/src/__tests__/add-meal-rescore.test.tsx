@@ -148,7 +148,7 @@ describe('browse list details', () => {
     mockLocale = 'pt-BR';
     const screen = await render(sheet());
     expect(screen.getByTestId('recent-r1').props.accessibilityLabel).toMatch(/12,5\sg/);
-    expect(screen.getByText('12,5 g proteína')).toBeTruthy();
+    expect(screen.getByText('12,5 g de proteína')).toBeTruthy();
   });
 
   it('makes an unnamed recent inert while managing, not a dead button (bug 6)', async () => {

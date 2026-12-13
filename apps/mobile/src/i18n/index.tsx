@@ -1,5 +1,5 @@
 import { type ReactNode, createContext, useContext, useMemo } from 'react';
-import { bindUnits } from '@macrolog/core';
+import { bindUnits, setNumberLocale } from '@macrolog/core';
 import { useAuth } from '@/lib/auth';
 import { type I18nKey, en } from './en';
 import { LOCALE_DEFS, type Locale, resolveLocale } from './registry';
@@ -24,7 +24,16 @@ export type TFn = (key: I18nKey, params?: TParams) => string;
  *  space. Templates without params carry no number to bind. */
 export function interpolate(template: string, params?: TParams): string {
   if (!params) return template;
-  return bindUnits(template.replace(/\{(\w+)\}/g, (_, k) => (k in params ? String(params[k]) : `{${k}}`)));
+  return bindUnits(
+    template.replace(/\{(\w+)\}(\.?)/g, (_, k: string, dot: string) => {
+      if (!(k in params)) return `{${k}}${dot}`;
+      const value = String(params[k]);
+      // A value that already ends a sentence's worth of dot ("18 de jan.",
+      // an abbreviated month) before the template's own full stop would
+      // print "jan.." (UX round 2, W-STYLE): one dot is enough.
+      return dot && value.endsWith('.') ? value : value + dot;
+    }),
+  );
 }
 
 interface I18nValue {
@@ -44,6 +53,10 @@ export function I18nProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo<I18nValue>(() => {
     const dict = LOCALE_DEFS[locale].dict;
+    // Core's formatters (body weight, training loads) write their numbers in
+    // the app's locale, not the phone's: pt-BR reads "179,8 lb" (round 2,
+    // X-ignia-04). Set before the children render with this locale.
+    setNumberLocale(LOCALE_DEFS[locale].intlTag);
     // Falls back key-by-key rather than dict-by-dict: a locale missing one
     // string renders English for that string only, not for the screen.
     const t: TFn = (key, params) => interpolate(dict[key] ?? en[key] ?? key, params);

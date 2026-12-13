@@ -141,7 +141,7 @@ describe('past the night gate with no sentence (S25 TB-3)', () => {
     const { getByTestId } = await render(<SleepTrendsCard sleep={full({ kind: 'no-link', paired: 14 })} />);
     const text = String(getByTestId('sleep-progress').props.children);
     expect(text).not.toMatch(/At 12/);
-    expect(text).toMatch(/Over 14 nights with your food logged, you ate about the same/);
+    expect(text).toMatch(/you ate about the same \(14 nights\)/);
   });
 
   it('counts the nights that pair with a logged day when those are short of the bar', async () => {

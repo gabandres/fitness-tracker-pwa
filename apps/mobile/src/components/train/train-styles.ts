@@ -56,7 +56,9 @@ export const createStyles = ({ colors, scheme, shadow }: Theme) => StyleSheet.cr
   heroPanel: {
     backgroundColor: colors.heroPanel,
     borderRadius: radius.xl,
-    paddingVertical: space.xl,
+    paddingTop: space.xl,
+    // The "Sets per muscle" link's 44 pt target is the bottom air already.
+    paddingBottom: space.lg,
     paddingHorizontal: space.lg,
     alignItems: 'center',
     gap: space.xs,
@@ -80,6 +82,9 @@ export const createStyles = ({ colors, scheme, shadow }: Theme) => StyleSheet.cr
     paddingVertical: space.xs,
     overflow: 'hidden',
   },
+  // At accessibility sizes (StartView `blockChips`): a corner no larger than
+  // the side padding, so a wrapped chip never clips its letters.
+  trendChipBlock: { borderRadius: radius.sm, textAlign: 'center' },
   trendChipValue: { color: colors.heroText, fontFamily: type.heading },
   // "Sets per muscle ›" at the foot of the hero (S25 round 2, Train-10).
   heroLink: {
@@ -116,6 +121,7 @@ export const createStyles = ({ colors, scheme, shadow }: Theme) => StyleSheet.cr
   histHint: { fontSize: font.tiny, color: colors.muted, marginBottom: space.xs },
   histDate: { fontSize: font.body, fontWeight: '700', color: colors.ink },
   histSub: { fontSize: font.small, color: colors.muted },
+  histSubInline: { fontSize: font.small, fontWeight: '400', color: colors.muted },
   // active
   activeBanner: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   activeText: { fontSize: font.small, color: colors.accent, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.5 },
@@ -1012,11 +1018,12 @@ export const createStyles = ({ colors, scheme, shadow }: Theme) => StyleSheet.cr
   // The empty-workout escape hatch. A LINK, not a button: it starts a session
   // with nothing in it, which is the rarest path anyone takes and used to be
   // the most prominent control on the tab.
+  // No vertical padding (UX r2 ignia-t-train-M-LEN-2-1): the 44 pt links
+  // already carry their own air, and Train ran past 2 screens.
   secondaryRow: {
     flexDirection: 'row',
     justifyContent: 'center',
     gap: space.xl,
-    paddingVertical: space.sm,
   },
   secondaryLink: { fontSize: font.small, color: colors.teal, fontWeight: '700' },
   secondaryBtn: { minHeight: TARGET, justifyContent: 'center', paddingHorizontal: space.sm },

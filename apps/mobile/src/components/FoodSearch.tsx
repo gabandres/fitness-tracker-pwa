@@ -778,7 +778,7 @@ export function FoodSearch({
           <ActivityIndicator color={colors.accent} accessibilityLabel={t('food.loadingFood')} testID="food-detail-loading" />
         </View>
       ) : phase === 'error' ? (
-        <ScrollView keyboardShouldPersistTaps="handled" keyboardDismissMode={dismissMode} style={styles.scroll}>
+        <ScrollView keyboardShouldPersistTaps="handled" keyboardDismissMode={dismissMode} style={[styles.scroll, headerRight ? styles.scrollBelowHeader : null]}>
           {quickRow}
           {libraryRows}
           <View style={styles.center}>
@@ -791,7 +791,7 @@ export function FoodSearch({
           </View>
         </ScrollView>
       ) : phase === 'searching' || phase === 'results' ? (
-        <ScrollView keyboardShouldPersistTaps="handled" keyboardDismissMode={dismissMode} style={styles.scroll}>
+        <ScrollView keyboardShouldPersistTaps="handled" keyboardDismissMode={dismissMode} style={[styles.scroll, headerRight ? styles.scrollBelowHeader : null]}>
           {quickRow}
           {libraryRows}
           {staleHits ? (
@@ -1242,6 +1242,9 @@ const createStyles = ({ colors }: Theme) => StyleSheet.create({
   placeholder: { fontSize: font.body, color: colors.faint },
   cancel: { fontSize: font.small, color: colors.muted, fontWeight: '700' },
   scroll: { flexShrink: 1 },
+  // The section gap under the Write it in / More ways row (UX r2
+  // ignia-s-add-search-U-HIER-2-1): the first result sat ~10 px under it.
+  scrollBelowHeader: { marginTop: space.md },
   center: { alignItems: 'center', justifyContent: 'center', paddingVertical: space.xl, gap: space.sm },
   muted: { fontSize: font.small, color: colors.muted },
   error: { fontSize: font.small, color: colors.danger, textAlign: 'center' },

@@ -111,11 +111,11 @@ it('moves the entry to the picked day and keeps its time (gap 10)', async () => 
   expect(screen.getByTestId('entry-date-prev')).toBeTruthy();
 });
 
-it('Edit puts Time beside the Meal label, as Add does (S25 r22 EDIT-3)', async () => {
+it('Time has its own row, apart from Meal and its chips (UX r2 ignia-s-food-detail-U-HIER-2-1)', async () => {
   const { screen } = await openEdit();
   const { within } = require('@testing-library/react-native');
   const row = screen.getByTestId('entry-time-row');
-  expect(within(row).getByText('Meal')).toBeTruthy();
+  expect(within(row).queryByText('Meal')).toBeNull();
   expect(within(row).getByTestId('entry-time-native')).toBeTruthy();
   // The date row stays: an edit can still move the entry to another day.
   expect(screen.getByTestId('entry-date-native')).toBeTruthy();

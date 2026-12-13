@@ -186,10 +186,11 @@ describe('History day — re-score 3', () => {
   // and over the ceiling are said in those words; protein between the minimum
   // and the target is a good day, only under the minimum is flagged.
   it.each([
-    [1900, 125, 'In the 1,850–2,000 kcal range', '122 g minimum met'],
+    // UX r2 U-HIER-3: the range is the line above; the status says only "In range".
+    [1900, 125, 'In range', '122 g minimum met'],
     [2100, 110, '100 kcal over the 2,000 ceiling', '12 g under the 122 g minimum'],
     [640, 42, '1,210 kcal under the 1,850 floor', '80 g under the 122 g minimum'],
-    [1950, 140, 'In the 1,850–2,000 kcal range', 'Target met'],
+    [1950, 140, 'In range', 'Target met'],
   ])('a range day at %i kcal / %i g reads "%s" and "%s"', async (kcal, protein, kcalText, proteinText) => {
     mockProfile = {
       targetMode: 'custom', manualCaloriesTarget: 1850, manualProteinTarget: 135, profileCompleted: true,

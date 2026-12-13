@@ -14,10 +14,11 @@ import { TARGET } from '@/theme';
 jest.mock('@/lib/auth', () => ({ useAuth: () => ({ user: { uid: 'u1' }, profile: null }) }));
 
 describe('HowIgniaWorksCard', () => {
-  it('confirms the first log with what is left, then offers the tour in one line', async () => {
+  it('offers the tour in one line, and repeats no "kcal left" (UX r2 U-HIER-3)', async () => {
     const onOpen = jest.fn();
-    const s = await render(<HowIgniaWorksCard firstDayLeft={1240} onOpen={onOpen} onDismiss={jest.fn()} />);
-    expect(s.getByTestId('tour-card-logged')).toHaveTextContent(/1,240 kcal left today\.$/);
+    const s = await render(<HowIgniaWorksCard onOpen={onOpen} onDismiss={jest.fn()} />);
+    expect(s.queryByTestId('tour-card-logged')).toBeNull();
+    expect(s.queryByText(/kcal/)).toBeNull();
     const open = s.getByTestId('tour-card-open');
     expect(open.props.accessibilityRole).toBe('button');
     expect(open.props.accessibilityLabel).toBe(en['settings.tour']);
@@ -25,20 +26,9 @@ describe('HowIgniaWorksCard', () => {
     expect(onOpen).toHaveBeenCalledTimes(1);
   });
 
-  it('says "over" rather than a negative number past the target', async () => {
-    const s = await render(<HowIgniaWorksCard firstDayLeft={-150} onOpen={jest.fn()} onDismiss={jest.fn()} />);
-    expect(s.getByTestId('tour-card-logged')).toHaveTextContent(/150 kcal over today\.$/);
-  });
-
-  it('off the first day it is the offer alone — no "logged" claim that is not true', async () => {
-    const s = await render(<HowIgniaWorksCard firstDayLeft={null} onOpen={jest.fn()} onDismiss={jest.fn()} />);
-    expect(s.queryByTestId('tour-card-logged')).toBeNull();
-    expect(s.getByTestId('tour-card-open')).toBeTruthy();
-  });
-
   it('dismisses from a labelled full-size X', async () => {
     const onDismiss = jest.fn();
-    const s = await render(<HowIgniaWorksCard firstDayLeft={null} onOpen={jest.fn()} onDismiss={onDismiss} />);
+    const s = await render(<HowIgniaWorksCard onOpen={jest.fn()} onDismiss={onDismiss} />);
     const x = s.getByTestId('tour-card-dismiss');
     expect(x.props.accessibilityLabel).toBe(en['tourCard.dismissA11y']);
     const st = StyleSheet.flatten(x.props.style);

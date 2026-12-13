@@ -143,11 +143,17 @@ export function formatNumber(
  */
 export function numberSeparators(locale: Locale): { group: string; decimal: string } {
   try {
-    const parts = new Intl.NumberFormat(localeTag(locale)).formatToParts(1234.5);
-    return {
-      group: parts.find((p) => p.type === 'group')?.value ?? ',',
-      decimal: parts.find((p) => p.type === 'decimal')?.value ?? '.',
-    };
+    // Read the characters off the formatted string, the same output
+    // `formatNumber` prints, rather than `formatToParts`: under Hermes
+    // `formatToParts` can come back without typed parts, and the fallback
+    // then printed the hero "2,731 kcal" in pt-BR beside "2.607–2.855"
+    // (UX round 2, X-ignia-04). `12345.5` → "12" GROUP "345" DECIMAL "5":
+    // five digits, so a locale that groups only from 10,000 up still shows
+    // its group.
+    const text = new Intl.NumberFormat(localeTag(locale), { useGrouping: true }).format(12345.5);
+    const m = /^12(\D*)345(\D+)5$/.exec(text);
+    if (m) return { group: m[1], decimal: m[2] };
+    return { group: ',', decimal: '.' };
   } catch {
     return { group: ',', decimal: '.' };
   }

@@ -15,10 +15,16 @@ import { useTheme, useThemedStyles, type Theme } from '@/lib/theme-context';
 import { contentColumn, font, radius, space, TARGET } from '@/theme';
 import { formatDate, formatNumber } from '@/lib/date-format';
 
-// Narrow weekday letters (Jan 1 2023 was a Sunday). Built per locale, not
-// once at module load — the app language can differ from the device's.
+// Narrow weekday letters, Monday first (Jan 2 2023 was a Monday). Built per
+// locale, not once at module load — the app language can differ from the
+// device's.
 const weekdayLetters = (locale: Locale) =>
-  Array.from({ length: 7 }, (_, i) => formatDate(new Date(2023, 0, 1 + i), locale, { weekday: 'narrow' }));
+  Array.from({ length: 7 }, (_, i) => formatDate(new Date(2023, 0, 2 + i), locale, { weekday: 'narrow' }));
+
+/** The calendar's rows start on Monday, the same week as Trends' weekly
+ *  budget (UX r2 ignia-walk-weekly-reader-U-WALK-3-2): on a Sunday History
+ *  began a new row while Trends still counted Monday to Sunday. */
+const WEEK_STARTS_ON = 1;
 
 /** Calendar digits and weekday letters are chrome in a fixed 7-column grid:
  *  they grow, but only this far, or "10" overruns its cell (S25 AX-1). */
@@ -101,7 +107,7 @@ function HistoryCalendarScreen({ onRetry }: { onRetry: () => void }) {
     return m;
   }, [days]);
 
-  const cells = useMemo(() => (view ? monthGrid(view) : recentWeeksGrid(new Date(), RECENT_WEEKS)), [view]);
+  const cells = useMemo(() => (view ? monthGrid(view, WEEK_STARTS_ON) : recentWeeksGrid(new Date(), RECENT_WEEKS, WEEK_STARTS_ON)), [view]);
   const weekdays = useMemo(() => weekdayLetters(locale), [locale]);
   const todayKey = dayKeyAt(new Date(), boundary);
   // Each logged day in the grid against the target in effect THAT day — the

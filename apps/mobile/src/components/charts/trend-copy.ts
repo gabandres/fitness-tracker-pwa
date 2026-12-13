@@ -4,6 +4,7 @@ import {
   type ProteinFirstView,
   type TdeeResult,
   type UnitSystem,
+  type WeeklyBudget,
   type WeeklyInsights,
   MIN_INSIGHT_DAYS,
   balanceVerdict,
@@ -16,7 +17,7 @@ import {
   parseYmd,
 } from '@macrolog/core';
 import type { Locale, TFn } from '@/i18n';
-import { formatDate, formatNumber } from '@/lib/date-format';
+import { formatDate, formatDayRange, formatNumber } from '@/lib/date-format';
 
 /**
  * Trends sentences that need a little logic — kept out of the route file so
@@ -229,7 +230,7 @@ export type TrendsAnswer =
        *  machine-made frame, windows and all. Null with nothing to ask. */
       coachQuestion: string | null;
     }
-  | { kind: 'checklist'; foodDays: number; foodNeeded: number; weighIns: number; weighInsNeeded: number };
+  | { kind: 'checklist'; foodDays: number; foodNeeded: number; weighIns: number; weighInsNeeded: number; todayCounted?: boolean };
 
 /**
  * Where the week's average calories sit against the protein-first range — a
@@ -282,6 +283,10 @@ export function trendsAnswer(input: {
    *  r15 TR-3). Absent → the 7-day `insights`, said as 7 days. */
   leadInsights?: (Pick<WeeklyInsights, 'avgUnderTarget'> & Partial<Pick<WeeklyInsights, 'avgCalories' | 'avgProtein'>>) | null;
   loggedThisWeek: number;
+  /** Today has a meal. The checklist counts it (UX r2
+   *  ignia-walk-signup-first-meal-U-WALK-4-1: "0 of 3" right after the first
+   *  log read as if it had not counted); the averages still wait for it. */
+  todayLogged?: boolean;
   weighIns: number;
   hasTarget: boolean;
   unitSystem: UnitSystem;
@@ -292,7 +297,8 @@ export function trendsAnswer(input: {
   if (!insights) {
     return {
       kind: 'checklist',
-      foodDays: Math.max(0, Math.min(input.loggedThisWeek, MIN_INSIGHT_DAYS)),
+      foodDays: Math.max(0, Math.min(input.loggedThisWeek + (input.todayLogged ? 1 : 0), MIN_INSIGHT_DAYS)),
+      ...(input.todayLogged ? { todayCounted: true } : {}),
       foodNeeded: MIN_INSIGHT_DAYS,
       weighIns: Math.max(0, Math.min(input.weighIns, ANSWER_WEIGH_INS)),
       weighInsNeeded: ANSWER_WEIGH_INS,
@@ -421,4 +427,37 @@ export function trendsAnswer(input: {
     needsWeighIns: slope == null,
     coachQuestion: said == null ? null : `${said} ${t('coach.q.ask')}`,
   };
+}
+
+/** Within this many kcal of the reference, a week's average is "at" it. */
+const WEEK_AT_KCAL = 25;
+
+/**
+ * One sentence on THIS week (Monday-start, the weekly budget's week) for
+ * "Where you stand" (UX r2 ignia-walk-weekly-reader-U-WALK-3-1): asked "am I
+ * on track this week?", the card spoke of the last 7 / 28 days and this week
+ * appeared only as a running total far down the screen. The finished days
+ * only — today is a running total, an unlogged day is not an average of 0.
+ * Null before the week has a finished, logged day.
+ */
+export function thisWeekLine(
+  budget: Pick<WeeklyBudget, 'bars' | 'daysElapsed' | 'dailyTarget'> | null,
+  basis: 'target' | 'guide' | 'ceiling',
+  t: TFn,
+  locale: Locale,
+): string | null {
+  if (!budget || !(budget.dailyTarget > 0)) return null;
+  const done = budget.bars.slice(0, budget.daysElapsed - 1).filter((b) => b.elapsed && !b.assumed && b.calories > 0);
+  if (done.length === 0) return null;
+  const avg = Math.round(done.reduce((s, b) => s + b.calories, 0) / done.length);
+  const diff = avg - budget.dailyTarget;
+  const key =
+    Math.abs(diff) <= WEEK_AT_KCAL ? 'trends.answer.thisWeekAt' : diff < 0 ? 'trends.answer.thisWeekUnder' : 'trends.answer.thisWeekOver';
+  return t(key, {
+    range: formatDayRange(parseYmd(done[0].dateKey), parseYmd(done[done.length - 1].dateKey), locale),
+    n: formatNumber(avg, locale),
+    ref: t(basis === 'guide' ? 'trends.answer.weekRefGuide' : basis === 'ceiling' ? 'trends.answer.weekRefCeiling' : 'trends.answer.weekRefTarget', {
+      kcal: formatNumber(budget.dailyTarget, locale),
+    }),
+  });
 }

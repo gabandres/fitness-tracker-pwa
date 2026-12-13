@@ -231,7 +231,9 @@ describe('locked and empty, not loading', () => {
     mockTrends.mockReturnValue(state({ insights: null, loggedThisWeek: 1 }));
     const view = await render(<Trends />);
     expect(view.getByTestId('trends-checklist')).toBeTruthy();
-    expect(view.getByText('1 of 3')).toBeTruthy();
+    // The fixture's today has intake, so the checklist counts it (UX r2 U-WALK-4): 1 finished day + today.
+    expect(view.getByText('2 of 3')).toBeTruthy();
+    expect(view.getByTestId('trends-checklist-today')).toBeTruthy();
     expect(view.queryByTestId('insights-card')).toBeNull();
   });
 
