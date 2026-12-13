@@ -1,0 +1,17 @@
+{
+  "readability": {
+    "engine": "builtin",
+    "advisory": true,
+    "languages": {
+      "es": {
+        "strings": 3445,
+        "scored": 921,
+        "long_sentences": 40,
+        "mean": {
+          "fernandez_huerta": 77.2,
+          "szigriszt_pazos": 76.6
+        }
+      }
+    }
+  }
+}
