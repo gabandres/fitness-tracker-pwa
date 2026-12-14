@@ -264,7 +264,12 @@ node scripts/web-check/cleanup-account.mjs <delivered+label@resend.dev> <passwor
 ```sh
 npx jiti scripts/user-state.mts <email> <from> [to] [--foods <regex>] [--logs <regex>] [--plan]   # read-only
 npx jiti scripts/user-data-<date>-<slug>.mts [--apply]                                           # dry run by default
+npx jiti scripts/train-calls.mts <email> [--template <re>] [--row <re>] [--raw]                   # read-only: the engine's next call per template row
 ```
+
+`train-calls` is the answer to "why did Train suggest X": it runs the app's own `sessionCall` over the
+account's sessions and the catalog with the profile's dumbbell step. A hand-rolled dump that skips that
+step gets dumbbell loads wrong (25 → 27.5 on 5-lb dumbbells).
 
 The procedure is the **`owner-data` skill**; the shared half of every such script is
 `scripts/lib/user-data.mts` (it sets the Puerto Rico clock itself, so the shell does not matter).

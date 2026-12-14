@@ -29,7 +29,10 @@ alias — `@/app/(app)/train`, never `./train`. Query an element that sits under
 `importantForAccessibility="no-hide-descendants"` (the hero's rings and legend)
 with `{ includeHiddenElements: true }`: without it the query finds nothing and
 the test reads as a missing element. Jest runs silent (`jest.config.js`); for one
-file's console output run `npx jest <file> --silent=false`.
+file's console output run `npx jest <file> --silent=false`. Pure logic a test
+needs lives in a plain `.ts` module beside the screen (`weekly-volume-labels.ts`):
+importing a screen or sheet loads the Firebase SDK, which fails in jest with
+`SyntaxError: Unexpected token 'export'` unless the test mocks it.
 
 **A new test that touches stored data runs the real ledger over the in-memory
 Firestore** (`src/test-support/memory-firestore.ts`; two `jest.mock` lines, then

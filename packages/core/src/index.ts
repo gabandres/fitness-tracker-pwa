@@ -232,6 +232,8 @@ export * from './row-options';
 export * from './deload';
 export * from './load-flags';
 export * from './superset-context';
+export * from './load-source';
+export * from './session-call';
 export * from './superset-report';
 // Program v2 (2026-10-11): versioned program drafts, side tracks and the
 // cluster-count rule, fractional weekly volume, and the duration estimate.
@@ -535,3 +537,4 @@ export * from './target-input';
 export type { SourceAxes, SourceAxis, SharedLiterals } from './source-axes';
 export * from './typical-band';
 export * from './pace-balance';
+

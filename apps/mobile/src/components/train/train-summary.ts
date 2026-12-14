@@ -11,26 +11,21 @@ import {
   dualLoadText,
   calibrationRaise,
   engineHistory,
-  engineSessions,
-  readableRow,
   formatLoad,
   toDisplayLoad,
   loadUnit,
   rowUnitSystem,
-  honourLifterLoad,
   isWorkingSet,
   lastPerformed,
   inferEquipment,
   muscleSignals,
   previousHistory,
   previousSets,
-  recommend,
   recommendOptionsFor,
   sideRecKey,
   sidesOf,
   zone2Check,
   isLoggedCardioBlock,
-  readableHistory,
   sessionCardioSec,
   sessionCounts,
   sessionStartLoad,
@@ -39,6 +34,7 @@ import {
   volumeCalls,
   weeklyClusterAudit,
   workingSetCells,
+  rowCall,
 } from '@macrolog/core';
 import type { CardioModality } from '@macrolog/core/cardio';
 import type { Side } from '@macrolog/core/workout';
@@ -519,39 +515,17 @@ function computeRecommendation(
   /** An L/R lift's side — its own track (core `side-tracks.ts`). */
   side?: Side,
 ): Recommendation {
-  const completed = data.recentSessions.filter((s) => s.status === 'completed');
-  // Engine history honours the row's baseline marker (and Program v2's read
-  // rules: a cluster-count change, one side of an L/R lift); charts keep the
-  // full log.
-  const history = engineHistory(completed, exerciseId, templateRow, side);
-  const catalogEx = (data.engineCatalog ?? data.catalog).find((e) => e.id === exerciseId) ?? null;
-  const opts = templateRow
-    ? recommendOptionsFor(templateRow, catalogEx)
-    : {
-        // No template row: this is an ad-hoc exercise, so its own sets are the
-        // only statement of intent there is — both for `expectsCluster` and,
-        // via the fallback list, for the ADR-0040 structure.
-        ...recommendOptionsFor(null, catalogEx, sessionEx?.sets),
-        expectsCluster: sessionEx?.sets.some((x) => x.kind === 'activation') ?? false,
-        ...(sessionEx?.progression ? { progression: sessionEx.progression } : {}),
-      };
-  const rec = recommend(history, {
-    ...opts,
-    ...(extras?.volumeAllowsCluster != null ? { volumeAllowsCluster: extras.volumeAllowsCluster } : {}),
-    ...(extras?.stallContext ? { stallContext: extras.stallContext } : {}),
-  });
-  // The same rule `startFromTemplate` seeds the sets with, so the card and
-  // the boxes cannot name two loads.
-  // The session the newest read came from: the first one the engine may read
-  // (`engineSessions`) whose sets survive the read rules (core `sessionCall`).
-  const basedOn = engineSessions(completed, templateRow).find((s) => {
-    const e = readableRow(s, exerciseId, templateRow?.awayGym);
-    return e != null && readableHistory([e], templateRow, side).length > 0;
-  })?.date;
-  const row = side && templateRow
-    ? { targetLoad: templateRow.sideLoads?.[side] ?? templateRow.targetLoad, loadLog: templateRow.loadLog?.filter((c) => !c.side || c.side === side) }
-    : templateRow;
-  return honourLifterLoad(rec, row, basedOn);
+  // Core `rowCall`: the same call session start seeds (`sessionCall`), so the
+  // card, the finish sheet and the boxes cannot name two loads.
+  return rowCall({
+    exerciseId,
+    row: templateRow,
+    completed: data.recentSessions.filter((s) => s.status === 'completed'),
+    catalogExercise: (data.engineCatalog ?? data.catalog).find((e) => e.id === exerciseId) ?? null,
+    ...(sessionEx ? { adHoc: sessionEx } : {}),
+    ...(extras ? { extras } : {}),
+    ...(side ? { side } : {}),
+  }).rec;
 }
 
 /**

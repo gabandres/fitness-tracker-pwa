@@ -474,6 +474,20 @@ export function dumbbellStepLb(halfSteps: boolean | undefined): number {
   return halfSteps === false ? DUMBBELL_STEPS_LB.whole : DUMBBELL_STEPS_LB.half;
 }
 
+/**
+ * The catalog as the engine must see it: every exercise carrying the
+ * profile's dumbbell step. Every caller of {@link sessionCall} /
+ * {@link recommend} outside the app needs exactly this — a script that read
+ * the raw catalog called 25 → 27.5 on 5-lb dumbbells (train audit 2026-12-14).
+ */
+export function engineCatalogOf<E extends object>(
+  catalog: readonly E[],
+  profile: { dumbbellHalfSteps?: boolean } | null | undefined,
+): (E & { dumbbellStepLb: number })[] {
+  const step = dumbbellStepLb(profile?.dumbbellHalfSteps);
+  return catalog.map((e) => ({ ...e, dumbbellStepLb: step }));
+}
+
 /** A rep range a lifter could actually mean: whole, positive, min ≤ max. */
 export function isValidRepRange(r: unknown): r is RepRange {
   if (!r || typeof r !== 'object') return false;
@@ -612,7 +626,11 @@ export type RecommendReason =
   | { kind: 'increase'; reps: number; max: number; nextLoad: number; jumpPct: number;
       /** Absent where Epley cannot speak: assistance, or added load on a
        *  bodyweight lift (the body is most of the load and is not logged). */
-      predictedReps?: number; e1rm?: number }
+      predictedReps?: number; e1rm?: number;
+      /** The reps (at the target RIR) already lifted at {@link nextLoad} in
+       *  one of the last {@link PROVEN_STEP_READS} sessions: the step is
+       *  proven, so Epley's "too big" does not apply (train audit 2026-12-14). */
+      doneAtNext?: number }
   /** A cluster sits under the top of the range. */
   | { kind: 'below-max'; reps: number; max: number; group?: number; clusters: number }
   /** At the top of the range, but the next step predicts fewer than `min`:
@@ -1404,6 +1422,18 @@ function rangeRules(
       : { action: 'build-reps', load: loadNow, reason: { kind: 'no-next-step', reps: eff, cap }, targetReps: lowLogged + 1 };
   }
   const predictedReps = predictedRepsAtTarget(e1rm, next.load + bar, targetRir);
+  // A step the log has already proven wins over the prediction. 2026-12-14
+  // flat press: 25 × 13 @ RIR 1 predicted 5 at 30, a week after 30 × 10/10.
+  const done = predictedReps >= min ? undefined : provenRepsAt(reads, next.load, targetRir);
+  if (done != null && done >= min) {
+    return {
+      action: 'add-load', load: next.load,
+      reason: { kind: 'increase', reps: eff, max, nextLoad: next.load, jumpPct: next.jumpPct, predictedReps: done, e1rm, doneAtNext: done },
+      predictedReps: done,
+      targetReps: Math.max(1, done),
+      ...assumed,
+    };
+  }
   if (predictedReps >= min) {
     return {
       action: 'add-load', load: next.load,
@@ -1433,6 +1463,25 @@ function rangeRules(
     targetReps: lowLogged + 1,
     ...assumed,
   };
+}
+
+/** How many earlier sessions may prove a step (the current one excluded). */
+export const PROVEN_STEP_READS = 3;
+
+/**
+ * The reps at the target RIR the newest clean read at `load` gave, among the
+ * {@link PROVEN_STEP_READS} sessions before the current one. Only a valid,
+ * single-load, non-legacy read counts; its LOWEST cluster is the number.
+ */
+function provenRepsAt(reads: readonly ExerciseRead[], load: number, targetRir: number): number | undefined {
+  for (const r of reads.slice(1, 1 + PROVEN_STEP_READS)) {
+    if (!r.valid || r.legacy || r.mixedLoad || r.clusters.length === 0) continue;
+    const at = loadKey(r);
+    if (at == null || Math.abs(at - load) >= 0.01) continue;
+    const eff = effectiveReps(bindingCluster(r));
+    return eff == null ? undefined : Math.max(0, eff - targetRir);
+  }
+  return undefined;
 }
 
 /** The next step from `current` — past the entered steps it is assumed at

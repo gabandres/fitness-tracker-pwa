@@ -36,7 +36,7 @@
  */
 import type { MuscleGroup, SessionExercise, TrainingPhase, WorkoutSession } from './workout';
 import { detectStall, effectiveReps, readExercise } from './progression-engine';
-import { clusterCount } from './volume-credits';
+import { clusterCount, creditsFor } from './volume-credits';
 
 export const CLUSTER_WEEK_MIN = 2;
 export const CLUSTER_WEEK_MAX = 6;
@@ -44,8 +44,14 @@ const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
 
 export type VolumeStatus = 'below' | 'in-range' | 'above';
 
+export type DeltHead = 'frontDelt' | 'sideDelt' | 'rearDelt';
+
 export interface MuscleClusterCount {
   muscle: MuscleGroup;
+  /** Shoulders only: the head this row counts (train audit 2026-12-14). Each
+   *  head is its own muscle for the 2-6 range — "Shoulders 8, above" was
+   *  side 4 + rear 3 + front 1, every one of them in range. */
+  head?: DeltHead;
   clusters: number;
   status: VolumeStatus;
 }
@@ -86,8 +92,11 @@ export function weeklyClusterAudit(
   const primary = new Map<string, MuscleGroup | undefined>();
   for (const ex of catalog) if (ex.id) primary.set(ex.id, ex.muscles[0]);
 
+  const tags = new Map<string, readonly MuscleGroup[]>();
+  for (const ex of catalog) if (ex.id) tags.set(ex.id, ex.muscles);
   const weekAgo = now - WEEK_MS;
   const byMuscle = new Map<MuscleGroup, number>();
+  const byHead = new Map<DeltHead, number>();
   const unattributed = new Set<string>();
   let straightSets = 0;
   let clusters = 0;
@@ -106,14 +115,33 @@ export function weeklyClusterAudit(
         unattributed.add(ex.name);
         continue;
       }
+      if (muscle === 'shoulders') {
+        const head = deltHeadOf(ex.name, tags.get(ex.exerciseId) ?? []);
+        byHead.set(head, (byHead.get(head) ?? 0) + n);
+        continue;
+      }
       byMuscle.set(muscle, (byMuscle.get(muscle) ?? 0) + n);
     }
   }
 
+  const heads: MuscleClusterCount[] = [...byHead.entries()]
+    .map(([head, count]) => ({ muscle: 'shoulders' as const, head, clusters: count, status: volumeStatus(count) }));
   const muscles = [...byMuscle.entries()]
-    .map(([muscle, count]) => ({ muscle, clusters: count, status: volumeStatus(count) }))
+    .map(([muscle, count]): MuscleClusterCount => ({ muscle, clusters: count, status: volumeStatus(count) }))
+    .concat(heads)
     .sort((a, b) => b.clusters - a.clusters || a.muscle.localeCompare(b.muscle));
   return { muscles, unattributed: [...unattributed], straightSets, clusters, ...(deload ? { deload } : {}) };
+}
+
+/** The delt head a shoulders-primary lift trains: the first delt head its
+ *  credits name ({@link creditsFor}: "lateral raise" → side, "rear delt fly"
+ *  → rear), else the front (a press). */
+export function deltHeadOf(name: string, muscles: readonly MuscleGroup[]): DeltHead {
+  const heads: readonly string[] = ['frontDelt', 'sideDelt', 'rearDelt'];
+  const lead = creditsFor(name, muscles.length ? muscles : ['shoulders'])
+    .filter((c) => heads.includes(c.muscle))
+    .sort((a, b) => b.weight - a.weight)[0];
+  return (lead?.muscle as DeltHead | undefined) ?? 'frontDelt';
 }
 
 // ─── Volume calls ───────────────────────────────────────────────
@@ -143,6 +171,8 @@ export type VolumeCallReason =
 
 export interface VolumeCall {
   muscle: MuscleGroup;
+  /** The delt head, on a shoulders call ({@link MuscleClusterCount.head}). */
+  head?: DeltHead;
   clusters: number;
   /** One more cluster this week, or none. Never more than one. */
   add: 0 | 1;
@@ -162,8 +192,8 @@ export function volumeCalls(
   signals: Partial<Record<MuscleGroup, MuscleSignals>> = {},
   addedThisWeek: ReadonlySet<MuscleGroup> = new Set(),
 ): VolumeCall[] {
-  return audit.muscles.map(({ muscle, clusters }) => {
-    const call = (add: 0 | 1, reason: VolumeCallReason): VolumeCall => ({ muscle, clusters, add, reason });
+  return audit.muscles.map(({ muscle, head, clusters }) => {
+    const call = (add: 0 | 1, reason: VolumeCallReason): VolumeCall => ({ muscle, ...(head ? { head } : {}), clusters, add, reason });
     if (phase === 'cut') return call(0, 'cut');
     if (audit.deload) return call(0, 'deload');
     if (clusters >= CLUSTER_ADD_BELOW) return call(0, 'enough-volume');

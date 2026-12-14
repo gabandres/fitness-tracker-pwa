@@ -3,7 +3,7 @@ import { buildCsv } from './csv-export';
 import { MIDNIGHT } from './day-boundary';
 import { ladderCall, recommend, type Recommendation } from './progression-engine';
 import { reentryFor, reentryLoad, reentrySessionExercises, REENTRY_LOAD_FACTOR } from './reentry';
-import { sessionCall } from './superset-context';
+import { sessionCall } from './session-call';
 import { bestE1RMByExercise, engineSessions, exerciseHistory } from './train-view';
 import type { TravelPeriod } from './travel';
 import { travelMaintenanceCheck } from './travel-volume';

@@ -3,6 +3,7 @@ import { normalizeClusterGroups } from './cluster-groups';
 import type { LoadUnit, SessionExercise, SetKind, WorkoutSession, WorkoutSet } from './workout';
 import { switchRowUnit } from './gym-units';
 import { canSwap, swapToAlternative } from './row-options';
+import { type SupersetFields, withoutSuperset } from './superset';
 
 /**
  * Every structural edit an in-progress workout accepts, as data.
@@ -31,7 +32,7 @@ export type SessionAction =
    *  was done, so the superset report counts it as unpaired. */
   | { type: 'unpairGroup'; group: string }
   /** Undo `unpairGroup`: put each member's superset fields back, by exercise id. */
-  | { type: 'restoreSuperset'; fields: Record<string, { supersetGroup?: string; pairPosition?: 1 | 2 | 3; transitionRestSec?: number; roundRestSec?: number }> }
+  | { type: 'restoreSuperset'; fields: Record<string, SupersetFields> }
   /** Append one empty working set. Does NOT re-derive cluster groups — a
    *  working set appended after a cluster starts a new plain row. */
   | { type: 'addSet'; exerciseIndex: number }
@@ -206,8 +207,7 @@ export function applySessionAction(
         ...session,
         exercises: session.exercises.map((e) => {
           if (e.supersetGroup !== action.group) return e;
-          const { supersetGroup: _g, pairPosition: _p, transitionRestSec: _t, roundRestSec: _r, ...rest } = e;
-          return rest;
+          return withoutSuperset(e);
         }),
       };
     }

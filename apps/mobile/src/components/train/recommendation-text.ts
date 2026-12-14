@@ -201,10 +201,14 @@ export function reasonText(rec: Recommendation, unitSystem: UnitSystem, t: TFn):
       return t('train.rec.reason.repFlag', {
         reps: r.reps, at: r.at, next: fmt(r.nextLoad), pct: pct(r.jumpPct), predicted: r.predictedReps,
       });
-    case 'increase':
-      return t('train.rec.reason.increase', {
+    case 'increase': {
+      const line = t('train.rec.reason.increase', {
         reps: r.reps, max: r.max, next: fmt(r.nextLoad), pct: pct(r.jumpPct),
       });
+      return r.doneAtNext != null
+        ? `${line} ${t('train.rec.reason.increaseDone', { done: r.doneAtNext, next: fmt(r.nextLoad) })}`
+        : line;
+    }
     case 'below-max':
       return r.group != null
         ? t('train.rec.reason.belowMaxCluster', { group: r.group, reps: r.reps, max: r.max, clusters: r.clusters })

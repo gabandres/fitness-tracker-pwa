@@ -43,14 +43,23 @@ function groupsOfSide(sets: readonly Pick<WorkoutSet, 'kind' | 'group' | 'label'
 }
 
 /**
- * One side's sets, renumbered as cluster 1 — what the engine reads for that
- * side's track. A session with no cluster for the side reads as no history.
+ * One side's sets, its clusters renumbered 1, 2, … in the order they were
+ * done — what the engine reads for that side's track. A session with no
+ * cluster for the side reads as no history.
+ *
+ * Program v2.5 (2026-12-14) runs TWO clusters per side (One-arm OH extension:
+ * L, R, L, R as groups 1–4). Renumbering every cluster of a side to 1 — right
+ * while a side had one — merged L's two clusters into one, so the engine read
+ * "L: 9 then 4" as a single cluster and a cluster-count change could not cut
+ * the second one. Each side now keeps its own clusters: L 1 = group 1,
+ * L 2 = group 3.
  */
 export function sideSets<T extends Pick<WorkoutSet, 'kind' | 'group' | 'label'>>(sets: readonly T[], side: Side): T[] {
-  const groups = groupsOfSide(sets, side);
+  const groups = [...groupsOfSide(sets, side)].sort((a, b) => a - b);
+  const rank = new Map(groups.map((g, i) => [g, i + 1]));
   return sets
-    .filter((s) => (s.kind === 'activation' || s.kind === 'mini') && groups.has(s.group ?? 1))
-    .map((s) => ({ ...s, group: 1 }));
+    .filter((s) => (s.kind === 'activation' || s.kind === 'mini') && rank.has(s.group ?? 1))
+    .map((s) => ({ ...s, group: rank.get(s.group ?? 1)! }));
 }
 
 /**

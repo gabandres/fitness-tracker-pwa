@@ -178,7 +178,11 @@ export function exerciseHistory(
   for (const s of sessions) {
     if (s.notComparable) continue;
     const match = readableRow(s, exerciseId, gym);
-    if (match) out.push(match);
+    // A row with nothing logged — skipped on purpose ("no stable bench"), or
+    // swapped out — is not a session of this lift: read past it, or the
+    // engine answers "nothing to read" over a perfectly good older read
+    // (train audit 2026-12-14, A6).
+    if (match && match.sets.some((set) => isLoggedSet(set, match.logStyle))) out.push(match);
   }
   return out;
 }

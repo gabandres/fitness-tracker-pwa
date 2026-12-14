@@ -62,6 +62,7 @@ import {
   type PairJudgement,
   type PairSpacing,
   type GroupWarning,
+  supersetOf,
 } from '@macrolog/core';
 import { announce } from '@/lib/a11y';
 import type { CardioModality, PlannedCardioBlock } from '@macrolog/core/cardio';
@@ -302,6 +303,9 @@ interface DraftEx {
   pairPosition?: 1 | 2 | 3;
   transitionRestSec?: number;
   roundRestSec?: number;
+  /** The group's round alignment (core `SupersetFields.roundAlign`), leader
+   *  only — carried through the editor so a save keeps it. */
+  roundAlign?: 'start' | 'end';
   /** The stored load and the text it was shown as. Saved back VERBATIM while
    *  the text is untouched: a metric user's 100 lb shows as 45.4 kg and would
    *  otherwise come back as 100.09 lb — a "hand edit" nobody made, logged. */
@@ -878,10 +882,7 @@ export function TemplateEditorModal({
           ? ex.plannedSets.map((ps) => toDraftSet(ps, unitSystem))
           : [newDraftSet('working')],
         ...(ex.loadLog ? { loadLog: ex.loadLog } : {}),
-        ...(ex.supersetGroup ? { supersetGroup: ex.supersetGroup } : {}),
-        ...(ex.pairPosition ? { pairPosition: ex.pairPosition } : {}),
-        ...(ex.transitionRestSec != null ? { transitionRestSec: ex.transitionRestSec } : {}),
-        ...(ex.roundRestSec != null ? { roundRestSec: ex.roundRestSec } : {}),
+        ...supersetOf(ex),
         ...(ex.targetLoad != null ? { loadAsOpened: { text: shownText, lb: ex.targetLoad } } : {}),
         ...(moved != null && ex.targetLoad != null ? { nextFrom: { text: ownText, lb: ex.targetLoad } } : {}),
       };
@@ -1475,10 +1476,7 @@ export function TemplateEditorModal({
                 : [newDraftSet('working')],
             ).map((d) => toPlannedSet(d, unitSystem))),
             loadLog: d.loadLog,
-            supersetGroup: d.supersetGroup,
-            pairPosition: d.pairPosition,
-            transitionRestSec: d.transitionRestSec,
-            roundRestSec: d.roundRestSec,
+            ...supersetOf(d),
           };
         }),
       };

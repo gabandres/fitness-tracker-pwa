@@ -28,29 +28,20 @@ import type {
   MuscleGroup,
   ProgressionBaseline,
   SessionExercise,
-  SetStructure,
-  Side,
   TemplateExercise,
   WorkoutSession,
   WorkoutTemplate,
 } from './workout';
 import {
-  honourLifterLoad,
-  ladderCall,
   nextLoad,
-  recommend,
-  recommendOptionsFor,
   resolveEngineConfig,
   type EngineCatalogFields,
-  type Recommendation,
 } from './progression-engine';
-import { engineHistory, engineSessions, exerciseHistory, readableRow } from './train-view';
+import { engineHistory } from './train-view';
 import { stampChangedRows } from './progression-apply';
-import { normalizeSupersets, pendingLoadTest, supersetGroups } from './superset';
+import { normalizeSupersets, supersetGroups, withoutSuperset } from './superset';
 import { calendarDateKey } from './date';
-import { readableHistory, sideLoad, sidesOf } from './side-tracks';
 import { isZone2 } from './cardio';
-import { isWorkingSet } from './workout-progression';
 
 export type ContextChange = 'superset' | 'day' | 'position';
 const CHANGE_ORDER: readonly ContextChange[] = ['superset', 'day', 'position'];
@@ -591,7 +582,7 @@ export function buildDraftBody(
     const src = live.find((t) => t.name === (r.from ?? layout.draftOf));
     const row = src?.exercises.find((e) => e.name === r.exercise);
     if (!row) throw new Error(`"${r.exercise}" is not in "${r.from ?? layout.draftOf}"`);
-    const { supersetGroup: _g, pairPosition: _p, transitionRestSec: _t, roundRestSec: _r, ...plain } = row;
+    const plain = withoutSuperset(row);
     let copy: TemplateExercise = JSON.parse(JSON.stringify(plain));
     if (r.clusters != null) copy = withClusterCount(copy, r.clusters);
     if (r.keepBaseline) keepBaselines.push(copy.exerciseId);
@@ -659,90 +650,4 @@ function applyStraightRest(
     if (same && rule.sameMaxSec != null) row.restAfterMaxSec = rule.sameMaxSec;
     else delete row.restAfterMaxSec;
   });
-}
-
-// ─── The call a session starts with ─────────────────────────────
-
-/**
- * The engine's call for one template row, exactly as starting a session
- * computes it: history cut at the row's baseline marker, the lifter's own
- * load winning over the read (`honourLifterLoad`). One function so the
- * pending-load-test warning and the session's seeded load cannot disagree.
- */
-export function sessionCall(
-  row: TemplateExercise,
-  completed: readonly WorkoutSession[],
-  catalogExercise: (EngineCatalogFields & { setStructure?: SetStructure }) | null | undefined,
-): {
-  rec: Recommendation;
-  basedOn?: Date;
-  history: SessionExercise[];
-  /** An L/R lift: each side's own call (`side-tracks.ts`). */
-  sides?: Partial<Record<Side, { rec: Recommendation; basedOn?: Date }>>;
-} {
-  const history = engineHistory(completed, row.exerciseId, row);
-  // The session the newest READ came from: the first (newest) session the
-  // engine may read (`engineSessions`) whose sets survive the read rules.
-  const readable = engineSessions(completed, row);
-  const readFrom = (side?: Side): Date | undefined => {
-    for (const s of readable) {
-      const e = readableRow(s, row.exerciseId, row.awayGym);
-      if (e && readableHistory([e], row, side).length > 0) return s.date;
-    }
-    return undefined;
-  };
-  const basedOn = readFrom();
-  const opts = recommendOptionsFor(row, catalogExercise ?? null);
-  const engineRec = honourLifterLoad(recommend(history, opts), row, basedOn);
-  // A no-equipment lift at its cap gets the ladder, not a load step.
-  const rec = (row.ladder && ladderCall(row.ladder, history, engineRec)) || engineRec;
-  const sideList = sidesOf(row);
-  if (sideList.length < 2) return { rec, ...(basedOn ? { basedOn } : {}), history };
-  const sides: Partial<Record<Side, { rec: Recommendation; basedOn?: Date }>> = {};
-  for (const side of sideList) {
-    const h = engineHistory(completed, row.exerciseId, row, side);
-    const at = readFrom(side);
-    const sideRow = { targetLoad: sideLoad(row, side), loadLog: row.loadLog?.filter((c) => !c.side || c.side === side) };
-    sides[side] = { rec: honourLifterLoad(recommend(h, opts), sideRow, at), ...(at ? { basedOn: at } : {}) };
-  }
-  return { rec, ...(basedOn ? { basedOn } : {}), history, sides };
-}
-
-/** The load a call puts on a session's working sets: the call's own when it
- *  makes one, else `fallback` (the template's). Starting a session seeds
- *  exactly this. */
-export function seededLoad(rec: Recommendation, fallback: number | undefined): number | undefined {
-  return rec.action !== 'none' && rec.load != null ? rec.load : fallback;
-}
-
-/**
- * The load a session started from this row today will open at (S25 r7
- * TRN-1): the template preview said "3 × 8 · 170 lb" and the session opened
- * at 175. One function, so the preview, the pending-load-test check and the
- * session's seeded sets cannot disagree. `from` is the template's load when
- * the two differ.
- */
-export function sessionStartLoad(
-  row: TemplateExercise,
-  completed: readonly WorkoutSession[],
-  catalogExercise: (EngineCatalogFields & { setStructure?: SetStructure }) | null | undefined,
-): { load: number | undefined; from?: number } {
-  // The template's load as a started session reads it (`seedCallLoad`): the
-  // row's own, else its first working set's.
-  const from = row.targetLoad
-    ?? row.plannedSets.find((s) => isWorkingSet(s) && s.weight != null)?.weight;
-  const load = seededLoad(sessionCall(row, completed, catalogExercise).rec, from);
-  return load != null && from != null && Math.abs(load - from) >= 0.01 ? { load, from } : { load };
-}
-
-/** The pending load test for a row, judged on the load the session will
- *  actually seed — the call's, else the template's. */
-export function rowPendingLoadTest(
-  row: TemplateExercise,
-  completed: readonly WorkoutSession[],
-  catalogExercise: (EngineCatalogFields & { setStructure?: SetStructure }) | null | undefined,
-): { from: number; to: number } | null {
-  const planned = sessionStartLoad(row, completed, catalogExercise).load;
-  // Every session, not only post-baseline ones: "the last time it was lifted".
-  return pendingLoadTest(planned, exerciseHistory(completed, row.exerciseId, row.awayGym), catalogExercise?.assisted === true);
 }

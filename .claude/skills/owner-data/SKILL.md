@@ -30,8 +30,9 @@ default, and a second run changes nothing.
 4. **Dry run** (`npx jiti scripts/<file>.mts`) and read the plan against the
    request line by line. Done when each request item maps to a plan line or a
    stated reason it has none.
-5. **Apply** (`--apply`), then run once more. Done when the second run prints
-   `Nothing to do (already applied)`.
+5. **Apply** (`--apply`), then run `--apply` once more. Done when that second
+   run prints `Nothing to do (already applied)` (a run without `--apply` only
+   prints the plan, which proves nothing).
 6. **Commit the script and report**: the totals as read back from the store,
    every place the result differs from the letter of the request, and what was
    left alone.
@@ -60,6 +61,7 @@ default, and a second run changes nothing.
   written as home-plan notes. A volume waiver is a `{ kind: 'note', volumeOk:
   true }` entry in a period's `plan`.
 - **Templates and exercises** — look the ids up; never type one from memory.
+  What the engine will call next for each row: `npx jiti scripts/train-calls.mts <email>`.
 
 ## Rules
 

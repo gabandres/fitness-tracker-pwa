@@ -6,7 +6,8 @@
  * are in the mobile suite.
  */
 import { describe, expect, it } from 'vitest';
-import { buildDraftBody, planActivation, planSwaps, sessionCall, type TemplateDraftDoc } from './superset-context';
+import { buildDraftBody, planActivation, planSwaps, type TemplateDraftDoc } from './superset-context';
+import { sessionCall } from './session-call';
 import { PROGRAM_V2_REASON, programAutoActivation, programVersion, templateVersionFor } from './program';
 import { plannedVolume, clusterCount, primaryMuscleOf } from './volume-credits';
 import { readableHistory, sidesOf } from './side-tracks';

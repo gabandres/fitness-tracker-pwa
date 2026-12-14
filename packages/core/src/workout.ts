@@ -249,6 +249,9 @@ export interface SessionExercise {
   /** The group's rests, resolved onto every member at start, seconds. */
   transitionRestSec?: number;
   roundRestSec?: number;
+  /** The group's round alignment, on every member at start — see
+   *  `SupersetFields.roundAlign` (`superset.ts`). */
+  roundAlign?: 'start' | 'end';
   /** Snapshotted from the template row (Program v2, 2026-10-11) — see
    *  {@link TemplateExercise.restClusterSec}. */
   restClusterSec?: number;
@@ -689,6 +692,10 @@ export interface TemplateExercise {
   /** The group's rest after its last member, before the first again, seconds.
    *  Leader only, like {@link transitionRestSec}. */
   roundRestSec?: number;
+  /** Where a member with fewer clusters runs: the group's first rounds
+   *  (absent, `'start'`) or its last (`'end'`). Leader only — see
+   *  `SupersetFields.roundAlign` (`superset.ts`). */
+  roundAlign?: 'start' | 'end';
   /** Rest between THIS lift's own clusters, seconds — overrides the
    *  template's `restClusterSec` for this row (Program v2: the lateral raise
    *  rests 60 s into its second cluster while the day's default is 105). */

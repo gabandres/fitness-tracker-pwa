@@ -1,4 +1,5 @@
 import Ionicons from '@/components/Icon';
+import { mixedVersions, mixesStructures } from '@/components/train/weekly-volume-labels';
 import { useMemo } from 'react';
 import { ScrollView, Text, View } from 'react-native';
 import {
@@ -26,6 +27,8 @@ import { VOLUME_MUSCLE_KEY } from './volume-muscle-name';
 
 /** Device-local, like Trends' faces (`usePersistedTab`, ADR-0034 d4): no
  *  profile field, no rules deploy. `auto` until the user picks a face. */
+
+
 export const VOLUME_VIEW_KEY = 'train.volume.view';
 const VIEW_VALID: readonly string[] = ['auto', 'sets', 'clusters'];
 
@@ -115,7 +118,10 @@ export function WeeklyVolumeSheet({
   // Each face names the other's count instead of converting it.
   const other = view === 'sets'
     ? (clusters.total > 0 ? t('train.volume.sets.clustersNote', { n: clusters.total }) : null)
-    : (sets.total > 0 ? t('train.volume.straight', { n: sets.total }) : null);
+    // Train audit 2026-12-14: in a session that ALSO has clusters, each
+    // straight set is one unit here (`clusterViewUnits`) — "not here" was
+    // wrong for the v2.5 Leg Day's RDLs.
+    : (sets.total > 0 ? t(rotation.some(mixesStructures) ? 'train.volume.straightMixed' : 'train.volume.straight', { n: sets.total }) : null);
 
   return (
     <BottomSheet native detents={[0.75, 1]} visible={visible} onClose={onClose} contentStyle={styles.sheetBody} backdropTestID="weekly-volume-backdrop">
@@ -148,6 +154,9 @@ export function WeeklyVolumeSheet({
                 to: formatDate(rotation[rotation.length - 1].date, locale, { month: 'short', day: 'numeric' }),
                 sessions: rotation.map((s) => s.templateName ?? t('train.volume.session')).join(' · '),
               })}
+              {/* Train audit 2026-12-14: a rotation half on v2.4 and half on
+                  v2.5 is not either program's volume, and says so. */}
+              {mixedVersions(rotation) ? ` ${t('train.volume.mixedVersions', { versions: mixedVersions(rotation)! })}` : null}
             </Text>
           ) : null}
           {shown.length === 0 ? (

@@ -311,3 +311,11 @@ describe('mergeImportedBlocks', () => {
     expect(blocks).toHaveLength(2);
   });
 });
+
+describe('looksLikeSameEffort — one id twice (train audit 2026-12-14, A7)', () => {
+  it('the same Health record stored on two sessions is the same effort', () => {
+    const walk = { source: 'health' as const, sourceId: '839679E2', startedAt: new Date('2026-10-09T22:00:00Z'), durationSec: 1474 };
+    expect(looksLikeSameEffort(walk, { ...walk })).toBe(true);
+    expect(looksLikeSameEffort(walk, { ...walk, sourceId: 'OTHER' })).toBe(false);
+  });
+});

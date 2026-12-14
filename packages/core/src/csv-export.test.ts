@@ -417,7 +417,10 @@ describe('buildCsv — template and target rows (2026-10-08)', () => {
   });
 
   it('no templates and no records → no new rows at all for a file with no dated data', () => {
-    expect(buildCsv(emptyData()).split('\r\n')).toHaveLength(1);
+    // The header and, since 2026-12-14, the 'export' row (schema version) only.
+    const lines = buildCsv(emptyData()).split('\r\n');
+    expect(lines).toHaveLength(2);
+    expect(lines[1].startsWith('export,')).toBe(true);
   });
 });
 
@@ -546,6 +549,9 @@ describe('buildCsv — Program v2 columns (test 10)', () => {
     'setWeightKg', 'loadKg', 'unit',
     // 2026-11-06: one 'steps' row per day.
     'steps', 'distanceM', 'source', 'lastUpdated',
+    // 2026-12-14 (train audit): schema version, ids, per-set time, side clusters, the call.
+    'exportSchemaVersion', 'templateId', 'exerciseId', 'archivedAt', 'setLoggedAt', 'sideCluster',
+    'roundAlign', 'legacyEffortStandard', 'recommendation', 'loadSource', 'sideSwitchSec',
   ];
   const csv = buildCsv(HISTORICAL);
   const lines = csv.split('\r\n');
@@ -564,7 +570,7 @@ describe('buildCsv — Program v2 columns (test 10)', () => {
   });
 
   it('historical rows are byte-for-byte unchanged in every existing column (the pre-v2 exporter\'s own output)', () => {
-    const old = lines.filter((l) => !l.startsWith('weeklyVolume,') && !l.startsWith('rotationVolume,'));
+    const old = lines.filter((l) => !l.startsWith('weeklyVolume,') && !l.startsWith('rotationVolume,') && !l.startsWith('export,'));
     expect(old).toHaveLength(golden.length);
     old.slice(1).forEach((line, i) => {
       expect(line.startsWith(`${golden[i + 1]},`)).toBe(true);

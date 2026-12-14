@@ -72,7 +72,9 @@ export function travelMaintenanceCheck(args: {
     rows.push({ muscle: m.muscle, thisWeek, normalWeekly, needed, ok: thisWeek >= needed });
   }
   // Short first: the muscles furthest from a third of normal lead.
-  rows.sort((a, b) => a.thisWeek / a.needed - b.thisWeek / b.needed);
+  // A tiny baseline rounds `needed` to 0: that row is met, never a NaN sort key.
+  const ratio = (r: MaintenanceCheckRow) => (r.needed > 0 ? r.thisWeek / r.needed : Number.POSITIVE_INFINITY);
+  rows.sort((a, b) => ratio(a) - ratio(b) || a.muscle.localeCompare(b.muscle));
   return {
     rows,
     windowFrom: new Date(fromMs),

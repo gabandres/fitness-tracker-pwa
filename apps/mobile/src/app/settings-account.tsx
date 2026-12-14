@@ -98,7 +98,7 @@ export default function SettingsAccount() {
     setExportMsg(null);
     // Promise chains rather than `try/catch/finally`: the React Compiler skips
     // the whole screen over the statement form.
-    await exportDataCsv(user.uid, { travelPeriods: profile?.travelPeriods })
+    await exportDataCsv(user.uid, { travelPeriods: profile?.travelPeriods, unitSystem: profile?.unitSystem === 'metric' ? 'metric' : 'us' })
       .then(({ rows }) => {
         haptics.success();
         setExportMsg(t('settings.exportDone', { n: rows }));

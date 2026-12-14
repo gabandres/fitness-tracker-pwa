@@ -51,7 +51,7 @@ import {
   programAutoActivation,
   programVersion as programVersionOf,
   sessionVersionFor,
-  dumbbellStepLb,
+  engineCatalogOf,
   deloadProgress,
   deloadSessionExercises,
   type DayBoundary,
@@ -85,6 +85,7 @@ import {
   pausedSession,
   resumedSession,
   oneOffsToArchive,
+  supersetOf,
 } from '@macrolog/core';
 import {
   type Exercise,
@@ -465,8 +466,8 @@ export function useTrain(): TrainState {
   // Cached to disk on the way in, same as Today's slices. The setters are the
   // ones `onSnapshot` already calls, so the write-through is invisible here.
   const [catalog, setCatalog] = useCachedState<Exercise[]>(uid, 'exercises', []);
-  const dbStep = dumbbellStepLb(profile?.dumbbellHalfSteps);
-  const engineCatalog = useMemo(() => catalog.map((e) => ({ ...e, dumbbellStepLb: dbStep })), [catalog, dbStep]);
+  const halfSteps = profile?.dumbbellHalfSteps;
+  const engineCatalog = useMemo(() => engineCatalogOf(catalog, { dumbbellHalfSteps: halfSteps }), [catalog, halfSteps]);
   const [templates, setTemplates] = useCachedState<WorkoutTemplate[]>(uid, 'templates', []);
   const [drafts, setDrafts] = useState<TemplateDraftDoc[]>([]);
   /** The drafts as the listener last delivered them — read at the moment a
@@ -1320,9 +1321,7 @@ export function useTrain(): TrainState {
         sets: old.sets.map(() => newWorkoutSet(kind)),
         // A replacement is the same STATION on another machine (the usual
         // reason to swap mid-workout): it keeps the superset it stood in.
-        ...(old.supersetGroup
-          ? { supersetGroup: old.supersetGroup, pairPosition: old.pairPosition, transitionRestSec: old.transitionRestSec, roundRestSec: old.roundRestSec }
-          : {}),
+        ...(old.supersetGroup ? supersetOf(old) : {}),
       };
       const next = {
         ...prev,

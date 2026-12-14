@@ -49,8 +49,27 @@ export async function exportDataCsv(
   uid: string,
   /** Profile facts the CSV reads (travel mode: the trips, for `travel` rows
    *  and the travel-scale note on weigh-ins inside one). */
-  opts: { travelPeriods?: unknown } = {},
+  opts: ExportProfileFacts = {},
 ): Promise<ExportResult> {
+  const { csv, rows } = await buildExportCsv(uid, opts);
+  const filename = `ignia-export-${stamp()}.csv`;
+  return shareCsv(csv, filename, rows);
+}
+
+/** The profile facts the CSV reads. `unitSystem` fills the `unit` column of a
+ *  row that names none (train audit 2026-12-14: it was never passed, so a
+ *  metric account's rows said lb). */
+export interface ExportProfileFacts {
+  travelPeriods?: unknown;
+  unitSystem?: 'us' | 'metric';
+}
+
+/**
+ * Every stored dataset as the one CSV, with its BOM. Shared by the manual
+ * export and the scheduled cloud export (`cloud-export.ts`), so the two files
+ * cannot differ.
+ */
+export async function buildExportCsv(uid: string, opts: ExportProfileFacts = {}): Promise<{ csv: string; rows: number }> {
   const [logs, measurements, dailyWeights, dailyWater, dailySleep, workoutSessions, fasts, templates, exercises, targetRecords, dailySleepTimes, drafts, dailyHunger, dailyLogged, dailyActivity] =
     await Promise.all([
       getAllLogs(uid),
@@ -98,6 +117,8 @@ export async function exportDataCsv(
     dailyLogged,
     dailyActivity,
     travelPeriods: opts.travelPeriods,
+    unitSystem: opts.unitSystem,
+    exportedAt: new Date(),
     templateVersions: Object.fromEntries(programDrafts(drafts).map((d) => [d.draftOf, d.status === 'active' ? 'v2' : 'v1'] as const)),
     catalogMuscles: exercises.map((e) => ({ id: e.id, muscles: e.muscles })),
     // The rotation Train's volume sheet reads (`rotationTemplates`, same
@@ -110,7 +131,10 @@ export async function exportDataCsv(
     ).flatMap((tp) => (tp.id ? [tp.id] : [])),
   });
   const rows = logs.length + measurements.length + workoutSessions.length + fasts.length;
-  const filename = `ignia-export-${stamp()}.csv`;
+  return { csv, rows };
+}
+
+async function shareCsv(csv: string, filename: string, rows: number): Promise<ExportResult> {
 
   if (Platform.OS === 'web') {
     // Expo web / Playwright: browser download (no native FS/share module).

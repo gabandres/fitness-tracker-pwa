@@ -67,6 +67,57 @@ export interface SupersetFields {
   transitionRestSec?: number;
   /** Rest after the round's last member, before the first again. Leader row. */
   roundRestSec?: number;
+  /**
+   * Where a member with FEWER rounds than the group sits, leader row
+   * ({@link RoundAlign}). Absent = `'start'`: it runs in the first rounds and
+   * the longer members finish alone — what every group did before
+   * 2026-12-14. `'end'`: it joins the LAST rounds (Program v2.5, owner
+   * 2026-12-14: Push C runs OH ext → lateral, then OH ext → lateral → skull).
+   */
+  roundAlign?: RoundAlign;
+}
+
+/** See {@link SupersetFields.roundAlign}. */
+export type RoundAlign = 'start' | 'end';
+
+/**
+ * Every key of {@link SupersetFields}: the ONE list. Code that strips, copies
+ * or restores a row's superset half goes through {@link withoutSuperset} and
+ * {@link supersetOf}, so a new field is one line here, never ten hand-kept
+ * lists (adding `roundAlign` touched ten, 2026-12-14). A key added to the type
+ * and not here fails to compile.
+ */
+export const SUPERSET_KEYS = ['supersetGroup', 'pairPosition', 'transitionRestSec', 'roundRestSec', 'roundAlign'] as const;
+/** The keys only a group's leader carries: its rests and round alignment. */
+export const GROUP_KEYS = ['transitionRestSec', 'roundRestSec', 'roundAlign'] as const satisfies readonly (keyof SupersetFields)[];
+type MissingSupersetKey = Exclude<keyof SupersetFields, (typeof SUPERSET_KEYS)[number]>;
+const SUPERSET_KEYS_COMPLETE: [MissingSupersetKey] extends [never] ? true : MissingSupersetKey = true;
+void SUPERSET_KEYS_COMPLETE;
+
+/** The row without its superset half (or only `keys` of it). The same object
+ *  when it has none of them. */
+export function withoutSuperset<T extends SupersetFields>(
+  row: T,
+  keys: readonly (keyof SupersetFields)[] = SUPERSET_KEYS,
+): Omit<T, keyof SupersetFields> {
+  if (!keys.some((k) => k in row)) return row;
+  const out: Partial<T> = { ...row };
+  for (const k of keys) delete out[k];
+  return out as Omit<T, keyof SupersetFields>;
+}
+
+/** The row's superset half: only the keys it holds a value for, so spreading
+ *  it never writes an `undefined`. */
+export function supersetOf(row: SupersetFields): SupersetFields {
+  const out: Record<string, unknown> = {};
+  for (const k of SUPERSET_KEYS) if (row[k] != null) out[k] = row[k];
+  return out as SupersetFields;
+}
+
+/** The group's round alignment, read off its leader (else any member). */
+export function groupRoundAlign(rows: readonly SupersetFields[], group: string): RoundAlign {
+  const members = supersetGroups(rows).get(group) ?? [];
+  return members.map((m) => rows[m.index].roundAlign).find((v) => v != null) === 'end' ? 'end' : 'start';
 }
 
 /** "A1" for a supersetted row, `undefined` for a straight one. */
@@ -146,11 +197,7 @@ export interface NormalizeOptions {
 
 export function normalizeSupersets<T extends SupersetFields>(rows: readonly T[], opts: NormalizeOptions = {}): T[] {
   const groups = supersetGroups(rows);
-  const strip = (r: T): T => {
-    if (r.supersetGroup == null && r.pairPosition == null && r.transitionRestSec == null && r.roundRestSec == null) return r;
-    const { supersetGroup: _g, pairPosition: _p, transitionRestSec: _t, roundRestSec: _r, ...rest } = r;
-    return rest as T;
-  };
+  const strip = (r: T): T => withoutSuperset(r) as T;
   const out: T[] = [];
   const placed = new Set<number>();
   let letter = 0;
@@ -164,16 +211,20 @@ export function normalizeSupersets<T extends SupersetFields>(rows: readonly T[],
     }
     const kept = members.slice(0, MAX_SUPERSET_SIZE);
     const rest = groupRest(rows, row.supersetGroup!);
+    // `'end'` is stored; `'start'` is the absence of the field, so every
+    // group written before it existed reads back unchanged.
+    const align = groupRoundAlign(rows, row.supersetGroup!) === 'end' ? { roundAlign: 'end' as const } : {};
     const name = opts.keepLetters ? row.supersetGroup! : SUPERSET_LETTERS[letter++ % SUPERSET_LETTERS.length];
     kept.forEach((m, k) => {
       placed.add(m.index);
       const src = rows[m.index];
       const pos = (k + 1) as PairPosition;
       const want: SupersetFields = k === 0 || opts.restsOnEveryMember
-        ? { supersetGroup: name, pairPosition: pos, transitionRestSec: rest.transitionRestSec, roundRestSec: rest.roundRestSec }
+        ? { supersetGroup: name, pairPosition: pos, transitionRestSec: rest.transitionRestSec, roundRestSec: rest.roundRestSec, ...align }
         : { supersetGroup: name, pairPosition: pos };
       const same = src.supersetGroup === want.supersetGroup && src.pairPosition === want.pairPosition
-        && src.transitionRestSec === want.transitionRestSec && src.roundRestSec === want.roundRestSec;
+        && src.transitionRestSec === want.transitionRestSec && src.roundRestSec === want.roundRestSec
+        && src.roundAlign === want.roundAlign;
       out.push(same ? src : ({ ...strip(src), ...want } as T));
     });
     // Overflow members run straight, right after the block.
@@ -218,8 +269,7 @@ export function pairWithNext<T extends SupersetFields>(rows: readonly T[], index
   const next = rows.map((r, i) => {
     if (i === index && !groups.has(group)) return { ...r, supersetGroup: group, pairPosition: 1 as PairPosition };
     if (i === index + 1) {
-      const { transitionRestSec: _t, roundRestSec: _r, ...rest } = r;
-      return { ...rest, supersetGroup: group, pairPosition: (size + 1) as PairPosition } as T;
+      return { ...withoutSuperset(r, GROUP_KEYS), supersetGroup: group, pairPosition: (size + 1) as PairPosition } as T;
     }
     return r;
   });
@@ -229,24 +279,14 @@ export function pairWithNext<T extends SupersetFields>(rows: readonly T[], index
 /** Take the row at `index` out of its group; a partner left alone goes
  *  straight too. Returns the canonical list. */
 export function unpair<T extends SupersetFields>(rows: readonly T[], index: number, opts: NormalizeOptions = {}): T[] {
-  const next = rows.map((r, i) => {
-    if (i !== index) return r;
-    const { supersetGroup: _g, pairPosition: _p, transitionRestSec, roundRestSec, ...rest } = r;
-    return rest as T;
-  });
-  // The leader's rests stay with the group when the leader leaves it.
+  const next = rows.map((r, i) => (i === index ? (withoutSuperset(r) as T) : r));
+  // The leader's group-level fields (rests, round alignment) stay with the
+  // group when the leader leaves it; the heir's own values win.
   const g = rows[index]?.supersetGroup;
-  const t = rows[index]?.transitionRestSec;
-  const rr = rows[index]?.roundRestSec;
-  if (g && (t != null || rr != null)) {
+  const leaving = rows[index] ? withoutSuperset(supersetOf(rows[index]), ['supersetGroup', 'pairPosition']) : {};
+  if (g && Object.keys(leaving).length > 0) {
     const heir = next.findIndex((r) => r.supersetGroup === g);
-    if (heir >= 0) {
-      next[heir] = {
-        ...next[heir],
-        ...(t != null && next[heir].transitionRestSec == null ? { transitionRestSec: t } : {}),
-        ...(rr != null && next[heir].roundRestSec == null ? { roundRestSec: rr } : {}),
-      };
-    }
+    if (heir >= 0) next[heir] = { ...next[heir], ...leaving, ...supersetOf(next[heir]) };
   }
   return normalizeSupersets(next, opts);
 }
@@ -382,10 +422,14 @@ export function supersetFlow(rows: readonly FlowRow[]): FlowStep[] {
     const unitsOf = members.map((m) => exerciseUnits(rows[m.index].sets));
     const roundsOf = members.map((m) => memberRounds(rows[m.index]));
     const rounds = Math.max(...roundsOf.map((r) => r.length));
+    // `'end'`: a member with fewer rounds starts late, so it shares the LAST
+    // rounds — round r holds its round r - offset.
+    const end = groupRoundAlign(rows, row.supersetGroup!) === 'end';
+    const offsetOf = roundsOf.map((r) => (end ? rounds - r.length : 0));
     for (let r = 0; r < rounds; r++) {
       members.forEach((m, k) => {
         const label = supersetLabel({ supersetGroup: row.supersetGroup, pairPosition: (k + 1) as PairPosition });
-        for (const unit of roundsOf[k][r] ?? []) {
+        for (const unit of roundsOf[k][r - offsetOf[k]] ?? []) {
           steps.push({ exerciseIndex: m.index, unit, round: r, setIndices: unitsOf[k][unit], group: row.supersetGroup, ...(label ? { label } : {}) });
         }
       });
@@ -579,6 +623,7 @@ export function snapshotSupersets<R extends SupersetFields>(rows: readonly R[]):
       pairPosition: (members.findIndex((m) => m.index === i) + 1) as PairPosition,
       transitionRestSec: rest.transitionRestSec,
       roundRestSec: rest.roundRestSec,
+      ...(groupRoundAlign(rows, r.supersetGroup!) === 'end' ? { roundAlign: 'end' as const } : {}),
     };
   });
 }
@@ -986,14 +1031,9 @@ export function undoMoveRows<T extends SupersetFields & { exerciseId: string }>(
   };
   return before.map((b) => {
     const cur = take(b);
-    const { supersetGroup: _g, pairPosition: _p, transitionRestSec: _t, roundRestSec: _r, ...rest } = cur;
-    return {
-      ...rest,
-      ...(b.supersetGroup != null ? { supersetGroup: b.supersetGroup } : {}),
-      ...(b.pairPosition != null ? { pairPosition: b.pairPosition } : {}),
-      ...(b.transitionRestSec != null ? { transitionRestSec: b.transitionRestSec } : {}),
-      ...(b.roundRestSec != null ? { roundRestSec: b.roundRestSec } : {}),
-    } as T;
+    // Every superset field comes back from `before` — the hand-kept list
+    // here missed `roundAlign` (architecture review 2026-12-14).
+    return { ...withoutSuperset(cur), ...supersetOf(b) } as T;
   });
 }
 

@@ -378,7 +378,10 @@ type EffortShape = Pick<CardioBlock, 'startedAt' | 'durationSec' | 'sourceId'> &
   Partial<Pick<CardioBlock, 'source'>>;
 
 export function looksLikeSameEffort(a: EffortShape, b: EffortShape): boolean {
-  if (a.sourceId && b.sourceId && (a.source ?? 'health') === (b.source ?? 'health')) return false;
+  // Same store: two ids are two records — and ONE id twice is one record
+  // stored twice (train audit 2026-12-14: the 10/09 walk sat on Push Day and
+  // on its own session, doubling that day's cardio, and nothing said so).
+  if (a.sourceId && b.sourceId && (a.source ?? 'health') === (b.source ?? 'health')) return a.sourceId === b.sourceId;
   const spanA = blockSpan(a);
   const spanB = blockSpan(b);
   if (!spanA || !spanB) return false;

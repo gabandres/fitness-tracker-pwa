@@ -40,7 +40,7 @@
  *
  * Pure, framework-free (ADR-0012).
  */
-import { normalizeSupersets, unpair } from './superset';
+import { normalizeSupersets, unpair, withoutSuperset } from './superset';
 import { stampChangedRows } from './progression-apply';
 import { isWorkingSet } from './workout-progression';
 import {
@@ -142,8 +142,7 @@ export function proposeStructureChanges(
 
 /** Strip the superset half: an added row runs straight. */
 function straight(row: TemplateExercise): TemplateExercise {
-  const { supersetGroup: _g, pairPosition: _p, transitionRestSec: _t, roundRestSec: _r, ...rest } = row;
-  return rest;
+  return withoutSuperset(row);
 }
 
 /**

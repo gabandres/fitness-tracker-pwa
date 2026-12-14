@@ -643,11 +643,11 @@ export function StartView({
               <View style={styles.auditRow}>
                 {audit.muscles.map((m) => (
                   <View
-                    key={m.muscle}
+                    key={m.head ?? m.muscle}
                     style={[styles.auditChip, m.status !== 'in-range' && !(waiver && m.status === 'below') && styles.auditChipOff]}
-                    testID={`cluster-audit-${m.muscle}`}
+                    testID={`cluster-audit-${m.head ?? m.muscle}`}
                   >
-                    <Text style={styles.auditMuscle}>{t(`train.muscle.${m.muscle}` as I18nKey)}</Text>
+                    <Text style={styles.auditMuscle}>{t((m.head ? `train.muscleCredit.${m.head}` : `train.muscle.${m.muscle}`) as I18nKey)}</Text>
                     <Text style={styles.auditCount}>
                       {m.clusters} · {t(m.status === 'below' ? (waiver ? 'train.audit.belowWaived' : 'train.audit.below') : m.status === 'above' ? 'train.audit.above' : 'train.audit.inRange')}
                     </Text>
@@ -1370,9 +1370,9 @@ function VolumeCalls({
         <Text style={styles.volumeNote} testID="volume-cut-hold">{t('train.volume.cutHold')}</Text>
       ) : adds.length > 0 ? (
         adds.map((c) => (
-          <Text key={c.muscle} style={styles.volumeLine} testID={`volume-add-${c.muscle}`}>
+          <Text key={c.head ?? c.muscle} style={styles.volumeLine} testID={`volume-add-${c.head ?? c.muscle}`}>
             {t('train.volume.add', {
-              muscle: t(`train.muscle.${c.muscle}` as I18nKey),
+              muscle: t((c.head ? `train.muscleCredit.${c.head}` : `train.muscle.${c.muscle}`) as I18nKey),
               reason: t(c.reason === 'main-lift-stalled' ? 'train.volume.reason.stalled' : 'train.volume.reason.progressing'),
             })}
           </Text>

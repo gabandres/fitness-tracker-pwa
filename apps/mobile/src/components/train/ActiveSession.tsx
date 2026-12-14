@@ -43,6 +43,7 @@ import {
   setRowLabels,
   structureOf,
   type RestKind,
+  supersetOf,
 } from '@macrolog/core';
 import type { TrainState } from '@/hooks/useTrain';
 import { useRestCountdown, useRestTimer } from '@/hooks/useRestTimer';
@@ -1485,9 +1486,7 @@ export function ActiveSession({
         if (!group) return;
         haptics.tap();
         // What Undo puts back, by exercise id.
-        const fields = Object.fromEntries(session.exercises.filter((e) => e.supersetGroup === group).map((e) => [e.exerciseId, {
-          supersetGroup: e.supersetGroup, pairPosition: e.pairPosition, transitionRestSec: e.transitionRestSec, roundRestSec: e.roundRestSec,
-        }]));
+        const fields = Object.fromEntries(session.exercises.filter((e) => e.supersetGroup === group).map((e) => [e.exerciseId, supersetOf(e)]));
         const keyTr = groupKey(group, 'transition');
         const keyRo = groupKey(group, 'round');
         const picked = { tr: restOverride[keyTr], ro: restOverride[keyRo] };

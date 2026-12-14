@@ -5,7 +5,7 @@ import { buildCsv } from './csv-export';
 import { kgToLb, lbToKg } from './health-mapping';
 import { carryAndStampRows } from './progression-apply';
 import { nextLoad, readExercise, recommend, recommendOptionsFor, resolveEngineConfig } from './progression-engine';
-import { sessionCall } from './superset-context';
+import { sessionCall } from './session-call';
 import { nextTemplateUp } from './train-plan';
 import { bestE1RMByExercise, engineHistory, exerciseHistory, previousHistory } from './train-view';
 import { travelPeriodsOf } from './travel';

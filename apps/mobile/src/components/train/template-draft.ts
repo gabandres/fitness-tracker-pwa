@@ -13,6 +13,8 @@ import {
   toDisplayLoad,
   type SeedTemplate,
   type UnitSystem,
+  supersetOf,
+  withoutSuperset,
 } from '@macrolog/core';
 import type { LogStyle, SetKind, SetStructure, WorkoutSet } from '@/lib/workout';
 import type { Locale, TFn } from '@/i18n';
@@ -461,7 +463,7 @@ export function reinsertCard<T extends SupersetFields & { uid: string }>(
   const restoredPartners = current.map((x) => {
     const was = partners.get(x.uid);
     if (!tag || !was || !free(x)) return x;
-    return { ...x, supersetGroup: tag, pairPosition: was.pairPosition, transitionRestSec: was.transitionRestSec, roundRestSec: was.roundRestSec };
+    return { ...withoutSuperset(x), ...supersetOf(was), supersetGroup: tag } as T;
   });
   const back = tag ? { ...removed, supersetGroup: tag } : removed;
   return normalizeSupersets(reinsertAt(restoredPartners, back, index));

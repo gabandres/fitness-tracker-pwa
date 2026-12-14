@@ -204,7 +204,9 @@ describe('export: rirTarget, the straight note, templateVersion', () => {
     // Last when it shipped; 2026-10-24's `dayFullyLogged` and 2026-10-26's
     // travel columns were appended after it.
     expect(cols.indexOf('rirTarget')).toBe(cols.indexOf('rotationSessions') + 1);
-    expect(cols.slice(cols.indexOf('rirTarget') + 1)).toEqual(['dayFullyLogged', 'estimateQuality', 'proteinFirst', 'sessionFlags', 'loadUnit', 'loadInUnit', 'sessionStatus', 'segmentIndex', 'setWeightKg', 'loadKg', 'unit', 'steps', 'distanceM', 'source', 'lastUpdated']);
+    // What follows it is `csv-export.test.ts`'s to assert (the appended-column
+    // list lives there once); here only that the next column did not move.
+    expect(cols[cols.indexOf('rirTarget') + 1]).toBe('dayFullyLogged');
   });
 
   it('fills rirTarget on read sets only: activation and working, not minis', () => {

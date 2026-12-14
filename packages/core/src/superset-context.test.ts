@@ -10,11 +10,10 @@ import {
   planActivation,
   planRevert,
   planSwaps,
-  rowPendingLoadTest,
-  sessionStartLoad,
   templateClustersByMuscle,
   weekOverlap,
 } from './superset-context';
+import { rowPendingLoadTest, sessionStartLoad } from './session-call';
 import { logKeptLoads } from './progression-apply';
 import { sessionDurationMin } from './train-view';
 import { plannedRestSec, supersetLabel } from './superset';
