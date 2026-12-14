@@ -121,3 +121,23 @@ Other checks:
   partly read.
 - **Capture artifacts**: a failed SE setup step left an in-progress "Upper A" workout (visible on SE Train; discarded on
   Android without saving); two "Upper A · Sun Dec 13" capture sessions in Train history.
+
+## Recheck, 2026-12-14 (changed screens only)
+
+The owner asked for all seven High/Medium fixed (`2432e0a21`) and only the changed screens rechecked. A Release build of
+that commit was captured on the same simulators: SE sheets, AX5 sheets and Train, es-PR tabs and sheets, a fresh
+onboarding (server-made throwaway, deleted after). The AX5 pass ran in es-PR (the account's language carried over); the
+layouts are what was checked. All seven are **verified fixed** (`status: verified`, `recheck` on each line, frames in
+`evidence/recheck-*.png`):
+
+| Finding | Seen |
+|---|---|
+| `ignia-s-history-N-FIGURE-1` | SE calendar: 7 columns, every date under its weekday |
+| `ignia-s-barcode-P-IOS-01-1` | AX5 scanner: starts below the status bar, scrolls to "Type the number" and Cancel |
+| `ignia-r-template-card-P-IOS-01-1` | AX5 session-start sheet: the summary and exercises show; Start/Edit scroll with them |
+| `ignia-f-44-trends-new-U-WALK-4-1` | first log: Protein says "Today shows here tomorrow" |
+| `ignia-f-44-trends-new-W-UNIT-1` | "Log food on 13 more days and Ignia measures…" (plural in en, es-PR, pt-BR) |
+| `ignia-s-food-detail-W-TERM-1` | es-PR "Guardar en Mis alimentos" |
+| `ignia-t-body-X-ignia-03-1` | es-PR "Estimado de la Marina de EE. UU." |
+
+Open after the recheck: 0 High, 0 Medium, the 12 Lows above. Not a full round: a clean round still needs a full pass.
