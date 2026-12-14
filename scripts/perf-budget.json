@@ -1,12 +1,12 @@
 {
   "platforms": {
     "android": {
-      "bundleRaw": 15745559,
-      "bundleGzip": 6570230,
+      "bundleRaw": 16432579,
+      "bundleGzip": 6905488,
       "assetBytes": 1573342,
       "headroomPct": 5,
-      "measuredAt": "2026-11-20",
-      "measuredAtCommit": "a19401914"
+      "measuredAt": "2026-12-14",
+      "measuredAtCommit": "bc1fde94e"
     },
     "ios": {
       "bundleRaw": 14846889,
