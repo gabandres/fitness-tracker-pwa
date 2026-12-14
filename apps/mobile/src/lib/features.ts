@@ -86,13 +86,12 @@ export const FEATURES = {
   maintenanceDisplay: 'admin',
   /**
    * Scheduled cloud export (2026-12-14, `docs/cloud-export.md`): Settings →
-   * Your data & account → Scheduled cloud export. OFF until the owner has
-   * registered the Azure app, written `public/cloudExport`, deployed rules and
-   * functions and flipped `CLOUD_EXPORT_ENABLED` in
-   * `functions/src/cloud-export/runner.ts`. Hardcoded (OTA-gated), like
-   * `photoScan`; nothing native sits behind it.
+   * Your data & account → Scheduled cloud export. `'admin'` (owner only)
+   * since 2026-12-14: the Azure app is registered, `public/cloudExport`
+   * written, the server flag on. `true` opens it to everyone. Hardcoded
+   * (OTA-gated), like `photoScan`; nothing native sits behind it.
    */
-  cloudExport: false as FeatureRollout,
+  cloudExport: 'admin' as FeatureRollout,
 } as const;
 
 /** A flag's rollout: everyone, no one, or the admin account only. */

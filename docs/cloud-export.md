@@ -129,40 +129,27 @@ synchronous, so nothing else runs while the zone is switched. Pinned by `functio
 
 | Flag | Where | Now |
 |---|---|---|
-| `CLOUD_EXPORT_ENABLED` | `functions/src/cloud-export/runner.ts` | `false`: the tick returns at once, the callable refuses (`failed-precondition`, `disabled`) |
-| `FEATURES.cloudExport` | `apps/mobile/src/lib/features.ts` | `false`: no Settings row, the screen renders nothing. Accepts `'admin'` (owner only) |
-| `public/cloudExport` | Firestore doc | absent: Connect says "isn't set up yet" |
+| `CLOUD_EXPORT_ENABLED` | `functions/src/cloud-export/runner.ts` | `true` since 2026-12-14 (`false`: the tick returns at once, the callable refuses) |
+| `FEATURES.cloudExport` | `apps/mobile/src/lib/features.ts` | `'admin'` (owner only) since 2026-12-14; `false` hides the row and the screen |
+| `public/cloudExport` | Firestore doc | written 2026-12-14 (absent: Connect says "isn't set up yet") |
 
 ## Owner steps to connect OneDrive
 
-1. **Register the app** — portal.azure.com → Microsoft Entra ID → App registrations → New registration.
-   - Name: **Ignia** (the app-folder mode writes to `Apps/Ignia/`).
-   - Supported account types: **"Accounts in any organizational directory and personal Microsoft accounts"**, used with
-     tenant `common` — covers a personal OneDrive and the bermudezpr.com work tenant. To restrict it to the work
-     tenant only, pick "this organizational directory only" and set `microsoftTenant` to `bermudezpr.com` (or its
-     tenant id) in step 5.
-   - A separate registration from the Microsoft sign-in one (`MICROSOFT_SIGNIN.md`) keeps file scopes off sign-in.
-2. **Authentication** → Add a platform → **Mobile and desktop applications** → custom redirect URI
-   **`ignia://cloud-export-return`**. Leave "Allow public client flows" off; turn it on only if the code redemption
-   fails with `AADSTS7000218` (Microsoft treating the app as confidential).
-3. **API permissions** → Microsoft Graph → **Delegated** → `Files.ReadWrite` (any folder) or
-   `Files.ReadWrite.AppFolder` (app folder only; the in-app choice must match), plus `offline_access`. The default
-   `User.Read` is not needed and can be removed.
-   - **Work tenant**: delegated `Files.ReadWrite` does not require admin consent by default, but tenant policy can block
-     user consent. If Connect shows the "Need admin approval" page, a bermudezpr.com admin clicks **Grant admin consent**
-     on this page. The user's OneDrive for Business must already be provisioned (opened once).
-4. **Certificates & secrets**: nothing. No client secret exists, by design.
-5. **Client id** → Firestore console → create `public/cloudExport`:
-   `{ microsoftClientId: "<Application (client) ID>", microsoftTenant: "common" }`. World-readable like the rest of
-   `public/` — a public client's id is not a secret. No build and no OTA needed for this value.
-6. **Turn it on** (rules and the `cloudExport` function, flag off, were deployed 2026-12-14):
-   1. ~~`firebase deploy --only firestore:rules`~~ done 2026-12-14.
-   2. Set `CLOUD_EXPORT_ENABLED = true`, then `npm run build && firebase deploy --only functions:cloudExport,functions:hourlyTasks`
-      (the build vendors core; a dev build is fine for functions, the hosting guard does not apply).
-   3. Set `FEATURES.cloudExport: 'admin'` (owner first) and ship the OTA per platform (`build-android` skill; JS only —
-      nothing native, no fingerprint change).
-7. **In the app**: Settings → Your data & account → Scheduled cloud export → pick folder access → **Connect OneDrive**
-   → sign in → turn **Daily export** on → check the folder, time, keep → **Export now** to see the first file.
+Done 2026-12-14 (steps 1–6, from the PC with the owner signed in to the Azure portal):
+- **Azure app "Ignia Export"** in the bermudezpr.com tenant, client id `a82869ef-c5c7-48e3-becd-8579a835b650`.
+  - Account types: any Entra tenant + personal Microsoft accounts (`common`).
+  - Public client redirect `ignia://cloud-export-return`; no secret.
+  - Delegated Graph permissions: `Files.ReadWrite`, `Files.ReadWrite.AppFolder`, `offline_access`, `User.Read`.
+  - Admin consent granted for bermudezpr.com. The tenant blocks user consent to unverified multitenant apps, so another
+    work tenant's admin would have to consent; personal accounts consent themselves.
+- **`public/cloudExport`** holds `{ microsoftClientId, microsoftTenant: "common" }`.
+- **Rules and functions** are deployed, with `CLOUD_EXPORT_ENABLED = true`.
+- **`FEATURES.cloudExport`** is `'admin'` (owner only), shipped by OTA.
+
+Left for the owner, in the app: Settings → Your data & account → Scheduled cloud export → pick folder access → **Connect
+OneDrive** → sign in → turn **Daily export** on → check the folder, time and keep → **Export now** to see the first file.
+Set `FEATURES.cloudExport: true` (and OTA) to open it to everyone. "Allow public client flows" stays off unless the
+code redemption fails with `AADSTS7000218`.
 
 ## Not built / out of scope
 

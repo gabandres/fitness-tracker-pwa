@@ -39,12 +39,12 @@ import {
 /**
  * The server-side run: read the account, build the CSV, upload, prune.
  *
- * **Off unless this is true.** Merging the feature changes nothing: the
- * hourly task returns at once and the callable refuses. Flip it (and the
- * app's `FEATURES.cloudExport`) only after the owner steps in
- * `docs/cloud-export.md`.
+ * **Off unless this is true**: the hourly task returns at once and the
+ * callable refuses. On since 2026-12-14 (Azure app "Ignia Export" registered,
+ * `public/cloudExport` written); the app's `FEATURES.cloudExport` decides who
+ * sees the screen.
  */
-export const CLOUD_EXPORT_ENABLED = false;
+export const CLOUD_EXPORT_ENABLED = true;
 
 /** One run's lease; longer than any real run, short enough to recover from a crash. */
 export const LEASE_MS = 5 * 60_000;
