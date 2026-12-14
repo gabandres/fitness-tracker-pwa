@@ -4,6 +4,25 @@ Entries below that cite "the row in `apps/mobile/AGENTS.md`" mean the OTA/build
 ledger, which moved verbatim to `apps/mobile/docs/fingerprint-ledger.md` on
 2026-09-14 (AGENTS.md keeps only the current-fingerprint table).
 
+## 2026-12-14 — Train audit, scheduled cloud export (off), OTA
+
+Train audit (`docs/audits/train-audit-2026-12-14.md`): 18 findings, 16 fixed with tests.
+- **Supersets**: a round's shorter member can wait for the last round (`roundAlign: 'end'`). The owner's v2.5 Push C,
+  Pull C and Pull D tri-sets now run in the spec's order (owner data: `scripts/owner-data-2026-12-14-train-v2-5-order.mts`).
+- **Engine**: two clusters per side are ranked per side; a step already lifted cleanly in the last 3 sessions is called
+  "add load" ("Already done: 9 reps at 30 lb") instead of "step too big".
+- **Volume**: the weekly audit splits shoulders by delt head; the sheet labels a rotation that mixes v2.4 and v2.5.
+- **Export**: CSV schema v2 with 11 appended columns (ids, per-set time, effort standard, the call, load source, side
+  cluster), the profile's units, and "drop set at N lb".
+- **Seams** (architecture review): one superset key list, one session call (`session-call.ts`: start = card = finish),
+  and mobile's strength types re-exported from core.
+
+Scheduled cloud export (OneDrive first; `docs/cloud-export.md`): rules and the `cloudExport` callable deployed, the
+hourly pass folded into `hourlyTasks`; flag OFF until the owner registers the Microsoft app. Bundle re-baselined at
+6,905,488 bytes gzipped.
+
+Published from the PC: iOS group `4ba3c13d…` (`e6d2973e…`), Android vc 54 `df2a9bf1…`, vc 53 `7dfb34da…`.
+
 ## 2026-12-14 — OTA: UX round 6 fixes
 
 Round 6 (`docs/ux/rounds/6/report.md`, 91.1/100, C1 capped; the first round with Android since round 2) verified all

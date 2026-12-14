@@ -191,13 +191,20 @@ Severity order: crash › data-loss › wrong-number › UX. **No crash was foun
   - With this branch it reads "add load → 30 · Already done: 9 reps at 30 lb".
   - No other load changed.
 
-**The installed app does not know `roundAlign`.** Until this branch ships, sessions run the old order (shorter member first). Saving Push or Pull in the old template editor drops the field; if that happens, re-run the script.
+**`roundAlign` reaches a phone with the 2026-12-14 OTA**, on the launch after the download. Before that, sessions run the old order (shorter member first), and saving Push or Pull in the old template editor drops the field. If that happened, re-run the script: it plans nothing when the field is intact.
 
-## Ready to ship (not deployed)
+## Shipped (2026-12-14)
 
-Everything above is JS-only, so it can ship as an OTA after review. Nothing here moves the fingerprint. It still needs:
-1. Review.
-2. The OTA gate per `build-android` / `build-ios`.
-3. `eas update` per platform.
+The owner then asked for the work to ship. Merged to `main` and deployed:
+- **Commits**: `eb467eee` (audit fixes, Part C script, retro, architecture), `d59e2a27` (cloud export), `f9568733` (bundle re-baseline).
+- **Firestore rules and Cloud Functions** deployed; the new function is `cloudExport`.
+- **OTA**: iOS group `4ba3c13d…` (`e6d2973e…`); Android vc 54 `df2a9bf1…` and vc 53 `7dfb34da…`, pinned. Each was read back on its runtime.
 
-No rules or functions deploy is needed for the Part A fixes. Scheduled cloud export (Part B): `docs/cloud-export.md`.
+Checks:
+- core: 3087 tests;
+- mobile: 4590 tests;
+- rules and functions: 1398 tests;
+- mobile `tsc` clean;
+- `expo export` passed, with the perf budget re-baselined.
+
+Scheduled cloud export (Part B) stays OFF until the owner's steps in `docs/cloud-export.md` are done.
