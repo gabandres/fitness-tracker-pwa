@@ -629,6 +629,32 @@ service cloud.firestore {
      * a hand-edited fast claim it was measured by the timer — the same
      * reasoning that enumerates `dailySleep.source`.
      */
+    // `users/{uid}/settings/cloudExport` — mirrors `CloudExportSettings` and
+    // `CLOUD_EXPORT_SETTINGS_KEYS` in packages/core/src/cloud-export.ts. The
+    // whole doc on every write (the app writes all keys), so a half-written
+    // schedule cannot exist. The folder path refuses `.`/`..` segments and the
+    // characters OneDrive cannot hold; the server re-validates it anyway.
+    function isValidCloudExportSettings(data) {
+      return data.keys().hasOnly(['enabled', 'provider', 'folderPath', 'localTime', 'timeZone', 'keep', 'jsonTwin', 'updatedAt'])
+          && data.keys().hasAll(['enabled', 'provider', 'folderPath', 'localTime', 'timeZone', 'keep', 'jsonTwin', 'updatedAt'])
+          && data.enabled is bool
+          && data.provider in ['onedrive', 'googleDrive', 'dropbox']
+          && data.folderPath is string
+          && data.folderPath.size() >= 1
+          && data.folderPath.size() <= 400
+          && data.folderPath.matches('^[^"*:<>?|\\\\]+$')
+          && !data.folderPath.matches('(^|.*/)[.][.]?(/.*|$)')
+          && data.localTime is string
+          && data.localTime.matches('^([01][0-9]|2[0-3]):[0-5][0-9]$')
+          && data.timeZone is string
+          && data.timeZone.matches('^[A-Za-z0-9_+/-]{1,64}$')
+          && data.keep is int
+          && data.keep >= 1
+          && data.keep <= 365
+          && data.jsonTwin is bool
+          && data.updatedAt == request.time;
+    }
+
     function isValidFast(data) {
       return data.keys().hasOnly(['startedAt', 'endedAt', 'source'])
           && data.keys().hasAll(['startedAt', 'endedAt'])
@@ -1291,6 +1317,20 @@ service cloud.firestore {
             && request.resource.data.complete is bool
             && request.resource.data.updatedAt == request.time;
         allow delete: if isOwner(uid);
+      }
+
+      // Per-user settings docs. Only `cloudExport` exists (2026-12-14,
+      // docs/cloud-export.md): the scheduled cloud export's schedule, folder
+      // and retention, written by the owner and read by the server's hourly
+      // tick. Every other id is refused. The connection status the screen
+      // shows is `integrations/cloudExport` (server-written) and the refresh
+      // token is server-only (`cloudExportTokens/{uid}`, catch-all deny).
+      match /settings/{docId} {
+        allow read:   if isOwner(uid) || isAdmin();
+        allow create, update: if isOwnerWriter(uid)
+            && docId == 'cloudExport'
+            && isValidCloudExportSettings(request.resource.data);
+        allow delete: if isOwner(uid) && docId == 'cloudExport';
       }
 
       // Daily activity — steps + active energy imported FROM the OS health

@@ -133,6 +133,7 @@ const HEADER_SCREENS: { name: string; titleKey: I18nKey; backTestID: string }[] 
   { name: 'settings-account', titleKey: 'settings.dataAccount', backTestID: 'settings-account-back' },
   { name: 'settings-advanced', titleKey: 'settings.advanced', backTestID: 'settings-advanced-back' },
   { name: 'settings-quick-add', titleKey: SHORTCUTS_TITLE_KEY, backTestID: 'settings-quick-add-back' },
+  { name: 'settings-cloud-export', titleKey: 'cloudExport.title', backTestID: 'settings-cloud-export-back' },
   { name: 'daily-targets', titleKey: 'targets.title', backTestID: 'targets-back' },
   { name: 'refine-targets', titleKey: 'refine.title', backTestID: 'refine-back' },
   { name: 'feedback', titleKey: 'feedback.title', backTestID: 'feedback-back' },
@@ -386,6 +387,7 @@ function AuthGate({ fontsReady }: { fontsReady: boolean }) {
         <Stack.Screen name="settings-account" options={headerOptions('settings-account')} />
         <Stack.Screen name="settings-advanced" options={headerOptions('settings-advanced')} />
         <Stack.Screen name="settings-quick-add" options={headerOptions('settings-quick-add')} />
+        <Stack.Screen name="settings-cloud-export" options={headerOptions('settings-cloud-export')} />
         <Stack.Screen name="daily-targets" options={headerOptions('daily-targets')} />
         <Stack.Screen name="refine-targets" options={headerOptions('refine-targets')} />
         <Stack.Screen name="feedback" options={headerOptions('feedback')} />

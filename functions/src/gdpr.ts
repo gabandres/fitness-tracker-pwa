@@ -93,6 +93,9 @@ export const USER_SUBCOLLECTIONS = [
   // (2026-10-08, `packages/core/src/target-history.ts`). Derived from the
   // user's own data and goals — personal, so erasable and portable.
   "dailyTargets",
+  // Scheduled cloud export settings (2026-12-14, `docs/cloud-export.md`):
+  // the user's own schedule and folder path. Added with the collection.
+  "settings",
 ] as const;
 
 /**
@@ -214,6 +217,15 @@ export const UID_KEYED_RATE_LIMITS = [
   "foodDetailRateLimit",
 ] as const;
 
+/**
+ * Server-only docs keyed by the uid that are not rate limits, erased with
+ * them. `cloudExportTokens/<uid>` holds the scheduled cloud export's refresh
+ * token (`functions/src/cloud-export/store.ts`): top-level so the hourly tick
+ * can list connected accounts without an index. A bearer token, so erased and
+ * never exported — the same reasoning as `private`.
+ */
+export const UID_KEYED_SERVER_DOCS = ["cloudExportTokens"] as const;
+
 /** Rate-limit docs whose id EMBEDS the uid rather than being it. */
 export function uidKeyedRateLimitDocs(uid: string): string[] {
   return [`emailRateLimits/verify_uid_${uid}`];
@@ -307,6 +319,7 @@ async function deleteUidKeyedTopLevel(uid: string): Promise<string[]> {
 async function deleteUidKeyedRateLimits(uid: string): Promise<void> {
   const refs = [
     ...UID_KEYED_RATE_LIMITS.map((c) => db.collection(c).doc(uid)),
+    ...UID_KEYED_SERVER_DOCS.map((c) => db.collection(c).doc(uid)),
     ...uidKeyedRateLimitDocs(uid).map((path) => db.doc(path)),
   ];
   await deleteRefsInChunks(db, refs);

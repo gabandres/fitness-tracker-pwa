@@ -2072,6 +2072,81 @@ describe(`firestore.rules (owner token email_verified=${ownerVerified})`, () => 
     await assertFails(deleteDoc(doc(bob, 'users', 'alice', 'dailyLogged', '2026-10-24')));
   });
 
+  // ── settings/cloudExport (2026-12-14): the scheduled cloud export ──
+  const cloudSettings = (over: Record<string, unknown> = {}) => ({
+    enabled: true,
+    provider: 'onedrive',
+    folderPath: 'Family/Health/Gabriel/Ignia Exports',
+    localTime: '03:00',
+    timeZone: 'America/Puerto_Rico',
+    keep: 30,
+    jsonTwin: false,
+    updatedAt: serverTimestamp(),
+    ...over,
+  });
+
+  it('accepts a whole cloud-export settings doc; the owner reads, changes and deletes it', async () => {
+    const db = authed('alice');
+    const ref = doc(db, 'users', 'alice', 'settings', 'cloudExport');
+    await assertSucceeds(setDoc(ref, cloudSettings()));
+    await assertSucceeds(getDoc(ref));
+    await assertSucceeds(setDoc(ref, cloudSettings({ enabled: false, keep: 365, jsonTwin: true, timeZone: 'America/Argentina/Buenos_Aires' })));
+    await assertSucceeds(setDoc(ref, cloudSettings({ keep: 1, localTime: '23:59', folderPath: 'Ignia' })));
+    await assertSucceeds(deleteDoc(ref));
+  });
+
+  it.each([
+    ['an unknown key', { token: 'x' }],
+    ['keep 0', { keep: 0 }],
+    ['keep 366', { keep: 366 }],
+    ['keep 1.5', { keep: 1.5 }],
+    ['24:00', { localTime: '24:00' }],
+    ['3:00', { localTime: '3:00' }],
+    ['a .. segment', { folderPath: 'a/../b' }],
+    ['a leading ..', { folderPath: '../b' }],
+    ['a colon', { folderPath: 'C:/x' }],
+    ['a backslash', { folderPath: 'a\\b' }],
+    ['an empty path', { folderPath: '' }],
+    ['a 401-char path', { folderPath: 'x'.repeat(401) }],
+    ['an unknown provider', { provider: 'box' }],
+    ['a zone with a space', { timeZone: 'America/New York' }],
+    ['a string enabled', { enabled: 'yes' }],
+    ['a client updatedAt', { updatedAt: Timestamp.fromMillis(0) }],
+  ])('rejects cloud-export settings with %s', async (_label, over) => {
+    await assertFails(setDoc(doc(authed('alice'), 'users', 'alice', 'settings', 'cloudExport'), cloudSettings(over)));
+  });
+
+  it('rejects a cloud-export settings doc missing a key, and any other settings doc id', async () => {
+    const { keep: _k, ...noKeep } = cloudSettings();
+    await assertFails(setDoc(doc(authed('alice'), 'users', 'alice', 'settings', 'cloudExport'), noKeep));
+    await assertFails(setDoc(doc(authed('alice'), 'users', 'alice', 'settings', 'other'), cloudSettings()));
+  });
+
+  it('keeps cloud-export settings owner-only', async () => {
+    await setDoc(doc(authed('alice'), 'users', 'alice', 'settings', 'cloudExport'), cloudSettings());
+    const bob = authed('bob');
+    await assertFails(getDoc(doc(bob, 'users', 'alice', 'settings', 'cloudExport')));
+    await assertFails(setDoc(doc(bob, 'users', 'alice', 'settings', 'cloudExport'), cloudSettings()));
+    await assertFails(deleteDoc(doc(bob, 'users', 'alice', 'settings', 'cloudExport')));
+  });
+
+  it('denies every client the cloud-export token, run state and ledger; status is owner-read, server-write', async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), 'cloudExportTokens/alice'), { uid: 'alice', refreshToken: 'rt_secret' });
+      await setDoc(doc(ctx.firestore(), 'users/alice/private/cloudExport'), { ledger: [] });
+      await setDoc(doc(ctx.firestore(), 'users/alice/integrations/cloudExport'), { connected: true });
+    });
+    const alice = authed('alice');
+    await assertFails(getDoc(doc(alice, 'cloudExportTokens/alice')));
+    await assertFails(getDocs(collection(alice, 'cloudExportTokens')));
+    await assertFails(setDoc(doc(alice, 'cloudExportTokens/alice'), { refreshToken: 'forged' }));
+    await assertFails(getDoc(doc(alice, 'users/alice/private/cloudExport')));
+    await assertFails(setDoc(doc(alice, 'users/alice/private/cloudExport'), { ledger: [{ itemId: 'foreign' }] }));
+    await assertSucceeds(getDoc(doc(alice, 'users/alice/integrations/cloudExport')));
+    await assertFails(setDoc(doc(alice, 'users/alice/integrations/cloudExport'), { connected: true, attention: null }));
+    await assertFails(getDoc(doc(authed('bob'), 'users/alice/integrations/cloudExport')));
+  });
+
   // ── workoutTemplates notes cap (2026-10-08) ──
   // The owner's templates carry 2.8–4.1k chars of dated history; at a 2,000
   // cap every client save of them was refused.

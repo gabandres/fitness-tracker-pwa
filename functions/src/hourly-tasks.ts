@@ -8,6 +8,7 @@ import { runRetentionCohorts } from "./retention";
 import { runSpendCeilingWatch } from "./spend-ceiling";
 import { runSyncAppVersion } from "./app-version";
 import { db } from "./init";
+import { runCloudExportTick } from "./cloud-export/runner";
 
 // ─── Hourly dispatcher ──────────────────────────────────────────────
 //
@@ -57,6 +58,10 @@ export const hourlyTasks = onSchedule(
       // waits on a person remembering to sync a file (app-version.ts). Two
       // outbound reads an hour, no secret.
       ["syncAppVersion", async () => { await runSyncAppVersion(db, "hourly"); }],
+      // Scheduled cloud export (docs/cloud-export.md): each connected account
+      // whose local export time has passed and whose date has no success yet.
+      // Returns at once while `CLOUD_EXPORT_ENABLED` is false.
+      ["cloudExport", () => runCloudExportTick(db)],
     ];
 
     const results = await Promise.allSettled(tasks.map(([, fn]) => fn()));

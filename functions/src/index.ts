@@ -28,6 +28,7 @@ export { unsubscribeWeeklyDigest } from "./unsubscribe";
 export { beginOuraLink, completeOuraLink, unlinkOura, ouraCallback } from "./oura-link";
 export { fetchOuraWorkouts } from "./oura-workouts";
 export { fetchOuraDaily } from "./oura-daily";
+export { cloudExport } from "./cloud-export/callable";
 
 // ─── Satellite modules ──────────────────────────────────────────────
 export {

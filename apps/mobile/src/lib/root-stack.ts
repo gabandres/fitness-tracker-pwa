@@ -66,6 +66,8 @@ export const DETAIL_ROUTES: ReadonlySet<string> = new Set([
   'settings-advanced',
   // Quick add's picker, one row on the main page since S25 R3 SET-1.
   'settings-quick-add',
+  // Scheduled cloud export, under Your data & account (2026-12-14).
+  'settings-cloud-export',
   'daily-targets',
   'refine-targets',
   'feedback',
@@ -85,6 +87,7 @@ export const HEADER_ROUTES: ReadonlySet<string> = new Set([
   'settings-account',
   'settings-advanced',
   'settings-quick-add',
+  'settings-cloud-export',
   'daily-targets',
   'refine-targets',
   'feedback',

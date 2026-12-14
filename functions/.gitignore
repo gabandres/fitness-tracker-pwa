@@ -1,3 +1,4 @@
 lib/
 node_modules/
 firestore-debug.log
+src/_core/

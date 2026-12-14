@@ -538,3 +538,7 @@ export type { SourceAxes, SourceAxis, SharedLiterals } from './source-axes';
 export * from './typical-band';
 export * from './pace-balance';
 
+// Scheduled cloud export (docs/cloud-export.md): the schedule, retention and
+// retry rules, and the raw-document → `buildCsv` input the server reads with.
+export * from './cloud-export';
+export * from './export-dataset';

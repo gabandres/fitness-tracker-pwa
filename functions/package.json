@@ -5,7 +5,7 @@
     "node": "22"
   },
   "scripts": {
-    "build": "tsc",
+    "build": "node scripts/vendor-core.mjs && tsc",
     "serve": "npm run build && firebase emulators:start --only functions",
     "deploy": "firebase deploy --only functions",
     "test": "firebase emulators:exec --only firestore \"vitest run --config vitest.config.ts\"",

@@ -1,5 +1,6 @@
 import Ionicons from '@/components/Icon';
 import { useState } from 'react';
+import { useRouter } from 'expo-router';
 import { ActivityIndicator, Alert, Platform, Text, TouchableOpacity, View } from 'react-native';
 import { DetailScrollView } from '@/components/DetailHeader';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -16,6 +17,7 @@ import { useMedicationLog } from '@/lib/medication';
 import { importLogs } from '@/lib/ledger';
 import { exportDataCsv } from '@/lib/dataExport';
 import { openInApp } from '@/lib/open-external';
+import { FEATURES, isFeatureOn } from '@/lib/features';
 import { ConfirmHost, confirm } from '@/components/ConfirmSheet';
 import { showToast } from '@/components/Toast';
 import { OfflineBanner } from '@/components/OfflineBanner';
@@ -70,7 +72,10 @@ export default function SettingsAccount() {
   const locale = useLocale();
   const styles = useThemedStyles(createSettingsStyles);
   const { colors } = useTheme();
-  const { user, profile, signOut, deleteAccount } = useAuth();
+  const { user, profile, signOut, deleteAccount, isAdmin } = useAuth();
+  const router = useRouter();
+  // Scheduled cloud export (docs/cloud-export.md): hidden until the flag is on.
+  const cloudExportOn = isFeatureOn(FEATURES.cloudExport, { isAdmin });
   // Only to say, in the sign-out confirmation, that a medication log goes with it.
   const medication = useMedicationLog(user?.uid, t);
   const stacked = useStacked(ACCESSIBILITY_FONT_SCALE);
@@ -295,6 +300,15 @@ export default function SettingsAccount() {
             </Touchable>
           </View>
           {exportMsg ? <Text style={styles.exportMsg} accessibilityLiveRegion="polite">{exportMsg}</Text> : null}
+          {cloudExportOn ? (
+            <NavRow
+              label={t('cloudExport.title')}
+              sub={t('cloudExport.navSub')}
+              onPress={() => router.push('/settings-cloud-export')}
+              testID="settings-cloud-export"
+              divided
+            />
+          ) : null}
 
           <View style={styles.floorStackedDivided} testID="settings-import-row">
             <View>
