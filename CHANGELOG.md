@@ -4,6 +4,27 @@ Entries below that cite "the row in `apps/mobile/AGENTS.md`" mean the OTA/build
 ledger, which moved verbatim to `apps/mobile/docs/fingerprint-ledger.md` on
 2026-09-14 (AGENTS.md keeps only the current-fingerprint table).
 
+## 2026-12-14 — Train round 2, Dropbox app, OTA
+
+Train round 2 (`docs/audits/train-audit-2026-12-14.md` § Round 2), `b89bdb1f`:
+- **One suggested weight, dated**: a row reads its own template lineage first (every version), else another template,
+  labelled ("From Pull Day 12/11"). The card says "30 lb — same as 12/7 (30 × 10/10)" or "Back to 30 lb: you hit
+  25 × 13 @RIR 1 on 12/14 and did 30 × 10/10 on 12/7" in place of "Same weight as last time".
+- **Runner**: the rest after the last cluster names the drop step ("Drop set · DB Lateral Raise at 10 lb"); an L/R lift
+  reads "2 rounds × L+R".
+- **Records**: a set's `loggedAt` is its first completion (`lastEditedAt` for later edits); every performed lift gets a
+  `loadSource` (`legacy` before 2026-09-16); `systemNotes` hold program history apart from the runner's cues (editor:
+  "Program notes"); a replayed finish writes one Health workout.
+- **Export**: CSV schema 3 (`lastEditedAt`, `unilateral`, `dropSet`, `cue`, `systemNotes`); `cloudExport` and
+  `hourlyTasks` redeployed.
+- **Owner data**: `scripts/owner-data-2026-12-14-train-round2.mts` (Push rear delt's carried-over baseline removed;
+  12 history cues moved to `systemNotes`).
+
+Dropbox app "Ignia Export" (App folder, `files.content.write` + `files.metadata.read`, redirect
+`ignia://cloud-export-return`); its key is in `public/cloudExport`.
+
+Published from the PC: iOS group `a215ce5c…` (`e6d2973e…`), Android vc 54 `c55a8e62…`, vc 53 `47effd03…`.
+
 ## 2026-12-14 — Train audit, scheduled cloud export (off), OTA
 
 Train audit (`docs/audits/train-audit-2026-12-14.md`): 18 findings, 16 fixed with tests.
