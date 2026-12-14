@@ -155,9 +155,8 @@ synchronous, so nothing else runs while the zone is switched. Pinned by `functio
 5. **Client id** → Firestore console → create `public/cloudExport`:
    `{ microsoftClientId: "<Application (client) ID>", microsoftTenant: "common" }`. World-readable like the rest of
    `public/` — a public client's id is not a secret. No build and no OTA needed for this value.
-6. **Deploy, in this order** (none done yet):
-   1. `firebase deploy --only firestore:rules` (the `settings/cloudExport` block; until then the app's settings write is
-      refused).
+6. **Turn it on** (rules and the `cloudExport` function, flag off, were deployed 2026-12-14):
+   1. ~~`firebase deploy --only firestore:rules`~~ done 2026-12-14.
    2. Set `CLOUD_EXPORT_ENABLED = true`, then `npm run build && firebase deploy --only functions:cloudExport,functions:hourlyTasks`
       (the build vendors core; a dev build is fine for functions, the hosting guard does not apply).
    3. Set `FEATURES.cloudExport: 'admin'` (owner first) and ship the OTA per platform (`build-android` skill; JS only —
