@@ -769,7 +769,7 @@ function TrendsScreen({ onRetry }: { onRetry: () => void }) {
             {progress && tdee.source === 'formula' && !incomplete ? (
               <Text style={styles.heroSub} testID="tdee-progress">
                 {progress.daysToGo > 0
-                  ? t('today.measureNext', { n: progress.daysToGo })
+                  ? plural(t, locale, 'today.measureNext', progress.daysToGo)
                   : plural(t, locale, 'today.measureWeighIns', progress.weighInsToGo)}
               </Text>
             ) : null}

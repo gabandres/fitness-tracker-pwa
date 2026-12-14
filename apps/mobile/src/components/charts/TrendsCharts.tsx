@@ -1110,6 +1110,10 @@ function ProteinTrendCardImpl({ keys, protein, carbs, fat, days, target, dayTarg
       bubbles.push([shortDate(key, locale), short, avgText, ...ms].filter(Boolean).join(' · '));
     });
     const logged = g.filter((v): v is number => v != null);
+    // Only today logged: the day in progress is not drawn, so the empty state
+    // says when it appears, as the calorie chart's band does (UX r6
+    // f-44-trends-new-U-WALK-4-1: "No food logged" right after a first log).
+    const todayOnly = logged.length === 0 && live >= 0 && (source.slice(-days)[live] ?? 0) > 0;
     const mean = logged.length ? Math.round(logged.reduce((s, v) => s + v, 0) / logged.length) : 0;
     const dayGoals = dayTargets?.slice(-days);
     const hit = goal > 0 ? g.filter((v, i) => v != null && v >= (dayGoals?.[i] || goal)).length : 0;
@@ -1146,9 +1150,11 @@ function ProteinTrendCardImpl({ keys, protein, carbs, fat, days, target, dayTarg
         ? isProtein
           ? t('trends.chart.proteinSummary', { days: k.length, avg: formatNumber(mean, locale) })
           : t('trends.chart.macroSummary', { days: k.length, avg: formatNumber(mean, locale), title })
-        : isProtein
-          ? t('trends.chart.proteinEmpty', { days: k.length })
-          : t('trends.chart.macroEmpty', { days: k.length, name }),
+        : todayOnly
+          ? t('trends.chart.leadTodayTomorrow')
+          : isProtein
+            ? t('trends.chart.proteinEmpty', { days: k.length })
+            : t('trends.chart.macroEmpty', { days: k.length, name }),
       goal > 0 && logged.length
         ? t(moved ? 'trends.chart.proteinSummaryTargetSteps' : 'trends.chart.proteinSummaryTarget', {
             g: formatNumber(goal, locale),
@@ -1190,7 +1196,7 @@ function ProteinTrendCardImpl({ keys, protein, carbs, fat, days, target, dayTarg
             })
           : t('trends.chart.macroTake', { g: formatNumber(mean, locale) })
       : null;
-    return { k, g, avg, labels, bubbles, summary, readout, marks, markLegend: milestoneLegend(marks, names, t, !hintSeen), logged: logged.length, title, targetStep };
+    return { k, g, avg, labels, bubbles, summary, readout, marks, markLegend: milestoneLegend(marks, names, t, !hintSeen), logged: logged.length, todayOnly, title, targetStep };
   }, [keys, protein, carbs, fat, macro, isProtein, days, goal, dayTargets, dayFloors, milestones, todayKey, t, locale, hintSeen]);
 
   // `good`, not the macro `protein` green: that one is tuned for fills and
@@ -1265,9 +1271,11 @@ function ProteinTrendCardImpl({ keys, protein, carbs, fat, days, target, dayTarg
       {view.logged === 0 ? (
         <>
           <Text style={styles.empty}>
-            {isProtein
-              ? t('trends.chart.proteinEmpty', { days: view.k.length })
-              : t('trends.chart.macroEmpty', { days: view.k.length, name: t(MACRO_NAME[macro as Exclude<MacroTab, 'protein'>]) })}
+            {view.todayOnly
+              ? t('trends.chart.leadTodayTomorrow')
+              : isProtein
+                ? t('trends.chart.proteinEmpty', { days: view.k.length })
+                : t('trends.chart.macroEmpty', { days: view.k.length, name: t(MACRO_NAME[macro as Exclude<MacroTab, 'protein'>]) })}
           </Text>
           {onLogFood ? (
             <PressScale

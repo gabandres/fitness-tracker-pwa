@@ -49,7 +49,7 @@ describe('HeroRings measured-burn progress', () => {
     );
     expect(getByTestId('measure-progress')).toBeTruthy();
     expect(getByText('5 of 14 logged days toward your measured maintenance')).toBeTruthy();
-    expect(getByText('Log 9 more and Ignia measures what you actually burn — no formula')).toBeTruthy();
+    expect(getByText('Log food on 9 more days and Ignia measures what you actually burn — no formula')).toBeTruthy();
   });
 
   it('names the weigh-ins once the days are all there', async () => {

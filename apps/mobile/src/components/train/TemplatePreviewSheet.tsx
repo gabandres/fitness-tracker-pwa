@@ -4,6 +4,7 @@ import { Touchable } from './Touchable';
 import { BottomSheet } from '@/components/BottomSheet';
 import { SheetHeader } from '@/components/SheetHeader';
 import { useLocale, useT } from '@/i18n';
+import { ACCESSIBILITY_FONT_SCALE, useStacked } from '@/lib/font-scale';
 import { useThemedStyles } from '@/lib/theme-context';
 import { useUnitSystem } from '@/lib/use-unit-system';
 import type { WorkoutSet, WorkoutTemplate } from '@/lib/workout';
@@ -59,6 +60,31 @@ export function TemplatePreviewSheet({
   const locale = useLocale();
   const styles = useThemedStyles(createStyles);
   const unitSystem = useUnitSystem();
+  // At accessibility sizes the buttons scroll with the list (UX r6
+  // r-template-card-P-IOS-01-1): fixed under it, two-line Start and Edit
+  // took the whole sheet at AX5, the list got no height and "Edit template"
+  // was cut off.
+  const footerInList = useStacked(ACCESSIBILITY_FONT_SCALE);
+  const footer = tpl ? (
+    <View style={styles.finishFooter} testID="template-preview-footer">
+      <Touchable
+        style={[styles.finishBtn, styles.finishFooterBtn]}
+        onPress={() => onStart(tpl)}
+        accessibilityRole="button"
+        testID="template-preview-start"
+      >
+        <Text style={styles.finishText}>{t('train.startNamed', { name: tpl.name })}</Text>
+      </Touchable>
+      <Touchable
+        style={styles.cancelBtn}
+        onPress={() => onEdit(tpl)}
+        accessibilityRole="button"
+        testID="template-preview-edit"
+      >
+        <Text style={styles.cancelText}>{t('train.editTemplate')}</Text>
+      </Touchable>
+    </View>
+  ) : null;
   return (
     <BottomSheet native visible={visible && tpl != null} onClose={onClose} contentStyle={styles.sheetBody} maxHeight="85%">
       {tpl ? (
@@ -110,25 +136,9 @@ export function TemplatePreviewSheet({
                 </View>
               );
             })}
+            {footerInList ? footer : null}
           </ScrollView>
-          <View style={styles.finishFooter}>
-            <Touchable
-              style={[styles.finishBtn, styles.finishFooterBtn]}
-              onPress={() => onStart(tpl)}
-              accessibilityRole="button"
-              testID="template-preview-start"
-            >
-              <Text style={styles.finishText}>{t('train.startNamed', { name: tpl.name })}</Text>
-            </Touchable>
-            <Touchable
-              style={styles.cancelBtn}
-              onPress={() => onEdit(tpl)}
-              accessibilityRole="button"
-              testID="template-preview-edit"
-            >
-              <Text style={styles.cancelText}>{t('train.editTemplate')}</Text>
-            </Touchable>
-          </View>
+          {footerInList ? null : footer}
         </View>
       ) : null}
     </BottomSheet>

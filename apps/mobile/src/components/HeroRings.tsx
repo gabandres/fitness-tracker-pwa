@@ -807,7 +807,7 @@ export function HeroRings({
             {progress.notEnoughCompleteDays && progress.daysToGo > 0
               ? t('today.maintenanceIncompleteHint')
               : progress.daysToGo > 0
-                ? t('today.measureNext', { n: progress.daysToGo })
+                ? plural(t, locale, 'today.measureNext', progress.daysToGo)
                 : plural(t, locale, 'today.measureWeighIns', progress.weighInsToGo)}
           </Text>
         </View>

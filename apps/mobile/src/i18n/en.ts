@@ -280,7 +280,8 @@ export const en = {
   'today.maintenanceProvisional': 'Still settling — part of this number is still the formula estimate. It shifts to your own data as the gaps roll off your record.',
   'today.maintenanceOutlier': '1 weigh-in ignored — a real jump in weight can look like a bad reading',
   'today.measureProgress': '{n} of {needed} logged days toward your measured maintenance',
-  'today.measureNext': 'Log {n} more and Ignia measures what you actually burn — no formula',
+  'today.measureNext.one': 'Log food on {n} more day and Ignia measures what you actually burn — no formula',
+  'today.measureNext.other': 'Log food on {n} more days and Ignia measures what you actually burn — no formula',
   // The complete-day rule (2026-10-24, `complete-day.ts`): said INSTEAD of a
   // maintenance number when fewer than 14 complete days remain.
   'today.maintenanceIncomplete': 'Maintenance: not enough complete days ({n} of {needed})',

@@ -550,7 +550,11 @@ function HistoryCalendarScreen({ onRetry }: { onRetry: () => void }) {
   );
 }
 
-const CELL = `${100 / 7}%`;
+// A hair UNDER a seventh (UX r6 s-history-N-FIGURE-1): seven exact
+// `100 / 7` % cells summed past the row's width in floating point on
+// iPhone SE (375 pt), so the grid wrapped after 6 and every date sat under
+// the wrong weekday. 14.2857 % × 7 = 99.9999 %: always 7 to a row.
+const CELL = `${Math.floor((100 / 7) * 1e4) / 1e4}%` as const;
 /** The month heading's cap: a heading, so it may grow past body size, but a
  *  long month ("noviembre de 2026") must still wrap between words. */
 const MONTH_MAX_SCALE = 2;

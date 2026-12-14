@@ -1,7 +1,7 @@
 import Ionicons from '@/components/Icon';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Modal, Platform, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Modal, Platform, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ALL_ORIENTATIONS } from '@/lib/content-width';
 import { OffLookupError, type FoodSource } from '@macrolog/core';
@@ -338,7 +338,16 @@ export function BarcodeScanner({ visible, onClose, onPick, onDenied, onEnterFrom
             {/* Everything over the feed sits on a dark glass panel (A8): white
                 text straight on a camera image measured 1.3–1.5:1 over a
                 bright label, which is what a barcode usually is. */}
-            <View style={[styles.overlay, { pointerEvents: 'box-none' }]}>
+            {/* Scrolls when it does not fit (UX r6 s-barcode-P-IOS-01-1): at
+                the largest text size the centred panel ran past both ends,
+                the title under the clock, "Type the number" and Cancel off
+                the bottom. Centred as before whenever it fits. */}
+            <ScrollView
+              style={StyleSheet.absoluteFill}
+              contentContainerStyle={styles.overlay}
+              keyboardShouldPersistTaps="handled"
+              testID="barcode-overlay"
+            >
               {/* What happens after the scan, under the instruction (S25 r19
                   BAR-1): nothing said the food is shown to check first. */}
               <View style={[styles.glass, { alignItems: 'center', maxWidth: 340 }]} testID="barcode-hint">
@@ -468,7 +477,7 @@ export function BarcodeScanner({ visible, onClose, onPick, onDenied, onEnterFrom
                   <Text style={styles.cancelText}>{t('common.cancel')}</Text>
                 </TouchableOpacity>
               </View>
-            </View>
+            </ScrollView>
           </View>
         )}
       </SafeAreaView>
@@ -482,7 +491,7 @@ const createStyles = ({ colors }: Theme) => StyleSheet.create({
   screen: { flex: 1, backgroundColor: '#000' },
   fill: { flex: 1 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: space.xl, gap: space.md },
-  overlay: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center', gap: space.lg, paddingHorizontal: space.lg },
+  overlay: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', gap: space.lg, paddingHorizontal: space.lg, paddingVertical: space.lg },
   // The dark glass behind anything drawn on the feed (A8). Fixed, not themed:
   // the surface underneath is a camera image in both themes.
   glass: {

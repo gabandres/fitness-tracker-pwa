@@ -312,7 +312,7 @@ describe('the hero', () => {
       }),
     );
     const view = await render(<Trends />);
-    expect(view.getByTestId('tdee-progress')).toHaveTextContent(/Log 5 more/);
+    expect(view.getByTestId('tdee-progress')).toHaveTextContent(/Log food on 5 more days/);
   });
 
   it('prints no number when there are not enough complete days — it says so instead', async () => {
