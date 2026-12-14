@@ -3,7 +3,9 @@ import { CLOUD_EXPORT_DEFAULTS, type CloudExportSettings, type ExportLedgerEntry
 import { buildCsv } from "../src/_core/csv-export";
 import { CloudExportError, requestWithRetry, type HttpDeps } from "../src/cloud-export/http";
 import { DEFAULT_CHUNK, OneDriveProvider, UPLOAD_UNIT, redeemAuthCode, scopesFor } from "../src/cloud-export/onedrive";
-import { DropboxProvider, GoogleDriveProvider, type CloudExportProvider, type FolderRef, type ProviderSession } from "../src/cloud-export/provider";
+import { DropboxProvider, headerJson, redeemDropboxCode } from "../src/cloud-export/dropbox";
+import { DRIVE_FILE_SCOPE, GoogleDriveProvider, redeemServerAuthCode } from "../src/cloud-export/googledrive";
+import type { CloudExportProvider, FolderRef, ProviderSession } from "../src/cloud-export/provider";
 import { inTimeZone, uploadAndPrune } from "../src/cloud-export/runner";
 
 /**
@@ -251,15 +253,131 @@ describe("OneDrive provider", () => {
   });
 });
 
-describe("stub providers", () => {
-  it("Google Drive and Dropbox refuse with the typed not-implemented error", async () => {
-    for (const p of [new GoogleDriveProvider(), new DropboxProvider()]) {
-      for (const call of [() => p.refresh(), () => p.ensureFolder(), () => p.upload(), () => p.delete()]) {
-        const err = await (call as () => Promise<unknown>)().catch((e) => e);
-        expect(err).toBeInstanceOf(CloudExportError);
-        expect(err.code).toBe("not-implemented");
-      }
-    }
+const GOOGLE = { clientId: "web-client.apps.googleusercontent.com", clientSecret: "s3cret" };
+const gtoken = () => () => json(200, { access_token: "gat", expires_in: 3599 });
+
+describe("Google Drive provider", () => {
+  it("redeems the SDK's server auth code with the web client's secret and an empty redirect URI", async () => {
+    const { http, calls } = fakeHttp([() => json(200, { access_token: "a", refresh_token: "grt", scope: `openid ${DRIVE_FILE_SCOPE}` })]);
+    expect(await redeemServerAuthCode(http, GOOGLE, "4/code")).toEqual({ refreshToken: "grt" });
+    expect(form(calls[0].body)).toEqual({ code: "4/code", client_id: GOOGLE.clientId, client_secret: "s3cret", grant_type: "authorization_code", redirect_uri: "" });
+  });
+
+  it("refuses a grant without drive.file (unticked on Google's consent) and revokes it", async () => {
+    const { http, calls } = fakeHttp([() => json(200, { access_token: "a", refresh_token: "grt", scope: "openid email" }), () => empty(200)]);
+    const err = await redeemServerAuthCode(http, GOOGLE, "4/code").catch((e) => e);
+    expect(err.code).toBe("forbidden");
+    expect(calls[1].url).toBe("https://oauth2.googleapis.com/revoke");
+  });
+
+  it("no refresh token (not a first consent): revokes the grant and asks to connect again", async () => {
+    const { http, calls } = fakeHttp([() => json(200, { access_token: "a", scope: DRIVE_FILE_SCOPE }), () => empty(200)]);
+    const err = await redeemServerAuthCode(http, GOOGLE, "4/code").catch((e) => e);
+    expect(err.code).toBe("retry");
+    expect(form(calls[1].body)).toEqual({ token: "a" });
+  });
+
+  it("an invalid_grant on refresh means the user must connect again", async () => {
+    const { http } = fakeHttp([() => json(400, { error: "invalid_grant" })]);
+    const err = await new GoogleDriveProvider(http, session(), async () => GOOGLE).refresh().catch((e) => e);
+    expect(err.code).toBe("disconnected");
+  });
+
+  it("walks the folder path by name, creating what is missing under the last folder found", async () => {
+    const { http, calls } = fakeHttp([
+      gtoken(),
+      () => json(200, { files: [{ id: "F-FAMILY" }] }),
+      () => json(200, { files: [] }),
+      () => json(200, { id: "F-IGNIA" }),
+    ]);
+    const p = new GoogleDriveProvider(http, session(), async () => GOOGLE);
+    expect(await p.ensureFolder("Family/Ignia's")).toEqual({ id: "F-IGNIA" });
+    const q1 = new URL(calls[1].url).searchParams.get("q");
+    expect(q1).toBe("name = 'Family' and 'root' in parents and trashed = false and mimeType = 'application/vnd.google-apps.folder'");
+    expect(new URL(calls[2].url).searchParams.get("q")).toContain("name = 'Ignia\\'s' and 'F-FAMILY' in parents");
+    expect(JSON.parse(String(calls[3].body))).toEqual({ name: "Ignia's", mimeType: "application/vnd.google-apps.folder", parents: ["F-FAMILY"] });
+    expect(calls[3].headers.authorization).toBe("Bearer gat");
+  });
+
+  it("creates a new file with a resumable session, then one PUT of the bytes", async () => {
+    const { http, calls } = fakeHttp([
+      gtoken(),
+      () => json(200, { files: [] }),
+      () => empty(200, { location: "https://upload.example/s1" }),
+      () => json(200, { id: "G-1", name: "ignia-export-2026-12-14.csv" }),
+    ]);
+    const p = new GoogleDriveProvider(http, session(), async () => GOOGLE);
+    expect(await p.upload({ id: "F" }, "ignia-export-2026-12-14.csv", new Uint8Array(10))).toEqual({ itemId: "G-1", name: "ignia-export-2026-12-14.csv" });
+    expect(calls[2].method).toBe("POST");
+    expect(calls[2].url).toContain("/upload/drive/v3/files?uploadType=resumable");
+    expect(JSON.parse(String(calls[2].body))).toEqual({ name: "ignia-export-2026-12-14.csv", mimeType: "text/csv", parents: ["F"] });
+    expect(calls[3].url).toBe("https://upload.example/s1");
+    expect((calls[3].body as Uint8Array).byteLength).toBe(10);
+  });
+
+  it("updates -latest.csv in place (same file id) instead of making a second one", async () => {
+    const { http, calls } = fakeHttp([
+      gtoken(),
+      () => json(200, { files: [{ id: "G-LATEST" }] }),
+      () => empty(200, { location: "https://upload.example/s2" }),
+      () => json(200, { id: "G-LATEST", name: "ignia-export-latest.csv" }),
+    ]);
+    const p = new GoogleDriveProvider(http, session(), async () => GOOGLE);
+    expect((await p.upload({ id: "F" }, "ignia-export-latest.csv", new Uint8Array(3))).itemId).toBe("G-LATEST");
+    expect(calls[2].method).toBe("PATCH");
+    expect(calls[2].url).toContain("/upload/drive/v3/files/G-LATEST?uploadType=resumable");
+  });
+
+  it("a full Drive is quota-exceeded; a deleted file is gone, not an error", async () => {
+    const full = fakeHttp([gtoken(), () => json(200, { files: [] }), () => json(403, { error: { errors: [{ reason: "storageQuotaExceeded" }] } })]);
+    const err = await new GoogleDriveProvider(full.http, session(), async () => GOOGLE).upload({ id: "F" }, "a.csv", new Uint8Array(1)).catch((e) => e);
+    expect(err.code).toBe("quota-exceeded");
+    const gone = fakeHttp([gtoken(), () => empty(404)]);
+    expect(await new GoogleDriveProvider(gone.http, session(), async () => GOOGLE).delete("G-OLD")).toBe("gone");
+  });
+});
+
+describe("Dropbox provider", () => {
+  const dsession = () => session({ clientId: "appkey123", scopeMode: "appFolder" });
+
+  it("redeems the PKCE code as a public client (app key, verifier, no secret)", async () => {
+    const { http, calls } = fakeHttp([() => json(200, { access_token: "a", refresh_token: "drt" })]);
+    const r = await redeemDropboxCode(http, { appKey: "appkey123", code: "c", codeVerifier: "v".repeat(43), redirectUri: "ignia://cloud-export-return" });
+    expect(r).toEqual({ refreshToken: "drt" });
+    expect(form(calls[0].body)).toEqual({ code: "c", grant_type: "authorization_code", client_id: "appkey123", code_verifier: "v".repeat(43), redirect_uri: "ignia://cloud-export-return" });
+    expect(form(calls[0].body).client_secret).toBeUndefined();
+  });
+
+  it("refreshes with the app key only", async () => {
+    const { http, calls } = fakeHttp([() => json(200, { access_token: "dat" })]);
+    await new DropboxProvider(http, dsession()).refresh();
+    expect(form(calls[0].body)).toEqual({ grant_type: "refresh_token", refresh_token: "rt-1", client_id: "appkey123" });
+  });
+
+  it("makes the folder inside the app folder; an existing folder is fine, a file there is not", async () => {
+    const ok = fakeHttp([() => json(200, { access_token: "dat" }), () => json(409, { error_summary: "path/conflict/folder/.." })]);
+    expect(await new DropboxProvider(ok.http, dsession()).ensureFolder("Ignia Exports")).toEqual({ id: "/Ignia Exports" });
+    expect(JSON.parse(String(ok.calls[1].body))).toEqual({ path: "/Ignia Exports", autorename: false });
+    const file = fakeHttp([() => json(200, { access_token: "dat" }), () => json(409, { error_summary: "path/conflict/file/.." })]);
+    expect((await new DropboxProvider(file.http, dsession()).ensureFolder("Ignia Exports").catch((e) => e)).code).toBe("folder-invalid");
+  });
+
+  it("uploads with overwrite and an ASCII-only Dropbox-API-Arg header; keeps the id", async () => {
+    const { http, calls } = fakeHttp([() => json(200, { access_token: "dat" }), () => json(200, { id: "id:abc", name: "ignia-export-latest.csv" })]);
+    const item = await new DropboxProvider(http, dsession()).upload({ id: "/Exportación" }, "ignia-export-latest.csv", new Uint8Array(5));
+    expect(item).toEqual({ itemId: "id:abc", name: "ignia-export-latest.csv" });
+    const arg = calls[1].headers["dropbox-api-arg"];
+    expect(/^[\x00-\x7f]*$/.test(arg)).toBe(true);
+    expect(JSON.parse(arg)).toEqual({ path: "/Exportación/ignia-export-latest.csv", mode: "overwrite", mute: true, strict_conflict: false });
+    expect(headerJson({ p: "ó" })).toBe('{"p":"\\u00f3"}');
+  });
+
+  it("deletes by id; a file already gone is not an error; a full Dropbox is quota-exceeded", async () => {
+    const gone = fakeHttp([() => json(200, { access_token: "dat" }), () => json(409, { error_summary: "path_lookup/not_found/." })]);
+    expect(await new DropboxProvider(gone.http, dsession()).delete("id:old")).toBe("gone");
+    expect(JSON.parse(String(gone.calls[1].body))).toEqual({ path: "id:old" });
+    const full = fakeHttp([() => json(200, { access_token: "dat" }), () => json(409, { error_summary: "path/insufficient_space/." })]);
+    expect((await new DropboxProvider(full.http, dsession()).upload({ id: "/F" }, "a.csv", new Uint8Array(1)).catch((e) => e)).code).toBe("quota-exceeded");
   });
 });
 

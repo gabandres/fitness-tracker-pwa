@@ -1,5 +1,4 @@
 import type { CloudExportProviderId, CloudExportScopeMode } from "../_core/cloud-export";
-import { CloudExportError } from "./http";
 
 /** A folder the provider resolved or created. */
 export interface FolderRef {
@@ -32,54 +31,19 @@ export interface CloudExportProvider {
   upload(folder: FolderRef, name: string, bytes: Uint8Array): Promise<UploadedItem>;
   /** `gone` = the item was already deleted (by the user); not an error. */
   delete(itemId: string): Promise<"deleted" | "gone">;
+  /** Disconnect: end the grant at the provider, best effort. Absent where the
+   *  provider has no per-app revoke (Microsoft personal accounts). */
+  revoke?(): Promise<void>;
 }
 
 /** What a provider needs to act for one user. */
 export interface ProviderSession {
   refreshToken: string;
   scopeMode: CloudExportScopeMode;
-  /** The app registration the grant was issued to. */
+  /** The app registration the grant was issued to (Microsoft client id,
+   *  Google web client id, Dropbox app key). */
   clientId: string;
   tenant: string;
   /** Called with a newly issued refresh token, to be stored. */
   onRotate: (refreshToken: string) => void;
-}
-
-/**
- * NOT IMPLEMENTED — Google Drive (`drive.file`) and Dropbox (app folder).
- * They exist so the interface is real and the provider choice is a stored
- * value rather than an assumption; every call refuses with the typed
- * `not-implemented` error, which the run records like any other failure.
- */
-class NotImplementedProvider implements CloudExportProvider {
-  constructor(readonly id: CloudExportProviderId) {}
-  private refuse(): never {
-    throw new CloudExportError("not-implemented");
-  }
-  async refresh(): Promise<void> {
-    this.refuse();
-  }
-  async ensureFolder(): Promise<FolderRef> {
-    this.refuse();
-  }
-  async upload(): Promise<UploadedItem> {
-    this.refuse();
-  }
-  async delete(): Promise<"deleted" | "gone"> {
-    this.refuse();
-  }
-}
-
-/** STUB: Google Drive, scope `drive.file`. Not implemented. */
-export class GoogleDriveProvider extends NotImplementedProvider {
-  constructor() {
-    super("googleDrive");
-  }
-}
-
-/** STUB: Dropbox, app-folder access. Not implemented. */
-export class DropboxProvider extends NotImplementedProvider {
-  constructor() {
-    super("dropbox");
-  }
 }

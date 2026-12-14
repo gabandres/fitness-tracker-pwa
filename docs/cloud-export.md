@@ -1,8 +1,8 @@
 # Scheduled cloud export
 
 Opt-in: once a day, the user's full Ignia CSV (the same file as Settings → Export) is written to a folder in their
-cloud storage. **Built 2026-12-14, OFF behind two flags, nothing deployed.** OneDrive is implemented; Google Drive and
-Dropbox are typed stubs; iCloud is out of scope (below).
+cloud storage: **OneDrive, Google Drive or Dropbox**, one at a time. Built 2026-12-14; on for the owner
+(`FEATURES.cloudExport: 'admin'`). iCloud Drive is not built (below).
 
 ## What runs where
 
@@ -12,7 +12,9 @@ Dropbox are typed stubs; iCloud is out of scope (below).
 | Raw Firestore docs → `buildCsv` input, through core's mappers | `@macrolog/core` (pure) | `packages/core/src/export-dataset.ts` |
 | The run: read the account, build the CSV, upload, prune, record | Cloud Functions, **inside the existing hourly dispatcher** | `functions/src/cloud-export/runner.ts`, `hourly-tasks.ts` |
 | OneDrive (Graph), token endpoint, chunked upload | Cloud Functions | `functions/src/cloud-export/onedrive.ts` |
-| Provider interface + Google Drive / Dropbox stubs | Cloud Functions | `functions/src/cloud-export/provider.ts` |
+| Google Drive (Drive v3, resumable upload) | Cloud Functions | `functions/src/cloud-export/googledrive.ts`, `google-client.ts` |
+| Dropbox (API v2, app folder) | Cloud Functions | `functions/src/cloud-export/dropbox.ts` |
+| Provider interface (refresh, ensureFolder, upload, delete, revoke) | Cloud Functions | `functions/src/cloud-export/provider.ts` |
 | Connect / disconnect / export now | ONE callable, `cloudExport` | `functions/src/cloud-export/callable.ts` |
 | Push on failure | Cloud Functions (Expo push API) | `functions/src/cloud-export/notify.ts` |
 | Settings screen, consent (auth code + PKCE) | the app | `apps/mobile/src/app/settings-cloud-export.tsx`, `src/lib/cloud-export.ts` |
@@ -38,17 +40,25 @@ synchronous, so nothing else runs while the zone is switched. Pinned by `functio
 1. **Settings** — the app writes `users/{uid}/settings/cloudExport`: `enabled, provider, folderPath, localTime (HH:MM),
    timeZone (IANA, the device's), keep (1–365, default 30), jsonTwin (default false), updatedAt`. The whole doc on
    every write; `firestore.rules` (`isValidCloudExportSettings`) accepts nothing else.
-2. **Connect** — the app reads the client id from `public/cloudExport`, runs auth code + PKCE in the system browser
-   (`expo-auth-session` `AuthRequest`, redirect `ignia://cloud-export-return`), and sends `code`, `codeVerifier` and
-   `redirectUri` to the `cloudExport` callable (`action: 'connect'`). The server redeems them at
-   `login.microsoftonline.com/{tenant}/oauth2/v2.0/token` (no secret), keeps only the refresh token in
-   `cloudExportTokens/{uid}`, and writes `users/{uid}/integrations/cloudExport` `{ connected: true, … }`.
+2. **Connect** — sends a one-time code to the `cloudExport` callable (`action: 'connect'`, `provider`), which redeems
+   it, keeps only the refresh token in `cloudExportTokens/{uid}`, and writes `users/{uid}/integrations/cloudExport`
+   `{ connected: true, provider, … }`. Connecting a different provider than the last one empties the retention ledger
+   (`ledgerProvider`): item ids from one drive mean nothing in another.
+   - **OneDrive / Dropbox**: the app reads the client id / app key from `public/cloudExport`, runs auth code + PKCE in
+     the system browser (`expo-auth-session` `AuthRequest`, redirect `ignia://cloud-export-return`) and sends `code`,
+     `codeVerifier`, `redirectUri`. Redeemed with no secret at `login.microsoftonline.com/{tenant}/oauth2/v2.0/token` /
+     `api.dropboxapi.com/oauth2/token` (`token_access_type=offline`).
+   - **Google Drive**: no browser round trip. The Google Sign-In SDK already in the binary is re-configured for one
+     sign-in with `scopes: [drive.file]`, `offlineAccess`, `forceCodeForRefreshToken`, which returns a
+     `serverAuthCode`; the SDK is then put back to its sign-in configuration and signed out. The server redeems the
+     code with Firebase Auth's own Google web client (below), `redirect_uri: ""`, and refuses a grant without
+     `drive.file` or without a refresh token (it revokes what it got).
 3. **The hourly tick** (`runCloudExportTick`, one more entry in `hourlyTasks`' `allSettled` list): lists
    `cloudExportTokens` (connected accounts only), reads each one's settings and run state, and for an account whose
    local time has passed today and whose local date has no success yet (`runDue`), runs it.
 4. **A run** (`runForUser`, also what "Export now" calls): takes a 5-minute lease
    (`users/{uid}/private/cloudExport`, transaction) so the tick and Export now never overlap; refreshes the access token
-   (Microsoft rotates the refresh token; the new one is stored); reads the 14 collections the app's export reads, with
+   (Microsoft rotates the refresh token, Google and Dropbox keep theirs; a new one is stored); reads the 14 collections the app's export reads, with
    the app's own query shapes; builds the CSV with `exportDataFromDocs` + `buildCsv`; ensures the folder (creating
    missing segments); uploads `ignia-export-YYYY-MM-DD.csv` (local date of the run), `ignia-export-latest.csv`
    (overwritten) and, if on, `ignia-export-YYYY-MM-DD.json` (`{ exportSchemaVersion, rows: [{column: value}] }`);
@@ -71,7 +81,8 @@ synchronous, so nothing else runs while the zone is switched. Pinned by `functio
 
 - Inside a run, each request retries 429 / 5xx / network errors after 1 s, 4 s, 16 s, or after the server's
   `Retry-After` (up to 60 s; longer → the run fails `rate-limited` and the next tick tries). 4xx is never retried.
-  A 401 from Graph refreshes the token once and retries.
+  A 401 refreshes the token once and retries. A full drive (`storageQuotaExceeded`, `insufficient_space`, Graph 507)
+  is `quota-exceeded`.
 - Stored per account: `lastSuccessAt`, `lastFailureAt`, `lastError` (a code from `CLOUD_EXPORT_ERROR_CODES`, never a
   message), `consecutiveFailures` (failed runs), `consecutiveFailedDays` (failed local dates).
 - **Notice**: on the failure that makes two consecutive failed DATES (not per retry, not per run), once per streak; a
@@ -84,7 +95,11 @@ synchronous, so nothing else runs while the zone is switched. Pinned by `functio
 
 ## Security
 
-- **Scopes (delegated, least privilege)**, chosen at Connect:
+- **Google Drive**: `drive.file` only (non-sensitive, on the consent screen's Data Access since 2026-12-14): Ignia sees
+  only the files and folders it created. The folder path is walked by name from My Drive, created as needed.
+- **Dropbox**: an app-folder app, scopes `files.content.write files.metadata.read`: Ignia reaches only
+  `Apps/Ignia Export/`, and the typed folder sits inside it.
+- **OneDrive scopes (delegated, least privilege)**, chosen at Connect:
   - `Files.ReadWrite.AppFolder` + `offline_access` — Ignia can reach only `Apps/<app registration name>/`. The typed
     folder is ignored. Least privilege; the location is fixed.
   - `Files.ReadWrite` + `offline_access` — needed for a user-chosen path such as `Family/Health/Gabriel/Ignia
@@ -100,10 +115,11 @@ synchronous, so nothing else runs while the zone is switched. Pinned by `functio
   codec that sealed it, so an envelope codec (KMS-wrapped data key, AES-GCM) drops in without a migration.
 - **Logs and URLs**: log lines carry the trigger and an error code only (`cloudExport: scheduled run failed
   (network)`) — never a uid, email, path, file name, provider message or row. The only URLs built are Microsoft's,
-  carrying the user's own folder path and item ids to the user's own drive.
+  carrying the user's own folder path and item ids to the user's own drive (Graph, Drive v3, Dropbox API v2).
 - **Callable**: signed-in callers only, always acting on their own uid. The redirect URI must be `ignia://…`; the PKCE
   verifier is shape-checked; Export now has a 2-minute cooldown and shares the run lease.
-- **Disconnect** deletes the token doc. Microsoft has no endpoint that revokes ONE app's refresh token
+- **Disconnect** revokes the grant where the provider allows it (Google `oauth2.googleapis.com/revoke`, Dropbox
+  `auth/token/revoke`), then deletes the token doc. Microsoft has no endpoint that revokes ONE app's refresh token
   (`revokeSignInSessions` signs the user out everywhere), so the user removes the app's access at
   account.live.com/consent/Manage (personal) or myapps.microsoft.com (work). Files already written stay.
 - **GDPR**: `settings` joined `USER_SUBCOLLECTIONS` (erased and exported); `cloudExportTokens/{uid}` is erased with the
@@ -113,7 +129,11 @@ synchronous, so nothing else runs while the zone is switched. Pinned by `functio
 ## Cost
 
 - **No new Cloud Scheduler job** (the free 3 are spent): one entry in the existing hourly dispatcher.
-- **No new secret** (public client; no client secret, no KMS).
+- **No new secret.** OneDrive and Dropbox are public clients (PKCE, no secret). Google's code redemption needs a client
+  secret: the server reads Firebase Auth's own Google provider config (Identity Toolkit admin API,
+  `defaultSupportedIdpConfigs/google.com`, with the function's service account; cached per instance) instead of a 7th
+  Secret Manager version. Rotating that secret in the Firebase console therefore rotates this one too.
+- **Drive API** enabled on the project (`drive.googleapis.com`; no charge).
 - **One new Cloud Run service**, the `cloudExport` callable (connect, disconnect and export now in one function
   rather than three); no `minInstances`, so idle costs nothing.
 - **Firestore reads**, while the server flag is on:
@@ -122,7 +142,7 @@ synchronous, so nothing else runs while the zone is switched. Pinned by `functio
     in the 14 exported collections** (one read each) + ~3 writes (state, status, rotated token). An account with
     10,000 documents spends ~10,010 reads per run — a fifth of the 50,000/day free tier — once a day, plus once per
     Export now. The JSON twin and retention add no reads.
-- Egress: one ~1–3 MB file (two with JSON) a day to Microsoft.
+- Egress: one ~1–3 MB file (two with JSON) a day to the user's provider.
 - The hourly dispatcher's envelope (512 MiB, 540 s) holds; the tick stops starting new runs after 360 s.
 
 ## Flags to flip
@@ -131,7 +151,7 @@ synchronous, so nothing else runs while the zone is switched. Pinned by `functio
 |---|---|---|
 | `CLOUD_EXPORT_ENABLED` | `functions/src/cloud-export/runner.ts` | `true` since 2026-12-14 (`false`: the tick returns at once, the callable refuses) |
 | `FEATURES.cloudExport` | `apps/mobile/src/lib/features.ts` | `'admin'` (owner only) since 2026-12-14; `false` hides the row and the screen |
-| `public/cloudExport` | Firestore doc | written 2026-12-14 (absent: Connect says "isn't set up yet") |
+| `public/cloudExport` | Firestore doc | `microsoftClientId`, `microsoftTenant`, `dropboxAppKey` (a missing key: that provider's Connect says "isn't set up yet") |
 
 ## Owner steps to connect OneDrive
 
@@ -151,11 +171,19 @@ OneDrive** → sign in → turn **Daily export** on → check the folder, time a
 Set `FEATURES.cloudExport: true` (and OTA) to open it to everyone. "Allow public client flows" stays off unless the
 code redemption fails with `AADSTS7000218`.
 
-## Not built / out of scope
+## Google Drive and Dropbox setup
 
-- **Google Drive** (`drive.file`) and **Dropbox** (app folder): `GoogleDriveProvider` / `DropboxProvider` throw the
-  typed `not-implemented` error; the app lists them as "Coming soon". Each needs its own OAuth registration and an
-  implementation of the four interface methods.
+Done 2026-12-14:
+- **Google**: no new client. Firebase Auth's Google web client
+  (`647810616435-jkiccn16plimkv9smp7ki8m90ghhocsh.apps.googleusercontent.com`) redeems the code; `drive.file` added
+  under Google Auth Platform → Data Access; Audience is "In production", so no test-user list and no verification
+  (a non-sensitive scope).
+- **Dropbox**: app "Ignia Export" (Scoped access, App folder) in the owner's Dropbox developer console; permissions
+  `files.content.write`, `files.metadata.read`; redirect URI `ignia://cloud-export-return`; its app key in
+  `public/cloudExport.dropboxAppKey`. A development-status Dropbox app accepts up to 500 users; past that it needs
+  Dropbox's production approval.
+
+## Not built / out of scope
 - **iCloud Drive**: no server API. It needs a native module (an iCloud Documents container entitlement, file
   coordination) and `BGTaskScheduler` to run without the app open — a new binary per platform. The fallback, if ever
   wanted, is "export at the next app open" from the device; not built.

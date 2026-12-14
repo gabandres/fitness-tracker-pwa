@@ -25,12 +25,11 @@
 
 // ─── Settings ─────────────────────────────────────────────────────
 
-/** Storage providers. Only OneDrive is implemented; the others are typed so
- *  the interface is real, and refuse with `not-implemented` server-side. */
+/** Storage providers. */
 export type CloudExportProviderId = 'onedrive' | 'googleDrive' | 'dropbox';
 export const CLOUD_EXPORT_PROVIDERS: readonly CloudExportProviderId[] = ['onedrive', 'googleDrive', 'dropbox'];
 /** The providers a user can actually connect today. */
-export const CLOUD_EXPORT_AVAILABLE_PROVIDERS: readonly CloudExportProviderId[] = ['onedrive'];
+export const CLOUD_EXPORT_AVAILABLE_PROVIDERS: readonly CloudExportProviderId[] = ['onedrive', 'googleDrive', 'dropbox'];
 
 /**
  * How much of the user's drive the grant reaches.
@@ -247,7 +246,12 @@ export type CloudExportErrorCode =
   | 'quota-exceeded'
   | 'bad-request'
   | 'folder-invalid'
-  | 'internal';
+  | 'internal'
+  /** Connect only: the provider granted no refresh token; the grant was
+   *  revoked, so connecting again asks afresh. */
+  | 'retry'
+  /** Connect only: the provider's app registration is missing. */
+  | 'not-configured';
 
 export const CLOUD_EXPORT_ERROR_CODES: readonly CloudExportErrorCode[] = [
   'not-connected',
@@ -262,6 +266,8 @@ export const CLOUD_EXPORT_ERROR_CODES: readonly CloudExportErrorCode[] = [
   'bad-request',
   'folder-invalid',
   'internal',
+  'retry',
+  'not-configured',
 ];
 
 /** Server-only per-user run state (`users/{uid}/private/cloudExport`). Times

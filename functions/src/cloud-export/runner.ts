@@ -19,7 +19,10 @@ import { buildCsv, EXPORT_SCHEMA_VERSION } from "../_core/csv-export";
 import { EXPORT_COLLECTIONS, EXPORT_FASTS_LIMIT, exportDataFromDocs, type ExportDocs, type RawExportDoc } from "../_core/export-dataset";
 import { CloudExportError, errorCodeOf, realHttp, type HttpDeps } from "./http";
 import { OneDriveProvider } from "./onedrive";
-import { DropboxProvider, GoogleDriveProvider, type CloudExportProvider, type ProviderSession } from "./provider";
+import { DropboxProvider } from "./dropbox";
+import { googleClientForProject } from "./google-client";
+import { GoogleDriveProvider } from "./googledrive";
+import type { CloudExportProvider, ProviderSession } from "./provider";
 import { sendNotice } from "./notify";
 import {
   TOKENS_COLLECTION,
@@ -63,8 +66,8 @@ export function defaultDeps(db: Firestore): RunnerDeps {
     http: realHttp,
     providerFor: (grant, session) => {
       if (grant.provider === "onedrive") return new OneDriveProvider(realHttp, session);
-      if (grant.provider === "googleDrive") return new GoogleDriveProvider();
-      return new DropboxProvider();
+      if (grant.provider === "googleDrive") return new GoogleDriveProvider(realHttp, session, googleClientForProject);
+      return new DropboxProvider(realHttp, session);
     },
     notify: (uid, notice) => sendNotice(db, realHttp, uid, notice),
   };

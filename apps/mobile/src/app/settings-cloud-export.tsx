@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, StyleSheet, Text, TextInput, View } from 'react-native';
+import Ionicons from '@/components/Icon';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import {
   CLOUD_EXPORT_KEEP_MAX,
@@ -7,6 +8,7 @@ import {
   currentFailure,
   isValidLocalTime,
   normalizeFolderPath,
+  type CloudExportProviderId,
   type CloudExportScopeMode,
   type CloudExportSettings,
 } from '@macrolog/core';
@@ -18,7 +20,8 @@ import { ChoiceRow, SettingsSection, SwitchRow, createSettingsStyles } from '@/c
 import { type I18nKey, useLocale, useT } from '@/i18n';
 import { useAuth } from '@/lib/auth';
 import {
-  connectOneDrive,
+  connectProvider,
+  DROPBOX_APP_FOLDER,
   disconnectCloudExport,
   runCloudExportNow,
   useCloudExport,
@@ -55,8 +58,19 @@ const errorKey = (code: string): I18nKey => ERROR_KEY[code] ?? 'cloudExport.err.
 const CONNECT_KEY: Record<Exclude<ConnectOutcome, 'connected'>, I18nKey | null> = {
   cancelled: null,
   'not-configured': 'cloudExport.notConfigured',
+  retry: 'cloudExport.connectRetry',
+  denied: 'cloudExport.connectDenied',
   failed: 'cloudExport.connectFailed',
 };
+
+/** The providers, in the order the screen offers them. */
+const PROVIDERS: readonly { id: CloudExportProviderId; name: I18nKey; sub: I18nKey; icon: keyof typeof Ionicons.glyphMap }[] = [
+  { id: 'onedrive', name: 'cloudExport.providerOneDrive', sub: 'cloudExport.providerOneDriveSub', icon: 'logo-microsoft' },
+  { id: 'googleDrive', name: 'cloudExport.providerGoogleDrive', sub: 'cloudExport.providerGoogleDriveSub', icon: 'logo-google' },
+  { id: 'dropbox', name: 'cloudExport.providerDropbox', sub: 'cloudExport.providerDropboxSub', icon: 'logo-dropbox' },
+];
+const providerName = (id: CloudExportProviderId | undefined): I18nKey =>
+  PROVIDERS.find((p) => p.id === id)?.name ?? 'cloudExport.providerOneDrive';
 
 export default function SettingsCloudExport() {
   const t = useT();
@@ -69,6 +83,7 @@ export default function SettingsCloudExport() {
   const enabled = isFeatureOn(FEATURES.cloudExport, { isAdmin });
   const { settings, status, ready, save } = useCloudExport(enabled ? user?.uid : undefined);
   const [scopeMode, setScopeMode] = useState<CloudExportScopeMode>('folder');
+  const [choice, setChoice] = useState<CloudExportProviderId | null>(null);
   const [busy, setBusy] = useState<'connect' | 'disconnect' | 'run' | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [folderText, setFolderText] = useState(settings.folderPath);
@@ -84,6 +99,11 @@ export default function SettingsCloudExport() {
   }, [settings.folderPath, settings.localTime, settings.keep]);
 
   if (!enabled) return null;
+
+  // The provider shown: the connected one; before that, the user's pick, else
+  // the one saved last.
+  const picked: CloudExportProviderId = status.connected && status.provider ? status.provider : choice ?? settings.provider;
+  const name = t(providerName(picked));
 
   const write = (next: CloudExportSettings) => {
     setMessage(null);
@@ -114,10 +134,12 @@ export default function SettingsCloudExport() {
     haptics.tap();
     setBusy('connect');
     setMessage(null);
-    void connectOneDrive(scopeMode)
+    void connectProvider(picked, scopeMode)
       .then((o) => {
-        if (o === 'connected') haptics.success();
-        else {
+        if (o === 'connected') {
+          haptics.success();
+          if (settings.provider !== picked) write({ ...settings, provider: picked });
+        } else {
           const key = CONNECT_KEY[o];
           if (key) setMessage(t(key));
         }
@@ -129,8 +151,8 @@ export default function SettingsCloudExport() {
   const onDisconnect = () => {
     if (busy) return;
     confirm({
-      title: t('cloudExport.disconnectTitle'),
-      body: t('cloudExport.disconnectBody'),
+      title: t('cloudExport.disconnectTitle', { provider: name }),
+      body: t('cloudExport.disconnectBody', { provider: name }),
       confirmText: t('cloudExport.disconnect'),
       destructive: true,
       onConfirm: () => {
@@ -149,10 +171,10 @@ export default function SettingsCloudExport() {
     setMessage(null);
     void runCloudExportNow()
       .then((code) => {
-        if (code) setMessage(t(errorKey(code)));
+        if (code) setMessage(t(errorKey(code), { provider: name }));
         else {
           haptics.success();
-          setMessage(t('cloudExport.exportNowDone'));
+          setMessage(t('cloudExport.exportNowDone', { provider: name }));
         }
       })
       .finally(() => setBusy(null));
@@ -162,7 +184,7 @@ export default function SettingsCloudExport() {
   const failure = currentFailure(status);
   const attention =
     status.attention === 'disconnected'
-      ? t('cloudExport.attentionDisconnected')
+      ? t('cloudExport.attentionDisconnected', { provider: name })
       : status.attention === 'failing'
         ? t('cloudExport.attentionFailing')
         : null;
@@ -193,17 +215,58 @@ export default function SettingsCloudExport() {
         {/* ── Where ── */}
         <SettingsSection>{t('cloudExport.whereSection')}</SettingsSection>
         <View style={styles.card}>
-          <View style={styles.rowText}>
-            <Text style={styles.rowLabel}>{t('cloudExport.providerOneDrive')}</Text>
-            <Text style={styles.rowValue} testID="cloud-export-connection">
-              {status.connected ? t('cloudExport.connected') : t('cloudExport.notConnected')}
-            </Text>
-            <Text style={styles.rowSub} testID="cloud-export-coming-soon">
-              {t('cloudExport.comingSoon', { names: `${t('cloudExport.providerGoogleDrive')}, ${t('cloudExport.providerDropbox')}` })}
-            </Text>
-          </View>
-
           {off ? (
+            <View accessibilityRole="radiogroup" accessibilityLabel={t('cloudExport.whereSection')} style={local.providers}>
+              {PROVIDERS.map((p, i) => {
+                const on = picked === p.id;
+                return (
+                  <Touchable
+                    key={p.id}
+                    style={[local.provider, i > 0 && local.providerDivided]}
+                    onPress={() => {
+                      haptics.tap();
+                      setMessage(null);
+                      setChoice(p.id);
+                    }}
+                    disabled={busy !== null}
+                    accessibilityRole="radio"
+                    accessibilityState={{ selected: on, disabled: busy !== null }}
+                    accessibilityLabel={`${t(p.name)}, ${t(p.sub)}`}
+                    testID={`cloud-export-provider-${p.id}`}
+                  >
+                    <View style={[local.providerIcon, on && local.providerIconOn]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+                      <Ionicons name={p.icon} size={20} color={on ? colors.onFill : colors.ink} />
+                    </View>
+                    <View style={local.providerText}>
+                      <Text style={styles.rowLabel}>{t(p.name)}</Text>
+                      <Text style={styles.rowSub}>{t(p.sub)}</Text>
+                    </View>
+                    <Ionicons
+                      name={on ? 'checkmark-circle' : 'ellipse-outline'}
+                      size={22}
+                      color={on ? colors.tealSolid : colors.faint}
+                      accessibilityElementsHidden
+                      importantForAccessibility="no"
+                    />
+                  </Touchable>
+                );
+              })}
+            </View>
+          ) : (
+            <View style={local.connectedRow} testID="cloud-export-connected">
+              <View style={[local.providerIcon, local.providerIconOn]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+                <Ionicons name={PROVIDERS.find((p) => p.id === picked)?.icon ?? 'cloud-outline'} size={20} color={colors.onFill} />
+              </View>
+              <View style={local.providerText}>
+                <Text style={styles.rowLabel}>{name}</Text>
+                <Text style={local.connectedText} testID="cloud-export-connection">
+                  {t('cloudExport.connected')}
+                </Text>
+              </View>
+            </View>
+          )}
+
+          {off && picked === 'onedrive' ? (
             <View style={styles.blockDivided}>
               <ChoiceRow<CloudExportScopeMode>
                 label={t('cloudExport.access')}
@@ -219,7 +282,10 @@ export default function SettingsCloudExport() {
                 {t(scopeMode === 'appFolder' ? 'cloudExport.accessAppFolderSub' : 'cloudExport.accessFolderSub')}
               </Text>
             </View>
-          ) : status.scopeMode === 'appFolder' ? (
+          ) : null}
+          {picked === 'googleDrive' ? <Text style={styles.rowSub}>{t('cloudExport.googleDriveAccess')}</Text> : null}
+          {picked === 'dropbox' ? <Text style={styles.rowSub}>{t('cloudExport.dropboxAccess', { folder: DROPBOX_APP_FOLDER })}</Text> : null}
+          {!off && picked === 'onedrive' && status.scopeMode === 'appFolder' ? (
             <Text style={styles.rowSub}>{t('cloudExport.accessAppFolderSub')}</Text>
           ) : null}
 
@@ -228,12 +294,12 @@ export default function SettingsCloudExport() {
             onPress={off ? onConnect : onDisconnect}
             disabled={busy !== null}
             accessibilityRole="button"
-            accessibilityLabel={off ? t('cloudExport.connect') : t('cloudExport.disconnect')}
+            accessibilityLabel={off ? t('cloudExport.connectTo', { provider: name }) : t('cloudExport.disconnect')}
             accessibilityState={{ disabled: busy !== null, busy: busy === 'connect' || busy === 'disconnect' }}
             testID={off ? 'cloud-export-connect' : 'cloud-export-disconnect'}
           >
             <Text style={off ? styles.exportBtnText : styles.secondaryBtnText}>
-              {busy === 'connect' ? t('cloudExport.connecting') : off ? t('cloudExport.connect') : t('cloudExport.disconnect')}
+              {busy === 'connect' ? t('cloudExport.connecting') : off ? t('cloudExport.connectTo', { provider: name }) : t('cloudExport.disconnect')}
             </Text>
           </Touchable>
         </View>
@@ -260,7 +326,8 @@ export default function SettingsCloudExport() {
               autoCapitalize="none"
               autoCorrect={false}
               maxLength={400}
-              editable={status.scopeMode !== 'appFolder'}
+              // OneDrive's app-folder grant has no folder of its own; Dropbox's app folder holds this one.
+              editable={!(status.provider === 'onedrive' && status.scopeMode === 'appFolder')}
               placeholderTextColor={colors.faint}
               accessibilityLabel={t('cloudExport.folder')}
               accessibilityHint={t('cloudExport.folderHint')}
@@ -327,7 +394,7 @@ export default function SettingsCloudExport() {
           </Text>
           {failure && status.lastFailureAt != null ? (
             <Text style={styles.gateErr} testID="cloud-export-last-failure">
-              {t('cloudExport.lastFailure', { when: when(status.lastFailureAt), reason: t(errorKey(failure)) })}
+              {t('cloudExport.lastFailure', { when: when(status.lastFailureAt), reason: t(errorKey(failure), { provider: name }) })}
             </Text>
           ) : null}
           <Touchable
@@ -377,4 +444,19 @@ const createStyles = ({ colors }: Theme) =>
       fontSize: font.body,
     },
     action: { marginTop: space.md },
+    providers: { marginVertical: -space.xs },
+    provider: { flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: TARGET + space.md, paddingVertical: space.sm },
+    providerDivided: { borderTopWidth: 1, borderTopColor: colors.line },
+    providerIcon: {
+      width: 36,
+      height: 36,
+      borderRadius: radius.md,
+      alignItems: 'center',
+      justifyContent: 'center',
+      backgroundColor: colors.inputBg,
+    },
+    providerIconOn: { backgroundColor: colors.tealSolid },
+    providerText: { flex: 1, gap: 2 },
+    connectedRow: { flexDirection: 'row', alignItems: 'center', gap: space.md },
+    connectedText: { fontSize: font.body, color: colors.teal, fontWeight: '600', marginTop: 2 },
   });

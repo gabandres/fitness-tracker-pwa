@@ -31,8 +31,8 @@ describe('Scheduled cloud export screen', () => {
   it('opens on the defaults: off, not connected, the default folder, 03:00, keep 30', async () => {
     const ui = await render(<SettingsCloudExport />);
     expect(await ui.findByTestId('cloud-export-connect')).toHaveTextContent('Connect OneDrive');
-    expect(ui.getByTestId('cloud-export-connection')).toHaveTextContent('Not connected');
-    expect(ui.getByTestId('cloud-export-coming-soon')).toHaveTextContent('Coming soon: Google Drive, Dropbox');
+    expect(ui.getByTestId('cloud-export-provider-onedrive').props.accessibilityState).toMatchObject({ selected: true });
+    expect(ui.getByTestId('cloud-export-provider-googleDrive').props.accessibilityState).toMatchObject({ selected: false });
     expect(ui.getByTestId('cloud-export-folder').props.value).toBe('Ignia Exports');
     expect(ui.getByTestId('cloud-export-time').props.value).toBe('03:00');
     expect(ui.getByTestId('cloud-export-keep').props.value).toBe('30');
@@ -101,6 +101,35 @@ describe('Scheduled cloud export screen', () => {
     expect(ui.getByTestId('cloud-export-last-failure')).toHaveTextContent(/Your OneDrive is full\./);
     expect(ui.getByTestId('cloud-export-attention')).toHaveTextContent(/failed two days in a row/);
     expect(ui.queryByTestId('cloud-export-access-folder')).toBeNull();
+  });
+
+  it('offers all three providers; each names itself on Connect and says what it may reach', async () => {
+    const ui = await render(<SettingsCloudExport />);
+    await fireEvent.press(await ui.findByTestId('cloud-export-provider-googleDrive'));
+    expect(ui.getByTestId('cloud-export-connect')).toHaveTextContent('Connect Google Drive');
+    expect(ui.getByText(/see and change only the files Ignia makes/)).toBeTruthy();
+    expect(ui.queryByTestId('cloud-export-access-folder')).toBeNull();
+
+    await fireEvent.press(ui.getByTestId('cloud-export-provider-dropbox'));
+    expect(ui.getByTestId('cloud-export-connect')).toHaveTextContent('Connect Dropbox');
+    expect(ui.getByText(/only its own folder, Apps\/Ignia Export/)).toBeTruthy();
+    expect(ui.getByTestId('cloud-export-provider-dropbox').props.accessibilityState).toMatchObject({ selected: true });
+  });
+
+  it('connected to Dropbox: names Dropbox everywhere, and its folder stays editable (it lives in the app folder)', async () => {
+    const { Timestamp } = firestoreModule;
+    memory.seed(STATUS, {
+      connected: true,
+      provider: 'dropbox',
+      scopeMode: 'appFolder',
+      lastFailureAt: Timestamp.fromMillis(Date.parse('2026-12-14T07:05:00Z')),
+      lastError: 'quota-exceeded',
+    });
+    const ui = await render(<SettingsCloudExport />);
+    expect(await ui.findByTestId('cloud-export-connected')).toHaveTextContent(/Dropbox/);
+    expect(ui.getByTestId('cloud-export-last-failure')).toHaveTextContent(/Your Dropbox is full\./);
+    expect(ui.getByTestId('cloud-export-folder').props.editable).toBe(true);
+    expect(ui.queryByTestId('cloud-export-provider-onedrive')).toBeNull();
   });
 
   it('Export now calls the server path and says what happened', async () => {
