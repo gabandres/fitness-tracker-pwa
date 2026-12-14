@@ -1,0 +1,36 @@
+{
+  "page_length": {
+    "t-body": {
+      "screens": 2.07,
+      "source": "scroll",
+      "evidence": "scroll-en-dark-se.json",
+      "list_page": false
+    },
+    "t-settings": {
+      "screens": 4.16,
+      "source": "scroll",
+      "evidence": "scroll-en-dark-se.json",
+      "list_page": true
+    },
+    "t-today": {
+      "screens": 2.6,
+      "source": "scroll",
+      "evidence": "scroll-en-dark-se.json",
+      "list_page": true
+    },
+    "t-train": {
+      "screens": 1.09,
+      "source": "scroll",
+      "evidence": "scroll-en-dark-se.json",
+      "list_page": false
+    },
+    "t-trends": {
+      "screens": 2.24,
+      "source": "scroll",
+      "evidence": "scroll-en-dark-se.json",
+      "list_page": false
+    }
+  },
+  "viewport": null,
+  "combo": "en-dark-se"
+}

@@ -1,0 +1,59 @@
+{
+  "new": [
+    "ignia-f-44-trends-new-U-HIER-3-1",
+    "ignia-f-44-trends-new-U-WALK-4-1",
+    "ignia-f-44-trends-new-W-UNIT-1",
+    "ignia-f-45-train-new-W-VERB-1",
+    "ignia-f-47-body-new-U-EMPTY-3-1",
+    "ignia-r-editor-U-OTHER-1",
+    "ignia-r-template-card-P-IOS-01-1",
+    "ignia-s-add-mealtext-W-STYLE-1",
+    "ignia-s-barcode-P-IOS-01-1",
+    "ignia-s-food-detail-W-TERM-1",
+    "ignia-s-history-N-FIGURE-1",
+    "ignia-t-body-X-ignia-03-1",
+    "ignia-t-today-W-STYLE-1",
+    "ignia-t-trends-M-LEN-1-1",
+    "ignia-t-trends-M-TRUNC-2-1",
+    "ignia-t-trends-U-HIER-3-2"
+  ],
+  "open": [],
+  "fixed": [],
+  "regressed": [
+    "ignia-f-30-U-EMPTY-3-1",
+    "ignia-t-body-M-LEN-2-1",
+    "ignia-t-train-M-LEN-2-1"
+  ],
+  "closed": [
+    "ignia-f-43-trends-new-M-TRUNC-1-1",
+    "ignia-f-43-trends-new-OQ-1",
+    "ignia-f-45-U-HIER-1-1",
+    "ignia-f-45-U-HIER-3-1",
+    "ignia-r-finish-N-FIGURE-1",
+    "ignia-r-session-01-W-UNIT-1",
+    "ignia-r-session-01-X-ignia-03-1",
+    "ignia-r-session-bottom-M-TRUNC-1-1",
+    "ignia-r-template-card-M-TRUNC-1-1",
+    "ignia-r-template-card-U-OTHER-1",
+    "ignia-s-entry-edit-02-P-MOB-A11-1",
+    "ignia-s-entry-edit-02-P-MOB-A11-2",
+    "ignia-s-entry-edit-W-TERM-1",
+    "ignia-s-entry-menu-U-OTHER-1",
+    "ignia-s-measure-P-IOS-01-1",
+    "ignia-s-weight-W-STYLE-2",
+    "ignia-t-today-01-P-MOB-A14-1",
+    "ignia-t-today-X-ignia-03-1",
+    "ignia-t-train-P-IOS-01-2",
+    "ignia-t-train-P-MOB-A14-1",
+    "ignia-t-train-U-HIER-3-1",
+    "ignia-t-trends-M-LEN-2-1",
+    "ignia-t-trends-M-TRUNC-1-1",
+    "ignia-t-trends-N-FIGURE-1",
+    "ignia-t-trends-U-OTHER-1"
+  ],
+  "metric_regressions": [
+    "ignia-t-train-M-LEN-GROW-1"
+  ],
+  "score_delta": null,
+  "note": "no score in one of the rounds"
+}
