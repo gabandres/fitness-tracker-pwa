@@ -3,12 +3,13 @@ import { Text, TouchableOpacity, View } from 'react-native';
 import { AdaptiveRow } from '@/components/AdaptiveRow';
 import Ionicons from '@/components/Icon';
 import { type Recommendation, formatLoad } from '@macrolog/core';
-import { useT } from '@/i18n';
+import { useLocale, useT } from '@/i18n';
+import { formatDate } from '@/lib/date-format';
 import { useUnitSystem } from '@/lib/use-unit-system';
 import { useTheme, useThemedStyles } from '@/lib/theme-context';
 import { TARGET } from '@/theme';
 import { createStyles } from '@/components/train/train-styles';
-import { recommendationText } from '@/components/train/recommendation-text';
+import { basisText, recommendationText } from '@/components/train/recommendation-text';
 import type { I18nKey } from '@/i18n';
 
 /**
@@ -92,8 +93,12 @@ export function RecommendationNote({
   const unitSystem = useUnitSystem();
   const styles = useThemedStyles(createStyles);
   const { colors } = useTheme();
+  const locale = useLocale();
   const text = recommendationText(rec, unitSystem, t);
   if (!text) return null;
+  // One number and the session it comes from (train audit round 2, A1): it
+  // takes the place of the generic sentence and the number-heavy reason.
+  const basis = basisText(rec, unitSystem, t, (d) => formatDate(d, locale, { month: 'numeric', day: 'numeric' }));
 
   const invalid = rec.action === 'repeat-invalid';
   const plainKey = compact && !inline ? undefined : PLAIN[text.call];
@@ -151,8 +156,8 @@ export function RecommendationNote({
       {text.target ? (
         <Text style={styles.recTarget} testID={testID ? `${testID}-target` : undefined}>{text.target}</Text>
       ) : null}
-      {!inline && text.reason ? (
-        <Text style={styles.recReason} testID={testID ? `${testID}-reason` : undefined}>{text.reason}</Text>
+      {!inline && (compact && basis ? basis : text.reason) ? (
+        <Text style={styles.recReason} testID={testID ? `${testID}-reason` : undefined}>{compact && basis ? basis : text.reason}</Text>
       ) : null}
       {!compact && text.expect ? (
         <Text style={styles.recNote} testID={testID ? `${testID}-expect` : undefined}>{text.expect}</Text>
@@ -201,7 +206,9 @@ export function RecommendationNote({
             ? t('train.rec.plain.holdFrom', { load: text.load, from })
             : null
       : null;
-    const sentence = [lead ?? (plainKey ? t(plainKey) : text.headline), text.reason].filter(Boolean).join(' ');
+    const sentence = basis
+      ? [basis, from ? t('train.rec.basis.templateSays', { from }) : null].filter(Boolean).join(' ')
+      : [lead ?? (plainKey ? t(plainKey) : text.headline), text.reason].filter(Boolean).join(' ');
     return (
       <View style={styles.recBlock} testID={testID}>
         {acceptChip ? <View style={styles.recHeadRow}>{acceptChip}</View> : null}
@@ -232,8 +239,8 @@ export function RecommendationNote({
         {gear}
       </View>
       {templateLink}
-      {plainKey ? (
-        <Text style={styles.recPlain} testID={testID ? `${testID}-plain` : undefined}>{t(plainKey)}</Text>
+      {basis || plainKey ? (
+        <Text style={styles.recPlain} testID={testID ? `${testID}-plain` : undefined}>{basis ?? (plainKey ? t(plainKey) : '')}</Text>
       ) : null}
       {tail}
     </View>

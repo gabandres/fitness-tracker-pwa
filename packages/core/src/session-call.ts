@@ -15,6 +15,8 @@
 // profile's dumbbell step (`engineCatalogOf`).
 
 import {
+  PROVEN_STEP_READS,
+  type CallBasis,
   honourLifterLoad,
   ladderCall,
   recommend,
@@ -52,19 +54,57 @@ export interface RowCallInput {
   extras?: CallExtras;
   /** One side of an L/R lift: that side's own track and load. */
   side?: Side;
+  /** The template the row belongs to. Its own lineage (every session of this
+   *  template id, across versions) is read first; another template's sessions
+   *  only when the lineage has no read of the lift (train audit round 2, A1). */
+  templateId?: string;
+}
+
+/** The sessions a row's call may read: its own template lineage when that has
+ *  a read of the lift, else every session. `own` says which. */
+export function lineageSessions(
+  completed: readonly WorkoutSession[],
+  exerciseId: string,
+  row: TemplateExercise | null | undefined,
+  templateId: string | undefined,
+  side?: Side,
+): { sessions: readonly WorkoutSession[]; own: boolean } {
+  if (!templateId) return { sessions: completed, own: false };
+  const lineage = completed.filter((s) => s.templateId === templateId);
+  return engineHistory(lineage, exerciseId, row, side).length > 0
+    ? { sessions: lineage, own: true }
+    : { sessions: completed, own: false };
+}
+
+/** Each activation's reps and the load of one session's row (one side). */
+function readOf(
+  s: WorkoutSession,
+  exerciseId: string,
+  row: TemplateExercise | null | undefined,
+  side: Side | undefined,
+): { load?: number; reps: number[]; rir?: number } | null {
+  const e = readableRow(s, exerciseId, row?.awayGym);
+  const [read] = e ? readableHistory([e], row, side) : [];
+  if (!read) return null;
+  const acts = read.sets.filter((x) => (x.kind === 'activation' || x.kind === 'working' || x.kind == null) && x.reps != null);
+  if (acts.length === 0) return null;
+  return { load: acts[0].weight ?? undefined, reps: acts.map((x) => x.reps as number), ...(acts[0].rir != null ? { rir: acts[0].rir } : {}) };
 }
 
 /** The call for one lift (or one side of it), and the session its newest
  *  read came from. */
-export function rowCall(input: RowCallInput): { rec: Recommendation; basedOn?: Date; history: SessionExercise[] } {
-  const { exerciseId, row, completed, catalogExercise, adHoc, extras, side } = input;
+export function rowCall(input: RowCallInput): { rec: Recommendation; basedOn?: Date; basedOnTemplate?: string; history: SessionExercise[] } {
+  const { exerciseId, row, completed: all, catalogExercise, adHoc, extras, side, templateId } = input;
+  const { sessions: completed, own } = lineageSessions(all, exerciseId, row, templateId, side);
   const history = engineHistory(completed, exerciseId, row, side);
   // The newest READ: the first session the engine may read (`engineSessions`)
   // whose sets survive the read rules for this side.
-  const basedOn = engineSessions(completed, row).find((s) => {
+  const readable = engineSessions(completed, row).filter((s) => {
     const e = readableRow(s, exerciseId, row?.awayGym);
     return e != null && readableHistory([e], row, side).length > 0;
-  })?.date;
+  });
+  const basedOnSession = readable[0];
+  const basedOn = basedOnSession?.date;
   const opts = row
     ? recommendOptionsFor(row, catalogExercise ?? null)
     : {
@@ -82,8 +122,40 @@ export function rowCall(input: RowCallInput): { rec: Recommendation; basedOn?: D
     : row;
   const honoured = honourLifterLoad(engine, lifterRow, basedOn);
   // A no-equipment lift at its cap gets the ladder, not a load step.
-  const rec = (!side && row?.ladder && ladderCall(row.ladder, history, honoured)) || honoured;
-  return { rec, ...(basedOn ? { basedOn } : {}), history };
+  const called = (!side && row?.ladder && ladderCall(row.ladder, history, honoured)) || honoured;
+  const rec = basedOnSession ? { ...called, basis: basisOf(called, basedOnSession, readable, exerciseId, row, side, templateId && !own) } : called;
+  return { rec, ...(basedOn ? { basedOn } : {}), ...(rec.basis?.fromTemplate ? { basedOnTemplate: rec.basis.fromTemplate } : {}), history };
+}
+
+/** The call's basis: the newest read, and the session that proved an
+ *  add-load (the last {@link PROVEN_STEP_READS} reads before it). */
+function basisOf(
+  rec: Recommendation,
+  newest: WorkoutSession,
+  readable: readonly WorkoutSession[],
+  exerciseId: string,
+  row: TemplateExercise | null | undefined,
+  side: Side | undefined,
+  crossTemplate: boolean | '' | undefined,
+): CallBasis {
+  const read = readOf(newest, exerciseId, row, side);
+  const basis: CallBasis = {
+    date: newest.date,
+    ...(crossTemplate && newest.templateName ? { fromTemplate: newest.templateName } : {}),
+    ...(read?.load != null ? { load: read.load } : {}),
+    reps: read?.reps ?? [],
+    ...(read?.rir != null ? { rir: read.rir } : {}),
+  };
+  if (rec.reason.kind === 'increase' && rec.reason.doneAtNext != null && rec.load != null) {
+    for (const s of readable.slice(1, 1 + PROVEN_STEP_READS)) {
+      const r = readOf(s, exerciseId, row, side);
+      if (r?.load != null && Math.abs(r.load - rec.load) < 0.01) {
+        basis.provenAt = { date: s.date, load: r.load, reps: r.reps };
+        break;
+      }
+    }
+  }
+  return basis;
 }
 
 /**
@@ -96,20 +168,23 @@ export function sessionCall(
   completed: readonly WorkoutSession[],
   catalogExercise: CallCatalogEntry,
   extras?: CallExtras,
+  /** The row's template: its own lineage is read first (`lineageSessions`). */
+  templateId?: string,
 ): {
   rec: Recommendation;
   basedOn?: Date;
+  basedOnTemplate?: string;
   history: SessionExercise[];
   /** An L/R lift: each side's own call (`side-tracks.ts`). */
-  sides?: Partial<Record<Side, { rec: Recommendation; basedOn?: Date }>>;
+  sides?: Partial<Record<Side, { rec: Recommendation; basedOn?: Date; basedOnTemplate?: string }>>;
 } {
-  const whole = rowCall({ exerciseId: row.exerciseId, row, completed, catalogExercise, extras });
+  const whole = rowCall({ exerciseId: row.exerciseId, row, completed, catalogExercise, extras, templateId });
   const sideList = sidesOf(row);
   if (sideList.length < 2) return whole;
-  const sides: Partial<Record<Side, { rec: Recommendation; basedOn?: Date }>> = {};
+  const sides: Partial<Record<Side, { rec: Recommendation; basedOn?: Date; basedOnTemplate?: string }>> = {};
   for (const side of sideList) {
-    const { rec, basedOn } = rowCall({ exerciseId: row.exerciseId, row, completed, catalogExercise, extras, side });
-    sides[side] = { rec, ...(basedOn ? { basedOn } : {}) };
+    const { rec, basedOn, basedOnTemplate } = rowCall({ exerciseId: row.exerciseId, row, completed, catalogExercise, extras, side, templateId });
+    sides[side] = { rec, ...(basedOn ? { basedOn } : {}), ...(basedOnTemplate ? { basedOnTemplate } : {}) };
   }
   return { ...whole, sides };
 }
@@ -132,12 +207,13 @@ export function sessionStartLoad(
   row: TemplateExercise,
   completed: readonly WorkoutSession[],
   catalogExercise: CallCatalogEntry,
+  templateId?: string,
 ): { load: number | undefined; from?: number } {
   // The template's load as a started session reads it (`seedCallLoad`): the
   // row's own, else its first working set's.
   const from = row.targetLoad
     ?? row.plannedSets.find((s) => isWorkingSet(s) && s.weight != null)?.weight;
-  const load = seededLoad(sessionCall(row, completed, catalogExercise).rec, from);
+  const load = seededLoad(sessionCall(row, completed, catalogExercise, undefined, templateId).rec, from);
   return load != null && from != null && Math.abs(load - from) >= 0.01 ? { load, from } : { load };
 }
 
@@ -147,8 +223,9 @@ export function rowPendingLoadTest(
   row: TemplateExercise,
   completed: readonly WorkoutSession[],
   catalogExercise: CallCatalogEntry,
+  templateId?: string,
 ): { from: number; to: number } | null {
-  const planned = sessionStartLoad(row, completed, catalogExercise).load;
+  const planned = sessionStartLoad(row, completed, catalogExercise, templateId).load;
   // Every session, not only post-baseline ones: "the last time it was lifted".
   return pendingLoadTest(planned, exerciseHistory(completed, row.exerciseId, row.awayGym), catalogExercise?.assisted === true);
 }

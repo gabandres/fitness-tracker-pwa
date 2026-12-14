@@ -381,3 +381,45 @@ export function recommendationText(
     stall: rec.stall ? stallLines(rec.stall, unitSystem, t) : [],
   };
 }
+
+/**
+ * The call as ONE number with the session it is based on (train audit round 2,
+ * A1, owner 2026-12-14: "never 'previous weight' without the number and the
+ * date"): "30 lb — same as 12/7 (30 × 10/10)", "30 lb — +5: you hit 13 reps
+ * at 25 on 12/14", "Back to 30 lb: you hit 25 × 13 @RIR 1 on 12/14 and did
+ * 30 × 10/10 on 12/7". A read from another template names it ("from Pull Day
+ * 12/11"). Null when the call has no basis (no history, a ladder, a stall) —
+ * the card then keeps its plain sentence.
+ */
+export function basisText(
+  rec: Recommendation,
+  unitSystem: UnitSystem,
+  t: TFn,
+  /** The session's day, short and numeric in the user's language ("12/7"). */
+  day: (d: Date) => string,
+): string | null {
+  const b = rec.basis;
+  const call = progressionCall(rec);
+  if (!b || rec.load == null || b.reps.length === 0 || !['increase', 'hold', 'drop'].includes(call)) return null;
+  const n = (lb: number) => String(toDisplayLoad(lb, unitSystem));
+  const load = formatLoad(rec.load, unitSystem);
+  const date = day(b.date);
+  const reps = b.reps.join('/');
+  const from = b.load ?? 0;
+  const same = Math.abs(from - rec.load) < 0.01;
+  let line: string;
+  if (b.provenAt && call === 'increase') {
+    line = t(b.rir != null ? 'train.rec.basis.back' : 'train.rec.basis.backNoRir', {
+      load, from: n(from), reps: b.reps[0], rir: b.rir ?? '', date,
+      to: n(b.provenAt.load), provenReps: b.provenAt.reps.join('/'), provenDate: day(b.provenAt.date),
+    });
+  } else if (same) {
+    line = t('train.rec.basis.same', { load, from: n(from), reps, date });
+  } else if (rec.load > from) {
+    const step = Math.round((toDisplayLoad(rec.load, unitSystem) - toDisplayLoad(from, unitSystem)) * 10) / 10;
+    line = t('train.rec.basis.up', { load, step, reps: Math.max(...b.reps), from: n(from), date });
+  } else {
+    line = t('train.rec.basis.down', { load, from: n(from), reps, date });
+  }
+  return b.fromTemplate ? `${line} ${t('train.rec.basis.fromTemplate', { template: b.fromTemplate, date })}` : line;
+}

@@ -28,6 +28,7 @@ import type { UnitSystem } from './unit-system';
 import type { DailyActivity } from './daily-scalars';
 import { activitySourceLabel } from './steps';
 import { loadSourceOf } from './load-source';
+import { sidesOf } from './side-tracks';
 import type { RecommendationSnapshot } from './workout';
 
 const COLS = [
@@ -166,20 +167,35 @@ const COLS = [
   // `sideSwitchSec`: the rest between an L and an R cluster.
   'exportSchemaVersion', 'templateId', 'exerciseId', 'archivedAt', 'setLoggedAt', 'sideCluster',
   'roundAlign', 'legacyEffortStandard', 'recommendation', 'loadSource', 'sideSwitchSec',
+  // ── Train audit round 2 (2026-12-14), schema 3 ──
+  // `lastEditedAt` ('workout_set'): when a completed set was last changed;
+  // `setLoggedAt` is its FIRST completion and never moves. On 'template' rows:
+  // `unilateral` 'true' on an L/R lift, whose `clusters` is then per side;
+  // `dropSet` the structured drop step ("10 lb after last cluster"); `cue` the
+  // coaching shown in the runner; `systemNotes` the lift's program history
+  // (baseline, excluded reads, cluster-count change, carryover, stored system
+  // notes), hidden in the app. A template row's `notes` keeps only how the lift
+  // is set up (straight sets, drop set, alternatives, sides, optional).
+  'lastEditedAt', 'unilateral', 'dropSet', 'cue', 'systemNotes',
 ] as const;
 
 /**
  * The file's shape, on its first data row (type 'export'). 1 = every file
- * before 2026-12-14, which had no such row; 2 adds the train-audit columns.
+ * before 2026-12-14, which had no such row; 2 adds the train-audit columns;
+ * 3 (2026-12-14, round 2) appends `lastEditedAt`, `unilateral`, `dropSet`,
+ * `cue`, `systemNotes`, counts an L/R lift's `clusters` per side, and moves the
+ * template rows' history and cues out of `notes`.
  * Bump it when a column's meaning changes; appending a column is a bump too,
  * so a reader can tell an empty cell from a column that did not exist.
  */
-export const EXPORT_SCHEMA_VERSION = 2;
+export const EXPORT_SCHEMA_VERSION = 3;
 
 /** Weights are stored and exported in pounds whatever the unit typed:
  *  `setWeight`, `load` and `weight` are lb; `loadInUnit` is in `loadUnit`;
  *  `setWeightKg` / `loadKg` are derived. Said once, on the 'export' row. */
-const UNITS_NOTE = 'setWeight, load and weight are pounds; loadInUnit is in loadUnit; setWeightKg and loadKg are derived (lb / 2.2046)';
+const UNITS_NOTE = 'setWeight, load and weight are pounds; loadInUnit is in loadUnit; setWeightKg and loadKg are derived (lb / 2.2046)'
+  // Train audit round 2 (A4): the legacy `timestamp` keeps its meaning.
+  + '; on workout_set rows timestamp is the session start, setLoggedAt the set\'s first completion, lastEditedAt its last edit';
 type Col = typeof COLS[number];
 
 /** The `loadUnit` / `loadInUnit` columns of a row trained in another unit. */
@@ -232,7 +248,7 @@ function sideClusterRanks(sets: readonly { kind?: string; group?: number; label?
 /** "hold 30 (read 2026-12-07; target 10)" — the call as the session opened. */
 function recommendationCell(r: RecommendationSnapshot): string {
   const extra = [
-    r.basedOn ? `read ${r.basedOn.slice(0, 10)}` : '',
+    r.basedOn ? `read ${r.basedOn.slice(0, 10)}${r.basedOnTemplate ? ` from ${r.basedOnTemplate}` : ''}` : '',
     r.targetReps != null ? `target ${r.targetReps}` : '',
     r.predictedReps != null ? `expect ${r.predictedReps}` : '',
   ].filter(Boolean).join('; ');
@@ -485,7 +501,7 @@ export function buildCsv(data: ExportData, boundary: DayBoundary = MIDNIGHT): st
       const recText = rec ? recommendationCell(rec) : undefined;
       const sideRecText = Object.entries(ex.sideRecommendations ?? {})
         .map(([side, r]) => (r ? `${side}: ${recommendationCell(r)}` : '')).filter(Boolean).join('; ');
-      const source = loadSourceOf(ex);
+      const source = loadSourceOf(ex, date);
       for (const set of normalizeClusterGroups(logged)) {
         rows.push(row({
           type: 'workout_set',
@@ -527,6 +543,7 @@ export function buildCsv(data: ExportData, boundary: DayBoundary = MIDNIGHT): st
           templateId: s.templateId,
           exerciseId: ex.exerciseId,
           setLoggedAt: set.loggedAt,
+          lastEditedAt: set.lastEditedAt,
           sideCluster: set.kind === 'activation' || set.kind === 'mini' ? sideRank.get(set.group ?? 1) : undefined,
           roundAlign: ex.supersetGroup ? ex.roundAlign : undefined,
           legacyEffortStandard: set.legacyEffortStandard ? 'true' : undefined,
@@ -696,26 +713,40 @@ function templateRows(data: ExportData): string[] {
       const straight = acts.length === 0 && working.length > 0
         ? `straight ${working.length} × ${working[0].reps ?? ''}${working[0].repsMax != null ? `-${working[0].repsMax}` : ''}`.trim()
         : undefined;
+      const sides = sidesOf(ex);
+      const unilateral = sides.length >= 2;
+      // An L/R lift's clusters are counted per side ("2 rounds × L+R"), as
+      // volume counts an L+R pair once (round 2, A3).
+      const clusters = acts.length > 0 ? (unilateral ? Math.ceil(acts.length / sides.length) : acts.length) : undefined;
+      const lastAct = ex.plannedSets.map((p) => p.kind).lastIndexOf('activation');
+      const dropSet = drops.map((d) => {
+        const at = ex.plannedSets.indexOf(d);
+        const where = at > lastAct ? 'after last cluster' : 'inside a cluster';
+        return `${d.weight != null ? `${+d.weight.toFixed(2)} lb` : 'lighter'} ${where}`;
+      }).join('; ');
       const notes = [
         ...(straight ? [straight] : []),
         ...drops.map((d) => `+ drop set${d.weight != null ? ` at ${+d.weight.toFixed(2)} lb` : ''}`),
-        ...(ex.baseline ? [`baseline since ${ex.baseline.since}: ${ex.baseline.reason}`] : []),
-        ...(ex.excludedReads ?? []).map((x) => `${x.date} not read: ${x.reason}`),
         ...(ex.alternatives ?? []).map((a) => `alt: ${a.name}${a.note ? ` (${a.note})` : ''}`),
         ...(ex.sideSwitchSec != null
           ? [ex.supersetGroup ? `L+R in one round, ${ex.sideSwitchSec} s between sides` : `L then R, ${ex.sideSwitchSec} s between sides`]
           : []),
         ...(ex.optional ? ['optional'] : []),
+      ].join('; ');
+      const systemNotes = [
+        ...(ex.baseline ? [`baseline since ${ex.baseline.since}: ${ex.baseline.reason}`] : []),
+        ...(ex.excludedReads ?? []).map((x) => `${x.date} not read: ${x.reason}`),
         ...(ex.carryover ? [`carryover from ${ex.carryover.from}: ${ex.carryover.clusters}`] : []),
         ...(ccc ? [`cluster count changed ${ccc.from}→${ccc.to}${ccc.since ? ` on ${ccc.since}` : ''}; baseline`] : []),
-      ].join('; ');
+        ...(ex.systemNotes ?? []),
+      ].join(' | ');
       out.push(row({
         type: 'template',
         template: t.name,
         position: i + 1,
         exercise: ex.name,
         load: ex.targetLoad,
-        clusters: acts.length > 0 ? acts.length : undefined,
+        clusters,
         clusterLabels: labels.join(','),
         miniRestSec: ex.restMiniSec ?? t.restMiniSec,
         restBetweenSec: secRange(ex.restAfterSec ?? t.restClusterSec, ex.restAfterSec != null ? ex.restAfterMaxSec : undefined),
@@ -738,6 +769,10 @@ function templateRows(data: ExportData): string[] {
         exerciseId: ex.exerciseId,
         archivedAt: t.archivedAt?.toISOString(),
         sideSwitchSec: ex.sideSwitchSec,
+        unilateral: unilateral ? 'true' : undefined,
+        dropSet: dropSet || undefined,
+        cue: (ex.cues ?? []).join(' | ') || undefined,
+        systemNotes: systemNotes || undefined,
       }));
     });
     (t.cardioBlocks ?? []).forEach((b, j) => {

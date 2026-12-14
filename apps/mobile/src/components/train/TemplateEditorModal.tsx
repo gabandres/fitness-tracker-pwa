@@ -566,6 +566,9 @@ export function TemplateEditorModal({
   const [notes, setNotes] = useState('');
   const [restMini, setRestMini] = useState('');
   const [restCluster, setRestCluster] = useState('');
+  // Rows whose program notes are open (train audit round 2, A6): hidden by
+  // default, read-only, never shown in the runner.
+  const [systemOpen, setSystemOpen] = useState<ReadonlySet<string>>(new Set());
   const [exercises, setExercises] = useState<DraftEx[]>([]);
   /**
    * Prescribed cardio (ADR-0025), as text buffers like every other field here.
@@ -608,7 +611,7 @@ export function TemplateEditorModal({
       const d = exercises[i];
       const stored = template?.exercises.find((x) => x.exerciseId === d.exerciseId);
       const load = d.loadAsOpened && d.targetLoad === d.loadAsOpened.text ? d.loadAsOpened.lb : parseLoadToLb(d.targetLoad, unitSystem) ?? undefined;
-      return pendingLoadTestFor({ ...(stored ?? { exerciseId: d.exerciseId, name: d.name, plannedSets: [] }), targetLoad: load });
+      return pendingLoadTestFor({ ...(stored ?? { exerciseId: d.exerciseId, name: d.name, plannedSets: [] }), targetLoad: load }, template?.id);
     };
     const byLast = new Map<number, {
       group: string;
@@ -2978,6 +2981,32 @@ export function TemplateEditorModal({
                         accessibilityLabel={`${t('train.cues')}, ${d.name}`}
                         testID={`template-cues-${i}`}
                       />
+                      {(() => {
+                        const sys = template?.exercises.find((x) => x.exerciseId === d.exerciseId)?.systemNotes ?? [];
+                        if (sys.length === 0) return null;
+                        const open = systemOpen.has(d.exerciseId);
+                        return (
+                          <>
+                            <TouchableOpacity
+                              style={styles.progToggle}
+                              onPress={() => setSystemOpen((s) => {
+                                const n = new Set(s);
+                                if (open) n.delete(d.exerciseId); else n.add(d.exerciseId);
+                                return n;
+                              })}
+                              accessibilityRole="button"
+                              accessibilityState={{ expanded: open }}
+                              testID={`template-system-notes-${i}`}
+                            >
+                              <Ionicons name={open ? 'chevron-down' : 'chevron-forward'} size={16} color={colors.faint} />
+                              <Text style={styles.progToggleText}>{t('train.systemNotes', { n: sys.length })}</Text>
+                            </TouchableOpacity>
+                            {open ? sys.map((line, k) => (
+                              <Text key={k} style={styles.histSub} testID={`template-system-note-${i}-${k}`}>{line}</Text>
+                            )) : null}
+                          </>
+                        );
+                      })()}
 
                       <TouchableOpacity
                         style={styles.progToggle}

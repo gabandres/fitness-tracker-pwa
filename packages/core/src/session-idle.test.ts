@@ -117,10 +117,32 @@ describe('the reducer stamps loggedAt', () => {
   it('not without one (editing a finished session)', () => {
     expect(tick(base, true).exercises[0].sets[0].loggedAt).toBeUndefined();
   });
-  it('keeps the first time on a re-tick, drops it on an untick', () => {
+  it('keeps the first time on a re-tick and through an untick (train audit round 2, A4)', () => {
     const once = tick(base, true, at(3));
     expect(tick(once, true, at(9)).exercises[0].sets[0].loggedAt).toBe(at(3).toISOString());
-    expect(tick(once, false, at(9)).exercises[0].sets[0].loggedAt).toBeUndefined();
+    const unticked = tick(once, false, at(9));
+    expect(unticked.exercises[0].sets[0].loggedAt).toBe(at(3).toISOString());
+    // 12/14 lateral raise: round 1's activation was unticked and re-ticked at
+    // 12:56 and read as lifted after round 2. It now keeps its first time.
+    const reticked = tick(unticked, true, at(14));
+    expect(reticked.exercises[0].sets[0].loggedAt).toBe(at(3).toISOString());
+    expect(reticked.exercises[0].sets[0].lastEditedAt).toBe(at(14).toISOString());
+  });
+  it('an edit of a completed set stamps lastEditedAt, never loggedAt', () => {
+    const done = tick(base, true, at(3));
+    const patch = (s: WorkoutSession, p: Partial<WorkoutSession['exercises'][0]['sets'][0]>, now?: Date, editedAt?: Date) =>
+      applySessionAction(s, { type: 'patchSet', exerciseIndex: 0, setIndex: 0, patch: p }, now, editedAt);
+    // Live: reps 10 → 12 at minute 20.
+    const live = patch(done, { reps: 12 }, at(20)).exercises[0].sets[0];
+    expect(live.loggedAt).toBe(at(3).toISOString());
+    expect(live.lastEditedAt).toBe(at(20).toISOString());
+    // Editing the finished session: no clock for loggedAt, the edit is still dated.
+    const later = patch(done, { reps: 11 }, undefined, at(300)).exercises[0].sets[0];
+    expect(later.loggedAt).toBe(at(3).toISOString());
+    expect(later.lastEditedAt).toBe(at(300).toISOString());
+    // The same value typed again is not an edit; a set never ticked has none.
+    expect(patch(done, { reps: 10 }, at(20)).exercises[0].sets[0].lastEditedAt).toBeUndefined();
+    expect(patch(base, { reps: 9 }, at(20)).exercises[0].sets[0].lastEditedAt).toBeUndefined();
   });
   it('and endAtLastSet reads it', () => {
     expect(endAtLastSet(tick(base, true, at(3)))?.durationMin).toBe(8);

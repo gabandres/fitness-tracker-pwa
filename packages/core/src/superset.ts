@@ -458,6 +458,9 @@ export interface FlowRest {
   next?: { exerciseIndex: number; setIndex: number; unit?: number; label?: string };
   /** On a `round` rest: which round comes next, of how many ("Round 2 of 3"). */
   round?: { n: number; total: number };
+  /** The next set is this lift's drop step (train audit round 2, A2): the
+   *  rest names it, so it is not walked past after the last cluster. */
+  intoDrop?: true;
 }
 
 /**
@@ -513,6 +516,7 @@ export function restAfterSetInFlow(
       seconds,
       kind: 'intra',
       ...(nextIdx != null ? { next: { exerciseIndex, setIndex: nextIdx, ...(step ? { unit: step.unit } : {}), ...(step?.label ? { label: step.label } : {}) } } : {}),
+      ...(nextIdx != null && row?.sets[nextIdx]?.kind === 'drop' ? { intoDrop: true as const } : {}),
     };
   }
 

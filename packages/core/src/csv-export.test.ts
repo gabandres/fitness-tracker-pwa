@@ -393,7 +393,8 @@ describe('buildCsv — template and target rows (2026-10-08)', () => {
     expect(t.map((r) => [r.position, r.exercise, r.load, r.clusters, r.clusterLabels, r.miniRestSec, r.restBetweenSec, r.effortStandard]))
       .toEqual([
         ['1', 'Smith squat', '30', '2', '', '10', '60', 'rir1'],
-        ['2', 'Single-leg DB calf raise', '25', '2', 'L,R', '10', '60', 'failure'],
+        // An L/R lift counts its clusters per side (schema 3, round 2 A3).
+        ['2', 'Single-leg DB calf raise', '25', '1', 'L,R', '10', '60', 'failure'],
         ['3', 'Weighted Floor Crunch', '30', '1', '', '10', '90-120', 'failure'],
         ['4', 'Zone 2', '', '', '', '', '', ''],
       ]);
@@ -552,6 +553,8 @@ describe('buildCsv — Program v2 columns (test 10)', () => {
     // 2026-12-14 (train audit): schema version, ids, per-set time, side clusters, the call.
     'exportSchemaVersion', 'templateId', 'exerciseId', 'archivedAt', 'setLoggedAt', 'sideCluster',
     'roundAlign', 'legacyEffortStandard', 'recommendation', 'loadSource', 'sideSwitchSec',
+    // 2026-12-14 (train audit round 2, schema 3).
+    'lastEditedAt', 'unilateral', 'dropSet', 'cue', 'systemNotes',
   ];
   const csv = buildCsv(HISTORICAL);
   const lines = csv.split('\r\n');
@@ -573,8 +576,17 @@ describe('buildCsv — Program v2 columns (test 10)', () => {
     const old = lines.filter((l) => !l.startsWith('weeklyVolume,') && !l.startsWith('rotationVolume,') && !l.startsWith('export,'));
     expect(old).toHaveLength(golden.length);
     old.slice(1).forEach((line, i) => {
+      // Schema 3 (round 2, A6) moved a template row's history out of `notes`
+      // into `systemNotes`: the one intended change, checked below.
+      if (line.startsWith('template,')) return;
       expect(line.startsWith(`${golden[i + 1]},`)).toBe(true);
     });
+  });
+
+  it('schema 3: a template row\'s baseline moved from notes to systemNotes, nothing lost', () => {
+    const flat = read(csv).find((r) => r.type === 'template' && r.exercise === 'DB Flat Press');
+    expect(flat).toMatchObject({ notes: '', systemNotes: 'baseline since 2026-10-09: position changed 10/9' });
+    expect(golden.some((g) => g.includes('DB Flat Press') && g.includes('baseline since 2026-10-09: position changed 10/9'))).toBe(true);
   });
 
   it('fills the new columns from what was stored, and leaves templateVersion / bedtime blank where nothing says it', () => {
@@ -784,14 +796,15 @@ describe('buildCsv — a three-member superset (Push v2 Superset C, 2026-10-15)'
     expect(sets.find((r) => r.exercise === 'Overhead DB Extension')).toMatchObject({ supersetBlock: 'C', supersetOrder: '1' });
   });
 
-  it('the template rows give C1 / C2 / C3 with the group\'s rests, and the Skull Crusher baseline in notes', () => {
+  it('the template rows give C1 / C2 / C3 with the group\'s rests, and the Skull Crusher baseline in systemNotes', () => {
     const tpl = rows.filter((r) => r.type === 'template');
     expect(tpl.map(pick)).toEqual([
       ['Overhead DB Extension', 'C', '1', 'C', '1', '30', '30'],
       ['DB Lateral Raise', 'C', '2', 'C', '2', '30', '30'],
       ['Skull Crusher', 'C', '3', 'C', '3', '30', '30'],
     ]);
-    expect(tpl[2].notes).toBe('baseline since 2026-10-15: context changed: position 2026-10-15');
+    expect(tpl[2].systemNotes).toBe('baseline since 2026-10-15: context changed: position 2026-10-15');
+    expect(tpl[2].notes).toBe('');
     expect(tpl[1].notes).toBe('+ drop set');
   });
 });
@@ -833,5 +846,47 @@ describe('buildCsv — the engine\'s load-changed note (2026-10-20)', () => {
       { kind: 'mini', group: 1, weight: 100, reps: 4, rir: 0, done: true },
     ])));
     expect(notes.every((n) => n === '')).toBe(true);
+  });
+});
+
+/**
+ * Train audit round 2 (owner, 2026-12-14): the automatic export carries the
+ * new fields — a set's lastEditedAt (A4), the drop step (A2), the L/R lift's
+ * per-side clusters (A3) and the cue / systemNotes split (A6).
+ */
+describe('schema 3 columns, filled', () => {
+  const read = (text: string) => {
+    const [h, ...rest] = text.split('\r\n');
+    const cols = h.split(',');
+    return rest.map(splitLine).map((f) => Object.fromEntries(cols.map((c, i) => [c, f[i] ?? ''])));
+  };
+  const data = structuredClone(HISTORICAL) as typeof HISTORICAL;
+  const set = data.workoutSessions![0].exercises[0].sets[0];
+  set.loggedAt = '2026-10-06T12:01:00.000Z';
+  set.lastEditedAt = '2026-10-06T12:40:00.000Z';
+  const tpl = (data as { templates?: WorkoutTemplate[] }).templates![0];
+  tpl.exercises[0].cues = ['Elbows 45°', 'Pause on the chest'];
+  tpl.exercises[0].systemNotes = ['Moved to first 9/4'];
+  tpl.exercises.push({ exerciseId: 'oh', name: 'One-arm Overhead DB Extension', targetLoad: 15, sideSwitchSec: 0,
+    plannedSets: ['L', 'R', 'L', 'R'].flatMap((label, g) => [{ kind: 'activation' as const, group: g + 1, label }, { kind: 'mini' as const, group: g + 1 }]) });
+  const rows = read(buildCsv(data));
+
+  it('a set: setLoggedAt is the first completion, lastEditedAt the later edit', () => {
+    const r = rows.find((x) => x.type === 'workout_set' && x.setLoggedAt === '2026-10-06T12:01:00.000Z');
+    expect(r).toMatchObject({ lastEditedAt: '2026-10-06T12:40:00.000Z' });
+  });
+
+  it('a template row: dropSet, cue and systemNotes', () => {
+    const lat = rows.find((x) => x.type === 'template' && x.exercise === 'DB Lateral Raise');
+    expect(lat?.dropSet).toBe('10 lb after last cluster');
+    const flat = rows.find((x) => x.type === 'template' && x.exercise === 'DB Flat Press');
+    expect(flat).toMatchObject({ cue: 'Elbows 45° | Pause on the chest' });
+    expect(flat?.systemNotes).toContain('Moved to first 9/4');
+    expect(flat?.systemNotes).toContain('baseline since 2026-10-09');
+  });
+
+  it('an L/R lift: unilateral, clusters per side', () => {
+    const oh = rows.find((x) => x.type === 'template' && x.exercise === 'One-arm Overhead DB Extension');
+    expect(oh).toMatchObject({ unilateral: 'true', clusters: '2' });
   });
 });

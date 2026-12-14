@@ -345,3 +345,23 @@ describe('kindsForPicker — the declared structure\'s kinds first (E-N6)', () =
     expect(order(undefined)).toEqual(['warmup', 'working', 'activation', 'mini', 'drop', 'continuation', 'mobility']);
   });
 });
+
+/**
+ * Train audit round 2, A3 (owner, 2026-12-14): the one-arm OH extension is
+ * stored L, R, L, R — 2 clusters per side, one side after the other. It reads
+ * "2 rounds × L+R", never "4 clusters".
+ */
+describe('an L/R lift counts in rounds', () => {
+  const lr = (label: string, group: number) => [
+    { kind: 'activation' as const, group, label }, { kind: 'mini' as const, group }, { kind: 'mini' as const, group },
+  ];
+  it('L, R, L, R is 2 rounds × L+R', () => {
+    expect(setCountText(tEn, 'en', [...lr('L', 1), ...lr('R', 2), ...lr('L', 3), ...lr('R', 4)])).toBe('2 rounds × L+R');
+  });
+  it('one of each is 1 round; a warm-up is still its own set', () => {
+    expect(setCountText(tEn, 'en', [{ kind: 'warmup' }, ...lr('L', 1), ...lr('R', 2)])).toBe('1 set + 1 round × L+R');
+  });
+  it('an unbalanced or unlabelled lift keeps its cluster count', () => {
+    expect(setCountText(tEn, 'en', [...lr('L', 1), ...lr('R', 2), ...lr('L', 3)])).toBe('3 clusters');
+  });
+});

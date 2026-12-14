@@ -5,6 +5,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import {
+  clusterCount,
   creditsFor,
   defaultVolumeView,
   hardSetCount,
@@ -278,5 +279,23 @@ describe('plannedVolume — Program v2.1 before → after', () => {
     expect(after.back - before.back).toBe(0.5);
     expect(after.quads).toBe(before.quads);
     expect(after.biceps).toBe(before.biceps);
+  });
+});
+
+/**
+ * Train audit round 2, A2 + A3 (owner, 2026-12-14), on the 12/14 Push
+ * session as logged: the one-arm OH extension's L1 / R1 / L2 / R2 is 2
+ * triceps clusters (2 rounds × L+R), not 4; the lateral raise's drop after
+ * its last cluster rides with that cluster (ADR-0046), so 2 side-delt
+ * clusters.
+ */
+describe('12/14 Push: L/R rounds and the drop step', () => {
+  const act = (group: number, reps: number, label?: string) => ({ kind: 'activation' as const, group, weight: 15, reps, ...(label ? { label } : {}) });
+  const mini = (group: number) => ({ kind: 'mini' as const, group, weight: 15, reps: 3 });
+  it('OH extension L1/R1/L2/R2 is 2 clusters', () => {
+    expect(clusterCount([act(1, 9, 'L'), mini(1), act(2, 9, 'R'), mini(2), act(3, 4, 'L'), mini(3), act(4, 6, 'R'), mini(4)])).toBe(2);
+  });
+  it('lateral raise: 2 clusters, the drop adds none', () => {
+    expect(clusterCount([act(1, 12), mini(1), mini(1), act(2, 12), mini(2), mini(2), { kind: 'drop', reps: 8 }])).toBe(2);
   });
 });

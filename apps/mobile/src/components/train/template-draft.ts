@@ -203,8 +203,18 @@ export function clusterParts(rows: readonly { kind: SetKind; group?: number }[])
   return { sets, clusters };
 }
 
-/** {@link clusterParts} in words: "3 sets", "1 cluster", "1 set + 2 clusters". */
-export function setCountText(t: TFn, locale: Locale, rows: readonly { kind: SetKind; group?: number }[]): string {
+/** {@link clusterParts} in words: "3 sets", "1 cluster", "1 set + 2 clusters".
+ *  A lift whose clusters are all L or R, as many of each, reads in rounds:
+ *  "2 rounds × L+R" (train audit round 2, A3) — L, R, L, R was "4 clusters"
+ *  for what is 2 clusters of work (core `clusterCount`). */
+export function setCountText(t: TFn, locale: Locale, rows: readonly { kind: SetKind; group?: number; label?: string }[]): string {
+  const sides = rows.filter((r) => r.kind === 'activation').map((r) => r.label?.trim());
+  const nL = sides.filter((s) => s === 'L').length;
+  if (nL > 0 && nL * 2 === sides.length && sides.every((s) => s === 'L' || s === 'R')) {
+    const other = rows.filter((r) => !['activation', 'mini', 'continuation', 'drop'].includes(r.kind)).length;
+    const rounds = plural(t, locale, 'train.sideRounds', nL);
+    return other === 0 ? rounds : `${other === 1 ? t('train.setCountOne') : t('train.setCount', { n: other })} + ${rounds}`;
+  }
   const { sets, clusters } = clusterParts(rows);
   const setsText = sets === 1 ? t('train.setCountOne') : t('train.setCount', { n: sets });
   if (clusters === 0) return setsText;

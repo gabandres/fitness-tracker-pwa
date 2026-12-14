@@ -681,7 +681,14 @@ export function ActiveSession({
       : name;
     // The other side of the same lift, in the same round.
     const sideSwitch = flow.kind === 'transition' && flow.next?.exerciseIndex === exerciseIndex && nextTag != null;
-    const nextLabel = alone && nextEx
+    // The drop step after the last cluster (train audit round 2, A2): named,
+    // with its weight, so the 10 s into it is not read as "done".
+    const dropSet = flow.intoDrop && flow.next ? ex.sets[flow.next.setIndex] : undefined;
+    const nextLabel = dropSet
+      ? (dropSet.weight != null
+        ? t('train.superset.nextDropAt', { name: ex.name, load: formatLoad(dropSet.weight, unitSystem) })
+        : t('train.superset.nextDrop', { name: ex.name }))
+      : alone && nextEx
       ? t('train.superset.nextAlone', { next: `${nextTag} · ${named(nextEx.name)}` })
       : sideSwitch && nextEx
         ? `${nextTag} · ${named(nextEx.name)}`
@@ -1900,6 +1907,7 @@ export function ActiveSession({
             ) : null}
             <ExerciseCard
               exercise={ex}
+              templateId={session.templateId}
               deload={session.deload === true}
               reentry={session.reentry}
               reentryRule={session.reentryRule}
@@ -2084,7 +2092,7 @@ export function ActiveSession({
         // The row the recommendation read, so the sheet's step matches it.
         templateRow={liftEx ? templateRowFor(liftEx.exerciseId) ?? null : null}
         rec={liftEx
-          ? recommendationFor(train, liftEx.exerciseId, templateRowFor(liftEx.exerciseId), liftEx, recExtrasFor(liftEx.exerciseId))
+          ? recommendationFor({ ...train, templateId: session.templateId }, liftEx.exerciseId, templateRowFor(liftEx.exerciseId), liftEx, recExtrasFor(liftEx.exerciseId))
           : null}
         onClose={() => setLiftFor(null)}
         onSave={(patch) => (liftCatalogEx?.id ? train.editCatalogExercise(liftCatalogEx.id, patch) : Promise.resolve())}

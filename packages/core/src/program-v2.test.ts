@@ -236,8 +236,11 @@ describe('5 · calves: L and R are separate progression tracks, and one cluster 
       const g = label === 'L' ? 1 : 2;
       return { ...e, sets: e.sets.filter((x) => x.group === g).map((x) => ({ ...x, group: 1 })) };
     }), opts);
-    expect(call.sides?.L?.rec).toEqual(own('L'));
-    expect(call.sides?.R?.rec).toEqual(own('R'));
+    // The engine's decision; `basis` (the dated read, round 2 A1) is the call's addition.
+    const decision = (r?: { basis?: unknown }) => { const { basis: _b, ...rest } = r ?? {}; return rest; };
+    expect(decision(call.sides?.L?.rec)).toEqual(own('L'));
+    expect(decision(call.sides?.R?.rec)).toEqual(own('R'));
+    expect(call.sides?.L?.rec.basis).toMatchObject({ load: 25 });
     expect(call.sides?.L?.rec.action).not.toBe(call.sides?.R?.rec.action);
   });
 

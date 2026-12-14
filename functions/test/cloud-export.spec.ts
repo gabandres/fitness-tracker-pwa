@@ -433,6 +433,16 @@ describe("upload and retention", () => {
     const next = await uploadAndPrune(p, settings({ keep: 1 }), "2026-12-14", { csv: "a\n", json: null }, [e("OLD-1", "ignia-export-2026-12-01.csv", "2026-12-01")], 1);
     expect(next.some((x) => x.itemId === "OLD-1")).toBe(true);
   });
+
+  // Train audit round 2, A8: "latest" is overwritten in place — the provider
+  // keeps its id, so two days of runs leave ONE latest entry, never a pile.
+  it("two runs keep one -latest entry (same item id), and 30 dated days by default", async () => {
+    const p = new RecordingProvider();
+    const day1 = await uploadAndPrune(p, settings(), "2026-12-14", { csv: "a\n", json: null }, [], 1);
+    const day2 = await uploadAndPrune(p, settings(), "2026-12-15", { csv: "a\n", json: null }, day1, 2);
+    expect(day2.filter((x) => x.name === "ignia-export-latest.csv")).toEqual([expect.objectContaining({ itemId: "LATEST", dateKey: "2026-12-15" })]);
+    expect(CLOUD_EXPORT_DEFAULTS.keep).toBe(30);
+  });
 });
 
 describe("the CSV is dated in the account's zone, not the server's", () => {

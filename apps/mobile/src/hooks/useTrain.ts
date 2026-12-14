@@ -191,7 +191,7 @@ export interface TrainState {
   maybeAutoSwitchProgram: (session: WorkoutSession, live?: WorkoutTemplate) => Promise<boolean>;
   /** The load test pending on a template row, judged on the load the
    *  session would seed; null when none. */
-  pendingLoadTestFor: (row: TemplateExercise) => { from: number; to: number } | null;
+  pendingLoadTestFor: (row: TemplateExercise, templateId?: string) => { from: number; to: number } | null;
   /** Completed sessions, newest first. */
   recentSessions: WorkoutSession[];
   /** The in-progress session held in local state, or null. */
@@ -846,7 +846,7 @@ export function useTrain(): TrainState {
         // The same history the card reads (a baseline marker cuts it off),
         // and a load the lifter set after that session is the plan (10/7: lat
         // pulldown 80 → 90, which the read alone would call "add load: 85").
-        const { rec, basedOn, sides, history } = sessionCall(row, completed, engineCatalog.find((e) => e.id === scaffold.exerciseId) ?? null);
+        const { rec, basedOn, sides, history } = sessionCall(row, completed, engineCatalog.find((e) => e.id === scaffold.exerciseId) ?? null, undefined, template.id);
         // The lift's first session at an away gym is calibration (core
         // `SessionExercise.calibration`): RIR 2 on the activation.
         const se = row.awayGym && history.length === 0 ? { ...scaffold, calibration: true } : scaffold;
@@ -1117,10 +1117,11 @@ export function useTrain(): TrainState {
     [uid],
   );
   const pendingLoadTestFor = useCallback(
-    (row: TemplateExercise) => rowPendingLoadTest(
+    (row: TemplateExercise, templateId?: string) => rowPendingLoadTest(
       row,
       recentSessions.filter((s) => s.status === 'completed'),
       engineCatalog.find((e) => e.id === row.exerciseId) ?? null,
+      templateId,
     ),
     [recentSessions, engineCatalog],
   );
@@ -1242,8 +1243,10 @@ export function useTrain(): TrainState {
       if (!prev) return;
       // The clock stamps a ticked set's `loggedAt` (the timer's auto-stop,
       // core `session-idle.ts`) — never while editing a finished session,
-      // where the tap's time is not when the set was lifted.
-      const next = applySessionAction(prev, action, activeSession.editing() ? undefined : new Date());
+      // where the tap's time is not when the set was lifted. An edit of a
+      // completed set is stamped `lastEditedAt` in both (train audit round 2).
+      const at = new Date();
+      const next = applySessionAction(prev, action, activeSession.editing() ? undefined : at, at);
       if (next === prev) return;
       setActive(next);
       // Not awaited: the session is already on screen and journaled, and the

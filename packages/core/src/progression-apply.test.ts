@@ -164,3 +164,18 @@ describe('carryAndStampRows — who last changed a template row', () => {
     expect([out.lastModifiedAt, out.lastModifiedBy]).toEqual([at.toISOString(), 'engine']);
   });
 });
+
+/**
+ * Train audit round 2, A6 (owner, 2026-12-14): a row's program history
+ * (`systemNotes`) has no editor field, so an editor save must carry it — the
+ * cues the lifter edits and the history kept apart, nothing lost.
+ */
+describe('systemNotes survive an editor save', () => {
+  it('carried from the stored row when the edited row has none', () => {
+    const stored = { exerciseId: 'lat', name: 'DB Lateral Raise', plannedSets: [], cues: ['Lead with the elbows'], systemNotes: ['Moved to LAST 9/4'] } as unknown as TemplateExercise;
+    const edited = { exerciseId: 'lat', name: 'DB Lateral Raise', plannedSets: [], cues: ['Lead with the elbows', 'Pinkies up'] } as unknown as TemplateExercise;
+    const [row] = carryAndStampRows([stored], [edited], { at: new Date('2026-12-14T12:00:00Z'), by: 'user' });
+    expect(row.cues).toEqual(['Lead with the elbows', 'Pinkies up']);
+    expect(row.systemNotes).toEqual(['Moved to LAST 9/4']);
+  });
+});

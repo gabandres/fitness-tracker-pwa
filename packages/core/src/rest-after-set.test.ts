@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { REST_INTO_CONTINUATION_SEC, restAfterSet } from './rest-after-set';
+import { REST_INTO_CONTINUATION_SEC, REST_INTO_DROP_SEC, restAfterSet } from './rest-after-set';
+import { restAfterSetInFlow } from './superset';
+import type { SetKind } from './workout';
 
 const rest = { mini: 20, cluster: 150 };
 const cluster = [
@@ -114,5 +116,33 @@ describe('restAfterSet — rest before the NEXT exercise (owner, 2026-10-09)', (
 
   it('absent → the template rest, exactly as before', () => {
     expect(restAfterSet(two, 5, { mini: 10, cluster: 150 })).toBe(150);
+  });
+});
+
+/**
+ * Train audit round 2, A2 (owner, 2026-12-14): Push's lateral raise drop
+ * (10 lb after the last cluster) was walked past — the rest after the last
+ * mini named nothing. The flow now says the drop is next.
+ */
+describe('the drop step after the final cluster', () => {
+  const k = (...kinds: string[]) => kinds.map((kind) => ({ kind })) as { kind: SetKind }[];
+  const rows = [
+    { supersetGroup: 'C', pairPosition: 1 as const, roundRestSec: 30, transitionRestSec: 30, sets: k('activation', 'mini', 'mini', 'activation', 'mini', 'mini', 'drop') },
+    { supersetGroup: 'C', pairPosition: 2 as const, sets: k('activation', 'mini', 'mini', 'activation', 'mini', 'mini') },
+  ];
+  const rest = () => ({ mini: 10, cluster: 90 });
+
+  it('the last mini of the last cluster rests into the drop, and says so', () => {
+    expect(restAfterSetInFlow(rows, 0, 5, rest)).toMatchObject({
+      kind: 'intra', seconds: REST_INTO_DROP_SEC, next: { exerciseIndex: 0, setIndex: 6 }, intoDrop: true,
+    });
+  });
+
+  it('only there: a mini into a mini is an ordinary intra rest', () => {
+    expect(restAfterSetInFlow(rows, 0, 4, rest).intoDrop).toBeUndefined();
+  });
+
+  it('after the drop the flow moves on to the partner', () => {
+    expect(restAfterSetInFlow(rows, 0, 6, rest).next).toMatchObject({ exerciseIndex: 1 });
   });
 });

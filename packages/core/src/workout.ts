@@ -218,11 +218,17 @@ export interface WorkoutSet {
    * is kept for the record; the row's cues say it is an estimate.
    */
   plate?: number;
-  /** When the set was ticked done, ISO 8601 — stamped by the session reducer
-   *  (`applySessionAction` with a clock), dropped when it is unticked. What the
-   *  timer's auto-stop reads (`session-idle.ts`). Absent on every set before
-   *  2026-11-10 and on one logged while editing a finished session. */
+  /** When the set was FIRST ticked done, ISO 8601 — stamped by the session
+   *  reducer (`applySessionAction` with a clock) and never moved afterwards:
+   *  an untick, a re-tick or an edit keeps it (train audit round 2, A4: an
+   *  untick → re-tick used to re-stamp it, so the 12/14 lateral raise's round-1
+   *  activation read 12:56, after round 2's). What the timer's auto-stop reads
+   *  (`session-idle.ts`). Absent on every set before 2026-11-10 and on one
+   *  logged while editing a finished session. */
   loggedAt?: string;
+  /** When a set already ticked was last changed (its weight, count, RIR or a
+   *  re-tick), ISO 8601. Absent on a set never edited after its tick. */
+  lastEditedAt?: string;
 }
 
 export interface SessionExercise {
@@ -304,6 +310,10 @@ export interface RecommendationSnapshot {
   load?: number;
   /** ISO timestamp of the session the read came from. */
   basedOn?: string;
+  /** That session's template name, when it is NOT this lift's own template
+   *  lineage (train audit round 2, A1: the 12/14 Push rear delt flye read Pull
+   *  Day's 12/11). Absent when the read is from the same template. */
+  basedOnTemplate?: string;
   /** The activation rep target shown with the call ("Target: ≥ N reps"). */
   targetReps?: number;
   /** Expected reps at the new load (Epley), on an increase. */
@@ -645,8 +655,16 @@ export interface TemplateExercise {
   /** Snapshot of the catalog name so the template renders without a join. */
   name: string;
   targetLoad?: number;
-  /** Per-template cue override; falls back to the exercise's defaultCues. */
+  /** Per-template cue override; falls back to the exercise's defaultCues.
+   *  Coaching only — what the runner shows under "How to do it". */
   cues?: string[];
+  /** The lift's program history, written by the system or by owner-data
+   *  scripts ("Baseline pending — …", "Moved to LAST 9/4 …"): kept, but hidden
+   *  by default (train audit round 2, A6). Never shown in the runner. The
+   *  generated history (`baseline`, `excludedReads`, `clusterCountChange`,
+   *  `carryover`) stays in its own fields; the export's `systemNotes` column
+   *  joins both. */
+  systemNotes?: string[];
   logStyle?: LogStyle;
   progression?: ProgressionRule;
   /** What this lift is PROGRAMMED as (ADR-0040). Absent means "infer with

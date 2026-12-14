@@ -245,6 +245,8 @@ const CARRIED_ROW_FIELDS = [
   'linkedHome',
   // Row options (2026-11-05, `row-options.ts`): swaps, optional, carryover.
   'alternatives', 'optional', 'carryover',
+  // Train audit round 2 (2026-12-14, A6): the lift's program history.
+  'systemNotes',
   // Program v2.4 (2026-11-06): both sides in one superset round.
   'sideSwitchSec',
   // Stack positions (2026-11-19): "plate #" was erased by every editor save.

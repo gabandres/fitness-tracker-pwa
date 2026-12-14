@@ -101,8 +101,8 @@ export function useDraftActions(train: DraftTrain) {
     const name = nameOf(draft.draftOf);
     // The load tests of EVERY draft the primary action switches.
     const pending = mode === 'activate'
-      ? [draft, ...(partner ? [partner] : [])].flatMap((d) => d.template.exercises)
-        .filter((row) => row.supersetGroup != null && train.pendingLoadTestFor(row) != null)
+      ? [draft, ...(partner ? [partner] : [])].flatMap((d) => d.template.exercises
+        .filter((row) => row.supersetGroup != null && train.pendingLoadTestFor(row, d.draftOf) != null))
       : [];
     const changedOne = single.reduce((n, p) => n + p.changes.size, 0);
     const changedBoth = both ? both.reduce((n, p) => n + p.changes.size, 0) : changedOne;
@@ -198,7 +198,7 @@ export function DraftsSection({ train }: { train: DraftTrain }) {
   const pendingFor = train.pendingLoadTestFor;
   const pendingByDraft = useMemo(() => new Map(waiting.map((d) => [
     d.id,
-    d.template.exercises.filter((row) => row.supersetGroup != null && pendingFor(row) != null),
+    d.template.exercises.filter((row) => row.supersetGroup != null && pendingFor(row, d.draftOf) != null),
   ])), [waiting, pendingFor]);
   if (waiting.length === 0) return null;
 

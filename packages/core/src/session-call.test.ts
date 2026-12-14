@@ -60,3 +60,49 @@ describe('the session call: start = card = finish', () => {
     expect(card.rec).toMatchObject({ action: 'add-load', load: 30 });
   });
 });
+
+/**
+ * Train audit round 2, A1 (owner, 2026-12-14): a row reads its own template
+ * lineage first (the template id, across versions), another template only
+ * when the lineage never logged the lift — and then says which.
+ */
+describe('the lineage read and the call basis', () => {
+  const PUSH = 'push-id';
+  const PULL = 'pull-id';
+  const tagged = (s: WorkoutSession, templateId: string, templateName: string, templateVersion: string) =>
+    ({ ...s, templateId, templateName, templateVersion }) as WorkoutSession;
+  const lineage = [
+    // Newest: another template logged the flat press heavier.
+    tagged(at('2026-12-12T12:00:00Z', [{ exerciseId: 'flat', sets: [...cl(1, 35, 12, 1)] }]), PULL, 'Pull Day', 'v2.5'),
+    // The lineage's own newest read, in its OLD version.
+    tagged(at('2026-12-07T12:00:00Z', [{ exerciseId: 'flat', sets: [...cl(1, 30, 10, 1), ...cl(2, 30, 10, 1)] }]), PUSH, 'Push Day', 'v2.4'),
+  ];
+
+  it('a new template version reads the latest session of the same lineage, not a newer one elsewhere', () => {
+    const c = sessionCall(flatRow, lineage, cat('flat'), undefined, PUSH);
+    expect(c.basedOn).toEqual(new Date('2026-12-07T12:00:00Z'));
+    expect(c.rec.basis).toMatchObject({ load: 30, reps: [10, 10], rir: 1 });
+    expect(c.rec.basis?.fromTemplate).toBeUndefined();
+    expect(c.basedOnTemplate).toBeUndefined();
+  });
+
+  it('a lift new to its template falls back to the other template, labelled with its name', () => {
+    const c = sessionCall(flatRow, lineage, cat('flat'), undefined, 'leg-id');
+    expect(c.basedOn).toEqual(new Date('2026-12-12T12:00:00Z'));
+    expect(c.rec.basis).toMatchObject({ load: 35, reps: [12], fromTemplate: 'Pull Day' });
+    expect(c.basedOnTemplate).toBe('Pull Day');
+  });
+
+  it('without a template id every session is read, as before', () => {
+    expect(sessionCall(flatRow, lineage, cat('flat')).basedOn).toEqual(new Date('2026-12-12T12:00:00Z'));
+  });
+
+  it('B1: back to 30 names both the 12/14 read and the 12/7 session that proved 30', () => {
+    const { rec } = sessionCall(flatRow, sessions, cat('flat'));
+    expect(rec).toMatchObject({ action: 'add-load', load: 30, reason: { kind: 'increase' } });
+    expect(rec.basis).toMatchObject({
+      date: new Date('2026-12-14T12:00:00Z'), load: 25, reps: [13, 13], rir: 1,
+      provenAt: { date: new Date('2026-12-07T12:00:00Z'), load: 30, reps: [10, 10] },
+    });
+  });
+});

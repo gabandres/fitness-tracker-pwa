@@ -82,20 +82,33 @@ function stampUnit(next: WorkoutSet, patch: Partial<WorkoutSet>, rowUnit: LoadUn
   return { ...next, unit: rowUnit };
 }
 
+/** The fields whose change after a tick is an EDIT of the set. */
+const EDITED_FIELDS = ['weight', 'reps', 'rir', 'durationSec', 'done'] as const;
+
 /**
- * A set ticked done records WHEN (`WorkoutSet.loggedAt`, the timer's auto-stop,
- * `session-idle.ts`): stamped with `now` on the not-done → done flip, kept on a
- * re-tick or an edit, dropped on an untick. No clock (`now` absent — editing a
+ * A set ticked done records WHEN it was first completed (`WorkoutSet.loggedAt`,
+ * the timer's auto-stop, `session-idle.ts`): stamped with `now` on its first
+ * not-done → done flip and never moved again — an untick, a re-tick or an edit
+ * keeps it (train audit round 2, A4). No clock (`now` absent — editing a
  * finished session) stamps nothing: the edit's time is not when it was lifted.
+ *
+ * A change to a set that was already completed (its weight, count, RIR, or an
+ * untick / re-tick) stamps `lastEditedAt` with `editedAt`, which the caller
+ * passes in a finished session too: that IS when it was edited.
  */
-function stampLoggedAt(prev: WorkoutSet, next: WorkoutSet, patch: Partial<WorkoutSet>, now: Date | undefined): WorkoutSet {
-  if (patch.done === false && next.loggedAt !== undefined) {
-    const { loggedAt: _drop, ...rest } = next;
-    return rest;
-  }
-  if (patch.done === true && prev.done !== true && prev.loggedAt === undefined && next.loggedAt === undefined && now) {
+function stampLoggedAt(
+  prev: WorkoutSet,
+  next: WorkoutSet,
+  patch: Partial<WorkoutSet>,
+  now: Date | undefined,
+  editedAt: Date | undefined,
+): WorkoutSet {
+  if (patch.done === true && prev.loggedAt === undefined && next.loggedAt === undefined && now) {
     return { ...next, loggedAt: now.toISOString() };
   }
+  const completedBefore = prev.loggedAt !== undefined || prev.done === true;
+  const edited = EDITED_FIELDS.some((k) => k in patch && patch[k] !== prev[k]);
+  if (completedBefore && edited && editedAt) return { ...next, lastEditedAt: editedAt.toISOString() };
   return next;
 }
 
@@ -171,6 +184,9 @@ export function applySessionAction(
   action: SessionAction,
   /** The clock, for {@link stampLoggedAt}. Absent = no set is time-stamped. */
   now?: Date,
+  /** When this action happens, for a completed set's `lastEditedAt` — given
+   *  while editing a finished session too. Defaults to `now`. */
+  editedAt: Date | undefined = now,
 ): WorkoutSession {
   switch (action.type) {
     case 'setRowUnit':
@@ -246,7 +262,7 @@ export function applySessionAction(
       return mapExercise(session, action.exerciseIndex, (ex) =>
         mapSets(ex, (sets) =>
           sets.map((s, j) => (j === action.setIndex
-            ? stampLoggedAt(s, stampUnit({ ...s, ...action.patch }, action.patch, ex.loadUnit), action.patch, now)
+            ? stampLoggedAt(s, stampUnit({ ...s, ...action.patch }, action.patch, ex.loadUnit), action.patch, now, editedAt)
             : s)),
         ),
       );

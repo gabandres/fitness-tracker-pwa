@@ -80,6 +80,8 @@ export interface ExerciseCardProps {
   catalog: readonly Exercise[];
   /** The template row this exercise was started from, if any. */
   templateRow: TemplateExercise | undefined;
+  /** The session's template: the call reads its own lineage first. */
+  templateId?: string;
   /** Best estimated-1RM on record, for the rows' "PR" badges. */
   best?: number;
   /** The weekly volume rules allow one more cluster for this lift's muscle —
@@ -139,6 +141,7 @@ export const ExerciseCard = memo(function ExerciseCard({
   recentSessions,
   catalog,
   templateRow,
+  templateId,
   best,
   volumeAllowsCluster,
   sleepHours,
@@ -201,19 +204,19 @@ export const ExerciseCard = memo(function ExerciseCard({
   // used to omit them and serve a stale call (Train review bug 11).
   const rec = useMemo(
     () =>
-      recommendationFor({ recentSessions, catalog }, ex.exerciseId, templateRow, ex, {
+      recommendationFor({ recentSessions, catalog, templateId }, ex.exerciseId, templateRow, ex, {
         volumeAllowsCluster,
         stallContext: {
           ...(sleepHours != null ? { sleepHours } : {}),
           ...(restMiniSec != null ? { restMiniSec } : {}),
         },
       }),
-    [recentSessions, catalog, ex, templateRow, volumeAllowsCluster, sleepHours, restMiniSec],
+    [recentSessions, catalog, templateId, ex, templateRow, volumeAllowsCluster, sleepHours, restMiniSec],
   );
   // Program v2: an L/R lift is two tracks — each side's own call.
   const sideRecs = useMemo(
-    () => sideRecommendationsFor({ recentSessions, catalog }, ex.exerciseId, templateRow, ex),
-    [recentSessions, catalog, ex, templateRow],
+    () => sideRecommendationsFor({ recentSessions, catalog, templateId }, ex.exerciseId, templateRow, ex),
+    [recentSessions, catalog, templateId, ex, templateRow],
   );
   const engineHasCall = rec.action !== 'none';
   // A deload or a re-entry session: nothing here is read, so nothing prompts.

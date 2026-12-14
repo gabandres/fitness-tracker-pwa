@@ -419,7 +419,7 @@ export function StartView({
     if (sidesOf(row).length >= 2) return null;
     const completed = train.recentSessions.filter((s) => s.status === 'completed');
     const catalog = train.engineCatalog ?? train.catalog;
-    return sessionStartLoad(row, completed, catalog.find((e) => e.id === row.exerciseId) ?? null);
+    return sessionStartLoad(row, completed, catalog.find((e) => e.id === row.exerciseId) ?? null, tplId);
   };
   return (
     <Animated.ScrollView contentContainerStyle={[styles.body, { paddingBottom: tabTailBand(insets.bottom) }]} onScroll={onScroll} scrollEventThrottle={16} testID="train-start-scroll">

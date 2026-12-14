@@ -681,6 +681,23 @@ export type RecommendWarning =
    *  set(s) at the last cluster's load (`ExerciseRead.mixedLoad`). Soft. */
   | 'load-changed-mid-cluster';
 
+/** The session a call read, and on an increase the log has already proven,
+ *  the session that proved it (train audit round 2, A1). */
+export interface CallBasis {
+  /** The newest read's session time. */
+  date: Date;
+  /** Its template's name — only when it is NOT the lift's own template
+   *  lineage ("from Pull Day 12/11"). */
+  fromTemplate?: string;
+  /** The load lifted then, pounds, and each activation's reps. */
+  load?: number;
+  reps: number[];
+  /** The first activation's RIR, when logged. */
+  rir?: number;
+  /** An add-load the log proved: the session at the next load. */
+  provenAt?: { date: Date; load: number; reps: number[] };
+}
+
 export interface ActivationSummary {
   group: number;
   reps?: number;
@@ -696,6 +713,10 @@ export interface Recommendation {
   load?: number;
   /** The load the last session used. */
   currentLoad?: number;
+  /** What the call is based on, with dates — added by `session-call.ts`,
+   *  which knows the sessions (the engine sees only their rows). The card's
+   *  one sentence ("30 lb — same as 12/7 (30 × 10/10)") is built from it. */
+  basis?: CallBasis;
   /** The last session's activation sets, one per cluster. */
   last: ActivationSummary[];
   reason: RecommendReason;
@@ -1680,11 +1701,12 @@ export function recommendOptionsFor(
 export function toRecommendationSnapshot(
   rec: Recommendation,
   basedOn?: Date,
-): { action: string; load?: number; basedOn?: string; targetReps?: number; predictedReps?: number } {
+): { action: string; load?: number; basedOn?: string; basedOnTemplate?: string; targetReps?: number; predictedReps?: number } {
   return {
     action: rec.action,
     ...(rec.load != null ? { load: rec.load } : {}),
     ...(basedOn ? { basedOn: basedOn.toISOString() } : {}),
+    ...(rec.basis?.fromTemplate ? { basedOnTemplate: rec.basis.fromTemplate } : {}),
     ...(rec.targetReps != null ? { targetReps: rec.targetReps } : {}),
     ...(rec.predictedReps != null ? { predictedReps: rec.predictedReps } : {}),
   };

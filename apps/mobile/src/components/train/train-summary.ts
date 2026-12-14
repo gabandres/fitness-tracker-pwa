@@ -459,7 +459,7 @@ const extrasKey = (x: RecommendationExtras | undefined): string =>
  * reason.
  */
 export function recommendationFor(
-  data: { recentSessions: readonly WorkoutSession[]; catalog: readonly Exercise[]; engineCatalog?: readonly Exercise[] },
+  data: { recentSessions: readonly WorkoutSession[]; catalog: readonly Exercise[]; engineCatalog?: readonly Exercise[]; templateId?: string },
   exerciseId: string,
   templateRow: WorkoutTemplate['exercises'][number] | null | undefined,
   sessionEx?: SessionExercise,
@@ -481,13 +481,14 @@ export function recommendationFor(
       hit.catalog === (data.engineCatalog ?? data.catalog) &&
       hit.exerciseId === exerciseId &&
       hit.templateRow === templateRow &&
+      hit.templateId === data.templateId &&
       hit.extras === key
     ) {
       return hit.rec;
     }
     const rec = computeRecommendation(data, exerciseId, templateRow, sessionEx, extras);
     recCache.set(sessionEx, {
-      recentSessions: data.recentSessions, catalog: data.engineCatalog ?? data.catalog, exerciseId, templateRow, extras: key, rec,
+      recentSessions: data.recentSessions, catalog: data.engineCatalog ?? data.catalog, exerciseId, templateRow, templateId: data.templateId, extras: key, rec,
     });
     return rec;
   }
@@ -501,13 +502,14 @@ const recCache = new WeakMap<
     catalog: readonly Exercise[];
     exerciseId: string;
     templateRow: WorkoutTemplate['exercises'][number] | null | undefined;
+    templateId: string | undefined;
     extras: string;
     rec: Recommendation;
   }
 >();
 
 function computeRecommendation(
-  data: { recentSessions: readonly WorkoutSession[]; catalog: readonly Exercise[]; engineCatalog?: readonly Exercise[] },
+  data: { recentSessions: readonly WorkoutSession[]; catalog: readonly Exercise[]; engineCatalog?: readonly Exercise[]; templateId?: string },
   exerciseId: string,
   templateRow: WorkoutTemplate['exercises'][number] | null | undefined,
   sessionEx?: SessionExercise,
@@ -525,6 +527,8 @@ function computeRecommendation(
     ...(sessionEx ? { adHoc: sessionEx } : {}),
     ...(extras ? { extras } : {}),
     ...(side ? { side } : {}),
+    // The row's own template lineage is read first (core `lineageSessions`).
+    ...(data.templateId ? { templateId: data.templateId } : {}),
   }).rec;
 }
 
@@ -556,7 +560,7 @@ export function calibrationRaiseFor(
 
 /** Each side's call on an L/R lift, for the card (undefined otherwise). */
 export function sideRecommendationsFor(
-  data: { recentSessions: readonly WorkoutSession[]; catalog: readonly Exercise[]; engineCatalog?: readonly Exercise[] },
+  data: { recentSessions: readonly WorkoutSession[]; catalog: readonly Exercise[]; engineCatalog?: readonly Exercise[]; templateId?: string },
   exerciseId: string,
   templateRow: WorkoutTemplate['exercises'][number] | null | undefined,
   sessionEx?: SessionExercise,
@@ -690,14 +694,14 @@ export function finishCalls(input: {
     const sides = sidesOf(row);
     if (sides.length > 1) {
       for (const side of sides) {
-        const rec = computeRecommendation({ recentSessions: history, catalog }, ex.exerciseId, row, ex, extras, side);
+        const rec = computeRecommendation({ recentSessions: history, catalog, templateId: session.templateId }, ex.exerciseId, row, ex, extras, side);
         if (rec.action !== 'none') out.push({ exerciseId: sideRecKey(ex.exerciseId, side), name: `${ex.name} · ${side}`, rec, side, ...counts });
       }
       continue;
     }
-    const rec = computeRecommendation({ recentSessions: history, catalog }, ex.exerciseId, row, ex, extras);
+    const rec = computeRecommendation({ recentSessions: history, catalog, templateId: session.templateId }, ex.exerciseId, row, ex, extras);
     if (rec.action === 'none') continue;
-    const shownStart = row ? sessionStartLoad(row, before, catalog.find((e) => e.id === ex.exerciseId) ?? null).load : undefined;
+    const shownStart = row ? sessionStartLoad(row, before, catalog.find((e) => e.id === ex.exerciseId) ?? null, session.templateId).load : undefined;
     out.push({ exerciseId: ex.exerciseId, name: ex.name, rec, ...counts, ...(shownStart != null ? { shownStart } : {}) });
   }
   return out;

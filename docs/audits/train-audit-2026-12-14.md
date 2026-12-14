@@ -25,7 +25,7 @@ Severity order: crash › data-loss › wrong-number › UX. **No crash was foun
 | 15 | A8 export: `sideSwitchSec` only on superset rows | UX | fixed |
 | 16 | A5 travel volume: NaN sort key on a tiny baseline | UX (theoretical) | fixed |
 | 17 | A6 dates: day is derived at read time in the device's zone | UX | not fixed (needs a stored field) |
-| 18 | A6 Health: a replayed finish can export the workout to Health twice | UX (suspected) | not fixed |
+| 18 | A6 Health: a replayed finish can export the workout to Health twice | UX (suspected) | fixed in round 2 |
 
 ### 1. Export: no ids (data-loss)
 - **Repro:** export, filter `template` rows. Push v2.4 (archived) and Push v2.5 are told apart only by name. Workout rows have no template id.
@@ -208,3 +208,50 @@ Checks:
 - `expo export` passed, with the perf budget re-baselined.
 
 Scheduled cloud export (Part B) stays OFF until the owner's steps in `docs/cloud-export.md` are done.
+
+## Round 2 (2026-12-14, branch `train-round-2`)
+
+Owner's "Train fixes, round 2", reproduced on the 12/14 15:21 export. Nothing here is deployed; Part B is live in the account (`scripts/owner-data-2026-12-14-train-round2.mts`, backup `~/ignia-backups/owner-data-2026-12-14-train-round2-2026-12-14T16-49-31-246Z.json`, second run "Nothing to do").
+
+| # | Item | Severity | Status | Why / where |
+|---|---|---|---|---|
+| R1 | A1: a row read whichever template logged the lift last (Pull rear delt read Push 12/14: 15 instead of its own 20) | wrong-number | fixed | core `lineageSessions`: own template id first (every version), else another template, labelled |
+| R2 | A1: B2's rear delt call was a "baseline set", not double progression | wrong-number | fixed (data) | the 2026-10-16 baseline came with the row from Pull; removed on Push, kept in `systemNotes` |
+| R3 | A4: an untick + re-tick re-stamped `loggedAt` (12/14 lateral raise activations at 12:56, after their minis at 12:45) | data-loss | fixed | `loggedAt` = first completion, never moved; `lastEditedAt` on any later change |
+| R4 | A5: 13 rows with an empty `loadSource` | data-loss | fixed | all Plank (timed, weight 0, no reps): read now; before 2026-09-16 `legacy`, after `template` |
+| R5 | A1: "Same weight as last time" with no number or date | UX | fixed | one sentence: "30 lb — same as 12/7 (30 × 10/10)"; "Back to 30 lb: you hit 25 × 13 @RIR 1 on 12/14 and did 30 × 10/10 on 12/7"; "(From Pull Day 12/11.)" |
+| R6 | A2: the drop after the last cluster was walked past (12/14 has none logged) | UX | fixed | the 10 s rest into it says "Next: Drop set · DB Lateral Raise at 10 lb" (`FlowRest.intoDrop`) |
+| R7 | A3: L, R, L, R read as "4 clusters" | UX | fixed | "2 rounds × L+R"; export `clusters` 2 + `unilateral` true |
+| R8 | A6: program history mixed into the runner's cues | UX | fixed (code); data on `--a6` | `systemNotes` (hidden, editor "Program notes (n)"), `cue` in the export |
+| R9 | A7 #18: Health got a second workout on a replayed finish | UX | fixed | one write per session start, kept on the device |
+| R10 | A4: the legacy `timestamp` on set rows | — | documented | it stays the session start; `setLoggedAt` / `lastEditedAt` are the set's times (export units note) |
+| R11 | A2: drop sets in volume | — | documented | ADR-0046: a drop is part of the cluster before it; it adds no unit (12/14 side delts 2, not 3) |
+| R12 | A7: auto session notes on 12/11, 12/14 | — | documented | by design: the app never wrote one (round 1) |
+| R13 | A7: `durationMin` with pauses / backgrounding | — | no bug | active time from pause segments (`session-pause.ts`); backgrounded time counts; idle end offered at finish |
+| R14 | A7: duplicate session on re-save / sync | — | no bug | fixed id, sets replaced whole (round 1) |
+| R15 | A7: regression flag with RIR and load | — | fixed in round 1 | `progression-proven-step.test.ts` "12/14 is not a regression" |
+| R16 | A7: rounding to the dumbbells | — | fixed in round 1 | "a 5-lb dumbbell step: never 27.5"; rear delt's 2.5 increment rounds to the 5-lb set |
+| R17 | A7 #17: day = device local time at read | UX | deferred | it IS device local time; a phone zone change re-files near-midnight sessions; fixing needs a stored day on every session |
+| R18 | A8: cloud export schedule, retention, `latest`, status, alert | — | checked | 03:00 America/Puerto_Rico, keep 30; `latest` uploaded with `conflictBehavior: replace` (same id; the ledger dedups by id); Settings shows "Last export"; alert after 2 failed days (one scheduled run a day; retries inside a day don't count). Folder: OneDrive app folder `Apps/Ignia Export` |
+
+**Departures from the letter of the request**
+- **A2/B3:** no new `dropSet` field. The drop is already a structured planned set (`{kind: 'drop', weight: 10}` after the last cluster's minis); the export derives a `dropSet` column ("10 lb after last cluster").
+- **A3/B4:** no stored `unilateral`/`clusters`: both derive from the L/R labels (core `sidesOf`), so they cannot disagree with the plan. Export has both columns.
+- **A6 data:** the cue → `systemNotes` moves wait for this build: the editor in phones today drops `systemNotes` on save. Run `npx jiti scripts/owner-data-2026-12-14-train-round2.mts --apply --a6` after the OTA (12 lines on 11 rows: hollow ×2, OH ext, Pull leg curl ("Baseline pending"), lateral ("Moved to LAST 9/4"), RDL ("12/08…"), calf ×2 ("45 lb from 12/13…"), Leg incline + row ("Baseline: Sun 11/29")).
+- **Cue/field mismatches left as stored (B5):** Leg seated leg curl cue "≥15" vs `targetReps` 12; hanging leg raise "≥15 → add weight" has no progression; flat press "stay at 30 until 12" has none either.
+
+**Lineage changes no load.** Every active row's call, before vs after: same loads, except Pull rear delt (hold 15 from Push 12/14 → hold 20 from its own 12/11, the Pull template's 20). Reasons differ on 5 rows that now read their own template's session.
+
+**Volume, 12/14 (direct / fractional):**
+
+| | per activation (what A3 guards) | per L+R round (stored rule) |
+|---|---|---|
+| 12/14 Push: triceps | 5 / 6.5 | 3 / 4.5 |
+| 12/14 Push: side delts | 2 / 2.5 | 2 / 2.5 |
+| rotation: triceps | 5 / 7 | 3 / 5 |
+| rotation: side delts | 3 / 3.5 | 3 / 3.5 |
+| week to 12/14 | same as rotation | same as rotation |
+
+**Tests added:** core `session-call` (lineage, cross-template label, B1 basis), `session-idle` (loggedAt/lastEditedAt), `load-source` (new), `csv-export` (schema 3 filled), `rest-after-set` (drop next), `volume-credits` (L/R rounds, drop), `progression-apply` (systemNotes carried); mobile `train.rec-basis` (sentences), `train.template-draft` (rounds × L+R), `health-export-replay`; functions `cloud-export` (one `latest` over two runs).
+
+Checks: core 3106 tests + typecheck; mobile 4602 tests + `tsc`; functions build + 1417 rules/spec tests; React Compiler 431 compiled / 6 skipped (as on `main`). `expo export` and the perf budget were not run.

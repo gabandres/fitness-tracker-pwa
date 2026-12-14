@@ -1237,9 +1237,21 @@ export async function replaceNutrition(
   });
 }
 
+/** Session starts already written to Health (train audit #18, round 2): a
+ *  replayed finish — the pending-write retry, a second tap — has the same
+ *  start, and wrote a second workout. Kept on the device, last few only. */
+export const HEALTH_EXPORTED_WORKOUTS_KEY = 'health.exportedWorkouts.v1';
+const EXPORTED_KEEP = 30;
+
 export async function exportWorkout(w: WorkoutExport): Promise<void> {
   try {
-    if (await isHealthConnected()) await health.writeWorkout(w);
+    if (!(await isHealthConnected())) return;
+    const key = w.start.toISOString();
+    const raw = await AsyncStorage.getItem(HEALTH_EXPORTED_WORKOUTS_KEY);
+    const done: string[] = raw ? (JSON.parse(raw) as string[]) : [];
+    if (done.includes(key)) return;
+    await health.writeWorkout(w);
+    await AsyncStorage.setItem(HEALTH_EXPORTED_WORKOUTS_KEY, JSON.stringify([...done, key].slice(-EXPORTED_KEEP)));
   } catch {
     /* best-effort */
   }
