@@ -4,6 +4,21 @@ Entries below that cite "the row in `apps/mobile/AGENTS.md`" mean the OTA/build
 ledger, which moved verbatim to `apps/mobile/docs/fingerprint-ledger.md` on
 2026-09-14 (AGENTS.md keeps only the current-fingerprint table).
 
+## 2026-12-14 — OTA: UX round 6 fixes
+
+Round 6 (`docs/ux/rounds/6/report.md`, 91.1/100, C1 capped; the first round with Android since round 2) verified all
+4 round-5 Mediums fixed and found 1 High, 6 Medium and 12 Low. The owner asked for the seven fixed and only the changed
+screens rechecked; all seven verified on a Release build of `2432e0a2`:
+- **History calendar** keeps 7 columns on iPhone SE (seven `100/7 %` cells summed past the row and wrapped after 6, so
+  every date sat under the wrong weekday).
+- **Large text**: the barcode scanner's panel scrolls (Cancel and "Type the number" were off-screen); the
+  session-start sheet's Start/Edit scroll with the exercise list (the list had no room).
+- **First log**: Protein says "Today shows here tomorrow" instead of "No food logged"; the formula-to-measured
+  countdown names its unit, "Log food on 13 more days" (plural, all three languages).
+- **es-PR**: My Foods is "Mis alimentos" (not "Comidas", the meal); body fat reads "Estimado de la Marina de EE. UU.".
+
+Published from the PC: iOS group `e4ea9086…` (`e6d2973e…`), Android vc 54 `9f5fe084…`, vc 53 `dba270c6…`.
+
 ## 2026-12-13 — OTA: UX round 5 fixes
 
 Round 5 (`docs/ux/rounds/5/report.md`, 94.6/100, no cap) verified 13 round-4 fixes and left 0 High, 4 Medium, 8 Low
