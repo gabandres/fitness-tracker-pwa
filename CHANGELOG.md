@@ -4,6 +4,14 @@ Entries below that cite "the row in `apps/mobile/AGENTS.md`" mean the OTA/build
 ledger, which moved verbatim to `apps/mobile/docs/fingerprint-ledger.md` on
 2026-09-14 (AGENTS.md keeps only the current-fingerprint table).
 
+## 2026-12-18 (later still) — Built-in exercise names and cues follow the app language (OTA)
+
+Library and starter-template text was localized only when written, so a language switch left the old language on
+screen. Core `seed-display.ts` shows the current locale's text when the stored text still equals a built-in seed text
+in any locale (edited text untouched, stored data never rewritten), on every Train render site.
+`seed-demo-account.mjs --locale` seeds library lifts in that language. Core 3160, mobile jest 4669 green.
+Published: iOS build 76 `cb159354…`, Android vc 55 `5f30c27f…`, vc 54 `4bb90dbc…`, vc 53 `ea9d633d…`.
+
 ## 2026-12-18 (later) — Day-14 "maintenance is measured" card and Monday "Last week" card (OTA)
 
 `709bc77e`, JS only. A one-time Today card within 7 days of maintenance first becoming measured, plus the derived
