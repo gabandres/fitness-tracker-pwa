@@ -25,6 +25,15 @@
  *   node scripts/seed-demo-account.mjs --email demo@ignia.fit --force
  *   node scripts/seed-demo-account.mjs --email review@ignia.fit --mark-only
  *   node scripts/seed-demo-account.mjs --email demo@ignia.fit --reset --any-hour
+ *   node scripts/seed-demo-account.mjs --email demo@ignia.fit --reset --locale es-PR
+ *
+ * `--locale en|es-PR|pt-BR` (default `en`) sets the profile's app language and
+ * writes the Train data in it: the lifts are shipped library movements
+ * (`seedKey` set), named and cued through core's own seed resolvers, exactly
+ * as cloning them in that language would store them. Without it an es-PR
+ * capture showed "Bench Press" and English cues (2026-12-18). The demo's own
+ * template/session names come from a small per-locale table below. Meal
+ * labels and presets stay English: they are typed text, not seed data.
  *
  * `--any-hour` writes today's partial day even when its meal times are still
  * ahead of the clock. Without it a screenshot run before 07:40 gets an empty
@@ -71,6 +80,14 @@
 import { initializeApp, applicationDefault } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
 import { getFirestore, Timestamp } from 'firebase-admin/firestore';
+// Node 24 strips TS types natively; workout-seed.ts has only type imports, so
+// the library and its per-locale resolvers load with no build step.
+import {
+  SEED_L10N,
+  findSeedExercise,
+  seedExerciseCues,
+  seedExerciseName,
+} from '../packages/core/src/workout-seed.ts';
 
 const PROJECT_ID = 'fitness-tracker-gb-1775407101';
 
@@ -94,6 +111,8 @@ const force = has('force');
 const reset = has('reset');
 const markOnly = has('mark-only');
 const anyHour = has('any-hour');
+const locale = arg('locale') ?? 'en';
+const SEED_LOCALES = ['en', ...Object.keys(SEED_L10N)];
 
 /**
  * Collections `--reset` empties first. Day-keyed, so a plain re-seed leaves
@@ -113,8 +132,13 @@ const DAY_KEYED = [
 
 if (!email) {
   console.error(
-    'Usage: node scripts/seed-demo-account.mjs --email <demo address> [--password <pw>] [--dry-run] [--force]',
+    'Usage: node scripts/seed-demo-account.mjs --email <demo address> [--password <pw>] [--locale en|es-PR|pt-BR] [--dry-run] [--force]',
   );
+  process.exit(1);
+}
+
+if (!SEED_LOCALES.includes(locale)) {
+  console.error(`--locale must be one of: ${SEED_LOCALES.join(', ')}`);
   process.exit(1);
 }
 
@@ -170,7 +194,7 @@ const PROFILE = {
   manualProteinTarget: 165,
   proteinPerKg: 1.8,
   unitSystem: 'us',
-  preferredLocale: 'en',
+  preferredLocale: locale,
   weeklyDigestOptIn: true,
 };
 
@@ -207,23 +231,47 @@ const PRESETS = [
   { id: 'demo-preset-eggs', name: '3 eggs + toast', calories: 380, protein: 26, carbs: 30, fat: 18 },
 ];
 
-const EXERCISES = [
-  { id: 'demo-ex-squat', name: 'Back Squat', muscles: ['quads', 'glutes'], defaultCues: ['Brace before you unrack', 'Knees track over toes'] },
-  { id: 'demo-ex-bench', name: 'Bench Press', muscles: ['chest', 'triceps'], defaultCues: ['Shoulder blades down and back', 'Touch mid-sternum'] },
-  { id: 'demo-ex-row', name: 'Barbell Row', muscles: ['back', 'biceps'], defaultCues: ['Hinge to ~45°', 'Pull to the belly button'] },
-  { id: 'demo-ex-ohp', name: 'Overhead Press', muscles: ['shoulders', 'triceps'], defaultCues: ['Squeeze glutes', 'Head through at lockout'] },
-  { id: 'demo-ex-rdl', name: 'Romanian Deadlift', muscles: ['hamstrings', 'glutes'], defaultCues: ['Push hips back', 'Bar stays on the legs'] },
-];
+/** Demo doc id → shipped library movement. Names, cues and muscles come from
+ *  the library in `--locale`, as the app's clone path stores them. */
+const LIFTS = {
+  'demo-ex-squat': 'back-squat',
+  'demo-ex-bench': 'barbell-bench-press',
+  'demo-ex-row': 'barbell-row',
+  'demo-ex-ohp': 'overhead-press',
+  'demo-ex-rdl': 'romanian-deadlift',
+};
+const lib = (id) => {
+  const ex = findSeedExercise(LIFTS[id]);
+  if (!ex) throw new Error(`no library movement for ${id}`);
+  return ex;
+};
+const liftName = (id) => seedExerciseName(lib(id), locale);
+const liftCues = (id) => seedExerciseCues(lib(id), locale);
+
+const EXERCISES = Object.keys(LIFTS).map((id) => ({
+  id,
+  name: liftName(id),
+  muscles: lib(id).muscles,
+  defaultCues: liftCues(id),
+  seedKey: LIFTS[id],
+}));
+
+/** The demo persona's own words, which a user in that language would type. */
+const TEXT = {
+  en: { upper: 'Upper A', lower: 'Lower A', upperNotes: 'Bench → row → press. Add 5 lb when all sets hit the top of the rep range.' },
+  'es-PR': { upper: 'Tren Superior A', lower: 'Tren Inferior A', upperNotes: 'Banca → remo → press. Súbele 5 lb cuando todos los sets lleguen al tope del rango de reps.' },
+  'pt-BR': { upper: 'Superiores A', lower: 'Inferiores A', upperNotes: 'Supino → remada → desenvolvimento. Some 5 lb quando todas as séries chegarem ao topo da faixa de reps.' },
+}[locale];
 
 /** Progressive sessions: the load creeps up week over week, which is what
  *  makes the Train screenshot read as a real training history rather than
  *  four identical days. */
 const SESSIONS = [
-  { id: 'demo-session-1', templateId: 'demo-template-upper', daysAgo: 12, name: 'Upper A', durationMin: 58, lifts: [['demo-ex-bench', 'Bench Press', 165], ['demo-ex-row', 'Barbell Row', 155], ['demo-ex-ohp', 'Overhead Press', 105]] },
-  { id: 'demo-session-2', daysAgo: 10, name: 'Lower A', durationMin: 64, lifts: [['demo-ex-squat', 'Back Squat', 225], ['demo-ex-rdl', 'Romanian Deadlift', 185]] },
-  { id: 'demo-session-3', templateId: 'demo-template-upper', daysAgo: 5, name: 'Upper A', durationMin: 61, lifts: [['demo-ex-bench', 'Bench Press', 170], ['demo-ex-row', 'Barbell Row', 160], ['demo-ex-ohp', 'Overhead Press', 105]] },
-  { id: 'demo-session-4', daysAgo: 3, name: 'Lower A', durationMin: 66, lifts: [['demo-ex-squat', 'Back Squat', 235], ['demo-ex-rdl', 'Romanian Deadlift', 190]] },
-  { id: 'demo-session-5', templateId: 'demo-template-upper', daysAgo: 1, name: 'Upper A', durationMin: 59, lifts: [['demo-ex-bench', 'Bench Press', 170], ['demo-ex-row', 'Barbell Row', 165], ['demo-ex-ohp', 'Overhead Press', 110]] },
+  { id: 'demo-session-1', templateId: 'demo-template-upper', daysAgo: 12, name: TEXT.upper, durationMin: 58, lifts: [['demo-ex-bench', 165], ['demo-ex-row', 155], ['demo-ex-ohp', 105]] },
+  { id: 'demo-session-2', daysAgo: 10, name: TEXT.lower, durationMin: 64, lifts: [['demo-ex-squat', 225], ['demo-ex-rdl', 185]] },
+  { id: 'demo-session-3', templateId: 'demo-template-upper', daysAgo: 5, name: TEXT.upper, durationMin: 61, lifts: [['demo-ex-bench', 170], ['demo-ex-row', 160], ['demo-ex-ohp', 105]] },
+  { id: 'demo-session-4', daysAgo: 3, name: TEXT.lower, durationMin: 66, lifts: [['demo-ex-squat', 235], ['demo-ex-rdl', 190]] },
+  { id: 'demo-session-5', templateId: 'demo-template-upper', daysAgo: 1, name: TEXT.upper, durationMin: 59, lifts: [['demo-ex-bench', 170], ['demo-ex-row', 165], ['demo-ex-ohp', 110]] },
 ];
 
 // ─── Build the document set ────────────────────────────────────────────
@@ -302,12 +350,12 @@ function buildDocs(uid) {
   docs.push([
     `users/${uid}/workoutTemplates/demo-template-upper`,
     {
-      name: 'Upper A',
-      notes: 'Bench → row → press. Add 5 lb when all sets hit the top of the rep range.',
+      name: TEXT.upper,
+      notes: TEXT.upperNotes,
       exercises: [
-        { exerciseId: 'demo-ex-bench', name: 'Bench Press', targetLoad: 170, cues: ['Shoulder blades down and back'], plannedSets: [{ kind: 'working' }, { kind: 'working' }, { kind: 'working' }], progression: { targetReps: 8, holdSessions: 2, incrementLb: 5 } },
-        { exerciseId: 'demo-ex-row', name: 'Barbell Row', targetLoad: 165, cues: ['Pull to the belly button'], plannedSets: [{ kind: 'working' }, { kind: 'working' }, { kind: 'working' }] },
-        { exerciseId: 'demo-ex-ohp', name: 'Overhead Press', targetLoad: 110, cues: ['Squeeze glutes'], plannedSets: [{ kind: 'working' }, { kind: 'working' }, { kind: 'working' }] },
+        { exerciseId: 'demo-ex-bench', name: liftName('demo-ex-bench'), targetLoad: 170, cues: liftCues('demo-ex-bench'), plannedSets: [{ kind: 'working' }, { kind: 'working' }, { kind: 'working' }], progression: { targetReps: 8, holdSessions: 2, incrementLb: 5 } },
+        { exerciseId: 'demo-ex-row', name: liftName('demo-ex-row'), targetLoad: 165, cues: liftCues('demo-ex-row'), plannedSets: [{ kind: 'working' }, { kind: 'working' }, { kind: 'working' }] },
+        { exerciseId: 'demo-ex-ohp', name: liftName('demo-ex-ohp'), targetLoad: 110, cues: liftCues('demo-ex-ohp'), plannedSets: [{ kind: 'working' }, { kind: 'working' }, { kind: 'working' }] },
       ],
       createdAt: Timestamp.fromDate(dayAt(WEIGHT_DAYS, 18)),
       updatedAt: Timestamp.fromDate(dayAt(6, 18)),
@@ -330,9 +378,9 @@ function buildDocs(uid) {
         durationMin: s.durationMin,
         bodyweight: round(START_WEIGHT + (END_WEIGHT - START_WEIGHT) * ((WEIGHT_DAYS - s.daysAgo) / WEIGHT_DAYS), 1),
         sleepHours: round(7 + jitter(0.8), 1),
-        exercises: s.lifts.map(([exerciseId, name, load]) => ({
+        exercises: s.lifts.map(([exerciseId, load]) => ({
           exerciseId,
-          name,
+          name: liftName(exerciseId),
           targetLoad: load,
           cues: [],
           // No warm-up row: the template has three working sets, and a seeded
