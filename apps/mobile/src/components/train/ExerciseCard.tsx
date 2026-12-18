@@ -28,6 +28,8 @@ import {
   toDisplayLoad,
   targetRirOf,
   type ReentryRule,
+  localizeSeedCues,
+  localizeSeedExerciseName,
 } from '@macrolog/core';
 import {
   DEFAULT_LOG_STYLE,
@@ -222,6 +224,10 @@ export const ExerciseCard = memo(function ExerciseCard({
   // A deload or a re-entry session: nothing here is read, so nothing prompts.
   const quiet = deload || reentry != null;
   const catalogEx = catalog.find((e) => e.id === ex.exerciseId) ?? null;
+  // Seeded names/cues were stored in the language active when they were
+  // cloned; show them in the current one while untouched (core
+  // `seed-display.ts`). Display only: `ex.name` still feeds every lookup.
+  const displayName = localizeSeedExerciseName(ex.name, locale, catalogEx?.seedKey);
   // The mid-session calibration prompt (S-v2, 2026-10-24; core
   // `calibrationRaise`): the first session of a new straight row, set 1 three
   // or more past the top of the range → offer the engine's next step for the
@@ -274,7 +280,7 @@ export const ExerciseCard = memo(function ExerciseCard({
   const flatWarning = flat && tracksRir && !ex.sets.some((s) => s.kind === 'working' && s.rir != null) ? flat : null;
   // Form cues, on the card (S24-12): they shipped for ~70 lifts in three
   // locales and were readable only in the template editor's More options.
-  const cues = ex.cues ?? [];
+  const cues = localizeSeedCues(ex.cues ?? [], locale, { seedKey: catalogEx?.seedKey });
   const [cuesOpen, setCuesOpen] = useState(false);
   // The kg | lb switch sits on the card only for a lift that uses it — a row
   // already in another unit, an away gym, or a unit remembered for a gym.
@@ -444,7 +450,7 @@ export const ExerciseCard = memo(function ExerciseCard({
           activeOpacity={0.7}
           accessibilityRole="button"
           accessibilityState={{ expanded: !collapsed }}
-          accessibilityLabel={[upNext ? t('train.superset.upNext') : null, pairTag ? t('train.superset.tagA11y', { label: pairTag, partners: supersetPartners ?? '' }) : null, ex.name, totalSets > 0 ? countA11y : null, collapsed ? ghostA11y : null]
+          accessibilityLabel={[upNext ? t('train.superset.upNext') : null, pairTag ? t('train.superset.tagA11y', { label: pairTag, partners: supersetPartners ?? '' }) : null, displayName, totalSets > 0 ? countA11y : null, collapsed ? ghostA11y : null]
             .filter(Boolean)
             .join(', ')}
           testID={`exercise-head-${exerciseIndex}`}
@@ -461,7 +467,7 @@ export const ExerciseCard = memo(function ExerciseCard({
             {/* Capped at 2×: uncapped at AX5 one word outgrew the card and
                 broke mid-word ("Overhea/d Press"), and with the rest bar up
                 the title filled the screen (round-2 re-score). */}
-            <Text style={styles.exName} maxFontSizeMultiplier={2}>{ex.name}</Text>
+            <Text style={styles.exName} maxFontSizeMultiplier={2}>{displayName}</Text>
             {/* Only while collapsed: an open card shows last session per ROW,
                 and repeating an aggregate above it is two answers to one
                 question. */}
@@ -485,9 +491,9 @@ export const ExerciseCard = memo(function ExerciseCard({
         {collapsed ? null : (
           <MenuButton
             style={[styles.exMoreBtn, styles.headerIconBtn, largeText && styles.exMoreBtnWrap]}
-            title={ex.name}
+            title={displayName}
             actions={menuActions ?? []}
-            accessibilityLabel={t('train.exMenuA11y', { name: ex.name })}
+            accessibilityLabel={t('train.exMenuA11y', { name: displayName })}
             testID={`exercise-menu-${exerciseIndex}`}
             iconSize={20}
             iconColor={colors.muted}
@@ -548,14 +554,14 @@ export const ExerciseCard = memo(function ExerciseCard({
               {(['L', 'R'] as const).map((side) => (sideRecs[side] && sideRecs[side]!.action !== 'none' ? (
                 <View key={side}>
                   <Text style={styles.sideLabel}>{t(side === 'L' ? 'train.sideLeft' : 'train.sideRight')}</Text>
-                  <RecommendationNote rec={sideRecs[side]!} name={ex.name} compact testID={`recommendation-${exerciseIndex}-${side}`} />
+                  <RecommendationNote rec={sideRecs[side]!} name={displayName} compact testID={`recommendation-${exerciseIndex}-${side}`} />
                 </View>
               ) : null))}
             </View>
           ) : engineHasCall ? (
             <RecommendationNote
               rec={rec}
-              name={ex.name}
+              name={displayName}
               // Once the lift is under way, the call shrinks to one line (the
               // detail stays a tap away on its settings button): reopened twice
               // a round in a superset, the full note pushed the sets to log

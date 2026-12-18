@@ -9,6 +9,8 @@ import {
   loadChangesFor,
   loadUnit,
   toDisplayLoad,
+  localizeSeedExerciseName,
+  localizeSeedCues,
 } from '@macrolog/core';
 import { BottomSheet } from '@/components/BottomSheet';
 import { AccessibleChart } from '@/components/charts/AccessibleChart';
@@ -80,6 +82,10 @@ export const ExerciseDetailSheet = memo(function ExerciseDetailSheet({
 }) {
   const t = useT();
   const locale = useLocale();
+  // Seeded name/cues in the app's current language while untouched (core
+  // `seed-display.ts`). The edit field still starts from the stored name.
+  const shownName = exercise ? localizeSeedExerciseName(exercise.name, locale, exercise.seedKey) : '';
+  const shownCues = localizeSeedCues(exercise?.defaultCues ?? [], locale, { seedKey: exercise?.seedKey });
   const styles = useThemedStyles(createStyles);
   const unitSystem = useUnitSystem();
   const { colors } = useTheme();
@@ -239,7 +245,7 @@ export const ExerciseDetailSheet = memo(function ExerciseDetailSheet({
   function askDelete() {
     if (!exercise?.id) return;
     confirm({
-      title: t('train.deleteExerciseTitle', { name: exercise.name }),
+      title: t('train.deleteExerciseTitle', { name: shownName }),
       body: t('train.deleteExerciseBody'),
       confirmText: t('train.delete'),
       destructive: true,
@@ -266,7 +272,7 @@ export const ExerciseDetailSheet = memo(function ExerciseDetailSheet({
       return true;
     }
     confirm({
-      title: t('train.lift.discardTitle', { name: exercise?.name ?? '' }),
+      title: t('train.lift.discardTitle', { name: shownName }),
       confirmText: t('train.discard'),
       destructive: true,
       // iOS only, like the template editor's discard: the Android re-present
@@ -287,8 +293,8 @@ export const ExerciseDetailSheet = memo(function ExerciseDetailSheet({
     const fromId = exercise.id;
     const toId = target.id;
     confirm({
-      title: t('train.mergeConfirmTitle', { name: target.name }),
-      body: t('train.mergeConfirmBody', { from: exercise.name, name: target.name }),
+      title: t('train.mergeConfirmTitle', { name: localizeSeedExerciseName(target.name, locale, target.seedKey) }),
+      body: t('train.mergeConfirmBody', { from: shownName, name: localizeSeedExerciseName(target.name, locale, target.seedKey) }),
       confirmText: t('train.merge'),
       destructive: true,
       native: true,
@@ -311,7 +317,7 @@ export const ExerciseDetailSheet = memo(function ExerciseDetailSheet({
       {/* Pinned, with a visible way out in every mode (train-ux H7/X5): Done
           while viewing; Cancel + Save while editing; Cancel while merging. */}
       <SheetHeader
-        title={exercise?.name ?? ''}
+        title={shownName}
         leading={mode === 'view' ? undefined : { label: t('common.cancel'), onPress: () => setMode('view'), testID: 'exercise-cancel-header' }}
         trailing={
           mode === 'view'
@@ -378,7 +384,7 @@ export const ExerciseDetailSheet = memo(function ExerciseDetailSheet({
                   accessibilityRole="button"
                   testID={`merge-into-${e.id}`}
                 >
-                  <Text style={styles.catalogName}>{e.name}</Text>
+                  <Text style={styles.catalogName}>{localizeSeedExerciseName(e.name, locale, e.seedKey)}</Text>
                   <Text style={styles.catalogStyle}>{t(logStyleKey(e.logStyle))}</Text>
                 </TouchableOpacity>
               ))
@@ -389,10 +395,10 @@ export const ExerciseDetailSheet = memo(function ExerciseDetailSheet({
             {/* How to do it (UX_AUDIT S24-12): the lift's own cues, here as
                 well as on the workout card — this sheet is where someone
                 looks a lift up before they have ever done it. */}
-            {(exercise?.defaultCues ?? []).length > 0 ? (
+            {shownCues.length > 0 ? (
               <View style={styles.cuesList} testID="exercise-cues">
                 <Text style={styles.panelLabel}>{t('train.cuesShow')}</Text>
-                {(exercise?.defaultCues ?? []).map((c, i) => (
+                {shownCues.map((c, i) => (
                   <Text key={i} style={styles.blockedText}>{`• ${c}`}</Text>
                 ))}
               </View>
@@ -476,7 +482,7 @@ export const ExerciseDetailSheet = memo(function ExerciseDetailSheet({
 
                 {/* Above History, not below it: the history list runs to every
                     session in the window, and a report under it went unseen. */}
-                {exercise?.id ? <ExerciseSupersetReport sessions={train.recentSessions} exerciseId={exercise.id} name={exercise.name} /> : null}
+                {exercise?.id ? <ExerciseSupersetReport sessions={train.recentSessions} exerciseId={exercise.id} name={shownName} /> : null}
 
                 <Text style={[styles.panelLabel, { marginTop: space.md }]} accessibilityRole="header">{t('train.history')}</Text>
                 {/* One key over the rows (S25 r7 TRN-9): what "235×8 @2"

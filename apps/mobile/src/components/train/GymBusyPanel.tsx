@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Switch, Text, View } from 'react-native';
-import { gymBusyRows } from '@macrolog/core';
-import { type I18nKey, useT } from '@/i18n';
+import { gymBusyRows, localizeSeedExerciseName } from '@macrolog/core';
+import { type I18nKey, useLocale, useT } from '@/i18n';
 import type { MuscleGroup, SessionExercise } from '@/lib/workout';
 import { useTheme } from '@/lib/theme-context';
 import { font, space, TARGET } from '@/theme';
@@ -35,6 +35,7 @@ export function GymBusyPanel({
   defaultOn?: boolean;
 }) {
   const t = useT();
+  const locale = useLocale();
   const { colors } = useTheme();
   const [on, setOn] = useState(defaultOn);
   // The rest hints count down: re-read every 5 s, only while the list shows.
@@ -67,7 +68,8 @@ export function GymBusyPanel({
       ) : null}
       {rows.map((r) => {
         const tag = tags[r.exerciseIndex];
-        const name = tag ? `${tag} · ${r.name}` : r.name;
+        const shown = localizeSeedExerciseName(r.name, locale);
+        const name = tag ? `${tag} · ${shown}` : shown;
         const muscle = r.muscle ? t(`train.muscle.${r.muscle}` as I18nKey) : '';
         const rest = r.waitSec > 0 && r.restedSec != null
           ? t('train.gymBusy.wait', { muscle, rested: clock(r.restedSec), left: clock(r.waitSec) })

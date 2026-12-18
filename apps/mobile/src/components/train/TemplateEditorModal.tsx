@@ -63,6 +63,10 @@ import {
   type PairSpacing,
   type GroupWarning,
   supersetOf,
+  localizeSeedCues,
+  localizeSeedExerciseName,
+  localizeSeedTemplateName,
+  localizeSeedTemplateNotes,
 } from '@macrolog/core';
 import { announce } from '@/lib/a11y';
 import type { CardioModality, PlannedCardioBlock } from '@macrolog/core/cardio';
@@ -310,6 +314,11 @@ interface DraftEx {
    *  the text is untouched: a metric user's 100 lb shows as 45.4 kg and would
    *  otherwise come back as 100.09 lb — a "hand edit" nobody made, logged. */
   loadAsOpened?: { text: string; lb: number };
+  /** The stored cues and the text they were shown as, when a seeded list
+   *  was shown in the app's current language (core `seed-display.ts`). Saved
+   *  back VERBATIM while the text is untouched: opening a template must not
+   *  rewrite its stored cues into whatever language the app is in now. */
+  cuesAsOpened?: { text: string; cues: string[] | undefined };
   /** The template's own load when the field opened at the NEXT session's
    *  (S25 r21 TRN-37): the boxes said 170 while the line above said the next
    *  session starts at 175. The field now shows 175; this is the 170, for
@@ -603,6 +612,13 @@ export function TemplateEditorModal({
   // is a new identity on every hook render — this ran a load-test read per
   // superset member on every keystroke anywhere in the sheet (review T25).
   const { catalog: trainCatalog, pendingLoadTestFor } = train;
+  // Seeded names in the app's current language while untouched (core
+  // `seed-display.ts`). Display only: `d.name` is the row's stored snapshot.
+  const seedKeyOf = (exerciseId: string) => trainCatalog.find((c) => c.id === exerciseId)?.seedKey;
+  const rowName = (d: { exerciseId: string; name: string }) => localizeSeedExerciseName(d.name, locale, seedKeyOf(d.exerciseId));
+  /** The template's stored name/notes and the text the fields opened with —
+   *  saved back verbatim while untouched, as `cuesAsOpened` is. */
+  const openedText = useRef<{ name: [string, string]; notes: [string, string] } | null>(null);
   const pairWarnings = useMemo(() => {
     const muscles = (id: string) => trainCatalog.find((e) => e.id === id)?.muscles ?? [];
     /** The load test a row would face next session, judged on the load the
@@ -839,8 +855,9 @@ export function TemplateEditorModal({
 
   useEffect(() => {
     if (!visible) return;
-    const initialName = template?.name ?? '';
-    const initialNotes = template?.notes ?? '';
+    const initialName = template ? localizeSeedTemplateName(template.name, locale, template.seedKey) : '';
+    const initialNotes = template?.notes ? (localizeSeedTemplateNotes(template.notes, locale, template.seedKey) ?? '') : '';
+    openedText.current = { name: [initialName, template?.name ?? ''], notes: [initialNotes, template?.notes ?? ''] };
     const initialRestMini = template?.restMiniSec != null ? String(template.restMiniSec) : '';
     const initialRestCluster = template?.restClusterSec != null ? String(template.restClusterSec) : '';
     const initialCardio: DraftCardio[] = (template?.cardioBlocks ?? []).map((b) => ({
@@ -864,13 +881,16 @@ export function TemplateEditorModal({
           : null;
       const ownText = ex.targetLoad != null ? String(toDisplayLoad(ex.targetLoad, unitSystem)) : '';
       const shownText = moved != null ? String(toDisplayLoad(moved, unitSystem)) : ownText;
+      const shownCues = localizeSeedCues(ex.cues, locale, { seedKey: seedKeyOf(ex.exerciseId), templateSeedKey: template?.seedKey });
+      const cuesText = (shownCues ?? []).join('\n');
       return {
         uid: nextUid(),
         exerciseId: ex.exerciseId,
         name: ex.name,
         logStyle: ex.logStyle ?? 'weight-reps',
         targetLoad: shownText,
-        cuesText: (ex.cues ?? []).join('\n'),
+        cuesText,
+        ...(shownCues !== ex.cues ? { cuesAsOpened: { text: cuesText, cues: ex.cues } } : {}),
         hasProgression: !!ex.progression,
         targetReps: ex.progression ? String(ex.progression.targetReps) : '',
         holdSessions: ex.progression ? String(ex.progression.holdSessions) : '',
@@ -1010,8 +1030,8 @@ export function TemplateEditorModal({
     // Said, because the card lands below the adder, out of a screen reader's
     // current position (T13).
     announce(added.length === 1
-      ? t('train.exAddedA11y', { name: added[0].name, count: setCountText(t, locale, added[0].sets) })
-      : added.map((d) => d.name).join(', '));
+      ? t('train.exAddedA11y', { name: rowName(added[0]), count: setCountText(t, locale, added[0].sets) })
+      : added.map((d) => rowName(d)).join(', '));
   }
 
   function addFromCatalog(c: Exercise) {
@@ -1028,7 +1048,7 @@ export function TemplateEditorModal({
       exerciseId: c.id!,
       name: c.name,
       logStyle: c.logStyle ?? 'weight-reps',
-      cuesText: (c.defaultCues ?? []).join('\n'),
+      cuesText: (localizeSeedCues(c.defaultCues ?? [], locale, { seedKey: c.seedKey }) ?? []).join('\n'),
     }, mobility ? 'mobility' : 'working');
   }
 
@@ -1101,7 +1121,7 @@ export function TemplateEditorModal({
         const c = p.exercise;
         const mobility = exStyle === 'mobility' || (c.seedKey != null && MOBILITY_SEED_KEYS.has(c.seedKey));
         return buildEx(
-          { exerciseId: c.id!, name: c.name, logStyle: c.logStyle ?? 'weight-reps', cuesText: (c.defaultCues ?? []).join('\n') },
+          { exerciseId: c.id!, name: c.name, logStyle: c.logStyle ?? 'weight-reps', cuesText: (localizeSeedCues(c.defaultCues ?? [], locale, { seedKey: c.seedKey }) ?? []).join('\n') },
           mobility ? 'mobility' : 'working',
         );
       }
@@ -1167,7 +1187,7 @@ export function TemplateEditorModal({
     // comes back with one (T5). Undo re-inserts THIS card into the list as it
     // is then, with the superset it broke (`reinsertCard`) — not the list as
     // it was, which dropped every edit made while the toast was up (fix R).
-    showToast(t('train.exRemovedToast', { name: d.name }), undoAction(() => {
+    showToast(t('train.exRemovedToast', { name: rowName(d) }), undoAction(() => {
       const next = reinsertCard(exercisesNow.current, d, index, before);
       setExercises(next);
       const at = next.findIndex((x) => x.uid === d.uid);
@@ -1425,9 +1445,10 @@ export function TemplateEditorModal({
     // block and would skip the whole editor. A throw while building still
     // lands in the catch, as before.
     const buildDraft = (): TemplateDraft => {
+      const opened = openedText.current;
       const draft: TemplateDraft = {
-        name: name.trim(),
-        notes: notes.trim() || undefined,
+        name: opened && name.trim() === opened.name[0] ? opened.name[1] : name.trim(),
+        notes: (opened && notes.trim() === opened.notes[0].trim() ? opened.notes[1] : notes.trim()) || undefined,
         restMiniSec: numOrUndef(restMini),
         restClusterSec: numOrUndef(restCluster),
         // Carry the seed slug through: the starter chooser hides an already
@@ -1460,7 +1481,7 @@ export function TemplateEditorModal({
               : d.nextFrom && d.targetLoad.trim() === d.nextFrom.text
                 ? d.nextFrom.lb
                 : parseLoadToLb(d.targetLoad, unitSystem) ?? undefined,
-            cues: cues.length ? cues : undefined,
+            cues: d.cuesAsOpened && d.cuesText === d.cuesAsOpened.text ? d.cuesAsOpened.cues : cues.length ? cues : undefined,
             progression: d.hasProgression
               ? {
                   targetReps: numOrUndef(d.targetReps) ?? 12,
@@ -1560,7 +1581,7 @@ export function TemplateEditorModal({
     confirm({
       // `{name}`: the key reads "Delete {name}?" (review H10/T16, key owned by
       // the home-screen pass); a key still without the slot ignores it.
-      title: t('train.deleteTemplateTitle', { name: template.name }),
+      title: t('train.deleteTemplateTitle', { name: localizeSeedTemplateName(template.name, locale, template.seedKey) }),
       body: t('train.deleteTemplateBody'),
       confirmText: t('train.delete'),
       destructive: true,
@@ -2178,21 +2199,21 @@ export function TemplateEditorModal({
                    has it (J7); a list drawn in the card otherwise. */
                 const menuRows = cardMenuRows(t, {
                   index: i,
-                  name: d.name,
+                  name: rowName(d),
                   structureName,
                   moves: blocks.length < 2 ? null : {
                     up: moveBlockAware(exercises, i, -1).newIndex !== i,
                     down: moveBlockAware(exercises, i, 1).newIndex !== i,
                   },
                   group: tags[i] && d.supersetGroup ? d.supersetGroup : null,
-                  nextName: canPairWithNext(exercises, i) ? exercises[i + 1].name : null,
+                  nextName: canPairWithNext(exercises, i) ? rowName(exercises[i + 1]) : null,
                   inCatalog: train.catalog.some((c) => c.id === d.exerciseId),
                 });
                 const menuOpen = menuFor === d.uid;
                 const menuBtn = (
                   <CardMenuButton
                     rows={menuRows}
-                    name={d.name}
+                    name={rowName(d)}
                     index={i}
                     onAction={(key) => runCardAction(key, i)}
                     onFallbackPress={() => {
@@ -2204,7 +2225,7 @@ export function TemplateEditorModal({
                 const menuList = menuOpen ? (
                   <CardMenuList
                     rows={menuRows}
-                    name={d.name}
+                    name={rowName(d)}
                     index={i}
                     onAction={(key) => {
                       setMenuFor(null);
@@ -2248,7 +2269,7 @@ export function TemplateEditorModal({
                       // position is the value it adjusts.
                       accessible
                       accessibilityRole="adjustable"
-                      accessibilityLabel={t('train.reorderA11y', { name: d.name })}
+                      accessibilityLabel={t('train.reorderA11y', { name: rowName(d) })}
                       // `text`, or iOS reads min/max/now as a percent ("25 percent").
                       accessibilityValue={{
                         min: 1,
@@ -2267,7 +2288,7 @@ export function TemplateEditorModal({
                         ...(tags[i] && exercises[i - 1]?.supersetGroup === d.supersetGroup ? [{ name: 'earlier', label: t('train.superset.moveEarlier') }] : []),
                         ...(tags[i] && exercises[i + 1]?.supersetGroup === d.supersetGroup ? [{ name: 'later', label: t('train.superset.moveLater') }] : []),
                         // From the list, without opening the card (E-N10).
-                        { name: 'remove', label: `${t('train.removeExercise')}, ${d.name}` },
+                        { name: 'remove', label: `${t('train.removeExercise')}, ${rowName(d)}` },
                       ]}
                       onAccessibilityAction={(e) => {
                         const action = e.nativeEvent.actionName;
@@ -2284,7 +2305,7 @@ export function TemplateEditorModal({
                           setExercises(next);
                           setOpenEx(openRow ? next.indexOf(openRow) : null);
                           setMoreEx(null);
-                          announce(t('train.superset.positionA11y', { name: d.name, label: `${d.supersetGroup}${action === 'earlier' ? (d.pairPosition ?? 2) - 1 : (d.pairPosition ?? 1) + 1}` }));
+                          announce(t('train.superset.positionA11y', { name: rowName(d), label: `${d.supersetGroup}${action === 'earlier' ? (d.pairPosition ?? 2) - 1 : (d.pairPosition ?? 1) + 1}` }));
                         }
                       }}
                       testID={`template-drag-${i}`}
@@ -2321,7 +2342,7 @@ export function TemplateEditorModal({
                           switch: `${groupRest(exercises, d.supersetGroup).transitionRestSec} s`,
                           round: `${groupRest(exercises, d.supersetGroup).roundRestSec} s`,
                         }) : null,
-                        d.name,
+                        rowName(d),
                         metaWithNext,
                         doseWarnings.has(i) ? t('train.mobilityDoseNote') : null,
                       ].filter(Boolean).join('. ')}
@@ -2342,7 +2363,7 @@ export function TemplateEditorModal({
                             {t('train.superset.tag', { label: tags[i]! })}
                           </Text>
                         ) : null}
-                        <Text style={styles.tplExName}>{d.name}</Text>
+                        <Text style={styles.tplExName}>{rowName(d)}</Text>
                         <Text style={styles.tplExMeta} testID={`template-ex-meta-${i}`}>{metaWithNext}</Text>
                         {doseWarnings.has(i) ? (
                           <Text style={styles.tplDoseNote} testID={`template-dose-note-${i}`}>
@@ -2884,7 +2905,7 @@ export function TemplateEditorModal({
                                     value={d.transitionRestSec != null ? String(d.transitionRestSec) : ''}
                                     onChangeText={(v) => patchEx(i, { transitionRestSec: clampRest(v) })}
                                     {...doneKey}
-                                    accessibilityLabel={`${t('train.superset.transitionRest')}, ${d.name}`}
+                                    accessibilityLabel={`${t('train.superset.transitionRest')}, ${rowName(d)}`}
                                     ref={(el) => {
                                       if (el) restInputs.current.set(d.uid, el);
                                       else restInputs.current.delete(d.uid);
@@ -2902,7 +2923,7 @@ export function TemplateEditorModal({
                                     value={d.roundRestSec != null ? String(d.roundRestSec) : ''}
                                     onChangeText={(v) => patchEx(i, { roundRestSec: clampRest(v) })}
                                     {...doneKey}
-                                    accessibilityLabel={`${t('train.superset.roundRest')}, ${d.name}`}
+                                    accessibilityLabel={`${t('train.superset.roundRest')}, ${rowName(d)}`}
                                     testID={`template-round-rest-${i}`}
                                   />
                                 </View>
@@ -2940,7 +2961,7 @@ export function TemplateEditorModal({
                         value={d.restMiniSec}
                         onChangeText={(v) => patchEx(i, { restMiniSec: v })}
                         {...doneKey}
-                        accessibilityLabel={`${t('train.exRestMini')}, ${d.name}`}
+                        accessibilityLabel={`${t('train.exRestMini')}, ${rowName(d)}`}
                         testID={`template-rest-mini-${i}`}
                       />
 
@@ -2953,7 +2974,7 @@ export function TemplateEditorModal({
                         value={d.restClusterSec}
                         onChangeText={(v) => patchEx(i, { restClusterSec: v })}
                         {...doneKey}
-                        accessibilityLabel={`${t('train.exRestCluster')}, ${d.name}`}
+                        accessibilityLabel={`${t('train.exRestCluster')}, ${rowName(d)}`}
                         testID={`template-rest-cluster-${i}`}
                       />
                       <Text style={styles.fieldLabel}>{t('train.exRestNext')}</Text>
@@ -2967,7 +2988,7 @@ export function TemplateEditorModal({
                         value={d.restAfterSec}
                         onChangeText={(v) => patchEx(i, { restAfterSec: v })}
                         {...doneKey}
-                        accessibilityLabel={`${t('train.exRestNext')}, ${d.name}`}
+                        accessibilityLabel={`${t('train.exRestNext')}, ${rowName(d)}`}
                         testID={`template-rest-next-${i}`}
                       />
 
@@ -2978,7 +2999,7 @@ export function TemplateEditorModal({
                         value={d.cuesText}
                         onChangeText={(v) => patchEx(i, { cuesText: v })}
                         multiline
-                        accessibilityLabel={`${t('train.cues')}, ${d.name}`}
+                        accessibilityLabel={`${t('train.cues')}, ${rowName(d)}`}
                         testID={`template-cues-${i}`}
                       />
                       {(() => {
@@ -3037,7 +3058,7 @@ export function TemplateEditorModal({
                               value={d.targetReps}
                               onChangeText={(v) => patchEx(i, { targetReps: v })}
                               {...doneKey}
-                              accessibilityLabel={`${t('train.targetReps')}, ${d.name}`}
+                              accessibilityLabel={`${t('train.targetReps')}, ${rowName(d)}`}
                               testID={`template-target-reps-${i}`}
                             />
                           </View>
@@ -3051,7 +3072,7 @@ export function TemplateEditorModal({
                               value={d.holdSessions}
                               onChangeText={(v) => patchEx(i, { holdSessions: v })}
                               {...doneKey}
-                              accessibilityLabel={`${t('train.holdSessions')}, ${d.name}`}
+                              accessibilityLabel={`${t('train.holdSessions')}, ${rowName(d)}`}
                               testID={`template-hold-sessions-${i}`}
                             />
                           </View>
@@ -3067,7 +3088,7 @@ export function TemplateEditorModal({
                               value={d.incrementLb}
                               onChangeText={(v) => patchEx(i, { incrementLb: v })}
                               {...doneKey}
-                              accessibilityLabel={`${t('train.incrementLb', { unit: loadUnit(unitSystem) })}, ${d.name}`}
+                              accessibilityLabel={`${t('train.incrementLb', { unit: loadUnit(unitSystem) })}, ${rowName(d)}`}
                               testID={`template-increment-${i}`}
                             />
                           </View>
@@ -3104,7 +3125,7 @@ export function TemplateEditorModal({
                 onPress={remove}
                 disabled={busy}
                 accessibilityRole="button"
-                accessibilityLabel={`${t('train.deleteTemplate')}, ${template.name}`}
+                accessibilityLabel={`${t('train.deleteTemplate')}, ${localizeSeedTemplateName(template.name, locale, template.seedKey)}`}
                 testID="delete-template"
               >
                 <Ionicons name="trash-outline" size={16} color={colors.danger} />

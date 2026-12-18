@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Text, View } from 'react-native';
-import { supersetGroups, supersetLabel, type SwapPlan, type TemplateDraftDoc } from '@macrolog/core';
+import { supersetGroups, supersetLabel, type SwapPlan, type TemplateDraftDoc, localizeSeedExerciseName, localizeSeedTemplateName } from '@macrolog/core';
 import { confirm } from '@/components/ConfirmSheet';
 import { showToast } from '@/components/Toast';
 import type { TrainState } from '@/hooks/useTrain';
@@ -31,8 +31,12 @@ export function useDraftActions(train: DraftTrain) {
   const t = useT();
   const locale = useLocale();
   const [busy, setBusy] = useState<string | null>(null);
-  const nameOf = (id: string) => train.templates.find((x) => x.id === id)?.name ?? '';
-  const names = (xs: readonly { name: string }[]) => xs.map((x) => x.name).join(', ');
+  // Seeded names in the app's current language while untouched (core `seed-display.ts`).
+  const nameOf = (id: string) => {
+    const tpl = train.templates.find((x) => x.id === id);
+    return tpl ? localizeSeedTemplateName(tpl.name, locale, tpl.seedKey) : '';
+  };
+  const names = (xs: readonly { name: string }[]) => xs.map((x) => localizeSeedExerciseName(x.name, locale)).join(', ');
 
   /** The other draft that resolves this one's week overlap, if any. */
   const partnerFor = (draft: TemplateDraftDoc, plan: SwapPlan, mode: 'activate' | 'revert') => {
@@ -50,7 +54,7 @@ export function useDraftActions(train: DraftTrain) {
     const lines: string[] = [];
     const name = nameOf(draft.draftOf);
     const byOther = new Map<string, string[]>();
-    for (const d of plan.overlap.doubled) byOther.set(d.alsoIn, [...(byOther.get(d.alsoIn) ?? []), d.name]);
+    for (const d of plan.overlap.doubled) byOther.set(d.alsoIn, [...(byOther.get(d.alsoIn) ?? []), localizeSeedExerciseName(d.name, locale)]);
     for (const [other, list] of byOther) {
       lines.push(t(mode === 'activate' ? 'train.drafts.doubled' : 'train.drafts.revertDoubled', { names: list.join(', '), other, name }));
     }
@@ -215,8 +219,11 @@ export function DraftsSection({ train }: { train: DraftTrain }) {
           // Moved lifts, grouped by the template each comes from.
           const bySource = new Map<string, string[]>();
           for (const r of movedIn) {
-            const src = train.templates.find((x) => x.id !== draft.draftOf && x.exercises.some((e) => e.exerciseId === r.exerciseId))?.name;
-            if (src) bySource.set(src, [...(bySource.get(src) ?? []), r.name]);
+            const src = train.templates.find((x) => x.id !== draft.draftOf && x.exercises.some((e) => e.exerciseId === r.exerciseId));
+            if (src) {
+              const other = localizeSeedTemplateName(src.name, locale, src.seedKey);
+              bySource.set(other, [...(bySource.get(other) ?? []), localizeSeedExerciseName(r.name, locale)]);
+            }
           }
           const summary = [
             plural(t, locale, 'train.drafts.liftCount', rows.length),
@@ -225,13 +232,13 @@ export function DraftsSection({ train }: { train: DraftTrain }) {
           ].join(' · ');
           const pending = pendingByDraft.get(draft.id) ?? [];
           const expanded = open === draft.id;
-          const order = rows.map((r) => (supersetLabel(r) ? `${supersetLabel(r)} ${r.name}` : r.name));
+          const order = rows.map((r) => (supersetLabel(r) ? `${supersetLabel(r)} ${localizeSeedExerciseName(r.name, locale)}` : localizeSeedExerciseName(r.name, locale)));
           const isBusy = actions.busy?.split('+').includes(draft.id ?? '') ?? false;
           return (
             <View key={draft.id} style={styles.tplCard} testID={`draft-${draft.id}`}>
               <View style={[styles.tplCardTop, styles.draftTop]}>
                 <View style={styles.tplMain}>
-                  <Text style={styles.histDate}>{live ? t('train.drafts.label', { name: live.name }) : draft.label}</Text>
+                  <Text style={styles.histDate}>{live ? t('train.drafts.label', { name: localizeSeedTemplateName(live.name, locale, live.seedKey) }) : draft.label}</Text>
                   {live ? (
                     <Text style={styles.draftSummary} testID={`draft-summary-${draft.id}`}>{summary}</Text>
                   ) : (
@@ -239,7 +246,7 @@ export function DraftsSection({ train }: { train: DraftTrain }) {
                   )}
                   {pending.length ? (
                     <Text style={styles.draftSummary}>
-                      {t('train.drafts.pending', { names: pending.map((r) => r.name).join(', ') })}
+                      {t('train.drafts.pending', { names: pending.map((r) => localizeSeedExerciseName(r.name, locale)).join(', ') })}
                     </Text>
                   ) : null}
                 </View>
@@ -265,7 +272,7 @@ export function DraftsSection({ train }: { train: DraftTrain }) {
                       {rows.map((r, i) => (
                         <View key={`${r.exerciseId}-${i}`} style={styles.draftOrderRow}>
                           <Text style={[styles.supersetTag, styles.draftOrderLabel]}>{supersetLabel(r) ?? ''}</Text>
-                          <Text style={styles.tplExNames}>{r.name}</Text>
+                          <Text style={styles.tplExNames}>{localizeSeedExerciseName(r.name, locale)}</Text>
                         </View>
                       ))}
                     </View>
@@ -280,7 +287,7 @@ export function DraftsSection({ train }: { train: DraftTrain }) {
                     disabled={isBusy}
                     accessibilityRole="button"
                     accessibilityState={{ busy: isBusy, disabled: isBusy }}
-                    accessibilityLabel={`${t('train.drafts.activate')}, ${live.name}`}
+                    accessibilityLabel={`${t('train.drafts.activate')}, ${localizeSeedTemplateName(live.name, locale, live.seedKey)}`}
                     testID={`draft-activate-${draft.id}`}
                   >
                     <Text style={styles.tplStartText}>{t('train.drafts.activate')}</Text>
@@ -292,7 +299,7 @@ export function DraftsSection({ train }: { train: DraftTrain }) {
                   style={styles.draftDeleteLink}
                   onPress={() => actions.askDelete(draft)}
                   accessibilityRole="button"
-                  accessibilityLabel={`${t('train.drafts.delete')}, ${live ? t('train.drafts.label', { name: live.name }) : draft.label}`}
+                  accessibilityLabel={`${t('train.drafts.delete')}, ${live ? t('train.drafts.label', { name: localizeSeedTemplateName(live.name, locale, live.seedKey) }) : draft.label}`}
                   testID={`draft-delete-${draft.id}`}
                 >
                   <Text style={styles.discardText}>{t('train.drafts.delete')}</Text>

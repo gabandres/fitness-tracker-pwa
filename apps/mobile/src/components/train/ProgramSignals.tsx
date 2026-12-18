@@ -22,10 +22,12 @@ import {
   reviewDue,
   reviewRotations,
   type DeloadSignal,
+  localizeSeedExerciseName,
+  localizeSeedTemplateName,
 } from '@macrolog/core';
 import type { TrainState } from '@/hooks/useTrain';
 import type { WorkoutTemplate } from '@/lib/workout';
-import { useT } from '@/i18n';
+import { useLocale, useT } from '@/i18n';
 import { useAuth } from '@/lib/auth';
 import { captureError } from '@/lib/sentry';
 import * as haptics from '@/lib/haptics';
@@ -53,6 +55,7 @@ export function ProgramSignals({
   now: number;
 }) {
   const t = useT();
+  const locale = useLocale();
   const styles = useThemedStyles(createStyles);
   const { colors } = useTheme();
   const unitSystem = useUnitSystem();
@@ -184,7 +187,7 @@ export function ProgramSignals({
           <Text style={styles.volumeNote}>{t('train.deload.signalWhy')}</Text>
           {signal.lifts.map((l) => (
             <Text key={l.exerciseId} style={styles.volumeLine} testID={`deload-lift-${l.exerciseId}`}>
-              {t('train.deload.liftLine', { name: l.name, load: formatLoad(l.load, unitSystem), reps: l.reps.join(' → ') })}
+              {t('train.deload.liftLine', { name: localizeSeedExerciseName(l.name, locale), load: formatLoad(l.load, unitSystem), reps: l.reps.join(' → ') })}
             </Text>
           ))}
           <Text style={styles.volumeNote}>{t('train.deload.spec')}</Text>
@@ -224,8 +227,8 @@ export function ProgramSignals({
               <Ionicons name={o.held ? 'pause-circle-outline' : 'arrow-up-circle-outline'} size={16} color={o.held ? colors.muted : colors.warn} />
               <Text style={[styles.volumeLine, { flex: 1 }]}>
                 {t(o.held ? 'train.overdue.held' : 'train.overdue.raise', {
-                  name: o.name,
-                  template: o.templateName,
+                  name: localizeSeedExerciseName(o.name, locale),
+                  template: o.templateName && localizeSeedTemplateName(o.templateName, locale),
                   load: formatLoad(o.load, unitSystem),
                   reps: o.reps.join('/'),
                   max: o.max,

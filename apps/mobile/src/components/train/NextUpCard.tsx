@@ -1,4 +1,5 @@
 import { Text, View } from 'react-native';
+import { localizeSeedTemplateName } from '@macrolog/core';
 import { Touchable } from './Touchable';
 import type { NextUp } from '@macrolog/core';
 import { useT } from '@/i18n';
@@ -68,6 +69,8 @@ export function NextUpCard({
 }) {
   const t = useT();
   const locale = useLocale();
+  // A cloned starter's name in the app's current language while untouched.
+  const tplName = localizeSeedTemplateName(next.template.name, locale, next.template.seedKey);
   const styles = useThemedStyles(createStyles);
 
   // The one "last done" formatter (S25 round 2, Train-11).
@@ -115,13 +118,13 @@ export function NextUpCard({
       <Touchable
         onPress={onEdit}
         accessibilityRole="button"
-        accessibilityLabel={[next.template.name, tag, restHint ?? when]
+        accessibilityLabel={[tplName, tag, restHint ?? when]
           .filter(Boolean)
           .join(', ')}
         accessibilityHint={t('train.tplEditHint')}
         testID="next-up-edit"
       >
-        <Text style={styles.nextName}>{next.template.name}</Text>
+        <Text style={styles.nextName}>{tplName}</Text>
         {tag ? <Text style={styles.supersetTag} testID="next-up-tag">{tag}</Text> : null}
         {/* The rest hint says when it was done, so it replaces the date. */}
         {restHint ? null : <Text style={styles.nextMeta}>{when}</Text>}
@@ -141,10 +144,10 @@ export function NextUpCard({
             onStart();
           }}
           accessibilityRole="button"
-          accessibilityLabel={t('train.startNamed', { name: next.template.name })}
+          accessibilityLabel={t('train.startNamed', { name: tplName })}
           testID="next-up-start"
         >
-          <Text style={styles.startBtnText}>{t('train.startNamed', { name: next.template.name })}</Text>
+          <Text style={styles.startBtnText}>{t('train.startNamed', { name: tplName })}</Text>
         </Touchable>
       )}
     </View>

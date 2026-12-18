@@ -43,6 +43,8 @@ import {
   RIR_MIN,
   weightBoundsFor,
   zone2MissingRpe,
+  localizeSeedExerciseName,
+  localizeSeedTemplateName,
 } from '@macrolog/core';
 import { BottomSheet } from '@/components/BottomSheet';
 import { useDoneKeyProps } from '@/components/KeyboardBar';
@@ -327,7 +329,7 @@ export function FinishSheet({
     ? Math.round(((summary.compareVolume - summary.previousVolume) / summary.previousVolume) * 100)
     : null;
   // The matched sets' volume, against the last session of the same template.
-  const vsLastName = session.templateName || templateName || null;
+  const vsLastName = (session.templateName ? localizeSeedTemplateName(session.templateName, locale) : null) || templateName || null;
   const volumeDiff = summary.previousVolume != null ? summary.compareVolume - summary.previousVolume : 0;
   const wholeWorkout = !summary.previousSameLiftsOnly && summary.skippedSets === 0 && summary.unstarted.length === 0;
   const volumeDelta = `${volumeDiff > 0 ? '+' : '−'}${formatLoad(Math.abs(volumeDiff), unitSystem, 0)} (${vsLast != null && vsLast > 0 ? '+' : '−'}${Math.abs(vsLast ?? 0)}%)`;
@@ -342,7 +344,7 @@ export function FinishSheet({
     : movedOnly.map((c) => {
         const units = unitsOf(c.exerciseId);
         const amount = formatLoad(Math.abs(c.delta), units);
-        return t('train.summaryLoadVsLast', { name: c.name, delta: `${c.delta > 0 ? '+' : '−'}${amount}` });
+        return t('train.summaryLoadVsLast', { name: localizeSeedExerciseName(c.name, locale), delta: `${c.delta > 0 ? '+' : '−'}${amount}` });
       });
   // The real length a forgotten workout was given (F15) is typed too: a swipe
   // must not throw it away unasked (fix R).
@@ -377,7 +379,7 @@ export function FinishSheet({
   // was "New personal record!" over "New best: Bench 175 × 8", the same news
   // twice in two vocabularies.
   const prLine = (pr: (typeof summary.prs)[number]) =>
-    t('train.summaryNewBest', { name: pr.name, weight: formatLoad(pr.weight, unitsOf(pr.exerciseId)), reps: pr.reps });
+    t('train.summaryNewBest', { name: localizeSeedExerciseName(pr.name, locale), weight: formatLoad(pr.weight, unitsOf(pr.exerciseId)), reps: pr.reps });
   const prHead = prCount === 1 ? prLine(summary.prs[0]) : t('train.prHeadMany', { n: prCount });
   const [trophyPulse, triggerTrophy] = usePulse(1.3);
   const celebrated = useRef(false);
@@ -515,7 +517,7 @@ export function FinishSheet({
       confirmNative({
         title: plural(t, locale, 'train.rirMissingFinishTitle', n),
         body: `${pendingRir
-          .map((m) => `${m.name} · ${m.setIndexes.length}${one == null ? ` → ${t('train.rirMissingTargetShort', { n: m.targetRir ?? 0 })}` : ''}`)
+          .map((m) => `${localizeSeedExerciseName(m.name, locale)} · ${m.setIndexes.length}${one == null ? ` → ${t('train.rirMissingTargetShort', { n: m.targetRir ?? 0 })}` : ''}`)
           .join('\n')}\n\n${t('train.rirMissingFinishBody')}`,
         confirmText: one != null ? t('train.rirMissingFinishSetTo', { n: one }) : t('train.rirMissingFinishTargets'),
         secondaryText: t('train.rirMissingFinishLeave'),
@@ -543,8 +545,8 @@ export function FinishSheet({
     }
     const fmt = (lbs: number) => formatLoad(lbs, unitSystem);
     const lines = [
-      ...chosen.map((c) => t('train.rec.finish.askLine', { name: c.name, from: c.from != null ? fmt(c.from) : '—', to: fmt(c.to) })),
-      ...shape.map((c) => t(c.kind === 'add' ? 'train.rec.finish.askAdd' : 'train.rec.finish.askRemove', { name: c.name })),
+      ...chosen.map((c) => t('train.rec.finish.askLine', { name: localizeSeedExerciseName(c.name, locale), from: c.from != null ? fmt(c.from) : '—', to: fmt(c.to) })),
+      ...shape.map((c) => t(c.kind === 'add' ? 'train.rec.finish.askAdd' : 'train.rec.finish.askRemove', { name: localizeSeedExerciseName(c.name, locale) })),
     ];
     // The system dialog (S23-2): this sheet is native, and the branded
     // confirm drawn over it was a sheet on a sheet (R30/R31).
@@ -590,7 +592,7 @@ export function FinishSheet({
         : null,
     ...(summary.skipped.length > UNSTARTED_NAMED_MAX
       ? [plural(t, locale, 'train.notDoneSets', summary.skippedSets)]
-      : summary.skipped.map((s) => plural(t, locale, 'train.notDoneSetsOf', s.n, { name: s.name }))),
+      : summary.skipped.map((s) => plural(t, locale, 'train.notDoneSetsOf', s.n, { name: localizeSeedExerciseName(s.name, locale) }))),
   ].filter((s): s is string => s != null);
   const notes = [
     dropped.length > 0 ? { id: 'finish-not-saved', text: t('train.notDone', { items: dropped.join(', ') }) } : null,
@@ -800,7 +802,7 @@ export function FinishSheet({
             <Ionicons name="barbell-outline" size={16} color={colors.muted} />
             <Text style={[styles.summaryBest, { flexShrink: 1 }]}>
               {t('train.summaryTopSet', {
-                name: summary.topSet.name,
+                name: localizeSeedExerciseName(summary.topSet.name, locale),
                 weight: formatLoad(summary.topSet.weight, unitsOf(summary.topSet.exerciseId)),
                 reps: summary.topSet.reps,
               })}
@@ -938,10 +940,10 @@ export function FinishSheet({
               {requiredRir.map((r) => (
                 <View key={r.exerciseIndex} style={{ gap: space.xs }}>
                   <Text style={styles.invalidRow}>
-                    <Text style={styles.invalidName}>{r.name}</Text>
+                    <Text style={styles.invalidName}>{localizeSeedExerciseName(r.name, locale)}</Text>
                     {` · ${t('train.rirRequiredFinishRow', { n: r.setLabel ?? String(r.setIndex + 1), target: r.targetRir })}`}
                   </Text>
-                  <View style={styles.rpeChipRow} accessibilityRole="radiogroup" accessibilityLabel={`${t('train.rirPrompt')}, ${r.name}`}>
+                  <View style={styles.rpeChipRow} accessibilityRole="radiogroup" accessibilityLabel={`${t('train.rirPrompt')}, ${localizeSeedExerciseName(r.name, locale)}`}>
                     {RIR_PICKS.map((n) => (
                       <Touchable
                         key={n}
@@ -952,7 +954,7 @@ export function FinishSheet({
                           onSetRir(r.exerciseIndex, r.setIndex, n);
                         }}
                         accessibilityRole="radio"
-                        accessibilityLabel={`RIR ${n}, ${r.name}`}
+                        accessibilityLabel={`RIR ${n}, ${localizeSeedExerciseName(r.name, locale)}`}
                         testID={`finish-rir-required-${r.exerciseIndex}-${n}`}
                       >
                         <Text style={styles.rirMissingBtnText}>{n}</Text>
@@ -981,12 +983,12 @@ export function FinishSheet({
                 return (
                   <View key={m.exerciseIndex} style={{ gap: space.xs }}>
                     <Text style={styles.invalidRow}>
-                      <Text style={styles.invalidName}>{m.name}</Text>
+                      <Text style={styles.invalidName}>{localizeSeedExerciseName(m.name, locale)}</Text>
                       {` · ${plural(t, locale, 'train.rirMissingFinishSets', m.setIndexes.length)}`}
                     </Text>
                     {open ? (
                       <>
-                        <View style={styles.rpeChipRow} accessibilityRole="radiogroup" accessibilityLabel={`${t('train.rirPrompt')}, ${m.name}`}>
+                        <View style={styles.rpeChipRow} accessibilityRole="radiogroup" accessibilityLabel={`${t('train.rirPrompt')}, ${localizeSeedExerciseName(m.name, locale)}`}>
                           {RIR_PICKS.map((n) => (
                             <Touchable
                               key={n}
@@ -996,7 +998,7 @@ export function FinishSheet({
                                 onFillRir([m], n);
                               }}
                               accessibilityRole="radio"
-                              accessibilityLabel={`RIR ${n}, ${m.name}`}
+                              accessibilityLabel={`RIR ${n}, ${localizeSeedExerciseName(m.name, locale)}`}
                               testID={`finish-rir-pick-${m.exerciseIndex}-${n}`}
                             >
                               <Text style={styles.rirMissingBtnText}>{n}</Text>
@@ -1015,7 +1017,7 @@ export function FinishSheet({
                             setRirAdding((cur) => new Set(cur).add(m.exerciseIndex));
                           }}
                           accessibilityRole="button"
-                          accessibilityLabel={`${t('train.rirMissingAdd')}, ${m.name}`}
+                          accessibilityLabel={`${t('train.rirMissingAdd')}, ${localizeSeedExerciseName(m.name, locale)}`}
                           testID={`finish-rir-add-${m.exerciseIndex}`}
                         >
                           <Text style={styles.rirMissingBtnText}>{t('train.rirMissingAdd')}</Text>
@@ -1027,7 +1029,7 @@ export function FinishSheet({
                             setRirLeftBlank((cur) => new Set(cur).add(m.exerciseIndex));
                           }}
                           accessibilityRole="button"
-                          accessibilityLabel={`${t('train.rirMissingFinishLeave')}, ${m.name}`}
+                          accessibilityLabel={`${t('train.rirMissingFinishLeave')}, ${localizeSeedExerciseName(m.name, locale)}`}
                           testID={`finish-rir-blank-${m.exerciseIndex}`}
                         >
                           <Text style={styles.rirMissingBtnQuietText}>{t('train.rirMissingFinishLeave')}</Text>
@@ -1048,7 +1050,7 @@ export function FinishSheet({
               <Text style={styles.invalidHeading}>{t('train.invalidHeading')}</Text>
               {invalidRest.map((f) => (
                 <Text key={f.exerciseId} style={styles.invalidRow}>
-                  <Text style={styles.invalidName}>{f.name}</Text>
+                  <Text style={styles.invalidName}>{localizeSeedExerciseName(f.name, locale)}</Text>
                   {' — '}
                   {t(activationIssueKey(f.issue))}
                 </Text>
@@ -1167,6 +1169,7 @@ function FinishCallRow({
   templateName: string | null;
 }) {
   const t = useT();
+  const locale = useLocale();
   const unitSystem = useUnitSystem();
   const styles = useThemedStyles(createStyles);
   const { colors } = useTheme();
@@ -1238,11 +1241,11 @@ function FinishCallRow({
       <View style={styles.callMain}>
         {choice ? (
           <Text style={styles.callName} testID={`finish-change-${call.exerciseId}`}>
-            {t('train.rec.finish.liftNext', { name: call.name })}
+            {t('train.rec.finish.liftNext', { name: localizeSeedExerciseName(call.name, locale) })}
           </Text>
         ) : (
           <>
-            <Text style={styles.callName}>{call.name}</Text>
+            <Text style={styles.callName}>{localizeSeedExerciseName(call.name, locale)}</Text>
             {next ? (
               <Text style={styles.recPlain} testID={`finish-call-${call.exerciseId}-headline`}>{next}</Text>
             ) : null}
@@ -1252,7 +1255,7 @@ function FinishCallRow({
           <View
             style={[styles.kindChips, styles.callChoice]}
             accessibilityRole="radiogroup"
-            accessibilityLabel={t('train.rec.finish.liftNext', { name: call.name })}
+            accessibilityLabel={t('train.rec.finish.liftNext', { name: localizeSeedExerciseName(call.name, locale) })}
           >
             {/* The default chip first (S25 r18 TRN-22): a lift logged in
                 part keeps its template by default (`isOn`), and with that
@@ -1569,7 +1572,7 @@ export function TrainFinishSheet({
     ? () => {
         const n = sessionCounts(session).sets;
         confirmNative({
-          title: t('train.discardWorkoutNamedTitle', { name: session.templateName || t('train.workout') }),
+          title: t('train.discardWorkoutNamedTitle', { name: (session.templateName && localizeSeedTemplateName(session.templateName, locale)) || t('train.workout') }),
           body: n > 0 ? plural(t, locale, 'train.discardWorkoutLost', n) : t('train.discardConfirm'),
           confirmText: t('train.discardWorkout'),
           destructive: true,
@@ -1577,7 +1580,7 @@ export function TrainFinishSheet({
             onClose();
             discardWithUndo(
               { discardWorkout: discard, undoDiscard: train.undoDiscard, commitDiscard: train.commitDiscard },
-              session.templateName || t('train.workout'),
+              (session.templateName && localizeSeedTemplateName(session.templateName, locale)) || t('train.workout'),
               t,
             );
           },
@@ -1603,7 +1606,7 @@ export function TrainFinishSheet({
       calls={calls}
       proposed={canWrite ? proposed : []}
       structure={canWrite ? structure : []}
-      templateName={canWrite ? template?.name ?? null : null}
+      templateName={canWrite && template ? localizeSeedTemplateName(template.name, locale, template.seedKey) : null}
       autoApply={autoApply}
       missingRir={missingRir}
       onFillRir={train.dispatch ? fillRir : undefined}
@@ -1646,7 +1649,7 @@ export function TrainFinishSheet({
           const held = applied ? null : logKeptLoads(moved ?? tpl.exercises, kept, { at, reason: t('train.rec.finish.keptReason') });
           const rows = held ?? moved;
           if (rows) {
-            if (moved) updated = tpl.name;
+            if (moved) updated = localizeSeedTemplateName(tpl.name, locale, tpl.seedKey);
             after = { ...tpl, exercises: rows };
             // Behind the receipt, like the finish itself: a refusal toasts.
             wrote = writeRows(tpl, rows);

@@ -44,6 +44,8 @@ import {
   structureOf,
   type RestKind,
   supersetOf,
+  localizeSeedExerciseName,
+  localizeSeedTemplateName,
 } from '@macrolog/core';
 import type { TrainState } from '@/hooks/useTrain';
 import { useRestCountdown, useRestTimer } from '@/hooks/useRestTimer';
@@ -332,6 +334,14 @@ export function ActiveSession({
   const largeText = fontScale >= LARGE_TEXT_SCALE;
   const reduceMotion = useReducedMotion();
   const session = train.active!;
+  // A seeded lift's name in the app's current language while untouched (core
+  // `seed-display.ts`) — display only; the stored `name` drives every lookup.
+  const catalog = train.catalog;
+  const seedName = useCallback(
+    (e: { exerciseId: string; name: string }) =>
+      localizeSeedExerciseName(e.name, locale, catalog.find((c) => c.id === e.exerciseId)?.seedKey),
+    [locale, catalog],
+  );
   const { dispatch, commitActive, undoRemoval } = train;
   // Set rows reveal their ± steppers above the keyboard through this.
   const scrollRef = useRef<ScrollView>(null);
@@ -686,14 +696,14 @@ export function ActiveSession({
     const dropSet = flow.intoDrop && flow.next ? ex.sets[flow.next.setIndex] : undefined;
     const nextLabel = dropSet
       ? (dropSet.weight != null
-        ? t('train.superset.nextDropAt', { name: ex.name, load: formatLoad(dropSet.weight, unitSystem) })
-        : t('train.superset.nextDrop', { name: ex.name }))
+        ? t('train.superset.nextDropAt', { name: seedName(ex), load: formatLoad(dropSet.weight, unitSystem) })
+        : t('train.superset.nextDrop', { name: seedName(ex) }))
       : alone && nextEx
-      ? t('train.superset.nextAlone', { next: `${nextTag} · ${named(nextEx.name)}` })
+      ? t('train.superset.nextAlone', { next: `${nextTag} · ${named(seedName(nextEx))}` })
       : sideSwitch && nextEx
-        ? `${nextTag} · ${named(nextEx.name)}`
+        ? `${nextTag} · ${named(seedName(nextEx))}`
         : into && (tagsNow[exerciseIndex] != null || nextTag != null)
-          ? (nextTag ? `${nextTag} · ${named(into.name)}` : into.name)
+          ? (nextTag ? `${nextTag} · ${named(seedName(into))}` : seedName(into))
           : null;
     const heading = flow.kind === 'transition' && nextTag
       ? t('train.superset.switchTo')
@@ -718,7 +728,7 @@ export function ActiveSession({
     }
     // Native's rest already ran out (or none followed): nothing to show.
     if (lockScreen && lockScreen.endsAt <= nowMs()) return { ...flow, seconds };
-    runRest(seconds, ex.name, nextLabel, heading, into && nextLabel ? flow.next!.exerciseIndex : null, {
+    runRest(seconds, seedName(ex), nextLabel, heading, into && nextLabel ? flow.next!.exerciseIndex : null, {
       spokenHeading, from: exerciseIndex, lead,
       ...(lockScreen ? { lockScreen } : {}),
       // A between-cluster rest is the NEXT unit's lift's own (core: a leftover
@@ -747,7 +757,7 @@ export function ActiveSession({
     }
     // A superset member's mini-set rest is never the ⋯ override (that is the
     // group's rest now).
-    runRest((paired ? undefined : restOverride[ex.exerciseId]) ?? restFallback(exerciseIndex), ex.name, null, null, null, { from: exerciseIndex });
+    runRest((paired ? undefined : restOverride[ex.exerciseId]) ?? restFallback(exerciseIndex), seedName(ex), null, null, null, { from: exerciseIndex });
   };
   /** What "Start rest now" will run for this lift, as the ⋯ row says it. */
   const manualRestSeconds = (exerciseIndex: number) => {
@@ -1093,7 +1103,7 @@ export function ActiveSession({
     const calibration = ex.awayGym != null
       && previousHistory(train.recentSessions.filter((x) => x.status === 'completed'), { exerciseId: alt.exerciseId, awayGym: ex.awayGym }).length === 0;
     void dispatch({ type: 'swapExercise', exerciseIndex: index, alternativeIndex: altIndex, calibration });
-    showToast(t('train.swapped', { from: ex.name, to: alt.name }), { durationMs: UNDO_TOAST_MS, testID: 'train-toast' });
+    showToast(t('train.swapped', { from: seedName(ex), to: seedName(alt) }), { durationMs: UNDO_TOAST_MS, testID: 'train-toast' });
   }
 
   /** The one-time "kg or lb?" answer: remembered for each lift it names at the
@@ -1136,7 +1146,7 @@ export function ActiveSession({
       // (L-N14: "Set removed" named neither).
       const n = setRowLabels(ex.sets)[setIndex] ?? String(setIndex + 1);
       void dispatch({ type: 'removeSet', exerciseIndex, setIndex });
-      showToast(t('train.setRemovedNamed', { n, name: ex.name }), {
+      showToast(t('train.setRemovedNamed', { n, name: seedName(ex) }), {
         action: {
           label: t('common.undo'),
           onPress: () => undoRemoval({ kind: 'set', exerciseIndex, exerciseId: ex.exerciseId, setIndex, set: removed }),
@@ -1145,14 +1155,14 @@ export function ActiveSession({
         testID: 'train-toast',
       });
     },
-    [dispatch, undoRemoval, t],
+    [dispatch, undoRemoval, t, seedName],
   );
   function removeExercise(index: number) {
     const ex: SessionExercise | undefined = session.exercises[index];
     if (!ex) return;
     setPlatesOpen(null);
     void dispatch({ type: 'removeExercise', exerciseIndex: index });
-    showToast(t('train.exerciseRemoved', { name: ex.name }), {
+    showToast(t('train.exerciseRemoved', { name: seedName(ex) }), {
       action: {
         label: t('common.undo'),
         onPress: () => {
@@ -1350,7 +1360,7 @@ export function ActiveSession({
       // The card already names the pair; the row's subtitle no longer
       // repeats it and truncates (L8).
       unpairToday: group ? t('train.superset.unpairTodayDesc') : null,
-      swaps: canSwap(ex) ? (ex.alternatives ?? []).map((a) => ({ label: t('train.swapTo', { name: a.name }), ...(a.note ? { desc: a.note } : {}) })) : [],
+      swaps: canSwap(ex) ? (ex.alternatives ?? []).map((a) => ({ label: t('train.swapTo', { name: seedName(a) }), ...(a.note ? { desc: a.note } : {}) })) : [],
       // Only when the move does something: a superset moves as one block.
       canMoveUp: moveBlockAware(session.exercises, index, -1).newIndex !== index,
       canMoveDown: moveBlockAware(session.exercises, index, 1).newIndex !== index,
@@ -1448,11 +1458,11 @@ export function ActiveSession({
       }
       case 'replace':
         menuHandoff(() => {
-          const open = () => setAddFor({ index, name: ex.name });
+          const open = () => setAddFor({ index, name: seedName(ex) });
           // Replacing throws the logged sets away; say so first.
           if (ex.sets.some((s) => s.reps != null || s.durationSec != null)) {
             confirm({
-              title: t('train.replaceLoggedTitle', { name: ex.name }),
+              title: t('train.replaceLoggedTitle', { name: seedName(ex) }),
               body: t('train.replaceLoggedBody'),
               confirmText: t('train.replace'),
               destructive: true,
@@ -1578,7 +1588,7 @@ export function ActiveSession({
   // "Log a run" is a session holding one cardio block and nothing else: say
   // "Run", not "Workout" (L11).
   const soleCardio = session.exercises.length === 0 && session.cardio?.length === 1 ? session.cardio[0] : undefined;
-  const title = session.templateName
+  const title = (session.templateName && localizeSeedTemplateName(session.templateName, locale))
     || (soleCardio ? t(`cardio.modality.${soleCardio.modality}` as I18nKey) : t('train.workout'));
   // "Keep for this lift" writes the rest onto the template row this lift came
   // from — only offered when there is one to write to.
@@ -1606,7 +1616,7 @@ export function ActiveSession({
         },
         id,
       );
-      showToast(t('train.restSaved', { template: tpl.name }), { testID: 'train-toast' });
+      showToast(t('train.restSaved', { template: localizeSeedTemplateName(tpl.name, locale, tpl.seedKey) }), { testID: 'train-toast' });
     } catch {
       haptics.warning();
       showToast(t('train.exerciseSaveErr'), { testID: 'train-toast' });
@@ -1624,7 +1634,7 @@ export function ActiveSession({
         },
         id,
       );
-      showToast(t('train.restSaved', { template: tpl.name }), { testID: 'train-toast' });
+      showToast(t('train.restSaved', { template: localizeSeedTemplateName(tpl.name, locale, tpl.seedKey) }), { testID: 'train-toast' });
     } catch {
       haptics.warning();
       showToast(t('train.exerciseSaveErr'), { testID: 'train-toast' });
@@ -1705,7 +1715,7 @@ export function ActiveSession({
             (S20); otherwise the session sheet below, from the same rows. */}
         <MenuButton
           style={styles.headerIconBtn}
-          title={session.templateName ?? undefined}
+          title={(session.templateName && localizeSeedTemplateName(session.templateName, locale)) || undefined}
           actions={toMenuButtonActions(sessionActions, t)}
           accessibilityLabel={t('train.sessionMenuA11y')}
           testID="session-menu"
@@ -1912,7 +1922,7 @@ export function ActiveSession({
               reentry={session.reentry}
               reentryRule={session.reentryRule}
               supersetTag={sessionTags[exIdx]}
-              supersetPartners={group ? (supersetGroups(session.exercises).get(group) ?? []).filter((m) => m.index !== exIdx).map((m) => session.exercises[m.index].name).join(', ') : undefined}
+              supersetPartners={group ? (supersetGroups(session.exercises).get(group) ?? []).filter((m) => m.index !== exIdx).map((m) => seedName(session.exercises[m.index])).join(', ') : undefined}
               upNext={rest.endsAt != null && restTarget === exIdx}
               exerciseIndex={exIdx}
               collapsed={expanded !== exIdx}
@@ -2140,8 +2150,8 @@ export function ActiveSession({
               const beforeKey = clustered ? 'train.superset.ownClusterRestLabel' : 'train.superset.ownSetRestLabel';
               return {
                 label: r.kind === 'cluster'
-                  ? t(beforeKey, { name: ownerEx.name })
-                  : t('train.superset.ownAfterRestLabel', { name: ownerEx.name }),
+                  ? t(beforeKey, { name: seedName(ownerEx) })
+                  : t('train.superset.ownAfterRestLabel', { name: seedName(ownerEx) }),
                 current: restOverride[key] ?? null,
                 fallback: r.kind === 'cluster' ? base.cluster : base.afterExercise,
                 onPick: (seconds: number | null) => setRestOverride((cur) => {
@@ -2166,7 +2176,7 @@ export function ActiveSession({
         } : undefined}
         current={restEx ? restOverride[restEx.exerciseId] ?? null : null}
         fallback={restPickerFor != null ? restFallback(restPickerFor) : restMini}
-        saveTo={restTemplateRow && tpl ? tpl.name : null}
+        saveTo={restTemplateRow && tpl ? localizeSeedTemplateName(tpl.name, locale, tpl.seedKey) : null}
         onSave={(seconds) => {
           if (restEx) void saveRestForLift(restEx.exerciseId, seconds);
         }}

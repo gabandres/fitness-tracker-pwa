@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import Ionicons from '@/components/Icon';
-import { remainingSteps, resumeDeadline, type DayBoundary } from '@macrolog/core';
+import { remainingSteps, resumeDeadline, type DayBoundary, localizeSeedTemplateName } from '@macrolog/core';
 import type { WorkoutSession } from '@/lib/workout';
 import { useLocale, useT } from '@/i18n';
 import { plural } from '@/i18n/grammar';
@@ -31,7 +31,7 @@ export function PausedSessionCard({
   const { colors } = useTheme();
   const left = useMemo(() => remainingSteps(session).length, [session]);
   const until = useMemo(() => resumeDeadline(session, boundary), [session, boundary]);
-  const name = session.templateName || t('train.workout');
+  const name = (session.templateName && localizeSeedTemplateName(session.templateName, locale)) || t('train.workout');
   const leftText = plural(t, locale, 'train.pause.left', left);
   return (
     <Touchable

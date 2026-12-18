@@ -282,6 +282,7 @@ export { toWorkoutExercise, toWorkoutTemplate, toWorkoutSession } from './workou
 // with the intentionally-un-barreled ./workout types.
 export * from './locales';
 export * from './workout-seed';
+export * from './seed-display';
 // Session- and screen-level Train derivations (idle hero, sparkline series,
 // summary counts, PR crossing). The layer above ./workout-progression; both
 // Train tabs read these instead of hand-mirroring them, which is how the two
