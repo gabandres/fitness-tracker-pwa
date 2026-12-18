@@ -825,7 +825,13 @@ Carried over from the two 1.0 rejections. Permanent, not a checklist to do once.
   *and* iPad screenshots — more rejection surface, not less.
 - **Keep `NSPhotoLibraryUsageDescription`.** A *missing* purpose string is an
   automated ITMS-90683 rejection; an extra one is never punished.
-- **Privacy labels must match reality** — health data + email, no Photos.
+- **Privacy labels must match reality.** App Store App Privacy, published 2026-12-18 from the code inventory: all
+  *linked to you*, no tracking. Name, email, user ID, device ID, health, fitness, crash data, other diagnostic data and
+  performance data (Sentry, uid-tagged; 20% traces) for app functionality; customer support (in-app feedback + email)
+  for app functionality; product interaction (per-account daily usage counters, `usageEvents`) for analytics. NOT
+  declared, by Apple's definition of "collected": meal photos (analysed by Gemini in real time, never stored), coach
+  questions (not stored), audio (the OS speech service). Change it when the code changes; edits publish at once (no
+  review), through App Store Connect's web UI only (no public API). Play Data safety: not yet re-checked against this.
 - **A submitted version's build is frozen.** Swapping it is cancel → re-point →
   resubmit (`scripts/asc-swap-review-build.mjs`), the cancel is irreversible, and
   it has cost ~19h of queue position once and ~4h once.
