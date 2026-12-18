@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import {
   Animated as RNAnimated,
   Easing as RNEasing,
+  Platform,
   ScrollView,
   StyleSheet,
   Text,
@@ -62,7 +63,10 @@ const CENTER_MAX_W = 112;
  */
 export const CAPTION_MAX_W = 96;
 /** The caption wraps to 2 lines before it shrinks, and never below 0.8 ×
- *  14 = 11.2pt (the 11pt floor). Its cap is the number's 1.3 (UX r4
+ *  14 = 11.2pt (the 11pt floor). On iOS that floor is the strings', not
+ *  `minimumFontScale`'s: Fabric's iOS text layout never reads the prop (only
+ *  Android and the old renderer do) and clamps at 4pt, so every caption has
+ *  to fit 2 lines of `CAPTION_MAX_W` at a shrink no deeper than this. Its cap is the number's 1.3 (UX r4
  *  ignia-t-today-01-P-MOB-A14-1: at 1.1 the hero's caption was the smallest
  *  text on an AX5 screen). Not the legend's 1.5: the number and two caption
  *  lines at 1.5 end ~61dp below the centre, where the hole's chord (~53dp)
@@ -1042,7 +1046,15 @@ function createStyles({ colors, shadow, scheme }: Theme) {
     centerValue: { fontFamily: type.display, fontSize: font.hero, color: colors.heroText },
     centerCaption: {
       fontSize: font.small,
-      lineHeight: 17,
+      // No fixed line height on iOS: with `adjustsFontSizeToFit` it drew
+      // "kcal left" at 4pt on cold launches (2026-12-18, iPhone 16 Pro Max).
+      // Fabric's iOS fit shrinks only the FONT, never a fixed line height, so
+      // when Yoga's float rounding hands the box 16.99998pt for a 17pt line
+      // (measured: y 62.333 in the hero centre) no size fits and it falls to
+      // its hard 4pt clamp. The font's own line height shrinks with the font,
+      // so a hair-short box costs a hair of size. Android's fit is a different
+      // implementation and keeps the 17.
+      ...(Platform.OS === 'android' ? { lineHeight: 17 } : null),
       color: colors.heroMuted,
       marginTop: 2,
       textAlign: 'center',
