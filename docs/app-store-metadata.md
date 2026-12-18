@@ -519,10 +519,12 @@ here recorded that 1.2.0 was accepted with `usesIdfa: null`; it asked to be
 deleted once the explicit `false` was confirmed to work, which the table row
 above and the 1.2.3 read-back confirm — deleted 2026-09-17.)
 
-### Screenshots on file — RE-SHOT 2026-12-18 (v3) in `store-assets/out/`; ASC 1.2.12 still holds the 2026-11-08 set
+### Screenshots on file — RE-SHOT 2026-12-18 (v3) in `store-assets/out/`; on ASC 1.2.13 (next binary), live 1.2.12 holds the 2026-11-08 set
 
-> **v3 is NOT IN ASC.** 1.2.12 (id `30305a82…`) was submitted with the
-> 2026-11-08 frames and is `WAITING_FOR_REVIEW`; ASC refuses any screenshot
+> **v3 is on 1.2.13** (id `d736f772…`, en-US + es-MX, 5 each, uploaded
+> 2026-12-18 after 1.2.12 went live: additive, reordered, old copies deleted).
+> It goes live with the next iOS binary. History: 1.2.12 (id `30305a82…`) was submitted with the
+> 2026-11-08 frames while `WAITING_FOR_REVIEW`; ASC refuses any screenshot
 > write on a version in review (2026-12-18: `POST /v1/appScreenshots → 409 …
 > Can't Create Screenshot while Waiting For Review`; nothing was deleted).
 > Upload v3 to the next editable version, ADDITIVELY first (old + new ≤ 10),

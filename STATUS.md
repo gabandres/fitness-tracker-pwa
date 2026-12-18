@@ -19,14 +19,14 @@ Read from the APIs, never edited from memory (`docs/COMMANDS.md`);
 
 | Surface | State |
 |---|---|
-| **App Store (iOS)** | **1.2.11 / build 75 LIVE** since 2026-11-06 21:49Z, runtime `e6d2973e…`. 174 territories: China mainland removed 2026-12-18 (Apple's 2027-01-31 security-assessment + AIGC filing rules). **1.2.12 / build 76 SUBMITTED 2026-12-18, `WAITING_FOR_REVIEW`** (AFTER_APPROVAL; submission `dc0dc5f2…`; runtime `240e18e0…`; the new screenshots, What's New and review notes ride with it) |
+| **App Store (iOS)** | **1.2.12 / build 76 LIVE** (`READY_FOR_SALE`, read 2026-12-18 20:50Z; submitted 05:09Z the same day, AFTER_APPROVAL), runtime `240e18e0…`. 174 territories: China mainland removed 2026-12-18 (Apple's 2027-01-31 security-assessment + AIGC filing rules). Before it: 1.2.11 / build 75 (`e6d2973e…`). **Next version 1.2.13 created 2026-12-18 (`d736f772…`, `PREPARE_FOR_SUBMISSION`, AFTER_APPROVAL, no build yet)**: it holds the 2026-12-18 screenshots and the age rating with "Health or Wellness Topics" = Yes (editable appInfo `94e39ee6…`; the live appInfo refuses edits, 409). Both reach the store only with the next iOS binary |
 | **TestFlight** | **Not re-read since 2026-09-08.** Read the group's builds AND each build's `externalBuildState` (`asc-testflight-external.mjs`) — `VALID` + in the group ≠ installable |
 | **Play** | **Production + alpha: vc 55 / 1.2.12 committed 2026-12-18, in review** (`play-production-release.mjs --complete --commit --vc 55`, 158 countries, alpha reads back 55). Before it: vc 54 / 1.2.11 (committed 2026-12-06, carries TB-5) and vc 53 / 1.2.10. The tracks API cannot tell "in review" from "live", so the store page is the read. Upload path: `play-upload-bundle.mjs`, then `play-production-release.mjs --complete --commit --vc N`; `eas submit` has exited 0 on failure three times |
 | **Web `ignia.fit`** | **Shell + `/admin`** (ADR-0036). 113 prerendered pages, EN + es-PR, both store badges. Grep `public/` as well as `src/` before claiming copy is gone |
 | **Cloud Functions / rules** | Deployed, project `fitness-tracker-gb-1775407101`. Last deployed 2026-12-18: `hourlyTasks` (retention levers 1 and 6: classic D1/D7/D30, first-week days and two-day activation in `config/retention`, frozen facts in `config/retentionEarly`; the `freshStart` email to lapsed activated users on a Monday or the 1st) and hosting (`/admin` shows them). Rules last 2026-12-14 (`cloudExport`). Dropbox app "Ignia Export" (key in `public/cloudExport.dropboxAppKey`). **Scheduled cloud export is ON for the owner only** (`FEATURES.cloudExport: 'admin'`; `docs/cloud-export.md`) |
 | **Photo-scan** | **ON and free, both platforms** (ADR-0017), macros from the bundled USDA DB (ADR-0019). Tiering server-side only: `dailyQuota` 3/day free · 30/day paid, plus the `photo` `spendCeiling`. **A nutrition-label read is the same function (`mode: 'label'`) and spends the same scans** |
 | **Food search** | Bundled USDA DB (13,272 foods) + restaurant corpus (25,126 items / 91 chains, ADR-0027). **Text search makes NO network call**; Open Food Facts serves barcode only |
-| **OTA (EAS Update)** | **`ota-release.sh` publishes to iOS build 76 (`240e18e0…`, in review) and Android vc 55 (`8a3752ae…`), vc 54 (`6f26faa4…`) and vc 53 (`e989353d…`), each Android one PINNED.** **iOS build 75 takes no more OTAs**: the 1.2.12 bump moved the tree, so its users get new JS only by updating to 1.2.12. Update-required minimum: iOS `1.2.11`, Android vc `53` (read from the live `app-version.json`); raise them once 1.2.12 / vc 55 are live. Every OTA comes from `main`. **Newest: 2026-12-18, cloud export asks before lowering "Daily files to keep" deletes older files (`57802509`), after the hero-caption fix: iOS build 76 `f698c0d7…`, Android vc 55 `47708358…`, vc 54 `4834f62f…`, vc 53 `def57508…`.** Earlier publishes: the ledger (`apps/mobile/docs/fingerprint-ledger.md`) and `CHANGELOG.md`. "Published" ≠ "delivered": a device applies an OTA on the launch AFTER the download, and on foreground only after 30+ min in the background. The ledger is the record and wins |
+| **OTA (EAS Update)** | **`ota-release.sh` publishes to iOS build 76 (`240e18e0…`, live) and Android vc 55 (`8a3752ae…`), vc 54 (`6f26faa4…`) and vc 53 (`e989353d…`), each Android one PINNED.** **iOS build 75 takes no more OTAs**: the 1.2.12 bump moved the tree, so its users get new JS only by updating to 1.2.12. Update-required minimum: iOS `1.2.11`, Android vc `53` (read from the live `app-version.json`); raise them (owner, /admin → Overview → System → Update required): iOS to `1.2.12` now that it is live, Android to vc `55` once the Play listing shows 1.2.12. Every OTA comes from `main`. **Newest: 2026-12-18, cloud export asks before lowering "Daily files to keep" deletes older files (`57802509`), after the hero-caption fix: iOS build 76 `f698c0d7…`, Android vc 55 `47708358…`, vc 54 `4834f62f…`, vc 53 `def57508…`.** Earlier publishes: the ledger (`apps/mobile/docs/fingerprint-ledger.md`) and `CHANGELOG.md`. "Published" ≠ "delivered": a device applies an OTA on the launch AFTER the download, and on foreground only after 30+ min in the background. The ledger is the record and wins |
 | **`app-version.json`** | **Self-driving** — served from Firestore `public/appVersion`, refreshed hourly by `hourlyTasks` and by `/admin` → System → **Sync now**. `npm run doctor` compares the live URL with both stores |
 
 **Publishing:** OTAs for both platforms go out from the Windows PC (`winbox`,
@@ -49,7 +49,7 @@ rendered check is the app in a browser (`test-mobile-web` skill).
 ## 2. Merged, on `main`, and not delivered everywhere
 
 - **TB-5, Android only (`b2e202b6`, `patch-android-release.mjs` step 6):** in vc 54 and vc 55, not vc 53. Device TalkBack check on the OnePlus still owed.
-- **1.2.12 (iOS build 76, Android vc 55), in store review from 2026-12-18:** the retention JS embedded, so a fresh install's first session gets the reminder ask; also fixes IGNIA-MOBILE-13 in the embedded bundle.
+- **1.2.12 (iOS build 76 live 2026-12-18; Android vc 55 still in Play review):** the retention JS embedded, so a fresh install's first session gets the reminder ask; also fixes IGNIA-MOBILE-13 in the embedded bundle.
 - **Day-14 "maintenance is measured" card + Monday "Last week" card (`709bc77e`):** OTA'd 2026-12-18 to build 76 and vc 53–55; iOS build 75 users get it only by updating to 1.2.12.
 
 **iOS regression suite: 21 of 21** (2026-09-22, simulator), older than every Train change since; re-run on the build Mac (`apps/mobile/.maestro/regression/README.md`).
@@ -81,7 +81,7 @@ in front of the lens, and all of it on iOS.
 
 ### Blocked on a Mac
 
-- **App Store screenshots: the 2026-12-18 re-shoot is not in ASC yet.** 1.2.12 in review carries the 11-08 set; ASC refuses screenshot writes while it waits (`409 … Can't Create Screenshot while Waiting For Review`). Upload `store-assets/out/{en,es}` to the next editable version (`docs/app-store-metadata.md`, *Screenshots on file*). Play en-US has them since 2026-12-18; frame 01 was recomposited that day from the caption-fix retake (about 1 px apart), not sent to Play.
+- **App Store screenshots: the 2026-12-18 re-shoot is on 1.2.13, not live.** Uploaded 2026-12-18 to 1.2.13's en-US and es-MX 6.9" sets (5 each, COMPLETE, 1320×2868, new order; the copied 11-08 frames deleted; watch sets untouched). Live 1.2.12 keeps the 11-08 set until the next iOS binary ships as 1.2.13. Play en-US has them since 2026-12-18; frame 01 was recomposited that day from the caption-fix retake (about 1 px apart), not sent to Play.
 - **Background steps** — the HealthKit plugin's AppDelegate hook does not match
   Expo 57's multi-line `didFinishLaunching`, so observers register from
   `index.js` → `steps-background.ts` a second or two into each launch. If
@@ -136,7 +136,7 @@ in front of the lens, and all of it on iOS.
 
 ### Small and open
 
-- **When 1.2.12 is approved (owner, 2026-12-18):** set the age-rating answer "Health or Wellness Topics" to Yes (now No; left alone so the in-review rating doesn't move) and raise the update-required minimums. Done 12-18: "Location Sharing" + "Dating" answered No (Apple's 2027-01-15 deadline).
+- **Update-required minimums (owner, /admin):** iOS to `1.2.12` (live 2026-12-18), Android to vc `55` once Play shows 1.2.12. Age rating "Health or Wellness Topics" = Yes was set 2026-12-18 on 1.2.13's appInfo (rides the next binary); "Location Sharing" + "Dating" answered No earlier (Apple's 2027-01-15 deadline).
 - Flip `ACCEPT_LEGACY_PROMPT_SHAPE` to `false` (`functions/src/ai-prompt-input.ts`
   + spec) once `legacyPromptShape` stops appearing in the functions logs.
 - Health nutrition samples exported before 2026-10-15 carry no Ignia id;
