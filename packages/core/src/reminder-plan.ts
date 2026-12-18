@@ -336,6 +336,75 @@ export function resolveMealReminders(
   return { ...DEFAULT_MEAL_REMINDERS, dinner: { enabled: true, hour, minute: 0 } };
 }
 
+// ─── Defaults from the meals a user just logged (retention lever 3) ───
+
+/** Minutes after a logged meal its reminder lands: the defaults are
+ *  tail-timed the same way (lunch 13:30 for a ~13:00 lunch). */
+export const LOGGED_MEAL_TAIL_MIN = 30;
+
+function sameMeal(a: MealReminder, b: MealReminder): boolean {
+  return a.enabled === b.enabled && a.hour === b.hour && a.minute === b.minute;
+}
+
+/** Whether the schedule is still exactly {@link DEFAULT_MEAL_REMINDERS} —
+ *  nobody has set a time of their own. */
+export function isDefaultMealReminders(meals: MealReminderSettings): boolean {
+  return MEAL_ORDER.every((k) => !!meals?.[k] && sameMeal(meals[k], DEFAULT_MEAL_REMINDERS[k]));
+}
+
+/** The reminder time for a meal eaten at `at`: {@link LOGGED_MEAL_TAIL_MIN}
+ *  later, rounded up to the quarter hour, never past 23:45. */
+export function tailTimeFor(at: Date): { hour: number; minute: number } {
+  const mins = Math.min(23 * 60 + 45, Math.ceil((at.getHours() * 60 + at.getMinutes() + LOGGED_MEAL_TAIL_MIN) / 15) * 15);
+  return { hour: Math.floor(mins / 60), minute: mins % 60 };
+}
+
+/**
+ * The meal the reminder ask names ("Want a nudge at lunch tomorrow?"): the
+ * breakfast / lunch / dinner row logged LAST among `logged`, or null when none
+ * of them is one of those three (a snack alone asks generically).
+ */
+export function askedMeal(
+  logged: ReadonlyArray<{ date: Date; mealType?: string | null }>,
+): { meal: MealKey; at: Date } | null {
+  let best: { meal: MealKey; at: Date } | null = null;
+  for (const l of logged) {
+    const m = l.mealType as MealKey | undefined;
+    if (!m || !MEAL_ORDER.includes(m)) continue;
+    if (!best || l.date.getTime() > best.at.getTime()) best = { meal: m, at: l.date };
+  }
+  return best;
+}
+
+/**
+ * The schedule a "yes" on the reminder ask turns on: the meals the user
+ * logged today, each at its own time plus the tail; the meals they did not log
+ * stay off (the ask named what they ate, not three nudges a day).
+ *
+ * A schedule someone already set in Settings is THEIRS and comes back as is;
+ * so does the default when none of today's rows is a breakfast, lunch or
+ * dinner — there is no time of theirs to use. The latest row per meal wins.
+ */
+export function mealRemindersFromLogs(
+  current: MealReminderSettings,
+  logged: ReadonlyArray<{ date: Date; mealType?: string | null }>,
+): MealReminderSettings {
+  if (!isDefaultMealReminders(current)) return current;
+  const last: Partial<Record<MealKey, Date>> = {};
+  for (const l of logged) {
+    const m = l.mealType as MealKey | undefined;
+    if (!m || !MEAL_ORDER.includes(m)) continue;
+    if (!last[m] || l.date.getTime() > last[m]!.getTime()) last[m] = l.date;
+  }
+  if (MEAL_ORDER.every((k) => !last[k])) return current;
+  const out = {} as MealReminderSettings;
+  for (const k of MEAL_ORDER) {
+    const at = last[k];
+    out[k] = at ? { enabled: true, ...tailTimeFor(at) } : { ...DEFAULT_MEAL_REMINDERS[k], enabled: false };
+  }
+  return out;
+}
+
 // ─── Weekly tape reminder (ADR-0043) ────────────────────────────
 
 export const TAPE_TITLE_KEY = 'reminder.tapeTitle';
