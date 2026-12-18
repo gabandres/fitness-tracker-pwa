@@ -49,6 +49,8 @@ import { useCoreSnapshot } from '@/hooks/useCoreSnapshot';
 import { useStableState } from '@/hooks/useCachedState';
 import { useFocusDay } from '@/hooks/useFocusDay';
 import { feedChannel, useLedgerFeed } from '@/hooks/useLedgerFeed';
+import { useFirstMeasuredDay } from '@/hooks/useFirstMeasuredDay';
+import { withDerivedMilestones } from '@/lib/milestone-dates';
 import { useAuth } from '@/lib/auth';
 import { FEATURES, isFeatureOn } from '@/lib/features';
 import { getLogsForRange, subscribeDailyTargets, subscribeMilestones } from '@/lib/ledger';
@@ -637,7 +639,11 @@ export function useTrends(rangeDays: number = 30, opts: TrendsOptions = {}): Tre
   // (ADR-0016: a second consumer opens its own channel; `useMilestoneRecord`
   // is a mount-long listener built for the archive screen, which is not what a
   // tab may hold). Never gates readiness: a chart without ticks is complete.
-  const [milestones, setMilestones] = useState<Record<string, Date>>({});
+  const [storedMilestones, setMilestones] = useState<Record<string, Date>>({});
+  // Plus the derived `first-measured` (2026-12-18): the glossary's "first
+  // measured maintenance" diamond, on the target history's first measured day.
+  const firstMeasured = useFirstMeasuredDay(uid);
+  const milestones = useMemo(() => withDerivedMilestones(storedMilestones, firstMeasured), [storedMilestones, firstMeasured]);
   useLedgerFeed({
     uid,
     label: 'Trends/milestones',

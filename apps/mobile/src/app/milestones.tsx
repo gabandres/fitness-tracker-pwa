@@ -3,13 +3,14 @@ import { StyleSheet, Text, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 import { useLocalSearchParams } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { type MilestoneKey, STREAK_MILESTONES, sortMilestones } from '@macrolog/core';
+import { DERIVED_MILESTONES, type MilestoneKey, STREAK_MILESTONES, sortMilestones } from '@macrolog/core';
 import { DetailScrollView } from '@/components/DetailHeader';
 import { SettingsSection } from '@/components/settings/SettingsParts';
 import { type I18nKey, useLocale, useT } from '@/i18n';
 import { useMilestoneRecord } from '@/hooks/useMilestones';
 import { useMilestoneEvidenceDates } from '@/hooks/useMilestoneEvidenceDates';
-import { DATED_MILESTONES, realEarnedDate } from '@/lib/milestone-dates';
+import { DATED_MILESTONES, realEarnedDate, withDerivedMilestones } from '@/lib/milestone-dates';
+import { useFirstMeasuredDay } from '@/hooks/useFirstMeasuredDay';
 import { useAuth } from '@/lib/auth';
 import { knownStreak } from '@/lib/known-streak';
 import { formatDate, formatNumber } from '@/lib/date-format';
@@ -35,6 +36,7 @@ const MILESTONE_ICON: Record<MilestoneKey, keyof typeof Ionicons.glyphMap> = {
   'streak-100': 'flame-outline',
   'meals-100': 'restaurant-outline',
   'goal-reached': 'flag-outline',
+  'first-measured': 'analytics-outline',
 };
 
 /** The icon well beside each row. */
@@ -110,8 +112,14 @@ export default function MilestonesScreen() {
   const styles = useThemedStyles(makeStyles);
   const { colors } = useTheme();
 
-  const { earned, ready } = useMilestoneRecord(user?.uid);
+  const record = useMilestoneRecord(user?.uid);
+  const ready = record.ready;
+  // Plus the derived `first-measured` (the target history's first measured
+  // day): it has a real date of its own and is never part of the backfill.
+  const firstMeasured = useFirstMeasuredDay(user?.uid);
+  const earned = withDerivedMilestones(record.earned, firstMeasured);
   const rows = sortMilestones(Object.keys(earned));
+  const stored = rows.filter((k) => !DERIVED_MILESTONES.includes(k));
   // The streak Today's chip shows, handed over by the chip (S25 LOG-4: "21"
   // in a flame was never explained anywhere). Absent or 0: no header.
   const { streak: streakParam } = useLocalSearchParams<{ streak?: string }>();
@@ -130,11 +138,12 @@ export default function MilestonesScreen() {
   // "Earned on or before Nov 30, 2026" on every row read like a bug, and the
   // date was never the day it happened. A milestone earned since keeps its
   // real date.
-  const firstDay = rows.length > 1 ? Math.min(...rows.map((k) => earned[k].getTime())) : null;
+  const firstDay = stored.length > 1 ? Math.min(...stored.map((k) => earned[k].getTime())) : null;
   const firstLabel = firstDay != null ? formatDate(new Date(firstDay), locale, MILESTONE_DATE) : null;
   const backfilled =
-    firstLabel != null && rows.filter((k) => formatDate(earned[k], locale, MILESTONE_DATE) === firstLabel).length > 1;
-  const isBackfilled = (k: string) => backfilled && formatDate(earned[k], locale, MILESTONE_DATE) === firstLabel;
+    firstLabel != null && stored.filter((k) => formatDate(earned[k], locale, MILESTONE_DATE) === firstLabel).length > 1;
+  const isBackfilled = (k: MilestoneKey) =>
+    backfilled && !DERIVED_MILESTONES.includes(k) && formatDate(earned[k], locale, MILESTONE_DATE) === firstLabel;
   // Where the account's own data holds the day it happened (S25 r5), a
   // backfilled row shows that day — "Earned Oct 2, 2026" — instead of no date.
   // Read only for those rows; streaks have no such date and stay "Earned".

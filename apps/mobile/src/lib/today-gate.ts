@@ -195,3 +195,69 @@ export function wantsWidgetAsk(input: {
     input.otherAnsweredToday === false
   );
 }
+
+/** Days after the first measured day the "it's ready" card may still appear
+ *  (2026-12-18). Inside a week it is news; after that it is a status the hero
+ *  already states, so an account measured before this shipped never sees it. */
+export const MEASURED_READY_DAYS = 7;
+
+/**
+ * The one-time "Measured maintenance is ready" card: maintenance is measured
+ * now (`measured`, from authoritative targets), the first measured day is
+ * known and at most {@link MEASURED_READY_DAYS} days ago (`daysAgo`), and the
+ * card was never closed on this device for this account (`done`, null until
+ * read). Unknown never shows.
+ */
+export function wantsMeasuredReady(input: {
+  isToday: boolean;
+  measured: boolean;
+  daysAgo: number | null;
+  done: boolean | null;
+}): boolean {
+  return (
+    input.isToday &&
+    input.measured &&
+    input.done === false &&
+    input.daysAgo != null &&
+    input.daysAgo >= 0 &&
+    input.daysAgo <= MEASURED_READY_DAYS
+  );
+}
+
+/** Days into the week the weekly review may show: Monday (0), and Tuesday
+ *  (1) for a week whose Monday went unopened. Never later — by Wednesday "last
+ *  week" is old news. */
+export const WEEKLY_REVIEW_LAST_DAY = 1;
+
+/**
+ * The weekly review's window (2026-12-18): the week's first two days, not
+ * closed for the reviewed week (`reviewedWeek`: the week's first day the card
+ * was last closed for; undefined until read — unknown never opens), and NOT
+ * for someone coming back after a lapse: {@link wantsWelcomeBack} owns that
+ * open, and a review of the week they drifted away in is the opposite of its
+ * calm (`missedDays` ≥ {@link WELCOME_BACK_MISSED_DAYS}). While open, Today
+ * reads the reviewed week; while closed it reads nothing.
+ */
+export function weeklyReviewOpen(input: {
+  isToday: boolean;
+  dayOfWeek: number;
+  weekFrom: string;
+  reviewedWeek: string | null | undefined;
+  missedDays: number | null;
+}): boolean {
+  return (
+    input.isToday &&
+    input.dayOfWeek >= 0 &&
+    input.dayOfWeek <= WEEKLY_REVIEW_LAST_DAY &&
+    input.reviewedWeek !== undefined &&
+    input.reviewedWeek !== input.weekFrom &&
+    !(input.missedDays != null && input.missedDays >= WELCOME_BACK_MISSED_DAYS)
+  );
+}
+
+/** The card itself: the window is open and the reviewed week has at least one
+ *  logged day (`daysLogged`, 0 when there is no review yet). A week with
+ *  nothing logged shows nothing — no card that opens on a zero. */
+export function wantsWeeklyReview(input: Parameters<typeof weeklyReviewOpen>[0] & { daysLogged: number }): boolean {
+  return weeklyReviewOpen(input) && input.daysLogged > 0;
+}

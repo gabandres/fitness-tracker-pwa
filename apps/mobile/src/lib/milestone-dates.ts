@@ -50,3 +50,20 @@ export function realEarnedDate(
   }
   return at;
 }
+
+/**
+ * The stored record plus the DERIVED milestones (core `DERIVED_MILESTONES`,
+ * 2026-12-18): `first-measured`, dated by the target history's first measured
+ * day (`useFirstMeasuredDay`). Read-only — never a candidate for a write.
+ * Returns the same object when there is nothing to add, so a memo downstream
+ * holds.
+ */
+export function withDerivedMilestones(
+  earned: Record<string, Date>,
+  firstMeasuredDay: string | null | undefined,
+): Record<string, Date> {
+  if (!firstMeasuredDay || 'first-measured' in earned) return earned;
+  const at = parseYmd(firstMeasuredDay);
+  if (Number.isNaN(at.getTime())) return earned;
+  return { ...earned, 'first-measured': at };
+}

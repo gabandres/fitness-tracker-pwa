@@ -13,6 +13,11 @@ import { useCallback, useEffect, useState } from 'react';
  * - `widgetAsk.v1.<uid>`: '1' once the widget card was dismissed or opened.
  * - `retentionCard.answered.v1.<uid>`: the day a retention card was last
  *   answered, so the next one waits for another day (no two asks in a day).
+ * - `measuredReady.v1.<uid>`: '1' once the "maintenance is measured" card was
+ *   closed or opened, or found to be about an old measurement — once per
+ *   account per device, and after that no read is made for it.
+ * - `weeklyReview.v1.<uid>`: the first day of the last week whose review was
+ *   closed — once per week.
  *
  * Every read failure reads as "already done": a broken read must never nag.
  */
@@ -20,6 +25,8 @@ import { useCallback, useEffect, useState } from 'react';
 export const welcomeBackKey = (uid: string) => `welcomeBack.v1.${uid}`;
 export const widgetAskKey = (uid: string) => `widgetAsk.v1.${uid}`;
 export const answeredDayKey = (uid: string) => `retentionCard.answered.v1.${uid}`;
+export const measuredReadyKey = (uid: string) => `measuredReady.v1.${uid}`;
+export const weeklyReviewKey = (uid: string) => `weeklyReview.v1.${uid}`;
 
 async function put(key: string, value: string): Promise<void> {
   try {
@@ -129,4 +136,45 @@ export function useWidgetAskMemory(uid: string | undefined, todayKey: string): W
     expand,
     done,
   };
+}
+
+export interface MeasuredReadyMemory {
+  /** Closed (or retired) for good; null until read. */
+  done: boolean | null;
+  /** Closed by the user (the cross or the link): counts as today's answer. */
+  close: () => void;
+  /** Never shown: the measurement is older than the card's window. Stored so
+   *  the first-measured read is not made again; not an answer. */
+  retire: () => void;
+}
+
+/** The one-time "Measured maintenance is ready" card. An unreadable value
+ *  reads as done: a broken read must never show it twice. */
+export function useMeasuredReadyMemory(uid: string | undefined, todayKey: string): MeasuredReadyMemory {
+  const [stored, write] = useStored(uid ? measuredReadyKey(uid) : null, '1');
+  const close = useCallback(() => {
+    write('1');
+    noteCardAnswered(uid, todayKey);
+  }, [write, uid, todayKey]);
+  const retire = useCallback(() => write('1'), [write]);
+  return { done: stored === undefined ? null : stored != null, close, retire };
+}
+
+export interface WeeklyReviewMemory {
+  /** The first day of the last week whose review was closed; undefined until
+   *  read (unknown never shows). */
+  reviewedWeek: string | null | undefined;
+  dismiss: (weekFrom: string) => void;
+}
+
+export function useWeeklyReviewMemory(uid: string | undefined, todayKey: string): WeeklyReviewMemory {
+  const [reviewedWeek, write] = useStored(uid ? weeklyReviewKey(uid) : null, UNREADABLE);
+  const dismiss = useCallback(
+    (weekFrom: string) => {
+      write(weekFrom);
+      noteCardAnswered(uid, todayKey);
+    },
+    [write, uid, todayKey],
+  );
+  return { reviewedWeek: reviewedWeek === UNREADABLE ? undefined : reviewedWeek, dismiss };
 }

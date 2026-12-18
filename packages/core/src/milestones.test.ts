@@ -206,6 +206,6 @@ describe('no forward-looking surface exists', () => {
 
   it('orders only within what can be earned, and every ordered key is in the union', () => {
     expect(new Set(MILESTONE_ORDER).size).toBe(MILESTONE_ORDER.length);
-    expect(MILESTONE_ORDER).toHaveLength(11);
+    expect(MILESTONE_ORDER).toHaveLength(12); // 'first-measured' (derived, 2026-12-18)
   });
 });

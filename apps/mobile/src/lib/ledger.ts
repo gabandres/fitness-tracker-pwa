@@ -2959,6 +2959,22 @@ export async function getAllDailyTargets(uid: string): Promise<DailyTargetRecord
 const targetsCol = (uid: string) => collection(db, 'users', uid, 'dailyTargets');
 const targetDoc = (uid: string, date: string) => doc(db, 'users', uid, 'dailyTargets', date);
 
+/**
+ * The FIRST day the record says maintenance was measured, or null — the date
+ * of the derived `first-measured` milestone (core `DERIVED_MILESTONES`). One
+ * document: an equality on `maintenanceSource` ordered by the doc id (which
+ * IS the date key) is served by Firestore's automatic single-field index, so
+ * it needs no composite index and no rules change (owner read, no query
+ * constraint). Records before the field existed carry no source and are
+ * skipped, which can only make the date later, never invent one.
+ */
+export async function getFirstMeasuredTargetDay(uid: string): Promise<string | null> {
+  const snap = await getDocs(
+    query(targetsCol(uid), where('maintenanceSource', '==', 'measured'), orderBy(documentId(), 'asc'), limit(1)),
+  );
+  return snap.docs[0]?.id ?? null;
+}
+
 /** The newest `max` records, newest first — enough to find the last stored
  *  day before today, however long the gap. */
 export function subscribeDailyTargets(
