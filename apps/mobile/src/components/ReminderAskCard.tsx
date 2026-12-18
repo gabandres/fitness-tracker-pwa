@@ -9,7 +9,7 @@ import { getReminderSettings, setMealReminders, setRemindersEnabled } from '@/li
 import { reminderAskOpen } from '@/lib/today-gate';
 import { noteCardAnswered } from '@/lib/retention-cards';
 import { formatTime } from '@/lib/date-format';
-import { askedMeal, mealRemindersFromLogs, tailTimeFor, type MealKey } from '@macrolog/core';
+import { askedMeal, mealRemindersFromLogs, reminderTimeFor, type MealKey } from '@macrolog/core';
 import { useThemedStyles, type Theme } from '@/lib/theme-context';
 import { font, radius, space, TARGET } from '@/theme';
 
@@ -198,7 +198,7 @@ export function ReminderAskCard({
   // Named for the meal just logged ("Want a nudge at lunch tomorrow?"), at
   // the time a yes will use; generic when today holds no main meal.
   const m = ask.meal;
-  const tail = m ? tailTimeFor(m.at) : null;
+  const tail = m ? reminderTimeFor(m.meal, m.at) : null;
   const when = tail ? formatTime(new Date(2000, 0, 1, tail.hour, tail.minute), locale) : '';
   const title = m ? t('reminderAsk.titleMeal', { meal: t(MEAL_WORD[m.meal]) }) : t('reminderAsk.title');
   const body = m ? t('reminderAsk.bodyMeal', { time: when }) : t('reminderAsk.body');

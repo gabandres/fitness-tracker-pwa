@@ -15,6 +15,7 @@ import {
   DEFAULT_MEAL_REMINDERS,
   isDefaultMealReminders,
   mealRemindersFromLogs,
+  reminderTimeFor,
   tailTimeFor,
 } from './reminder-plan';
 
@@ -163,6 +164,13 @@ describe('reminder defaults from the meals just logged (lever 3)', () => {
       lunch: { enabled: true, hour: 13, minute: 30 },
       dinner: { ...DEFAULT_MEAL_REMINDERS.dinner, enabled: false },
     });
+  });
+
+  it('a time outside the meal\'s hours keeps its default (a copy filed at 00:05)', () => {
+    expect(reminderTimeFor('breakfast', at('2026-12-18', 0, 5))).toEqual({ hour: 9, minute: 30 });
+    expect(reminderTimeFor('dinner', at('2026-12-18', 13, 0))).toEqual({ hour: 20, minute: 0 });
+    expect(reminderTimeFor('lunch', at('2026-12-18', 12, 40))).toEqual({ hour: 13, minute: 15 });
+    expect(mealRemindersFromLogs(DEFAULT_MEAL_REMINDERS, [{ date: at('2026-12-18', 0, 5), mealType: 'breakfast' }]).breakfast).toEqual({ enabled: true, hour: 9, minute: 30 });
   });
 
   it('a schedule set in Settings is kept as is', () => {

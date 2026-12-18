@@ -359,6 +359,24 @@ export function tailTimeFor(at: Date): { hour: number; minute: number } {
   return { hour: Math.floor(mins / 60), minute: mins % 60 };
 }
 
+/** Hours (local, [from, to)) a logged meal's own time is believed in. A row
+ *  outside them — a copy filed at 00:05, a breakfast logged at night — keeps
+ *  the meal's default time instead of a nudge at an hour nobody eats it. */
+export const MEAL_TIME_WINDOWS: Record<MealKey, readonly [number, number]> = {
+  breakfast: [4, 11],
+  lunch: [10, 16],
+  dinner: [16, 23],
+};
+
+/** The reminder time a meal logged at `at` gets: its tail time when `at` is
+ *  inside the meal's window, else the meal's default time. */
+export function reminderTimeFor(meal: MealKey, at: Date): { hour: number; minute: number } {
+  const [from, to] = MEAL_TIME_WINDOWS[meal];
+  const h = at.getHours();
+  if (h < from || h >= to) return { hour: DEFAULT_MEAL_REMINDERS[meal].hour, minute: DEFAULT_MEAL_REMINDERS[meal].minute };
+  return tailTimeFor(at);
+}
+
 /**
  * The meal the reminder ask names ("Want a nudge at lunch tomorrow?"): the
  * breakfast / lunch / dinner row logged LAST among `logged`, or null when none
@@ -400,7 +418,7 @@ export function mealRemindersFromLogs(
   const out = {} as MealReminderSettings;
   for (const k of MEAL_ORDER) {
     const at = last[k];
-    out[k] = at ? { enabled: true, ...tailTimeFor(at) } : { ...DEFAULT_MEAL_REMINDERS[k], enabled: false };
+    out[k] = at ? { enabled: true, ...reminderTimeFor(k, at) } : { ...DEFAULT_MEAL_REMINDERS[k], enabled: false };
   }
   return out;
 }
