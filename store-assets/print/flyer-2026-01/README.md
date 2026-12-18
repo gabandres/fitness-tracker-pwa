@@ -69,8 +69,9 @@ Spanish is the primary version for PR gyms.
   the web-revamp worktree): Geist, ember only on the second headline line and the
   small labels, warm neutrals. No gradients, glows, shadows, badges, icons or
   stock imagery, per the owner's "no AI slop" list.
-- **Screenshot:** the real Today screen from the 2026-12-18 capture (app 1.2.12,
-  commit 15c122d63, synthetic account; `C:\Users\gabri\ignia-web-shots\2026-12-18`).
+- **Screenshot:** the real Today screen from the second 2026-12-18 capture (app
+  1.2.12, commit b4eb3a765, synthetic account), taken after the hero-caption fix.
+  Provenance: NOTES.md §Screenshots.
   It is shown flat and upright, with the status bar left as captured, and it prints
   at 459 dpi. The card edge falls in the gap between two app cards.
 - **Contrast (WCAG):** headline ember 7.4:1, body ink 17.9:1, card text 9.5–17.9:1,
@@ -93,9 +94,10 @@ three said "no AI slop". Their flags, and what changed:
   now checked by `verify.py`); the typed URL shortened to `ignia.fit/es`; the
   footer made larger and lighter; the CTA insets matched to the QR; the EN kicker
   changed to "Scan with your camera".
-- **Not changed, on purpose:** the microscopic "kcal left" label under "867" and
-  the green charging battery. Both are in the real capture and would mean editing
-  it. The line under the ring reads "1,464 de 2,331 kcal de meta" and
+- **Fixed later (2026-12-18):** the microscopic "kcal left" label under "867". It
+  was an iOS app bug, fixed in the app (7d04a054a), and the screen was shot again.
+- **Not changed, on purpose:** the green charging battery. It is in the real capture
+  and would mean editing it. The line under the ring reads "1,464 de 2,331 kcal de meta" and
   "Mantenimiento 2,731 kcal". A Trends capture with a large "Tu mantenimiento 2,731
   kcal" was tried, but it starts mid-scroll (round 3 flagged it HIGH), so Today
   stayed. "Bermudez" stays without an accent, as the legal name is published.

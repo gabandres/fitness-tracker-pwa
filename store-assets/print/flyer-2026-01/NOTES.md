@@ -68,3 +68,16 @@ What each rule changed in the flyer is in brackets.
   ([Apple marketing guidelines](https://developer.apple.com/app-store/marketing/guidelines/)).
   [No badges at all: the repo's App Store badge is a local redraw and there is no
   Spanish one. The store names appear as plain text, which keeps the card quiet.]
+
+## Screenshots
+
+`img/today-hero_{en,es-PR}_dark.png` are unedited copies of the raw captures (1320 ×
+2868, no crop, resize or recolour; `flyer.css` does the framing).
+
+- **Now (retake, 2026-12-18 ~13:55 AST):** `raw/` of the `2026-12-18c` capture set
+  (its `manifest.json` has the details). App 1.2.12 at b4eb3a765, with the
+  hero-caption fix 7d04a054a; Release simulator build, iPhone 16 Pro Max, iOS 27.2;
+  cold launch; synthetic account. "kcal left" / "kcal restantes" is full size.
+  sha256 `2c93ca92…` (en), `e2b31419…` (es-PR).
+- **Before:** the `2026-12-18` set (commit 15c122d63), where the caption was tiny.
+  Only the caption differs in the rendered flyer; copy and QR are unchanged.
