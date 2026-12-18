@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildInsights, deltaPct, fmtSecs, methodRows, pct, pooledRetention, sumEvent, type InsightInputs, type RetentionSummary, type UsageSeries } from './admin-insights';
+import { buildInsights, checkpointLine, classicRetention, deltaPct, firstWeekRows, fmtSecs, methodRows, pct, pooledRetention, sumEvent, type InsightInputs, type RetentionSummary, type UsageSeries } from './admin-insights';
 
 function retention(over: Partial<RetentionSummary> = {}): RetentionSummary {
   return {
@@ -21,6 +21,27 @@ function usage(over: Partial<UsageSeries> = {}): UsageSeries {
 const empty: InsightInputs = { stats: null, usage: null, retention: null, ceilings: [], heartbeatAgeMin: null, unreadFeedback: 0 };
 
 describe('admin insights', () => {
+  it('reads classic retention and the first-week histogram, and is safe on an older doc (lever 1)', () => {
+    const r = retention({
+      classic: {
+        windows: { d1: [1, 2], d7: [6, 8], d30: [29, 31] },
+        all: { d1: { retained: 2, eligible: 10 }, d7: { retained: 1, eligible: 8 }, d30: { retained: 0, eligible: 0 } },
+        activated: { d1: { retained: 2, eligible: 4 }, d7: { retained: 1, eligible: 4 }, d30: { retained: 0, eligible: 0 } },
+      },
+      firstWeekDays: { all: [3, 2, 1, 1, 0, 0, 0, 1], activated: [0, 1, 1, 1, 0, 0, 0, 1], eligible: 8, eligibleActivated: 4 },
+    });
+    expect(classicRetention(r, 'd1')).toEqual({ rate: 50, retained: 2, eligible: 4 });
+    expect(classicRetention(r, 'd30').rate).toBeNull();
+    expect(classicRetention(retention(), 'd7')).toEqual({ rate: null, retained: 0, eligible: 0 });
+    const rows = firstWeekRows(r, 'all');
+    expect(rows).toHaveLength(8);
+    expect(rows[1]).toMatchObject({ label: '1 day', value: 2 });
+    expect(rows[7]).toMatchObject({ label: '7 days', value: 1 });
+    expect(firstWeekRows(retention(), 'all')).toEqual([]);
+    expect(checkpointLine({ retained: 1, eligible: 4 })).toBe('25% · 1 of 4');
+    expect(checkpointLine({ retained: 0, eligible: 0 })).toBe('—');
+  });
+
   it('pct and deltaPct refuse to divide by zero', () => {
     expect(pct(1, 0)).toBeNull();
     expect(deltaPct(5, 0)).toBeNull();

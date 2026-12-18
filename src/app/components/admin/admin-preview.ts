@@ -68,6 +68,17 @@ export function seedPreview(data: AdminConsole): void {
     timeToFirstLog: { n: 31, medianSec: 104, p75Sec: 1860, under5MinShare: 0.58 },
     secsPerLog: 44.6,
     logsTimed: 199,
+    classic: {
+      windows: { d1: [1, 2], d7: [6, 8], d30: [29, 31] },
+      all: { d1: { retained: 14, eligible: 46 }, d7: { retained: 6, eligible: 40 }, d30: { retained: 2, eligible: 30 } },
+      activated: { d1: { retained: 13, eligible: 27 }, d7: { retained: 6, eligible: 23 }, d30: { retained: 2, eligible: 17 } },
+    },
+    firstWeekDays: { all: [12, 14, 6, 4, 3, 2, 1, 2], activated: [0, 9, 5, 4, 3, 2, 1, 2], eligible: 44, eligibleActivated: 26 },
+    activationV2: {
+      definition: 'logs on 2+ distinct local days among days 0-2', eligible: 45, count: 13, share: 0.289,
+      retained: { d7: { retained: 6, eligible: 11 }, d30: { retained: 2, eligible: 8 } },
+      retainedClassic: { d7: { retained: 5, eligible: 11 }, d30: { retained: 1, eligible: 8 } },
+    },
   });
   data.retentionHistory.set(dayKeys(20).map((date, i) => ({ date, activatedTotal: 20 + i, logsPerActivatedUserPerDay: 1.2, d1: 0.8, d7: 0.35 + 0.01 * i, d30: 0.2 })));
   data.ceilings.set([

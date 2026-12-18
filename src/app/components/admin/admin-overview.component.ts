@@ -3,7 +3,7 @@ import { AdminConsole } from './admin-console';
 import { AdminShellState } from './admin-shell.state';
 import { AdmBars, AdmKpi, AdmMeter, AdmSpark } from './admin-ui';
 import { AdminMinVersionComponent } from './admin-min-version.component';
-import { LOG_METHOD_LABELS, deltaPct, fmtSecs, methodRows, pct, pooledRetention, sumEvent, verificationLine, type LogMethod } from './admin-insights';
+import { LOG_METHOD_LABELS, checkpointLine, classicRetention, deltaPct, firstWeekRows, fmtSecs, methodRows, pct, pooledRetention, sumEvent, verificationLine, type LogMethod } from './admin-insights';
 import { fmtDateTime, relTime } from './admin-format';
 
 const EVENT_LABELS: Record<string, string> = {
@@ -155,6 +155,41 @@ const EVENT_LABELS: Record<string, string> = {
                 [hint]="ret(cp.key).retained + ' of ' + ret(cp.key).eligible + ' activated users'" [tone]="cp.tone" />
             }
           </div>
+          @if (r.classic; as c) {
+            <div class="adm-section">
+              <span class="adm-label">Still logging vs logged on the day · activated</span>
+              <dl class="adm-kv">
+                @for (cp of checkpoints; track cp.key) {
+                  <dt>{{ cp.label }}</dt>
+                  <dd>
+                    {{ ret(cp.key).rate === null ? '—' : ret(cp.key).rate + '%' }} · on the day {{ cls(cp.key).rate === null ? '—' : cls(cp.key).rate + '%' }}
+                    <span class="adm-soft">· {{ cls(cp.key).retained }} of {{ cls(cp.key).eligible }} logged on days {{ c.windows[cp.key][0] }}–{{ c.windows[cp.key][1] }}</span>
+                  </dd>
+                }
+              </dl>
+              <p class="adm-kpi-hint">The first number counts anyone whose newest log is N+ days after signup. "On the day" counts only a log on day N, give or take a day, which is what app benchmarks use.</p>
+            </div>
+          }
+          @if (r.firstWeekDays; as fw) {
+            <div class="adm-section">
+              <span class="adm-label">Days logged in the first week · {{ fw.eligible }} signups ({{ fw.eligibleActivated }} activated)</span>
+              <adm-bars [rows]="firstWeek()" relativeTo="max" />
+            </div>
+          }
+          @if (r.activationV2; as a) {
+            <div class="adm-section">
+              <span class="adm-label">Logged on 2+ of the first 3 days</span>
+              <dl class="adm-kv">
+                <dt>Signups</dt>
+                <dd>{{ a.share === null ? '—' : round(a.share * 100) + '%' }} <span class="adm-soft">· {{ a.count }} of {{ a.eligible }}</span></dd>
+                <dt>D7</dt>
+                <dd>{{ checkpointLine(a.retained.d7) }} <span class="adm-soft">· on the day {{ checkpointLine(a.retainedClassic.d7) }}</span></dd>
+                <dt>D30</dt>
+                <dd>{{ checkpointLine(a.retained.d30) }} <span class="adm-soft">· on the day {{ checkpointLine(a.retainedClassic.d30) }}</span></dd>
+              </dl>
+              <p class="adm-kpi-hint">A second way to count "activated": 3 logs can happen in one sitting, 2 separate days cannot.</p>
+            </div>
+          }
           <div class="adm-section">
             <span class="adm-label">D7 trend · {{ data.retentionHistory().length }} days</span>
             <adm-spark [values]="d7History()" tone="good" />
@@ -278,6 +313,9 @@ export class AdminOverviewComponent {
   });
   readonly d7History = computed(() => this.data.retentionHistory().map((r) => Math.round((r.d7 ?? 0) * 100)));
   readonly methods = computed(() => methodRows(this.data.retention()));
+  readonly firstWeek = computed(() => firstWeekRows(this.data.retention(), 'all'));
+  readonly checkpointLine = checkpointLine;
+  cls(key: 'd1' | 'd7' | 'd30') { return classicRetention(this.data.retention(), key); }
   readonly fmtSecs = fmtSecs;
   readonly verificationLine = verificationLine;
   methodLabel(m: LogMethod): string { return LOG_METHOD_LABELS[m]; }
