@@ -542,7 +542,10 @@ frame 3 searches "pechuga de pollo"; USDA food names stay English (data). Shot
 with `store-shots.yaml`'s steps through the ux-s25 runner, with one addition:
 **Today is shot after a tab round-trip**, because on a cold launch the ring's
 "kcal left" caption renders at a fraction of its size (an app bug, seen on two
-separate launches 2026-12-18; a re-render draws it right).
+separate launches 2026-12-18; a re-render draws it right). Frame 01 (en, es) was
+recomposited later that day from a cold-launch retake with the app fix
+(b4eb3a765). The v3 caption was already full size, so it moves by about 1 px; Play
+still serves the first v3 frame 01, since a listing change restarts the vc 55 review.
 
 v2 (2026-11-08):
 
