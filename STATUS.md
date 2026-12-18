@@ -81,7 +81,7 @@ in front of the lens, and all of it on iOS.
 
 ### Blocked on a Mac
 
-- **App Store screenshots: the 2026-12-18 re-shoot is on 1.2.13, not live.** Uploaded 2026-12-18 to 1.2.13's en-US and es-MX 6.9" sets (5 each, COMPLETE, 1320×2868, new order; the copied 11-08 frames deleted; watch sets untouched). Live 1.2.12 keeps the 11-08 set until the next iOS binary ships as 1.2.13. Play en-US has them since 2026-12-18; frame 01 was recomposited that day from the caption-fix retake (about 1 px apart), not sent to Play.
+- **App Store screenshots: the 2026-12-18 re-shoot is on 1.2.13, not live.** Uploaded 2026-12-18 to 1.2.13's en-US and es-MX 6.9" sets (5 each, COMPLETE, 1320×2868, new order; the copied 11-08 frames deleted; watch sets untouched). Live 1.2.12 keeps the 11-08 set until the next iOS binary ships as 1.2.13. Play en-US has them since 2026-12-18; frame 01 was recomposited that day from the caption-fix retake and replaced on Play the same evening (edit 16967010908022058498, 5 shots, order read back).
 - **Background steps** — the HealthKit plugin's AppDelegate hook does not match
   Expo 57's multi-line `didFinishLaunching`, so observers register from
   `index.js` → `steps-background.ts` a second or two into each launch. If

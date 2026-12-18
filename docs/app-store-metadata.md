@@ -546,8 +546,8 @@ with `store-shots.yaml`'s steps through the ux-s25 runner, with one addition:
 "kcal left" caption renders at a fraction of its size (an app bug, seen on two
 separate launches 2026-12-18; a re-render draws it right). Frame 01 (en, es) was
 recomposited later that day from a cold-launch retake with the app fix
-(b4eb3a765). The v3 caption was already full size, so it moves by about 1 px; Play
-still serves the first v3 frame 01, since a listing change restarts the vc 55 review.
+(b4eb3a765). The v3 caption was already full size, so it moves by about 1 px. Play
+en-US got the recomposited set the same evening (edit 16967010908022058498).
 
 v2 (2026-11-08):
 
