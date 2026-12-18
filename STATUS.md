@@ -50,6 +50,7 @@ rendered check is the app in a browser (`test-mobile-web` skill).
 
 - **TB-5, Android only (`b2e202b6`, `patch-android-release.mjs` step 6):** in vc 54 and vc 55, not vc 53. Device TalkBack check on the OnePlus still owed.
 - **1.2.12 (iOS build 76, Android vc 55), in store review from 2026-12-18:** the retention JS embedded, so a fresh install's first session gets the reminder ask; also fixes IGNIA-MOBILE-13 in the embedded bundle.
+- **Day-14 "maintenance is measured" card + Monday "Last week" card (`709bc77e`, JS only):** on `main`, in no binary and no OTA. Publish as an OTA to the 1.2.12 runtimes (iOS `240e18e0…`, Android `8a3752ae…`) once both are approved; build 75 / vc 54 / vc 53 can't take it (fingerprint). Not yet seen on a screen.
 
 **iOS regression suite: 21 of 21** (2026-09-22, simulator), older than every Train change since; re-run on the build Mac (`apps/mobile/.maestro/regression/README.md`).
 
