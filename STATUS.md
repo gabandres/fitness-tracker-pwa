@@ -81,10 +81,12 @@ in front of the lens, and all of it on iOS.
 
 ### Blocked on a Mac
 
-- **New App Store screenshots** — ten frames (en-US 5, es-MX 5) sit in the
-  1.2.12 draft in ASC (id `30305a82…`) and go live with the next iOS binary,
-  which must be 1.2.12. What's New is empty and must be written first
-  (`docs/app-store-metadata.md`, *Screenshots on file*).
+- **App Store screenshots: the 2026-12-18 re-shoot is not in ASC** (blocked on
+  review, not a Mac). 1.2.12 in review carries the stale 2026-11-08 set; ASC
+  refuses screenshot writes while it waits (`409 … Can't Create Screenshot while
+  Waiting For Review`). Upload `store-assets/out/{en,es}` to the next editable
+  version (`docs/app-store-metadata.md`, *Screenshots on file*). Play's en-US
+  listing has them since 2026-12-18.
 - **Background steps** — the HealthKit plugin's AppDelegate hook does not match
   Expo 57's multi-line `didFinishLaunching`, so observers register from
   `index.js` → `steps-background.ts` a second or two into each launch. If
