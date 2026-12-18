@@ -37,6 +37,17 @@ export const PLAY_STORE_URL = 'https://play.google.com/store/apps/details?id=fit
 export const PLAY_STORE_LIVE = true; // flipped 2026-09-07: Play production vc 44 public since 2026-09-03, store URL 200
 
 /**
+ * Apple's official "Download on the App Store" badge, from Apple's marketing
+ * toolbox (toolbox.marketingtools.apple.com, black, US-UK and ES-MX artwork,
+ * fetched 2026-12-18). Localized artwork like the Play badge: the Spanish half
+ * of the site gets Apple's own Latin American Spanish badge ("Descárgalo en el
+ * App Store"), never a re-typeset label. Both are 119.66×40 (2.99:1).
+ */
+export function appStoreBadgeSrc(lang: string): string {
+  return lang.startsWith('es') ? '/appstore-badge-es.svg' : '/appstore-badge.svg';
+}
+
+/**
  * Google's official "Get it on Google Play" badge (play.google.com/intl/en_us/badges),
  * cropped of its transparent padding so a `height: 54px` renders it at the same
  * visual height as `/appstore-badge.svg` beside it. Two files because the badge

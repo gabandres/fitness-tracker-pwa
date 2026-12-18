@@ -7,6 +7,14 @@
  *
  * Each row in `rows` is a single feature category with a short verdict
  * for both sides. `winner` decides which column gets the highlight.
+ *
+ * Every competitor figure must be in docs/research/competitive-feature-scan.md
+ * (its 2026-11-19 addendum wins where the two differ). A figure that is not
+ * there is softened or dropped, never estimated. English copy is US spelling
+ * with curly quotes; "14‑day" carries a non-breaking hyphen (U+2011) and
+ * "14 días" a non-breaking space so the number never wraps away from its unit.
+ * The measured-maintenance concept has one label in both languages:
+ * "Measured maintenance (adaptive TDEE)" / "Mantenimiento medido (TDEE adaptativo)".
  */
 
 import type { VsSlug } from '../../seo/seo-routes';
@@ -21,6 +29,10 @@ export interface VsRow {
   /** What the competitor does. Same constraint — keep it sharp. */
   them: string;
   winner: Verdict;
+  /** A few words for the "how Ignia differs" strip under the standfirst.
+   *  The strip shows the first three rows Ignia wins, so those rows carry
+   *  one (it falls back to `us` when absent). */
+  highlight?: string;
 }
 
 export interface VsProfile {
@@ -35,11 +47,14 @@ export interface VsProfile {
   name: string;
   /** Short tagline — used in the sub-head. */
   tagline: string;
+  /** What the app is known for, in a few words: the reason line on its
+   *  "Other comparisons" link from the sibling pages. */
+  short: string;
   /** One-paragraph honest framing — when their tool is the better pick. */
   honestSummary: string;
   /** The comparison rows. */
   rows: VsRow[];
-  /** The Spanish copy of the three text fields, rows in the same order
+  /** The Spanish copy of the text fields, rows in the same order
    *  (winners are not repeated: they come from `rows`). Rendered on
    *  `/es/vs/*` and written into those pages' no-JS fallback. */
   es: VsCopy;
@@ -47,37 +62,43 @@ export interface VsProfile {
 
 export interface VsCopy {
   tagline: string;
+  short: string;
   honestSummary: string;
-  rows: ReadonlyArray<Pick<VsRow, 'feature' | 'us' | 'them'>>;
+  rows: ReadonlyArray<Pick<VsRow, 'feature' | 'us' | 'them' | 'highlight'>>;
 }
+
+const MM_EN = 'Measured maintenance (adaptive TDEE)';
+const MM_ES = 'Mantenimiento medido (TDEE adaptativo)';
 
 export const VS_PROFILES: VsProfile[] = [
   {
     slug: 'myfitnesspal',
     name: 'MyFitnessPal',
-    tagline: 'The category default — and, since 2025, the owner of Cal AI.',
+    tagline: 'The category default — and, as reported in March 2026, the buyer of Cal AI.',
+    short: 'The biggest food database',
     honestSummary:
-      'MyFitnessPal has the largest food database in the category: over 20 million foods, 68,500 brands, and meals from more than 380 restaurant chains. If you eat out constantly and want the deepest chain coverage that exists, MFP wins that outright and it is not close. It also acquired Cal AI in December 2025, so the two best-known names in calorie tracking are now one company. The trade-offs are price and connectivity: Premium runs about $80/yr, barcode scanning sits behind it, and by their own documentation the food database is unavailable when your phone is offline.',
+      'MyFitnessPal has the largest food database in the category: over 20 million foods, 68,500 brands, and meals from more than 380 restaurant chains. If you eat out constantly and want the deepest chain coverage that exists, MFP wins that outright and it is not close. In March 2026 it was reported to be buying Cal AI (we could not confirm the deal on either company’s own site), which would put the two best-known names in calorie tracking under one roof. The trade-offs are price and connectivity: Premium runs about $80/yr, barcode scanning sits behind it, and by their own documentation the food database is unavailable when your phone is offline.',
     rows: [
-      { feature: 'Price', us: 'Free. All of it. No ads, no subscription, nothing held back.', them: 'Free tier with ads; Premium is about $80/yr.', winner: 'us' },
-      { feature: 'Food database', us: 'USDA and FNDDS bundled into the app, plus Open Food Facts for branded items.', them: '20M+ foods, 68,500 brands, 380+ restaurant chains. The biggest there is.', winner: 'them' },
-      { feature: 'Offline logging', us: 'Search and log with no connection. Your day is cached and writes queue durably until you reconnect.', them: 'Their help centre: "you will not be able to access the food database" without internet.', winner: 'us' },
-      { feature: 'Barcode scanning', us: 'Included, free.', them: 'Premium.', winner: 'us' },
-      { feature: 'Adaptive TDEE', us: 'After 14 days, switches from a formula estimate to a maintenance figure measured from your own weight and intake trend.', them: 'Static target you adjust by hand when the scale stalls.', winner: 'us' },
-      { feature: 'Photo to macros', us: 'Included, free — 3 scans a day.', them: 'Premium.', winner: 'us' },
+      { feature: 'Price', us: 'Free: every feature, no ads, no subscription.', them: 'Free tier with ads; Premium is about $80/yr.', winner: 'us', highlight: 'Free: every feature' },
+      { feature: 'Food database', us: 'USDA food data built into the app, plus Open Food Facts for branded items.', them: '20M+ foods, 68,500 brands, 380+ restaurant chains. The biggest there is.', winner: 'them' },
+      { feature: 'Offline logging', us: 'Search and log with no signal; anything you log syncs when you’re back online.', them: 'Their help center: “you will not be able to access the food database” without internet.', winner: 'us', highlight: 'Logs with no signal' },
+      { feature: 'Barcode scanning', us: 'Included, free.', them: 'Premium.', winner: 'us', highlight: 'Barcode scanning, free' },
+      { feature: MM_EN, us: 'After 14\u00a0days, switches from a formula estimate to maintenance measured from your own weight and intake trend.', them: 'Static target you adjust by hand when the scale stalls.', winner: 'us' },
+      { feature: 'Photo to macros', us: 'AI photo scan, free: 3 scans a day.', them: 'Premium.', winner: 'us' },
       { feature: 'Privacy', us: 'No ads and no data sold.', them: 'Private-equity owned, ad-supported free tier.', winner: 'us' },
     ],
     es: {
-      tagline: 'La opción de siempre en la categoría y, desde 2025, la dueña de Cal AI.',
+      tagline: 'La opción de siempre en la categoría y, según se reportó en marzo de 2026, la compradora de Cal AI.',
+      short: 'La base de datos más grande',
       honestSummary:
-        'MyFitnessPal tiene la base de datos de alimentos más grande de la categoría: más de 20 millones de alimentos, 68,500 marcas y comidas de más de 380 cadenas de restaurantes. Si comes fuera todo el tiempo y quieres la cobertura de cadenas más completa que existe, MFP gana sin discusión. Además compró Cal AI en diciembre de 2025, así que los dos nombres más conocidos del conteo de calorías ahora son una sola compañía. Lo que pierdes es precio y conexión: Premium cuesta unos $80 al año, el escáner de códigos de barras está detrás de ese pago y, según su propia documentación, la base de datos no está disponible cuando tu teléfono está sin internet.',
+        'MyFitnessPal tiene la base de datos de alimentos más grande de la categoría: más de 20 millones de alimentos, 68,500 marcas y comidas de más de 380 cadenas de restaurantes. Si comes fuera todo el tiempo y quieres la cobertura de cadenas más completa que existe, MFP gana sin discusión. En marzo de 2026 se reportó que estaba comprando Cal AI (no pudimos confirmarlo en la página de ninguna de las dos compañías), lo que pondría los dos nombres más conocidos del conteo de calorías bajo un mismo techo. Lo que pierdes es precio y conexión: Premium cuesta unos $80 al año, el escáner de códigos de barras está detrás de ese pago y, según su propia documentación, la base de datos no está disponible cuando tu teléfono está sin internet.',
       rows: [
-        { feature: 'Precio', us: 'Gratis. Todo. Sin anuncios, sin suscripción, sin nada guardado.', them: 'Versión gratis con anuncios; Premium cuesta unos $80 al año.' },
-        { feature: 'Base de datos de alimentos', us: 'USDA y FNDDS incluidas en la app, más Open Food Facts para productos de marca.', them: 'Más de 20 millones de alimentos, 68,500 marcas y más de 380 cadenas de restaurantes. La más grande que hay.' },
-        { feature: 'Registro sin internet', us: 'Busca y registra sin conexión. Tu día queda guardado y los cambios esperan en fila hasta que vuelvas a conectarte.', them: 'Su centro de ayuda: sin internet “no podrás acceder a la base de datos de alimentos”.' },
-        { feature: 'Escáner de códigos de barras', us: 'Incluido, gratis.', them: 'Premium.' },
-        { feature: 'TDEE adaptativo', us: 'A los 14 días cambia de un estimado por fórmula a un mantenimiento medido con la tendencia de tu peso y lo que comes.', them: 'Meta fija que ajustas a mano cuando la pesa se estanca.' },
-        { feature: 'Foto a macros', us: 'Incluido, gratis: 3 escaneos al día.', them: 'Premium.' },
+        { feature: 'Precio', us: 'Gratis: todas las funciones, sin anuncios, sin suscripción.', them: 'Versión gratis con anuncios; Premium cuesta unos $80 al año.', highlight: 'Gratis: todas las funciones' },
+        { feature: 'Base de datos de alimentos', us: 'Los datos de alimentos del USDA vienen dentro de la app, más Open Food Facts para productos de marca.', them: 'Más de 20 millones de alimentos, 68,500 marcas y más de 380 cadenas de restaurantes. La más grande que hay.' },
+        { feature: 'Registro sin internet', us: 'Busca y registra sin señal; lo que registres se sincroniza cuando vuelvas a tener conexión.', them: 'Su centro de ayuda: sin internet “no podrás acceder a la base de datos de alimentos”.', highlight: 'Registra sin señal' },
+        { feature: 'Escáner de códigos de barras', us: 'Incluido, gratis.', them: 'Premium.', highlight: 'Escáner de códigos, gratis' },
+        { feature: MM_ES, us: 'A los 14\u00a0días cambia de un estimado por fórmula a un mantenimiento medido con la tendencia de tu peso y lo que comes.', them: 'Meta fija que ajustas a mano cuando la pesa se estanca.' },
+        { feature: 'Foto a macros', us: 'Escaneo de fotos con IA, gratis: 3 escaneos al día.', them: 'Premium.' },
         { feature: 'Privacidad', us: 'Sin anuncios y sin vender datos.', them: 'Propiedad de un fondo de capital privado, con versión gratis financiada por anuncios.' },
       ],
     },
@@ -85,27 +106,29 @@ export const VS_PROFILES: VsProfile[] = [
   {
     slug: 'loseit',
     name: 'Lose It!',
-    tagline: 'Cleaner than MyFitnessPal, focused squarely on weight loss.',
+    tagline: 'Simpler than MyFitnessPal, focused squarely on weight loss.',
+    short: 'Weight loss first',
     honestSummary:
-      'Lose It! is what MyFitnessPal would be if it had been redesigned this decade — a focused, weight-loss-first app with a genuinely polished interface and a curated food database. If a single clear weight-loss flow is what you want, it is a good app. Ignia differs in scope rather than quality: it adds a training log, a fasting timer and adaptive maintenance calories, and charges nothing for any of it.',
+      'Lose It! is what MyFitnessPal would be if it had been redesigned this decade — a focused, weight-loss-first app with a genuinely polished interface and a curated food database. If a single clear weight-loss flow is what you want, it is a good app. Ignia differs in scope rather than quality: it adds a training log, a fasting timer and measured maintenance, and charges nothing for any of it.',
     rows: [
-      { feature: 'Price', us: 'Free, no ads.', them: 'Free with ads; Premium about $40/yr.', winner: 'us' },
-      { feature: 'Food database', us: 'USDA and FNDDS bundled, plus Open Food Facts.', them: 'Curated and cleaner than MFP, with a recipe builder.', winner: 'them' },
-      { feature: 'Offline logging', us: 'Full — cached day, durable write queue.', them: 'Requires a connection for database lookups.', winner: 'us' },
-      { feature: 'Adaptive TDEE', us: 'Maintenance measured from your 14-day weight and intake trend.', them: 'Static target, adjusted manually.', winner: 'us' },
-      { feature: 'Strength training', us: 'A real training tab — templates, sets, RIR, auto-progression.', them: 'Exercise calories, not a training log.', winner: 'us' },
+      { feature: 'Price', us: 'Free, no ads.', them: 'Free with ads; Premium is a paid subscription.', winner: 'us', highlight: 'Free, no ads' },
+      { feature: 'Food database', us: 'USDA food data built in, plus Open Food Facts.', them: 'Curated and tidier than MFP’s, with a recipe builder.', winner: 'them' },
+      { feature: 'Offline logging', us: 'Works with no signal; what you log syncs when you’re back online.', them: 'Requires a connection for database lookups.', winner: 'us', highlight: 'Logs with no signal' },
+      { feature: MM_EN, us: 'Maintenance measured from your 14\u2011day weight and intake trend.', them: 'Static target, adjusted manually.', winner: 'us', highlight: 'Maintenance measured from your trend' },
+      { feature: 'Strength training', us: 'A real training tab: templates, sets, reps in reserve (RIR), automatic progression.', them: 'Exercise calories, not a training log.', winner: 'us' },
       { feature: 'Fasting timer', us: 'Included, free.', them: 'Not offered.', winner: 'us' },
     ],
     es: {
-      tagline: 'Más limpia que MyFitnessPal y enfocada de lleno en bajar de peso.',
+      tagline: 'Más sencilla que MyFitnessPal y enfocada de lleno en bajar de peso.',
+      short: 'Enfocada en bajar de peso',
       honestSummary:
-        'Lose It! es lo que sería MyFitnessPal si lo hubieran rediseñado esta década: una app enfocada primero en bajar de peso, con una interfaz pulida de verdad y una base de datos curada. Si lo que quieres es un solo flujo claro para bajar de peso, es una buena app. Ignia se diferencia en alcance, no en calidad: suma un registro de entrenamiento, un cronómetro de ayuno y calorías de mantenimiento adaptativas, y no cobra nada por ninguna.',
+        'Lose It! es lo que sería MyFitnessPal si lo hubieran rediseñado esta década: una app enfocada primero en bajar de peso, con una interfaz pulida de verdad y una base de datos revisada a mano. Si lo que quieres es un solo flujo claro para bajar de peso, es una buena app. Ignia se diferencia en alcance, no en calidad: suma un registro de entrenamiento, un cronómetro de ayuno y el mantenimiento medido, y no cobra nada por ninguno.',
       rows: [
-        { feature: 'Precio', us: 'Gratis, sin anuncios.', them: 'Gratis con anuncios; Premium cuesta unos $40 al año.' },
-        { feature: 'Base de datos de alimentos', us: 'USDA y FNDDS incluidas, más Open Food Facts.', them: 'Curada y más limpia que la de MFP, con creador de recetas.' },
-        { feature: 'Registro sin internet', us: 'Completo: tu día guardado y los cambios en fila.', them: 'Necesita conexión para buscar en la base de datos.' },
-        { feature: 'TDEE adaptativo', us: 'Mantenimiento medido con la tendencia de 14 días de tu peso y lo que comes.', them: 'Meta fija que se ajusta a mano.' },
-        { feature: 'Entrenamiento de fuerza', us: 'Una pestaña de entrenamiento de verdad: plantillas, series, RIR y progresión automática.', them: 'Calorías de ejercicio, no un registro de entrenamiento.' },
+        { feature: 'Precio', us: 'Gratis, sin anuncios.', them: 'Gratis con anuncios; Premium es una suscripción pagada.', highlight: 'Gratis, sin anuncios' },
+        { feature: 'Base de datos de alimentos', us: 'Datos de alimentos del USDA dentro de la app, más Open Food Facts.', them: 'Revisada a mano y más ordenada que la de MFP, con creador de recetas.' },
+        { feature: 'Registro sin internet', us: 'Funciona sin señal; lo que registres se sincroniza cuando vuelvas a tener conexión.', them: 'Necesita conexión para buscar en la base de datos.', highlight: 'Registra sin señal' },
+        { feature: MM_ES, us: 'Mantenimiento medido con la tendencia de 14\u00a0días de tu peso y lo que comes.', them: 'Meta fija que se ajusta a mano.', highlight: 'Mantenimiento medido con tu tendencia' },
+        { feature: 'Entrenamiento de fuerza', us: 'Una pestaña de entrenamiento de verdad: plantillas, series, repeticiones en reserva (RIR) y progresión automática.', them: 'Calorías de ejercicio, no un registro de entrenamiento.' },
         { feature: 'Cronómetro de ayuno', us: 'Incluido, gratis.', them: 'No lo ofrece.' },
       ],
     },
@@ -113,84 +136,90 @@ export const VS_PROFILES: VsProfile[] = [
   {
     slug: 'cronometer',
     name: 'Cronometer',
-    tagline: 'The micronutrient nerd\'s tracker.',
+    tagline: 'The micronutrient nerd’s tracker.',
+    short: 'Micronutrient detail',
     honestSummary:
-      'Cronometer is the gold standard if you care about micronutrients — vitamins, minerals, omega ratios, fibre — tracking roughly 84 nutrients per food from USDA and NCCDB data. If you want a complete nutritional picture, including for clinical reasons, Cronometer is the right tool and Ignia is not trying to be. Ignia deliberately leaves micros out so the daily flow stays fast. One difference is worth knowing because it is structural rather than a missing feature: Cronometer licenses its databases, and those licence terms do not permit storing them on your device, so it has no offline mode. Ignia bundles public-domain USDA data, which is exactly why it can work with no signal.',
+      'Cronometer is the gold standard if you care about micronutrients — vitamins, minerals, omega ratios, fiber — tracking roughly 84 nutrients per food from USDA and NCCDB data. If you want a complete nutritional picture, including for clinical reasons, Cronometer is the right tool and Ignia is not trying to be. Ignia deliberately leaves micros out so the daily flow stays fast. One difference is worth knowing because it is structural rather than a missing feature: Cronometer licenses its databases, and those license terms do not permit storing them on your device, so it has no offline mode. Ignia bundles public-domain USDA data, which is exactly why it can work with no signal.',
     rows: [
-      { feature: 'Price', us: 'Free, no ads.', them: 'Free tier available; Gold is about $60/yr.', winner: 'us' },
+      { feature: 'Price', us: 'Free, no ads.', them: 'Free tier available; Gold is about $60/yr.', winner: 'us', highlight: 'Free, no ads' },
       { feature: 'Micronutrients', us: 'Not tracked. Out of scope on purpose.', them: 'About 84 nutrients per entry. Best in the category.', winner: 'them' },
-      { feature: 'Offline logging', us: 'Search and log with no connection — the food data ships inside the app.', them: 'No offline mode. Their database licences do not allow on-device storage.', winner: 'us' },
-      { feature: 'Adaptive TDEE', us: 'Maintenance measured from your own 14-day trend.', them: 'Formula-based target that does not recalibrate on its own.', winner: 'us' },
+      { feature: 'Offline logging', us: 'Search and log with no signal: the food data comes inside the app.', them: 'No offline mode. Their database licenses do not allow on-device storage.', winner: 'us', highlight: 'Logs with no signal' },
+      { feature: MM_EN, us: 'Maintenance measured from your own 14\u2011day trend.', them: 'Formula-based target that does not recalibrate on its own.', winner: 'us', highlight: 'Maintenance measured from your trend' },
       { feature: 'Fasting timer', us: 'Included, free.', them: 'Gold.', winner: 'us' },
-      { feature: 'Strength training', us: 'Templates, sets, RIR and auto-progression in the app.', them: 'Exercise entries, not a training log.', winner: 'us' },
+      { feature: 'Strength training', us: 'Templates, sets, reps in reserve (RIR) and automatic progression in the app.', them: 'Exercise entries, not a training log.', winner: 'us' },
     ],
     es: {
       tagline: 'La app de los fanáticos de los micronutrientes.',
+      short: 'Detalle de micronutrientes',
       honestSummary:
-        'Cronometer es la referencia si te importan los micronutrientes (vitaminas, minerales, proporciones de omega, fibra): sigue unos 84 nutrientes por alimento con datos de USDA y NCCDB. Si quieres el cuadro nutricional completo, incluso por razones clínicas, Cronometer es la herramienta correcta e Ignia no intenta serlo. Ignia deja los micros fuera a propósito para que el día a día sea rápido. Hay una diferencia que vale la pena saber porque es de estructura y no una función que falta: Cronometer usa bases de datos con licencia, y esas licencias no permiten guardarlas en tu teléfono, así que no tiene modo sin internet. Ignia incluye datos de USDA de dominio público, y por eso mismo funciona sin señal.',
+        'Cronometer es la referencia si te importan los micronutrientes (vitaminas, minerales, proporciones de omega, fibra): sigue unos 84 nutrientes por alimento con datos de USDA y NCCDB. Si quieres el cuadro nutricional completo, incluso por razones clínicas, Cronometer es la herramienta correcta e Ignia no intenta serlo. Ignia deja los micros fuera a propósito para que el día a día sea rápido. Hay una diferencia que conviene conocer, porque es estructural y no una función que falta: Cronometer usa bases de datos con licencia, y esas licencias no permiten guardarlas en tu teléfono, así que no tiene modo sin internet. Ignia incluye datos de USDA de dominio público, y por eso mismo funciona sin señal.',
       rows: [
-        { feature: 'Precio', us: 'Gratis, sin anuncios.', them: 'Tiene versión gratis; Gold cuesta unos $60 al año.' },
+        { feature: 'Precio', us: 'Gratis, sin anuncios.', them: 'Tiene versión gratis; Gold cuesta unos $60 al año.', highlight: 'Gratis, sin anuncios' },
         { feature: 'Micronutrientes', us: 'No los sigue. Fuera de alcance a propósito.', them: 'Unos 84 nutrientes por entrada. Lo mejor de la categoría.' },
-        { feature: 'Registro sin internet', us: 'Busca y registra sin conexión: los datos de alimentos vienen dentro de la app.', them: 'No tiene modo sin internet. Sus licencias no permiten guardar la base de datos en el teléfono.' },
-        { feature: 'TDEE adaptativo', us: 'Mantenimiento medido con tu propia tendencia de 14 días.', them: 'Meta por fórmula que no se recalibra sola.' },
+        { feature: 'Registro sin internet', us: 'Busca y registra sin señal: los datos de alimentos vienen dentro de la app.', them: 'No tiene modo sin internet. Sus licencias no permiten guardar la base de datos en el teléfono.', highlight: 'Registra sin señal' },
+        { feature: MM_ES, us: 'Mantenimiento medido con tu propia tendencia de 14\u00a0días.', them: 'Meta por fórmula que no se recalibra sola.', highlight: 'Mantenimiento medido con tu tendencia' },
         { feature: 'Cronómetro de ayuno', us: 'Incluido, gratis.', them: 'Gold.' },
-        { feature: 'Entrenamiento de fuerza', us: 'Plantillas, series, RIR y progresión automática en la app.', them: 'Entradas de ejercicio, no un registro de entrenamiento.' },
+        { feature: 'Entrenamiento de fuerza', us: 'Plantillas, series, repeticiones en reserva (RIR) y progresión automática en la app.', them: 'Entradas de ejercicio, no un registro de entrenamiento.' },
       ],
     },
   },
   {
     slug: 'macrofactor',
     name: 'MacroFactor',
-    tagline: 'The most accurate adaptive TDEE on the market — and they charge for it.',
+    tagline: 'The leading paid app for measured maintenance (adaptive TDEE).',
+    short: 'Measured maintenance, paid',
     honestSummary:
-      'MacroFactor is the closest thing to a direct competitor on adaptive TDEE. Built by the Stronger By Science team, its algorithm is the most rigorous in the category and it is widely considered the best paid coaching app for serious lifters. If you want the most sophisticated version of this one idea and are happy to pay for it, buy MacroFactor — it is genuinely excellent. The differences are price and breadth: it costs about $72 a year with no free tier beyond a 7-day trial, its photo logging sits inside that subscription, and it has no offline use or fasting timer.',
+      'MacroFactor is the closest thing to a direct competitor on measured maintenance (adaptive TDEE). Built by the Stronger By Science team, its algorithm is the most rigorous in the category and it is widely considered the best paid coaching app for serious lifters. If you want the most sophisticated version of this one idea and are happy to pay for it, buy MacroFactor — it is genuinely excellent. The differences are price and breadth: it costs about $72 a year with no free tier beyond a 7\u2011day trial, its photo logging sits inside that subscription, and it has no offline use or fasting timer.',
     rows: [
-      { feature: 'Price', us: 'Free.', them: 'About $72/yr. No free tier — a 7-day trial, then it is paid.', winner: 'us' },
-      { feature: 'Adaptive TDEE algorithm', us: 'Maintenance measured from your 14-day weight and intake trend.', them: 'Best in class. Built by exercise scientists and continuously recalibrated.', winner: 'them' },
-      { feature: 'Offline logging', us: 'Full — search and log with no connection.', them: 'Requires a connection.', winner: 'us' },
-      { feature: 'Photo to macros', us: 'Included, free — 3 scans a day.', them: 'Offered (Snap), inside the paid subscription.', winner: 'us' },
+      { feature: 'Price', us: 'Free.', them: 'About $72/yr. No free tier — a 7\u2011day trial, then it is paid.', winner: 'us', highlight: 'Free, no subscription' },
+      { feature: MM_EN, us: 'Maintenance measured from your 14\u2011day weight and intake trend.', them: 'Best in class. Built by exercise scientists; recalibrates every week.', winner: 'them' },
+      { feature: 'Offline logging', us: 'Search and log with no signal.', them: 'Requires a connection.', winner: 'us', highlight: 'Logs with no signal' },
+      { feature: 'Photo to macros', us: 'AI photo scan, free: 3 scans a day.', them: 'Offered (Snap), inside the paid subscription.', winner: 'us', highlight: 'AI photo scan, free (3 a day)' },
       { feature: 'No-signup calculator', us: 'Yes — the calculator gives you a starting target with no account.', them: 'No.', winner: 'us' },
-      { feature: 'Coaching content', us: 'Targets adapt on their own; no written coaching.', them: 'In-app expert articles plus algorithmic feedback.', winner: 'them' },
+      { feature: 'Coaching', us: 'A coach that answers from your own log; no article library.', them: 'In-app expert articles plus algorithmic feedback.', winner: 'them' },
     ],
     es: {
-      tagline: 'El TDEE adaptativo más preciso del mercado, y cobran por él.',
+      tagline: 'La app pagada líder en mantenimiento medido (TDEE adaptativo).',
+      short: 'Mantenimiento medido, pagado',
       honestSummary:
-        'MacroFactor es lo más parecido a un competidor directo en TDEE adaptativo. Lo creó el equipo de Stronger By Science, su algoritmo es el más riguroso de la categoría y muchos lo consideran la mejor app pagada de coaching para quienes entrenan en serio. Si quieres la versión más sofisticada de esta idea y no te molesta pagar, compra MacroFactor: es excelente de verdad. Las diferencias son precio y alcance: cuesta unos $72 al año sin versión gratis más allá de una prueba de 7 días, el registro con foto está dentro de esa suscripción y no funciona sin internet ni tiene cronómetro de ayuno.',
+        'MacroFactor es lo más parecido a un competidor directo en mantenimiento medido (TDEE adaptativo). Lo creó el equipo de Stronger By Science, su algoritmo es el más riguroso de la categoría y muchos lo consideran la mejor app pagada de asesoría nutricional para quienes entrenan en serio. Si quieres la versión más sofisticada de esta idea y no te molesta pagar, compra MacroFactor: es excelente de verdad. Las diferencias son precio y alcance: cuesta unos $72 al año sin versión gratis más allá de una prueba de 7\u00a0días, el registro con foto está dentro de esa suscripción y no funciona sin internet ni tiene cronómetro de ayuno.',
       rows: [
-        { feature: 'Precio', us: 'Gratis.', them: 'Unos $72 al año. Sin versión gratis: una prueba de 7 días y luego pagas.' },
-        { feature: 'Algoritmo de TDEE adaptativo', us: 'Mantenimiento medido con la tendencia de 14 días de tu peso y lo que comes.', them: 'Lo mejor de la categoría. Creado por científicos del ejercicio y recalibrado todo el tiempo.' },
-        { feature: 'Registro sin internet', us: 'Completo: busca y registra sin conexión.', them: 'Necesita conexión.' },
-        { feature: 'Foto a macros', us: 'Incluido, gratis: 3 escaneos al día.', them: 'Lo ofrece (Snap), dentro de la suscripción pagada.' },
+        { feature: 'Precio', us: 'Gratis.', them: 'Unos $72 al año. Sin versión gratis: una prueba de 7\u00a0días y luego pagas.', highlight: 'Gratis, sin suscripción' },
+        { feature: MM_ES, us: 'Mantenimiento medido con la tendencia de 14\u00a0días de tu peso y lo que comes.', them: 'Lo mejor de la categoría. Creado por científicos del ejercicio; se recalibra cada semana.' },
+        { feature: 'Registro sin internet', us: 'Busca y registra sin señal.', them: 'Necesita conexión.', highlight: 'Registra sin señal' },
+        { feature: 'Foto a macros', us: 'Escaneo de fotos con IA, gratis: 3 escaneos al día.', them: 'Lo ofrece (Snap), dentro de la suscripción pagada.', highlight: 'Escaneo de fotos con IA, gratis (3 al día)' },
         { feature: 'Calculadora sin registro', us: 'Sí: la calculadora te da una meta inicial sin crear cuenta.', them: 'No.' },
-        { feature: 'Contenido de coaching', us: 'Las metas se ajustan solas; no hay artículos de coaching.', them: 'Artículos de expertos en la app y recomendaciones del algoritmo.' },
+        { feature: 'Guía y asesoría', us: 'Un asesor que responde a partir de tu propio registro; no hay biblioteca de artículos.', them: 'Artículos de expertos en la app y recomendaciones del algoritmo.' },
       ],
     },
   },
   {
     slug: 'calai',
     name: 'Cal AI',
-    tagline: 'The viral photo tracker that made one feature famous — now owned by MyFitnessPal.',
+    tagline: 'The viral photo tracker that made one feature famous — reported in March 2026 to be joining MyFitnessPal.',
+    short: 'Photo-first logging',
     honestSummary:
-      'Cal AI made photo-based logging mainstream and its recognition is still the best in the category — that is the one thing it set out to do and it did it well enough to reach 15 million downloads in under two years. MyFitnessPal acquired it in December 2025, and it now runs against MFP\'s 20-million-food database. If photo-only logging is the whole of what you want, it is a good app. Ignia ships photo scanning too, free, but treats it as one way in among several rather than the entire product.',
+      'Cal AI made photo-based logging mainstream and its recognition is still the best in the category — that is the one thing it set out to do, and it does it well. In March 2026 MyFitnessPal was reported to be buying it (not confirmed on either company’s own site). If photo-only logging is the whole of what you want, it is a good app. Ignia ships photo scanning too, free, but treats it as one way in among several rather than the entire product.',
     rows: [
-      { feature: 'Price', us: 'Free.', them: 'Limited free scans, then subscription.', winner: 'us' },
-      { feature: 'Photo macro recognition', us: 'Gemini-backed, free, 3 scans a day.', them: 'Best in class — the single feature they specialised in.', winner: 'them' },
-      { feature: 'Offline logging', us: 'Full — cached day, durable write queue.', them: 'Photo recognition runs server-side, so it needs a connection.', winner: 'us' },
-      { feature: 'Adaptive TDEE', us: 'Maintenance measured from your 14-day trend.', them: 'Static targets.', winner: 'us' },
-      { feature: 'Strength training', us: 'Templates, sets, RIR, auto-progression.', them: 'Not offered.', winner: 'us' },
-      { feature: 'Independence', us: 'Independent, free, no ads, no data sold.', them: 'Owned by MyFitnessPal since December 2025.', winner: 'us' },
+      { feature: 'Price', us: 'Free.', them: 'Its store listing says scan results require a subscription.', winner: 'us', highlight: 'Free, no subscription' },
+      { feature: 'Photo macro recognition', us: 'AI photo scan, free, 3 scans a day.', them: 'Best in class — the single feature they specialized in.', winner: 'them' },
+      { feature: 'Offline logging', us: 'Works with no signal; what you log syncs when you’re back online.', them: 'Photo recognition runs on their servers, so it needs a connection.', winner: 'us', highlight: 'Logs with no signal' },
+      { feature: MM_EN, us: 'Maintenance measured from your 14\u2011day trend.', them: 'Static targets.', winner: 'us', highlight: 'Maintenance measured from your trend' },
+      { feature: 'Strength training', us: 'Templates, sets, reps in reserve (RIR), automatic progression.', them: 'Not offered.', winner: 'us' },
+      { feature: 'Independence', us: 'Independent, free, no ads, no data sold.', them: 'Reported in March 2026 to be selling to MyFitnessPal; not confirmed on either company’s site.', winner: 'us' },
     ],
     es: {
-      tagline: 'La app viral de fotos que hizo famosa una sola función, ahora de MyFitnessPal.',
+      tagline: 'La app viral de fotos que hizo famosa una sola función; en marzo de 2026 se reportó su venta a MyFitnessPal.',
+      short: 'Todo con fotos',
       honestSummary:
-        'Cal AI popularizó el registro con fotos y su reconocimiento sigue siendo el mejor de la categoría: es lo único que se propuso hacer y lo hizo tan bien que llegó a 15 millones de descargas en menos de dos años. MyFitnessPal la compró en diciembre de 2025 y ahora funciona con la base de datos de 20 millones de alimentos de MFP. Si registrar solo con fotos es todo lo que quieres, es una buena app. Ignia también tiene escaneo con foto, gratis, pero lo trata como una forma más de registrar entre varias, no como el producto entero.',
+        'Cal AI popularizó el registro con fotos y su reconocimiento sigue siendo el mejor de la categoría: es lo único que se propuso hacer, y lo hace bien. En marzo de 2026 se reportó que MyFitnessPal la estaba comprando (no está confirmado en la página de ninguna de las dos compañías). Si registrar solo con fotos es todo lo que quieres, es una buena app. Ignia también tiene escaneo con foto, gratis, pero lo trata como una forma más de registrar entre varias, no como el producto entero.',
       rows: [
-        { feature: 'Precio', us: 'Gratis.', them: 'Algunos escaneos gratis y luego suscripción.' },
-        { feature: 'Reconocimiento de macros por foto', us: 'Con Gemini, gratis, 3 escaneos al día.', them: 'Lo mejor de la categoría: la única función en la que se especializaron.' },
-        { feature: 'Registro sin internet', us: 'Completo: tu día guardado y los cambios en fila.', them: 'El reconocimiento de fotos corre en sus servidores, así que necesita conexión.' },
-        { feature: 'TDEE adaptativo', us: 'Mantenimiento medido con tu tendencia de 14 días.', them: 'Metas fijas.' },
-        { feature: 'Entrenamiento de fuerza', us: 'Plantillas, series, RIR y progresión automática.', them: 'No lo ofrece.' },
-        { feature: 'Independencia', us: 'Independiente, gratis, sin anuncios y sin vender datos.', them: 'Propiedad de MyFitnessPal desde diciembre de 2025.' },
+        { feature: 'Precio', us: 'Gratis.', them: 'Su página en la tienda dice que los resultados del escaneo requieren suscripción.', highlight: 'Gratis, sin suscripción' },
+        { feature: 'Reconocimiento de macros por foto', us: 'Escaneo de fotos con IA, gratis, 3 escaneos al día.', them: 'Lo mejor de la categoría: la única función en la que se especializaron.' },
+        { feature: 'Registro sin internet', us: 'Funciona sin señal; lo que registres se sincroniza cuando vuelvas a tener conexión.', them: 'El reconocimiento de fotos corre en sus servidores, así que necesita conexión.', highlight: 'Registra sin señal' },
+        { feature: MM_ES, us: 'Mantenimiento medido con tu tendencia de 14\u00a0días.', them: 'Metas fijas.', highlight: 'Mantenimiento medido con tu tendencia' },
+        { feature: 'Entrenamiento de fuerza', us: 'Plantillas, series, repeticiones en reserva (RIR) y progresión automática.', them: 'No lo ofrece.' },
+        { feature: 'Independencia', us: 'Independiente, gratis, sin anuncios y sin vender datos.', them: 'En marzo de 2026 se reportó su venta a MyFitnessPal; no está confirmada en la página de ninguna de las dos.' },
       ],
     },
   },
@@ -202,6 +231,7 @@ export function localizeVs(p: VsProfile, lang: string): VsProfile {
   return {
     ...p,
     tagline: p.es.tagline,
+    short: p.es.short,
     honestSummary: p.es.honestSummary,
     rows: p.rows.map((r, i) => ({ ...r, ...p.es.rows[i] })),
   };

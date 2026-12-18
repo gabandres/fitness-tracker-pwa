@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { TranslationService } from '../../services/translation.service';
-import { CALCULATOR_KEYS, TARGET_SEEDS, VS_LINKS, lp, otherLangHref, variantLabel } from './site-links';
+import { CALCULATOR_KEYS, TARGET_SEEDS, VS_LINKS, lp, otherLangHref } from './site-links';
 
 /**
  * The site map footer, for pages that do not already carry one.
@@ -34,7 +34,7 @@ import { CALCULATOR_KEYS, TARGET_SEEDS, VS_LINKS, lp, otherLangHref, variantLabe
               <li><h2>{{ t('site.footer.calculators') }}</h2></li>
               <li><a [href]="link('/calculator')">{{ t('site.footer.calculator') }}</a></li>
               @for (v of calculators; track v.slug) {
-                <li><a [href]="link('/' + v.slug)">{{ label(t('calcVariants.' + v.key + '.title')) }}</a></li>
+                <li><a [href]="link('/' + v.slug)">{{ t('calcVariants.' + v.key + '.label') }}</a></li>
               }
             </ul>
             <ul>
@@ -46,7 +46,7 @@ import { CALCULATOR_KEYS, TARGET_SEEDS, VS_LINKS, lp, otherLangHref, variantLabe
             <ul>
               <li><h2>{{ t('site.footer.targets') }}</h2></li>
               @for (s of targets; track s.goal + s.weight) {
-                <li><a [href]="link('/macros/' + s.goal + '/' + s.weight + '-lb')">{{ t('site.goal.' + s.goal) }} · {{ s.weight }} lb</a></li>
+                <li><a [href]="link('/macros/' + s.goal + '/' + s.weight + '-lb')">{{ t('macrosPage.sibling.' + s.goal, { weight: s.weight }) }}</a></li>
               }
               <li><a [href]="link('/calculator')">{{ t('site.footer.allWeights') }}</a></li>
             </ul>
@@ -92,9 +92,5 @@ export class SiteFooterComponent {
 
   protected link(path: string): string {
     return lp(path, this.i18n.language());
-  }
-
-  protected label(title: string): string {
-    return variantLabel(title);
   }
 }

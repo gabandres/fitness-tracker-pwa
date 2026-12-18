@@ -43,8 +43,3 @@ export const TARGET_SEEDS = MACRO_BRACKETS.flatMap((g) =>
     .filter((w) => (g.weightsLb as readonly number[]).includes(w))
     .map((w) => ({ goal: g.goal, weight: w })),
 );
-
-/** "Cutting Calculator · Calorie Deficit & Protein · Ignia" → "Cutting Calculator". */
-export function variantLabel(title: string): string {
-  return title.split('·')[0].trim();
-}

@@ -22,24 +22,24 @@ export interface ScreenSize {
 
 /** id → the variants that exist (`en-dark`, `es-light`, …) and the 390-px size. */
 const FULL = ['en-light', 'en-dark', 'es-light', 'es-dark'] as const;
+/** The coach capture ships dark only by choice. */
 const DARK_ONLY = ['en-dark', 'es-dark'] as const;
-/** The es-PR Train captures of 2026-12-18 show English exercise names (the
- *  capture account's demo data was seeded in English), so they are not
- *  shipped. When the re-capture lands: copy it in as
- *  `train-{session,next-up}-es-{light,dark}-{390,780}.{avif,webp}` and switch
- *  these two entries back to FULL. */
-const EN_ONLY = ['en-light', 'en-dark'] as const;
+/** Food search: the bundled USDA names are English by nature, so the es-PR
+ *  capture would put English on a Spanish page. English dark only; the Spanish
+ *  bento tile drops the shot and goes wide. */
+const EN_DARK_ONLY = ['en-dark'] as const;
 const SIZE: ScreenSize = { w: 390, h: 847 };
 
-/** Capture of 2026-12-18, app commit 15c122d63 (1.2.12), iPhone 16 Pro Max
+/** Captures of 2026-12-18 (app commit 15c122d63, 1.2.12; the es-PR Train pair
+ *  re-captured at 548722267 with Spanish seed data), iPhone 16 Pro Max
  *  simulator, synthetic seeded account — see the direction doc. */
 export const SCREENS: Partial<Record<ScreenId, { size: ScreenSize; variants: readonly `${ScreenLocale}-${ScreenTheme}`[] }>> = {
   'today-hero': { size: SIZE, variants: FULL },
   'trends-maintenance': { size: SIZE, variants: FULL },
   'trends-week': { size: SIZE, variants: FULL },
-  'train-session': { size: SIZE, variants: EN_ONLY },
-  'train-next-up': { size: SIZE, variants: EN_ONLY },
-  'add-food-search': { size: SIZE, variants: DARK_ONLY },
+  'train-session': { size: SIZE, variants: FULL },
+  'train-next-up': { size: SIZE, variants: FULL },
+  'add-food-search': { size: SIZE, variants: EN_DARK_ONLY },
   coach: { size: SIZE, variants: DARK_ONLY },
 };
 

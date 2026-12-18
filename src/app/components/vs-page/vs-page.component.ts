@@ -49,6 +49,23 @@ import { VS_PROFILES, VsProfile, localizeVs, vsProfileFor } from './vs-data';
             <p class="s-lead">{{ p.tagline }}</p>
           </header>
 
+          <!-- The first screen on a phone has to say how Ignia differs: the
+               first three rows Ignia wins, as a few words each (vs-data
+               \`highlight\`). The full table stays below. -->
+          @if (diffs().length) {
+            <section class="vs-diff" aria-labelledby="vs-diff">
+              <h2 id="vs-diff" class="vs-diff__title">{{ t('vs.diffTitle', { name: p.name }) }}</h2>
+              <ul>
+                @for (row of diffs(); track row.feature) {
+                  <li>
+                    <span class="vs-diff__label">{{ row.feature }}</span>
+                    <span class="vs-diff__text">{{ row.highlight ?? row.us }}</span>
+                  </li>
+                }
+              </ul>
+            </section>
+          }
+
           <section class="s-card s-card--flat" style="max-width: 760px" aria-labelledby="vs-honest">
             <h2 id="vs-honest" class="s-h3">{{ t('vs.honestTitle') }}</h2>
             <p class="s-body" style="margin-top: 10px">{{ p.honestSummary }}</p>
@@ -57,12 +74,12 @@ import { VS_PROFILES, VsProfile, localizeVs, vsProfileFor } from './vs-data';
           <section style="margin-top: clamp(40px, 6vw, 64px)" aria-labelledby="vs-table">
             <h2 id="vs-table" class="s-h2" style="font-size: clamp(1.5rem, 1.2rem + 1.2vw, 2rem); margin-bottom: 20px">{{ t('vs.tableTitle', { name: p.name }) }}</h2>
             <div class="s-table-wrap">
-              <table class="s-table s-table--stack">
+              <table class="s-table s-table--stack vs-table">
                 <thead>
                   <tr>
                     <th scope="col" style="width: 22%">{{ t('vs.colFeature') }}</th>
-                    <th scope="col">Ignia</th>
-                    <th scope="col">{{ p.name }}</th>
+                    <th scope="col" style="width: 39%">Ignia</th>
+                    <th scope="col" style="width: 39%">{{ p.name }}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -89,7 +106,7 @@ import { VS_PROFILES, VsProfile, localizeVs, vsProfileFor } from './vs-data';
             <div>
               <h2 class="s-h3">{{ t('vs.ctaTitle') }}</h2>
               <p>{{ t('vs.ctaBody') }}</p>
-              <a class="s-arrow" [href]="lp('/calculator')" (click)="trackCtaClick('calculator')">{{ t('vs.ctaCalculator') }}</a>
+              <a class="s-arrow vs-arrow" [href]="lp('/calculator')" (click)="trackCtaClick('calculator')">{{ t('vs.ctaCalculator') }}</a>
             </div>
             <div class="s-cta__actions">
               <!-- Comparison traffic is the highest-intent on the site, so the
@@ -102,7 +119,7 @@ import { VS_PROFILES, VsProfile, localizeVs, vsProfileFor } from './vs-data';
             <h2 id="other-comparisons" class="s-h3">{{ t('vs.othersTitle') }}</h2>
             <ul class="s-chips">
               @for (other of siblings(); track other.slug) {
-                <li><a class="s-chip" [href]="lp('/vs/' + other.slug)">{{ t('vs.siblingLink', { name: other.name }) }}</a></li>
+                <li><a class="s-chip vs-chip" [href]="lp('/vs/' + other.slug)">{{ t('vs.siblingLink', { name: other.name }) }} <small>{{ other.short }}</small></a></li>
               }
             </ul>
           </nav>
@@ -111,6 +128,34 @@ import { VS_PROFILES, VsProfile, localizeVs, vsProfileFor } from './vs-data';
     </div>
     </ng-container>
   `,
+  styles: [`
+    /* Headings never auto-hyphenate here: brand names ("MyFitnessPal") and
+       long Spanish words wrap whole. Beats the site-wide hyphens: auto. */
+    .s-h1, .s-h2, .s-h3, .vs-diff__title { hyphens: manual; }
+
+    .vs-diff { max-width: 760px; margin: calc(-1 * clamp(8px, 2vw, 24px)) 0 clamp(28px, 4vw, 40px); }
+    .vs-diff__title { margin: 0 0 10px; font-size: var(--s-fs-sm); font-weight: 600; color: var(--s-ink-2); }
+    .vs-diff ul { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+    @media (min-width: 720px) { .vs-diff ul { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; } }
+    .vs-diff li {
+      display: flex; flex-direction: column; gap: 2px; padding: 10px 14px;
+      border: 1px solid var(--s-accent-line); border-radius: var(--s-r-md); background: var(--s-accent-soft);
+    }
+    .vs-diff__label { font-size: var(--s-fs-xs); font-weight: 600; color: var(--s-ink-3); }
+    .vs-diff__text { font-weight: 600; color: var(--s-ink); line-height: 1.35; }
+
+    /* Stable columns (22 / 39 / 39 via the header cells), so the grid does
+       not jump between comparisons. The stacked phone layout is unaffected. */
+    .vs-table { table-layout: fixed; }
+    .vs-table th, .vs-table td { overflow-wrap: break-word; }
+
+    /* The arrow scales with the text and follows the last word, so at 200 %
+       text it stays with the label instead of detaching to the right. */
+    .vs-arrow { display: inline-block; padding-block: 10px; line-height: 1.5; }
+    .vs-arrow::after { display: inline-block; width: 1em; height: 1em; margin-inline-start: 0.4em; vertical-align: -0.15em; }
+
+    .vs-chip { flex-wrap: wrap; column-gap: 8px; row-gap: 0; padding-block: 6px; }
+  `],
 })
 export class VsPageComponent {
   private readonly translation = inject(TranslationService);
@@ -121,8 +166,13 @@ export class VsPageComponent {
   protected readonly siblings = computed(() => {
     const p = this.profile();
     if (!p) return [];
-    return VS_PROFILES.filter((o) => o.slug !== p.slug);
+    const lang = this.translation.language();
+    return VS_PROFILES.filter((o) => o.slug !== p.slug).map((o) => localizeVs(o, lang));
   });
+
+  /** The first three rows Ignia wins: the "how it differs" strip. */
+  protected readonly diffs = computed(() =>
+    (this.view()?.rows ?? []).filter((r) => r.winner === 'us').slice(0, 3));
 
   constructor() {
     effect(() => {

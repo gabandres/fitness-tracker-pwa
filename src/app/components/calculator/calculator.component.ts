@@ -143,8 +143,10 @@ function detectGoalFromPath(): GoalDirection {
             </form>
           </div>
 
-          <section class="s-calc__result" aria-labelledby="calc-result-title" aria-live="polite">
+          <section class="s-calc__result" id="calc-result" aria-labelledby="calc-result-title">
             <h2 id="calc-result-title" class="s-h3">{{ t('calculator.resultTitle') }}</h2>
+            <!-- One short sentence is announced on Calculate, not the whole card. -->
+            <p class="s-sr" aria-live="polite">{{ showResult() ? t('calculator.resultAnnounce', { weight: weight(), goal: t('site.goal.' + goal()), kcal: (kcal() | number), protein: protein() }) : '' }}</p>
             @if (showResult()) {
               <p class="s-small" style="margin-top: 6px">{{ t('calculator.resultFor', { weight: weight(), goal: t('site.goal.' + goal()) }) }}</p>
               <dl class="s-readout" style="margin-top: 18px">
@@ -261,6 +263,17 @@ export class CalculatorComponent {
     }
     this.weightError.set(null);
     this.weight.set(raw);
+    // On a phone the result renders below the form, off-screen: bring it
+    // into view (the header offset comes from scroll-padding-top).
+    setTimeout(() => {
+      const el = document.getElementById('calc-result');
+      if (!el) return;
+      const r = el.getBoundingClientRect();
+      if (r.top > window.innerHeight * 0.6) {
+        const smooth = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        el.scrollIntoView({ block: 'start', behavior: smooth ? 'smooth' : 'auto' });
+      }
+    });
     if (!this.calculatedTracked) {
       this.calculatedTracked = true;
       this.analytics.track('calculator_calculated', { goal: this.goal() });
@@ -301,7 +314,8 @@ export class CalculatorComponent {
     // Share the exact /macros page that mirrors this calculation —
     // recipient sees a real landing page (with their friend's numbers),
     // not a generic /calculator they'd have to re-enter inputs into.
-    const url = `https://ignia.fit/macros/${goal}/${w}-lb`;
+    // The /macros routes take whole pounds; keep the visitor's language.
+    const url = `https://ignia.fit${this.lp(`/macros/${goal}/${Math.round(w)}-lb`)}`;
     const channel = await share({
       title: this.translation.t('calculator.shareTitle'),
       text: this.translation.t('calculator.shareText', {

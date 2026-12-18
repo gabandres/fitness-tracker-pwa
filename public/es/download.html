@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Descarga Ignia — contador de calorías, macros y pesas gratis</title>
-<meta name="description" content="Descarga Ignia gratis en iPhone: metas de calorías y proteína que aprenden tu metabolismo real, más un registro completo de pesas. Sin anuncios, sin venta de datos, sin versión de pago.">
+<title>Descarga Ignia — contador de calorías, macros y pesas gratis para iPhone y Android</title>
+<meta name="description" content="Descarga Ignia gratis en iPhone y Android: metas de calorías y proteína que aprenden tu metabolismo real, más un registro completo de pesas. Sin anuncios, sin venta de datos, sin versión de pago.">
 <link rel="canonical" href="https://ignia.fit/es/download">
 <link rel="alternate" hreflang="en" href="https://ignia.fit/download">
 <link rel="alternate" hreflang="es" href="https://ignia.fit/es/download">
@@ -18,12 +18,12 @@
 <meta property="og:site_name" content="Ignia">
 <meta property="og:locale" content="es_PR">
 <meta property="og:title" content="Descarga Ignia — contador de calorías, macros y pesas">
-<meta property="og:description" content="Metas de calorías y proteína que aprenden tu metabolismo real, más un registro completo de pesas. Gratis en iPhone.">
+<meta property="og:description" content="Metas de calorías y proteína que aprenden tu metabolismo real, más un registro completo de pesas. Gratis en iPhone y Android.">
 <meta property="og:url" content="https://ignia.fit/es/download">
 <meta property="og:image" content="https://ignia.fit/og-image-es.png">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Descarga Ignia">
-<meta name="twitter:description" content="Contador de calorías, macros y pesas gratis para iPhone. Sin anuncios, sin versión de pago.">
+<meta name="twitter:description" content="Contador de calorías, macros y pesas gratis para iPhone y Android. Sin anuncios, sin versión de pago.">
 <meta name="twitter:image" content="https://ignia.fit/og-image-es.png">
 
 <script type="application/ld+json">
@@ -31,7 +31,7 @@
   "@context": "https://schema.org",
   "@type": "MobileApplication",
   "name": "Ignia",
-  "operatingSystem": "iOS 16.0 o superior",
+  "operatingSystem": "iOS 16.4 o superior, Android 8.0 o superior",
   "applicationCategory": "HealthApplication",
   "applicationSubCategory": "Nutrition",
   "description": "Contador de calorías y proteína gratis con metas que aprenden tu metabolismo real, más un registro de pesas integrado.",
@@ -49,60 +49,89 @@
 <meta name="theme-color" content="#fbfaf7" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0b0a09" media="(prefers-color-scheme: dark)">
 <link rel="preload" href="/fonts/geist-v5-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/css/static-v1.css">
+<link rel="stylesheet" href="/css/static-v2.css">
+<!-- Los teléfonos van directo a su tienda, con la campaña utm_* del volante
+     (public/js/store-link-v1.mjs). Los botones de abajo son el respaldo y
+     funcionan sin JavaScript. -->
+<script type="module">import { applyStoreLinks } from '/js/store-link-v1.mjs'; applyStoreLinks();</script>
+<script type="module" src="/js/site-v1.mjs"></script>
 </head>
 <body>
 <a class="skip" href="#main">Saltar al contenido principal</a>
-<header class="top"><div class="top-in">
-  <a class="brand" href="/es/" aria-label="Inicio de Ignia"><img src="/icons/icon-72x72.png" width="28" height="28" alt=""><span>Ignia</span></a>
-  <nav aria-label="Principal"><a href="/es/calculator" class="hide-sm">Calculadora</a><a href="/es/faq" class="hide-sm">Preguntas</a><a href="/es/support">Soporte</a><a href="/es/download" class="cta">Descargar</a><a class="hide-sm" href="/download" hreflang="en" lang="en">English</a></nav>
-</div></header>
-<main id="main">
-  <p class="eyebrow">Gratis en iPhone y Android</p>
-  <h1>Descarga Ignia</h1>
-  <p class="lede">
-    Un contador de calorías y proteína que aprende tu metabolismo <em>real</em>
-    de tu propia tendencia de peso — y registra tus pesas en la misma app.
-    Gratis, sin anuncios, sin versión de pago.
-  </p>
-
-  <div class="badges">
-    <a href="https://apps.apple.com/app/id6788589414" rel="noopener">
-      <img src="/appstore-badge.svg" alt="Descarga Ignia en el App Store" width="180" height="60">
-    </a>
-    <a href="https://play.google.com/store/apps/details?id=fit.ignia.app" rel="noopener">
-      <img src="/playstore-badge-es.png" alt="Descarga Ignia en Google Play" width="646" height="192">
-    </a>
+<div class="s-band" data-season role="region" aria-label="Año nuevo" hidden>
+  <div class="s-wrap">
+    <p><strong>Empieza el <span data-year>2027</span> con todo.</strong> Arranca con una meta de calorías que aprende de ti. Gratis.</p>
+    <a href="/es/calculator">Saca tu número inicial</a>
   </div>
-  <p class="fineprint">Requiere iOS 16 o superior (solo iPhone) o Android 8 o superior.</p>
+</div>
+<header class="s-header">
+  <div class="s-wrap s-header__in">
+    <a href="/es/" class="s-brand" aria-label="Inicio de Ignia"><img src="/icons/icon-72x72.png" width="28" height="28" alt=""><span>Ignia</span></a>
+    <nav class="s-nav" aria-label="Principal"><a href="/es/#features">Funciones</a><a href="/es/calculator">Calculadora</a><a href="/es/#compare">Comparar</a><a href="/es/faq">Preguntas</a><a href="/es/support">Soporte</a></nav>
+    <div class="s-header__end">
+      <a class="s-lang" href="/download" hreflang="en" lang="en">English</a>
+      <a class="s-btn s-btn--primary s-btn--sm" href="/es/download"><span class="s-long">Descarga la app</span><span class="s-short">Descargar</span></a>
+      <details class="s-menu-d">
+        <summary class="s-menu-btn">
+          <svg class="s-when-closed" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 8h16M4 16h16"/></svg>
+          <svg class="s-when-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+          <span class="s-when-closed">Menú</span><span class="s-when-open">Cerrar</span>
+        </summary>
+        <nav id="s-menu" class="s-menu" aria-label="Principal">
+          <ul>
+            <li><a href="/es/#features">Funciones</a></li>
+            <li><a href="/es/calculator">Calculadora</a></li>
+            <li><a href="/es/#compare">Comparar</a></li>
+            <li><a href="/es/faq">Preguntas</a></li>
+            <li><a href="/es/support">Soporte</a></li>
+            <li><a href="/download" hreflang="en" lang="en">English</a></li>
+          </ul>
+        </nav>
+      </details>
+    </div>
+  </div>
+</header>
+<main id="main" class="s-wrap">
+  <div class="cols cols--hero">
+    <div>
+      <p class="eyebrow">Gratis en iPhone y Android</p>
+      <h1>Descarga Ignia</h1>
+      <p class="lede">
+        Un contador de calorías y proteína que aprende tu metabolismo <em>real</em>
+        de tu propia tendencia de peso — y registra tus pesas en la misma app.
+        Gratis, sin anuncios, sin versión de pago.
+      </p>
+      <div class="badges">
+        <a data-store="ios" href="https://apps.apple.com/app/id6788589414" rel="noopener"><img src="/appstore-badge-es.svg" alt="Descárgalo en el App Store" width="156" height="52"></a>
+        <a data-store="android" href="https://play.google.com/store/apps/details?id=fit.ignia.app" rel="noopener"><img src="/playstore-badge-es.png" alt="Descargar en Google Play" width="175" height="52"></a>
+      </div>
+      <p class="redirect-note" data-redirect-note role="status" hidden>Abriendo tu tienda de apps… Si no abre, toca uno de los botones de arriba.</p>
+      <p class="fineprint">Requiere iOS 16.4 o superior (iPhone) o Android 8 o superior.</p>
+    </div>
 
-  <h2>Qué incluye</h2>
-  <ul>
-    <li><strong>Metas que se ajustan.</strong> La mayoría de las apps te dan un número de calorías y nunca lo cambian. Ignia lo recalibra con tu propia tendencia de peso y lo que comes, para que el progreso no se estanque.</li>
-    <li><strong>Un registro de pesas de verdad.</strong> Plantillas, series/repeticiones/RIR, sugerencias de doble progresión, calculadora de discos, generador de calentamiento.</li>
-    <li><strong>Registro rápido.</strong> Retrata tu plato, escanea el código de barras, busca en la base de datos de alimentos que vive en tu teléfono (funciona sin internet), di o escribe la comida con tus palabras o toca una comida guardada.</li>
-    <li><strong>Un coach con IA</strong> basado en tus propios registros — no en consejos genéricos.</li>
-    <li><strong>El resto del panorama.</strong> Cronómetro de ayuno, peso y medidas, estimado de grasa corporal, resumen semanal y proyección de peso.</li>
-    <li><strong>Tus datos son tuyos.</strong> Importa desde MyFitnessPal, Lose It! o Cronometer; exporta a CSV cuando quieras; borra tu cuenta desde la app.</li>
-    <li><strong>Español (Puerto Rico) e inglés</strong>, completamente traducidos.</li>
-  </ul>
+    <section class="card" aria-labelledby="what">
+      <h2 id="what">Qué incluye</h2>
+      <ul class="ticks">
+        <li><strong>Metas que se ajustan.</strong> Ignia recalibra tus calorías con tu propia tendencia de peso y lo que comes, para que el progreso no se estanque.</li>
+        <li><strong>Un registro de pesas de verdad.</strong> Plantillas, series, repeticiones y RIR (repeticiones en reserva), sugerencias de doble progresión, calculadora de discos, generador de calentamiento.</li>
+        <li><strong>Registro rápido.</strong> Retrata tu plato, escanea el código de barras, busca en una base de datos de alimentos que funciona sin internet, di o escribe la comida, o toca una guardada.</li>
+        <li><strong>Un coach con IA</strong> basado en tus propios registros, no en consejos genéricos.</li>
+        <li><strong>El resto del panorama.</strong> Cronómetro de ayuno, peso y medidas, estimado de grasa corporal, resumen semanal y proyección de peso.</li>
+        <li><strong>Tus datos son tuyos.</strong> Importa desde MyFitnessPal, Lose It!, Cronometer, Hevy o Strong; exporta a CSV cuando quieras; borra tu cuenta desde la app.</li>
+        <li><strong>Español (Puerto Rico) e inglés</strong>, completamente traducidos.</li>
+      </ul>
+    </section>
+  </div>
 
-  <h2>Preguntas comunes</h2>
-  <dl>
-    <div><dt>¿De verdad es gratis?</dt><dd>Sí. Todas las funciones son gratis y no hay nada que comprar.</dd></div>
-
-    <div><dt>¿Tiene anuncios?</dt><dd>No hay anuncios, ni venta de datos, ni rastreo entre sitios. Lee la <a href="https://ignia.fit/privacy">política de privacidad</a>.</dd></div>
-
-    <div><dt>¿Hay versión para Android?</dt><dd>En Google Play: <a href="https://play.google.com/store/apps/details?id=fit.ignia.app" rel="noopener">Ignia para Android</a>.</dd></div>
-
-    <div><dt>¿Puedo traer mi historial de otra app?</dt><dd>Sí — <strong>Ajustes → Datos</strong> importa los CSV de MyFitnessPal, Lose It! y Cronometer.</dd></div>
-
-    <div><dt>¿En qué se diferencia de MyFitnessPal o MacroFactor?</dt><dd>MyFitnessPal te da una meta fija y ningún registro de pesas. MacroFactor tiene metas adaptativas por unos $72 al año y vende el registro de entrenamientos como otra app aparte. Ignia hace las dos cosas en una sola app, gratis.</dd></div>
-  </dl>
+  <section class="section" aria-labelledby="questions">
+    <h2 id="questions">Preguntas comunes</h2>
+    <dl class="qa qa--grid qa--grid3">
+      <div><dt>¿De verdad es gratis? ¿Tiene anuncios?</dt><dd>Todas las funciones son gratis y no hay nada que comprar. No hay anuncios, ni venta de datos, ni rastreo entre sitios: lee la <a href="/es/privacy">política de privacidad</a>.</dd></div>
+      <div><dt>¿Puedo traer mi historial de otra app?</dt><dd>Sí. En la app, <span class="path">Ajustes → Tus datos y tu cuenta → Importa de otra app</span> acepta archivos CSV: comida de MyFitnessPal, Lose It! o Cronometer, entrenamientos de Hevy o Strong.</dd></div>
+      <div><dt>¿En qué se diferencia de MyFitnessPal o MacroFactor?</dt><dd>MyFitnessPal te da una meta fija y ningún registro de pesas. MacroFactor tiene metas adaptativas por unos $72 al año (precio del App Store, verificado en agosto de 2026) y vende el registro de entrenamientos como otra app aparte. Ignia hace las dos cosas en una sola app, gratis. Comparaciones completas: <a href="/es/vs/myfitnesspal">vs MyFitnessPal</a>, <a href="/es/vs/macrofactor">vs MacroFactor</a>, <a href="/es/vs/loseit">vs Lose It!</a>, <a href="/es/vs/cronometer">vs Cronometer</a>.</dd></div>
+    </dl>
+  </section>
 </main>
-<footer class="site"><div class="in">
-  <p>Datos de alimentos de Open Food Facts (ODbL) y USDA FoodData Central. Ignia no es un dispositivo médico y no da consejo médico. Hecho por <a href="https://bermudezsystems.com/" rel="noopener">Bermudez Systems LLC</a>.</p>
-  <nav aria-label="Legal"><a href="/es/privacy">Política de privacidad</a><a href="/es/terms">Términos de servicio</a><a href="/es/status">Estado</a><a href="mailto:support@ignia.fit">support@ignia.fit</a></nav>
-</div></footer>
+<footer class="ig-sm" aria-label="Mapa del sitio"><div class="ig-sm__in"><div class="ig-sm__brand"><a href="/es/"><img src="/icons/icon-72x72.png" width="28" height="28" alt="" loading="lazy"><span>Ignia</span></a><p>La app gratis y privada de calorías y proteína que mide tu mantenimiento real. En iPhone y Android.</p></div><ul><li><h2>Calculadoras</h2></li><li><a href="/es/calculator">Calculadora de macros</a></li><li><a href="/es/tdee-calculator-women">Calculadora de TDEE para mujeres</a></li><li><a href="/es/tdee-calculator-men">Calculadora de TDEE para hombres</a></li><li><a href="/es/cutting-calculator">Calculadora de déficit</a></li><li><a href="/es/bulking-calculator">Calculadora de volumen</a></li><li><a href="/es/maintenance-calculator">Calculadora de mantenimiento</a></li><li><a href="/es/keto-macro-calculator">Calculadora de macros keto</a></li><li><a href="/es/weight-loss-calculator">Calculadora de pérdida de peso</a></li><li><a href="/es/protein-calculator">Calculadora de proteína</a></li></ul><ul><li><h2>Comparar</h2></li><li><a href="/es/vs/myfitnesspal">vs MyFitnessPal</a></li><li><a href="/es/vs/loseit">vs Lose It!</a></li><li><a href="/es/vs/cronometer">vs Cronometer</a></li><li><a href="/es/vs/macrofactor">vs MacroFactor</a></li><li><a href="/es/vs/calai">vs Cal AI</a></li></ul><ul><li><h2>Metas de macros</h2></li><li><a href="/es/macros/lose/150-lb">Bajar a las 150 lb</a></li><li><a href="/es/macros/lose/180-lb">Bajar a las 180 lb</a></li><li><a href="/es/macros/lose/200-lb">Bajar a las 200 lb</a></li><li><a href="/es/macros/maintain/150-lb">Mantener las 150 lb</a></li><li><a href="/es/macros/maintain/180-lb">Mantener las 180 lb</a></li><li><a href="/es/macros/maintain/200-lb">Mantener las 200 lb</a></li><li><a href="/es/macros/gain/150-lb">Subir a las 150 lb</a></li><li><a href="/es/macros/gain/180-lb">Subir a las 180 lb</a></li><li><a href="/es/macros/gain/200-lb">Subir a las 200 lb</a></li><li><a href="/es/calculator">Cualquier peso: usa la calculadora</a></li></ul><ul><li><h2>Ignia</h2></li><li><a href="/es/">Inicio</a></li><li><a href="/es/download">Descarga la app</a></li><li><a href="/es/faq">Preguntas frecuentes</a></li><li><a href="/es/support">Soporte</a></li><li><a href="/es/transformations">Transformaciones</a></li><li><a href="/es/changelog">Novedades</a></li><li><a href="/es/status">Estado</a></li></ul><ul><li><h2>Legal</h2></li><li><a href="/es/privacy">Política de privacidad</a></li><li><a href="/es/terms">Términos de uso</a></li><li><a href="mailto:support@ignia.fit">Escríbele a soporte</a></li></ul></div><div class="ig-sm__foot"><p>Hecho por <a href="https://bermudezsystems.com/" rel="noopener">Bermudez Systems LLC</a> · © <span data-year>2026</span> · Datos de alimentos de Open Food Facts (ODbL) y USDA FoodData Central. Ignia no es un dispositivo médico y no da consejo médico.</p><a href="/download" hreflang="en" lang="en">English</a></div></footer>
 </body>
 </html>

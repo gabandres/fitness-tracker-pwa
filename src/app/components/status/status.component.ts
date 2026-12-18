@@ -63,7 +63,7 @@ type FetchStatus = 'loading' | 'ready' | 'error';
             </li>
             <li>
               <span>{{ t('status.service.scheduler') }}</span>
-              <span class="s-state"><span class="s-status-dot" [class]="dotClass()" aria-hidden="true"></span>{{ t('status.label.' + health()) }}</span>
+              <span class="s-state"><span class="s-status-dot" [class]="dotClass()" aria-hidden="true"></span>{{ t('status.job.' + health()) }}</span>
             </li>
           </ul>
         }
@@ -84,7 +84,8 @@ export class StatusComponent {
       enough that we don't need a timer updating "N min ago" every
       second — the fetched timestamp is what matters. */
   protected readonly health = computed<Health>(() => {
-    if (this.fetchStatus() === 'error') return 'down';
+    // Our own read failing says nothing about the jobs: unknown, not an outage.
+    if (this.fetchStatus() === 'error') return 'unknown';
     if (this.fetchStatus() !== 'ready') return 'unknown';
     const at = this.lastPulseAt();
     if (!at) return 'unknown';

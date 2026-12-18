@@ -7,54 +7,63 @@
   "calcVariants": {
     "tdeeWomen": {
       "title": "Calculadora de TDEE para Mujeres · Ignia",
-      "eyebrow": "tdee · mujeres",
-      "heading": "calculadora de tdee para mujeres",
-      "body": "Estima tu gasto calórico diario (TDEE) y tus macros. Usa la misma fórmula Mifflin-St Jeor que usan médicos y dietistas, con valores de proteína afinados para mujeres en déficit, mantenimiento o volumen."
+      "label": "Calculadora de TDEE para mujeres",
+      "eyebrow": "TDEE · mujeres",
+      "heading": "Calculadora de TDEE para mujeres",
+      "body": "Un estimado inicial de tus calorías diarias (TDEE) y tu proteína, solo con tu peso: peso × 14 para mantener, × 11 para bajar, × 17 para subir, y 1.6 g de proteína por kg. Es la misma regla para mujeres y hombres; después de dos semanas registrando, la app mide tu mantenimiento real."
     },
     "tdeeMen": {
       "title": "Calculadora de TDEE para Hombres · Ignia",
-      "eyebrow": "tdee · hombres",
-      "heading": "calculadora de tdee para hombres",
-      "body": "Estima tu gasto calórico diario (TDEE) y tus macros. La misma fórmula Mifflin-St Jeor que usan los clínicos, con valores de proteína afinados para hombres en déficit, volumen o mantenimiento."
+      "label": "Calculadora de TDEE para hombres",
+      "eyebrow": "TDEE · hombres",
+      "heading": "Calculadora de TDEE para hombres",
+      "body": "Un estimado inicial de tus calorías diarias (TDEE) y tu proteína, solo con tu peso: peso × 14 para mantener, × 11 para bajar, × 17 para subir, y 1.6 g de proteína por kg. Es la misma regla para hombres y mujeres; después de dos semanas registrando, la app mide tu mantenimiento real."
     },
     "cutting": {
       "title": "Calculadora de Déficit · Ignia",
-      "eyebrow": "déficit",
-      "heading": "calculadora de déficit",
+      "label": "Calculadora de déficit",
+      "eyebrow": "Déficit",
+      "heading": "Calculadora de déficit",
       "body": "Déficit calórico con proteína alta para perder grasa sin perder músculo. Valores: ~11 kcal/lb y 1.6 g de proteína por kg de peso (≈0.73 g/lb) — el mínimo respaldado por la evidencia para conservar músculo en un déficit sostenible."
     },
     "bulking": {
       "title": "Calculadora de Volumen Limpio · Ignia",
-      "eyebrow": "volumen",
-      "heading": "calculadora de volumen",
+      "label": "Calculadora de volumen",
+      "eyebrow": "Volumen",
+      "heading": "Calculadora de volumen",
       "body": "Superávit limpio para crecimiento muscular: ~17 kcal/lb y 1.6 g/kg de proteína (≈0.73 g/lb). Suficiente para crecer, controlado para no acumular grasa innecesaria."
     },
     "maintenance": {
       "title": "Calculadora de Mantenimiento · Ignia",
-      "eyebrow": "mantenimiento",
-      "heading": "calculadora de mantenimiento",
+      "label": "Calculadora de mantenimiento",
+      "eyebrow": "Mantenimiento",
+      "heading": "Calculadora de mantenimiento",
       "body": "Encuentra las calorías que mantienen tu peso actual. Útil entre déficit y volumen, o como base antes de decidir hacia dónde ir."
     },
     "keto": {
       "title": "Calculadora de Macros Keto · Ignia",
-      "eyebrow": "keto · bajo carbohidrato",
-      "heading": "calculadora de macros keto",
-      "body": "Calorías y proteína amigables con keto. Ignia no registra carbohidratos por defecto — en cetosis la palanca que importa son calorías y proteína. Usa esto para fijar tu base."
+      "label": "Calculadora de macros keto",
+      "eyebrow": "Keto · bajo en carbohidratos",
+      "heading": "Calculadora de macros keto",
+      "body": "Metas de calorías y proteína para keto. La calculadora fija las calorías y la proteína; en keto mantienes los carbohidratos bajos y la grasa completa el resto. Ignia también registra carbohidratos y grasas en cada entrada, sin ponerles metas."
     },
     "weightLoss": {
       "title": "Calculadora de Pérdida de Peso · Ignia",
-      "eyebrow": "pérdida de peso",
-      "heading": "calculadora de pérdida de peso",
+      "label": "Calculadora de pérdida de peso",
+      "eyebrow": "Pérdida de peso",
+      "heading": "Calculadora de pérdida de peso",
       "body": "¿Cuántas calorías debes comer para bajar de peso? Ingresa tu peso y te damos un objetivo diario de calorías y proteína para perder grasa de forma sostenible."
     },
     "protein": {
       "title": "Calculadora de Proteína · Ignia",
-      "eyebrow": "proteína",
-      "heading": "calculadora de proteína",
+      "label": "Calculadora de proteína",
+      "eyebrow": "Proteína",
+      "heading": "Calculadora de proteína",
       "body": "¿Cuánta proteína necesitas? Ignia usa 1.6 g por kg de peso (≈0.73 g por libra), respaldado por la investigación — suficiente para conservar músculo en déficit y construirlo en volumen. Ingresa tu peso para ver tu meta."
     }
   },
   "transformations": {
+    "pageTitle": "Gente real. Números reales. | Ignia",
     "section": "Transformaciones",
     "titleLead": "Gente real.",
     "titleEm": "Números reales.",
@@ -88,11 +97,11 @@
     "ctaButton": "Saca tu meta inicial"
   },
   "landing": {
-    "playStoreAlt": "Descarga Ignia en Google Play",
-    "appStoreAlt": "Descarga Ignia en el App Store"
+    "playStoreAlt": "Descargar en Google Play",
+    "appStoreAlt": "Descárgalo en el App Store"
   },
   "app": {
-    "skipToMain": "saltar al contenido principal",
+    "skipToMain": "Saltar al contenido principal",
     "calibrationLogNo": "bitácora de calibración no. 001",
     "footer": {
       "madeForYou": "hecho para ti",
@@ -129,7 +138,7 @@
     "section": "Novedades",
     "titleLead": "Lo que",
     "titleEm": "lanzamos.",
-    "subtitle": "Lo más destacado, lo más reciente primero. Las notas completas de cada versión están en su página de la tienda.",
+    "subtitle": "Lo más destacado, lo más reciente primero.",
     "pageTitle": "Novedades — Ignia",
     "loading": "Cargando las novedades…",
     "error": "No pudimos cargar esta página. Revisa tu conexión y vuelve a intentarlo.",
@@ -140,7 +149,7 @@
     "titleLead": "Esta página",
     "titleEm": "no existe.",
     "body": "Puede que se haya movido o que la dirección tenga un error. Estos son los lugares que la gente suele buscar:",
-    "home": "Ir al inicio",
+    "home": "Ve al inicio",
     "changelog": "Mira las novedades",
     "pageTitle": "No encontrado — Ignia",
     "calculator": "Abre la calculadora",
@@ -153,8 +162,8 @@
     "subtitle": "La salud en vivo de los servicios detrás de Ignia, revisada cada vez que abres esta página.",
     "pageTitle": "Estado — Ignia",
     "changelogLink": "Mira las novedades",
-    "fetchError": "No pudimos llegar a la base de datos desde aquí. Puede que las apps también estén afectadas.",
-    "lastPulse": "Última señal {{ago}}.",
+    "fetchError": "No pudimos llegar a la base de datos desde este navegador. Muchas veces es la conexión o un bloqueador de contenido; intenta otra vez en un momento.",
+    "lastPulse": "Las tareas en segundo plano se revisaron por última vez {{ago}}.",
     "service": {
       "hosting": "Sitio web y enlaces de la app",
       "firestore": "Base de datos",
@@ -164,16 +173,22 @@
       "up": "Funcionando",
       "unreachable": "Sin respuesta"
     },
+    "job": {
+      "healthy": "Funcionando",
+      "degraded": "Con atraso",
+      "down": "Detenidas",
+      "unknown": "Desconocido"
+    },
     "label": {
       "healthy": "Todo funciona normal",
       "degraded": "Con atraso",
       "down": "Interrupción",
-      "unknown": "Desconocido"
+      "unknown": "No se pudo comprobar"
     },
     "summary": {
       "healthy": "Las tareas programadas, la base de datos y el sitio web responden normalmente.",
       "degraded": "La señal programada viene atrasada. Las apps siguen funcionando; algunas tareas en segundo plano pueden tardar.",
-      "down": "La señal programada está vieja o no responde. Las tareas en segundo plano, como los informes semanales y los recordatorios, probablemente están en pausa hasta que se resuelva.",
+      "down": "La señal programada está desactualizada o no responde. Las tareas en segundo plano, como los informes semanales y los recordatorios, probablemente están en pausa hasta que se resuelva.",
       "unknown": "No pudimos leer la señal, así que no sabemos el estado de las tareas programadas."
     },
     "ago": {
@@ -194,7 +209,7 @@
     "titleLead": "Política",
     "titleEm": "de privacidad.",
     "pageTitle": "Privacidad — Ignia",
-    "lastUpdated": "Última actualización 2026-07-23 · en español claro, sin trucos.",
+    "lastUpdated": "Última actualización: 23 de julio de 2026 · en español claro, sin trucos.",
     "storeHeading": "Qué guardamos",
     "storeBody1": "Cuando inicias sesión con Google, guardamos tu correo, nombre de perfil y URL de la foto de perfil — nada más de tu cuenta de Google. Todo lo demás en Ignia son cosas que tú mismo escribes: peso, calorías, proteína, fechas, medidas corporales, etiquetas de comidas, toggles de entrenamiento, y presets personalizados.",
     "storeBody2": "Todo esto se guarda en Google Cloud Firestore, limitado a tu ID de usuario. Nadie más — ni nosotros — puede leerlo sin tu inicio de sesión de Google.",
@@ -238,8 +253,8 @@
     "medicalHeading": "Aviso médico",
     "medicalBody": "Ignia no es un dispositivo médico, y el coach de IA no es un dietista. Nada en la app es consejo médico. Si estás haciendo algo clínicamente significativo — un déficit por debajo de 1,500 kcal, pérdida de peso de más del 1% del peso corporal por semana, o comer para tratar una condición médica — habla con un médico o nutricionista real primero.",
     "dangerStamp": "peligro",
-    "dangerSection": "eliminar cuenta",
-    "signInFirst": "inicia sesión primero para eliminar tu cuenta.",
+    "dangerSection": "Elimina tu cuenta",
+    "signInFirst": "Elimínala en la app: Ajustes → Tus datos y tu cuenta → Eliminar cuenta. O escríbele a soporte y te la eliminamos.",
     "confirmEmail": "Borrar permanentemente {{email}} y cada registro, preset, peso, medida e informe asociado. Esto no se puede deshacer.",
     "deleteButton": "eliminar mi cuenta",
     "typeDeletePrefix": "Escribe",
@@ -260,7 +275,7 @@
     "titleLead": "Términos",
     "titleEm": "de uso.",
     "pageTitle": "Términos — Ignia",
-    "lastUpdated": "Última actualización 2026-07-07 · corto, porque no deberías necesitar un abogado para leer esto.",
+    "lastUpdated": "Última actualización: 7 de julio de 2026 · corto, porque no deberías necesitar un abogado para leer esto.",
     "dealHeading": "El acuerdo",
     "dealBody": "Ignia es un tracker de calorías, proteína y peso con un coach de IA. Al iniciar sesión, aceptas usarlo como está pensado — una herramienta personal de registro — y no abusar de él (scraping, hacer ingeniería inversa del webhook, intentar acceder a datos de otros usuarios, etc.).",
     "medHeading": "No es consejo médico",
@@ -307,11 +322,11 @@
     "pageTitle": "Calculadora de macros — calorías y proteína por tu peso | Ignia",
     "eyebrow": "Calculadora gratis de macros",
     "title": "Encuentra tus calorías y proteína diarias.",
-    "intro": "Ingresa tu peso, escoge tu meta, recibe un objetivo claro contra el cual registrar comidas. No requiere registro.",
+    "intro": "Pon tu peso, escoge tu objetivo y recibe una meta clara para registrar tus comidas. No necesitas crear cuenta.",
     "weightLabel": "Peso actual",
     "lbs": "lb",
     "weightOutOfRange": "Ingresa un peso entre {{min}} y {{max}} lb.",
-    "goalLabel": "¿Cuál es tu meta?",
+    "goalLabel": "¿Cuál es tu objetivo?",
     "goalLose": "Bajar",
     "goalMaintain": "Mantener",
     "goalGain": "Subir",
@@ -330,21 +345,22 @@
     "shareTitle": "Mis metas de macros",
     "shareText": "{{kcal}} kcal · {{protein}} g de proteína/día. Calcula las tuyas:",
     "howTitle": "Cómo se calcula",
-    "howBody": "Ignia usa una heurística simple basada en peso para que tengas un número con qué actuar hoy, antes de tener 14 días de datos reales:",
-    "howBullet1": "Calorías: peso × 11 (bajar), 14 (mantener), o 17 (subir).",
-    "howBullet2": "Proteína: 1.6 g por kg de peso (≈0.73 g por libra), sea cual sea la meta.",
-    "howBullet3": "Después de registrar 14+ días, Ignia cambia a un TDEE medido según la tendencia real de tu peso.",
-    "disclaimer": "Las metas heurísticas no son consejo médico. Si tratas alguna condición, consulta con un nutricionista registrado.",
-    "faqLink": "¿Más preguntas? Lee las preguntas frecuentes",
+    "howBody": "Ignia usa una regla sencilla basada en tu peso para que tengas un número hoy mismo, antes de tener 14 días de datos tuyos:",
+    "howBullet1": "Calorías: peso × 11 (bajar), 14 (mantener) o 17 (subir), redondeado a 10 kcal.",
+    "howBullet2": "Proteína: 1.6 g por kg de peso (≈0.73 g por libra), sea cual sea el objetivo, redondeado a 5 g.",
+    "howBullet3": "Cuando registres 14 días o más, Ignia cambia a tu mantenimiento medido: las calorías que, según la tendencia de tu peso, de verdad quemas.",
+    "disclaimer": "Estas metas iniciales no son consejo médico. Si tratas alguna condición, consulta con un nutricionista registrado.",
+    "faqLink": "Preguntas frecuentes",
     "weightHint": "En libras, entre {{min}} y {{max}}.",
     "errorSummary": "Hay un problema",
-    "resultFor": "Para {{weight}} lb, meta: {{goal}}.",
+    "resultFor": "Para {{weight}} lb, objetivo: {{goal}}.",
+    "resultAnnounce": "Para {{weight}} lb, {{goal}}: {{kcal}} kcal y {{protein}} g de proteína al día.",
     "kcalUnit": "kcal al día",
     "proteinUnit": "g al día",
-    "emptyResult": "Pon tu peso y elige una meta. Tus calorías y proteína diarias salen aquí."
+    "emptyResult": "Pon tu peso y elige un objetivo. Tus calorías y proteína diarias salen aquí."
   },
   "macrosPage": {
-    "eyebrow": "Macros diarias",
+    "eyebrow": "Macros diarios",
     "kcalLabel": "Calorías",
     "proteinLabel": "Proteína",
     "gramSuffix": " g",
@@ -359,21 +375,21 @@
       "gain": "Macros para subir de peso a las {{weight}} lb"
     },
     "subhead": {
-      "lose": "Metas diarias de calorías y proteína para alguien en las {{weight}} lb que quiere bajar grasa.",
-      "maintain": "Metas diarias de calorías y proteína para alguien en las {{weight}} lb que mantiene su peso actual.",
-      "gain": "Metas diarias de calorías y proteína para alguien en las {{weight}} lb que quiere ganar masa."
+      "lose": "Metas diarias de calorías y proteína para alguien que pesa {{weight}} lb y quiere bajar grasa.",
+      "maintain": "Metas diarias de calorías y proteína para alguien que pesa {{weight}} lb y quiere mantener su peso.",
+      "gain": "Metas diarias de calorías y proteína para alguien que pesa {{weight}} lb y quiere ganar masa."
     },
     "explainer": {
-      "lose": "A las {{weight}} lb, una meta de pérdida de grasa cae cerca de {{kcal}} kcal/día con {{protein}} g de proteína. La proteína está alta a propósito — preserva masa magra mientras el déficit baja la grasa. Pega la proteína primero; carbohidratos y grasas llenan el resto del presupuesto.",
-      "maintain": "A las {{weight}} lb, una meta de mantenimiento cae cerca de {{kcal}} kcal/día con {{protein}} g de proteína. Esto mantiene tu peso estable y deja espacio para entrenamiento y recuperación. Trackeéalo dos semanas y ajusta si tu peso sube o baja.",
-      "gain": "A las {{weight}} lb, una meta de aumento limpio cae cerca de {{kcal}} kcal/día con {{protein}} g de proteína. El superávit es moderado para que la mayor parte del aumento sea músculo, no grasa. Combínalo con sobrecarga progresiva en el gym 3-5×/semana."
+      "lose": "Con {{weight}} lb, el estimado para bajar grasa es {{weight}} × 11 ≈ {{kcal}} kcal al día, con {{protein}} g de proteína (1.6 g por kg). La proteína va alta a propósito: conserva la masa magra mientras el déficit quema la grasa. Cumple primero con la proteína; los carbohidratos y las grasas completan el resto de las calorías.",
+      "maintain": "Con {{weight}} lb, el estimado de mantenimiento es {{weight}} × 14 ≈ {{kcal}} kcal al día, con {{protein}} g de proteína (1.6 g por kg). Regístralo por dos semanas: luego la app mide tu mantenimiento real con la tendencia de tu peso.",
+      "gain": "Con {{weight}} lb, el estimado para subir limpio es {{weight}} × 17 ≈ {{kcal}} kcal al día, con {{protein}} g de proteína (1.6 g por kg). El superávit es moderado para que la mayor parte de lo que subas sea músculo, no grasa. Combínalo con sobrecarga progresiva en el gimnasio de 3 a 5 veces por semana."
     },
     "ctaTitle": "Sigue estas metas a diario.",
     "ctaBody": "Registra tus comidas contra estos números, mira cómo se llenan las calorías y la proteína, y deja que la app mida tu mantenimiento real en dos semanas. Gratis.",
     "ctaSignup": "Descarga la app — gratis",
     "ctaRefine": "Refinar para mi peso",
     "howTitle": "De dónde sale este número",
-    "disclaimer": "Las metas heurísticas no son consejo médico. Consulta con un nutricionista registrado para cualquier condición clínica.",
+    "disclaimer": "Estas metas iniciales no son consejo médico. Consulta con un nutricionista registrado si tienes alguna condición médica.",
     "relatedTitle": "Metas relacionadas",
     "sibling": {
       "lose": "Bajar a las {{weight}} lb",
@@ -392,42 +408,39 @@
     "honestTitle": "Cuándo la otra herramienta es la elección correcta",
     "tableTitle": "Característica por característica: Ignia vs {{name}}",
     "colFeature": "Característica",
-    "ctaTitle": "Prueba Ignia gratis.",
-    "ctaBody": "Una meta diaria en 30 segundos. Sin tarjeta.",
+    "ctaTitle": "Ignia es gratis. Toda la app.",
+    "ctaBody": "Todas las funciones, sin anuncios, sin suscripción. ¿Quieres un número primero? La calculadora no pide cuenta.",
     "ctaCalculator": "Abrir calculadora",
     "ctaSignup": "Descarga la app — gratis",
     "othersTitle": "Otras comparaciones",
     "siblingLink": "vs {{name}}",
     "winsHere": "Aquí gana {{name}}",
-    "sourceNote": "Los detalles de las otras apps salen de sus páginas en las tiendas, sus sitios web y sus centros de ayuda. Los planes cambian; verifícalos antes de depender de ellos."
+    "sourceNote": "Revisado en la página de cada app en las tiendas, su sitio web y su centro de ayuda, en noviembre de 2026. Los planes cambian; verifícalos antes de depender de ellos.",
+    "diffTitle": "En qué se diferencia Ignia de {{name}}"
   },
   "faq": {
     "pageTitle": "Preguntas frecuentes sobre macros y calorías | Ignia",
     "eyebrow": "Preguntas frecuentes",
     "title": "Macros, calorías y pérdida de grasa — respuestas directas.",
-    "intro": "Preguntas comunes de quienes usan Ignia. Cortas, prácticas, sin clickbait.",
+    "intro": "Preguntas comunes de quienes usan Ignia. Cortas, prácticas y sin rodeos.",
     "ctaTitle": "¿Quieres una meta con la que puedas actuar hoy?",
     "ctaBody": "Usa la calculadora gratis. Sin registro.",
     "ctaButton": "Abrir calculadora",
     "items": [
       {
         "q": "¿Cuántas calorías debo comer para bajar de peso?",
-        "a": "Un buen punto de partida es tu peso en libras × 11 para pérdida de grasa. Una persona de 180 lb apuntando a bajar grasa cae cerca de 1,980 kcal/día. Esto funciona porque construye un déficit de ~500 kcal/día sobre un mantenimiento típico. Trackea dos semanas y ajusta según el cambio real de peso — la fórmula es la semilla, tu tendencia de peso es la verdad."
+        "a": "Un buen punto de partida es tu peso en libras × 11 para pérdida de grasa. Para una persona de 180 lb que quiere bajar grasa, eso da cerca de 1,980 kcal/día. Funciona porque deja un déficit de ~500 kcal/día sobre un mantenimiento típico. Registra dos semanas y ajusta según el cambio real de peso — la fórmula es la semilla, tu tendencia de peso es la verdad."
       },
       {
         "q": "¿Cuánta proteína realmente necesito?",
         "a": "Alrededor de 1.6 gramos por kilogramo de peso (≈0.73 g por libra) — el nivel que, según la investigación, conserva la masa magra mientras pierdes grasa y basta para construirla en superávit. Subir hasta ~2.2 g/kg está bien, pero aporta poco. Una persona de 180 lb (82 kg) debe apuntar a ~130 g/día."
       },
       {
-        "q": "¿Necesito trackear carbohidratos y grasas?",
-        "a": "No estrictamente. Si pegas tu techo de calorías y tu piso de proteína, el resto se acomoda solo para la mayoría. Trackea carbos/grasas después si buscas rendimiento, optimizas saciedad, o tienes una razón médica específica."
-      },
-      {
         "q": "¿Por qué la balanza no se mueve aunque estoy en déficit?",
         "a": "Tres sospechosos comunes: (1) cuentas calorías por debajo de lo real — la mayoría se equivoca por 200-500 kcal/día, (2) retención de agua enmascara la pérdida real por 1-3 semanas, sobre todo después de un entrenamiento duro o una comida salada, (3) llevas menos de dos semanas. La pérdida no es lineal; lo que importa es la tendencia en 2-3 semanas, no una sola mañana."
       },
       {
-        "q": "¿Debo cortar más rápido?",
+        "q": "¿Debo bajar más rápido?",
         "a": "Casi nunca. Una pérdida de 0.5-1% del peso por semana es el punto óptimo — suficientemente rápido para ver progreso, suficientemente lento para mantener músculo y cordura. Cortar más rápido que 1.5%/semana mata la calidad del entrenamiento y la adherencia, y la balanza recupera en cuanto comes normal dos días."
       },
       {
@@ -435,7 +448,7 @@
         "a": "Dentro de ~10-15% para la persona promedio. Dos personas de 180 lb pueden tener mantenimientos que difieran 300+ kcal por nivel de actividad, masa magra y adaptación metabólica. La calculadora te arranca; después de 14 días registrados, Ignia cambia a un TDEE medido según tu tendencia real, mucho más preciso."
       },
       {
-        "q": "¿Necesito pesar la comida para trackear macros?",
+        "q": "¿Necesito pesar la comida para registrar macros?",
         "a": "Las primeras semanas, sí — si quieres que los números signifiquen algo. Después de 1-2 meses tendrás un ojo calibrado para porciones comunes y puedes estimar con buena precisión. Báscula de cocina barata: $15. La mejor inversión fitness que harás."
       },
       {
@@ -443,16 +456,16 @@
         "a": "Un día con superávit de 1,000 kcal deshace ~1.5 días de déficit moderado — molesto pero recuperable. El problema real es que los días libres se vuelven fines de semana libres. Mete 1-2 comidas altas en calorías por semana en vez de un día completo descontrolado. Las matemáticas son iguales, la psicología es más amable."
       },
       {
-        "q": "¿Debo recuperar las calorías que quemo en ejercicio?",
-        "a": "En general no. Los trackers fitness sobreestiman el quemado por 20-50%, y comer ese número inflado borra tu déficit. Pon una meta diaria sostenible y trata el ejercicio aparte — combustible para rendir, construir hábito, no como tarjeta de débito calórica."
+        "q": "¿Debo comerme las calorías que quemo haciendo ejercicio?",
+        "a": "En general no. Los relojes y pulseras de ejercicio sobreestiman el quemado por 20-50%, y comer ese número inflado borra tu déficit. Pon una meta diaria sostenible y trata el ejercicio aparte — combustible para rendir, construir hábito, no como tarjeta de débito calórica."
       },
       {
-        "q": "¿Ignia trackea carbos y grasas?",
-        "a": "Sí — cada entrada tiene campos de carbos y grasas, y se ven en tu día. Lo que Ignia no hace es ponerles metas. Para nuestra audiencia — levantadores, gente en cut, recomp — kcal y proteína son los dos números que mueven la aguja, así que esos son los que llevan anillo y meta diaria. Carbos y grasas están ahí cuando los quieras, sin convertir cada comida en cuatro decisiones."
+        "q": "¿Necesito registrar carbohidratos y grasas? ¿Ignia los registra?",
+        "a": "No estrictamente: si cumples tu techo de calorías y tu mínimo de proteína, la mayoría de la gente no tiene que preocuparse por el reparto entre carbohidratos y grasas. Aun así, Ignia los registra: cada entrada tiene campos de carbohidratos y grasas, y se ven en tu día. Lo que no hace es ponerles metas, así que las calorías y la proteína llevan los anillos y la meta diaria, y los carbohidratos y las grasas están ahí si buscas rendimiento, saciedad o tienes una razón médica."
       },
       {
         "q": "¿Esto reemplaza a un nutricionista?",
-        "a": "No. La calculadora y la app te dan una meta inicial y una forma de trackear adherencia. Si manejas alguna condición médica (diabetes, problemas renales, historia de TCA, embarazo), trabaja con un nutricionista registrado. La matemática es general; sus consejos son específicos para ti."
+        "a": "No. La calculadora y la app te dan una meta inicial y una forma de llevar la cuenta de lo que cumples. Si manejas alguna condición médica (diabetes, problemas renales, historia de TCA, embarazo), trabaja con un nutricionista registrado. La matemática es general; sus consejos son específicos para ti."
       },
       {
         "q": "¿Qué pasa después de crear cuenta?",
@@ -465,10 +478,10 @@
     "pageTitle": "Ignia se mudó a las apps",
     "section": "La versión web se retiró",
     "title": "Ignia ahora vive en las apps.",
-    "body": "La versión web que abriste fue retirada. La misma Ignia — misma cuenta, mismo registro — está en el App Store y en Google Play.",
+    "body": "Misma cuenta, mismo registro: inicia sesión en la app del App Store o de Google Play.",
     "dataSafe": "Nada de lo que registraste se tocó. Inicia sesión en la app con la misma cuenta y ahí está todo.",
-    "appStoreAlt": "Descarga Ignia en el App Store",
-    "playStoreAlt": "Descarga Ignia en Google Play",
+    "appStoreAlt": "Descárgalo en el App Store",
+    "playStoreAlt": "Descargar en Google Play",
     "exportLead": "¿Quieres una copia de tus datos, o borrar tu cuenta?",
     "exportLink": "Las dos cosas se explican en la página de privacidad."
   },
@@ -537,7 +550,7 @@
       "label": "Año nuevo",
       "lead": "Empieza el {{year}} con todo.",
       "body": "Arranca con una meta de calorías que aprende de ti. Gratis.",
-      "link": "Saca tu número inicial"
+      "link": "Saca tu meta inicial"
     },
     "goal": {
       "lose": "Bajar",
@@ -551,7 +564,7 @@
       "calculator": "Calculadora de macros",
       "compare": "Comparar",
       "targets": "Metas de macros",
-      "allWeights": "Todos los pesos",
+      "allWeights": "Cualquier peso: usa la calculadora",
       "product": "Ignia",
       "home": "Inicio",
       "download": "Descarga la app",
@@ -562,7 +575,7 @@
       "status": "Estado",
       "legal": "Legal",
       "privacy": "Política de privacidad",
-      "terms": "Términos de servicio",
+      "terms": "Términos de uso",
       "contact": "Escríbele a soporte",
       "madeBy": "Hecho por"
     },
@@ -570,9 +583,9 @@
     "toc": "En esta página"
   },
   "home": {
+    "pageTitle": "Ignia — ¿cuántas calorías me quedan hoy?",
     "hero": {
       "badge": "Gratis",
-      "seasonBadge": "Año nuevo, {{year}}",
       "platforms": "En iPhone y Android",
       "titleLead": "Calorías y proteína,",
       "titleEm": "medidas para ti.",
@@ -586,7 +599,7 @@
       "trends": "Pantalla Tendencias de Ignia: mantenimiento medido en 2,731 kcal con tus propios registros.",
       "train": "Pantalla Entrenar de Ignia: tres entrenamientos en los últimos siete días y la próxima sesión lista.",
       "search": "Búsqueda de alimentos de Ignia: resultados de pechuga de pollo con calorías y proteína por porción.",
-      "coach": "Coach de Ignia: preguntas sugeridas sobre tu progreso, contestadas con tus propios datos.",
+      "coach": "El asesor de Ignia: preguntas sugeridas sobre tu progreso, contestadas con tus propios datos.",
       "week": "Pantalla Tendencias de Ignia: cómo vas esta semana y tu presupuesto semanal de calorías contra tu meta."
     },
     "facts": {
@@ -627,7 +640,7 @@
       "voiceBody": "Describe tu comida con tus palabras e Ignia la convierte en entradas.",
       "proteinTitle": "La proteína primero",
       "proteinBody": "Una meta diaria de proteína según tu peso, justo al lado de tus calorías.",
-      "coachTitle": "Un coach que lee tu registro",
+      "coachTitle": "Un asesor que lee tu registro",
       "coachBody": "Pregúntale por qué la pesa se estancó o si debes ajustar. Las respuestas salen de tus datos, no de consejos genéricos.",
       "fastingTitle": "Cronómetro de ayuno",
       "fastingBody": "Empieza un ayuno con un toque y míralo junto a tus comidas y tu peso.",
@@ -644,7 +657,7 @@
       "lead": "En Ignia esto es gratis para todo el mundo, sin prueba y sin suscripción.",
       "caption": "Funciones por las que otras apps cobran, y lo que cobra Ignia",
       "colFeature": "Función",
-      "colPaid": "Se paga en",
+      "colPaid": "Es de pago en",
       "barcodeFeature": "Escanear códigos de barras",
       "barcodePaid": "MyFitnessPal Premium, Lose It! Premium",
       "barcodeUs": "Gratis",
@@ -660,7 +673,7 @@
       "source": "Fuente: las páginas de las otras apps en las tiendas y sus sitios web, consultadas el 19 de noviembre de 2026. Los planes cambian; verifícalos antes de depender de ellos."
     },
     "pledge": {
-      "eyebrow": "Privada desde el diseño",
+      "eyebrow": "Privacidad desde el diseño",
       "titleLead": "Sin anuncios. Sin vender datos.",
       "titleEm": "Nunca.",
       "p1": "No vendemos tus datos y no hay anuncios.",

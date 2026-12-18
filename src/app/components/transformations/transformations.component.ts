@@ -41,7 +41,10 @@ type FetchStatus = 'loading' | 'ready' | 'error';
         <header class="s-page-head" style="max-width: 760px">
           <p class="s-eyebrow">{{ t('transformations.section') }}</p>
           <h1 class="s-h1">{{ t('transformations.titleLead') }} <em>{{ t('transformations.titleEm') }}</em></h1>
-          <p class="s-lead">{{ t('transformations.subtitle') }}</p>
+          <!-- The lead describes the cards; with none it would promise what isn't there. -->
+          @if (status() !== 'ready' || profiles().length > 0) {
+            <p class="s-lead">{{ t('transformations.subtitle') }}</p>
+          }
         </header>
 
         @if (status() === 'loading') {

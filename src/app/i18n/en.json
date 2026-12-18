@@ -7,54 +7,63 @@
   "calcVariants": {
     "tdeeWomen": {
       "title": "TDEE Calculator for Women · Ignia",
-      "eyebrow": "tdee · women",
-      "heading": "tdee calculator for women",
-      "body": "Estimate your daily calorie burn (TDEE) and macro targets. Tuned for the same Mifflin-St Jeor formula doctors and dietitians use, with sensible protein defaults for women cutting, bulking, or maintaining."
+      "label": "TDEE calculator for women",
+      "eyebrow": "TDEE · women",
+      "heading": "TDEE calculator for women",
+      "body": "A starting estimate of your daily calories (TDEE) and protein from your weight alone: weight × 14 to maintain, × 11 to lose, × 17 to gain, and 1.6 g of protein per kg. It's the same rule for women and men; after two weeks of logging, the app measures your real maintenance."
     },
     "tdeeMen": {
       "title": "TDEE Calculator for Men · Ignia",
-      "eyebrow": "tdee · men",
-      "heading": "tdee calculator for men",
-      "body": "Estimate your daily calorie burn (TDEE) and macro targets. Same Mifflin-St Jeor formula clinicians use, with protein defaults tuned for men cutting, bulking, or holding lean mass."
+      "label": "TDEE calculator for men",
+      "eyebrow": "TDEE · men",
+      "heading": "TDEE calculator for men",
+      "body": "A starting estimate of your daily calories (TDEE) and protein from your weight alone: weight × 14 to maintain, × 11 to lose, × 17 to gain, and 1.6 g of protein per kg. It's the same rule for men and women; after two weeks of logging, the app measures your real maintenance."
     },
     "cutting": {
       "title": "Cutting Calculator · Calorie Deficit & Protein · Ignia",
-      "eyebrow": "cut · deficit",
-      "heading": "cutting calculator",
+      "label": "Cutting calculator",
+      "eyebrow": "Cut · deficit",
+      "heading": "Cutting calculator",
       "body": "Calorie deficit + high protein for fat loss while preserving muscle. Targets ~11 kcal/lb and 1.6 g of protein per kg of bodyweight (≈0.73 g/lb) — the evidence-based floor for keeping muscle through a sustainable cut."
     },
     "bulking": {
       "title": "Bulking Calculator · Lean Surplus · Ignia",
-      "eyebrow": "bulk · surplus",
-      "heading": "bulking calculator",
+      "label": "Bulking calculator",
+      "eyebrow": "Bulk · surplus",
+      "heading": "Bulking calculator",
       "body": "Lean surplus targets for clean muscle growth: ~17 kcal/lb and 1.6 g/kg protein (≈0.73 g/lb). Aggressive enough to build, conservative enough to keep fat gain in check."
     },
     "maintenance": {
       "title": "Maintenance Calorie Calculator · Ignia",
-      "eyebrow": "maintain",
-      "heading": "maintenance calorie calculator",
+      "label": "Maintenance calorie calculator",
+      "eyebrow": "Maintain",
+      "heading": "Maintenance calorie calculator",
       "body": "Find the calorie target that holds your current weight. Useful between cuts and bulks, or as a baseline before deciding which direction to go."
     },
     "keto": {
       "title": "Keto Macro Calculator · Ignia",
-      "eyebrow": "keto · low carb",
-      "heading": "keto macro calculator",
-      "body": "Keto-friendly calorie + protein targets. Ignia doesn't track carbs by default — once you're in ketosis the lever that matters is calories in vs out, with adequate protein to keep muscle. Use this to set your baseline."
+      "label": "Keto macro calculator",
+      "eyebrow": "Keto · low carb",
+      "heading": "Keto macro calculator",
+      "body": "Calorie and protein targets for keto. The calculator sets calories and protein; on keto you keep carbs low and fat fills the rest. Ignia logs carbs and fat on every entry too, without setting targets for them."
     },
     "weightLoss": {
       "title": "Weight Loss Calculator · Ignia",
-      "eyebrow": "weight loss",
-      "heading": "weight loss calculator",
+      "label": "Weight loss calculator",
+      "eyebrow": "Weight loss",
+      "heading": "Weight loss calculator",
       "body": "How many calories should you eat to lose weight? Enter your current weight and we'll estimate your daily kcal + protein target for sustainable fat loss — no crash diet, no zero-carb gimmick."
     },
     "protein": {
       "title": "Protein Calculator · Daily g per Pound · Ignia",
-      "eyebrow": "protein",
-      "heading": "protein calculator",
+      "label": "Protein calculator",
+      "eyebrow": "Protein",
+      "heading": "Protein calculator",
       "body": "How much protein do you need? Ignia uses the research-backed 1.6 g per kg of bodyweight (≈0.73 g per pound) — enough to keep muscle on a cut and build it on a bulk. Enter your weight to see your target."
     }
   },
   "transformations": {
+    "pageTitle": "Real people. Real numbers. | Ignia",
     "section": "Transformations",
     "titleLead": "Real people.",
     "titleEm": "Real numbers.",
@@ -88,11 +97,11 @@
     "ctaButton": "Get your starting target"
   },
   "landing": {
-    "playStoreAlt": "Get Ignia on Google Play",
-    "appStoreAlt": "Download Ignia on the App Store"
+    "playStoreAlt": "Get it on Google Play",
+    "appStoreAlt": "Download on the App Store"
   },
   "app": {
-    "skipToMain": "skip to main content",
+    "skipToMain": "Skip to main content",
     "calibrationLogNo": "calibration log no. 001",
     "footer": {
       "madeForYou": "made for you",
@@ -129,7 +138,7 @@
     "section": "What's new",
     "titleLead": "What we",
     "titleEm": "shipped.",
-    "subtitle": "Highlights, newest first. Each version's full notes are on its store listing.",
+    "subtitle": "Highlights, newest first.",
     "pageTitle": "What's new — Ignia",
     "loading": "Loading what’s new…",
     "error": "We couldn't load this page. Check your connection and try again.",
@@ -153,8 +162,8 @@
     "subtitle": "Live health of the services behind Ignia, checked each time you open this page.",
     "pageTitle": "Status — Ignia",
     "changelogLink": "See what's new",
-    "fetchError": "We couldn't reach the database from here. The apps may be affected too.",
-    "lastPulse": "Last heartbeat {{ago}}.",
+    "fetchError": "We couldn't reach the database from this browser. That is often the connection or a content blocker; try again in a moment.",
+    "lastPulse": "Background jobs last checked {{ago}}.",
     "service": {
       "hosting": "Website and app links",
       "firestore": "Database",
@@ -164,11 +173,17 @@
       "up": "Working",
       "unreachable": "Unreachable"
     },
+    "job": {
+      "healthy": "Working",
+      "degraded": "Running late",
+      "down": "Not running",
+      "unknown": "Unknown"
+    },
     "label": {
       "healthy": "All systems normal",
       "degraded": "Running late",
       "down": "Outage",
-      "unknown": "Unknown"
+      "unknown": "Couldn't check"
     },
     "summary": {
       "healthy": "Scheduled jobs, the database and the website are all responding normally.",
@@ -194,7 +209,7 @@
     "titleLead": "Privacy",
     "titleEm": "policy.",
     "pageTitle": "Privacy — Ignia",
-    "lastUpdated": "Last updated 2026-07-23 · plain English, no dark patterns.",
+    "lastUpdated": "Last updated July 23, 2026 · plain English, no dark patterns.",
     "storeHeading": "What we store",
     "storeBody1": "When you sign in with Google, we store your email, display name, and profile photo URL — nothing else from your Google account. Everything else in Ignia is stuff you enter yourself: weight, calories, protein, dates, body measurements, meal labels, training toggles, and custom meal presets.",
     "storeBody2": "All of this is stored in Google Cloud Firestore, scoped to your user ID. No one else — including us — can read it without your Google login.",
@@ -238,8 +253,8 @@
     "medicalHeading": "Medical disclaimer",
     "medicalBody": "Ignia is not a medical device, and the AI coach is not a dietician. Nothing in the app is medical advice. If you're doing anything clinically meaningful — a cut below 1,500 kcal, weight loss of more than 1% body weight per week, or eating for a medical condition — talk to a real human doctor or RD first.",
     "dangerStamp": "danger",
-    "dangerSection": "delete account",
-    "signInFirst": "sign in first to delete your account.",
+    "dangerSection": "Delete your account",
+    "signInFirst": "Delete it in the app: Settings → Your data & account → Delete account. Or email support and it is done for you.",
     "confirmEmail": "Permanently erase {{email}} and every log, preset, weight, measurement, and report tied to it. This cannot be undone.",
     "deleteButton": "delete my account",
     "typeDeletePrefix": "Type",
@@ -260,7 +275,7 @@
     "titleLead": "Terms of",
     "titleEm": "use.",
     "pageTitle": "Terms — Ignia",
-    "lastUpdated": "Last updated 2026-07-07 · short, because you shouldn't need a lawyer to read this.",
+    "lastUpdated": "Last updated July 7, 2026 · short, because you shouldn't need a lawyer to read this.",
     "dealHeading": "The deal",
     "dealBody": "Ignia is a calorie, protein, and weight tracker with an AI coach. By signing in, you agree to use it as intended — a personal logging tool — and not to abuse it (scraping, reverse-engineering the webhook, attempting to access other users' data, etc).",
     "medHeading": "Not medical advice",
@@ -330,15 +345,16 @@
     "shareTitle": "My macro targets",
     "shareText": "{{kcal}} kcal · {{protein}} g protein/day. Calculate yours:",
     "howTitle": "How this is calculated",
-    "howBody": "Ignia uses a simple bodyweight-based heuristic so you can act on a number today, before 14 days of real data:",
-    "howBullet1": "Calories: weight × 11 (lose), 14 (maintain), or 17 (gain).",
-    "howBullet2": "Protein: 1.6 g per kg of bodyweight (≈0.73 g per pound), whatever the goal.",
-    "howBullet3": "Once you log 14+ days, Ignia switches to a measured TDEE based on your actual weight trend.",
-    "disclaimer": "Heuristic targets aren't medical advice. If you're treating a condition, talk to a registered dietitian.",
+    "howBody": "Ignia uses a simple rule of thumb based on your weight, so you have a number to act on today, before you have 14 days of your own data:",
+    "howBullet1": "Calories: weight × 11 (lose), 14 (maintain), or 17 (gain), rounded to the nearest 10 kcal.",
+    "howBullet2": "Protein: 1.6 g per kg of bodyweight (≈0.73 g per pound), whatever the goal, rounded to the nearest 5 g.",
+    "howBullet3": "Once you log 14+ days, Ignia switches to your measured maintenance: the calories your own weight trend says you burn.",
+    "disclaimer": "These starting targets aren't medical advice. If you're treating a condition, talk to a registered dietitian.",
     "faqLink": "More questions? Read the FAQ",
     "weightHint": "In pounds, between {{min}} and {{max}}.",
     "errorSummary": "There is a problem",
     "resultFor": "For {{weight}} lb, goal: {{goal}}.",
+    "resultAnnounce": "For {{weight}} lb, {{goal}}: {{kcal}} kcal and {{protein}} g of protein a day.",
     "kcalUnit": "kcal a day",
     "proteinUnit": "g a day",
     "emptyResult": "Enter your weight and pick a goal. Your daily calories and protein show up here."
@@ -364,16 +380,16 @@
       "gain": "Daily calorie + protein targets for someone at {{weight}} lb who wants to add mass."
     },
     "explainer": {
-      "lose": "At {{weight}} lb, a fat-loss target lands around {{kcal}} kcal/day with {{protein}} g of protein. The protein side is high on purpose — it preserves lean mass while the calorie deficit pulls fat off. Hit the protein number first; carbs and fat fill the rest of the calorie budget.",
-      "maintain": "At {{weight}} lb, a maintenance target lands around {{kcal}} kcal/day with {{protein}} g of protein. This holds your weight steady while leaving headroom for training and recovery. Track it for two weeks and adjust if your bodyweight drifts up or down.",
-      "gain": "At {{weight}} lb, a lean-gain target lands around {{kcal}} kcal/day with {{protein}} g of protein. The surplus is moderate so most of the gain becomes muscle, not fat. Pair this with progressive overload in the gym 3-5×/week."
+      "lose": "At {{weight}} lb, the fat-loss estimate is {{weight}} × 11 ≈ {{kcal}} kcal a day, with {{protein}} g of protein (1.6 g per kg). The protein is high on purpose: it keeps lean mass while the deficit takes fat off. Hit protein first; carbs and fat fill the rest of the calories.",
+      "maintain": "At {{weight}} lb, the maintenance estimate is {{weight}} × 14 ≈ {{kcal}} kcal a day, with {{protein}} g of protein (1.6 g per kg). Log for two weeks: the app then measures your real maintenance from your weight trend.",
+      "gain": "At {{weight}} lb, the lean-gain estimate is {{weight}} × 17 ≈ {{kcal}} kcal a day, with {{protein}} g of protein (1.6 g per kg). The surplus is moderate so most of the gain is muscle, not fat. Pair it with progressive overload in the gym 3–5 times a week."
     },
     "ctaTitle": "Track these targets daily.",
     "ctaBody": "Log meals against these numbers, watch calories and protein fill up, and let the app measure your real maintenance after two weeks. Free.",
     "ctaSignup": "Get the app — free",
     "ctaRefine": "Refine for my weight",
     "howTitle": "Where this number comes from",
-    "disclaimer": "Heuristic targets aren't medical advice. Consult a registered dietitian for any clinical condition.",
+    "disclaimer": "These starting targets aren't medical advice. Talk to a registered dietitian about any medical condition.",
     "relatedTitle": "Related targets",
     "sibling": {
       "lose": "Lose at {{weight}} lb",
@@ -392,14 +408,15 @@
     "honestTitle": "When the other tool is the right pick",
     "tableTitle": "Feature-by-feature: Ignia vs {{name}}",
     "colFeature": "Feature",
-    "ctaTitle": "Try Ignia free.",
-    "ctaBody": "Get a daily target in 30 seconds. No card required.",
+    "ctaTitle": "Ignia is free. The whole app.",
+    "ctaBody": "Every feature, no ads, no subscription. Want a number first? The calculator needs no account.",
     "ctaCalculator": "Open the calculator",
     "ctaSignup": "Get the app — free",
     "othersTitle": "Other comparisons",
     "siblingLink": "vs {{name}}",
     "winsHere": "{{name}} wins here",
-    "sourceNote": "Details about other apps come from their own store listings, websites and help pages. Plans change; check before you rely on them."
+    "sourceNote": "Checked against each app’s store listing, website and help pages, November 2026. Plans change; check before you rely on them.",
+    "diffTitle": "How Ignia differs from {{name}}"
   },
   "faq": {
     "pageTitle": "Macro & calorie FAQ — answers without the fluff | Ignia",
@@ -417,10 +434,6 @@
       {
         "q": "How much protein do I really need?",
         "a": "About 1.6 grams per kilogram of bodyweight (≈0.73 g per pound) — the level research finds keeps lean mass while you lose fat, and enough to build it in a surplus. Going higher, up to ~2.2 g/kg, is fine but adds little. A 180 lb (82 kg) person should aim for ~130 g/day."
-      },
-      {
-        "q": "Do I need to track carbs and fat?",
-        "a": "Not strictly. If you hit your calorie ceiling and your protein floor, the carb/fat split takes care of itself for most people. Track them later if you're chasing performance gains, optimizing for satiety, or have a specific medical reason."
       },
       {
         "q": "Why isn't the scale moving even though I'm in a deficit?",
@@ -447,8 +460,8 @@
         "a": "Mostly no. Fitness trackers over-estimate burn by 20-50%, and eating back the inflated number erases your deficit. Pick a sustainable daily calorie target and treat exercise as separate — fuel performance, build the habit, but don't use it as a calorie debit card."
       },
       {
-        "q": "Does Ignia track carbs and fat?",
-        "a": "Yes — every entry has carb and fat fields, and they show on your day. What Ignia does not do is set targets for them. For the audience we built this for — lifters, people in a cut, anyone doing a recomp — calories and protein are the two numbers that move the needle, so those are the two that get rings and a daily goal. Carbs and fat are there when you want them, without turning every meal into four decisions."
+        "q": "Do I need to track carbs and fat, and does Ignia?",
+        "a": "Not strictly: if you hit your calorie ceiling and your protein floor, the carb/fat split takes care of itself for most people. Ignia still logs them: every entry has carb and fat fields, and they show on your day. It just doesn't set targets for them, so calories and protein get the rings and the daily goal, and carbs and fat are there when you're chasing performance, satiety or have a medical reason."
       },
       {
         "q": "Is this a replacement for a dietitian?",
@@ -463,12 +476,12 @@
   },
   "retired": {
     "pageTitle": "Ignia has moved to the apps",
-    "section": "The browser version is retired",
+    "section": "The web version is retired",
     "title": "Ignia now lives in the apps.",
-    "body": "The web version you opened has been retired. The same Ignia — same account, same log — is on the App Store and Google Play.",
+    "body": "Same account, same log: sign in on the App Store or Google Play app.",
     "dataSafe": "Nothing you logged has been touched. Sign in on the app with the same account and it is all there.",
-    "appStoreAlt": "Download Ignia on the App Store",
-    "playStoreAlt": "Get Ignia on Google Play",
+    "appStoreAlt": "Download on the App Store",
+    "playStoreAlt": "Get it on Google Play",
     "exportLead": "Want a copy of your data, or to delete your account?",
     "exportLink": "Both are explained on the privacy page."
   },
@@ -537,7 +550,7 @@
       "label": "New year",
       "lead": "Fresh start, {{year}}.",
       "body": "Begin with a calorie target that learns from you. Free.",
-      "link": "Get your starting number"
+      "link": "Get your starting target"
     },
     "goal": {
       "lose": "Lose",
@@ -551,7 +564,7 @@
       "calculator": "Macro calculator",
       "compare": "Compare",
       "targets": "Macro targets",
-      "allWeights": "All weights",
+      "allWeights": "Any weight: use the calculator",
       "product": "Ignia",
       "home": "Home",
       "download": "Get the app",
@@ -562,7 +575,7 @@
       "status": "Status",
       "legal": "Legal",
       "privacy": "Privacy policy",
-      "terms": "Terms of service",
+      "terms": "Terms of use",
       "contact": "Contact support",
       "madeBy": "Made by"
     },
@@ -570,9 +583,9 @@
     "toc": "On this page"
   },
   "home": {
+    "pageTitle": "Ignia — how many calories do I have left today?",
     "hero": {
       "badge": "Free",
-      "seasonBadge": "New year, {{year}}",
       "platforms": "On iPhone and Android",
       "titleLead": "Calories and protein,",
       "titleEm": "measured to you.",
@@ -644,7 +657,7 @@
       "lead": "In Ignia these are free for everyone, with no trial and no subscription.",
       "caption": "Features other apps charge for, and what Ignia charges",
       "colFeature": "Feature",
-      "colPaid": "Paid in",
+      "colPaid": "Paid feature in",
       "barcodeFeature": "Barcode scanning",
       "barcodePaid": "MyFitnessPal Premium, Lose It! Premium",
       "barcodeUs": "Free",
@@ -686,7 +699,7 @@
       "eyebrow": "On your phone",
       "title": "Free. The whole app.",
       "lead": "Download Ignia on iPhone or Android. Every feature, from the first day.",
-      "note": "There's no browser version: Ignia is a phone app.",
+      "note": "There's no web version: Ignia is a phone app.",
       "more": "All the ways to get it"
     }
   }

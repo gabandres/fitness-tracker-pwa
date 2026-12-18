@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { TranslationService } from '../../services/translation.service';
-import { APP_STORE_URL, PLAY_STORE_URL, playBadgeSrc } from '../../utils/app-store';
+import { APP_STORE_URL, PLAY_STORE_URL, appStoreBadgeSrc, playBadgeSrc } from '../../utils/app-store';
 
 /** Both official store badges, one height. `appStoreUrl` lets the comparison
  *  pages send visitors to the Switchers custom product page. */
@@ -14,7 +14,7 @@ import { APP_STORE_URL, PLAY_STORE_URL, playBadgeSrc } from '../../utils/app-sto
   template: `
     <ng-container *transloco="let t">
       <a class="s-store" [href]="appStoreUrl()" rel="noopener" (click)="picked.emit('appstore')">
-        <img src="/appstore-badge.svg" [alt]="t('landing.appStoreAlt')" width="156" height="52"
+        <img [src]="appSrc()" [alt]="t('landing.appStoreAlt')" width="156" height="52"
           [attr.loading]="eager() ? 'eager' : 'lazy'" decoding="async" />
       </a>
       <a class="s-store s-store--play" [href]="playUrl" rel="noopener" (click)="picked.emit('play')">
@@ -30,5 +30,6 @@ export class StoreBadgesComponent {
   readonly eager = input(false);
   readonly picked = output<'appstore' | 'play'>();
   protected readonly playUrl = PLAY_STORE_URL;
+  protected readonly appSrc = computed(() => appStoreBadgeSrc(this.i18n.language()));
   protected readonly playSrc = computed(() => playBadgeSrc(this.i18n.language()));
 }

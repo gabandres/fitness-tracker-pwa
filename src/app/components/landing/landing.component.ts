@@ -7,7 +7,6 @@ import { localizedPath } from '../../i18n/locale-path';
 import { AppScreenComponent } from '../site/app-screen.component';
 import { hasScreen, type ScreenId } from '../site/screens';
 import { StoreBadgesComponent } from '../site/store-badges.component';
-import { freshStartSeason } from '../site/season';
 import { VS_LINKS } from '../site/site-links';
 
 /**
@@ -15,8 +14,8 @@ import { VS_LINKS } from '../site/site-links';
  * (docs/ux/web-revamp-direction.md § Landing page). Top to bottom:
  *
  *   1. Hero — the claim, both stores, the calculator as the soft CTA, two
- *      real captures in device frames. In the fresh-start window the eyebrow
- *      names the new year (season.ts); the headline is evergreen.
+ *      real captures in device frames. In the fresh-start window the shared
+ *      band names the new year (season.ts), not the hero; the headline is evergreen.
  *   2. Fact strip — four checkable facts, no invented numbers.
  *   3. Measured maintenance — the ADR-0024 story in three steps.
  *   4. Everything included — the bento of free features.
@@ -42,7 +41,7 @@ import { VS_LINKS } from '../site/site-links';
       <div class="s-wrap s-hero__grid">
         <div>
           <p class="s-pill">
-            <b>{{ season() ? t('home.hero.seasonBadge', { year: season()!.year }) : t('home.hero.badge') }}</b>
+            <b>{{ t('home.hero.badge') }}</b>
             {{ t('home.hero.platforms') }}
           </p>
           <h1 id="hero-title" class="s-display">
@@ -183,7 +182,7 @@ import { VS_LINKS } from '../site/site-links';
     </section>
 
     <!-- 7. Start from a number -->
-    <section id="compare" class="s-sec" aria-labelledby="start-title">
+    <section id="start" class="s-sec" aria-labelledby="start-title">
       <div class="s-wrap">
         <div class="s-section-head s-reveal">
           <p class="s-eyebrow">{{ t('home.start.eyebrow') }}</p>
@@ -197,11 +196,11 @@ import { VS_LINKS } from '../site/site-links';
             <p class="s-start__label">{{ t('home.start.quickLabel') }}</p>
             <ul class="s-chips">
               @for (q of quickTargets; track q.href) {
-                <li><a class="s-chip" [href]="lp(q.href)">{{ q.weight }} lb <small>{{ t('site.goal.' + q.goal) }}</small></a></li>
+                <li><a class="s-chip" [href]="lp(q.href)">{{ t('macrosPage.sibling.' + q.goal, { weight: q.weight }) }}</a></li>
               }
             </ul>
           </div>
-          <div class="s-card">
+          <div id="compare" class="s-card">
             <h3 class="s-h3">{{ t('home.start.compareTitle') }}</h3>
             <p class="s-body">{{ t('home.start.compareBody') }}</p>
             <ul class="s-chips" style="margin-top: 6px">
@@ -234,7 +233,6 @@ export class LandingComponent {
   private readonly i18n = inject(TranslationService);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
-  protected readonly season = signal(freshStartSeason());
   protected readonly vs = VS_LINKS;
 
   protected readonly facts = ['free', 'measured', 'ways', 'ads'] as const;

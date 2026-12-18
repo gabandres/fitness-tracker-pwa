@@ -12,8 +12,10 @@
     <meta name="theme-color" content="#0b0a09" media="(prefers-color-scheme: dark)" />
     <meta name="color-scheme" content="light dark" />
     <!-- Paint the right canvas before the bundle loads, so a dark-mode
-         visitor never sees a white frame. Same values as --s-bg. -->
-    <style>html{background:#fbfaf7}@media (prefers-color-scheme:dark){html{background:#0b0a09}}</style>
+         visitor never sees a white frame. Same values as --s-bg. With JS on,
+         app-root holds a screen of height until the app renders on pages with
+         the prerendered static footer, so that footer does not jump (CLS was 1.0). -->
+    <style>html{background:#fbfaf7}@media (prefers-color-scheme:dark){html{background:#0b0a09}}@media (scripting:enabled){app-root:has(~ footer.ig-sm){display:block;min-height:100vh}}</style>
     <!-- iOS Safari smart banner → the App Store listing. Only renders in
          mobile Safari (not in the installed PWA), so it upsells the native
          app to web visitors without touching the standalone experience.

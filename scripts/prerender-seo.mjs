@@ -129,8 +129,6 @@ const COPY = {
     madeBy: 'Made by',
     navSupport: 'Support',
     navTransformations: 'Transformations',
-    navAllWeights: 'All weights',
-    goalLabel: { lose: 'Lose', maintain: 'Maintain', gain: 'Gain' },
     otherLang: 'English',
   },
   es: {
@@ -164,8 +162,6 @@ const COPY = {
     madeBy: 'Hecho por',
     navSupport: 'Soporte',
     navTransformations: 'Transformaciones',
-    navAllWeights: 'Todos los pesos',
-    goalLabel: { lose: 'Bajar', maintain: 'Mantener', gain: 'Subir' },
     otherLang: 'Español',
   },
 };
@@ -448,22 +444,24 @@ const FOOTER_STYLE = `<style>
     border-top:1px solid var(--s-line);background:var(--s-bg-2);color:var(--s-ink-2);
     font:14px/1.5 var(--s-font);padding:clamp(40px,5vw,56px) clamp(20px,5vw,40px) 28px}
   @media (prefers-color-scheme:dark){.ig-sm{--s-bg-2:#121110;--s-ink:#f6f3ee;--s-ink-2:#c8c1b6;--s-ink-3:#9d958a;--s-line:#26231f}}
-  .ig-sm__in{max-width:1200px;margin:0 auto;display:grid;gap:32px 24px;grid-template-columns:repeat(2,minmax(0,1fr))}
+  .ig-sm__in{max-width:1200px;margin:0 auto;display:grid;gap:32px 24px;grid-template-columns:repeat(auto-fit,minmax(min(100%,9rem),1fr))}
   @media (min-width:900px){.ig-sm__in{grid-template-columns:1.4fr repeat(5,minmax(0,1fr))}}
   .ig-sm__brand{grid-column:1/-1}
   @media (min-width:900px){.ig-sm__brand{grid-column:auto}}
   .ig-sm__brand a{display:inline-flex;align-items:center;gap:10px;color:var(--s-ink);font-weight:660;font-size:19px;letter-spacing:-.03em;text-decoration:none}
   .ig-sm__brand img{width:28px;height:28px;border-radius:8px}
   .ig-sm__brand p{margin:12px 0 0;color:var(--s-ink-3);font-size:14px;max-width:22em}
-  .ig-sm ul{list-style:none;margin:0;padding:0;min-width:0}
+  .ig-sm ul{list-style:none;margin:0;padding:0;min-width:0;overflow-wrap:anywhere}
   .ig-sm li{margin:0}
+  .ig-sm li+li{margin-top:2px}
   .ig-sm h2{font-size:13px;font-weight:600;letter-spacing:.01em;color:var(--s-ink);margin:0 0 8px}
-  .ig-sm a{color:var(--s-ink-2);text-decoration:none;display:inline-flex;align-items:center;min-height:30px}
+  .ig-sm a{color:var(--s-ink-2);text-decoration:none;display:inline-flex;align-items:center;min-height:30px;padding-block:3px;line-height:1.3}
   .ig-sm a:hover{color:var(--s-ink);text-decoration:underline;text-underline-offset:3px}
   .ig-sm__foot{max-width:1200px;margin:28px auto 0;padding-top:20px;border-top:1px solid var(--s-line);
     display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 24px;font-size:14px;color:var(--s-ink-3)}
   .ig-sm__foot p{margin:0}
   .ig-sm__foot a{min-height:32px}
+  .ig-sm__foot p a{text-decoration:underline;text-underline-offset:3px}
   @media (pointer:coarse){.ig-sm a{min-height:44px}}
 </style>`;
 
@@ -653,7 +651,7 @@ function macrosContent(i18n, { goal, weight, kcal, protein }) {
     para(interp(i18n.macrosPage.subhead[goal], { weight })) +
     para(`${i18n.macrosPage.kcalLabel}: ${kcal} · ` +
          `${i18n.macrosPage.proteinLabel}: ${protein}${i18n.macrosPage.gramSuffix}`) +
-    para(interp(i18n.macrosPage.explainer[goal], { weight, kcal, protein }))
+    para(interp(i18n.macrosPage.explainer[goal], { weight, kcal: kcal.toLocaleString('en-US'), protein }))
   );
 }
 
@@ -667,7 +665,7 @@ function footerGroups(route, locale) {
   const calculators = [
     li(p('/calculator'), copy.crumbCalculator),
     ...CALC_VARIANTS.map((v) =>
-      li(p(`/${v.slug}`), i18n.calcVariants[v.key].title.replace(/ · Ignia$/, ''))),
+      li(p(`/${v.slug}`), i18n.calcVariants[v.key].label)),
   ];
 
   const comparisons = VS.map((v) => li(p(`/vs/${v.slug}`), `vs ${v.name}`));
@@ -680,24 +678,24 @@ function footerGroups(route, locale) {
     const [, goal, weight] = m;
     for (const w of macroWeightsFor(goal)) {
       if (String(w) !== weight) {
-        targets.push(li(p(`/macros/${goal}/${w}-lb`), `${copy.goalLabel[goal]} · ${w} lb`));
+        targets.push(li(p(`/macros/${goal}/${w}-lb`), interp(i18n.macrosPage.sibling[goal], { weight: w })));
       }
     }
     for (const g of MACRO_BRACKETS) {
       if (g.goal !== goal && g.weightsLb.includes(Number(weight))) {
         targets.push(
-          li(p(`/macros/${g.goal}/${weight}-lb`), `${copy.goalLabel[g.goal]} · ${weight} lb`),
+          li(p(`/macros/${g.goal}/${weight}-lb`), interp(i18n.macrosPage.sibling[g.goal], { weight })),
         );
       }
     }
   } else {
     for (const g of MACRO_BRACKETS) {
       for (const w of [150, 180, 200].filter((x) => g.weightsLb.includes(x))) {
-        targets.push(li(p(`/macros/${g.goal}/${w}-lb`), `${copy.goalLabel[g.goal]} · ${w} lb`));
+        targets.push(li(p(`/macros/${g.goal}/${w}-lb`), interp(i18n.macrosPage.sibling[g.goal], { weight: w })));
       }
     }
   }
-  targets.push(li(p('/calculator'), copy.navAllWeights));
+  targets.push(li(p('/calculator'), i18n.site.footer.allWeights));
 
   const product = [
     li(p('/') || '/', copy.navHome),
@@ -965,7 +963,7 @@ function buildRoutes(locale) {
       const kcal = computeKcal(weight, goal);
       const protein = computeProtein(weight);
       const title = interp(i18n.macrosPage.title[goal], { weight });
-      const description = interp(i18n.macrosPage.explainer[goal], { weight, kcal, protein }).slice(0, 320);
+      const description = interp(i18n.macrosPage.explainer[goal], { weight, kcal: kcal.toLocaleString('en-US'), protein }).slice(0, 320);
       const pageUrl = url(`/macros/${goal}/${weight}-lb`);
       routes.push({
         key: `/macros/${goal}/${weight}-lb`,

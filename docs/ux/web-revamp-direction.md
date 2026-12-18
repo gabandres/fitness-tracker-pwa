@@ -86,7 +86,7 @@ Targets: every link and control ≥44 px tall on touch layouts (inline prose lin
 1. **Hero**: eyebrow "Free on iPhone and Android"; H1 "Calories and protein, measured to you."; one-sentence
    standfirst (measured maintenance, protein-first, lifting, free); both store badges; "Get your starting target"
    link to the calculator; the public user count only when `public/stats` says ≥100. Visual: Today screen in front,
-   Train's live session behind (Spanish: Trends' weekly budget, until the es-PR Train re-capture), ember glow.
+   Train's live session behind (both languages since the es-PR re-capture), ember glow.
 2. **Fact strip**: $0 every feature · 14 days to a measured maintenance · 4 ways to log · 0 ads, nothing sold.
 3. **Measured, not guessed**: three steps (log, weigh in, the target follows) beside the Trends capture.
 4. **Everything is included**: bento of Train with auto-progression (Train "next up" capture), photo scan,
@@ -120,11 +120,36 @@ fixed at 9:41. Source set: `C:\Users\gabri\ignia-web-shots\2026-12-18\` (`manife
 
 - Copied to `public/screens/<id>-<en|es>-<light|dark>-<390|780>.<avif|webp>`; every slot is 390×847 CSS px, given
   explicit width/height (`src/app/components/site/screens.ts`), dark variants through `<source media>`.
-- Screens: `today-hero`, `train-session` (hero); `trends-maintenance` (measured section); `trends-week` (es hero);
-  `train-next-up`, `add-food-search`, `coach` (bento). `add-food-search` and `coach` ship dark only by choice.
-- **es-PR Train excluded**: the 2026-12-18 es-PR Train shots show English exercise names, so `train-session` and
-  `train-next-up` are `EN_ONLY`. When the re-capture lands, copy it in as
-  `train-{session,next-up}-es-{light,dark}-{390,780}.{avif,webp}` and switch both entries back to `FULL`; the
-  Spanish hero and bento pick them up with no other change.
+- Screens: `today-hero`, `train-session` (hero); `trends-maintenance` (measured section); `trends-week` (hero fallback when a language lacks Train);
+  `train-next-up`, `add-food-search`, `coach` (bento). `coach` ships dark only by choice, `add-food-search` English dark only.
+- **es-PR Train re-captured** 2026-12-18 at app commit **548722267** (1.2.12, same simulator, device and status
+  bar; the capture account re-seeded with Spanish exercise names): `train-session` and `train-next-up` es light/dark,
+  source set `C:\Users\gabri\ignia-web-shots\2026-12-18b\` (`manifest.json`). Both entries are `FULL` again, so
+  the Spanish hero shows Train behind Today like the English one, and the Spanish bento has the Train tile's shot.
+- **es-PR food search not shipped**: the bundled USDA food names are English by nature, so `add-food-search` is
+  English dark only and the Spanish bento tile drops the shot and goes wide.
 - Share cards (`og-image.png`, `og-image-es.png`) are type-only, rendered from `scripts/og-card.html` by
   `scripts/render-og-card.mjs`; they show no app UI, so they never go stale with the app.
+
+## Download page (/download, /es/download)
+
+Hand-written static pages (`public/download.html`, `public/es/download.html`; hosting `cleanUrls` serves them at
+`/download` and `/es/download`, query string ignored), and the print flyer's QR target
+(`?utm_source=flyer&utm_medium=print&utm_campaign=gym-2027-01-en|es`). They carry the site header and site-map
+footer as static markup (`public/css/static-v2.css`, `public/js/site-v1.mjs`; the Menu is a `<details>`, so it
+works without JavaScript), like `/support` and `/es/support`.
+
+- **Phones go straight to their store** (`public/js/store-link-v1.mjs`, `storeTargets()`; spec
+  `src/app/utils/store-link.spec.ts`). iPhone/iPad, including iPadOS reporting as a Mac with touch:
+  `location.replace` to `https://apps.apple.com/app/apple-store/id6788589414?pt=117931002&ct=<campaign>&mt=8`,
+  `ct` = `utm_campaign` (else `utm_source`), sanitized to `[A-Za-z0-9._-]`, at most 40 characters, left out when
+  there is none. Android: `location.replace` to the Play listing with the `utm_*` params present URL-encoded into
+  `referrer` (no `referrer` without them). Desktop and anything else: no redirect; both badges get the same tagged
+  links. `location.replace` keeps the page out of history, so Back does not loop into the store.
+- **Without JavaScript, or if the redirect is blocked**, the page shows both badges with plain, untagged store links;
+  the script only upgrades them. Each page keeps its own language.
+- **`APPLE_PROVIDER_TOKEN`** is the one constant at the top of `public/js/store-link-v1.mjs`: `'117931002'`, Bermudez
+  Systems LLC's App Store Connect provider ID (public by nature: it is in every campaign link). Set to `''`, iOS links
+  fall back to the plain listing `https://apps.apple.com/app/id6788589414`.
+- **Cache rule**: hosting serves `*.mjs` and `*.css` as immutable for a year, so these files are never edited in
+  place once deployed: copy to the next `-vN` name and re-point the pages.

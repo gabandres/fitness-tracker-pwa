@@ -142,7 +142,9 @@ export class MacrosPageComponent {
     if (!p) return '';
     return this.translation.t(`macrosPage.explainer.${p.goal}`, {
       weight: p.weight,
-      kcal: this.kcal(),
+      // Same thousands separator as the readout above it (en-US grouping; the
+      // es-PR copy writes 1,980 too).
+      kcal: this.kcal().toLocaleString('en-US'),
       protein: this.protein(),
     });
   });

@@ -289,9 +289,9 @@ export class App {
         });
     }
 
-    // Per-route document.title. /changelog and /status set their own
-    // in-component; the content pages carry theirs in the prerendered
-    // <head>. Everything else inherits the base title from index.html.
+    // Per-route document.title. The landing and /transformations repeat
+    // their prerendered <head> title here (a null key would reset it to the
+    // bare "Ignia"); calculator, macros, vs and FAQ set theirs in-component.
     effect(() => {
       const r = this.route();
       const key =
@@ -301,6 +301,8 @@ export class App {
         r === 'changelog' ? 'changelog.pageTitle' :
         r === 'status' ? 'status.pageTitle' :
         r === 'retired' ? 'retired.pageTitle' :
+        r === 'landing' ? 'home.pageTitle' :
+        r === 'transformations' ? 'transformations.pageTitle' :
         null;
       this.translation.setTitleKey(key);
       if (r === 'admin') document.title = 'Admin — Ignia';
