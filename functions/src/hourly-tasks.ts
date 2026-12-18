@@ -10,6 +10,7 @@ import { runSpendCeilingWatch } from "./spend-ceiling";
 import { runSyncAppVersion } from "./app-version";
 import { db } from "./init";
 import { runCloudExportTick } from "./cloud-export/runner";
+import { runDataRetention } from "./data-retention";
 
 // ─── Hourly dispatcher ──────────────────────────────────────────────
 //
@@ -67,6 +68,9 @@ export const hourlyTasks = onSchedule(
       // whose local export time has passed and whose date has no success yet.
       // Returns at once while `CLOUD_EXPORT_ENABLED` is false.
       ["cloudExport", () => runCloudExportTick(db)],
+      // Two-year retention of audit logs and in-app feedback. Self-gating:
+      // one UTC hour a day, capped per run (data-retention.ts).
+      ["dataRetention", () => runDataRetention(db)],
     ];
 
     const results = await Promise.allSettled(tasks.map(([, fn]) => fn()));

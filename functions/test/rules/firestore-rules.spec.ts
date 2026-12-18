@@ -757,6 +757,36 @@ describe(`firestore.rules (owner token email_verified=${ownerVerified})`, () => 
     targetPaceLbsPerWeek: 1.0,
   });
 
+  // ─── Minimum age 16 (2026-12-18; it was 13) ─────────────────────────────
+  // Enforced where an age is set, never on the merged doc: an account that
+  // stored 13-15 before the change must keep every other profile write.
+
+  it('refuses a new profile under 16 and accepts 16', async () => {
+    const ref = doc(authed('alice'), 'users', 'alice');
+    await assertFails(setDoc(ref, { ...completedProfile(), age: 15 }));
+    await assertSucceeds(setDoc(ref, { ...completedProfile(), age: 16 }));
+  });
+
+  it('refuses an age under 16 on the onboarding update of an existing doc', async () => {
+    const ref = doc(authed('alice'), 'users', 'alice');
+    await assertSucceeds(setDoc(ref, baseProfile()));
+    await assertFails(setDoc(ref, { ...completedProfile(), age: 15 }));
+    await assertSucceeds(setDoc(ref, { ...completedProfile(), age: 16 }));
+    await assertFails(updateDoc(ref, { age: 15 }));
+  });
+
+  it('keeps an account that already stores 14 writable, but not to another age under 16', async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), 'users', 'alice'), { ...completedProfile(), age: 14 });
+    });
+    const ref = doc(authed('alice'), 'users', 'alice');
+    await assertSucceeds(updateDoc(ref, { manualCaloriesTarget: 2200 }));
+    await assertSucceeds(updateDoc(ref, { age: 14, heightIn: 66 }));
+    await assertFails(updateDoc(ref, { age: 15 }));
+    await assertFails(updateDoc(ref, { age: 13 }));
+    await assertSucceeds(updateDoc(ref, { age: 16 }));
+  });
+
   it('lets a client update a profile that already carries syntheticAccount', async () => {
     // The demo account is seeded with the flag; it must stay usable. Before
     // the field was added to the hasOnly() allowlist this failed, which would

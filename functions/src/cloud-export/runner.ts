@@ -61,14 +61,17 @@ export interface RunnerDeps {
   notify: (uid: string, notice: CloudExportNotice) => Promise<unknown>;
 }
 
+/** The provider a stored grant belongs to, over the given network seam. */
+export function createProvider(http: HttpDeps, grant: StoredGrant, session: ProviderSession): CloudExportProvider {
+  if (grant.provider === "onedrive") return new OneDriveProvider(http, session);
+  if (grant.provider === "googleDrive") return new GoogleDriveProvider(http, session, googleClientForProject);
+  return new DropboxProvider(http, session);
+}
+
 export function defaultDeps(db: Firestore): RunnerDeps {
   return {
     http: realHttp,
-    providerFor: (grant, session) => {
-      if (grant.provider === "onedrive") return new OneDriveProvider(realHttp, session);
-      if (grant.provider === "googleDrive") return new GoogleDriveProvider(realHttp, session, googleClientForProject);
-      return new DropboxProvider(realHttp, session);
-    },
+    providerFor: (grant, session) => createProvider(realHttp, grant, session),
     notify: (uid, notice) => sendNotice(db, realHttp, uid, notice),
   };
 }

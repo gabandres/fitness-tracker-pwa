@@ -13,8 +13,8 @@ interface AuditLogEntry {
 
 /**
  * Append-only log of admin actions. Every mutating admin endpoint writes
- * one of these so the owner can audit who did what. Retention: indefinite;
- * volume is tiny for a single-admin app.
+ * one of these so the owner can audit who did what. Retention: two years; the
+ * hourly dispatcher deletes older entries once a day (`data-retention.ts`).
  */
 export async function writeAuditLog(entry: AuditLogEntry): Promise<string> {
   const { admin, ...rest } = entry;

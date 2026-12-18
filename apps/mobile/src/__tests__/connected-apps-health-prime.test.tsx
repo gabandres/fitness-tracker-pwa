@@ -5,6 +5,7 @@
  * leaves everything as it was. A reconnect for wider scopes skips the sheet.
  */
 import React from 'react';
+import { Platform } from 'react-native';
 import { fireEvent, renderWithProviders as render, waitFor } from '@/test-utils';
 
 const mockConnect = jest.fn().mockResolvedValue(true);
@@ -120,4 +121,27 @@ it('a reconnect for wider scopes goes straight to the OS — the explanation was
   await fireEvent.press(ui.getByTestId('health-sync-now'));
   await waitFor(() => expect(mockConnect).toHaveBeenCalledTimes(1));
   expect(ui.queryByTestId('health-prime')).toBeNull();
+});
+
+describe('the sheet lists what this platform is asked for', () => {
+  afterEach(() => jest.restoreAllMocks());
+
+  it('iOS: steps and distance are read, workouts are not written', async () => {
+    const ui = await render(<ConnectedAppsScreen />);
+    await fireEvent.press(ui.getByTestId('health-toggle'));
+    await waitFor(() => expect(ui.getByTestId('health-prime')).toBeTruthy());
+    expect(ui.getByText(/^Reads: .*steps, walking and running distance.*heart rate/)).toBeTruthy();
+    expect(ui.getByText('Writes: your weigh-ins, body fat, sleep, water and meals.')).toBeTruthy();
+    expect(ui.getByText(/never sold.*Google Gemini/)).toBeTruthy();
+  });
+
+  it('Android: no steps, and finished workouts are written', async () => {
+    jest.replaceProperty(Platform, 'OS', 'android');
+    const ui = await render(<ConnectedAppsScreen />);
+    await fireEvent.press(ui.getByTestId('health-toggle'));
+    await waitFor(() => expect(ui.getByTestId('health-prime')).toBeTruthy());
+    expect(ui.getByText('Reads: weight, sleep, water, active energy and workouts.')).toBeTruthy();
+    expect(ui.getByText(/^Writes: .*finished workouts\.$/)).toBeTruthy();
+    expect(ui.queryByText(/steps/)).toBeNull();
+  });
 });

@@ -191,3 +191,27 @@ describe('the plan step shows, and saves, what will actually apply', () => {
     expect(mockSave.mock.calls[0][1].edited).toEqual({ kcal: false, protein: false });
   });
 });
+
+describe('the age on a redo (16+, owner 2026-12-18)', () => {
+  async function toBody(screen: Screen) {
+    await toWeight(screen);
+    await fireEvent.press(screen.getByTestId('onboarding-next')); // weight
+  }
+
+  it('keeps a stored 14, and refuses a change to 15', async () => {
+    mockProfile = { ...OWNER, age: 14 };
+    const screen = await render(<Onboarding />);
+    await toBody(screen);
+    expect(screen.queryByTestId('onboarding-age-error')).toBeNull();
+    await fireEvent.changeText(screen.getByTestId('onboarding-age'), '15');
+    expect(screen.getByTestId('onboarding-age-error')).toHaveTextContent(/16/);
+    await fireEvent.press(screen.getByTestId('onboarding-next'));
+    expect(screen.getByTestId('onboarding-age')).toBeTruthy();
+    await fireEvent.changeText(screen.getByTestId('onboarding-age'), '14');
+    await fireEvent.press(screen.getByTestId('onboarding-next')); // body
+    await fireEvent.press(screen.getByTestId('onboarding-next')); // activity
+    await flush();
+    await fireEvent.press(screen.getByTestId('onboarding-save'));
+    expect(mockSave.mock.calls[0][1].age).toBe(14);
+  });
+});

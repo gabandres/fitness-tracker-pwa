@@ -7,8 +7,7 @@ import { DailyQuota, type QuotaKind } from "./daily-quota";
 import { SpendCeiling } from "./spend-ceiling";
 import { redactProfileSecrets } from "./redact";
 import { describeLogRow, type LogRowFields } from "./activity-detail";
-import { eraseUserData } from "./gdpr";
-import { APPLE_SECRETS } from "./apple-signin";
+import { ERASURE_SECRETS, eraseUserData } from "./gdpr";
 
 const STATS_TTL_MS = 5 * 60 * 1000; // 5-min cache — cheap to refresh, expensive to run
 const ACTIVITY_TTL_MS = 30 * 1000;  // 30-sec cache — feed barely changes between rapid refreshes
@@ -501,10 +500,10 @@ export const adminSuspendUser = onCall(async (request) => {
   return { targetUid, disabled };
 });
 
-// `APPLE_SECRETS` are bound so the shared erasure path can revoke a Sign in
-// with Apple token here too — the owner deleting an account from the console
+// `ERASURE_SECRETS` are bound so the shared erasure path can revoke the Sign in
+// with Apple token and the Oura grant here too — the owner deleting an account from the console
 // carries the same App Review 5.1.1(v) obligation as the user doing it.
-export const adminDeleteUser = onCall({ timeoutSeconds: 120, secrets: APPLE_SECRETS }, async (request) => {
+export const adminDeleteUser = onCall({ timeoutSeconds: 120, secrets: ERASURE_SECRETS }, async (request) => {
   const admin = requireAdmin(request);
   const { targetUid } = (request.data || {}) as { targetUid?: string };
   if (!targetUid) {

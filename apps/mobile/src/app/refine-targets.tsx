@@ -18,7 +18,9 @@ import {
   basalMifflinStJeor,
   measureUnit,
   toDisplayMeasure,
-  isPlausibleAge,
+  AGE_MAX,
+  AGE_MIN,
+  isAllowedAgeEntry,
   isPlausibleHeightIn,
 } from '@macrolog/core';
 import { DetailScrollView } from '@/components/DetailHeader';
@@ -173,7 +175,9 @@ export default function RefineTargets() {
   // is a write that vanishes; tighter is a value the user cannot enter for no
   // stated reason.
   const heightValid = isPlausibleHeightIn(heightIn);
-  const ageValid = isPlausibleAge(ageNum);
+  // 16+, or the age an older account already stores (`firestore.rules` holds
+  // the write to the same two).
+  const ageValid = isAllowedAgeEntry(ageNum, profile?.age);
 
   // ── Activity pre-fill from imported Health activity ──────────────────
   // Only ever fills an EMPTY activity field. A stored activityLevel is never
@@ -404,6 +408,11 @@ export default function RefineTargets() {
           <View style={styles.field}>
             <Text style={styles.label} accessibilityRole="header">{t('refine.age')}</Text>
             <TextInput style={[styles.input, styles.ageInput]} placeholder="30" placeholderTextColor={colors.faint} keyboardType="numeric" value={age} onChangeText={setAge} accessibilityLabel={t('refine.age')} testID="refine-age" />
+            {age.trim() !== '' && !ageValid ? (
+              <Text style={styles.error} accessibilityRole="alert" accessibilityLiveRegion="polite" testID="refine-age-error">
+                {t('onboarding.ageRange', { min: AGE_MIN, max: AGE_MAX })}
+              </Text>
+            ) : null}
           </View>
 
           <View style={styles.field}>

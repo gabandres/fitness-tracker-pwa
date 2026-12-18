@@ -9,6 +9,7 @@ import {
   USUAL_STEPS_WINDOW_DAYS,
   type TravelPeriod,
 } from '@macrolog/core';
+import { TrendsFold } from '@/components/TrendsFold';
 import { useActivityRange } from '@/hooks/useActivityRange';
 import { useLocale, useT } from '@/i18n';
 import { formatNumber } from '@/lib/date-format';
@@ -45,21 +46,23 @@ export function StepsTrendCard({
   const usual = useMemo(() => (days && todayKey ? usualSteps(days, todayKey, periods ?? []) : null), [days, todayKey, periods]);
   if (!avg) return null;
   return (
-    <View style={styles.card} testID="trends-steps">
-      <Text style={styles.title} accessibilityRole="header">{t('trends.steps.title')}</Text>
-      <Text style={styles.big} testID="trends-steps-avg">{t('trends.steps.avg', { n: formatNumber(avg.mean, locale) })}</Text>
-      <Text style={styles.line}>{t('trends.steps.window', { days: String(avg.days) })}</Text>
-      {usual ? <Text style={styles.line}>{t('trends.steps.usual', { usual: formatNumber(usual, locale) })}</Text> : null}
-      <Text style={styles.note}>{t('trends.steps.note')}</Text>
+    <View testID="trends-steps">
+      <TrendsFold id="steps" title={t('trends.steps.title')}>
+        <View style={styles.card}>
+          <Text style={styles.big} testID="trends-steps-avg">{t('trends.steps.avg', { n: formatNumber(avg.mean, locale) })}</Text>
+          <Text style={styles.line}>{t('trends.steps.window', { days: String(avg.days) })}</Text>
+          {usual ? <Text style={styles.line}>{t('trends.steps.usual', { usual: formatNumber(usual, locale) })}</Text> : null}
+          <Text style={styles.note}>{t('trends.steps.note')}</Text>
+        </View>
+      </TrendsFold>
     </View>
   );
 }
 
 const createStyles = ({ colors }: Theme) =>
   StyleSheet.create({
-    card: { marginTop: space.md, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.line, borderRadius: radius.lg, padding: space.lg, gap: 2 },
-    title: { fontSize: font.body, fontWeight: '700', color: colors.ink },
-    big: { fontSize: font.h3, fontWeight: '700', color: colors.ink, marginTop: space.xs },
+    card: { backgroundColor: colors.card, borderWidth: 1, borderColor: colors.line, borderRadius: radius.lg, padding: space.lg, gap: 2 },
+    big: { fontSize: font.h3, fontWeight: '700', color: colors.ink },
     line: { fontSize: font.small, color: colors.muted },
     note: { fontSize: font.small, color: colors.muted, marginTop: space.xs, fontStyle: 'italic' },
   });

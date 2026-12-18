@@ -30,6 +30,7 @@ const tdee: TdeeResult = {
 
 const mockSaveRefined = jest.fn().mockResolvedValue(undefined);
 let mockTargetMode: 'auto' | 'custom' = 'custom';
+let mockAge = 33;
 
 jest.mock('@/lib/auth', () => ({
   useAuth: () => ({
@@ -37,7 +38,9 @@ jest.mock('@/lib/auth', () => ({
     profile: {
       sex: 'male',
       heightIn: 68,
-      age: 33,
+      get age() {
+        return mockAge;
+      },
       activityLevel: 'moderate',
       targetPaceLbsPerWeek: 0.8,
       goalDirection: 'maintain',
@@ -103,6 +106,7 @@ beforeEach(() => resetHeaderOptions());
 beforeEach(() => {
   mockSaveRefined.mockClear();
   mockTargetMode = 'custom';
+  mockAge = 33;
 });
 
 describe('Refine targets — About you', () => {
@@ -122,6 +126,28 @@ describe('Refine targets — About you', () => {
     expect(sent).toMatchObject({ age: 34, heightIn: 68, sex: 'male', activityLevel: 'moderate' });
     expect(sent).not.toHaveProperty('goalDirection');
     expect(sent).not.toHaveProperty('targetPaceLbsPerWeek');
+  });
+
+  it('refuses a new age under 16, and says why', async () => {
+    const screen = await render(<><RefineTargets /><HeaderSlot /></>);
+    expect(screen.queryByTestId('refine-age-error')).toBeNull();
+    await fireEvent.changeText(screen.getByTestId('refine-age'), '15');
+    expect(screen.getByTestId('refine-age-error')).toHaveTextContent(/16.*120/);
+    await fireEvent.press(screen.getByTestId('refine-save'));
+    expect(mockSaveRefined).not.toHaveBeenCalled();
+    await fireEvent.changeText(screen.getByTestId('refine-age'), '16');
+    expect(screen.queryByTestId('refine-age-error')).toBeNull();
+    await fireEvent.press(screen.getByTestId('refine-save'));
+    expect(mockSaveRefined.mock.calls[0][1]).toMatchObject({ age: 16 });
+  });
+
+  it('an account that already stores 14 can still save its other fields', async () => {
+    mockAge = 14;
+    const screen = await render(<><RefineTargets /><HeaderSlot /></>);
+    expect(screen.queryByTestId('refine-age-error')).toBeNull();
+    await fireEvent.press(screen.getByTestId('refine-sex-female'));
+    await fireEvent.press(screen.getByTestId('refine-save'));
+    expect(mockSaveRefined.mock.calls[0][1]).toMatchObject({ age: 14, sex: 'female' });
   });
 
   it('Save waits for a change, as Daily targets does (S25 r14 SET-10)', async () => {

@@ -893,10 +893,6 @@ function TrendsScreen({ onRetry }: { onRetry: () => void }) {
             </Animated.View>
           ) : null}
 
-          {/* Steps (2026-11-06): activity only, beside — not inside — the
-              maintenance cards above. */}
-          <StepsTrendCard uid={user?.uid} todayKey={todayKey} periods={travelPeriods} refreshKey={refreshKey} />
-
           {/* 1c. Accrual line — a four-week wait with no visible progress reads
               as "nothing happened", which is how a Health connection gets
               revoked. Deliberately NOT a connect prompt: that ask belongs in
@@ -956,6 +952,13 @@ function TrendsScreen({ onRetry }: { onRetry: () => void }) {
               locale={locale}
             />
           </Animated.View>
+
+          {/* Below the main chart the less-used cards start folded, each
+              remembering whether it was opened (`TrendsFold`, owner
+              2026-12-18, M-LEN-2-1). */}
+          {/* Steps (2026-11-06): activity only, so not among the maintenance
+              cards above. Self-gates on a week with any count. */}
+          <StepsTrendCard uid={user?.uid} todayKey={todayKey} periods={travelPeriods} refreshKey={refreshKey} />
 
           {/* Evening hunger: the 7-day average and the rule it is read
               against. Self-gates on a rated day; display only. */}

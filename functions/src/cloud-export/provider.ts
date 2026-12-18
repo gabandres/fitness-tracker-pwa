@@ -31,8 +31,9 @@ export interface CloudExportProvider {
   upload(folder: FolderRef, name: string, bytes: Uint8Array): Promise<UploadedItem>;
   /** `gone` = the item was already deleted (by the user); not an error. */
   delete(itemId: string): Promise<"deleted" | "gone">;
-  /** Disconnect: end the grant at the provider, best effort. Absent where the
-   *  provider has no per-app revoke (Microsoft personal accounts). */
+  /** End the grant at the provider (disconnect, account deletion). Throws when
+   *  the provider did not confirm it; both callers carry on regardless. Absent
+   *  where the provider has no per-app revoke (Microsoft). */
   revoke?(): Promise<void>;
 }
 

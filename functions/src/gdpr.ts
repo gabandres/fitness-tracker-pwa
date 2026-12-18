@@ -6,6 +6,8 @@ import { ErrorCode } from "./error-codes";
 import { callerAccess, dailyQuota, db } from "./init";
 import { redactProfileSecrets } from "./redact";
 import { APPLE_SECRETS, revokeAppleToken } from "./apple-signin";
+import { ouraClientSecret } from "./oura-link";
+import { revokeProviderGrants } from "./revoke-grants";
 
 // ─── GDPR: data export (Art. 20) + account deletion (Art. 17) ──────
 
@@ -187,7 +189,7 @@ export const TOP_LEVEL_NOT_ERASED: Readonly<Record<string, string>> = {
   emailRateLimits:
     "mostly not uid-keyed: password-reset ids are a hash of the address or IP (`pw_email_<hash>`, `pw_ip_<hash>`), which is the point — the limiter never stores what it throttles. The ONE uid-keyed id, `verify_uid_<uid>` (verify-email.ts), IS erased — see UID_KEYED_RATE_LIMIT_DOCS",
   auditLogs:
-    "record of ADMIN actions, retained deliberately. An accountability log that the subject of an action can erase is not an accountability log; retention here is the legitimate-interest basis, not an oversight",
+    "record of ADMIN actions, retained deliberately for two years (data-retention.ts deletes older entries). An accountability log that the subject of an action can erase is not an accountability log; retention here is the legitimate-interest basis, not an oversight",
   config: "server-side configuration and aggregates; no personal data",
   opsBudget: "org-wide spend ceiling and kill-switch; no personal data",
   products: "Stripe catalog data; no personal data",
@@ -457,7 +459,7 @@ export const exportUserData = onCall({ maxInstances: 5 }, async (request) => {
  * created to end, reappearing one file over. Both callables now call this.
  *
  * Order matters and is unchanged from the owner-initiated flow: read the Apple
- * token before `private` is wiped; delete the Auth user LAST so a failure
+ * token, and revoke the provider grants, before `private` is wiped; delete the Auth user LAST so a failure
  * midway leaves an account that can retry rather than an orphaned tree with
  * no owner to retry it.
  */
@@ -478,6 +480,11 @@ export async function eraseUserData(uid: string): Promise<void> {
   } catch (e) {
     console.warn(`Apple token revoke failed for uid=${uid} (non-fatal):`, e);
   }
+
+  // 0a. End the Oura and cloud-storage grants at the provider, while their
+  //     tokens still exist: step 1 deletes Oura's (`private`), step 2 the
+  //     cloud export's (`cloudExportTokens`). Never throws, never retries.
+  await revokeProviderGrants(db, uid);
 
   // 0b. Take the public page down BEFORE deleting anything. Step 1 deletes
   //     `dailyWeights` one doc at a time and every delete fires
@@ -562,7 +569,11 @@ export async function eraseUserData(uid: string): Promise<void> {
   });
 }
 
-export const deleteAccount = onCall({ secrets: APPLE_SECRETS }, async (request) => {
+/** Every secret the shared erasure path reads; each callable that erases binds
+ *  them. All existing versions, so no Secret Manager cost. */
+export const ERASURE_SECRETS = [...APPLE_SECRETS, ouraClientSecret];
+
+export const deleteAccount = onCall({ secrets: ERASURE_SECRETS }, async (request) => {
   const { uid } = await callerAccess.resolveCaller(request, {
     collection: "deleteRateLimit",
     minIntervalMs: DELETE_ACCOUNT_MIN_INTERVAL_MS,

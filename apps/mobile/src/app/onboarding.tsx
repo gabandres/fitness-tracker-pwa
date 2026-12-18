@@ -27,6 +27,9 @@ import {
   goalWeightIssue,
   isStorableWeight,
   profileAfterOnboarding,
+  AGE_MAX,
+  AGE_MIN,
+  isAllowedAgeEntry,
   isPlausibleAge,
   isPlausibleHeightIn,
   measureUnit,
@@ -131,7 +134,7 @@ function numOrUndef(s: string): number | undefined {
 // are how the gating below gets pinned without rendering the whole wizard.
 
 /** The age the app is for (Apple 5.1.4 / GDPR-K; the 16+ attestation). */
-export const ATTEST_AGE = 16;
+export const ATTEST_AGE = AGE_MIN;
 
 /** The 16+ attestation (UX_AUDIT S18-9) gates the SAVE. Since S25 (FR-8) an
  *  age of 16 or more typed on the body step IS the attestation — asking
@@ -371,10 +374,10 @@ export default function Onboarding() {
   const heightPending = heightUnfinished(unitSystem, { feet, inches });
   const ageNum = intOrNull(age);
   const heightValid = isPlausibleHeightIn(heightIn);
-  const ageValid = isPlausibleAge(ageNum);
   // First run: the age is also the 16+ attestation (FR-8), so an age under 16
-  // cannot advance. A redo's stored age is never re-judged here.
-  const ageAllowed = isRedo || (ageNum != null && ageNum >= ATTEST_AGE);
+  // cannot advance. A redo keeps the age the account already stores, whatever
+  // it is, and takes only 16+ for a new one (`firestore.rules` does the same).
+  const ageValid = isAllowedAgeEntry(ageNum, isRedo ? profile?.age : null);
   const ageTyped = age.trim() !== '';
   const ageIssue: 'under' | 'range' | null = !ageTyped
     ? null
@@ -383,7 +386,7 @@ export default function Onboarding() {
       : !ageValid
         ? 'range'
         : null;
-  const bodyComplete = sex != null && heightValid && ageValid && ageAllowed;
+  const bodyComplete = sex != null && heightValid && ageValid;
 
   // Typed in the user's own unit, stored in pounds. Typing `68` on a metric
   // profile used to build a plan for a 68 lb person (UX_AUDIT F3).
@@ -1235,7 +1238,7 @@ export default function Onboarding() {
                   <Text style={styles.fieldError} accessibilityRole="alert" accessibilityLiveRegion="polite" testID="onboarding-age-error">
                     {ageIssue === 'under'
                       ? t('onboarding.ageAttestRequired')
-                      : t('onboarding.ageRange', { min: isRedo ? 13 : ATTEST_AGE, max: 120 })}
+                      : t('onboarding.ageRange', { min: AGE_MIN, max: AGE_MAX })}
                   </Text>
                 ) : null}
               </View>

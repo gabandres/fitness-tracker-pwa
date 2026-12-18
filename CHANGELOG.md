@@ -4,6 +4,23 @@ Entries below that cite "the row in `apps/mobile/AGENTS.md`" mean the OTA/build
 ledger, which moved verbatim to `apps/mobile/docs/fingerprint-ledger.md` on
 2026-09-14 (AGENTS.md keeps only the current-fingerprint table).
 
+## 2026-12-18 (late night) — Privacy copy, age 16+, 2-year retention, grants revoked on deletion (rules + functions + OTA)
+
+Owner decisions from the website's privacy and terms rewrite. Nothing here was seen on a device.
+- **Copy, three languages**: the "never to a third party" lines now say the coach and photo scan send data to Google
+  Gemini; feedback lists what goes with it (account email and ID, topic, version, phone type, language); account deletion
+  no longer names a saved photo (none is stored); the Health sheet lists what each platform is really asked for.
+- **Age 16+** (was 13): checked where an age is SET, at profile create or on an update that changes it
+  (`isAllowedAge` in `firestore.rules`, core `isAllowedAgeEntry`). Every update re-validates the merged document, so a
+  whole-document check would have locked accounts that already store 13-15 out of every write. The server-field pins moved
+  into `keepsServerFields`: a full profile's update runs close to the 1,000-expression limit.
+- **Retention**: `auditLogs` and in-app feedback older than 2 years are deleted daily by `hourlyTasks`
+  (`data-retention.ts`, at most 400 of each a run).
+- **Account deletion** revokes the Oura, Google Drive and Dropbox grants before their tokens go (`revoke-grants.ts`: best
+  effort, 5 s a request, never blocks). Microsoft has no revocation endpoint: its token is only deleted.
+- **Trends** (`t-trends-M-LEN-2-1`): Steps, Evening hunger, Training while away and Zone 2 sit below the main chart and
+  start folded, each remembering if it was opened (`TrendsFold`).
+
 ## 2026-12-18 (night) — UX round 7: the open High and Medium findings (OTA)
 
 38 of the 40 open High and Medium findings fixed, one partly, one waiting for a binary. Nothing here was seen on a
