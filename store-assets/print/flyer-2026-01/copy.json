@@ -31,7 +31,7 @@
     "orVisit": "o entra a",
     "trust": "No vendemos tus datos.",
     "credit": "Hecho por Bermudez Systems LLC",
-    "frontShot": "img/today-hero_es-PR_dark.png",
+    "frontShot": "img/today-hero_es-PR_dark_nodate.png",
     "frontAlt": "Pantalla Hoy de Ignia"
   },
   "en": {
@@ -65,7 +65,7 @@
     "orVisit": "or visit",
     "trust": "We never sell your data.",
     "credit": "Made by Bermudez Systems LLC",
-    "frontShot": "img/today-hero_en_dark.png",
+    "frontShot": "img/today-hero_en_dark_nodate.png",
     "frontAlt": "Ignia Today screen"
   }
 }

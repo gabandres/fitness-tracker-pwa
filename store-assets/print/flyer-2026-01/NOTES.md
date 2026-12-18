@@ -72,7 +72,12 @@ What each rule changed in the flyer is in brackets.
 ## Screenshots
 
 `img/today-hero_{en,es-PR}_dark.png` are unedited copies of the raw captures (1320 ×
-2868, no crop, resize or recolour; `flyer.css` does the framing).
+2868, no crop, resize or recolour; `flyer.css` does the framing). The flyer prints
+`img/today-hero_{en,es-PR}_dark_nodate.png` (owner, 2026-12-18: no capture date on a
+January flyer): the date row ("Fri, Dec 18" / "History", raw rows 362–457) is cut out
+and the same 96 px are added back in the empty gap under the hero card (row 1625
+repeated), so the card ends where it did and nothing else moves. No pixel of the UI is
+redrawn or recoloured. Same 1320 × 2868.
 
 - **Now (retake, 2026-12-18 ~13:55 AST):** `raw/` of the `2026-12-18c` capture set
   (its `manifest.json` has the details). App 1.2.12 at b4eb3a765, with the
