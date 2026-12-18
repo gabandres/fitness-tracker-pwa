@@ -30,6 +30,14 @@ import { useUpdateVisible } from '@/components/UpdateBanner';
  *    stack on top of another ask. It cannot coincide with the first-meal card
  *    either — that one is for accounts with no entry, this one needs one
  *    (`wantsReminderAsk` in `lib/today-gate.ts`).
+ *
+ * **The retention cards (2026-12-17, `docs/research/retention-levers.md`)**,
+ * fixed relative order welcome back > reminders ask > widget ask:
+ * - **welcomeBack** (lever 5) sits right under the two one-tap system asks: it
+ *   exists only on an empty today after 3+ days away and leaves with the
+ *   first entry, after which the recalibration card can have the slot.
+ * - **widgetAsk** (lever 8) ranks under the reminders ask: both follow a log,
+ *   and the reminder is the one that brings someone back tomorrow.
  * What's-new used to be third here. Since 2026-09-15 it is a full screen
  * (`app/whats-new.tsx`) opened once per release from the tab layout, so it
  * never competes for the slot — a card at caption size under a dismiss cross
@@ -48,7 +56,16 @@ import { useUpdateVisible } from '@/components/UpdateBanner';
  * reclassified it as. Neither competes for this slot, so the worst-case Today
  * is rings + repeat-yesterday + one Nudge — the shape the audit specified.
  */
-export type TodayNudge = 'update' | 'healthReconnect' | 'recalibration' | 'tour' | 'reminderAsk' | 'plusHint' | null;
+export type TodayNudge =
+  | 'update'
+  | 'healthReconnect'
+  | 'welcomeBack'
+  | 'recalibration'
+  | 'tour'
+  | 'reminderAsk'
+  | 'widgetAsk'
+  | 'plusHint'
+  | null;
 
 /** `recalibration` is `digest.shouldSurface` from the screen's own
  *  `useRecalibration()`, passed in so the digest is subscribed once.
@@ -72,6 +89,8 @@ export function useTodayNudge(
   healthReconnect = false,
   reminderAsk = false,
   tour = false,
+  welcomeBack = false,
+  widgetAsk = false,
 ): TodayNudge {
   // Called before any return — it is a hook, and skipping it behind an early
   // return would break the rules of hooks the moment the priority changed.
@@ -79,8 +98,10 @@ export function useTodayNudge(
 
   if (update) return 'update';
   if (healthReconnect) return 'healthReconnect';
+  if (welcomeBack) return 'welcomeBack';
   if (recalibration) return 'recalibration';
   if (tour) return 'tour';
   if (reminderAsk) return 'reminderAsk';
+  if (widgetAsk) return 'widgetAsk';
   return 'plusHint';
 }

@@ -13,7 +13,7 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { firstLogScrollTarget } from '@/lib/first-log-scroll';
 import { captureAndShare } from '@/lib/shareCapture';
 import type { DateKey, MealSlot, MealType } from '@macrolog/core';
-import { activeTravel, addDays, formatBodyWeight, calendarDateKey, checkInToday, dayBefore, dayBoundaryOf, isTravelDay, estimatedMealDone, estimatedMealToday, estimatedMealType, fastLengthHours, homePlanOf, pastFastPrefill, maintenanceView, parseYmd, proteinFirstForDay, type ProteinFirstProfile, travelPeriodsOf, usualSteps, USUAL_STEPS_WINDOW_DAYS } from '@macrolog/core';
+import { activeTravel, addDays, formatBodyWeight, calendarDateKey, checkInToday, dayBefore, dayBoundaryOf, isTravelDay, estimatedMealDone, estimatedMealToday, estimatedMealType, fastLengthHours, homePlanOf, pastFastPrefill, maintenanceView, missedDaysBeforeToday, parseYmd, proteinFirstForDay, type ProteinFirstProfile, travelPeriodsOf, usualSteps, USUAL_STEPS_WINDOW_DAYS } from '@macrolog/core';
 import { HomePlanTodayCard } from '@/components/HomePlanCards';
 import { MedicationTodayCard } from '@/components/MedicationTodayCard';
 import { useActivityRange } from '@/hooks/useActivityRange';
@@ -53,7 +53,9 @@ import { UpdateBanner } from '@/components/UpdateBanner';
 import { VerifyEmailBanner } from '@/components/VerifyEmailBanner';
 import { FirstMealCard, HowIgniaWorksCard } from '@/components/FirstMealCard';
 import { ReminderAskCard, useReminderAsk } from '@/components/ReminderAskCard';
-import { everLoggedFood, showFirstMealCard, wantsReminderAsk } from '@/lib/today-gate';
+import { everLoggedFood, showFirstMealCard, wantsReminderAsk, wantsWelcomeBack, wantsWidgetAsk } from '@/lib/today-gate';
+import { useWelcomeBackMemory, useWidgetAskMemory } from '@/lib/retention-cards';
+import { WelcomeBackCard, WidgetAskCard } from '@/components/RetentionCards';
 import { ALL_TRACKERS_ON, useTrackerPrefs } from '@/lib/tracker-prefs';
 import { syncReminders } from '@/lib/reminders';
 import { type I18nKey, type Locale, useLocale, useT } from '@/i18n';
@@ -304,6 +306,8 @@ function TodayScreen({ onRetry }: { onRetry: () => void }) {
     profile: todayProfile,
     hasPriorLogs,
     loggedDays,
+    loggedDayKeys,
+    soFar,
     kcalWeekAvg,
     weighedInBeforeToday,
     todayWeightLb,
@@ -356,7 +360,39 @@ function TodayScreen({ onRetry }: { onRetry: () => void }) {
   // the slot and the note line (`TodayNote`).
   const recalibration = useRecalibration();
   const healthReconnect = useHealthReconnect(user?.uid);
-  const nudge = useTodayNudge(recalibration.digest.shouldSurface, healthReconnect.visible, reminderAskWanted, offerTour);
+  // Retention levers 5 and 8 (2026-12-17): the calm welcome back after 3+
+  // days away, and the one-time widget ask on the 2nd–7th logged day. Both
+  // take the single Nudge slot, so at most one card shows (5 > 3 > 8).
+  const lapseKey = useMemo(() => {
+    for (let i = loggedDayKeys.length - 1; i >= 0; i--) if (loggedDayKeys[i] < todayKey) return loggedDayKeys[i];
+    return null;
+  }, [loggedDayKeys, todayKey]);
+  const welcomeBack = useWelcomeBackMemory(user?.uid, todayKey);
+  const welcomeBackWanted = wantsWelcomeBack({
+    isToday,
+    todayEntries: todayLogs.length,
+    missedDays: missedDaysBeforeToday(loggedDayKeys, todayKey),
+    lapseKey,
+    dismissedFor: welcomeBack.dismissedFor,
+  });
+  const widgetAsk = useWidgetAskMemory(user?.uid, todayKey);
+  const widgetAskWanted =
+    widgetAsk.expanded ||
+    wantsWidgetAsk({
+      isToday,
+      todayEntries: todayLogs.length,
+      loggedDays,
+      seen: widgetAsk.seen,
+      otherAnsweredToday: widgetAsk.otherAnsweredToday,
+    });
+  const nudge = useTodayNudge(
+    recalibration.digest.shouldSurface,
+    healthReconnect.visible,
+    reminderAskWanted,
+    offerTour,
+    welcomeBackWanted,
+    widgetAskWanted,
+  );
   // Milestones are evaluated here because this is where the streak already
   // exists. Deliberately NOT part of `useTodayNudge`'s union — the note asks
   // for nothing, so it is a state readout and does not compete for that slot.
@@ -1302,6 +1338,17 @@ function TodayScreen({ onRetry }: { onRetry: () => void }) {
               onLog={() => router.navigate({ pathname: '/(app)', params: { openAdd: String(Date.now()) } } as Href)}
             />
           ) : null}
+          {/* Lever 5: back after 3+ days away. Same place as the first-meal
+              card (the two are exclusive: that one needs no log ever). */}
+          {nudge === 'welcomeBack' && lapseKey ? (
+            <WelcomeBackCard
+              onLog={() => {
+                welcomeBack.dismiss(lapseKey);
+                router.navigate({ pathname: '/(app)', params: { openAdd: String(Date.now()) } } as Href);
+              }}
+              onDismiss={() => welcomeBack.dismiss(lapseKey)}
+            />
+          ) : null}
           {/* Its successor once food is logged: the tour offered in one
               dismissible line. It no longer repeats "kcal left": the hero and
               the add toast already say it (UX round 2, U-HIER-3). */}
@@ -1491,6 +1538,12 @@ function TodayScreen({ onRetry }: { onRetry: () => void }) {
               )
             }
           />
+
+          {/* Lever 8: the widget ask, once — under the reminders ask, which
+              outranks it for the same slot. */}
+          {nudge === 'widgetAsk' ? (
+            <WidgetAskCard expanded={widgetAsk.expanded} onExpand={widgetAsk.expand} onDone={widgetAsk.done} />
+          ) : null}
 
           {/* Clears the + button at the foot of the list — and, while a
               workout is live, the "Workout · Resume" pill over the tab bar

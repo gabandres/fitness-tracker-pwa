@@ -33,6 +33,9 @@ import {
   type MeasurementProgress,
   isWorkoutMarkerRow,
   trailingKcalAverage,
+  foodDayKeys,
+  measurementSoFar,
+  type MeasurementSoFar,
 } from '@macrolog/core';
 import { useSubscription } from '@/lib/subscription';
 
@@ -188,6 +191,14 @@ export interface TodayState extends LogWrites {
   /** Distinct days with food in the window (bounded like `hasPriorLogs`) —
    *  the tour offer stops once a user has logged a few (S25 r2 TODAY-1). */
   loggedDays: number;
+  /** The days with food in the window, oldest first (core `foodDayKeys`) —
+   *  the week record, the welcome-back gap and the widget ask read them
+   *  (retention levers 5, 8, 9). Window-bound like `loggedDays`. */
+  loggedDayKeys: string[];
+  /** From the 7th logged day until measured mode opens: the average intake of
+   *  the complete days so far and the weigh-in direction (core
+   *  `measurementSoFar`) — NOT a maintenance estimate (ADR-0024). */
+  soFar: MeasurementSoFar | null;
   /** Average intake of the logged days among the 7 before today (core
    *  `trailingKcalAverage`), or null. Today shows it beside a plan's weekly
    *  guide. The 400-row window covers a week of logging many times over. */
@@ -602,9 +613,12 @@ export function useToday(): TodayState {
     () => logs.some((l) => l.calories > 0 && dayKeyAt(l.date, boundary) < todayKey),
     [logs, boundary, todayKey],
   );
-  const loggedDays = useMemo(
-    () => new Set(logs.filter((l) => l.calories > 0).map((l) => dayKeyAt(l.date, boundary))).size,
-    [logs, boundary],
+  const loggedDayKeys = useMemo(() => foodDayKeys(logs, (at) => dayKeyAt(at, boundary)), [logs, boundary]);
+  const loggedDays = loggedDayKeys.length;
+  const soFar = useMemo(
+    () =>
+      measurementSoFar({ progress: measurement, logs, weights, todayKey, dayKeyOf: (at) => dayKeyAt(at, boundary), dayComplete }),
+    [measurement, logs, weights, todayKey, boundary, dayComplete],
   );
   const kcalWeekAvg = useMemo(
     () => trailingKcalAverage(logs, (at) => dayKeyAt(at, boundary), todayKey),
@@ -787,6 +801,8 @@ export function useToday(): TodayState {
     hasPriorLogs,
     mealTimes,
     loggedDays,
+    loggedDayKeys,
+    soFar,
     kcalWeekAvg,
     weighedInBeforeToday,
     todayWeightLb,

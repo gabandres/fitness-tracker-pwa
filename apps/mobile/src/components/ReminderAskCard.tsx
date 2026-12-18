@@ -7,6 +7,7 @@ import { useLocale, useT } from '@/i18n';
 import * as haptics from '@/lib/haptics';
 import { getReminderSettings, setMealReminders, setRemindersEnabled } from '@/lib/reminders';
 import { reminderAskOpen } from '@/lib/today-gate';
+import { noteCardAnswered } from '@/lib/retention-cards';
 import { formatTime } from '@/lib/date-format';
 import { askedMeal, mealRemindersFromLogs, tailTimeFor, type MealKey } from '@macrolog/core';
 import { useThemedStyles, type Theme } from '@/lib/theme-context';
@@ -146,6 +147,7 @@ export function useReminderAsk(uid: string | undefined, ctx?: ReminderAskContext
       }
       await storeAnswer(uid, '1');
       setStored('1');
+      noteCardAnswered(uid, todayKey);
       setBusy(false);
       if (granted) {
         haptics.success();
@@ -156,7 +158,7 @@ export function useReminderAsk(uid: string | undefined, ctx?: ReminderAskContext
         setPhase('denied');
       }
     },
-    [uid, busy, todayMeals],
+    [uid, busy, todayMeals, todayKey],
   );
 
   // The first "Not now" waits for a later day (`reminderAskOpen`); the second
@@ -167,6 +169,7 @@ export function useReminderAsk(uid: string | undefined, ctx?: ReminderAskContext
     const value = stored == null && todayKey ? `later:${todayKey}` : '1';
     void storeAnswer(uid, value);
     setStored(value);
+    noteCardAnswered(uid, todayKey);
     setClosed(true);
   }, [uid, stored, todayKey]);
 
