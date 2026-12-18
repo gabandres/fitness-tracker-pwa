@@ -4,6 +4,14 @@ Entries below that cite "the row in `apps/mobile/AGENTS.md`" mean the OTA/build
 ledger, which moved verbatim to `apps/mobile/docs/fingerprint-ledger.md` on
 2026-09-14 (AGENTS.md keeps only the current-fingerprint table).
 
+## 2026-12-18 (evening) — Today ring caption full size on iOS cold launch (OTA)
+
+The hero's "kcal left" caption had `adjustsFontSizeToFit` and a fixed 17 pt line height; on a cold launch Fabric laid it
+out 16.99998 pt tall, no font fit the fixed line, and iOS fell to its 4 pt floor (`minimumFontScale` is not read by
+Fabric on iOS). iOS now drops the fixed line height. Verified on the simulator: 2/2 tiny before, 3/3 en + es + AX5 full
+size after. Mobile jest 4669 green. Published: iOS build 76 `6dd1bca1…`, Android vc 55 `c168d5f1…`, vc 54 `a3f7efd3…`,
+vc 53 `6570e872…`.
+
 ## 2026-12-18 (later still) — Built-in exercise names and cues follow the app language (OTA)
 
 Library and starter-template text was localized only when written, so a language switch left the old language on
