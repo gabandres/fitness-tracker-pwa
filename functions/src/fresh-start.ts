@@ -12,6 +12,7 @@ import {
   FRESH_START_MIN_IDLE_DAYS,
   DAY_MS,
   freshStartSkip,
+  isAdminUser,
   isExcludedAddress,
   landmarkAt,
   landmarkOffsets,
@@ -80,6 +81,9 @@ export interface FreshStartReport {
  * Set `FRESH_START_DRY_RUN=1` in the functions environment to log who would
  * be emailed without sending or stamping anything.
  */
+/** Pause after each send (Resend: 2 requests a second, account-wide). */
+const SEND_GAP_MS = 500;
+
 export async function runFreshStart(db: Firestore, nowMs = Date.now(), dryRun = process.env.FRESH_START_DRY_RUN === "1"): Promise<FreshStartReport | null> {
   const offsets = landmarkOffsets(nowMs);
   if (offsets.length === 0) return null;
@@ -108,7 +112,11 @@ export async function runFreshStart(db: Firestore, nowMs = Date.now(), dryRun = 
     report.examined++;
     try {
       const outcome = await considerOne(db, doc.id, doc.data(), nowMs, dryRun);
-      if (outcome === "sent") report.sent++;
+      if (outcome === "sent") {
+        report.sent++;
+        // Resend allows 2 requests a second, shared with the digest and nudges.
+        await new Promise((r) => setTimeout(r, SEND_GAP_MS));
+      }
       else if (outcome === "wouldSend") report.wouldSend++;
       else skip(outcome);
     } catch (err) {
@@ -164,7 +172,7 @@ async function considerOne(
   const user = await getAuth().getUser(uid).catch(() => null);
   const email = lifecycleRecipient(user);
   if (!user || !email) return "noAddress";
-  if (isExcludedAddress(email)) return "excludedAddress";
+  if (isExcludedAddress(email) || isAdminUser(user)) return "excludedAddress";
 
   const tz = tzOffsetOf(profile["timezoneOffsetMin"]);
   const [rows, answers] = await Promise.all([

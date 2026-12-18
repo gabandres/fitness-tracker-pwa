@@ -45,6 +45,12 @@ export const OWNER_EMAILS: readonly string[] = ["gabrielandresbermudez@gmail.com
  */
 const NOT_A_USER = [/@ignia\.fit$/i, /^maestro-/i, /^screenshots-/i, /@example\.(com|org|net)$/i, /\+test[^@]*@/i];
 
+/** An account holding the `admin` custom claim (`admin-claims.ts`): the
+ *  owner's accounts, whatever their address. Never mailed. */
+export function isAdminUser(user: { customClaims?: Record<string, unknown> | null } | null | undefined): boolean {
+  return user?.customClaims?.["admin"] === true;
+}
+
 export function isExcludedAddress(email: string): boolean {
   const e = email.trim().toLowerCase();
   return OWNER_EMAILS.includes(e) || NOT_A_USER.some((p) => p.test(e));
@@ -86,7 +92,7 @@ export const SURVEY_WINDOW_DAYS = 120;
 export const SURVEY_IDLE_DAYS = 7;
 
 export type SurveySkip =
-  | "synthetic" | "unsubscribed" | "outsideWindow" | "notActivated" | "stillLogging" | "alreadySurveyed";
+  | "synthetic" | "unsubscribed" | "outsideWindow" | "notActivated" | "stillLogging" | "alreadySurveyed" | "recentFreshStart";
 
 /** Why this user does NOT get the survey, or null when they do (address
  *  checks are separate: they need the Auth record). */
@@ -104,6 +110,10 @@ export function surveySkip(f: {
   if (f.totalLogs < ACTIVATED_LOGS) return "notActivated";
   if (f.lastLogMs == null || f.nowMs - f.lastLogMs < SURVEY_IDLE_DAYS * DAY_MS) return "stillLogging";
   if (f.latches.retentionSurveySentAt != null) return "alreadySurveyed";
+  // No survey the week after a fresh-start email: one mail a week at most.
+  if (f.latches.freshStartEmailAt != null && f.nowMs - f.latches.freshStartEmailAt < SURVEY_QUIET_DAYS * DAY_MS) {
+    return "recentFreshStart";
+  }
   return null;
 }
 

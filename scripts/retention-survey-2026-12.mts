@@ -44,6 +44,7 @@ import { unsubscribeUrl } from '../functions/src/unsubscribe.ts';
 import {
   DAY_MS,
   SURVEY_WINDOW_DAYS,
+  isAdminUser,
   isExcludedAddress,
   latchPath,
   msOf,
@@ -109,7 +110,7 @@ for (let i = 0; i < pending.length; i += 100) {
     const user = byUid.get(c.uid);
     const email = lifecycleRecipient(user);
     if (!user || !email) { skip('noVerifiedAddress'); continue; }
-    if (isExcludedAddress(email)) { skip('excludedAddress'); continue; }
+    if (isExcludedAddress(email) || isAdminUser(user)) { skip('excludedAddress'); continue; }
     recipients.push({ ...c, email, displayName: c.displayName ?? user.displayName ?? null });
   }
 }

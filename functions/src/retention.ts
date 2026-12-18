@@ -4,6 +4,7 @@ import {
   CLASSIC_KEYS,
   CLASSIC_WINDOWS,
   EARLY_READ_DAYS,
+  dayOver,
   dayRangeMs,
   foldEarlyFacts,
   noLogFacts,
@@ -544,7 +545,10 @@ export async function computeRetentionCohorts(
         return [k, facts.lastLogAt != null && facts.lastLogAt.toMillis() - signupMs >= n * DAY_MS];
       }),
     ) as EarlyUser["unbounded"];
-    earlyUsers.push({ facts: early, activated, ageDays, unbounded });
+    const classicOver = Object.fromEntries(
+      CLASSIC_KEYS.map((k) => [k, dayOver(CLASSIC_WINDOWS[k][1], signupMs, tz, now.getTime())]),
+    ) as EarlyUser["classicOver"];
+    earlyUsers.push({ facts: early, activated, ageDays, unbounded, classicOver });
 
     for (const n of CHECKPOINTS) {
       // Only users who have HAD the chance to reach day N belong in the

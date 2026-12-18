@@ -57,6 +57,8 @@ describe("survey recipients (lever 2)", () => {
     expect(surveySkip({ ...base, totalLogs: 2 })).toBe("notActivated");
     expect(surveySkip({ ...base, lastLogMs: NOW - 6 * DAY_MS })).toBe("stillLogging");
     expect(surveySkip({ ...base, latches: { ...NONE, retentionSurveySentAt: NOW - 90 * DAY_MS } })).toBe("alreadySurveyed");
+    expect(surveySkip({ ...base, latches: { ...NONE, freshStartEmailAt: NOW - 2 * DAY_MS } })).toBe("recentFreshStart");
+    expect(surveySkip({ ...base, latches: { ...NONE, freshStartEmailAt: NOW - 8 * DAY_MS } })).toBeNull();
   });
 });
 

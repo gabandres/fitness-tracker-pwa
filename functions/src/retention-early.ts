@@ -208,6 +208,9 @@ export interface EarlyUser {
   ageDays: number;
   /** The existing unbounded rule, per checkpoint. */
   unbounded: Record<ClassicKey, boolean>;
+  /** Has the classic window's LAST local day ended (`dayOver(window[1])`)?
+   *  Only then can a user count as not retained on the classic rule. */
+  classicOver: Record<ClassicKey, boolean>;
 }
 
 const CHECKPOINT_DAYS: Record<ClassicKey, number> = { d1: 1, d7: 7, d30: 30 };
@@ -224,8 +227,9 @@ export function summarizeEarly(users: readonly EarlyUser[]): EarlySummary {
 
   for (const u of users) {
     for (const k of CLASSIC_KEYS) {
-      // Same eligibility as the unbounded number: had the chance to reach day N.
-      if (u.ageDays < CHECKPOINT_DAYS[k]) continue;
+      // Eligible once the whole window is over (to day 2, 8, 31): counting
+      // earlier would read a user who logs on day 2 as lost on day 1.
+      if (!u.classicOver[k]) continue;
       all[k].eligible++;
       if (u.facts.c[k]) all[k].retained++;
       if (u.activated) {
@@ -242,11 +246,14 @@ export function summarizeEarly(users: readonly EarlyUser[]): EarlySummary {
       if (u.facts.a) {
         v2Count++;
         for (const k of ["d7", "d30"] as const) {
-          if (u.ageDays < CHECKPOINT_DAYS[k]) continue;
-          v2Unb[k].eligible++;
-          v2Cls[k].eligible++;
-          if (u.unbounded[k]) v2Unb[k].retained++;
-          if (u.facts.c[k]) v2Cls[k].retained++;
+          if (u.ageDays >= CHECKPOINT_DAYS[k]) {
+            v2Unb[k].eligible++;
+            if (u.unbounded[k]) v2Unb[k].retained++;
+          }
+          if (u.classicOver[k]) {
+            v2Cls[k].eligible++;
+            if (u.facts.c[k]) v2Cls[k].retained++;
+          }
         }
       }
     }

@@ -92,7 +92,21 @@ describe("summarizeEarly", () => {
     activated: false,
     ageDays: 60,
     unbounded: { d1: false, d7: false, d30: false },
+    classicOver: {
+      d1: (over.ageDays ?? 60) >= 3,
+      d7: (over.ageDays ?? 60) >= 9,
+      d30: (over.ageDays ?? 60) >= 32,
+    },
     ...over,
+  });
+
+  it("counts a classic checkpoint only once its whole window is over", () => {
+    const s = summarizeEarly([
+      // Day 1 of a D1 window that runs to day 2: not judged yet.
+      user({ logs: [0], ageDays: 1.5, classicOver: { d1: false, d7: false, d30: false } }),
+      user({ logs: [0, 2], ageDays: 3 }),
+    ]);
+    expect(s.classic.all.d1).toEqual({ retained: 1, eligible: 1 });
   });
 
   it("splits all and activated, with the unbounded rule's eligibility", () => {
