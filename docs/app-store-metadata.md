@@ -236,6 +236,31 @@ Ignia is not a medical device and does not provide medical advice.
 > page written to convert a store visitor, and it carries the browser fallback
 > for anyone who bounces off the install.
 
+### What's New — 1.2.12 · submitted 2026-12-18 with build 76
+
+`scripts/asc-release-version.mjs` carries this copy; keep the two in step.
+
+**en-US**
+
+```
+• Same as yesterday: log a meal you had yesterday again in one tap.
+• After your first log, Ignia offers one quiet reminder at that meal's time the next day. Change it or turn it off in Settings.
+• Your week reads "N of 7 days logged", your first week shows what you have averaged so far, and coming back after a break starts calmly with today.
+• Also since 1.2.11: plans with a calorie range and a weekly budget, vacation mode, a medication log, nutrition-label scanning, and clearer screens with better large-text support.es-MX• Igual que ayer: registra de nuevo con un toque una comida que comiste ayer.
+• Después de tu primer registro, Ignia te ofrece un recordatorio discreto a la hora de esa comida al día siguiente. Cámbialo o apágalo en Ajustes.
+• Tu semana dice "N de 7 días registrados", tu primera semana muestra tu promedio hasta ahora y, si vuelves después de una pausa, empiezas con calma por hoy.
+• Además desde 1.2.11: planes con un rango de calorías y un presupuesto semanal, modo vacaciones, registro de medicamentos, lectura de etiquetas nutricionales y pantallas más claras con mejor soporte para texto grande.
+```
+
+**es-MX**
+
+```
+• Igual que ayer: registra de nuevo con un toque una comida que comiste ayer.
+• Después de tu primer registro, Ignia te ofrece un recordatorio discreto a la hora de esa comida al día siguiente. Cámbialo o apágalo en Ajustes.
+• Tu semana dice "N de 7 días registrados", tu primera semana muestra tu promedio hasta ahora y, si vuelves después de una pausa, empiezas con calma por hoy.
+• Además desde 1.2.11: planes con un rango de calorías y un presupuesto semanal, modo vacaciones, registro de medicamentos, lectura de etiquetas nutricionales y pantallas más claras con mejor soporte para texto grande.
+```
+
 ### What's New — 1.2.11 · submitted 2026-11-06 with build 75
 
 `scripts/asc-release-version.mjs` carries this copy; keep the two in step.

@@ -31,17 +31,19 @@ if (!versionString || !buildNumber) {
   process.exit(2);
 }
 
-// 1.2.11 — the wording lives in docs/app-store-metadata.md ("What's New — 1.2.11");
+// 1.2.12 — the wording lives in docs/app-store-metadata.md ("What's New — 1.2.12");
 // this copy must match it. Earlier versions' text is in git history.
 const WHATS_NEW = {
   'en-US':
-    '• Steps that keep up: your daily steps now update from Apple Health in the background, about hourly, without opening Ignia. Today shows them against your usual count, Trends shows a 7-day average, and a trip lists its steps day by day.\n' +
-    '• Workouts that fit the gym you are in: pause and resume a workout, log each lift in kg or lb (remembered per gym), and swap a lift for an alternative in one tap.\n' +
-    '• Your data export now includes one row of steps per day.',
+    '• Same as yesterday: log a meal you had yesterday again in one tap.\n' +
+    '• After your first log, Ignia offers one quiet reminder at that meal\'s time the next day. Change it or turn it off in Settings.\n' +
+    '• Your week reads "N of 7 days logged", your first week shows what you have averaged so far, and coming back after a break starts calmly with today.\n' +
+    '• Also since 1.2.11: plans with a calorie range and a weekly budget, vacation mode, a medication log, nutrition-label scanning, and clearer screens with better large-text support.',
   'es-MX':
-    '• Pasos al día: tus pasos diarios ahora se actualizan desde Apple Health en segundo plano, más o menos cada hora, sin abrir Ignia. Hoy los compara con lo usual, Tendencias muestra un promedio de 7 días y un viaje lista sus pasos día por día.\n' +
-    '• Entrenamientos para el gimnasio donde estés: pausa y reanuda un entrenamiento, registra cada ejercicio en kg o lb (se recuerda por gimnasio) y cambia un ejercicio por una alternativa con un toque.\n' +
-    '• Tu exportación de datos ahora incluye una fila de pasos por día.',
+    '• Igual que ayer: registra de nuevo con un toque una comida que comiste ayer.\n' +
+    '• Después de tu primer registro, Ignia te ofrece un recordatorio discreto a la hora de esa comida al día siguiente. Cámbialo o apágalo en Ajustes.\n' +
+    '• Tu semana dice "N de 7 días registrados", tu primera semana muestra tu promedio hasta ahora y, si vuelves después de una pausa, empiezas con calma por hoy.\n' +
+    '• Además desde 1.2.11: planes con un rango de calorías y un presupuesto semanal, modo vacaciones, registro de medicamentos, lectura de etiquetas nutricionales y pantallas más claras con mejor soporte para texto grande.',
 };
 
 const OPEN = ['READY_FOR_REVIEW', 'WAITING_FOR_REVIEW', 'IN_REVIEW', 'UNRESOLVED_ISSUES'];

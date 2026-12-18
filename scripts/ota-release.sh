@@ -25,10 +25,10 @@ set -u
 # newest first, one pinned publish each: an older vc keeps its own runtime, and
 # an OTA pinned only to the newest reaches nobody on it. Drop a pair (here and
 # its AGENTS.md row) when the minimum is raised past it.
-IOS_RT="e6d2973e85038818ae56e1db6d9bd0fe1aaa016c"
-IOS_BIN="build 75 / 1.2.11"
-AND_RTS=("6f26faa42da537b52e03e25b3458e6a257b0b7a8" "e989353d992e38a829ca883290f99d5ad08d4479")
-AND_BINS=("vc 54 / 1.2.11" "vc 53 / 1.2.10")
+IOS_RT="240e18e0751f31152409b15c24b97abe5512fdf6"
+IOS_BIN="build 76 / 1.2.12"
+AND_RTS=("8a3752ae506e1a47e5d25e4392b5145dfc9e1ab2" "6f26faa42da537b52e03e25b3458e6a257b0b7a8" "e989353d992e38a829ca883290f99d5ad08d4479")
+AND_BINS=("vc 55 / 1.2.12" "vc 54 / 1.2.11" "vc 53 / 1.2.10")
 # Functions React Compiler skips today (apps/mobile/scripts/react-compiler-report.mjs).
 COMPILER_SKIPS_MAX=7
 

@@ -267,9 +267,10 @@ artifact"; which version is *live* is `STATUS.md`'s question.
 
 | Platform | Binary | Runtime fingerprint | Read from |
 |---|---|---|---|
+| Android | vc 55 / 1.2.12 (in Play review from 2026-12-18) | `8a3752ae506e1a47e5d25e4392b5145dfc9e1ab2` | the `.aab` |
 | Android | vc 54 / 1.2.11 | `6f26faa42da537b52e03e25b3458e6a257b0b7a8` | the `.aab` |
 | Android | vc 53 / 1.2.10 (the update-required minimum; OTAs until it is raised) | `e989353d992e38a829ca883290f99d5ad08d4479` | the `.aab` |
-| iOS | build 75 / 1.2.11 | `e6d2973e85038818ae56e1db6d9bd0fe1aaa016c` | the `.ipa` |
+| iOS | build 76 / 1.2.12 (in App Review from 2026-12-18; build 75 `e6d2973e…` is live until it clears and takes no more OTAs: the tree moved with the 1.2.12 bump) | `240e18e0751f31152409b15c24b97abe5512fdf6` | the `.ipa` |
 
 Which OTA is newest on which runtime is the ledger's top rows, not this
 section. **Only a value read

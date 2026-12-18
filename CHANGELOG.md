@@ -4,6 +4,31 @@ Entries below that cite "the row in `apps/mobile/AGENTS.md`" mean the OTA/build
 ledger, which moved verbatim to `apps/mobile/docs/fingerprint-ledger.md` on
 2026-09-14 (AGENTS.md keeps only the current-fingerprint table).
 
+## 2026-12-18 — Retention levers 1–9 shipped; 1.2.12 (iOS build 76, Android vc 55) to store review
+
+The plan is `docs/research/retention-levers.md` (2026-12-17). Merged as `retention-server` and `retention-mobile`
+(`d1d6a0fe`), all suites green (core 3127, mobile jest 4638, web 78 with `--no-experimental-webstorage`: on Node 26
+three specs fail only because Node's own `localStorage` shadows jsdom's).
+- **Server** (`hourlyTasks` + hosting deployed): lever 1, classic D1/D7/D30, first-week logged days and two-day
+  activation in `config/retention` (frozen facts in `config/retentionEarly`), shown on `/admin`; lever 6, the
+  fresh-start email to activated users idle 7–30 days, on a Monday or the 1st, once (`freshStart`).
+- **Lever 2**, `scripts/retention-survey-2026-12.mts --send`: "What made you stop logging?" to 27 (en 26, es-PR 1;
+  53 not activated, 4 synthetic, 2 unsubscribed, 4 still logging); 0 failed; a re-run finds 0 (all stamped).
+- **Mobile** (OTA, then embedded in 1.2.12): lever 3, the reminder ask after the first log at that meal's time
+  tomorrow; 4, "Same as yesterday" on an empty meal slot; 5, "Welcome back. Start with today." after 3+ missed days;
+  7, the first week's "So far" line; 8, the widget ask with a picture; 9, "N of 7 days logged this week".
+- **Cuadre** (Z:\portfolio `a2a3885`, deployed): Ignia's "Who came back" card adds classic retention, the first
+  week's logged days and two-day activation.
+
+Published from the PC: iOS group `6993328b…` (`e6d2973e…`, build 75's last), Android vc 54 `3b1f199d…`, vc 53
+`5e4f9f00…`.
+
+**1.2.12** (`c404d713`, the version bump; native unchanged): iOS build 76 (`240e18e0…`, the build Mac's first iOS
+binary, Xcode 27C47) submitted to App Review with new What's New and review notes (the old notes still described
+1.2.1); Android vc 55 (`8a3752ae…`) to Play production (`--complete`, 158 countries) and alpha. Both carry the
+retention JS in the embedded bundle (a fresh install's first session is where the reminder ask fires) and the
+IGNIA-MOBILE-13 fix. From here iOS OTAs reach build 76 only.
+
 ## 2026-12-14 — Train round 2, Dropbox app, OTA
 
 Train round 2 (`docs/audits/train-audit-2026-12-14.md` § Round 2), `b89bdb1f`:
