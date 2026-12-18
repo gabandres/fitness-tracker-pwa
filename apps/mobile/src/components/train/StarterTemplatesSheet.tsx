@@ -336,12 +336,12 @@ export function StarterTemplatesSheet({
     const preview = starterPreview(seed, locale);
     const advanced = isClusterSeed(seed);
     return (
-      <View key={seed.key} style={styles.tplRow} testID={`starter-row-${seed.key}`}>
+      <View key={seed.key} style={[styles.tplRow, stacked && styles.tplRowStacked]} testID={`starter-row-${seed.key}`}>
         {/* The row's content is its LABEL, one stop: it sat in the Add
             button's hint, so with hints off a starter was only "Add
             Push Day" — what H8 fixed on the template cards (H-N8). */}
         <Touchable
-          style={styles.tplMain}
+          style={[styles.tplMain, stacked && styles.tplMainStacked]}
           onPress={() => openPreview(seed.key)}
           accessibilityRole="button"
           accessibilityLabel={[name, advanced ? t('train.starterAdvanced') : null, spokenDesc, count, preview].filter(Boolean).join(', ')}
@@ -369,7 +369,7 @@ export function StarterTemplatesSheet({
             sheet no first choice. "Add all 3", the plan, is the one
             filled button. */}
         <Touchable
-          style={[styles.tplStart, styles.starterAddOutline]}
+          style={[styles.tplStart, styles.starterAddOutline, stacked && styles.tplStartStacked]}
           onPress={() => use(seed)}
           disabled={busyKey != null}
           accessibilityRole="button"

@@ -31,6 +31,7 @@
  */
 import type {
   LogStyle,
+  SessionExercise,
   SetKind,
   SetStructure,
   WorkoutSession,
@@ -38,6 +39,7 @@ import type {
   WorkoutTemplate,
 } from './workout';
 import { isLoggedSet } from './workout';
+import { sideOf } from './side-tracks';
 import { isWorkingSet } from './workout-progression';
 import { toDisplayLoad } from './load-units';
 import { MIDNIGHT, dayKeyAt, type DayBoundary } from './day-boundary';
@@ -267,6 +269,38 @@ export function countToAccept(
   const own = set.targetReps ?? previous?.reps;
   if (own != null) return own;
   return (set.kind ?? 'working') === 'working' ? exerciseTargetReps : undefined;
+}
+
+/**
+ * The reps the call EXPECTS on this row, when the row holds the load the call
+ * raised it to — what an empty reps field offers and a tick accepts in place
+ * of last time's count (UX round 7, r2-session-P-MOB-A37-1). The card said
+ * "17.5 lb, expected about 8 reps" over a field offering the 14 done at 15,
+ * and one tap stored 14 at 17.5 as a new best nobody lifted. Last time's
+ * reps are last time's LOAD's reps (ADR-0041 §3 repeats a set: both numbers
+ * or neither).
+ *
+ * Only an `add-load` call with an estimate, on a read row (working /
+ * activation) with no prescription of its own, at exactly the called load and
+ * not the load last time: a lifter who types another weight is back to last
+ * time's numbers. An L/R lift reads the row's own side.
+ *
+ * @param previous last time's row, ALREADY filtered by `previousToAccept`
+ */
+export function expectedReps(
+  ex: Pick<SessionExercise, 'recommendation' | 'sideRecommendations' | 'logStyle'>,
+  set: Pick<WorkoutSet, 'kind' | 'weight' | 'plate' | 'targetReps' | 'label'>,
+  previous: Pick<WorkoutSet, 'weight'> | undefined,
+): number | undefined {
+  if ((ex.logStyle ?? 'weight-reps') !== 'weight-reps' || set.targetReps != null || set.plate != null) return undefined;
+  const kind = set.kind ?? 'working';
+  if (kind !== 'working' && kind !== 'activation') return undefined;
+  const side = sideOf(set.label);
+  const call = (side ? ex.sideRecommendations?.[side] : undefined) ?? ex.recommendation;
+  if (call?.action !== 'add-load' || call.load == null || call.predictedReps == null || call.predictedReps < 1) return undefined;
+  const near = (a: number | undefined, b: number) => a != null && Math.abs(a - b) < 0.01;
+  if (!near(set.weight, call.load) || previous?.weight == null || near(previous.weight, call.load)) return undefined;
+  return call.predictedReps;
 }
 
 /**

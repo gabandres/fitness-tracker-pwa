@@ -171,6 +171,18 @@ export function useDoneKeyProps() {
   };
 }
 
+/** {@link useDoneKeyProps} for a number field with another one after it: the
+ *  same toolbar, its button reading "Next". The caller moves the focus in
+ *  `onSubmitEditing`. */
+export function useNextKeyProps() {
+  const t = useT();
+  return {
+    returnKeyType: 'next' as const,
+    submitBehavior: 'submit' as const,
+    ...(Platform.OS === 'ios' ? { inputAccessoryViewButtonLabel: t('tour.next') } : {}),
+  };
+}
+
 const createStyles = ({ colors }: Theme) => StyleSheet.create({
   bar: {
     flexDirection: 'row',

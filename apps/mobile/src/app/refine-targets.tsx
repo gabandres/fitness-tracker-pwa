@@ -22,7 +22,7 @@ import {
   isPlausibleHeightIn,
 } from '@macrolog/core';
 import { DetailScrollView } from '@/components/DetailHeader';
-import { heightBandFor, inchesOutOfRange, parseHeightInput } from '@/app/onboarding';
+import { heightBandFor, heightUnfinished, inchesOutOfRange, parseHeightInput } from '@/app/onboarding';
 import { useUnitSystem } from '@/lib/use-unit-system';
 import { useActivitySuggestion } from '@/lib/activity-suggestion';
 import { useAuth } from '@/lib/auth';
@@ -392,7 +392,7 @@ export default function RefineTargets() {
                 </View>
               </View>
             )}
-            {heightTyped && !heightValid ? (
+            {heightTyped && !heightValid && !heightUnfinished(unitSystem, { feet, inches }) ? (
               <Text style={styles.error} accessibilityRole="alert" accessibilityLiveRegion="polite" testID="refine-height-error">
                 {!metric && inchesOutOfRange(inches)
                   ? t('onboarding.heightInchesRange')

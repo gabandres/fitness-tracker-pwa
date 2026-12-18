@@ -4,6 +4,23 @@ Entries below that cite "the row in `apps/mobile/AGENTS.md`" mean the OTA/build
 ledger, which moved verbatim to `apps/mobile/docs/fingerprint-ledger.md` on
 2026-09-14 (AGENTS.md keeps only the current-fingerprint table).
 
+## 2026-12-18 (night) — UX round 7: the open High and Medium findings (JS only)
+
+38 of the 40 open High and Medium findings fixed, one partly, one waiting for a binary. Nothing here was seen on a
+device; round 8 checks it.
+- **Cloud export** (admin-gated): once connected, the status and Export now lead; the schedule shows only when connected,
+  with the system time picker and the first/next export; each error sits beside its control, once; Disconnect is last.
+- **Train**: a raised load offers the reps estimated for it, in the row and on the rest timer (core `expectedReps`,
+  ADR-0041 §3); the preview counts L/R work in rounds, as the editor does; units on every load in a call's reason; Finish
+  says "Next weights" while the calls are below the fold; seed names follow the language in Finish and the effort sheet.
+- **Large text**: barcode, Trends rows, starters, exercise and past-session tiles, relog and the Today retention cards
+  stack instead of splitting words.
+- **Today and first run**: the copy-a-meal chip is spoken with the words it shows (High); blank inches count as 0; number
+  fields have Next. Android re-applies the status bar style after launch and on resume (likely cause, not proved).
+- **es-PR and pt-BR**: cluster terms, portion words, "Escríbelo", gender in the barcode hint; es-PR Trends copy is shorter.
+- **Open**: es-PR Trends length (`t-trends-M-LEN-2-1`) is shortened by copy only; under two screens for certain needs a
+  card collapsed or moved (owner). The widget label (`t-today-X-ignia-03-2`) is in `app.json`, so it needs a binary.
+
 ## 2026-12-18 (evening, later) — Cloud export: lowering "Daily files to keep" asks first (OTA)
 
 Owner's call on UX round-7 `ignia-c-connected-OQ-1`: a lower keep count now confirms ("Keep only the newest {n} daily

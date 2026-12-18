@@ -7,6 +7,7 @@ import {
   previousSets,
   previousToAccept,
   countToAccept,
+  expectedReps,
   scaffoldKindsFor,
   templateLastPerformed,
 } from './train-plan';
@@ -150,6 +151,37 @@ describe('previousToAccept', () => {
 
   it('nothing at that position stays nothing', () => {
     expect(previousToAccept(undefined, set({ kind: 'working' }))).toBeUndefined();
+  });
+});
+
+describe('expectedReps — a raised load offers the reps the call expects there (UX r7 P-MOB-A37-1)', () => {
+  const call = { action: 'add-load', load: 17.5, predictedReps: 8 };
+  const ex = { logStyle: 'weight-reps' as const, recommendation: call };
+  const row = set({ kind: 'activation', weight: 17.5 });
+  const last = set({ kind: 'activation', weight: 15, reps: 14 });
+
+  it('the raised load, last time lighter: the estimate, not the 14 done at 15', () => {
+    expect(expectedReps(ex, row, last)).toBe(8);
+    expect(expectedReps(ex, set({ kind: 'working', weight: 17.5 }), last)).toBe(8);
+  });
+
+  it('nothing when last time was at that load, or there was no last time', () => {
+    expect(expectedReps(ex, row, set({ weight: 17.5, reps: 9 }))).toBeUndefined();
+    expect(expectedReps(ex, row, undefined)).toBeUndefined();
+  });
+
+  it('nothing at any other load, on a prescribed set, a mini, a hold, or a call with no estimate', () => {
+    expect(expectedReps(ex, set({ kind: 'activation', weight: 15 }), last)).toBeUndefined();
+    expect(expectedReps(ex, set({ kind: 'activation', weight: 17.5, targetReps: 10 }), last)).toBeUndefined();
+    expect(expectedReps(ex, set({ kind: 'mini', weight: 17.5 }), last)).toBeUndefined();
+    expect(expectedReps({ ...ex, recommendation: { ...call, action: 'hold' } }, row, last)).toBeUndefined();
+    expect(expectedReps({ ...ex, recommendation: { action: 'add-load', load: 17.5 } }, row, last)).toBeUndefined();
+  });
+
+  it('an L/R lift reads its own side', () => {
+    const sided = { logStyle: 'weight-reps' as const, sideRecommendations: { L: call, R: { action: 'add-load', load: 20, predictedReps: 9 } } };
+    expect(expectedReps(sided, set({ kind: 'activation', weight: 20, label: 'R' }), last)).toBe(9);
+    expect(expectedReps(sided, set({ kind: 'activation', weight: 17.5, label: 'R' }), last)).toBeUndefined();
   });
 });
 

@@ -264,18 +264,32 @@ export function useCloudExport(uid: string | undefined) {
       return;
     }
     const fallbackTz = deviceTimeZone() ?? 'UTC';
+    // Ready once BOTH docs have answered (or failed): the layout turns on the
+    // connection, and settings alone drew the not-connected page for a moment
+    // to someone who is connected.
+    const waiting = new Set(['settings', 'status']);
+    const arrived = (doc: string) => {
+      waiting.delete(doc);
+      if (waiting.size === 0) setReady(true);
+    };
     const offSettings = onSnapshot(
       settingsDoc(uid),
       (snap) => {
         setSettings(normalizeCloudExportSettings(snap.data(), fallbackTz));
-        setReady(true);
+        arrived('settings');
       },
-      () => setReady(true),
+      () => arrived('settings'),
     );
     const offStatus = onSnapshot(
       statusDoc(uid),
-      (snap) => setStatus(toStatusView(snap.data())),
-      () => setStatus({ connected: false }),
+      (snap) => {
+        setStatus(toStatusView(snap.data()));
+        arrived('status');
+      },
+      () => {
+        setStatus({ connected: false });
+        arrived('status');
+      },
     );
     return () => {
       offSettings();

@@ -100,6 +100,11 @@ export const createStyles = ({ colors, scheme, shadow }: Theme) => StyleSheet.cr
   heroLinkText: { fontSize: font.small, color: colors.heroText, fontWeight: '700' },
   // Wraps beside its icons rather than pushing the chevron out (UX r4).
   heroLinkTextShrink: { flexShrink: 1, textAlign: 'center' },
+  // Large text: a full-width row and a text of known width. Centred on its own
+  // width, Android kept the one-line height and lost "muscle" off "Sets per
+  // muscle" (UX r7 t-train-M-TRUNC-1-1).
+  heroLinkWide: { alignSelf: 'stretch', paddingHorizontal: 0 },
+  heroLinkTextFill: { flexGrow: 1, flexBasis: 0 },
   startBtn: { backgroundColor: colors.ink, borderRadius: radius.md, paddingVertical: space.lg, alignItems: 'center' },
   startBtnText: { color: colors.onInk, fontWeight: '700', fontSize: font.h3 },
   // Start as the secondary choice (S25 r14 F1): outlined, as a starter's Add.
@@ -296,7 +301,10 @@ export const createStyles = ({ colors, scheme, shadow }: Theme) => StyleSheet.cr
   // screen has — which is the LG VS988, the narrowest device this ships to.
   // Flexing the two number cells makes the row fit any width by construction
   // instead of by a measurement that only held on one phone.
-  setInputCell: { flex: 1, minWidth: 44, textAlign: 'center' },
+  // 40, not 44: on a 360dp Android screen the row's minimums came to 8dp more
+  // than the card holds, and the card cut them off the tick box (UX round 7,
+  // r2-session-M-TRUNC-1-1). The row is 44+ tall and the field keeps its slop.
+  setInputCell: { flex: 1, minWidth: 40, textAlign: 'center' },
   // A full target WIDE as well as tall (R1; it was 37-38pt and passed only on
   // the WCAG spacing exception, F13). Paid for by the set number (−6) and
   // PREVIOUS (−4), so the row's fixed width did not grow on either platform.
@@ -483,6 +491,10 @@ export const createStyles = ({ colors, scheme, shadow }: Theme) => StyleSheet.cr
     paddingVertical: space.md,
   },
   tplMain: { flex: 1, gap: 2 },
+  /** Large text: the row's button under its text, not beside it. */
+  tplRowStacked: { flexDirection: 'column', alignItems: 'stretch' },
+  tplMainStacked: { flex: 0 },
+  tplStartStacked: { alignItems: 'center' },
   /** The template card's text beside its chevron (S25 r3 TR-15). */
   tplMainRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   /** A template row as a card: the edit button and Start on top, the "Next
@@ -959,6 +971,9 @@ export const createStyles = ({ colors, scheme, shadow }: Theme) => StyleSheet.cr
     gap: 2,
   },
   prRow: { flexDirection: 'row', gap: space.sm, marginTop: space.sm },
+  // Large text: one record a line, so no label splits mid-word.
+  prRowStacked: { flexDirection: 'column' },
+  prCardStacked: { flex: 0 },
   prCard: {
     flex: 1,
     backgroundColor: colors.card,
@@ -1085,7 +1100,8 @@ export const createStyles = ({ colors, scheme, shadow }: Theme) => StyleSheet.cr
   // Non-interactive, and styled to say so: it is the number to match or beat,
   // not a field. Right-aligned against the input beside it so the two read as
   // a comparison rather than as two entries.
-  setPrevCell: { width: 52, paddingHorizontal: 2 },
+  // It gives way first on a narrow row; its text shrinks to fit.
+  setPrevCell: { width: 52, minWidth: 40, flexShrink: 1, paddingHorizontal: 2 },
   // `small`, not `tiny` (S25 round 2, Train-17): at 11 pt the muted PREV
   // read as disabled in the dark theme; it still shrinks to fit its column.
   setPrevText: { fontSize: font.small, color: colors.muted, textAlign: 'center', fontVariant: ['tabular-nums'] },
@@ -1264,6 +1280,9 @@ export const createStyles = ({ colors, scheme, shadow }: Theme) => StyleSheet.cr
     borderTopWidth: 1,
     borderTopColor: colors.line,
   },
+  // "Next weights ⌄" over Complete while they are below the fold.
+  finishMore: { minHeight: TARGET, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space.xs, marginTop: -space.sm },
+  finishMoreText: { fontSize: font.small, color: colors.teal, fontWeight: '700' },
   // Complete alone in a column: `finishBtn` is flex: 1 for a button row.
   finishFooterBtn: { flex: 0 },
   finishDiscardBtn: { minHeight: TARGET, alignItems: 'center', justifyContent: 'center' },

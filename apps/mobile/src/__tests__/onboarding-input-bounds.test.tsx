@@ -58,6 +58,7 @@ jest.mock('expo-router', () => ({
 import Onboarding, {
   ageGateOpen,
   heightBandFor,
+  heightUnfinished,
   keyboardOffsetFor,
   parseHeightInput,
   weightInBand,
@@ -109,7 +110,19 @@ describe('pure gates', () => {
     expect(parseHeightInput('metric', { cm: 'abc', feet: '', inches: '' })).toBeNull();
     expect(parseHeightInput('us', { cm: '175', feet: '5', inches: '9' })).toBe(69);
     expect(parseHeightInput('us', { cm: '', feet: '6', inches: '0' })).toBe(72);
-    expect(parseHeightInput('us', { cm: '', feet: '5', inches: '' })).toBeNull();
+    // UX r7 U-WALK-3-1: blank inches beside a typed feet box are 0.
+    expect(parseHeightInput('us', { cm: '', feet: '5', inches: '' })).toBe(60);
+    expect(parseHeightInput('us', { cm: '', feet: '', inches: '9' })).toBeNull();
+    expect(parseHeightInput('us', { cm: '', feet: '5', inches: 'x' })).toBeNull();
+  });
+
+  it('heightUnfinished: a box still blank that could bring it into the band is asked for, not refused', () => {
+    expect(heightUnfinished('us', { feet: '3', inches: '' })).toBe(true); // 3 ft 4 in and up is fine
+    expect(heightUnfinished('us', { feet: '', inches: '9' })).toBe(true);
+    expect(heightUnfinished('us', { feet: '5', inches: '' })).toBe(false); // already a height
+    expect(heightUnfinished('us', { feet: '9', inches: '' })).toBe(false); // out whatever follows
+    expect(heightUnfinished('us', { feet: '3', inches: '2' })).toBe(false);
+    expect(heightUnfinished('metric', { feet: '', inches: '9' })).toBe(false);
   });
 
   it('heightBandFor: quotes HEIGHT_IN_MIN..MAX in the user\'s unit', () => {

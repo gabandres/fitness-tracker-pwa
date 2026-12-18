@@ -209,6 +209,7 @@ export function StartView({
   // ignia-t-train-P-MOB-A14-1): at 16/14 dp beside AX5 text the row read as
   // plain text, not a link.
   const linkGlyph = useLegendGlyphScale();
+  const wideLink = useStacked();
   // "Empty workout" / "Log a run" one per line once two no longer fit side by
   // side (UX r5 ignia-t-train-P-IOS-01-2: at AX5 both ran off the edges).
   const stackLinks = useStacked();
@@ -513,14 +514,14 @@ export function StartView({
               under the tab bar. */}
           {audit.clusters > 0 || audit.straightSets > 0 || plansVolume ? (
             <Touchable
-              style={styles.heroLink}
+              style={[styles.heroLink, wideLink && styles.heroLinkWide]}
               onPress={() => setVolumeOpen(true)}
               accessibilityRole="button"
               accessibilityLabel={t('train.volume.open')}
               testID="weekly-volume-open"
             >
               <Ionicons name="stats-chart-outline" size={Math.round(16 * linkGlyph)} color={colors.heroText} testID="weekly-volume-icon" />
-              <Text style={[styles.heroLinkText, styles.heroLinkTextShrink]}>{t('train.volume.open')}</Text>
+              <Text style={[styles.heroLinkText, styles.heroLinkTextShrink, wideLink && styles.heroLinkTextFill]}>{t('train.volume.open')}</Text>
               <Ionicons name="chevron-forward" size={Math.round(14 * linkGlyph)} color={colors.heroMuted} testID="weekly-volume-chevron" />
             </Touchable>
           ) : null}

@@ -116,6 +116,9 @@ falls back to what was actually done, reps **and load**: a repeated set at no
 weight is not a record of the set that was performed. Nothing is pre-filled as
 a *value*, so abandoning a session mid-way still records only what was done,
 and typed input always wins.
+(2026-12-18, UX round 7: when the card calls a HIGHER load than last time's and
+gives an estimate, the row offers that estimate, not last time's reps at the
+lighter load: core `expectedReps`.)
 
 **4. One always-visible action per exercise; the rest behind `⋯`.** The card
 keeps `+ Add set` — burying the most frequent action to tidy the rarest ones is

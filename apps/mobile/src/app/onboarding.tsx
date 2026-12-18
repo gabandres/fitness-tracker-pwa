@@ -43,6 +43,7 @@ import {
   weightBoundsFor,
 } from '@macrolog/core';
 import { ConfirmHost, confirm } from '@/components/ConfirmSheet';
+import { useDoneKeyProps, useNextKeyProps } from '@/components/KeyboardBar';
 import { useAuth } from '@/lib/auth';
 import { db } from '@/lib/firebase';
 import { getAllDailyWeights, getLatestDailyWeight, getRecentLogs, saveOnboardingV2, setUnitSystem } from '@/lib/ledger';
@@ -161,11 +162,25 @@ export function parseHeightInput(
     return inches == null ? null : Math.round(inches);
   }
   const ft = intOrNull(input.feet);
-  const inch = intOrNull(input.inches);
+  // A blank inches box beside a typed feet one is 0: someone exactly 5 ft tall
+  // was stopped with a range they already met (UX r7, U-WALK-3-1).
+  const inch = input.inches.trim() === '' ? 0 : intOrNull(input.inches);
   // 0–11 only: "5 ft 14 in" is not a height anyone means, and folding it into
   // 74 in silently saved a number the user never typed (audit 2026-10-15).
   // `inchesOutOfRange` lets the screens say why it was refused.
   return ft != null && inch != null && !inchesOutOfRange(input.inches) ? ft * 12 + inch : null;
+}
+
+/**
+ * A US height still being typed: the box left blank could bring it into the
+ * band ("3" ft needs 4 in or more; inches typed first need their feet). The
+ * screens ask for it instead of calling it out of range.
+ */
+export function heightUnfinished(unitSystem: UnitSystem, input: { feet: string; inches: string }): boolean {
+  if (unitSystem === 'metric' || inchesOutOfRange(input.inches)) return false;
+  const ft = intOrNull(input.feet);
+  if (input.feet.trim() === '') return intOrNull(input.inches) != null;
+  return input.inches.trim() === '' && ft != null && !isPlausibleHeightIn(ft * 12) && isPlausibleHeightIn(ft * 12 + 11);
 }
 
 /** The inches box holds a whole number above 11 — refused by
@@ -345,12 +360,15 @@ export default function Onboarding() {
   // How we got this (FR-3): the basis, floor and protein lines, folded.
   const [howOpen, setHowOpen] = useState(false);
   // Return-key chain through the body step's fields (FR-2).
+  const nextKey = useNextKeyProps();
+  const doneKey = useDoneKeyProps();
   const inchesRef = useRef<TextInput>(null);
   const ageRef = useRef<TextInput>(null);
 
   const metric = unitSystem === 'metric';
   const heightIn = parseHeightInput(unitSystem, { cm: heightCm, feet, inches });
   const heightTyped = metric ? heightCm.trim() !== '' : feet.trim() !== '' || inches.trim() !== '';
+  const heightPending = heightUnfinished(unitSystem, { feet, inches });
   const ageNum = intOrNull(age);
   const heightValid = isPlausibleHeightIn(heightIn);
   const ageValid = isPlausibleAge(ageNum);
@@ -605,7 +623,7 @@ export default function Onboarding() {
     if (step === 'weight') return weight.trim() === '' ? t('onboarding.needWeight') : null;
     if (step === 'body') {
       if (sex == null) return t('onboarding.needSex');
-      if (!heightTyped) return t('onboarding.needHeight');
+      if (!heightTyped || heightPending) return t('onboarding.needHeight');
       if (!ageTyped) return t('onboarding.needAge');
       return null;
     }
@@ -1138,8 +1156,7 @@ export default function Onboarding() {
                         keyboardType="numeric"
                         value={heightCm}
                         onChangeText={setHeightCm}
-                        returnKeyType="next"
-                        submitBehavior="submit"
+                        {...nextKey}
                         onSubmitEditing={() => ageRef.current?.focus()}
                         maxLength={5}
                         accessibilityLabel={t('onboarding.heightCm')}
@@ -1158,8 +1175,7 @@ export default function Onboarding() {
                         keyboardType="numeric"
                         value={feet}
                         onChangeText={setFeet}
-                        returnKeyType="next"
-                        submitBehavior="submit"
+                        {...nextKey}
                         onSubmitEditing={() => inchesRef.current?.focus()}
                         maxLength={1}
                         accessibilityLabel={t('refine.feet')}
@@ -1176,8 +1192,7 @@ export default function Onboarding() {
                         keyboardType="numeric"
                         value={inches}
                         onChangeText={setInches}
-                        returnKeyType="next"
-                        submitBehavior="submit"
+                        {...nextKey}
                         onSubmitEditing={() => ageRef.current?.focus()}
                         maxLength={2}
                         accessibilityLabel={t('refine.inches')}
@@ -1187,7 +1202,7 @@ export default function Onboarding() {
                     </View>
                   </View>
                 )}
-                {heightTyped && !heightValid ? (
+                {heightTyped && !heightValid && !heightPending ? (
                   <Text style={styles.fieldError} accessibilityRole="alert" accessibilityLiveRegion="polite" testID="onboarding-height-error">
                     {!metric && inchesOutOfRange(inches)
                       ? t('onboarding.heightInchesRange')
@@ -1206,7 +1221,7 @@ export default function Onboarding() {
                   keyboardType="numeric"
                   value={age}
                   onChangeText={setAge}
-                  returnKeyType="done"
+                  {...doneKey}
                   onSubmitEditing={() => {
                     if (bodyComplete) go(1);
                   }}
@@ -1560,6 +1575,7 @@ function PlanStat({
   colors: Theme['colors'];
   testID: string;
 }) {
+  const doneKey = useDoneKeyProps();
   return (
     <View style={styles.planStat}>
       {editing ? (
@@ -1572,7 +1588,7 @@ function PlanStat({
           maxFontSizeMultiplier={1.4}
           autoFocus
           selectTextOnFocus
-          returnKeyType="done"
+          {...doneKey}
           onSubmitEditing={onBlur}
           accessibilityLabel={label}
           testID={`${testID}-input`}

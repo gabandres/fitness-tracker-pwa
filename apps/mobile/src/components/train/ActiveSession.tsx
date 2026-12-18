@@ -2057,7 +2057,7 @@ export function ActiveSession({
         visible={sheetSet != null}
         set={sheetSet}
         label={sheetLabel}
-        name={sheetEx?.name}
+        name={sheetEx ? localizeSeedExerciseName(sheetEx.name, locale) : undefined}
         kinds={setSheet ? setKindsFor(setSheet.exerciseIndex).kinds : undefined}
         moreKinds={setSheet ? setKindsFor(setSheet.exerciseIndex).more : undefined}
         rirOnly={setSheet?.rirOnly === true}

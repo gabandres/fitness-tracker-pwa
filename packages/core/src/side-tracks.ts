@@ -22,7 +22,7 @@ import type { PlannedSet, SessionExercise, Side, TemplateExercise, WorkoutSet } 
 
 export const SIDES: readonly Side[] = ['L', 'R'];
 
-const sideOf = (label: string | undefined): Side | undefined => {
+export const sideOf = (label: string | undefined): Side | undefined => {
   const l = label?.trim();
   return l === 'L' || l === 'R' ? l : undefined;
 };

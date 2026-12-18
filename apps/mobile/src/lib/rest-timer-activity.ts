@@ -3,6 +3,7 @@ import {
   CLUSTER_ESTIMATE_SEC,
   DEFAULT_TRANSITION_REST_SEC,
   countToAccept,
+  expectedReps,
   previousHistory,
   formatLoad,
   previousSets,
@@ -487,7 +488,8 @@ function dictFor(locale: string) {
 /**
  * What ticking this row in the app would log, or `null` when the tick would
  * stop and ask instead — the same rules `SetRow`'s tick follows: a typed (or
- * stored) count wins, else core `countToAccept` (prescription → last time's
+ * stored) count wins, else the reps a raised load's call expects (core
+ * `expectedReps`), else core `countToAccept` (prescription → last time's
  * same-kind row → the lift's target reps); a weighted lift takes its stored
  * load, else last time's; nothing to offer → not plannable (the app would
  * focus the field, so the Lock Screen must not guess).
@@ -498,6 +500,7 @@ function valuesFor(ex: SessionExercise, setIndex: number, previous: readonly Wor
   if (!set) return null;
   const prev = previousToAccept(previous[setIndex], set);
   const count = (style === 'time' ? set.durationSec : set.reps)
+    ?? expectedReps(ex, set, prev)
     ?? countToAccept(set, prev, style, ex.progression?.targetReps);
   if (count == null) return null;
   if (style === 'time') return { durationSec: count };
