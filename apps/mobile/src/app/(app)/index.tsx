@@ -329,7 +329,10 @@ function TodayScreen({ onRetry }: { onRetry: () => void }) {
   // The tour is offered here once food is logged, never pushed (S25 FR-5).
   const tourSeen = useTourSeen();
   const offerTour = shouldOfferTour({ seen: tourSeen, isToday, everLogged, loggedDays });
-  const reminderAsk = useReminderAsk(user?.uid);
+  // Lever 3 (2026-12-17): the ask names today's meal and a yes uses its time;
+  // a "Not now" comes back once from the 3rd logged day.
+  const todayMeals = useMemo(() => todayLogs.filter((l) => l.calories > 0), [todayLogs]);
+  const reminderAsk = useReminderAsk(user?.uid, { loggedDays, todayKey, todayMeals });
   const reminderAskWanted = wantsReminderAsk({
     isToday,
     everLogged,

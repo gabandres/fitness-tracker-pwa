@@ -3477,6 +3477,8 @@ export const esPR: Record<I18nKey, string> = {
   'reminderAsk.on': 'Activar recordatorios',
   'reminderAsk.notNow': 'Ahora no',
   'reminderAsk.denied': 'Las notificaciones de Ignia están apagadas. Puedes activarlas en los ajustes de tu teléfono.',
+  'reminderAsk.titleMeal': '¿Quieres un recordatorio mañana para tu {meal}?',
+  'reminderAsk.bodyMeal': 'Un aviso discreto a esta hora: {time}, poco después de cuando lo registraste hoy. Puedes cambiar la hora o apagarlo en Ajustes.',
   'settings.trackersTitle': 'En tu pantalla de Hoy',
   'settings.trackersCaption': 'Esconde lo que no usas. No se borra nada.',
   'settings.trackerFasting': 'Ayuno',

@@ -1,4 +1,4 @@
-import { everLoggedFood, showFirstMealCard, wantsReminderAsk } from '@/lib/today-gate';
+import { everLoggedFood, reminderAskOpen, showFirstMealCard, wantsReminderAsk } from '@/lib/today-gate';
 
 /**
  * The first-meal card and the reminder ask (2026-11-19). Both key on "has this
@@ -70,5 +70,23 @@ describe('wantsReminderAsk', () => {
         }
       }
     }
+  });
+});
+
+describe('reminderAskOpen (lever 3)', () => {
+  const at = (stored: string | null | undefined, loggedDays = 1, todayKey = '2026-12-17') =>
+    reminderAskOpen({ stored, loggedDays, todayKey });
+  it('unknown until read; open when never answered', () => {
+    expect(at(undefined)).toBeNull();
+    expect(at(null)).toBe(true);
+  });
+  it('a stored final answer (incl. the pre-2026-12-17 "1") never reopens', () => {
+    expect(at('1', 30, '2027-01-30')).toBe(false);
+    expect(at('garbage', 30, '2027-01-30')).toBe(false);
+  });
+  it('one "Not now": reopens once on a later day from the 3rd logged day', () => {
+    expect(at('later:2026-12-17', 3, '2026-12-17')).toBe(false);
+    expect(at('later:2026-12-17', 2, '2026-12-19')).toBe(false);
+    expect(at('later:2026-12-17', 3, '2026-12-18')).toBe(true);
   });
 });

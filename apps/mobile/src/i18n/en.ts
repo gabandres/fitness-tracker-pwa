@@ -3730,6 +3730,8 @@ export const en = {
   'reminderAsk.on': 'Turn on reminders',
   'reminderAsk.notNow': 'Not now',
   'reminderAsk.denied': "Notifications are off for Ignia. You can turn them on in your phone's settings.",
+  'reminderAsk.titleMeal': 'Want a nudge at {meal} tomorrow?',
+  'reminderAsk.bodyMeal': 'One quiet reminder around {time}, a little after you logged it today. You can change the time or turn it off in Settings.',
   'settings.trackersTitle': 'On your Today screen',
   'settings.trackersCaption': "Hide what you don't use. Nothing is deleted.",
   'settings.trackerFasting': 'Fasting',

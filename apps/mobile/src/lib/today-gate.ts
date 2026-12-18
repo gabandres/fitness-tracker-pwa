@@ -106,3 +106,32 @@ export function wantsReminderAsk(input: {
     input.answered === false
   );
 }
+
+/** Logged days before a "Not now" on the reminders ask may be asked once more
+ *  (retention lever 3, 2026-12-17). */
+export const REMINDER_REASK_MIN_DAYS = 3;
+
+/**
+ * Whether the reminders ask is still open, from what the device stored for it
+ * (`reminderAsk.v1.<uid>`):
+ *
+ * - nothing → never answered: open.
+ * - `later:<day>` → one "Not now", on that day: open again ONCE, on a later
+ *   day, from the account's {@link REMINDER_REASK_MIN_DAYS}rd logged day on.
+ * - anything else (`'1'`: a yes, an OS answer, a second "Not now", or the
+ *   answer stored before 2026-12-17) → closed for good. Existing users who
+ *   already decided keep their decision.
+ *
+ * `undefined` = the read has not landed: unknown never asks.
+ */
+export function reminderAskOpen(input: {
+  stored: string | null | undefined;
+  loggedDays: number;
+  todayKey: string;
+}): boolean | null {
+  if (input.stored === undefined) return null;
+  if (input.stored === null) return true;
+  const m = /^later:(\d{4}-\d{2}-\d{2})$/.exec(input.stored);
+  if (!m) return false;
+  return input.loggedDays >= REMINDER_REASK_MIN_DAYS && input.todayKey > m[1];
+}

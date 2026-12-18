@@ -3460,6 +3460,8 @@ export const ptBR: Record<I18nKey, string> = {
   'reminderAsk.on': 'Ativar lembretes',
   'reminderAsk.notNow': 'Agora não',
   'reminderAsk.denied': 'As notificações do Ignia estão desligadas. Você pode ativá-las nos ajustes do seu celular.',
+  'reminderAsk.titleMeal': 'Quer um lembrete amanhã para o seu {meal}?',
+  'reminderAsk.bodyMeal': 'Um aviso discreto neste horário: {time}, pouco depois de quando você registrou hoje. Você pode mudar o horário ou desligar em Ajustes.',
   'settings.trackersTitle': 'Na sua tela de Hoje',
   'settings.trackersCaption': 'Esconda o que você não usa. Nada é apagado.',
   'settings.trackerFasting': 'Jejum',
