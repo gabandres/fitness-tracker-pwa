@@ -4,6 +4,13 @@ Entries below that cite "the row in `apps/mobile/AGENTS.md`" mean the OTA/build
 ledger, which moved verbatim to `apps/mobile/docs/fingerprint-ledger.md` on
 2026-09-14 (AGENTS.md keeps only the current-fingerprint table).
 
+## 2026-12-18 (evening, later) — Cloud export: lowering "Daily files to keep" asks first (OTA)
+
+Owner's call on UX round-7 `ignia-c-connected-OQ-1`: a lower keep count now confirms ("Keep only the newest {n} daily
+files?", destructive "Delete older files") before it is saved, only when an export has run; Cancel restores the value.
+The server deletes only during an export run, so nothing goes before the confirm. Admin-gated feature. Published: iOS
+build 76 `f698c0d7…`, Android vc 55 `47708358…`, vc 54 `4834f62f…`, vc 53 `def57508…`.
+
 ## 2026-12-18 (evening) — Today ring caption full size on iOS cold launch (OTA)
 
 The hero's "kcal left" caption had `adjustsFontSizeToFit` and a fixed 17 pt line height; on a cold launch Fabric laid it
