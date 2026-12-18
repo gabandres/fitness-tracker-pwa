@@ -1347,7 +1347,11 @@ function TodayScreen({ onRetry }: { onRetry: () => void }) {
               day it was the one thing nobody scrolled to. Only when there is
               something to copy: on day 1 it used to buzz success and do
               nothing. */}
-          {todayLogs.length === 0 && yesterdayCount > 0 ? (
+          {/* Since retention lever 4 (2026-12-17) each empty meal offers its
+              own "Same as yesterday" row on an empty day too, so the whole-day
+              button only shows when it saves more than one tap: yesterday had
+              two or more meals. */}
+          {todayLogs.length === 0 && yesterdayCount > 0 && yesterdaySlots.length >= 2 ? (
             <Animated.View entering={enterUp(3)}>
               <PressScale
                 style={[styles.repeatBtn, repeating && styles.repeatBtnDisabled]}
@@ -1368,7 +1372,7 @@ function TodayScreen({ onRetry }: { onRetry: () => void }) {
           {/* A meal's own "Yesterday" chip sits in its header (S25 r6 TL-5);
               only yesterday's unfiled rows, which have no header to sit in,
               keep this row. */}
-          {todayLogs.length > 0 && copySlots.includes('other') ? (
+          {copySlots.includes('other') ? (
             <View style={styles.copyRow} testID="copy-from-yesterday">
               <Text style={styles.copyLabel}>{t('today.copyFromYesterday')}</Text>
               <View style={styles.copyChips}>
@@ -1409,7 +1413,9 @@ function TodayScreen({ onRetry }: { onRetry: () => void }) {
               onDelete={diary.deleteFromList}
               onAddToSlot={diary.openSlot}
               onMove={diary.moveToSlot}
-              copySlots={todayLogs.length > 0 ? copySlots : undefined}
+              // Every empty meal yesterday had (lever 4) — on an empty day
+              // too, not only once today has begun.
+              copySlots={copySlots}
               copySlotKcal={yesterdaySlotKcal}
               copySlotNames={yesterdaySlotNames}
               onCopySlot={onCopySlot}

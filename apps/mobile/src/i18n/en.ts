@@ -3261,9 +3261,9 @@ export const en = {
   'today.copySlotA11y': 'Log again from yesterday: {slot}',
   // S25 r21 LOGA-3: the one-tap chip names the food it logs; a past day's
   // "Log again today…" opens a picker. Same words, two behaviours, before.
-  'today.copySlotRow': 'Log again: {names} · {kcal} kcal',
+  'today.copySlotRow': 'Same as yesterday: {names} · {kcal} kcal',
   'today.copySlotRowA11y': 'Log again from yesterday: {names}, {kcal} calories',
-  'today.copySlotRowSlot': "Log again: yesterday's {slot} · {kcal} kcal",
+  'today.copySlotRowSlot': 'Same as yesterday: {slot} · {kcal} kcal',
   'today.copySlotRowSlotA11y': "Log again yesterday's {slot}, {kcal} calories",
   'today.copySlotMore': '+{n} more',
   'today.copyOtherHint': "Copies yesterday's entries that had no meal; they file under the meal for their time.",
