@@ -4,10 +4,11 @@ Entries below that cite "the row in `apps/mobile/AGENTS.md`" mean the OTA/build
 ledger, which moved verbatim to `apps/mobile/docs/fingerprint-ledger.md` on
 2026-09-14 (AGENTS.md keeps only the current-fingerprint table).
 
-## 2026-12-18 (night) — UX round 7: the open High and Medium findings (JS only)
+## 2026-12-18 (night) — UX round 7: the open High and Medium findings (OTA)
 
 38 of the 40 open High and Medium findings fixed, one partly, one waiting for a binary. Nothing here was seen on a
-device; round 8 checks it.
+device; round 8 checks it. OTA from `d26a4674`: iOS build 76 `3aaa6e45…`, Android vc 55 `44ee148d…`, vc 54
+`edc263cc…`, vc 53 `93004263…` (ledger).
 - **Cloud export** (admin-gated): once connected, the status and Export now lead; the schedule shows only when connected,
   with the system time picker and the first/next export; each error sits beside its control, once; Disconnect is last.
 - **Train**: a raised load offers the reps estimated for it, in the row and on the rest timer (core `expectedReps`,
