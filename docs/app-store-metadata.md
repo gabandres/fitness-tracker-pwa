@@ -831,7 +831,12 @@ Carried over from the two 1.0 rejections. Permanent, not a checklist to do once.
   for app functionality; product interaction (per-account daily usage counters, `usageEvents`) for analytics. NOT
   declared, by Apple's definition of "collected": meal photos (analysed by Gemini in real time, never stored), coach
   questions (not stored), audio (the OS speech service). Change it when the code changes; edits publish at once (no
-  review), through App Store Connect's web UI only (no public API). Play Data safety: not yet re-checked against this.
+  review), through App Store Connect's web UI only (no public API). **Play Data safety**, sent for review 2026-12-18
+  (API `applications.dataSafety`, CSV from the console's Export, re-export matched): collected, none shared (Gemini and
+  Sentry are service providers), all encrypted in transit, deletable: name, email, user IDs, health, fitness, device or
+  other IDs (as before); added crash logs + diagnostics (app functionality, required), app interactions (analytics,
+  required), other user-generated content (feedback + coach questions; optional), photos (meal scan; optional,
+  processed EPHEMERALLY: Play wants ephemeral data disclosed, though it is not shown on the listing; Apple does not).
 - **A submitted version's build is frozen.** Swapping it is cancel → re-point →
   resubmit (`scripts/asc-swap-review-build.mjs`), the cancel is irreversible, and
   it has cost ~19h of queue position once and ~4h once.
