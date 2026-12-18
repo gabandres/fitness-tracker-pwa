@@ -81,10 +81,7 @@ in front of the lens, and all of it on iOS.
 
 ### Blocked on a Mac
 
-- **New App Store screenshots** — ten frames (en-US 5, es-MX 5) sit in the
-  1.2.12 draft in ASC (id `30305a82…`) and go live with the next iOS binary,
-  which must be 1.2.12. What's New is empty and must be written first
-  (`docs/app-store-metadata.md`, *Screenshots on file*).
+- **Store screenshots** — re-shoot of the 11-08 set (ASC 1.2.12 + Play phone frames) in progress 2026-12-18.
 - **Background steps** — the HealthKit plugin's AppDelegate hook does not match
   Expo 57's multi-line `didFinishLaunching`, so observers register from
   `index.js` → `steps-background.ts` a second or two into each launch. If
