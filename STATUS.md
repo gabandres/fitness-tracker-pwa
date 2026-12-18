@@ -19,7 +19,7 @@ Read from the APIs, never edited from memory (`docs/COMMANDS.md`);
 
 | Surface | State |
 |---|---|
-| **App Store (iOS)** | **1.2.11 / build 75 LIVE** since 2026-11-06 21:49Z, runtime `e6d2973e…`. 175 of 175 territories. **1.2.12 / build 76 SUBMITTED 2026-12-18, `WAITING_FOR_REVIEW`** (AFTER_APPROVAL; submission `dc0dc5f2…`; runtime `240e18e0…`; the new screenshots, What's New and review notes ride with it) |
+| **App Store (iOS)** | **1.2.11 / build 75 LIVE** since 2026-11-06 21:49Z, runtime `e6d2973e…`. 174 territories: China mainland removed 2026-12-18 (Apple's 2027-01-31 security-assessment + AIGC filing rules). **1.2.12 / build 76 SUBMITTED 2026-12-18, `WAITING_FOR_REVIEW`** (AFTER_APPROVAL; submission `dc0dc5f2…`; runtime `240e18e0…`; the new screenshots, What's New and review notes ride with it) |
 | **TestFlight** | **Not re-read since 2026-09-08.** Read the group's builds AND each build's `externalBuildState` (`asc-testflight-external.mjs`) — `VALID` + in the group ≠ installable |
 | **Play** | **Production + alpha: vc 55 / 1.2.12 committed 2026-12-18, in review** (`play-production-release.mjs --complete --commit --vc 55`, 158 countries, alpha reads back 55). Before it: vc 54 / 1.2.11 (committed 2026-12-06, carries TB-5) and vc 53 / 1.2.10. The tracks API cannot tell "in review" from "live", so the store page is the read. Upload path: `play-upload-bundle.mjs`, then `play-production-release.mjs --complete --commit --vc N`; `eas submit` has exited 0 on failure three times |
 | **Web `ignia.fit`** | **Shell + `/admin`** (ADR-0036). 113 prerendered pages, EN + es-PR, both store badges. Grep `public/` as well as `src/` before claiming copy is gone |
@@ -139,6 +139,7 @@ in front of the lens, and all of it on iOS.
 
 ### Small and open
 
+- **When 1.2.12 is approved (owner, 2026-12-18):** set the age-rating answer "Health or Wellness Topics" to Yes (now No; left alone so the in-review rating doesn't move) and raise the update-required minimums. Done 12-18: "Location Sharing" + "Dating" answered No (Apple's 2027-01-15 deadline).
 - Flip `ACCEPT_LEGACY_PROMPT_SHAPE` to `false` (`functions/src/ai-prompt-input.ts`
   + spec) once `legacyPromptShape` stops appearing in the functions logs.
 - Health nutrition samples exported before 2026-10-15 carry no Ignia id;

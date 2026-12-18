@@ -206,6 +206,8 @@ const KEY_PATH = resolve(ROOT, 'apps/mobile/credentials/play-service-account.jso
  * `Intl.DisplayNames` will not validate.
  */
 const ASC_ALPHA3_TO_PLAY_ALPHA2 = {
+  // CHN removed 2026-12-18: iOS left China mainland (Apple's security-assessment +
+  // AIGC filing rules from 2027-01-31; owner's call). Play never offered CN anyway.
   // EU 27 + GBR, ISL, NOR — opened on Play 2026-09-03 evening, once vc 44 was live
   // (they were `EU_PENDING_PLAY_DSA` from 08-29 until then; see that note below).
   AUT: 'AT', BEL: 'BE', BGR: 'BG', HRV: 'HR', CYP: 'CY', CZE: 'CZ', DNK: 'DK',
@@ -216,7 +218,7 @@ const ASC_ALPHA3_TO_PLAY_ALPHA2 = {
   AFG: 'AF', AGO: 'AO', AIA: 'AI', ALB: 'AL', ARE: 'AE', ARG: 'AR', ARM: 'AM',
   ATG: 'AG', AUS: 'AU', AZE: 'AZ', BEN: 'BJ', BFA: 'BF', BHR: 'BH', BHS: 'BS',
   BIH: 'BA', BLR: 'BY', BLZ: 'BZ', BMU: 'BM', BOL: 'BO', BRA: 'BR', BRB: 'BB',
-  BRN: 'BN', BTN: 'BT', BWA: 'BW', CAN: 'CA', CHE: 'CH', CHL: 'CL', CHN: 'CN',
+  BRN: 'BN', BTN: 'BT', BWA: 'BW', CAN: 'CA', CHE: 'CH', CHL: 'CL',
   CIV: 'CI', CMR: 'CM', COD: 'CD', COG: 'CG', COL: 'CO', CPV: 'CV', CRI: 'CR',
   CYM: 'KY', DMA: 'DM', DOM: 'DO', DZA: 'DZ', ECU: 'EC', EGY: 'EG', FJI: 'FJ',
   FSM: 'FM', GAB: 'GA', GEO: 'GE', GHA: 'GH', GMB: 'GM', GNB: 'GW', GRD: 'GD',
