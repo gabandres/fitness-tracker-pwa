@@ -3,6 +3,7 @@ import { resendApiKey } from "./resend-client";
 import { runWeeklyDigest } from "./weekly-digest";
 import { runDay1Nudge } from "./day1-nudge";
 import { runLateWelcome } from "./late-welcome";
+import { runFreshStart } from "./fresh-start";
 import { runPublishUserCount } from "./ops";
 import { runRetentionCohorts } from "./retention";
 import { runSpendCeilingWatch } from "./spend-ceiling";
@@ -47,6 +48,10 @@ export const hourlyTasks = onSchedule(
       // The welcome mail for an account that verified AFTER onboarding: the
       // trigger only fires on the completion flip (late-welcome.ts).
       ["lateWelcome", runLateWelcome],
+      // Retention lever 6: one calm email to a lapsed activated user on a
+      // Monday / 1st / Jan 1 at 09:00 their time, once per lapse
+      // (fresh-start.ts). Reads nothing on hours that are no zone's landmark.
+      ["freshStart", async () => { await runFreshStart(db); }],
       // Self-gating: returns immediately except on its one UTC hour a day.
       ["retentionCohorts", () => runRetentionCohorts(db)],
       // A kill-switch with no alarm is a trap: without this, the first sign

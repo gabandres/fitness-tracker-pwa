@@ -1,5 +1,19 @@
 import { getAuth } from "firebase-admin/auth";
 import { Firestore, Timestamp } from "firebase-admin/firestore";
+import {
+  CLASSIC_KEYS,
+  CLASSIC_WINDOWS,
+  EARLY_READ_DAYS,
+  dayOver,
+  dayRangeMs,
+  foldEarlyFacts,
+  noLogFacts,
+  readEarlyFacts,
+  summarizeEarly,
+  tzOffsetOf,
+  type EarlyFacts,
+  type EarlyUser,
+} from "./retention-early";
 
 // ─── Retention cohorts ──────────────────────────────────────────────
 //
@@ -47,6 +61,15 @@ import { Firestore, Timestamp } from "firebase-admin/firestore";
 // **seconds per log** (`log_secs / log_added`, the client timer around the
 // add sheet). `time_to_first_log` costs nothing extra — both stamps are on
 // the profile doc this pass already reads.
+//
+// Plus the early-life facts (retention lever 1, 2026-12-17,
+// `retention-early.ts`): classic D1/D7/D30, a first-week days histogram and
+// activation v2. Per user still INSIDE their first 32 local days and with a
+// log, two more reads: one `select('timestamp')` of the logs on days 0–8
+// (capped at MAX_EARLY_LOGS_PER_USER docs) and one count aggregation over days
+// 29–31. Older users' facts can no longer change, so they are cached in ONE
+// doc, `config/retentionEarly`, and cost nothing after the first run — the
+// per-user cost is bounded by ~32 days of signups, not the 120-day window.
 
 /** UTC hour the daily pass runs. Off-peak, and after the day has
  *  closed in the Americas so "yesterday" is settled. */
@@ -84,6 +107,11 @@ const FIRST_ENTRY_TRIGGER_MS = Date.parse("2026-04-30T00:00:00Z");
  *  be 360k documents; at that point the method split is reported from a
  *  truncated read and says so (`usageTruncated`), rather than billing it. */
 const MAX_USAGE_DOCS_PER_RUN = 30_000;
+
+/** Logs read per young user for the early-life facts (days 0–8, oldest
+ *  first). A user past this has logged ~14 entries a day for nine days; the
+ *  cap can only drop their LATEST early days, and is logged when hit. */
+const MAX_EARLY_LOGS_PER_USER = 120;
 
 /** "Within five minutes" — the research threshold for a first log that
  *  happened inside the first session rather than on a later return. */
@@ -321,7 +349,7 @@ export async function computeRetentionCohorts(
   const profiles = await db
     .collection("users")
     .where("createdAt", ">=", windowStart)
-    .select("createdAt", "firstEntryAt", "syntheticAccount")
+    .select("createdAt", "firstEntryAt", "syntheticAccount", "timezoneOffsetMin")
     .limit(MAX_USERS_PER_RUN)
     .get();
 
@@ -357,6 +385,14 @@ export async function computeRetentionCohorts(
     verified: { signups: 0, everLogged: 0, activated: 0 },
     unverified: { signups: 0, everLogged: 0, activated: 0 },
   };
+
+  // Frozen early-life facts from earlier runs (retention-early.ts). One read.
+  const earlyRef = db.doc("config/retentionEarly");
+  const earlyPrior = ((await earlyRef.get()).data()?.["byUid"] ?? {}) as Record<string, unknown>;
+  const earlyNext: Record<string, EarlyFacts> = {};
+  const earlyUsers: EarlyUser[] = [];
+  let earlyReads = 0;
+  let earlyCapped = 0;
 
   const cohorts = new Map<string, CohortRow>();
   let activatedTotal = 0;
@@ -468,6 +504,52 @@ export async function computeRetentionCohorts(
       if (delta >= 0) ttflSecs.push(Math.round(delta / 1000));
     }
 
+    // Early-life facts: cached once frozen, else folded from this user's own
+    // first nine days of logs and one D30-window count.
+    const tz = tzOffsetOf(doc.data()["timezoneOffsetMin"]);
+    let early = readEarlyFacts(earlyPrior[doc.id]);
+    if (!early) {
+      if (facts.total === 0) {
+        early = noLogFacts(signupMs, tz, now.getTime());
+      } else {
+        const logs = db.collection(`users/${doc.id}/dailyLogs`);
+        const first = dayRangeMs(signupMs, tz, 0, EARLY_READ_DAYS - 1);
+        const d30 = dayRangeMs(signupMs, tz, CLASSIC_WINDOWS.d30[0], CLASSIC_WINDOWS.d30[1]);
+        const [earlySnap, d30Snap] = await Promise.all([
+          logs
+            .where("timestamp", ">=", Timestamp.fromMillis(first.fromMs))
+            .where("timestamp", "<", Timestamp.fromMillis(first.toMs))
+            .orderBy("timestamp", "asc")
+            .select("timestamp")
+            .limit(MAX_EARLY_LOGS_PER_USER)
+            .get(),
+          logs
+            .where("timestamp", ">=", Timestamp.fromMillis(d30.fromMs))
+            .where("timestamp", "<", Timestamp.fromMillis(d30.toMs))
+            .count()
+            .get(),
+        ]);
+        earlyReads++;
+        if (earlySnap.size === MAX_EARLY_LOGS_PER_USER) earlyCapped++;
+        const ms = earlySnap.docs
+          .map((d) => d.data()["timestamp"])
+          .filter((t): t is Timestamp => t instanceof Timestamp)
+          .map((t) => t.toMillis());
+        early = foldEarlyFacts(signupMs, tz, ms, d30Snap.data().count, now.getTime());
+      }
+    }
+    if (early.f) earlyNext[doc.id] = early;
+    const unbounded = Object.fromEntries(
+      CLASSIC_KEYS.map((k) => {
+        const n = Number(k.slice(1));
+        return [k, facts.lastLogAt != null && facts.lastLogAt.toMillis() - signupMs >= n * DAY_MS];
+      }),
+    ) as EarlyUser["unbounded"];
+    const classicOver = Object.fromEntries(
+      CLASSIC_KEYS.map((k) => [k, dayOver(CLASSIC_WINDOWS[k][1], signupMs, tz, now.getTime())]),
+    ) as EarlyUser["classicOver"];
+    earlyUsers.push({ facts: early, activated, ageDays, unbounded, classicOver });
+
     for (const n of CHECKPOINTS) {
       // Only users who have HAD the chance to reach day N belong in the
       // denominator; counting a 3-day-old signup as "not retained at D30"
@@ -515,6 +597,10 @@ export async function computeRetentionCohorts(
   };
 
   const rows = [...cohorts.values()].sort((a, b) => b.week.localeCompare(a.week));
+  const earlySummary = summarizeEarly(earlyUsers);
+  if (earlyCapped > 0) {
+    console.warn(`runRetentionCohorts: ${earlyCapped} user(s) hit the ${MAX_EARLY_LOGS_PER_USER}-log early read cap`);
+  }
 
   const summary = {
     computedAt: Timestamp.now(),
@@ -568,9 +654,22 @@ export async function computeRetentionCohorts(
       activated: remindersOnActivated,
       ofActivated: activatedTotal,
     },
+    // ── Retention lever 1 (2026-12-17, `retention-early.ts`). Added beside
+    // the unbounded numbers above, which are unchanged.
+    /** Classic D1/D7/D30: a log on a local day inside the stated window
+     *  after the signup day, same eligibility rule as `cohorts`. */
+    classic: earlySummary.classic,
+    /** Distinct days with a log in each user's first 7 local days, users
+     *  whose first week is over only. */
+    firstWeekDays: earlySummary.firstWeekDays,
+    /** Second activation definition, 2+ logged days among the first 3,
+     *  with the D7/D30 of that subset both ways. */
+    activationV2: earlySummary.activationV2,
   };
 
   await db.doc("config/retention").set(summary);
+  // Only users still in the window are kept, so the cache never outgrows it.
+  await earlyRef.set({ byUid: earlyNext, updatedAt: Timestamp.now() });
 
   // Rolling history — one small row per day, so a fix can be shown to have
   // moved (or not moved) the curve. Trimmed to 90 rows; the full cohort
@@ -586,6 +685,14 @@ export async function computeRetentionCohorts(
     ttflMedianSec: timeToFirstLog.medianSec,
     secsPerLog,
     remindersOptIn: remindersOnUsers,
+    // Lever 1: the classic activated rates and the v2 activation share.
+    ...Object.fromEntries(
+      CLASSIC_KEYS.map((k) => {
+        const cp = earlySummary.classic.activated[k];
+        return [`classic${k.toUpperCase()}`, cp.eligible > 0 ? Number((cp.retained / cp.eligible).toFixed(3)) : null];
+      }),
+    ),
+    activationV2Share: earlySummary.activationV2.share,
     // "Ever logged" as a share, all accounts and verified ones alone, so the
     // activation re-measure reads one row per day instead of a recount.
     ...(verifiedByUid
@@ -616,6 +723,7 @@ export async function computeRetentionCohorts(
     `retentionCohorts: ${profiles.size} user(s), ${activatedTotal} activated, ` +
       `${rows.length} cohort(s)` +
       (excludedSynthetic > 0 ? `, ${excludedSynthetic} synthetic excluded` : "") +
+      `, early facts read for ${earlyReads}` +
       (truncated ? " [TRUNCATED]" : ""),
   );
 

@@ -99,6 +99,60 @@ export interface RetentionSummary {
   /** The window's real accounts split by verified address — absent on a doc
    *  written before 2026-11-21, null when the Auth lookup failed that run. */
   readonly byVerification?: Record<'verified' | 'unverified', VerificationCounts> | null;
+  // Retention lever 1 (2026-12-17) — absent on a doc written before it.
+  readonly classic?: ClassicRetention;
+  readonly firstWeekDays?: FirstWeekDays;
+  readonly activationV2?: ActivationV2;
+}
+
+/** Mirrors `EarlySummary['classic']` in `functions/src/retention-early.ts`:
+ *  a log on a local day inside the window after the signup day. */
+export interface ClassicRetention {
+  readonly windows: Record<'d1' | 'd7' | 'd30', readonly [number, number]>;
+  readonly all: Record<'d1' | 'd7' | 'd30', RetentionCheckpoint>;
+  readonly activated: Record<'d1' | 'd7' | 'd30', RetentionCheckpoint>;
+}
+
+/** Index = distinct days with a log among a user's first 7; value = users. */
+export interface FirstWeekDays {
+  readonly all: readonly number[];
+  readonly activated: readonly number[];
+  readonly eligible: number;
+  readonly eligibleActivated: number;
+}
+
+/** Logs on 2+ distinct days among the first 3, and that subset's D7/D30. */
+export interface ActivationV2 {
+  readonly definition: string;
+  readonly eligible: number;
+  readonly count: number;
+  readonly share: number | null;
+  readonly retained: Record<'d7' | 'd30', RetentionCheckpoint>;
+  readonly retainedClassic: Record<'d7' | 'd30', RetentionCheckpoint>;
+}
+
+/** "40% · 4 of 10", or a dash when nobody is eligible. */
+export function checkpointLine(cp: RetentionCheckpoint | undefined): string {
+  if (!cp || cp.eligible === 0) return '—';
+  return `${pct(cp.retained, cp.eligible)}% · ${cp.retained} of ${cp.eligible}`;
+}
+
+/** Classic retention at one checkpoint, activated users, as a rate. */
+export function classicRetention(summary: RetentionSummary | null, checkpoint: 'd1' | 'd7' | 'd30'): { rate: number | null; retained: number; eligible: number } {
+  const cp = summary?.classic?.activated[checkpoint];
+  if (!cp) return { rate: null, retained: 0, eligible: 0 };
+  return { rate: pct(cp.retained, cp.eligible), retained: cp.retained, eligible: cp.eligible };
+}
+
+/** Bars for the first-week histogram: "0 days" … "7 days". */
+export function firstWeekRows(summary: RetentionSummary | null, who: 'all' | 'activated'): Array<{ label: string; value: number; tone: string }> {
+  const h = summary?.firstWeekDays?.[who];
+  if (!h) return [];
+  return h.map((value, days) => ({
+    label: days === 1 ? '1 day' : `${days} days`,
+    value,
+    tone: days === 0 ? 'ink-muted' : days === 1 ? 'warn' : days >= 4 ? 'good' : 'teal',
+  }));
 }
 
 /** Mirrors `VerificationCounts` in `functions/src/retention.ts`. */

@@ -88,6 +88,7 @@ describe("computeRetentionCohorts", () => {
   // Who Auth says is verified. Only the accounts seeded here are known to it,
   // so profiles other specs left in the emulator land on neither side.
   const verified = new Map<string, boolean>();
+  let photoUid = "";
 
   beforeAll(async () => {
     // 40 days ago — old enough to be eligible at every checkpoint.
@@ -95,10 +96,11 @@ describe("computeRetentionCohorts", () => {
     // three scans against four sheet saves, so the residual "search" is 1
     // and photo wins outright. Timed: 90 s over the 4 logs on a day that
     // carries the timer field.
-    verified.set(await seedUser(40, [39, 38, 30, 5], {
+    photoUid = await seedUser(40, [39, 38, 30, 5], {
       firstLogAfterMin: 3,
       usage: { photo_scan: 3, log_added: 4, log_secs: 90, reminders_on: 1 },
-    }), true);
+    });
+    verified.set(photoUid, true);
     // Activated but churned: 3 logs in the first two days, nothing since.
     // Search-only, and from a build with no timer: `log_added` without a
     // `log_secs` field, which must NOT count toward seconds-per-log.
@@ -278,6 +280,19 @@ describe("computeRetentionCohorts", () => {
     // Quick-add and repeat never write log_added; compared as they are.
     expect(dominantMethod({ ...zero, quick_add: 3, log_added: 2 })).toBe("quick");
     expect(dominantMethod({ ...zero, repeat_yesterday: 2, log_added: 1 })).toBe("repeat");
+  });
+
+  it("adds classic retention, the first-week histogram and activation v2 (lever 1)", async () => {
+    // Shape: the new blocks are there, beside the unchanged unbounded ones.
+    expect(summary.classic.windows.d7).toEqual([6, 8]);
+    expect(summary.firstWeekDays.all).toHaveLength(8);
+    expect(summary.activationV2.eligible).toBeGreaterThan(0);
+    // The photo logger (logs 1, 2, 10 and 35 days after signup, no tz on the
+    // profile → Puerto Rico) is frozen at 40 days old and cached: back on
+    // day 1, not in the D7 or D30 windows, 2 days in the first week, and
+    // active on 2 of the first 3 days.
+    const cache = (await db.doc("config/retentionEarly").get()).data()?.["byUid"];
+    expect(cache?.[photoUid]).toEqual({ c: { d1: true, d7: false, d30: false }, w: 2, a: true, f: true });
   });
 
   it("persists the snapshot and a history row", async () => {
