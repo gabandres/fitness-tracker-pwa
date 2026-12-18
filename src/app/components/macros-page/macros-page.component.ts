@@ -6,12 +6,13 @@ import {
   inject,
   signal,
 } from '@angular/core';
+import { DecimalPipe } from '@angular/common';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { LucideAngularModule } from 'lucide-angular';
 import { TranslationService } from '../../services/translation.service';
 import { AnalyticsService } from '../../services/analytics.service';
-import { stripLangPrefix } from '../../i18n/locale-path';
-import { UiCard } from '../ui/card.component';
+import { localizedPath, stripLangPrefix } from '../../i18n/locale-path';
+import { StoreBadgesComponent } from '../site/store-badges.component';
 import {
   GoalDirection,
   CALC_WEIGHT_MIN_LB as WEIGHT_MIN_LB,
@@ -20,7 +21,6 @@ import {
   computeProtein,
 } from '@macrolog/core';
 import { share } from '../../utils/share';
-import { APP_STORE_URL } from '../../utils/app-store';
 
 /**
  * Programmatic SEO landing for `/macros/<goal>/<weight>-lb`. Each URL
@@ -44,80 +44,66 @@ import { APP_STORE_URL } from '../../utils/app-store';
 @Component({
   selector: 'app-macros-page',
   standalone: true,
-  imports: [TranslocoDirective, LucideAngularModule, UiCard],
+  imports: [DecimalPipe, TranslocoDirective, LucideAngularModule, StoreBadgesComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <ng-container *transloco="let t">
-    <article class="max-w-[640px] mx-auto px-5 sm:px-6 pt-10 pb-16">
-      @if (parsed(); as p) {
-        <header class="mb-6">
-          <p class="v2-caption" style="color: var(--v2-accent);">
-            {{ t('macrosPage.eyebrow') }}
-          </p>
-          <h1 class="v2-h1 v2-display mt-1">
-            {{ heading() }}
-          </h1>
-          <p class="v2-body-soft mt-3">
-            {{ subhead() }}
-          </p>
-        </header>
+    <div class="s-page">
+      <article class="s-wrap s-wrap--prose">
+        @if (parsed(); as p) {
+          <nav [attr.aria-label]="t('site.crumbs')">
+            <ol class="s-crumbs">
+              <li><a [href]="lp('/')">{{ t('site.footer.home') }}</a></li>
+              <li><a [href]="lp('/calculator')">{{ t('site.footer.calculator') }}</a></li>
+              <li aria-current="page">{{ t('site.goal.' + p.goal) }} · {{ p.weight }} lb</li>
+            </ol>
+          </nav>
+          <header class="s-page-head">
+            <p class="s-eyebrow">{{ t('macrosPage.eyebrow') }}</p>
+            <h1 class="s-h1">{{ heading() }}</h1>
+            <p class="s-lead">{{ subhead() }}</p>
+          </header>
 
-        <ui-card>
-          <div class="flex items-center justify-between py-1">
-            <span class="v2-caption">{{ t('macrosPage.kcalLabel') }}</span>
-            <span class="v2-h3 font-mono">{{ kcal() }}</span>
-          </div>
-          <hr class="v2-hr" style="margin: var(--v2-space-2) 0;" />
-          <div class="flex items-center justify-between py-1">
-            <span class="v2-caption">{{ t('macrosPage.proteinLabel') }}</span>
-            <span class="v2-h3 font-mono">{{ protein() }}{{ t('macrosPage.gramSuffix') }}</span>
-          </div>
-        </ui-card>
-
-        <ui-card variant="accent" class="block mt-5 text-center">
-          <h3 class="v2-h3">{{ t('macrosPage.ctaTitle') }}</h3>
-          <p class="v2-body-soft mt-2">{{ t('macrosPage.ctaBody') }}</p>
-          <div class="mt-5 flex flex-wrap justify-center gap-3">
-            <a [href]="APP_STORE_URL" rel="noopener" class="v2-btn v2-btn--primary v2-btn--lg" (click)="onSignupClick()">
-              {{ t('macrosPage.ctaSignup') }}
-            </a>
-            <a href="/calculator" class="v2-btn v2-btn--ghost">
-              {{ t('macrosPage.ctaRefine') }}
-            </a>
-            <button
-              type="button"
-              class="v2-btn v2-btn--ghost inline-flex items-center gap-2"
-              (click)="onShare()"
-              [attr.aria-label]="t('macrosPage.shareAria')">
-              <lucide-icon name="share-2" [size]="14" />
+          <dl class="s-readout">
+            <div><dt>{{ t('macrosPage.kcalLabel') }}</dt><dd>{{ kcal() | number }}<small>{{ t('calculator.kcalUnit') }}</small></dd></div>
+            <div><dt>{{ t('macrosPage.proteinLabel') }}</dt><dd>{{ protein() }}<small>{{ t('calculator.proteinUnit') }}</small></dd></div>
+          </dl>
+          <div style="display: flex; flex-wrap: wrap; gap: 8px 20px; align-items: center; margin-top: 16px">
+            <a class="s-arrow" [href]="lp('/calculator')">{{ t('macrosPage.ctaRefine') }}</a>
+            <button type="button" class="s-btn s-btn--secondary s-btn--sm" (click)="onShare()">
+              <lucide-icon name="share-2" [size]="16" aria-hidden="true" />
               {{ shareLabel() }}
             </button>
+            <p class="s-sr" role="status">{{ justCopied() ? t('macrosPage.shareCopied') : '' }}</p>
           </div>
-        </ui-card>
 
-        <section class="mt-10">
-          <h2 class="v2-h2 mb-3">{{ t('macrosPage.howTitle') }}</h2>
-          <p class="v2-body-soft">{{ explainer() }}</p>
-          <p class="v2-caption mt-4">{{ t('macrosPage.disclaimer') }}</p>
-        </section>
+          <section class="s-prose" style="margin-top: clamp(40px, 6vw, 64px)" aria-labelledby="macros-how">
+            <h2 id="macros-how">{{ t('macrosPage.howTitle') }}</h2>
+            <p>{{ explainer() }}</p>
+            <p class="s-small">{{ t('macrosPage.disclaimer') }}</p>
+          </section>
 
-        <!-- Sibling cross-links: thicken the SEO crawl graph and let
-             visitors hop to nearby weights / other goals at the same
-             weight without bouncing back to /calculator. -->
-        <nav class="mt-10" aria-labelledby="related-targets">
-          <h2 id="related-targets" class="v2-h2 mb-3">
-            {{ t('macrosPage.relatedTitle') }}
-          </h2>
-          <div class="flex flex-wrap gap-2">
-            @for (link of siblingLinks(); track link.href) {
-              <a [href]="link.href" class="v2-link" style="padding: 6px 10px; border: 1px solid var(--v2-rule); border-radius: var(--v2-radius-sm); text-decoration: none;">
-                {{ link.label }}
-              </a>
-            }
-          </div>
-        </nav>
-      }
-    </article>
+          <aside class="s-cta" style="margin-top: clamp(40px, 6vw, 64px)" [attr.aria-label]="t('macrosPage.ctaTitle')">
+            <div>
+              <h2 class="s-h3">{{ t('macrosPage.ctaTitle') }}</h2>
+              <p>{{ t('macrosPage.ctaBody') }}</p>
+            </div>
+            <div class="s-cta__actions">
+              <app-store-badges (picked)="onSignupClick()" />
+            </div>
+          </aside>
+
+          <nav class="s-related" aria-labelledby="related-targets">
+            <h2 id="related-targets" class="s-h3">{{ t('macrosPage.relatedTitle') }}</h2>
+            <ul class="s-chips">
+              @for (link of siblingLinks(); track link.href) {
+                <li><a class="s-chip" [href]="lp(link.href)">{{ link.label }}</a></li>
+              }
+            </ul>
+          </nav>
+        }
+      </article>
+    </div>
     </ng-container>
   `,
 })
@@ -206,7 +192,9 @@ export class MacrosPageComponent {
     return out;
   });
 
-  protected readonly APP_STORE_URL = APP_STORE_URL;
+  protected lp(path: string): string {
+    return localizedPath(path, this.translation.language());
+  }
 
   protected onSignupClick(): void {
     const p = this.parsed();

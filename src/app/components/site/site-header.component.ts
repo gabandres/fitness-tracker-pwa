@@ -54,7 +54,7 @@ type NavKey = 'features' | 'calculator' | 'compare' | 'faq' | 'support';
           </nav>
           <div class="s-header__end">
             <a class="s-lang" [href]="otherLang()" [attr.hreflang]="otherLangCode()" [attr.lang]="otherLangCode()">{{ t('site.nav.langSwitch') }}</a>
-            <a class="s-btn s-btn--primary s-btn--sm" [href]="link('/download')">{{ t('site.nav.getApp') }}</a>
+            <a class="s-btn s-btn--primary s-btn--sm" [href]="link('/download')"><span class="s-long">{{ t('site.nav.getApp') }}</span><span class="s-short">{{ t('site.nav.getAppShort') }}</span></a>
             <button #menuBtn type="button" class="s-menu-btn" (click)="toggle()"
               [attr.aria-expanded]="open()" aria-controls="s-menu">
               @if (open()) {

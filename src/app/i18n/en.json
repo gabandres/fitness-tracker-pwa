@@ -55,21 +55,21 @@
     }
   },
   "transformations": {
-    "section": "transformations",
-    "titleLead": "real users.",
-    "titleEm": "real numbers.",
-    "subtitle": "Every card below is a real Ignia user who chose to make their progress public. Click any to see their full transformation page.",
+    "section": "Transformations",
+    "titleLead": "Real people.",
+    "titleEm": "Real numbers.",
+    "subtitle": "Every card is an Ignia user who chose to make their progress public. Open one to see the whole story.",
     "loading": "Loading…",
     "error": "Couldn't load transformations. Try again later.",
-    "empty": "No public profiles yet — be the first.",
+    "empty": "No public profiles yet. Profiles appear here when people choose to share their progress from the app.",
     "start": "Start",
     "current": "Current",
     "ctaTitle": "Start your own log",
-    "ctaBody": "Free calorie + protein tracker with built-in TDEE calculator.",
-    "ctaButton": "Try Ignia"
+    "ctaBody": "A free calorie and protein tracker that measures your real maintenance.",
+    "ctaButton": "Get your starting target"
   },
   "publicProfile": {
-    "section": "transformation",
+    "section": "Transformation",
     "headlineLost": "{{name}} lost {{lbs}} lb",
     "headlineGained": "{{name}} gained {{lbs}} lb",
     "headlineProgress": "{{name}}'s progress",
@@ -77,15 +77,15 @@
     "loading": "Loading…",
     "notFoundTitle": "Profile not found",
     "notFoundBody": "This profile doesn't exist or has been made private.",
-    "notFoundCta": "Go to Ignia",
+    "notFoundCta": "Go to the home page",
     "errorBody": "Couldn't load this profile. Try again later.",
     "start": "Start",
     "current": "Current",
     "goal": "Goal",
     "weeksTracked": "{{n}} weeks tracked",
     "ctaTitle": "Start your own log",
-    "ctaBody": "Free calorie + protein tracker with built-in TDEE calculator.",
-    "ctaButton": "Try Ignia"
+    "ctaBody": "A free calorie and protein tracker that measures your real maintenance.",
+    "ctaButton": "Get your starting target"
   },
   "landing": {
     "playStoreAlt": "Get Ignia on Google Play",
@@ -126,56 +126,55 @@
     "resendFailed": "Couldn't resend the email. Try again."
   },
   "changelog": {
-    "backLink": "← back to Ignia",
-    "stamp": "log",
-    "section": "changelog",
-    "titleLead": "Ship",
-    "titleEm": "log.",
-    "subtitle": "highlights, newest first. each version's full notes are on its store listing.",
-    "pageTitle": "Changelog — Ignia",
-    "loading": "loading…",
-    "error": "couldn't load the changelog. please try again later."
+    "section": "What's new",
+    "titleLead": "What we",
+    "titleEm": "shipped.",
+    "subtitle": "Highlights, newest first. Each version's full notes are on its store listing.",
+    "pageTitle": "What's new — Ignia",
+    "loading": "Loading what’s new…",
+    "error": "We couldn't load this page. Check your connection and try again.",
+    "retry": "Try again"
   },
   "notFound": {
-    "stamp": "404",
-    "titleLead": "page",
-    "titleEm": "not filed.",
-    "body": "this path isn't part of the ledger. it may have moved, or you may have mistyped the url.",
-    "home": "back to macro log",
-    "changelog": "recent ships",
-    "pageTitle": "Not found — Ignia"
+    "stamp": "Error 404",
+    "titleLead": "This page",
+    "titleEm": "doesn't exist.",
+    "body": "It may have moved, or the address has a typo. Here are the places people usually look for:",
+    "home": "Go to the home page",
+    "changelog": "See what's new",
+    "pageTitle": "Not found — Ignia",
+    "calculator": "Open the calculator",
+    "faq": "Read the FAQ"
   },
   "status": {
-    "backLink": "← back to Ignia",
-    "stamp": "pulse",
-    "section": "status",
+    "section": "Status",
     "titleLead": "System",
     "titleEm": "status.",
-    "subtitle": "live health of macro log's backing services.",
+    "subtitle": "Live health of the services behind Ignia, checked each time you open this page.",
     "pageTitle": "Status — Ignia",
-    "changelogLink": "recent ships → /changelog",
-    "fetchError": "couldn't reach firestore. the app itself may be degraded.",
-    "lastPulse": "last pulse {{ago}}.",
+    "changelogLink": "See what's new",
+    "fetchError": "We couldn't reach the database from here. The apps may be affected too.",
+    "lastPulse": "Last heartbeat {{ago}}.",
     "service": {
-      "hosting": "hosting",
-      "firestore": "firestore",
-      "scheduler": "scheduled jobs"
+      "hosting": "Website and app links",
+      "firestore": "Database",
+      "scheduler": "Scheduled jobs"
     },
     "state": {
-      "up": "up",
-      "unreachable": "unreachable"
+      "up": "Working",
+      "unreachable": "Unreachable"
     },
     "label": {
-      "healthy": "all systems normal",
-      "degraded": "degraded",
-      "down": "outage",
-      "unknown": "checking…"
+      "healthy": "All systems normal",
+      "degraded": "Running late",
+      "down": "Outage",
+      "unknown": "Unknown"
     },
     "summary": {
-      "healthy": "the scheduler, firestore, and hosting are all responding within normal windows.",
-      "degraded": "the scheduled heartbeat is running late. the app still works; some server-side jobs may be delayed.",
-      "down": "the scheduled heartbeat is stale or unreachable. server-side jobs (weekly reports, reminders) are likely paused until this clears.",
-      "unknown": "fetching current state."
+      "healthy": "Scheduled jobs, the database and the website are all responding normally.",
+      "degraded": "The scheduled heartbeat is running late. The apps still work; some background jobs may be delayed.",
+      "down": "The scheduled heartbeat is stale or unreachable. Background jobs such as weekly reports and reminders are probably paused until this clears.",
+      "unknown": "We couldn't read the heartbeat, so the state of scheduled jobs is unknown."
     },
     "ago": {
       "now": "just now",
@@ -183,16 +182,19 @@
       "mins": "{{n}} minutes ago",
       "hour": "1 hour ago",
       "hours": "{{n}} hours ago"
-    }
+    },
+    "checking": "Checking the services…",
+    "overall": "Overall status",
+    "services": "Services"
   },
   "privacy": {
     "backLink": "← back to Ignia",
     "stamp": "policy",
-    "section": "privacy",
+    "section": "Privacy",
     "titleLead": "Privacy",
     "titleEm": "policy.",
     "pageTitle": "Privacy — Ignia",
-    "lastUpdated": "last updated 2026-07-23 · plain english, no dark patterns.",
+    "lastUpdated": "Last updated 2026-07-23 · plain English, no dark patterns.",
     "storeHeading": "What we store",
     "storeBody1": "When you sign in with Google, we store your email, display name, and profile photo URL — nothing else from your Google account. Everything else in Ignia is stuff you enter yourself: weight, calories, protein, dates, body measurements, meal labels, training toggles, and custom meal presets.",
     "storeBody2": "All of this is stored in Google Cloud Firestore, scoped to your user ID. No one else — including us — can read it without your Google login.",
@@ -254,11 +256,11 @@
   "terms": {
     "backLink": "← back to Ignia",
     "stamp": "policy",
-    "section": "terms of use",
+    "section": "Terms of use",
     "titleLead": "Terms of",
     "titleEm": "use.",
     "pageTitle": "Terms — Ignia",
-    "lastUpdated": "last updated 2026-07-07 · short, because you shouldn't need a lawyer to read this.",
+    "lastUpdated": "Last updated 2026-07-07 · short, because you shouldn't need a lawyer to read this.",
     "dealHeading": "The deal",
     "dealBody": "Ignia is a calorie, protein, and weight tracker with an AI coach. By signing in, you agree to use it as intended — a personal logging tool — and not to abuse it (scraping, reverse-engineering the webhook, attempting to access other users' data, etc).",
     "medHeading": "Not medical advice",
@@ -319,7 +321,7 @@
     "proteinLabel": "Protein",
     "gramSuffix": " g",
     "ctaTitle": "Save these and start logging.",
-    "ctaBody": "Track meals against these targets, see weekly averages, and refine as your weight changes. Free to start.",
+    "ctaBody": "Log meals against these targets in the app. After two weeks it replaces them with your measured maintenance. Every feature is free.",
     "ctaButton": "Get the app — free",
     "ctaFinePrint": "No credit card. Everything is free — full history, barcode scanning, photo logging and adaptive targets included.",
     "share": "Share",
@@ -333,7 +335,13 @@
     "howBullet2": "Protein: 1.6 g per kg of bodyweight (≈0.73 g per pound), whatever the goal.",
     "howBullet3": "Once you log 14+ days, Ignia switches to a measured TDEE based on your actual weight trend.",
     "disclaimer": "Heuristic targets aren't medical advice. If you're treating a condition, talk to a registered dietitian.",
-    "faqLink": "Got more questions? Read the FAQ →"
+    "faqLink": "More questions? Read the FAQ",
+    "weightHint": "In pounds, between {{min}} and {{max}}.",
+    "errorSummary": "There is a problem",
+    "resultFor": "For {{weight}} lb, goal: {{goal}}.",
+    "kcalUnit": "kcal a day",
+    "proteinUnit": "g a day",
+    "emptyResult": "Enter your weight and pick a goal. Your daily calories and protein show up here."
   },
   "macrosPage": {
     "eyebrow": "Daily macros",
@@ -361,7 +369,7 @@
       "gain": "At {{weight}} lb, a lean-gain target lands around {{kcal}} kcal/day with {{protein}} g of protein. The surplus is moderate so most of the gain becomes muscle, not fat. Pair this with progressive overload in the gym 3-5×/week."
     },
     "ctaTitle": "Track these targets daily.",
-    "ctaBody": "Log meals, watch your kcal + protein rings close, and refine as your weight changes.",
+    "ctaBody": "Log meals against these numbers, watch calories and protein fill up, and let the app measure your real maintenance after two weeks. Free.",
     "ctaSignup": "Get the app — free",
     "ctaRefine": "Refine for my weight",
     "howTitle": "Where this number comes from",
@@ -389,7 +397,9 @@
     "ctaCalculator": "Open the calculator",
     "ctaSignup": "Get the app — free",
     "othersTitle": "Other comparisons",
-    "siblingLink": "vs {{name}}"
+    "siblingLink": "vs {{name}}",
+    "winsHere": "{{name}} wins here",
+    "sourceNote": "Details about other apps come from their own store listings, websites and help pages. Plans change; check before you rely on them."
   },
   "faq": {
     "pageTitle": "Macro & calorie FAQ — answers without the fluff | Ignia",
@@ -448,18 +458,19 @@
         "q": "What happens after I sign up?",
         "a": "Two-question onboarding (current weight, goal), then you're logging meals against your targets in under 30 seconds. Everything is free — full history, barcode scanning, photo logging, the fasting timer and targets that adapt to your own weight trend. There is no paid tier and nothing to upgrade to."
       }
-    ]
+    ],
+    "contactLead": "Something not covered here? Write to"
   },
   "retired": {
     "pageTitle": "Ignia has moved to the apps",
-    "section": "the browser version is retired",
+    "section": "The browser version is retired",
     "title": "Ignia now lives in the apps.",
     "body": "The web version you opened has been retired. The same Ignia — same account, same log — is on the App Store and Google Play.",
     "dataSafe": "Nothing you logged has been touched. Sign in on the app with the same account and it is all there.",
     "appStoreAlt": "Download Ignia on the App Store",
     "playStoreAlt": "Get Ignia on Google Play",
     "exportLead": "Want a copy of your data, or to delete your account?",
-    "exportLink": "Both are on the privacy page."
+    "exportLink": "Both are explained on the privacy page."
   },
   "authAction": {
     "workingTitle": "One moment…",
@@ -519,7 +530,8 @@
       "getApp": "Get the app",
       "menu": "Menu",
       "close": "Close",
-      "langSwitch": "Español"
+      "langSwitch": "Español",
+      "getAppShort": "Get app"
     },
     "band": {
       "label": "New year",
@@ -553,7 +565,9 @@
       "terms": "Terms of service",
       "contact": "Contact support",
       "madeBy": "Made by"
-    }
+    },
+    "crumbs": "Breadcrumb",
+    "toc": "On this page"
   },
   "home": {
     "hero": {

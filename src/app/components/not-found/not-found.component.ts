@@ -1,36 +1,40 @@
-import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { TranslocoDirective } from '@jsverse/transloco';
-import { UiCard } from '../ui/card.component';
+import { TranslationService } from '../../services/translation.service';
+import { localizedPath } from '../../i18n/locale-path';
 
 /**
- * Rendered whenever `detectRoute()` sees a path it doesn't recognize.
- * Visitors land on a calm warm-minimal surface with two ways back into
- * the app rather than a hard browser-default 404.
+ * Rendered whenever `detectRoute()` sees a path it doesn't recognize: says
+ * plainly that the page doesn't exist and offers the four places visitors
+ * usually want instead.
  */
 @Component({
   selector: 'app-not-found',
   standalone: true,
-  imports: [TranslocoDirective, UiCard],
+  imports: [TranslocoDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <ng-container *transloco="let t">
-    <section class="py-16">
-      <ui-card variant="default" class="block text-center max-w-[540px] mx-auto">
-        <p class="v2-caption" style="text-transform: uppercase; letter-spacing: 0.08em;">
-          {{ t('notFound.stamp') }}
-        </p>
-        <h1 class="v2-h1 v2-display mt-3">
-          {{ t('notFound.titleLead') }}
-          <span style="color: var(--v2-accent);">{{ t('notFound.titleEm') }}</span>
-        </h1>
-        <p class="v2-body-soft mt-4">{{ t('notFound.body') }}</p>
-        <div class="mt-6 flex items-center justify-center gap-3 flex-wrap">
-          <a href="/" class="v2-btn v2-btn--primary">{{ t('notFound.home') }}</a>
-          <a href="/changelog" class="v2-btn v2-btn--ghost">{{ t('notFound.changelog') }}</a>
-        </div>
-      </ui-card>
+    <section class="s-wrap s-message">
+      <p class="s-message__code">{{ t('notFound.stamp') }}</p>
+      <h1 class="s-h1">{{ t('notFound.titleLead') }} <em>{{ t('notFound.titleEm') }}</em></h1>
+      <p class="s-lead">{{ t('notFound.body') }}</p>
+      <div class="s-message__actions">
+        <a class="s-btn s-btn--primary" [href]="lp('/')">{{ t('notFound.home') }}</a>
+        <a class="s-btn s-btn--secondary" [href]="lp('/calculator')">{{ t('notFound.calculator') }}</a>
+      </div>
+      <p style="margin-top: 20px; display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 24px">
+        <a class="s-arrow" [href]="lp('/faq')">{{ t('notFound.faq') }}</a>
+        <a class="s-arrow" [href]="lp('/changelog')">{{ t('notFound.changelog') }}</a>
+      </p>
     </section>
     </ng-container>
   `,
 })
-export class NotFoundComponent {}
+export class NotFoundComponent {
+  private readonly i18n = inject(TranslationService);
+
+  protected lp(path: string): string {
+    return localizedPath(path, this.i18n.language());
+  }
+}

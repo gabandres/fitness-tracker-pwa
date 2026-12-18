@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { TranslocoDirective } from '@jsverse/transloco';
 import { Firestore, doc, getDoc, Timestamp } from '@angular/fire/firestore';
 import { TranslationService } from '../../services/translation.service';
-import { UiCard } from '../ui/card.component';
+import { localizedPath } from '../../i18n/locale-path';
 
 type Health = 'healthy' | 'degraded' | 'down' | 'unknown';
 type FetchStatus = 'loading' | 'ready' | 'error';
@@ -21,83 +21,56 @@ type FetchStatus = 'loading' | 'ready' | 'error';
 @Component({
   selector: 'app-status',
   standalone: true,
-  imports: [TranslocoDirective, UiCard],
+  imports: [TranslocoDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <ng-container *transloco="let t">
-    <section class="max-w-[640px] mx-auto">
-      <a href="/" class="v2-caption" style="text-decoration: underline; text-decoration-style: dotted;">
-        {{ t('status.backLink') }}
-      </a>
+    <div class="s-page">
+      <div class="s-wrap s-wrap--narrow">
+        <header class="s-page-head">
+          <p class="s-eyebrow">{{ t('status.section') }}</p>
+          <h1 class="s-h1">{{ t('status.titleLead') }} <em>{{ t('status.titleEm') }}</em></h1>
+          <p class="s-lead">{{ t('status.subtitle') }}</p>
+        </header>
 
-      <p class="v2-caption mt-6" style="text-transform: uppercase; letter-spacing: 0.08em;">
-        {{ t('status.section') }}
-      </p>
-      <h1 class="v2-h1 v2-display mt-1">
-        {{ t('status.titleLead') }}
-        <span style="color: var(--v2-accent);">{{ t('status.titleEm') }}</span>
-      </h1>
-      <p class="v2-caption mt-3">{{ t('status.subtitle') }}</p>
+        @if (fetchStatus() === 'loading') {
+          <p class="s-loading" role="status"><span class="s-spinner" aria-hidden="true"></span>{{ t('status.checking') }}</p>
+        } @else {
+          <section class="s-card" aria-live="polite" [attr.aria-label]="t('status.overall')">
+            <p style="display: flex; align-items: center; gap: 14px; margin: 0">
+              <span class="s-status-dot" [class]="dotClass()" aria-hidden="true"></span>
+              <span class="s-h3" style="font-size: 1.5rem">{{ t('status.label.' + health()) }}</span>
+            </p>
+            <p class="s-body" style="margin-top: 10px">{{ t('status.summary.' + health()) }}</p>
+            @if (fetchStatus() === 'ready' && lastPulseAt()) {
+              <p class="s-small" style="margin-top: 10px">{{ t('status.lastPulse', { ago: ageLabel() }) }}</p>
+            } @else if (fetchStatus() === 'error') {
+              <p class="s-error" role="alert">{{ t('status.fetchError') }}</p>
+            }
+          </section>
 
-      <!-- Overall health summary -->
-      <ui-card variant="default" class="block mt-8" [style.border-color]="badgeColor()">
-        <div class="flex items-center gap-3">
-          <span class="inline-block w-3 h-3 rounded-full"
-            [style.background]="badgeColor()"
-            aria-hidden="true"></span>
-          <span class="v2-h2" [style.color]="badgeColor()">
-            {{ t('status.label.' + health()) }}
-          </span>
-        </div>
-        <p class="v2-caption mt-2">
-          {{ t('status.summary.' + health()) }}
-        </p>
-      </ui-card>
+          <ul class="s-rows" style="margin-top: 20px" [attr.aria-label]="t('status.services')">
+            <li>
+              <span>{{ t('status.service.hosting') }}</span>
+              <span class="s-state"><span class="s-status-dot s-status-dot--ok" aria-hidden="true"></span>{{ t('status.state.up') }}</span>
+            </li>
+            <li>
+              <span>{{ t('status.service.firestore') }}</span>
+              <span class="s-state">
+                <span class="s-status-dot" [class.s-status-dot--ok]="fetchStatus() === 'ready'" [class.s-status-dot--bad]="fetchStatus() !== 'ready'" aria-hidden="true"></span>
+                {{ fetchStatus() === 'ready' ? t('status.state.up') : t('status.state.unreachable') }}
+              </span>
+            </li>
+            <li>
+              <span>{{ t('status.service.scheduler') }}</span>
+              <span class="s-state"><span class="s-status-dot" [class]="dotClass()" aria-hidden="true"></span>{{ t('status.label.' + health()) }}</span>
+            </li>
+          </ul>
+        }
 
-      <!-- Service checks -->
-      <ul class="mt-6">
-        <li class="flex items-center justify-between gap-3 py-3"
-          style="border-bottom: 1px solid var(--v2-rule);">
-          <span class="v2-body">{{ t('status.service.hosting') }}</span>
-          <span class="v2-num" style="font-size: 0.6875rem; text-transform: uppercase; letter-spacing: 0.12em; color: var(--v2-sage); font-weight: 600;">
-            {{ t('status.state.up') }}
-          </span>
-        </li>
-        <li class="flex items-center justify-between gap-3 py-3"
-          style="border-bottom: 1px solid var(--v2-rule);">
-          <span class="v2-body">{{ t('status.service.firestore') }}</span>
-          <span class="v2-num" style="font-size: 0.6875rem; text-transform: uppercase; letter-spacing: 0.12em; font-weight: 600;"
-            [style.color]="fetchStatus() === 'ready' ? 'var(--v2-sage)' : 'var(--v2-danger)'">
-            {{ fetchStatus() === 'ready' ? t('status.state.up') : t('status.state.unreachable') }}
-          </span>
-        </li>
-        <li class="flex items-center justify-between gap-3 py-3"
-          style="border-bottom: 1px solid var(--v2-rule);">
-          <span class="v2-body">{{ t('status.service.scheduler') }}</span>
-          <span class="v2-num" style="font-size: 0.6875rem; text-transform: uppercase; letter-spacing: 0.12em; font-weight: 600;"
-            [style.color]="badgeColor()">
-            {{ t('status.label.' + health()) }}
-          </span>
-        </li>
-      </ul>
-
-      <!-- Last pulse timestamp -->
-      @if (fetchStatus() === 'ready' && lastPulseAt()) {
-        <p class="v2-caption mt-6">
-          {{ t('status.lastPulse', { ago: ageLabel() }) }}
-        </p>
-      } @else if (fetchStatus() === 'error') {
-        <p class="v2-caption mt-6" role="alert" style="color: var(--v2-danger);">
-          {{ t('status.fetchError') }}
-        </p>
-      }
-
-      <p class="v2-caption mt-6">
-        <a href="/changelog" style="text-decoration: underline; text-decoration-style: dotted;">
-          {{ t('status.changelogLink') }}
-        </a>
-      </p>
-    </section>
+        <p style="margin-top: 32px"><a class="s-arrow" [href]="lp('/changelog')">{{ t('status.changelogLink') }}</a></p>
+      </div>
+    </div>
     </ng-container>
   `,
 })
@@ -121,14 +94,19 @@ export class StatusComponent {
     return 'down';
   });
 
-  protected readonly badgeColor = computed(() => {
+  /** The dot is decoration: every state is also spelled out in text. */
+  protected readonly dotClass = computed(() => {
     switch (this.health()) {
-      case 'healthy':  return 'var(--v2-sage)';
-      case 'degraded': return 'var(--v2-accent)';
-      case 'down':     return 'var(--v2-danger)';
-      default:         return 'var(--v2-ink-muted)';
+      case 'healthy':  return 's-status-dot s-status-dot--ok';
+      case 'degraded': return 's-status-dot s-status-dot--warn';
+      case 'down':     return 's-status-dot s-status-dot--bad';
+      default:         return 's-status-dot';
     }
   });
+
+  protected lp(path: string): string {
+    return localizedPath(path, this.translation.language());
+  }
 
   protected readonly ageLabel = computed(() => {
     const at = this.lastPulseAt();

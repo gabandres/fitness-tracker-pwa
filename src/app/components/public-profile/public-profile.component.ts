@@ -2,10 +2,9 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal, OnInit } 
 import { DecimalPipe } from '@angular/common';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { Firestore, doc, getDoc, Timestamp } from '@angular/fire/firestore';
-import { stripLangPrefix } from '../../i18n/locale-path';
+import { localizedPath, stripLangPrefix } from '../../i18n/locale-path';
 import { bcp47ForLang } from '../../utils/locale';
 import { TranslationService } from '../../services/translation.service';
-import { UiCard } from '../ui/card.component';
 
 interface PublicProfile {
   slug: string;
@@ -31,70 +30,50 @@ type FetchStatus = 'loading' | 'ready' | 'notFound' | 'error';
 @Component({
   selector: 'app-public-profile',
   standalone: true,
-  imports: [DecimalPipe, TranslocoDirective, UiCard],
+  imports: [DecimalPipe, TranslocoDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <ng-container *transloco="let t">
-    <section class="max-w-[640px] mx-auto px-5 sm:px-6 py-10">
-      <a href="/" class="v2-caption" style="text-decoration: underline; text-decoration-style: dotted;">
-        ← Ignia
-      </a>
-
-      @if (status() === 'loading') {
-        <p class="v2-caption mt-12">{{ t('publicProfile.loading') }}</p>
-      } @else if (status() === 'notFound') {
-        <h1 class="v2-h1 mt-12">{{ t('publicProfile.notFoundTitle') }}</h1>
-        <p class="v2-body mt-3">{{ t('publicProfile.notFoundBody') }}</p>
-        <a href="/" class="v2-btn v2-btn--primary mt-6 inline-flex">
-          {{ t('publicProfile.notFoundCta') }}
-        </a>
-      } @else if (status() === 'error') {
-        <p class="v2-body mt-12" role="alert">{{ t('publicProfile.errorBody') }}</p>
-      } @else if (profile(); as p) {
-        <p class="v2-caption mt-8" style="text-transform: uppercase; letter-spacing: 0.08em;">
-          {{ t('publicProfile.section') }}
-        </p>
-        <h1 class="v2-h1 v2-display mt-1">
-          {{ headline() }}
-        </h1>
-        <p class="v2-caption mt-3">{{ subtitle() }}</p>
-
-        <ui-card variant="default" class="block mt-8">
-          <div class="grid grid-cols-3 gap-4 text-center">
-            <div>
-              <p class="v2-caption">{{ t('publicProfile.start') }}</p>
-              <p class="v2-h2 mt-1">{{ p.startWeight != null ? (p.startWeight | number: '1.0-1') : '—' }}</p>
-              <p class="v2-caption">lb</p>
-            </div>
-            <div>
-              <p class="v2-caption">{{ t('publicProfile.current') }}</p>
-              <p class="v2-h2 mt-1" style="color: var(--v2-accent);">
-                {{ p.currentWeight != null ? (p.currentWeight | number: '1.0-1') : '—' }}
-              </p>
-              <p class="v2-caption">lb</p>
-            </div>
-            <div>
-              <p class="v2-caption">{{ t('publicProfile.goal') }}</p>
-              <p class="v2-h2 mt-1">{{ p.goalWeight != null ? (p.goalWeight | number: '1.0-1') : '—' }}</p>
-              <p class="v2-caption">lb</p>
-            </div>
+    <div class="s-page">
+      <section class="s-wrap s-wrap--narrow">
+        @if (status() === 'loading') {
+          <p class="s-loading" role="status"><span class="s-spinner" aria-hidden="true"></span>{{ t('publicProfile.loading') }}</p>
+        } @else if (status() === 'notFound') {
+          <div class="s-message" style="padding-block: 24px">
+            <h1 class="s-h1">{{ t('publicProfile.notFoundTitle') }}</h1>
+            <p class="s-lead">{{ t('publicProfile.notFoundBody') }}</p>
+            <div class="s-message__actions"><a class="s-btn s-btn--primary" [href]="lp('/')">{{ t('publicProfile.notFoundCta') }}</a></div>
           </div>
+        } @else if (status() === 'error') {
+          <div class="s-card" role="alert">
+            <p class="s-body">{{ t('publicProfile.errorBody') }}</p>
+          </div>
+        } @else if (profile(); as p) {
+          <header class="s-page-head">
+            <p class="s-eyebrow">{{ t('publicProfile.section') }}</p>
+            <h1 class="s-h1">{{ headline() }}</h1>
+            <p class="s-lead">{{ subtitle() }}</p>
+          </header>
+          <dl class="s-readout s-readout--3">
+            <div><dt>{{ t('publicProfile.start') }}</dt><dd>{{ p.startWeight != null ? (p.startWeight | number: '1.0-1') : '—' }}<small>lb</small></dd></div>
+            <div><dt>{{ t('publicProfile.current') }}</dt><dd>{{ p.currentWeight != null ? (p.currentWeight | number: '1.0-1') : '—' }}<small>lb</small></dd></div>
+            <div><dt>{{ t('publicProfile.goal') }}</dt><dd>{{ p.goalWeight != null ? (p.goalWeight | number: '1.0-1') : '—' }}<small>lb</small></dd></div>
+          </dl>
           @if (weeksTracked() != null) {
-            <p class="v2-caption mt-4 text-center">
-              {{ t('publicProfile.weeksTracked', { n: weeksTracked() }) }}
-            </p>
+            <p class="s-small" style="margin-top: 12px">{{ t('publicProfile.weeksTracked', { n: weeksTracked() }) }}</p>
           }
-        </ui-card>
-
-        <div class="mt-10">
-          <h2 class="v2-h2">{{ t('publicProfile.ctaTitle') }}</h2>
-          <p class="v2-body mt-2">{{ t('publicProfile.ctaBody') }}</p>
-          <a href="/calculator" class="v2-btn v2-btn--primary mt-4 inline-flex">
-            {{ t('publicProfile.ctaButton') }}
-          </a>
-        </div>
-      }
-    </section>
+          <aside class="s-cta" style="margin-top: clamp(40px, 6vw, 64px)" [attr.aria-label]="t('publicProfile.ctaTitle')">
+            <div>
+              <h2 class="s-h3">{{ t('publicProfile.ctaTitle') }}</h2>
+              <p>{{ t('publicProfile.ctaBody') }}</p>
+            </div>
+            <div class="s-cta__actions">
+              <a class="s-btn s-btn--primary" [href]="lp('/calculator')">{{ t('publicProfile.ctaButton') }}</a>
+            </div>
+          </aside>
+        }
+      </section>
+    </div>
     </ng-container>
   `,
   styles: [
@@ -104,6 +83,10 @@ type FetchStatus = 'loading' | 'ready' | 'notFound' | 'error';
 export class PublicProfileComponent implements OnInit {
   private readonly firestore = inject(Firestore);
   private readonly translation = inject(TranslationService);
+
+  protected lp(path: string): string {
+    return localizedPath(path, this.translation.language());
+  }
 
   protected readonly status = signal<FetchStatus>('loading');
   protected readonly profile = signal<PublicProfile | null>(null);

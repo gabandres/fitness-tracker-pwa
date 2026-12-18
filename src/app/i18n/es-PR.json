@@ -55,21 +55,21 @@
     }
   },
   "transformations": {
-    "section": "transformaciones",
-    "titleLead": "usuarios reales.",
-    "titleEm": "números reales.",
-    "subtitle": "Cada tarjeta abajo es un usuario real de Ignia que decidió hacer público su progreso. Haz clic para ver su página completa.",
+    "section": "Transformaciones",
+    "titleLead": "Gente real.",
+    "titleEm": "Números reales.",
+    "subtitle": "Cada tarjeta es una persona que usa Ignia y decidió hacer público su progreso. Abre una para ver la historia completa.",
     "loading": "Cargando…",
-    "error": "No se pudieron cargar las transformaciones. Intenta luego.",
-    "empty": "Aún no hay perfiles públicos — sé el primero.",
+    "error": "No se pudieron cargar las transformaciones. Inténtalo más tarde.",
+    "empty": "Todavía no hay perfiles públicos. Aparecen aquí cuando alguien decide compartir su progreso desde la app.",
     "start": "Inicio",
     "current": "Actual",
     "ctaTitle": "Empieza tu propio registro",
-    "ctaBody": "Calculadora de calorías y proteína gratis con TDEE incluido.",
-    "ctaButton": "Probar Ignia"
+    "ctaBody": "Una app gratis de calorías y proteína que mide tu mantenimiento real.",
+    "ctaButton": "Saca tu meta inicial"
   },
   "publicProfile": {
-    "section": "transformación",
+    "section": "Transformación",
     "headlineLost": "{{name}} bajó {{lbs}} lb",
     "headlineGained": "{{name}} subió {{lbs}} lb",
     "headlineProgress": "El progreso de {{name}}",
@@ -77,15 +77,15 @@
     "loading": "Cargando…",
     "notFoundTitle": "Perfil no encontrado",
     "notFoundBody": "Este perfil no existe o se hizo privado.",
-    "notFoundCta": "Ir a Ignia",
-    "errorBody": "No se pudo cargar el perfil. Intenta luego.",
+    "notFoundCta": "Ir al inicio",
+    "errorBody": "No se pudo cargar el perfil. Inténtalo más tarde.",
     "start": "Inicio",
     "current": "Actual",
     "goal": "Meta",
     "weeksTracked": "{{n}} semanas registradas",
     "ctaTitle": "Empieza tu propio registro",
-    "ctaBody": "Calculadora de calorías y proteína gratis con TDEE incluido.",
-    "ctaButton": "Probar Ignia"
+    "ctaBody": "Una app gratis de calorías y proteína que mide tu mantenimiento real.",
+    "ctaButton": "Saca tu meta inicial"
   },
   "landing": {
     "playStoreAlt": "Descarga Ignia en Google Play",
@@ -126,56 +126,55 @@
     "resendFailed": "No se pudo reenviar el email. Intenta de nuevo."
   },
   "changelog": {
-    "backLink": "← volver a Ignia",
-    "stamp": "log",
-    "section": "cambios",
-    "titleLead": "Historial",
-    "titleEm": "de cambios.",
-    "subtitle": "lo más destacado, lo más reciente primero. las notas completas de cada versión están en su página de la tienda.",
-    "pageTitle": "Historial — Ignia",
-    "loading": "cargando…",
-    "error": "no se pudo cargar el historial. intenta de nuevo más tarde."
+    "section": "Novedades",
+    "titleLead": "Lo que",
+    "titleEm": "lanzamos.",
+    "subtitle": "Lo más destacado, lo más reciente primero. Las notas completas de cada versión están en su página de la tienda.",
+    "pageTitle": "Novedades — Ignia",
+    "loading": "Cargando las novedades…",
+    "error": "No pudimos cargar esta página. Revisa tu conexión y vuelve a intentarlo.",
+    "retry": "Volver a intentar"
   },
   "notFound": {
-    "stamp": "404",
-    "titleLead": "página",
-    "titleEm": "no archivada.",
-    "body": "esta ruta no es parte del registro. quizás se movió o escribiste mal el url.",
-    "home": "volver a macro log",
-    "changelog": "últimos cambios",
-    "pageTitle": "No encontrado — Ignia"
+    "stamp": "Error 404",
+    "titleLead": "Esta página",
+    "titleEm": "no existe.",
+    "body": "Puede que se haya movido o que la dirección tenga un error. Estos son los lugares que la gente suele buscar:",
+    "home": "Ir al inicio",
+    "changelog": "Mira las novedades",
+    "pageTitle": "No encontrado — Ignia",
+    "calculator": "Abre la calculadora",
+    "faq": "Lee las preguntas frecuentes"
   },
   "status": {
-    "backLink": "← volver a Ignia",
-    "stamp": "pulso",
-    "section": "estado",
-    "titleLead": "Estado",
-    "titleEm": "del sistema.",
-    "subtitle": "salud en vivo de los servicios que mueven macro log.",
+    "section": "Estado",
+    "titleLead": "Estado del",
+    "titleEm": "sistema.",
+    "subtitle": "La salud en vivo de los servicios detrás de Ignia, revisada cada vez que abres esta página.",
     "pageTitle": "Estado — Ignia",
-    "changelogLink": "lanzamientos recientes → /changelog",
-    "fetchError": "no se pudo acceder a firestore. la aplicación en sí podría estar degradada.",
-    "lastPulse": "último pulso {{ago}}.",
+    "changelogLink": "Mira las novedades",
+    "fetchError": "No pudimos llegar a la base de datos desde aquí. Puede que las apps también estén afectadas.",
+    "lastPulse": "Última señal {{ago}}.",
     "service": {
-      "hosting": "hosting",
-      "firestore": "firestore",
-      "scheduler": "trabajos programados"
+      "hosting": "Sitio web y enlaces de la app",
+      "firestore": "Base de datos",
+      "scheduler": "Tareas programadas"
     },
     "state": {
-      "up": "activo",
-      "unreachable": "inalcanzable"
+      "up": "Funcionando",
+      "unreachable": "Sin respuesta"
     },
     "label": {
-      "healthy": "todo normal",
-      "degraded": "degradado",
-      "down": "caída",
-      "unknown": "verificando…"
+      "healthy": "Todo funciona normal",
+      "degraded": "Con atraso",
+      "down": "Interrupción",
+      "unknown": "Desconocido"
     },
     "summary": {
-      "healthy": "el scheduler, firestore y hosting responden dentro de las ventanas normales.",
-      "degraded": "el pulso programado va atrasado. la app aún funciona; trabajos del servidor pueden estar retrasados.",
-      "down": "el pulso programado está viejo o inalcanzable. trabajos del servidor (reportes, recordatorios) probablemente están pausados.",
-      "unknown": "buscando el estado actual."
+      "healthy": "Las tareas programadas, la base de datos y el sitio web responden normalmente.",
+      "degraded": "La señal programada viene atrasada. Las apps siguen funcionando; algunas tareas en segundo plano pueden tardar.",
+      "down": "La señal programada está vieja o no responde. Las tareas en segundo plano, como los informes semanales y los recordatorios, probablemente están en pausa hasta que se resuelva.",
+      "unknown": "No pudimos leer la señal, así que no sabemos el estado de las tareas programadas."
     },
     "ago": {
       "now": "hace un momento",
@@ -183,16 +182,19 @@
       "mins": "hace {{n}} minutos",
       "hour": "hace 1 hora",
       "hours": "hace {{n}} horas"
-    }
+    },
+    "checking": "Revisando los servicios…",
+    "overall": "Estado general",
+    "services": "Servicios"
   },
   "privacy": {
     "backLink": "← volver a Ignia",
     "stamp": "política",
-    "section": "privacidad",
+    "section": "Privacidad",
     "titleLead": "Política",
     "titleEm": "de privacidad.",
     "pageTitle": "Privacidad — Ignia",
-    "lastUpdated": "última actualización 2026-07-23 · en español claro, sin trucos.",
+    "lastUpdated": "Última actualización 2026-07-23 · en español claro, sin trucos.",
     "storeHeading": "Qué guardamos",
     "storeBody1": "Cuando inicias sesión con Google, guardamos tu correo, nombre de perfil y URL de la foto de perfil — nada más de tu cuenta de Google. Todo lo demás en Ignia son cosas que tú mismo escribes: peso, calorías, proteína, fechas, medidas corporales, etiquetas de comidas, toggles de entrenamiento, y presets personalizados.",
     "storeBody2": "Todo esto se guarda en Google Cloud Firestore, limitado a tu ID de usuario. Nadie más — ni nosotros — puede leerlo sin tu inicio de sesión de Google.",
@@ -254,11 +256,11 @@
   "terms": {
     "backLink": "← volver a Ignia",
     "stamp": "política",
-    "section": "términos de uso",
+    "section": "Términos de uso",
     "titleLead": "Términos",
     "titleEm": "de uso.",
     "pageTitle": "Términos — Ignia",
-    "lastUpdated": "última actualización 2026-07-07 · corto, porque no deberías necesitar un abogado para leer esto.",
+    "lastUpdated": "Última actualización 2026-07-07 · corto, porque no deberías necesitar un abogado para leer esto.",
     "dealHeading": "El acuerdo",
     "dealBody": "Ignia es un tracker de calorías, proteína y peso con un coach de IA. Al iniciar sesión, aceptas usarlo como está pensado — una herramienta personal de registro — y no abusar de él (scraping, hacer ingeniería inversa del webhook, intentar acceder a datos de otros usuarios, etc.).",
     "medHeading": "No es consejo médico",
@@ -319,7 +321,7 @@
     "proteinLabel": "Proteína",
     "gramSuffix": " g",
     "ctaTitle": "Guarda estas metas y empieza a registrar.",
-    "ctaBody": "Registra comidas contra estas metas, mira tus promedios semanales, y refina al cambiar tu peso. Gratis para empezar.",
+    "ctaBody": "Registra tus comidas contra estas metas en la app. En dos semanas las cambia por tu mantenimiento medido. Todo es gratis.",
     "ctaButton": "Descarga la app — gratis",
     "ctaFinePrint": "Sin tarjeta de crédito. Todo es gratis — historial completo, escáner de código de barras, registro por foto y metas que se ajustan solas.",
     "share": "Compartir",
@@ -333,7 +335,13 @@
     "howBullet2": "Proteína: 1.6 g por kg de peso (≈0.73 g por libra), sea cual sea la meta.",
     "howBullet3": "Después de registrar 14+ días, Ignia cambia a un TDEE medido según la tendencia real de tu peso.",
     "disclaimer": "Las metas heurísticas no son consejo médico. Si tratas alguna condición, consulta con un nutricionista registrado.",
-    "faqLink": "¿Más preguntas? Lee el FAQ →"
+    "faqLink": "¿Más preguntas? Lee las preguntas frecuentes",
+    "weightHint": "En libras, entre {{min}} y {{max}}.",
+    "errorSummary": "Hay un problema",
+    "resultFor": "Para {{weight}} lb, meta: {{goal}}.",
+    "kcalUnit": "kcal al día",
+    "proteinUnit": "g al día",
+    "emptyResult": "Pon tu peso y elige una meta. Tus calorías y proteína diarias salen aquí."
   },
   "macrosPage": {
     "eyebrow": "Macros diarias",
@@ -361,7 +369,7 @@
       "gain": "A las {{weight}} lb, una meta de aumento limpio cae cerca de {{kcal}} kcal/día con {{protein}} g de proteína. El superávit es moderado para que la mayor parte del aumento sea músculo, no grasa. Combínalo con sobrecarga progresiva en el gym 3-5×/semana."
     },
     "ctaTitle": "Sigue estas metas a diario.",
-    "ctaBody": "Registra comidas, mira tus aros de calorías + proteína cerrarse, y refina al cambiar tu peso.",
+    "ctaBody": "Registra tus comidas contra estos números, mira cómo se llenan las calorías y la proteína, y deja que la app mida tu mantenimiento real en dos semanas. Gratis.",
     "ctaSignup": "Descarga la app — gratis",
     "ctaRefine": "Refinar para mi peso",
     "howTitle": "De dónde sale este número",
@@ -389,7 +397,9 @@
     "ctaCalculator": "Abrir calculadora",
     "ctaSignup": "Descarga la app — gratis",
     "othersTitle": "Otras comparaciones",
-    "siblingLink": "vs {{name}}"
+    "siblingLink": "vs {{name}}",
+    "winsHere": "Aquí gana {{name}}",
+    "sourceNote": "Los detalles de las otras apps salen de sus páginas en las tiendas, sus sitios web y sus centros de ayuda. Los planes cambian; verifícalos antes de depender de ellos."
   },
   "faq": {
     "pageTitle": "Preguntas frecuentes sobre macros y calorías | Ignia",
@@ -448,18 +458,19 @@
         "q": "¿Qué pasa después de crear cuenta?",
         "a": "Onboarding de dos preguntas (peso actual, meta), y estás registrando comidas contra tus metas en menos de 30 segundos. Todo es gratis — historial completo, escáner de código de barras, registro por foto, el temporizador de ayuno y metas que se ajustan a tu propia tendencia de peso. No hay plan pago ni nada que comprar."
       }
-    ]
+    ],
+    "contactLead": "¿No encuentras tu pregunta? Escríbenos a"
   },
   "retired": {
     "pageTitle": "Ignia se mudó a las apps",
-    "section": "la versión de navegador se retiró",
+    "section": "La versión web se retiró",
     "title": "Ignia ahora vive en las apps.",
     "body": "La versión web que abriste fue retirada. La misma Ignia — misma cuenta, mismo registro — está en el App Store y en Google Play.",
     "dataSafe": "Nada de lo que registraste se tocó. Inicia sesión en la app con la misma cuenta y ahí está todo.",
     "appStoreAlt": "Descarga Ignia en el App Store",
     "playStoreAlt": "Descarga Ignia en Google Play",
     "exportLead": "¿Quieres una copia de tus datos, o borrar tu cuenta?",
-    "exportLink": "Ambas cosas están en la página de privacidad."
+    "exportLink": "Las dos cosas se explican en la página de privacidad."
   },
   "authAction": {
     "workingTitle": "Un momento…",
@@ -519,7 +530,8 @@
       "getApp": "Descarga la app",
       "menu": "Menú",
       "close": "Cerrar",
-      "langSwitch": "English"
+      "langSwitch": "English",
+      "getAppShort": "Descargar"
     },
     "band": {
       "label": "Año nuevo",
@@ -553,7 +565,9 @@
       "terms": "Términos de servicio",
       "contact": "Escríbele a soporte",
       "madeBy": "Hecho por"
-    }
+    },
+    "crumbs": "Ruta de navegación",
+    "toc": "En esta página"
   },
   "home": {
     "hero": {

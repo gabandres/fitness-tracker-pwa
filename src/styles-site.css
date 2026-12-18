@@ -577,3 +577,39 @@ app-screen { display: block; width: 100%; max-width: 300px; }
 
 /* Visually hidden */
 .s-sr { position: absolute !important; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+
+/* ── Calculator ──────────────────────────────────────────────────── */
+.s-calc { display: grid; gap: clamp(32px, 5vw, 64px); align-items: start; }
+@media (min-width: 980px) { .s-calc { grid-template-columns: minmax(0, 1fr) minmax(0, 0.9fr); } .s-calc__result { position: sticky; top: calc(var(--s-header-h) + 24px); } }
+.s-calc__result { background: var(--s-surface); border: 1px solid var(--s-line); border-radius: var(--s-r-lg); padding: clamp(22px, 3vw, 32px); box-shadow: var(--s-shadow-2); }
+.s-calc__result .s-readout { box-shadow: none; }
+.s-calc__empty { margin-top: 16px; border: 1.5px dashed var(--s-line-2); border-radius: var(--s-r-md); padding: 28px 22px; color: var(--s-ink-3); text-align: center; font-size: 0.9375rem; }
+.s-calc__empty p { margin: 0; }
+
+/* ── FAQ layout ──────────────────────────────────────────────────── */
+.s-faq-layout { display: grid; gap: 8px clamp(40px, 6vw, 96px); }
+@media (min-width: 1000px) { .s-faq-layout { grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr); } .s-faq-layout__head { position: sticky; top: calc(var(--s-header-h) + 32px); align-self: start; } }
+
+/* ── Destructive zone (privacy page) ─────────────────────────────── */
+.s-danger { margin-top: clamp(40px, 6vw, 64px); border-color: color-mix(in srgb, var(--s-danger) 45%, var(--s-line)); scroll-margin-top: calc(var(--s-header-h) + 24px); }
+.s-btn--danger { background: var(--s-danger); color: var(--s-surface); }
+.s-btn--danger:hover { filter: brightness(0.94); }
+.s-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.s-prose h2 { scroll-margin-top: calc(var(--s-header-h) + 24px); }
+.s-readout--3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.s-readout--3 dd { font-size: clamp(1.5rem, 1.1rem + 1.8vw, 2.5rem); }
+@media (max-width: 420px) { .s-readout--3 > div { padding: 16px 12px; } }
+.s-prose ul { list-style: disc; }
+.s-prose ol { list-style: decimal; }
+.s-cards { list-style: none; margin: 0; padding: 0; display: grid; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); }
+.s-card--link { display: block; height: 100%; color: inherit; text-decoration: none; transition: border-color 160ms var(--s-ease), transform 160ms var(--s-ease); }
+.s-card--link:hover { border-color: var(--s-ink-3); transform: translateY(-2px); }
+.s-mini { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 16px 0 0; }
+.s-mini dt { font-size: var(--s-fs-xs); color: var(--s-ink-3); font-weight: 540; }
+.s-mini dd { margin: 2px 0 0; font-size: 1.25rem; color: var(--s-ink); }
+.s-btn { white-space: nowrap; }
+.s-short { display: none; }
+/* Visible text = accessible name at both widths (2.5.3): display:none drops the other label from the tree. */
+@media (max-width: 480px) { .s-header .s-long { display: none; } .s-header .s-short { display: inline; } }
+.s-state { display: inline-flex; align-items: center; gap: 10px; font-weight: 540; color: var(--s-ink); }
+@media (max-width: 560px) { .s-readout dd small { display: block; margin: 6px 0 0; } }

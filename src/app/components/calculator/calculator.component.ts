@@ -6,12 +6,13 @@ import {
   signal,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { DecimalPipe } from '@angular/common';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { TranslationService } from '../../services/translation.service';
 import { AnalyticsService } from '../../services/analytics.service';
 import { stripLangPrefix } from '../../i18n/locale-path';
-import { UiButton } from '../ui/button.component';
-import { UiCard } from '../ui/card.component';
+import { StoreBadgesComponent } from '../site/store-badges.component';
+import { localizedPath } from '../../i18n/locale-path';
 import {
   GoalDirection,
   CALC_WEIGHT_MIN_LB as WEIGHT_MIN_LB,
@@ -22,7 +23,6 @@ import {
 import { CALC_VARIANTS, type CalcVariantKey } from '../../seo/seo-routes';
 import { share } from '../../utils/share';
 import { LucideAngularModule } from 'lucide-angular';
-import { APP_STORE_URL, PLAY_STORE_URL, playBadgeSrc } from '../../utils/app-store';
 
 // ─── Programmatic SEO variants ──────────────────────────────────
 //
@@ -87,142 +87,104 @@ function detectGoalFromPath(): GoalDirection {
 @Component({
   selector: 'app-calculator',
   standalone: true,
-  imports: [FormsModule, LucideAngularModule, TranslocoDirective, UiButton, UiCard],
+  imports: [DecimalPipe, FormsModule, LucideAngularModule, TranslocoDirective, StoreBadgesComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <ng-container *transloco="let t">
-    <article class="max-w-[640px] mx-auto px-5 sm:px-6 pt-10 pb-16">
-      <header class="mb-8">
-        <p class="v2-caption" style="color: var(--v2-accent);">
-          {{ t(variantEyebrowKey()) }}
-        </p>
-        <h1 class="v2-h1 v2-display mt-1">
-          {{ t(variantH1Key()) }}
-        </h1>
-        <p class="v2-body-soft mt-3">
-          {{ t(variantBodyKey()) }}
-        </p>
-      </header>
+    <div class="s-page">
+      <div class="s-wrap">
+        <div class="s-calc">
+          <div>
+            <header class="s-page-head">
+              <p class="s-eyebrow">{{ t(variantEyebrowKey()) }}</p>
+              <h1 class="s-h1">{{ t(variantH1Key()) }}</h1>
+              <p class="s-lead">{{ t(variantBodyKey()) }}</p>
+            </header>
 
-      <form (submit)="onSubmit($event)" class="flex flex-col gap-5">
-        <div>
-          <label for="calc-weight" class="v2-caption block mb-2">
-            {{ t('calculator.weightLabel') }}
-          </label>
-          <div class="flex items-baseline gap-3">
-            <input
-              id="calc-weight"
-              name="weight"
-              type="number"
-              inputmode="decimal"
-              [min]="WEIGHT_MIN_LB"
-              [max]="WEIGHT_MAX_LB"
-              step="1"
-              required
-              [ngModel]="weightInput()"
-              (ngModelChange)="weightInput.set($event)"
-              class="grow text-3xl font-mono w-full"
-              style="padding: var(--v2-space-3) var(--v2-space-4); background: color-mix(in srgb, var(--v2-paper-2) 60%, transparent); backdrop-filter: blur(8px); border: 1px solid color-mix(in srgb, var(--v2-rule) 50%, transparent); border-radius: var(--v2-radius-md); color: var(--v2-ink); min-height: var(--v2-tap-min);"
-              [attr.aria-invalid]="!!weightError()"
-              [attr.aria-describedby]="weightError() ? 'calc-weight-err' : null"
-            />
-            <span class="v2-body-soft">{{ t('calculator.lbs') }}</span>
+            <form (submit)="onSubmit($event)" class="s-form" novalidate>
+              @if (weightError(); as err) {
+                <div class="s-error-summary" role="alert" tabindex="-1" #summary>
+                  <h2>{{ t('calculator.errorSummary') }}</h2>
+                  <a href="#calc-weight" (click)="focusWeight($event)">{{ err }}</a>
+                </div>
+              }
+              <div class="s-field">
+                <label for="calc-weight">{{ t('calculator.weightLabel') }}</label>
+                <span id="calc-weight-hint" class="s-hint">{{ t('calculator.weightHint', { min: WEIGHT_MIN_LB, max: WEIGHT_MAX_LB }) }}</span>
+                <div class="s-input-row">
+                  <input id="calc-weight" name="weight" type="number" inputmode="decimal"
+                    [min]="WEIGHT_MIN_LB" [max]="WEIGHT_MAX_LB" step="1" autocomplete="off"
+                    [ngModel]="weightInput()" (ngModelChange)="weightInput.set($event)"
+                    class="s-input"
+                    [attr.aria-invalid]="weightError() ? 'true' : null"
+                    [attr.aria-describedby]="weightError() ? 'calc-weight-hint calc-weight-err' : 'calc-weight-hint'" />
+                  <span class="s-unit">{{ t('calculator.lbs') }}</span>
+                </div>
+                @if (weightError(); as err) {
+                  <p id="calc-weight-err" class="s-error">{{ err }}</p>
+                }
+              </div>
+
+              <div class="s-field">
+                <fieldset>
+                  <legend>{{ t('calculator.goalLabel') }}</legend>
+                  <div class="s-segment">
+                    @for (opt of goalOptions; track opt.value) {
+                      <label>
+                        <input type="radio" name="goal" [value]="opt.value" [checked]="goal() === opt.value" (change)="goal.set(opt.value)" />
+                        <span>{{ t(opt.labelKey) }}</span>
+                      </label>
+                    }
+                  </div>
+                </fieldset>
+              </div>
+
+              <div><button type="submit" class="s-btn s-btn--primary">{{ t('calculator.calculate') }}</button></div>
+            </form>
           </div>
-          @if (weightError(); as err) {
-            <p id="calc-weight-err" class="v2-caption mt-2" role="alert" style="color: var(--v2-danger);">
-              {{ err }}
-            </p>
-          }
-        </div>
 
-        <div>
-          <p class="v2-caption block mb-2">{{ t('calculator.goalLabel') }}</p>
-          <div class="grid gap-2 sm:grid-cols-3">
-            @for (opt of goalOptions; track opt.value) {
-              <button
-                type="button"
-                class="text-left p-3 transition-colors"
-                style="background: color-mix(in srgb, var(--v2-paper-2) 60%, transparent); backdrop-filter: blur(8px); border-radius: var(--v2-radius-md); border: 2px solid;"
-                [style.border-color]="goal() === opt.value ? 'var(--v2-accent)' : 'color-mix(in srgb, var(--v2-rule) 50%, transparent)'"
-                (click)="goal.set(opt.value)"
-                [attr.aria-pressed]="goal() === opt.value">
-                <div class="v2-body" style="font-weight: 600;">{{ t(opt.labelKey) }}</div>
-              </button>
-            }
-          </div>
-        </div>
-
-        <ui-button variant="primary" size="lg" [block]="true" type="submit">
-          {{ t('calculator.calculate') }}
-        </ui-button>
-      </form>
-
-      @if (showResult()) {
-        <section class="mt-8" aria-live="polite">
-          <h2 class="v2-h2 mb-4">{{ t('calculator.resultTitle') }}</h2>
-          <ui-card>
-            <div class="flex items-center justify-between py-1">
-              <span class="v2-caption">{{ t('calculator.kcalLabel') }}</span>
-              <span class="v2-h3 font-mono">{{ kcal() }}</span>
-            </div>
-            <hr class="v2-hr" style="margin: var(--v2-space-2) 0;" />
-            <div class="flex items-center justify-between py-1">
-              <span class="v2-caption">{{ t('calculator.proteinLabel') }}</span>
-              <span class="v2-h3 font-mono">{{ protein() }}{{ t('calculator.gramSuffix') }}</span>
-            </div>
-          </ui-card>
-
-          <ui-card variant="accent" class="block mt-5 text-center">
-            <h3 class="v2-h3">{{ t('calculator.ctaTitle') }}</h3>
-            <p class="v2-body-soft mt-2">
-              {{ t('calculator.ctaBody') }}
-            </p>
-            <div class="mt-5 flex flex-col items-center gap-3">
-              <a [href]="APP_STORE_URL" rel="noopener" class="v2-btn v2-btn--primary v2-btn--lg" (click)="trackCtaClick()">
-                {{ t('calculator.ctaButton') }}
-              </a>
-              <button
-                type="button"
-                class="v2-btn v2-btn--ghost v2-btn--md inline-flex items-center gap-2"
-                (click)="onShare()"
-                [attr.aria-label]="t('calculator.shareAria')">
-                <lucide-icon name="share-2" [size]="14" />
+          <section class="s-calc__result" aria-labelledby="calc-result-title" aria-live="polite">
+            <h2 id="calc-result-title" class="s-h3">{{ t('calculator.resultTitle') }}</h2>
+            @if (showResult()) {
+              <p class="s-small" style="margin-top: 6px">{{ t('calculator.resultFor', { weight: weight(), goal: t('site.goal.' + goal()) }) }}</p>
+              <dl class="s-readout" style="margin-top: 18px">
+                <div><dt>{{ t('calculator.kcalLabel') }}</dt><dd>{{ kcal() | number }}<small>{{ t('calculator.kcalUnit') }}</small></dd></div>
+                <div><dt>{{ t('calculator.proteinLabel') }}</dt><dd>{{ protein() }}<small>{{ t('calculator.proteinUnit') }}</small></dd></div>
+              </dl>
+              <div class="s-card s-card--accent" style="margin-top: 16px">
+                <h3 class="s-h3">{{ t('calculator.ctaTitle') }}</h3>
+                <p class="s-body">{{ t('calculator.ctaBody') }}</p>
+                <app-store-badges style="margin-top: 18px" (picked)="trackStore($event)" />
+                <p class="s-small" style="margin-top: 14px">{{ t('calculator.ctaFinePrint') }}</p>
+              </div>
+              <button type="button" class="s-btn s-btn--secondary s-btn--sm" style="margin-top: 16px" (click)="onShare()">
+                <lucide-icon name="share-2" [size]="16" aria-hidden="true" />
                 {{ shareLabel() }}
               </button>
-            </div>
-            <div class="mt-5 flex flex-wrap justify-center items-center gap-3">
-              <a [href]="APP_STORE_URL" rel="noopener" (click)="trackAppStoreClick()"
-                [attr.aria-label]="t('landing.appStoreAlt')">
-                <img src="/appstore-badge.svg" alt="{{ t('landing.appStoreAlt') }}"
-                  width="180" height="60" loading="lazy" decoding="async"
-                  class="h-[48px] w-auto transition-transform duration-200 hover:scale-105" />
-              </a>
-              <a [href]="PLAY_STORE_URL" rel="noopener" (click)="trackPlayClick()"
-                [attr.aria-label]="t('landing.playStoreAlt')">
-                <img [src]="playBadgeSrc()" alt="{{ t('landing.playStoreAlt') }}"
-                  width="564" height="168" loading="lazy" decoding="async"
-                  class="h-[48px] w-auto transition-transform duration-200 hover:scale-105" />
-              </a>
-            </div>
-            <p class="v2-caption mt-3">{{ t('calculator.ctaFinePrint') }}</p>
-          </ui-card>
-        </section>
-      }
+              <p class="s-sr" role="status">{{ justCopied() ? t('calculator.shareCopied') : '' }}</p>
+            } @else {
+              <div class="s-calc__empty">
+                <p>{{ t('calculator.emptyResult') }}</p>
+              </div>
+            }
+          </section>
+        </div>
 
-      <section class="mt-12">
-        <h2 class="v2-h2 mb-3">{{ t('calculator.howTitle') }}</h2>
-        <p class="v2-body-soft mb-2">{{ t('calculator.howBody') }}</p>
-        <ul class="v2-body-soft list-disc pl-6 space-y-1 mt-3">
-          <li>{{ t('calculator.howBullet1') }}</li>
-          <li>{{ t('calculator.howBullet2') }}</li>
-          <li>{{ t('calculator.howBullet3') }}</li>
-        </ul>
-        <p class="v2-caption mt-4">{{ t('calculator.disclaimer') }}</p>
-        <p class="v2-body-soft mt-3">
-          <a href="/faq" class="v2-link">{{ t('calculator.faqLink') }}</a>
-        </p>
-      </section>
-    </article>
+        <section class="s-wrap--prose s-related" style="padding-inline: 0; margin-inline: 0" aria-labelledby="calc-how">
+          <h2 id="calc-how" class="s-h3">{{ t('calculator.howTitle') }}</h2>
+          <div class="s-prose" style="margin-top: 12px">
+            <p>{{ t('calculator.howBody') }}</p>
+            <ul>
+              <li>{{ t('calculator.howBullet1') }}</li>
+              <li>{{ t('calculator.howBullet2') }}</li>
+              <li>{{ t('calculator.howBullet3') }}</li>
+            </ul>
+            <p class="s-small">{{ t('calculator.disclaimer') }}</p>
+          </div>
+          <a class="s-arrow" [href]="lp('/faq')">{{ t('calculator.faqLink') }}</a>
+        </section>
+      </div>
+    </div>
     </ng-container>
   `,
 })
@@ -292,6 +254,8 @@ export class CalculatorComponent {
         }),
       );
       this.weight.set(null);
+      // Move focus to the summary so the error is announced and visible.
+      queueMicrotask(() => setTimeout(() => (document.querySelector('.s-error-summary') as HTMLElement | null)?.focus()));
       return;
     }
     this.weightError.set(null);
@@ -302,24 +266,20 @@ export class CalculatorComponent {
     }
   }
 
-  /** App Store listing — mirrors landing.component.ts and the
-   *  `apple-itunes-app` meta in src/index.html. */
-  protected readonly APP_STORE_URL = APP_STORE_URL;
-  protected readonly PLAY_STORE_URL = PLAY_STORE_URL;
-  protected readonly playBadgeSrc = computed(() => playBadgeSrc(this.translation.language()));
-
-  /** Separate event from `calculator_cta_signup` so the store route and
-   *  the web-signup route can be compared in the funnel. */
-  protected trackAppStoreClick(): void {
-    this.analytics.track('calculator_cta_appstore', { goal: this.goal() });
+  /** Store clicks keep their two funnel events (`calculator_cta_appstore`,
+   *  `calculator_cta_play`). */
+  protected trackStore(store: 'appstore' | 'play'): void {
+    this.analytics.track(store === 'appstore' ? 'calculator_cta_appstore' : 'calculator_cta_play', { goal: this.goal() });
   }
 
-  protected trackPlayClick(): void {
-    this.analytics.track('calculator_cta_play', { goal: this.goal() });
+  protected lp(path: string): string {
+    return localizedPath(path, this.translation.language());
   }
 
-  protected trackCtaClick(): void {
-    this.analytics.track('calculator_cta_signup', { goal: this.goal() });
+  /** The error summary's link moves focus to the field it names. */
+  protected focusWeight(e: Event): void {
+    e.preventDefault();
+    document.getElementById('calc-weight')?.focus();
   }
 
   /** Brief "Copied!" flash on the share button when the clipboard

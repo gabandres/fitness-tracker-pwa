@@ -61,7 +61,7 @@ import {
   VS_PAGES,
   macroWeightsFor,
 } from '../src/app/seo/seo-routes.ts';
-import { VS_PROFILES } from '../src/app/components/vs-page/vs-data.ts';
+import { VS_PROFILES, localizeVs } from '../src/app/components/vs-page/vs-data.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
@@ -124,7 +124,9 @@ const COPY = {
     navLegal: 'Legal',
     navSiteMap: 'Site map',
     navHome: 'Home',
-    navDownload: 'Get the iPhone app',
+    navDownload: 'Get the app',
+    tagline: 'The free, private calorie and protein tracker that measures your real maintenance. On iPhone and Android.',
+    madeBy: 'Made by',
     navSupport: 'Support',
     navTransformations: 'Transformations',
     navAllWeights: 'All weights',
@@ -157,7 +159,9 @@ const COPY = {
     navLegal: 'Legal',
     navSiteMap: 'Mapa del sitio',
     navHome: 'Inicio',
-    navDownload: 'Consigue la app de iPhone',
+    navDownload: 'Descarga la app',
+    tagline: 'La app gratis y privada de calorías y proteína que mide tu mantenimiento real. En iPhone y Android.',
+    madeBy: 'Hecho por',
     navSupport: 'Soporte',
     navTransformations: 'Transformaciones',
     navAllWeights: 'Todos los pesos',
@@ -330,12 +334,27 @@ function rewrite(html, route, alternates) {
     /<meta\s+property="og:url"\s+content="[^"]*"\s*\/?>/,
     `<meta property="og:url" content="${canonical}" />`,
   );
-  if (ogImage) {
+  // The share card is localized: Spanish pages get the Spanish card unless
+  // a route names its own image.
+  const card = ogImage ?? (locale.lang === 'es' ? `${SITE}/og-image-es.png` : null);
+  if (card) {
     out = replaceHeadTag(
       out,
       /<meta\s+property="og:image"\s+content="[^"]*"\s*\/?>/,
-      `<meta property="og:image" content="${ogImage}" />`,
+      `<meta property="og:image" content="${card}" />`,
     );
+    out = replaceHeadTag(
+      out,
+      /<meta\s+name="twitter:image"\s+content="[^"]*"\s*\/?>/,
+      `<meta name="twitter:image" content="${card}" />`,
+    );
+    if (locale.lang === 'es') {
+      out = replaceHeadTag(
+        out,
+        /<meta\s+property="og:image:alt"\s+content="[^"]*"\s*\/?>/,
+        `<meta property="og:image:alt" content="Ignia: calorías y proteína, medidas para ti. Gratis en iPhone y Android." />`,
+      );
+    }
   }
   out = replaceHeadTag(
     out,
@@ -418,26 +437,34 @@ function writeRoute(relPath, html) {
 // URLs were unreachable by <a href> from `/`, because every prerendered page
 // links out but nothing linked INTO the graph from the root.
 
+// The static footer is the site footer on every prerendered page (the app's
+// SiteFooterComponent steps aside when it finds it), so it wears the site's
+// tokens. They are restated on `.ig-sm` with the same values as
+// src/styles-site.css so the footer is finished even before, or without, the
+// app stylesheet; the class rules mirror that file's `.ig-sm` block.
 const FOOTER_STYLE = `<style>
-  .ig-sm{border-top:1px solid #e7e5e2;background:#faf9f6;color:#57534e;
-    font:14px/1.6 -apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;
-    padding:40px 24px 48px}
-  .ig-sm__in{max-width:1040px;margin:0 auto;display:flex;flex-wrap:wrap;gap:32px}
-  .ig-sm h2{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#57534e;
-    margin:0 0 10px;font-weight:700}
-  .ig-sm ul{list-style:none;margin:0;padding:0;min-width:150px}
-  .ig-sm li{margin:0 0 6px}
-  .ig-sm a{color:#57534e;text-decoration:none}
-  .ig-sm a:hover{color:#c62f27;text-decoration:underline}
-  .ig-sm__foot{max-width:1040px;margin:28px auto 0;padding-top:16px;
-    border-top:1px solid #e7e5e2;font-size:12px}
-  @media (prefers-color-scheme:dark){
-    .ig-sm{background:#131210;border-color:#2b2822;color:#b3ada3}
-    .ig-sm h2{color:#b3ada3}
-    .ig-sm a{color:#b3ada3}
-    .ig-sm a:hover{color:#ff8a5c}
-    .ig-sm__foot{border-color:#2b2822}
-  }
+  .ig-sm{--s-bg-2:#f3f1ec;--s-ink:#15120e;--s-ink-2:#48423a;--s-ink-3:#665f55;--s-line:#e7e3db;
+    --s-font:'Geist',ui-sans-serif,system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+    border-top:1px solid var(--s-line);background:var(--s-bg-2);color:var(--s-ink-2);
+    font:15px/1.6 var(--s-font);padding:clamp(48px,7vw,80px) clamp(20px,5vw,40px) 40px}
+  @media (prefers-color-scheme:dark){.ig-sm{--s-bg-2:#121110;--s-ink:#f6f3ee;--s-ink-2:#c8c1b6;--s-ink-3:#9d958a;--s-line:#26231f}}
+  .ig-sm__in{max-width:1200px;margin:0 auto;display:grid;gap:32px 24px;grid-template-columns:repeat(2,minmax(0,1fr))}
+  @media (min-width:900px){.ig-sm__in{grid-template-columns:1.4fr repeat(5,minmax(0,1fr))}}
+  .ig-sm__brand{grid-column:1/-1}
+  @media (min-width:900px){.ig-sm__brand{grid-column:auto}}
+  .ig-sm__brand a{display:inline-flex;align-items:center;gap:10px;color:var(--s-ink);font-weight:660;font-size:19px;letter-spacing:-.03em;text-decoration:none}
+  .ig-sm__brand img{width:28px;height:28px;border-radius:8px}
+  .ig-sm__brand p{margin:12px 0 0;color:var(--s-ink-3);font-size:14px;max-width:22em}
+  .ig-sm ul{list-style:none;margin:0;padding:0;min-width:0}
+  .ig-sm li{margin:0}
+  .ig-sm h2{font-size:13px;font-weight:600;letter-spacing:.01em;color:var(--s-ink);margin:0 0 8px}
+  .ig-sm a{color:var(--s-ink-2);text-decoration:none;display:inline-flex;align-items:center;min-height:36px}
+  .ig-sm a:hover{color:var(--s-ink);text-decoration:underline;text-underline-offset:3px}
+  .ig-sm__foot{max-width:1200px;margin:40px auto 0;padding-top:20px;border-top:1px solid var(--s-line);
+    display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 24px;font-size:14px;color:var(--s-ink-3)}
+  .ig-sm__foot p{margin:0}
+  .ig-sm__foot a{min-height:32px}
+  @media (pointer:coarse){.ig-sm a{min-height:44px}}
 </style>`;
 
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
@@ -590,15 +617,14 @@ function faqContent(i18n) {
  * The comparison page: tagline, the honest "when they win" paragraph, and the
  * feature table as a real <table>.
  *
- * `VS_PROFILES` is English-only and the Spanish page renders those same
- * English rows today, so the Spanish file carries them too. That is not an
- * oversight to fix here: the prerendered text must match what the page
- * actually shows, and emitting Spanish rows a visitor would never see is
- * cloaking. Translating `vs-data.ts` fixes both surfaces at once.
+ * The text comes through `localizeVs`, the same function the page renders
+ * with, so the Spanish file carries the Spanish copy `vs-data.ts` holds
+ * (added 2026-12) and the fallback always says what the page says.
  */
-function vsContent(slug, i18n) {
-  const p = VS_PROFILES.find((x) => x.slug === slug);
-  if (!p) return '';
+function vsContent(slug, i18n, lang) {
+  const base = VS_PROFILES.find((x) => x.slug === slug);
+  if (!base) return '';
+  const p = localizeVs(base, lang === 'es' ? 'es-PR' : 'en');
   const rows = p.rows
     .map((r) =>
       `<tr><th scope="row" style="text-align:left;padding:4px 8px 4px 0">${esc(r.feature)}</th>` +
@@ -684,8 +710,9 @@ function footerGroups(route, locale) {
   ];
 
   const legal = [
-    li(p('/privacy'), stripBrand(i18n.privacy.pageTitle)),
-    li(p('/terms'), stripBrand(i18n.terms.pageTitle)),
+    li(p('/privacy'), i18n.site.footer.privacy),
+    li(p('/terms'), i18n.site.footer.terms),
+    li('mailto:support@ignia.fit', i18n.site.footer.contact),
   ];
 
   return [
@@ -704,10 +731,18 @@ function bodyBlocks(route, alternates, { footer = true } = {}) {
   // The other locale's URL for this same page — a crawlable hreflang partner,
   // not just a <head> declaration.
   const other = (alternates ?? []).find((a) => a.hreflang !== locale.hreflang);
+  const otherLang = locale.lang === 'en' ? 'es' : 'en';
   const langLink = other
-    ? `<p class="ig-sm__foot"><a href="${other.url}" hreflang="${other.hreflang}">` +
-      `${esc(COPY[locale.lang === 'en' ? 'es' : 'en'].otherLang)}</a></p>`
+    ? `<a href="${other.url}" hreflang="${other.hreflang}" lang="${otherLang}">` +
+      `${esc(COPY[otherLang].otherLang)}</a>`
     : '';
+  const year = new Date().getFullYear();
+  const foot =
+    `<div class="ig-sm__foot"><p>${esc(copy.madeBy)} <a href="https://bermudezsystems.com/" rel="noopener">Bermudez Systems LLC</a>` +
+    ` · © ${year} · ${esc(locale.i18n.app.footer.dataCredit)}</p>${langLink}</div>`;
+  const brand =
+    `<div class="ig-sm__brand"><a href="${locale.prefix || ''}/"><img src="/icons/icon-72x72.png" width="28" height="28" alt="" loading="lazy" />` +
+    `<span>Ignia</span></a><p>${esc(copy.tagline)}</p></div>`;
 
   const groups = footerGroups(route, locale)
     .map(([heading, items]) => `<ul><li><h2>${esc(heading)}</h2></li>${items.join('')}</ul>`)
@@ -728,7 +763,7 @@ function bodyBlocks(route, alternates, { footer = true } = {}) {
 
   const nav =
     `<footer class="ig-sm" aria-label="${esc(copy.navSiteMap)}">` +
-    `<div class="ig-sm__in">${groups}</div>${langLink}</footer>`;
+    `<div class="ig-sm__in">${brand}${groups}</div>${foot}</footer>`;
 
   // A landing page already renders its own footer inside the app, so a second
   // visible one below it would read as a mistake. It still needs the link
@@ -867,7 +902,7 @@ function buildRoutes(locale) {
       path: `${prefix}/vs/${v.slug}`,
       title,
       description,
-      content: vsContent(v.slug, i18n),
+      content: vsContent(v.slug, i18n, lang),
       canonical: pageUrl,
       changefreq: 'monthly',
       priority: v.priority,

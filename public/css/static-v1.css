@@ -1,0 +1,71 @@
+/* Styles for the hand-written pages in public/ (download, support, es/*).
+   Same tokens as src/styles-site.css (docs/ux/web-revamp-direction.md).
+   Hosting caches *.css for a year as immutable (firebase.json), so this
+   file is never edited in place: copy it to static-v2.css and re-point the
+   pages instead. */
+@font-face { font-family: 'Geist'; font-style: normal; font-weight: 100 900; font-display: swap; src: url('/fonts/geist-v5-latin.woff2') format('woff2'); }
+:root {
+  color-scheme: light dark;
+  --bg: #fbfaf7; --bg-2: #f3f1ec; --surface: #ffffff; --ink: #15120e; --ink-2: #48423a; --ink-3: #665f55;
+  --line: #e7e3db; --line-2: #d6d0c5; --accent: #e5531a; --accent-ink: #b23f0d; --accent-soft: #fdeee6; --accent-line: #f6c9b3;
+  --btn-bg: #15120e; --btn-ink: #ffffff; --header-bg: rgb(251 250 247 / 0.82);
+  --font: 'Geist', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0b0a09; --bg-2: #121110; --surface: #181614; --ink: #f6f3ee; --ink-2: #c8c1b6; --ink-3: #9d958a;
+    --line: #26231f; --line-2: #3a352f; --accent: #ff7440; --accent-ink: #ff8a5c; --accent-soft: #24140d; --accent-line: #5a2a16;
+    --btn-bg: #f6f3ee; --btn-ink: #15120e; --header-bg: rgb(11 10 9 / 0.78);
+  }
+}
+* { box-sizing: border-box; }
+html { background: var(--bg); }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 17px/1.6 var(--font); -webkit-font-smoothing: antialiased; }
+@media (max-width: 480px) { body { font-size: 16px; } }
+:focus-visible { outline: 2px solid var(--accent-ink); outline-offset: 3px; border-radius: 6px; }
+.skip { position: absolute; left: 12px; top: -60px; z-index: 10; background: var(--btn-bg); color: var(--btn-ink); padding: 10px 16px; border-radius: 999px; text-decoration: none; font-weight: 600; }
+.skip:focus { top: 12px; }
+.top { position: sticky; top: 0; z-index: 5; background: var(--header-bg); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); border-bottom: 1px solid var(--line); }
+.top-in { max-width: 1200px; margin: 0 auto; padding: 0 clamp(20px, 5vw, 40px); min-height: 64px; display: flex; align-items: center; gap: 12px; }
+.brand { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; color: var(--ink); text-decoration: none; font-weight: 660; font-size: 19px; letter-spacing: -0.03em; }
+.brand img { width: 28px; height: 28px; border-radius: 8px; }
+.top nav { margin-left: auto; display: flex; align-items: center; gap: 4px; }
+.top nav a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 12px; border-radius: 999px; color: var(--ink-2); text-decoration: none; font-size: 15px; font-weight: 500; }
+.top nav a:hover { color: var(--ink); background: color-mix(in srgb, var(--ink) 6%, transparent); }
+.top nav a.cta { background: var(--btn-bg); color: var(--btn-ink); font-weight: 580; padding: 0 16px; }
+@media (max-width: 560px) { .top nav .hide-sm { display: none; } }
+main { display: block; max-width: calc(760px + 2 * clamp(20px, 5vw, 40px)); margin: 0 auto; padding: clamp(40px, 7vw, 88px) clamp(20px, 5vw, 40px) clamp(56px, 8vw, 104px); }
+.eyebrow { display: inline-flex; align-items: center; gap: 10px; font-size: 13px; font-weight: 560; color: var(--accent-ink); margin: 0 0 18px; }
+.eyebrow::before { content: ''; width: 8px; height: 8px; border-radius: 99px; background: var(--accent); }
+h1 { font-size: clamp(2.25rem, 1.55rem + 2.8vw, 3.5rem); line-height: 1.05; letter-spacing: -0.04em; font-weight: 640; margin: 0 0 18px; text-wrap: balance; }
+h2 { font-size: clamp(1.375rem, 1.2rem + 0.6vw, 1.625rem); line-height: 1.25; letter-spacing: -0.025em; font-weight: 620; margin: 48px 0 14px; }
+p { margin: 0 0 14px; color: var(--ink-2); }
+.lede { font-size: clamp(1.125rem, 1.05rem + 0.35vw, 1.3125rem); line-height: 1.55; color: var(--ink-2); margin-bottom: 28px; }
+a { color: var(--ink); text-decoration-color: var(--accent); text-underline-offset: 3px; text-decoration-thickness: 1.5px; }
+strong { color: var(--ink); font-weight: 600; }
+.badges { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 8px 0 12px; }
+.badges a { display: inline-flex; border-radius: 12px; }
+.badges img { display: block; height: 52px; width: auto; }
+@media (prefers-color-scheme: dark) { .badges img { outline: 1px solid #3a352f; border-radius: 9px; } }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: clamp(22px, 3vw, 32px); margin: 28px 0; }
+.card h2 { margin-top: 0; }
+.card p:last-child { margin-bottom: 0; }
+.card.accent { background: var(--accent-soft); border-color: var(--accent-line); }
+.mail { display: inline-flex; align-items: center; min-height: 48px; padding: 0 22px; border-radius: 999px; background: var(--btn-bg); color: var(--btn-ink); font-weight: 600; text-decoration: none; margin: 6px 0 4px; }
+ul { margin: 0 0 14px; padding-left: 1.3em; color: var(--ink-2); }
+li { margin-bottom: 10px; }
+li::marker { color: var(--ink-3); }
+dl { margin: 0; border-top: 1px solid var(--line); }
+dl > div { padding: 18px 0; border-bottom: 1px solid var(--line); }
+dt { font-weight: 600; color: var(--ink); letter-spacing: -0.01em; }
+dd { margin: 6px 0 0; color: var(--ink-2); }
+.fineprint { color: var(--ink-3); font-size: 14px; }
+.lang { margin-top: 48px; padding: 20px 22px; border-radius: 16px; background: var(--bg-2); border: 1px solid var(--line); }
+.lang h2 { margin: 0 0 6px; font-size: 1.125rem; }
+.lang p:last-child { margin-bottom: 0; }
+footer.site { border-top: 1px solid var(--line); background: var(--bg-2); color: var(--ink-3); font-size: 14px; }
+footer.site .in { max-width: 1200px; margin: 0 auto; padding: 32px clamp(20px, 5vw, 40px) 40px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px 24px; }
+footer.site p { margin: 0; color: var(--ink-3); max-width: 46em; }
+footer.site nav { display: flex; flex-wrap: wrap; gap: 0 16px; }
+footer.site a { color: var(--ink-2); text-decoration: none; display: inline-flex; align-items: center; min-height: 44px; }
+footer.site a:hover { color: var(--ink); text-decoration: underline; }

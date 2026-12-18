@@ -8,7 +8,7 @@ import {
 import { TranslocoDirective } from '@jsverse/transloco';
 import { TranslationService } from '../../services/translation.service';
 import { AnalyticsService } from '../../services/analytics.service';
-import { UiCard } from '../ui/card.component';
+import { localizedPath } from '../../i18n/locale-path';
 
 interface FaqItem { q: string; a: string; }
 
@@ -27,61 +27,41 @@ interface FaqItem { q: string; a: string; }
 @Component({
   selector: 'app-faq',
   standalone: true,
-  imports: [TranslocoDirective, UiCard],
+  imports: [TranslocoDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <ng-container *transloco="let t">
-    <article class="max-w-[720px] mx-auto px-5 sm:px-6 pt-10 pb-16">
-      <header class="mb-8">
-        <p class="v2-caption" style="color: var(--v2-accent);">
-          {{ t('faq.eyebrow') }}
-        </p>
-        <h1 class="v2-h1 v2-display mt-1">
-          {{ t('faq.title') }}
-        </h1>
-        <p class="v2-body-soft mt-3">
-          {{ t('faq.intro') }}
-        </p>
-      </header>
-
-      <div class="flex flex-col gap-3">
-        @for (item of items(); track item.q) {
-          <details class="v2-card" style="padding: 0;">
-            <summary
-              class="cursor-pointer"
-              style="padding: var(--v2-space-4) var(--v2-space-5); list-style: none; font-weight: 600; color: var(--v2-ink);">
-              {{ item.q }}
-            </summary>
-            <div style="padding: 0 var(--v2-space-5) var(--v2-space-5); color: var(--v2-ink-muted); line-height: 1.6;">
-              {{ item.a }}
+    <div class="s-page">
+      <div class="s-wrap s-faq-layout">
+        <header class="s-page-head s-faq-layout__head">
+          <p class="s-eyebrow">{{ t('faq.eyebrow') }}</p>
+          <h1 class="s-h1">{{ t('faq.title') }}</h1>
+          <p class="s-lead">{{ t('faq.intro') }}</p>
+          <p class="s-small" style="margin-top: 20px">{{ t('faq.contactLead') }} <a class="s-link" href="mailto:support&#64;ignia.fit">support&#64;ignia.fit</a></p>
+        </header>
+        <div>
+          <div class="s-faq">
+            @for (item of items(); track item.q) {
+              <details>
+                <summary>{{ item.q }}</summary>
+                <div class="s-faq__a"><p>{{ item.a }}</p></div>
+              </details>
+            }
+          </div>
+          <aside class="s-cta" style="margin-top: clamp(40px, 6vw, 64px)" [attr.aria-label]="t('faq.ctaTitle')">
+            <div>
+              <h2 class="s-h3">{{ t('faq.ctaTitle') }}</h2>
+              <p>{{ t('faq.ctaBody') }}</p>
             </div>
-          </details>
-        }
-      </div>
-
-      <ui-card variant="accent" class="block mt-10 text-center">
-        <h3 class="v2-h3">{{ t('faq.ctaTitle') }}</h3>
-        <p class="v2-body-soft mt-2">{{ t('faq.ctaBody') }}</p>
-        <div class="mt-5">
-          <a href="/calculator" class="v2-btn v2-btn--primary v2-btn--lg" (click)="trackCtaClick()">
-            {{ t('faq.ctaButton') }}
-          </a>
+            <div class="s-cta__actions">
+              <a class="s-btn s-btn--primary" [href]="lp('/calculator')" (click)="trackCtaClick()">{{ t('faq.ctaButton') }}</a>
+            </div>
+          </aside>
         </div>
-      </ui-card>
-    </article>
+      </div>
+    </div>
     </ng-container>
   `,
-  styles: [`
-    details > summary::-webkit-details-marker { display: none; }
-    details > summary::after {
-      content: '+';
-      float: right;
-      font-size: 1.25rem;
-      color: var(--v2-ink-muted);
-      transition: transform 200ms var(--v2-ease);
-    }
-    details[open] > summary::after { content: '−'; }
-  `],
 })
 export class FaqComponent {
   private readonly translation = inject(TranslationService);
@@ -104,6 +84,10 @@ export class FaqComponent {
       document.title = this.translation.t('faq.pageTitle');
     });
     this.analytics.track('faq_viewed');
+  }
+
+  protected lp(path: string): string {
+    return localizedPath(path, this.translation.language());
   }
 
   protected trackCtaClick(): void {

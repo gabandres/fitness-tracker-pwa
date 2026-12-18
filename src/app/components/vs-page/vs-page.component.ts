@@ -7,13 +7,12 @@ import {
   signal,
 } from '@angular/core';
 import { TranslocoDirective } from '@jsverse/transloco';
-import { LucideAngularModule } from 'lucide-angular';
 import { TranslationService } from '../../services/translation.service';
 import { AnalyticsService } from '../../services/analytics.service';
-import { stripLangPrefix } from '../../i18n/locale-path';
-import { APP_STORE_CPP, PLAY_STORE_URL, playBadgeSrc } from '../../utils/app-store';
-import { UiCard } from '../ui/card.component';
-import { VS_PROFILES, VsProfile, vsProfileFor } from './vs-data';
+import { localizedPath, stripLangPrefix } from '../../i18n/locale-path';
+import { APP_STORE_CPP } from '../../utils/app-store';
+import { StoreBadgesComponent } from '../site/store-badges.component';
+import { VS_PROFILES, VsProfile, localizeVs, vsProfileFor } from './vs-data';
 
 /**
  * Comparison landing at /vs/<slug>. Targets comparison-intent search
@@ -30,108 +29,86 @@ import { VS_PROFILES, VsProfile, vsProfileFor } from './vs-data';
 @Component({
   selector: 'app-vs-page',
   standalone: true,
-  imports: [TranslocoDirective, LucideAngularModule, UiCard],
+  imports: [TranslocoDirective, StoreBadgesComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <ng-container *transloco="let t">
-    <article class="max-w-[760px] mx-auto px-5 sm:px-6 pt-10 pb-16">
-      @if (profile(); as p) {
-        <header class="mb-6">
-          <p class="v2-caption" style="color: var(--v2-accent);">
-            {{ t('vs.eyebrow') }}
-          </p>
-          <h1 class="v2-h1 v2-display mt-1">
-            {{ t('vs.heading', { name: p.name }) }}
-          </h1>
-          <p class="v2-body-soft mt-3">{{ p.tagline }}</p>
-        </header>
+    <div class="s-page">
+      <article class="s-wrap" style="max-width: calc(960px + 2 * var(--s-gutter))">
+        @if (view(); as p) {
+          <nav [attr.aria-label]="t('site.crumbs')">
+            <ol class="s-crumbs">
+              <li><a [href]="lp('/')">{{ t('site.footer.home') }}</a></li>
+              <li><a [href]="lp('/') + '#compare'">{{ t('site.footer.compare') }}</a></li>
+              <li aria-current="page">Ignia vs {{ p.name }}</li>
+            </ol>
+          </nav>
+          <header class="s-page-head" style="max-width: 760px">
+            <p class="s-eyebrow">{{ t('vs.eyebrow') }}</p>
+            <h1 class="s-h1">{{ t('vs.heading', { name: p.name }) }}</h1>
+            <p class="s-lead">{{ p.tagline }}</p>
+          </header>
 
-        <ui-card class="block mb-6">
-          <h3 class="v2-h3">{{ t('vs.honestTitle') }}</h3>
-          <p class="v2-body-soft mt-2">{{ p.honestSummary }}</p>
-        </ui-card>
+          <section class="s-card s-card--flat" style="max-width: 760px" aria-labelledby="vs-honest">
+            <h2 id="vs-honest" class="s-h3">{{ t('vs.honestTitle') }}</h2>
+            <p class="s-body" style="margin-top: 10px">{{ p.honestSummary }}</p>
+          </section>
 
-        <h2 class="v2-h2 mb-3" style="font-size: 1.25rem;">{{ t('vs.tableTitle', { name: p.name }) }}</h2>
-        <div class="overflow-x-auto">
-          <table style="width: 100%; border-collapse: collapse; font-size: 0.875rem;">
-            <thead>
-              <tr style="border-bottom: 1px solid var(--v2-rule);">
-                <th class="v2-caption" style="text-align: left; padding: 8px 12px; font-weight: 600;">{{ t('vs.colFeature') }}</th>
-                <th class="v2-caption" style="text-align: left; padding: 8px 12px; font-weight: 600;">Ignia</th>
-                <th class="v2-caption" style="text-align: left; padding: 8px 12px; font-weight: 600;">{{ p.name }}</th>
-              </tr>
-            </thead>
-            <tbody>
-              @for (row of p.rows; track row.feature) {
-                <tr style="border-bottom: 1px solid var(--v2-rule);">
-                  <td style="padding: 12px; vertical-align: top; color: var(--v2-ink); font-weight: 500;">{{ row.feature }}</td>
-                  <td [style.background]="row.winner === 'us' ? 'rgba(180, 81, 58, 0.06)' : 'transparent'"
-                      style="padding: 12px; vertical-align: top; color: var(--v2-ink-muted); line-height: 1.5;">
-                    @if (row.winner === 'us') {
-                      <lucide-icon name="check" [size]="14" [style.color]="'var(--v2-sage)'" style="margin-right: 4px; vertical-align: -2px;" />
-                    }
-                    {{ row.us }}
-                  </td>
-                  <td [style.background]="row.winner === 'them' ? 'rgba(180, 81, 58, 0.06)' : 'transparent'"
-                      style="padding: 12px; vertical-align: top; color: var(--v2-ink-muted); line-height: 1.5;">
-                    @if (row.winner === 'them') {
-                      <lucide-icon name="check" [size]="14" [style.color]="'var(--v2-sage)'" style="margin-right: 4px; vertical-align: -2px;" />
-                    }
-                    {{ row.them }}
-                  </td>
-                </tr>
+          <section style="margin-top: clamp(40px, 6vw, 64px)" aria-labelledby="vs-table">
+            <h2 id="vs-table" class="s-h2" style="font-size: clamp(1.5rem, 1.2rem + 1.2vw, 2rem); margin-bottom: 20px">{{ t('vs.tableTitle', { name: p.name }) }}</h2>
+            <div class="s-table-wrap">
+              <table class="s-table s-table--stack">
+                <thead>
+                  <tr>
+                    <th scope="col" style="width: 22%">{{ t('vs.colFeature') }}</th>
+                    <th scope="col">Ignia</th>
+                    <th scope="col">{{ p.name }}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (row of p.rows; track row.feature) {
+                    <tr>
+                      <th scope="row">{{ row.feature }}</th>
+                      <td data-label="Ignia" [class.s-us]="row.winner === 'us'">
+                        {{ row.us }}
+                        @if (row.winner === 'us') { <br /><span class="s-win">{{ t('vs.winsHere', { name: 'Ignia' }) }}</span> }
+                      </td>
+                      <td [attr.data-label]="p.name" [class.s-us]="row.winner === 'them'">
+                        {{ row.them }}
+                        @if (row.winner === 'them') { <br /><span class="s-win">{{ t('vs.winsHere', { name: p.name }) }}</span> }
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+            <p class="s-note">{{ t('vs.sourceNote') }}</p>
+          </section>
+
+          <aside class="s-cta" style="margin-top: clamp(40px, 6vw, 64px)" [attr.aria-label]="t('vs.ctaTitle')">
+            <div>
+              <h2 class="s-h3">{{ t('vs.ctaTitle') }}</h2>
+              <p>{{ t('vs.ctaBody') }}</p>
+              <a class="s-arrow" [href]="lp('/calculator')" (click)="trackCtaClick('calculator')">{{ t('vs.ctaCalculator') }}</a>
+            </div>
+            <div class="s-cta__actions">
+              <!-- Comparison traffic is the highest-intent on the site, so the
+                   App Store badge goes to the Switchers custom product page. -->
+              <app-store-badges [appStoreUrl]="APP_STORE_URL" (picked)="trackCtaClick($event)" />
+            </div>
+          </aside>
+
+          <nav class="s-related" aria-labelledby="other-comparisons">
+            <h2 id="other-comparisons" class="s-h3">{{ t('vs.othersTitle') }}</h2>
+            <ul class="s-chips">
+              @for (other of siblings(); track other.slug) {
+                <li><a class="s-chip" [href]="lp('/vs/' + other.slug)">{{ t('vs.siblingLink', { name: other.name }) }}</a></li>
               }
-            </tbody>
-          </table>
-        </div>
-
-        <ui-card variant="accent" class="block mt-8 text-center">
-          <h3 class="v2-h3">{{ t('vs.ctaTitle') }}</h3>
-          <p class="v2-body-soft mt-2">{{ t('vs.ctaBody') }}</p>
-          <div class="mt-5 flex flex-wrap justify-center gap-3">
-            <a href="/calculator" class="v2-btn v2-btn--primary v2-btn--lg" (click)="trackCtaClick('calculator')">
-              {{ t('vs.ctaCalculator') }}
-            </a>
-            <a [href]="APP_STORE_URL" rel="noopener" class="v2-btn v2-btn--ghost" (click)="trackCtaClick('signup')">
-              {{ t('vs.ctaSignup') }}
-            </a>
-          </div>
-          <!-- Comparison pages are the highest-intent traffic on the site
-               ("MacroFactor alternative", "MyFitnessPal vs …"), so they get
-               a direct route to the store, not just to the web app. -->
-          <div class="mt-5 flex flex-wrap justify-center items-center gap-3">
-            <a [href]="APP_STORE_URL" rel="noopener" (click)="trackCtaClick('appstore')"
-              [attr.aria-label]="t('landing.appStoreAlt')">
-              <img src="/appstore-badge.svg" alt="{{ t('landing.appStoreAlt') }}"
-                width="180" height="60" loading="lazy" decoding="async"
-                class="h-[48px] w-auto transition-transform duration-200 hover:scale-105" />
-            </a>
-            <a [href]="PLAY_STORE_URL" rel="noopener" (click)="trackCtaClick('play')"
-              [attr.aria-label]="t('landing.playStoreAlt')">
-              <img [src]="playBadgeSrc()" alt="{{ t('landing.playStoreAlt') }}"
-                width="564" height="168" loading="lazy" decoding="async"
-                class="h-[48px] w-auto transition-transform duration-200 hover:scale-105" />
-            </a>
-          </div>
-        </ui-card>
-
-        <!-- Sibling links to the other comparison pages — both an SEO
-             crawl-graph signal and a way for visitors who came from
-             "MFP alternatives" to keep browsing. -->
-        <nav class="mt-10" aria-labelledby="other-comparisons">
-          <h2 id="other-comparisons" class="v2-h2 mb-3" style="font-size: 1.125rem;">
-            {{ t('vs.othersTitle') }}
-          </h2>
-          <div class="flex flex-wrap gap-2">
-            @for (other of siblings(); track other.slug) {
-              <a [href]="'/vs/' + other.slug" class="v2-link" style="padding: 6px 10px; border: 1px solid var(--v2-rule); border-radius: var(--v2-radius-sm); text-decoration: none;">
-                {{ t('vs.siblingLink', { name: other.name }) }}
-              </a>
-            }
-          </div>
-        </nav>
-      }
-    </article>
+            </ul>
+          </nav>
+        }
+      </article>
+    </div>
     </ng-container>
   `,
 })
@@ -168,8 +145,15 @@ export class VsPageComponent {
    */
   protected readonly APP_STORE_URL = APP_STORE_CPP.switchers;
 
-  protected readonly PLAY_STORE_URL = PLAY_STORE_URL;
-  protected readonly playBadgeSrc = computed(() => playBadgeSrc(this.translation.language()));
+  /** The profile in the page's language (vs-data.ts carries an `es` copy). */
+  protected readonly view = computed(() => {
+    const p = this.profile();
+    return p ? localizeVs(p, this.translation.language()) : null;
+  });
+
+  protected lp(path: string): string {
+    return localizedPath(path, this.translation.language());
+  }
 
   protected trackCtaClick(target: 'calculator' | 'signup' | 'appstore' | 'play'): void {
     const p = this.profile();
