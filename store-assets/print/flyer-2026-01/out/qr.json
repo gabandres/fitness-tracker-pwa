@@ -1,0 +1,14 @@
+{
+  "es": {
+    "url": "https://ignia.fit/es/download?utm_source=flyer&utm_medium=print&utm_campaign=gym-2027-01-es",
+    "qrVersion": 6,
+    "qrModules": 41,
+    "qrModulesWithQuiet": 49
+  },
+  "en": {
+    "url": "https://ignia.fit/download?utm_source=flyer&utm_medium=print&utm_campaign=gym-2027-01-en",
+    "qrVersion": 6,
+    "qrModules": 41,
+    "qrModulesWithQuiet": 49
+  }
+}
