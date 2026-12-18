@@ -148,14 +148,16 @@ in front of the lens, and all of it on iOS.
 
 ### Retention — the standing focus (owner's call, 2026-09-02)
 
-**Activation and the daily habit are the problem, not late churn.**
-`config/retention` re-read 2026-09-16 (120-day window, `insufficientSample:
-true`): 43 signups → **14 activated (33%)**; **0.34 logs per activated user
-per day**; `timeToFirstLog` median **34 m 43 s**; `secsPerLog` **56.2 s**
-(search 23.8 s vs photo 79.8 s — a mean capped at 300 s per log, so read the
-median before acting on it). **Reminders opt-in is a REAL zero** (0 of 43).
-**Re-read `config/retention` before claiming anything moved** — at ~40 signups
-per 120 days no A/B is readable, and the denominator is signups IN WINDOW.
+**The daily habit is the problem now, not the first log.**
+`config/retention` re-read 2026-12-17 (120-day window, `insufficientSample:
+true`): 83 signups → 42 ever logged (51%, was 33% on 09-16) → **31 activated
+(37%)**; `timeToFirstLog` median **5 m 15 s** (was 34 m); activated retained
+past D1 / D7 / D30 **61% / 22% / 9%** (unbounded: last log ≥ N days after
+signup); **0.16 logs per activated user per day**; `secsPerLog` 41.2 s;
+reminders on for **5 of 31 activated**. Levers and evidence:
+`docs/research/retention-levers.md`. **Re-read `config/retention` before
+claiming anything moved**: at ~4 activated users a week no A/B is readable,
+and the denominator is signups IN WINDOW.
 
 | # | Lever | State |
 |---|---|---|
