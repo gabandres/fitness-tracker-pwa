@@ -82,6 +82,59 @@ describe('Scheduled cloud export screen', () => {
     expect(memory.read(SETTINGS)).toBeUndefined();
   });
 
+  describe('lowering Daily files to keep asks first (it deletes older files on the next run)', () => {
+    const seedExported = () => {
+      const { Timestamp } = firestoreModule;
+      memory.seed(SETTINGS, { enabled: true, provider: 'dropbox', folderPath: 'Ignia', localTime: '03:00', timeZone: 'America/Puerto_Rico', keep: 30, jsonTwin: false });
+      memory.seed(STATUS, { connected: true, provider: 'dropbox', scopeMode: 'appFolder', lastSuccessAt: Timestamp.fromMillis(Date.parse('2026-12-17T07:05:00Z')) });
+    };
+    const typeKeep = async (ui: Awaited<ReturnType<typeof render>>, v: string) => {
+      await fireEvent.changeText(ui.getByTestId('cloud-export-keep'), v);
+      await fireEvent(ui.getByTestId('cloud-export-keep'), 'endEditing');
+    };
+
+    it('lower → confirm → saves the lower value', async () => {
+      seedExported();
+      const ui = await render(<SettingsCloudExport />);
+      await waitFor(() => expect(ui.getByTestId('cloud-export-keep').props.value).toBe('30'));
+      await typeKeep(ui, '7');
+      expect(await ui.findByText('Keep only the newest 7 daily files?')).toBeTruthy();
+      expect(ui.getByText(/will be deleted on the next export/)).toHaveTextContent(/your Dropbox/);
+      // Nothing is written while the question is open.
+      expect(memory.read(SETTINGS)?.keep).toBe(30);
+      expect(ui.getByTestId('confirm-go')).toHaveTextContent('Delete older files');
+      await fireEvent.press(ui.getByTestId('confirm-go'));
+      await waitFor(() => expect(memory.read(SETTINGS)?.keep).toBe(7));
+    });
+
+    it('lower → cancel → the field shows the old value again and nothing is saved', async () => {
+      seedExported();
+      const ui = await render(<SettingsCloudExport />);
+      await waitFor(() => expect(ui.getByTestId('cloud-export-keep').props.value).toBe('30'));
+      await typeKeep(ui, '1');
+      expect(await ui.findByText('Keep only the newest daily file?')).toBeTruthy();
+      await fireEvent.press(ui.getByTestId('confirm-cancel'));
+      await waitFor(() => expect(ui.getByTestId('cloud-export-keep').props.value).toBe('30'));
+      expect(memory.read(SETTINGS)?.keep).toBe(30);
+    });
+
+    it('raise saves without asking', async () => {
+      seedExported();
+      const ui = await render(<SettingsCloudExport />);
+      await waitFor(() => expect(ui.getByTestId('cloud-export-keep').props.value).toBe('30'));
+      await typeKeep(ui, '60');
+      await waitFor(() => expect(memory.read(SETTINGS)?.keep).toBe(60));
+      expect(ui.queryByText(/Keep only the newest/)).toBeNull();
+    });
+
+    it('lowering before any export succeeded saves without asking (no files to delete)', async () => {
+      const ui = await render(<SettingsCloudExport />);
+      await typeKeep(ui, '7');
+      await waitFor(() => expect(memory.read(SETTINGS)?.keep).toBe(7));
+      expect(ui.queryByText(/Keep only the newest/)).toBeNull();
+    });
+  });
+
   it('connected: shows Disconnect, the last success, a newer failure and the attention line', async () => {
     const { Timestamp } = firestoreModule;
     memory.seed(STATUS, {
