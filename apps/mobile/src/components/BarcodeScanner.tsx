@@ -2,8 +2,9 @@ import Ionicons from '@/components/Icon';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Modal, Platform, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ALL_ORIENTATIONS } from '@/lib/content-width';
+import { useStacked } from '@/lib/font-scale';
 import { OffLookupError, type FoodSource } from '@macrolog/core';
 import { lookupProduct } from '@/lib/barcode';
 import { useT, type I18nKey } from '@/i18n';
@@ -56,6 +57,9 @@ function errorKeyFor(e: unknown): I18nKey {
   return 'barcode.failed';
 }
 
+/** The modal's root: padded by hand on iOS, measured natively on Android. */
+const Screen = Platform.OS === 'ios' ? View : SafeAreaView;
+
 /** How long a code that missed for a transient reason (offline, a server
  *  error) rests before the camera may look it up again. */
 const MISS_RETRY_MS = 3000;
@@ -94,6 +98,9 @@ interface Props {
  *  fires once. */
 export function BarcodeScanner({ visible, onClose, onPick, onDenied, onEnterFromLabel, onSearchByName, onScanLabel }: Props) {
   const t = useT();
+  const insets = useSafeAreaInsets();
+  const edgePadding = { paddingTop: insets.top, paddingBottom: insets.bottom, paddingLeft: insets.left, paddingRight: insets.right };
+  const stacked = useStacked();
   const styles = useThemedStyles(createStyles);
   const { colors } = useTheme();
   const [permission, requestPermission] = useCameraPermissions();
@@ -268,12 +275,62 @@ export function BarcodeScanner({ visible, onClose, onPick, onDenied, onEnterFrom
     void onScanned(typedCode);
   }
 
+  // Large text: the ways out stay on screen, under the scrolling instruction
+  // (UX r7 s-barcode-P-IOS-01-1: Cancel and "Type the number" were below the
+  // fold). Not while typing, where the keyboard owns the bottom of the screen.
+  const pinned = stacked && !typing;
+  const controls = (
+    <View style={[styles.bottomRow, pinned && styles.bottomPinned]} testID="barcode-controls">
+      {/* Named on screen, not only to a reader (S25 r2 BAR-1): a bare
+          flashlight glyph beside Cancel read as decoration. */}
+      <TouchableOpacity
+        style={[styles.torch, torch && styles.torchOn]}
+        onPress={() => {
+          haptics.tap();
+          setTorch((v) => !v);
+        }}
+        accessibilityRole="switch"
+        accessibilityLabel={t('barcode.torch')}
+        accessibilityState={{ checked: torch }}
+        testID="barcode-torch"
+      >
+        <Ionicons name={torch ? 'flashlight' : 'flashlight-outline'} size={20} color={torch ? '#000' : colors.white} />
+        <Text style={[styles.torchText, torch && styles.torchTextOn]} maxFontSizeMultiplier={2}>{t('barcode.torch')}</Text>
+      </TouchableOpacity>
+      {!typing ? (
+        <TouchableOpacity
+          style={[styles.cancel, styles.glass]}
+          onPress={() => {
+            haptics.tap();
+            setTyping(true);
+          }}
+          accessibilityRole="button"
+          testID="barcode-type"
+        >
+          <Text style={styles.cancelText} maxFontSizeMultiplier={2}>{t('barcode.typeNumber')}</Text>
+        </TouchableOpacity>
+      ) : null}
+      <TouchableOpacity
+        style={[styles.cancel, styles.glass]}
+        onPress={onClose}
+        accessibilityRole="button"
+        testID="barcode-cancel"
+      >
+        <Text style={styles.cancelText} maxFontSizeMultiplier={2}>{t('common.cancel')}</Text>
+      </TouchableOpacity>
+    </View>
+  );
+
   return (
     <Modal visible={visible} animationType="slide" supportedOrientations={ALL_ORIENTATIONS} onRequestClose={onClose}>
       {/* All four edges: a `<Modal>` is its own window, outside the root's
           left/right padding (`HorizontalSafeArea`), so the side an iPhone
           Duo's camera sits on is this view's to clear. */}
-      <SafeAreaView style={styles.screen} edges={['top', 'bottom', 'left', 'right']}>
+      {/* iOS: the window's insets as padding. SafeAreaView measured none inside
+          this modal, so at large text the title began under the clock. Android
+          keeps it: its modal is laid out between the bars or under them by OS
+          version, which only the native view knows. */}
+      <Screen style={[styles.screen, Platform.OS === 'ios' && edgePadding]} testID="barcode-screen">
         {asked && !permission?.granted && permission?.status === 'denied' && permission.canAskAgain ? (
           // Android, denied once and asked again this open, still denied — the
           // OS will show its prompt again, but only when asked. Said plainly,
@@ -343,7 +400,7 @@ export function BarcodeScanner({ visible, onClose, onPick, onDenied, onEnterFrom
                 the title under the clock, "Type the number" and Cancel off
                 the bottom. Centred as before whenever it fits. */}
             <ScrollView
-              style={StyleSheet.absoluteFill}
+              style={styles.fill}
               contentContainerStyle={styles.overlay}
               keyboardShouldPersistTaps="handled"
               testID="barcode-overlay"
@@ -351,8 +408,8 @@ export function BarcodeScanner({ visible, onClose, onPick, onDenied, onEnterFrom
               {/* What happens after the scan, under the instruction (S25 r19
                   BAR-1): nothing said the food is shown to check first. */}
               <View style={[styles.glass, { alignItems: 'center', maxWidth: 340 }]} testID="barcode-hint">
-                <Text style={styles.hint}>{t('barcode.point')}</Text>
-                <Text style={styles.hintNext}>{t('barcode.pointNext')}</Text>
+                <Text style={styles.hint} maxFontSizeMultiplier={2}>{t('barcode.point')}</Text>
+                <Text style={styles.hintNext} maxFontSizeMultiplier={2}>{t('barcode.pointNext')}</Text>
               </View>
               <View style={styles.reticle} />
               {busy ? (
@@ -438,49 +495,12 @@ export function BarcodeScanner({ visible, onClose, onPick, onDenied, onEnterFrom
                   </TouchableOpacity>
                 </View>
               ) : null}
-              <View style={styles.bottomRow}>
-                {/* Named on screen, not only to a reader (S25 r2 BAR-1): a bare
-                    flashlight glyph beside Cancel read as decoration. */}
-                <TouchableOpacity
-                  style={[styles.torch, torch && styles.torchOn]}
-                  onPress={() => {
-                    haptics.tap();
-                    setTorch((v) => !v);
-                  }}
-                  accessibilityRole="switch"
-                  accessibilityLabel={t('barcode.torch')}
-                  accessibilityState={{ checked: torch }}
-                  testID="barcode-torch"
-                >
-                  <Ionicons name={torch ? 'flashlight' : 'flashlight-outline'} size={20} color={torch ? '#000' : colors.white} />
-                  <Text style={[styles.torchText, torch && styles.torchTextOn]}>{t('barcode.torch')}</Text>
-                </TouchableOpacity>
-                {!typing ? (
-                  <TouchableOpacity
-                    style={[styles.cancel, styles.glass]}
-                    onPress={() => {
-                      haptics.tap();
-                      setTyping(true);
-                    }}
-                    accessibilityRole="button"
-                    testID="barcode-type"
-                  >
-                    <Text style={styles.cancelText}>{t('barcode.typeNumber')}</Text>
-                  </TouchableOpacity>
-                ) : null}
-                <TouchableOpacity
-                  style={[styles.cancel, styles.glass]}
-                  onPress={onClose}
-                  accessibilityRole="button"
-                  testID="barcode-cancel"
-                >
-                  <Text style={styles.cancelText}>{t('common.cancel')}</Text>
-                </TouchableOpacity>
-              </View>
+              {pinned ? null : controls}
             </ScrollView>
+            {pinned ? controls : null}
           </View>
         )}
-      </SafeAreaView>
+      </Screen>
     </Modal>
   );
 }
@@ -529,6 +549,7 @@ const createStyles = ({ colors }: Theme) => StyleSheet.create({
     backgroundColor: SCRIM,
   },
   labelText: { color: colors.white, fontWeight: '700', fontSize: font.body },
+  bottomPinned: { marginTop: 0, gap: space.sm, paddingHorizontal: space.lg, paddingVertical: space.md },
   bottomRow: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', alignItems: 'center', gap: space.md, marginTop: space.lg },
   torch: {
     minHeight: TARGET + 4,

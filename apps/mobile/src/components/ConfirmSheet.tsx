@@ -12,6 +12,7 @@ import {
 } from 'react-native';
 import { BottomSheet } from '@/components/BottomSheet';
 import { useT } from '@/i18n';
+import { headingMaxScale } from '@/lib/font-scale';
 import * as haptics from '@/lib/haptics';
 import { useTheme, useThemedStyles, type Theme } from '@/lib/theme-context';
 import { font, radius, space } from '@/theme';
@@ -96,6 +97,9 @@ export interface ConfirmOptions {
  * (presented FROM the sheet, which iOS allows), and that host takes over while
  * the sheet is up.
  */
+/** The sheet panel's own side padding, both sides. */
+const SHEET_INSET = 2 * space.xl;
+
 const hosts: ((opts: ConfirmOptions) => void)[] = [];
 
 export function confirm(opts: ConfirmOptions): void {
@@ -178,7 +182,13 @@ export function ConfirmHost() {
   // At accessibility text sizes two buttons side by side broke their labels
   // mid-word ("Cancela / r"); stacked, each gets the full width — the main
   // action on top, Cancel last.
-  const largeText = useWindowDimensions().fontScale > 1.3;
+  const { fontScale, width } = useWindowDimensions();
+  const largeText = fontScale > 1.3;
+  // A word longer than its line breaks mid-word at the largest sizes
+  // ("Disconne/ct Google Drive?", UX r7 c-connected-P-MOB-A12-1): the title and
+  // the labels stop growing where their longest word still fits.
+  const titleCap = (text: string) => headingMaxScale('h3', text, width - SHEET_INSET, font.h3);
+  const labelCap = (text: string) => headingMaxScale('h3', text, width - SHEET_INSET - 2 * space.lg, font.body);
   const [opts, setOpts] = useState<ConfirmOptions | null>(null);
   const hasSecondary = !!(opts?.secondaryText && opts.onSecondary);
   // Three actions always stack, in the order the doc promises — main action,
@@ -219,7 +229,7 @@ export function ConfirmHost() {
         opts.onConfirm();
       }}
     >
-      <Text style={[styles.goText, opts.outlined ? [styles.goOutlineText, opts.destructive && styles.goOutlineDangerText] : opts.destructive && styles.goDangerText]}>
+      <Text style={[styles.goText, opts.outlined ? [styles.goOutlineText, opts.destructive && styles.goOutlineDangerText] : opts.destructive && styles.goDangerText]} maxFontSizeMultiplier={labelCap(opts.confirmText)}>
         {opts.confirmText}
       </Text>
     </TouchableOpacity>
@@ -231,7 +241,7 @@ export function ConfirmHost() {
     <BottomSheet visible={visible} onClose={close} backdropTestID="confirm-backdrop" overlays={false}>
       {opts ? (
         <View style={styles.wrap}>
-          <Text style={styles.title} accessibilityRole="header">{opts.title}</Text>
+          <Text style={styles.title} accessibilityRole="header" maxFontSizeMultiplier={titleCap(opts.title)}>{opts.title}</Text>
           {/* Scrolls when a long body meets a large text size, so the buttons
               are never pushed off the sheet. */}
           {opts.body ? (
@@ -255,7 +265,7 @@ export function ConfirmHost() {
                   opts.onSecondary?.();
                 }}
               >
-                <Text style={styles.cancelText}>{opts.secondaryText}</Text>
+                <Text style={styles.cancelText} maxFontSizeMultiplier={labelCap(opts.secondaryText ?? '')}>{opts.secondaryText}</Text>
               </TouchableOpacity>
             ) : null}
             <TouchableOpacity
@@ -267,7 +277,7 @@ export function ConfirmHost() {
               accessibilityRole="button"
               testID="confirm-cancel"
             >
-              <Text style={styles.cancelText}>{opts.cancelText ?? t('common.cancel')}</Text>
+              <Text style={styles.cancelText} maxFontSizeMultiplier={labelCap(opts.cancelText ?? t('common.cancel'))}>{opts.cancelText ?? t('common.cancel')}</Text>
             </TouchableOpacity>
             {stacked ? null : goButton}
           </View>

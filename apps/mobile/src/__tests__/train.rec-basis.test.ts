@@ -20,24 +20,24 @@ const rec = (r: Partial<Recommendation>): Recommendation =>
 describe('the one-number sentence', () => {
   it('a hold names the date and the result', () => {
     const r = rec({ load: 30, basis: { date: day(7), load: 30, reps: [10, 10], rir: 1 } });
-    expect(say(basisText(r, 'us', t, md))).toBe('30 lb — same as 12/7 (30 × 10/10).');
+    expect(say(basisText(r, 'us', t, md))).toBe('30 lb — same as 12/7 (30 lb × 10/10).');
   });
 
   it('an add-load names the reps that earned it and the load they were at', () => {
     const r = rec({ action: 'add-load', load: 30, reason: { kind: 'increase', reps: 13, max: 12, nextLoad: 30, jumpPct: 0.2 } as never,
       basis: { date: day(14), load: 25, reps: [13, 11] } });
-    expect(say(basisText(r, 'us', t, md))).toBe('30 lb — +5: you hit 13 reps at 25 on 12/14.');
+    expect(say(basisText(r, 'us', t, md))).toBe('30 lb — +5 lb: you hit 13 reps at 25 lb on 12/14.');
   });
 
   it('B1: back to a load already proven names both sessions', () => {
     const r = rec({ action: 'add-load', load: 30, reason: { kind: 'increase', reps: 13, max: 12, nextLoad: 30, jumpPct: 0.2, doneAtNext: 9 } as never,
       basis: { date: day(14), load: 25, reps: [13, 13], rir: 1, provenAt: { date: day(7), load: 30, reps: [10, 10] } } });
-    expect(say(basisText(r, 'us', t, md))).toBe('Back to 30 lb: you hit 25 × 13 @RIR 1 on 12/14 and did 30 × 10/10 on 12/7.');
+    expect(say(basisText(r, 'us', t, md))).toBe('Back to 30 lb: you hit 25 lb × 13 @RIR 1 on 12/14 and did 30 lb × 10/10 on 12/7.');
   });
 
   it('a read from another template says which one', () => {
     const r = rec({ load: 20, basis: { date: day(11), load: 20, reps: [8], fromTemplate: 'Pull Day' } });
-    expect(say(basisText(r, 'us', t, md))).toBe('20 lb — same as 12/11 (20 × 8). (From Pull Day 12/11.)');
+    expect(say(basisText(r, 'us', t, md))).toBe('20 lb — same as 12/11 (20 lb × 8). (From Pull Day 12/11.)');
   });
 
   it('no basis, no sentence: the card keeps its plain line', () => {

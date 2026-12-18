@@ -15,8 +15,9 @@ import {
   useSegments,
 } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
+import { useStatusBarStyle } from '@/lib/status-bar';
 import { useEffect, useMemo, useState } from 'react';
-import { AccessibilityInfo, LogBox, Platform, StyleSheet, Text, View } from 'react-native';
+import { AccessibilityInfo, LogBox, Platform, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { KeyboardProvider } from 'react-native-keyboard-controller';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -33,7 +34,7 @@ import { registerNavigationForTracing, Sentry } from '@/lib/sentry';
 import { ThemeProvider, useTheme } from '@/lib/theme-context';
 import { HorizontalSafeArea } from '@/lib/content-width';
 import { ToastProvider } from '@/components/Toast';
-import { HeaderBack, needsDrawnBack, useDetailHeaderOptions } from '@/components/DetailHeader';
+import { HeaderBack, headerTitleSize, needsDrawnBack, useDetailHeaderOptions } from '@/components/DetailHeader';
 import { sheetOptions } from '@/lib/sheet-options';
 import { SHORTCUTS_TITLE_KEY } from '@/lib/shortcuts-title';
 import { font, space } from '@/theme';
@@ -303,15 +304,20 @@ function AuthGate({ fontsReady }: { fontsReady: boolean }) {
     registerNavigationForTracing(navRef);
   }, [navRef]);
 
+  const { width: windowWidth, fontScale } = useWindowDimensions();
+
   /** Header options for one detail route: the shared header, its title, and
    *  a back button of our own only when the stack has nothing beneath it. */
   function headerOptions(name: string) {
     const screen = HEADER_SCREENS.find((s) => s.name === name)!;
+    // Android, large text: the whole title on the toolbar's one line.
+    const fontSize = headerTitleSize(t(screen.titleKey), windowWidth, fontScale);
     return ({ navigation }: { navigation: { canGoBack: () => boolean } }) => {
       const canGoBack = navigation.canGoBack();
       return {
         ...detailHeader,
         title: t(screen.titleKey),
+        ...(fontSize != null ? { headerTitleStyle: { ...detailHeader.headerTitleStyle, fontSize } } : {}),
         headerLeft: needsDrawnBack(canGoBack)
           ? () => <RootHeaderBack testID={screen.backTestID} canGoBack={canGoBack} />
           : undefined,
@@ -415,8 +421,10 @@ function AuthGate({ fontsReady }: { fontsReady: boolean }) {
 }
 
 function ThemedStatusBar() {
-  const { scheme } = useTheme();
-  return <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />;
+  const { scheme, preference } = useTheme();
+  const style = scheme === 'dark' ? 'light' : 'dark';
+  useStatusBarStyle(style, preference);
+  return <StatusBar style={style} />;
 }
 
 const styles = StyleSheet.create({

@@ -25,6 +25,9 @@ import { font, radius, space, TARGET } from '@/theme';
  * is the caller's (`useDiaryActions.onSaveMany`: one receipt, one Undo).
  */
 
+/** Large text opens the sheet full height; one row showed at the short one. */
+const FULL = [1];
+
 /** Stable identity for a row: its doc id, else its position. */
 const keyOf = (log: DailyLog, i: number) => log.id ?? `row-${i}`;
 
@@ -93,7 +96,7 @@ export function RelogSheet({
   }
 
   return (
-    <BottomSheet native visible={visible} onClose={onClose} contentStyle={styles.body} maxHeight="80%">
+    <BottomSheet native visible={visible} onClose={onClose} contentStyle={styles.body} maxHeight="80%" detents={stacked ? FULL : undefined}>
       <SheetHeader
         title={t('relog.title')}
         leading={{ label: t('common.cancel'), onPress: onClose, testID: 'relog-cancel' }}
@@ -116,8 +119,8 @@ export function RelogSheet({
           testID: 'relog-confirm',
         }}
       />
-      <View style={styles.listHead}>
-        <Text style={styles.summary} accessibilityLiveRegion="polite" testID="relog-summary">
+      <View style={[styles.listHead, stacked && styles.listHeadStacked]} testID="relog-head">
+        <Text style={[styles.summary, stacked && styles.summaryStacked]} accessibilityLiveRegion="polite" testID="relog-summary">
           {picked.length === 0
             ? t('relog.pickSome')
             : t(picked.length === 1 ? 'relog.summaryOne' : 'relog.summaryMany', { n: picked.length, kcal: formatNumber(kcal, locale) })}
@@ -189,6 +192,10 @@ const createStyles = ({ colors }: Theme) =>
     meal: { fontSize: font.small, color: colors.muted },
     kcal: { fontSize: font.small, color: colors.muted, fontVariant: ['tabular-nums'] },
     listHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.md },
+    // Large text: the instruction on its own line, Select all under it, and
+    // the sheet at full height (UX r7 s-relog-P-MOB-A12-1).
+    listHeadStacked: { flexDirection: 'column', alignItems: 'flex-start', gap: 0 },
+    summaryStacked: { flex: 0 },
     summary: { flex: 1, fontSize: font.small, color: colors.muted },
     selectAll: { minHeight: TARGET, justifyContent: 'center' },
     selectAllText: { fontSize: font.body, color: colors.teal, fontWeight: '600' },

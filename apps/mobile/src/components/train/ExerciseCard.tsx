@@ -20,6 +20,7 @@ import {
   platesFor,
   previousCell,
   previousSets,
+  expectedReps,
   previousToAccept,
   setBeatsBest,
   setRowLabels,
@@ -751,6 +752,8 @@ export const ExerciseCard = memo(function ExerciseCard({
               // …and with no same-kind row there, a working set offers the
               // lift's own target rather than 0 (core `countToAccept`).
               exerciseTargetReps={ex.progression?.targetReps}
+              // A raised load offers the reps the call expects there.
+              expected={expectedReps(ex, set, previousToAccept(prevSets[setIdx], set))}
               isLastSet={setIdx === ex.sets.length - 1}
               rirColumn={rirColumn}
               targetRir={targetRir}

@@ -22,6 +22,6 @@ describe('BAR-1: the scanner says what a scan does', () => {
     // S25 r24 BAR-2: plain words for "My Foods" and "at once", and both cases.
     expect(en['barcode.pointNext']).toBe('It scans by itself. Foods you saved are added straight away; others open to check.');
     const src = require('fs').readFileSync(require('path').join(__dirname, '..', 'components/BarcodeScanner.tsx'), 'utf8') as string;
-    expect(src).toContain("<Text style={styles.hintNext}>{t('barcode.pointNext')}</Text>");
+    expect(src).toContain("<Text style={styles.hintNext} maxFontSizeMultiplier={2}>{t('barcode.pointNext')}</Text>");
   });
 });

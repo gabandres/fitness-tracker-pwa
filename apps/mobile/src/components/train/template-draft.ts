@@ -2,6 +2,7 @@ import {
   addActionsFor,
   countToAccept,
   findSeedExercise,
+  formatDisplayNumber,
   isPristineScaffold,
   normalizeSupersets,
   prescriptionOf,
@@ -251,7 +252,7 @@ export function prescriptionText(
  * its rows are not n equal sets (E-N2).
  */
 export function cardSummary(
-  card: { logStyle: LogStyle; targetLoad: string; sets: readonly (DraftRowLike & { group?: number; repsMax?: number })[] },
+  card: { logStyle: LogStyle; targetLoad: string; sets: readonly (DraftRowLike & { group?: number; label?: string; repsMax?: number })[] },
   counts: readonly string[],
   t: TFn,
   locale: Locale,
@@ -284,7 +285,12 @@ export function cardSummary(
 
   // Per-set weight wins; the exercise-level default is the fallback it always was.
   const load = one(card.sets.map((x) => x.weightText)) ?? card.targetLoad.trim();
-  return load ? `${head} · ${load} ${unit}` : head;
+  if (!load) return head;
+  // The locale's decimal mark: pt-BR read "17.5 lb" here and "17,5 lb" in
+  // the session (UX round 7, r2-session-X-ignia-04-1). A field the user is
+  // still typing in, already in their own mark, passes through.
+  const num = Number(load);
+  return `${head} · ${Number.isFinite(num) ? formatDisplayNumber(num, 2) : load} ${unit}`;
 }
 
 /**
@@ -311,7 +317,7 @@ export function templateExerciseSummary(
     logStyle?: LogStyle;
     targetLoad?: number;
     progression?: { targetReps?: number };
-    plannedSets: readonly { kind: SetKind; group?: number; reps?: number; repsMax?: number; durationSec?: number; weight?: number }[];
+    plannedSets: readonly { kind: SetKind; group?: number; label?: string; reps?: number; repsMax?: number; durationSec?: number; weight?: number }[];
   },
   previous: readonly WorkoutSet[],
   t: TFn,
@@ -323,6 +329,9 @@ export function templateExerciseSummary(
   const rows = ex.plannedSets.map((ps) => ({
     kind: ps.kind,
     ...(ps.group != null ? { group: ps.group } : {}),
+    // The side ("L"/"R"): without it the preview said "4 clusters" where the
+    // card and the editor say "2 rounds × L+R" (UX round 7, r2-preview-W-TERM-1).
+    ...(ps.label ? { label: ps.label } : {}),
     ...(ps.repsMax != null ? { repsMax: ps.repsMax } : {}),
     weightText: ps.weight != null ? String(toDisplayLoad(ps.weight, unitSystem)) : '',
     repsText: ps.reps != null ? String(ps.reps) : '',

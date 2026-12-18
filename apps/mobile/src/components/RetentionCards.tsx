@@ -5,6 +5,7 @@ import { bodyWeightUnit, parseYmd, toDisplayWeight, type UnitSystem, type Weekly
 import { useLocale, useT } from '@/i18n';
 import { plural } from '@/i18n/grammar';
 import { formatDayRange, formatNumber } from '@/lib/date-format';
+import { ACCESSIBILITY_FONT_SCALE, useStacked } from '@/lib/font-scale';
 import * as haptics from '@/lib/haptics';
 import { useTheme, useThemedStyles, type Theme } from '@/lib/theme-context';
 import { font, radius, space, TARGET } from '@/theme';
@@ -20,6 +21,10 @@ import { font, radius, space, TARGET } from '@/theme';
  * Today's one filled button is the + button.
  */
 
+/** These cards sit between the hero and the diary: uncapped at AX5 one of them
+ *  filled three screens (UX r7 t-today-P-IOS-01-1). */
+const CARD_TEXT_MAX = 1.6;
+
 /**
  * Lever 5 — "Welcome back. Start with today." After 3+ whole days without a
  * log. Calm on purpose (Lally 2010: a missed day does not break a habit; the
@@ -31,14 +36,15 @@ export function WelcomeBackCard({ onLog, onDismiss }: { onLog: () => void; onDis
   const t = useT();
   const { colors } = useTheme();
   const styles = useThemedStyles(createStyles);
+  const stacked = useStacked(ACCESSIBILITY_FONT_SCALE);
   return (
     <View style={styles.card} testID="welcome-back-card">
-      <View style={styles.headRow}>
-        <Text style={[styles.title, styles.flex]} accessibilityRole="header">
+      <View style={[styles.headRow, stacked && styles.headStacked]}>
+        <Text style={[styles.title, styles.flex, stacked && styles.flat]} maxFontSizeMultiplier={CARD_TEXT_MAX} accessibilityRole="header">
           {t('welcomeBack.title')}
         </Text>
         <Touchable
-          style={styles.close}
+          style={[styles.close, stacked && styles.closeStacked]}
           onPress={() => {
             haptics.tap();
             onDismiss();
@@ -50,7 +56,7 @@ export function WelcomeBackCard({ onLog, onDismiss }: { onLog: () => void; onDis
           <Ionicons name="close" size={18} color={colors.muted} />
         </Touchable>
       </View>
-      <Text style={styles.body}>{t('welcomeBack.body')}</Text>
+      <Text style={styles.body} maxFontSizeMultiplier={CARD_TEXT_MAX}>{t('welcomeBack.body')}</Text>
       <View style={styles.actions}>
         <Touchable
           style={styles.secondary}
@@ -62,7 +68,7 @@ export function WelcomeBackCard({ onLog, onDismiss }: { onLog: () => void; onDis
           accessibilityLabel={t('welcomeBack.log')}
           testID="welcome-back-log"
         >
-          <Text style={styles.secondaryText}>{t('welcomeBack.log')}</Text>
+          <Text style={styles.secondaryText} maxFontSizeMultiplier={CARD_TEXT_MAX}>{t('welcomeBack.log')}</Text>
         </Touchable>
       </View>
     </View>
@@ -100,10 +106,11 @@ export function WidgetAskCard({
   const locale = useLocale();
   const { colors } = useTheme();
   const styles = useThemedStyles(createStyles);
+  const stacked = useStacked(ACCESSIBILITY_FONT_SCALE);
   const steps = widgetSteps(Platform.OS);
   return (
     <View style={styles.card} testID="widget-ask-card">
-      <View style={styles.headRow}>
+      <View style={[styles.headRow, stacked && styles.headStacked]}>
         {/* The picture: the Today widget's face, kcal left over protein left. */}
         <View
           style={styles.widget}
@@ -121,15 +128,15 @@ export function WidgetAskCard({
             {t('widgetAsk.pictureKcal')}
           </Text>
         </View>
-        <View style={styles.flex}>
-          <Text style={styles.title} accessibilityRole="header">
+        <View style={[styles.flex, stacked && styles.flat]}>
+          <Text style={styles.title} maxFontSizeMultiplier={CARD_TEXT_MAX} accessibilityRole="header">
             {t('widgetAsk.title')}
           </Text>
-          <Text style={styles.body}>{t('widgetAsk.body')}</Text>
+          <Text style={styles.body} maxFontSizeMultiplier={CARD_TEXT_MAX}>{t('widgetAsk.body')}</Text>
         </View>
         {expanded ? null : (
           <Touchable
-            style={styles.close}
+            style={[styles.close, stacked && styles.closeStacked]}
             onPress={() => {
               haptics.tap();
               onDone();
@@ -145,7 +152,7 @@ export function WidgetAskCard({
       {expanded ? (
         <View style={styles.steps} testID="widget-ask-steps" accessibilityLiveRegion="polite">
           {steps.map((k, i) => (
-            <Text key={k} style={styles.body}>
+            <Text key={k} style={styles.body} maxFontSizeMultiplier={CARD_TEXT_MAX}>
               {`${formatNumber(i + 1, locale)}. ${t(k)}`}
             </Text>
           ))}
@@ -163,7 +170,7 @@ export function WidgetAskCard({
             accessibilityLabel={t('common.done')}
             testID="widget-ask-done"
           >
-            <Text style={styles.secondaryText}>{t('common.done')}</Text>
+            <Text style={styles.secondaryText} maxFontSizeMultiplier={CARD_TEXT_MAX}>{t('common.done')}</Text>
           </Touchable>
         ) : (
           <Touchable
@@ -176,7 +183,7 @@ export function WidgetAskCard({
             accessibilityLabel={t('widgetAsk.how')}
             testID="widget-ask-how"
           >
-            <Text style={styles.secondaryText}>{t('widgetAsk.how')}</Text>
+            <Text style={styles.secondaryText} maxFontSizeMultiplier={CARD_TEXT_MAX}>{t('widgetAsk.how')}</Text>
           </Touchable>
         )}
       </View>
@@ -213,14 +220,15 @@ export function MeasuredReadyCard({
   const locale = useLocale();
   const { colors } = useTheme();
   const styles = useThemedStyles(createStyles);
+  const stacked = useStacked(ACCESSIBILITY_FONT_SCALE);
   return (
     <View style={styles.card} testID="measured-ready-card">
-      <View style={styles.headRow}>
-        <Text style={[styles.title, styles.flex]} accessibilityRole="header">
+      <View style={[styles.headRow, stacked && styles.headStacked]}>
+        <Text style={[styles.title, styles.flex, stacked && styles.flat]} maxFontSizeMultiplier={CARD_TEXT_MAX} accessibilityRole="header">
           {t('measuredReady.title')}
         </Text>
         <Touchable
-          style={styles.close}
+          style={[styles.close, stacked && styles.closeStacked]}
           onPress={() => {
             haptics.tap();
             onDismiss();
@@ -232,10 +240,10 @@ export function MeasuredReadyCard({
           <Ionicons name="close" size={18} color={colors.muted} />
         </Touchable>
       </View>
-      <Text style={styles.lead} testID="measured-ready-kcal">
+      <Text style={styles.lead} maxFontSizeMultiplier={CARD_TEXT_MAX} testID="measured-ready-kcal">
         {t('measuredReady.body', { n: formatNumber(Math.round(kcal), locale) })}
       </Text>
-      <Text style={styles.body}>{t(userTarget ? 'measuredReady.user' : 'measuredReady.auto')}</Text>
+      <Text style={styles.body} maxFontSizeMultiplier={CARD_TEXT_MAX}>{t(userTarget ? 'measuredReady.user' : 'measuredReady.auto')}</Text>
       <View style={styles.actions}>
         <Touchable
           style={styles.secondary}
@@ -247,7 +255,7 @@ export function MeasuredReadyCard({
           accessibilityLabel={t('measuredReady.open')}
           testID="measured-ready-open"
         >
-          <Text style={styles.secondaryText}>{t('measuredReady.open')}</Text>
+          <Text style={styles.secondaryText} maxFontSizeMultiplier={CARD_TEXT_MAX}>{t('measuredReady.open')}</Text>
         </Touchable>
       </View>
     </View>
@@ -308,31 +316,32 @@ export function WeeklyReviewCard({
   const locale = useLocale();
   const { colors } = useTheme();
   const styles = useThemedStyles(createStyles);
+  const stacked = useStacked(ACCESSIBILITY_FONT_SCALE);
   const range = formatDayRange(parseYmd(review.from), parseYmd(review.to), locale);
   const lines = weeklyReviewLines(review, unitSystem, t, locale);
   return (
     <View style={styles.card} testID="weekly-review-card">
-      <View style={styles.headRow}>
+      <View style={[styles.headRow, stacked && styles.headStacked]}>
         <View
-          style={styles.flex}
+          style={[styles.flex, stacked && styles.flat]}
           accessible
           accessibilityLabel={[t('weeklyReview.a11y', { range }), ...lines].join('. ')}
           testID="weekly-review-summary"
         >
-          <Text style={styles.title} accessibilityRole="header">
+          <Text style={styles.title} maxFontSizeMultiplier={CARD_TEXT_MAX} accessibilityRole="header">
             {t('weeklyReview.title')}
           </Text>
-          <Text style={styles.caption}>{range}</Text>
+          <Text style={styles.caption} maxFontSizeMultiplier={CARD_TEXT_MAX}>{range}</Text>
           <View style={styles.lines}>
             {lines.map((line, i) => (
-              <Text key={i} style={i === 0 ? styles.lead : styles.body} testID={`weekly-review-line-${i}`}>
+              <Text key={i} style={i === 0 ? styles.lead : styles.body} maxFontSizeMultiplier={CARD_TEXT_MAX} testID={`weekly-review-line-${i}`}>
                 {line}
               </Text>
             ))}
           </View>
         </View>
         <Touchable
-          style={styles.close}
+          style={[styles.close, stacked && styles.closeStacked]}
           onPress={() => {
             haptics.tap();
             onDismiss();
@@ -360,6 +369,11 @@ const createStyles = ({ colors }: Theme) =>
       gap: space.xs,
     },
     headRow: { flexDirection: 'row', alignItems: 'flex-start', gap: space.md },
+    // Accessibility sizes: the close button on its own line above the title,
+    // which then has the card's width ("measure/d" beside it).
+    headStacked: { flexDirection: 'column-reverse', alignItems: 'stretch', gap: 0 },
+    flat: { flex: 0 },
+    closeStacked: { alignSelf: 'flex-end' },
     flex: { flex: 1, gap: space.xs },
     title: { fontSize: font.body, color: colors.ink, fontWeight: '800' },
     body: { fontSize: font.small, color: colors.muted, lineHeight: 20 },

@@ -93,6 +93,9 @@ export interface FinishExtras {
  */
 const FINISH_DETENTS = Platform.OS === 'android' ? [0.6, 1] : [1];
 
+/** The "Next weights" heading plus its first lift, dp. */
+const CALLS_PEEK = 88;
+
 /** How many unstarted lifts the Finish note names before it counts them. */
 const UNSTARTED_NAMED_MAX = 2;
 
@@ -253,6 +256,16 @@ export function FinishSheet({
   // At accessibility sizes the pinned footer took ~40% of the sheet and left
   // a slot to scroll the calls through; there it closes the scroll instead.
   const inlineFooter = fontScale >= FOOTER_INLINE_FONT_SCALE;
+  // Whether "Next weights" is still under the pinned footer: measured, so it
+  // holds at any detent and on any screen. Its heading alone in view counts as
+  // hidden — the loads are what it is for.
+  const scrollRef = useRef<ScrollView>(null);
+  const fold = useRef({ view: 0, y: 0, calls: 0 });
+  const [moreCalls, setMoreCalls] = useState(false);
+  const checkFold = () => {
+    const { view, y, calls: top } = fold.current;
+    setMoreCalls(view > 0 && top + CALLS_PEEK > y + view);
+  };
   // Body weight only — the LOADS on this screen (volume, PRs, plate math) are
   // converted where they are shown. F3 is about the weight of the person.
   const unitSystem = useUnitSystem();
@@ -588,7 +601,7 @@ export function FinishSheet({
     summary.unstarted.length > UNSTARTED_NAMED_MAX
       ? plural(t, locale, 'train.notDoneLifts', summary.unstarted.length)
       : summary.unstarted.length > 0
-        ? summary.unstarted.join(', ')
+        ? summary.unstarted.map((name) => localizeSeedExerciseName(name, locale)).join(', ')
         : null,
     ...(summary.skipped.length > UNSTARTED_NAMED_MAX
       ? [plural(t, locale, 'train.notDoneSets', summary.skippedSets)]
@@ -629,6 +642,25 @@ export function FinishSheet({
   // screen — except at accessibility sizes, where it ends the scroll.
   const footer = (
     <View style={styles.finishFooter} testID="finish-footer">
+      {moreCalls && !inlineFooter && calls.length > 0 ? (
+        // The sheet ended on a clean line, with the next loads out of sight
+        // under it (UX r7 walk-lifter-android-U-WALK-2-1). Sight only: a screen
+        // reader walks straight on to them.
+        <Touchable
+          style={styles.finishMore}
+          onPress={() => {
+            haptics.tap();
+            scrollRef.current?.scrollTo({ y: fold.current.calls, animated: true });
+          }}
+          accessible={false}
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
+          testID="finish-more-calls"
+        >
+          <Text style={styles.finishMoreText}>{t('train.rec.finish.heading')}</Text>
+          <Ionicons name="chevron-down" size={16} color={colors.teal} />
+        </Touchable>
+      ) : null}
       {saveErr ? (
         <Text
           style={[styles.sheetHint, { color: colors.danger }]}
@@ -707,7 +739,17 @@ export function FinishSheet({
           route pads a height-detent sheet for the keyboard, so the footer
           rides above it). */}
       <ScrollView
+        ref={scrollRef}
         nestedScrollEnabled
+        onLayout={(ev) => {
+          fold.current.view = ev.nativeEvent.layout.height;
+          checkFold();
+        }}
+        onScroll={(ev) => {
+          fold.current.y = ev.nativeEvent.contentOffset.y;
+          checkFold();
+        }}
+        scrollEventThrottle={32}
         style={styles.finishScrollHug}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
@@ -858,7 +900,13 @@ export function FinishSheet({
         ) : null}
 
         {calls.length > 0 ? (
-          <View testID="finish-calls">
+          <View
+            onLayout={(ev) => {
+              fold.current.calls = ev.nativeEvent.layout.y;
+              checkFold();
+            }}
+            testID="finish-calls"
+          >
             <Text style={styles.invalidHeading} accessibilityRole="header">{t('train.rec.finish.heading')}</Text>
             {calls.map((c) => (
               <FinishCallRow

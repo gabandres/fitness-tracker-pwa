@@ -1410,6 +1410,7 @@ function Budget({
   t: TFn;
   locale: Locale;
 }) {
+  const stacked = useStacked();
   const [menuKey, setMenuKey] = useState<string | null>(null);
   const menuLabel = menuKey ? t('trends.chart.openDay', { date: dayLabel(menuKey, locale) }) : null;
   // The pill, announced — the same rule as the line charts' pill.
@@ -1662,15 +1663,15 @@ function Budget({
           }),
         )}
       </Text>
-      <View style={[styles.kv, styles.kvWrap]} accessible accessibilityLabel={`${t('trends.budgetUsed')}, ${used}`} testID="budget-used-row">
+      <AdaptiveRow style={[styles.kv, styles.kvWrap]} gap={2} accessibilityLabel={`${t('trends.budgetUsed')}, ${used}`} testID="budget-used-row">
         <Text style={[styles.kvLabel, styles.kvLabelNoSqueeze]}>{t('trends.budgetUsed')}</Text>
         {/* Label and figure each keep their line (UX r2 ignia-t-trends-U-HIER-2-1)
             and neither squeezes the other (UX r5 ignia-f-43-trends-new-M-TRUNC-1-1:
             "122 + 10,320 assumed of 12,040 kcal" left "Used this week" one
             letter per line). When the two do not fit side by side the row
             wraps: the label above, the figure under it, wrapping if it must. */}
-        <Text style={[styles.kvValue, styles.kvValueWrap]} testID="budget-used">{used}</Text>
-      </View>
+        <Text style={[styles.kvValue, styles.kvValueWrap, stacked && styles.kvValueStacked]} testID="budget-used">{keepUnitsTogether(used)}</Text>
+      </AdaptiveRow>
       {/* What "assumed" means, in the same group as the figure that says it
           (UX r5 ignia-t-trends-U-OTHER-1): it sat under the bars, a screen
           lower. */}
@@ -1823,15 +1824,15 @@ function Budget({
           card ends at the bars. */}
       {after == null && !over ? null : <View style={styles.divider} />}
       {after == null && !over ? null : (
-      <View style={styles.kv} testID="budget-remaining-row">
-        <Text style={styles.kvLabel}>{t('trends.budgetRemaining')}</Text>
+      <AdaptiveRow style={styles.kv} testID="budget-remaining-row">
+        <Text style={[styles.kvLabel, styles.kvLabelBlock]}>{t('trends.budgetRemaining')}</Text>
         {/* Same pair as the insights tile: `good`, not `accent`, against
             `danger` — the sign glyph below is the non-colour cue. */}
         <Text style={[styles.kvValue, styles.kvValueKeep, { color: budget.remaining < 0 ? colors.danger : colors.good }]}>
           {budget.remaining < 0 ? '−' : ''}
           {formatNumber(Math.abs(Math.round(budget.remaining)), locale)}{' '}{t('trends.kcalUnit')}
         </Text>
-      </View>
+      </AdaptiveRow>
       )}
       {/* Remaining splits into the two rows below, and they add back up
           (S25 r6 TR-1): today's "left" exactly as Today prints it, then the
@@ -1870,7 +1871,7 @@ function Budget({
           maintenance and the capped line above says so instead. */}
       {aboveTarget ? (
         <Text style={styles.sub} testID="budget-above-target-why">
-          {keepUnitsTogether(t('trends.budgetAboveTargetWhy', { target: formatNumber(budget.dailyTarget, locale) }))}
+          {keepUnitsTogether(t(basis === 'target' ? 'trends.budgetAboveTargetWhy' : basis === 'guide' ? 'trends.budgetAboveGuideWhy' : 'trends.budgetAboveCeilingWhy', { target: formatNumber(budget.dailyTarget, locale) }))}
         </Text>
       ) : null}
     </View>
@@ -2001,6 +2002,8 @@ const createStyles = ({ colors, shadow, scheme }: Theme) =>
     kvWrap: { flexWrap: 'wrap', rowGap: 2 },
     kvLabelNoSqueeze: { flexShrink: 0, maxWidth: '100%' },
     kvValueWrap: { flexGrow: 1, flexShrink: 1, maxWidth: '100%' },
+    // Under its label it starts where the label does.
+    kvValueStacked: { textAlign: 'left' },
     // A ceiling, not a goal (S25 r18 TR-1c): regular weight, muted.
     kvValueQuiet: { color: colors.muted, fontWeight: '400' },
     sub: { fontSize: font.small, color: colors.faint },

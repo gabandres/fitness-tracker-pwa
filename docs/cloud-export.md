@@ -166,7 +166,7 @@ Done 2026-12-14 (steps 1–6, from the PC with the owner signed in to the Azure 
 - **Rules and functions** are deployed, with `CLOUD_EXPORT_ENABLED = true`.
 - **`FEATURES.cloudExport`** is `'admin'` (owner only), shipped by OTA.
 
-Left for the owner, in the app: Settings → Your data & account → Scheduled cloud export → pick folder access → **Connect
+Left for the owner, in the app: Settings → Your data & account → Cloud export → pick folder access → **Connect
 OneDrive** → sign in → turn **Daily export** on → check the folder, time and keep → **Export now** to see the first file.
 Set `FEATURES.cloudExport: true` (and OTA) to open it to everyone. "Allow public client flows" stays off unless the
 code redemption fails with `AADSTS7000218`.

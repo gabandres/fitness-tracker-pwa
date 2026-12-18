@@ -23,6 +23,7 @@ import type { TrainState } from '@/hooks/useTrain';
 import { useLocale, useT } from '@/i18n';
 import { isOffline } from '@/lib/connectivity';
 import { formatDate } from '@/lib/date-format';
+import { useStacked } from '@/lib/font-scale';
 import * as haptics from '@/lib/haptics';
 import { captureError } from '@/lib/sentry';
 import { useTheme, useThemedStyles } from '@/lib/theme-context';
@@ -87,6 +88,7 @@ export const ExerciseDetailSheet = memo(function ExerciseDetailSheet({
   const shownName = exercise ? localizeSeedExerciseName(exercise.name, locale, exercise.seedKey) : '';
   const shownCues = localizeSeedCues(exercise?.defaultCues ?? [], locale, { seedKey: exercise?.seedKey });
   const styles = useThemedStyles(createStyles);
+  const stacked = useStacked();
   const unitSystem = useUnitSystem();
   const { colors } = useTheme();
   const stackChips = useWindowDimensions().fontScale >= 1.3;
@@ -407,7 +409,7 @@ export const ExerciseDetailSheet = memo(function ExerciseDetailSheet({
               <Text style={styles.empty}>{t('train.noExHistory')}</Text>
             ) : (
               <>
-                <View style={styles.prRow}>
+                <View style={[styles.prRow, stacked && styles.prRowStacked]} testID="exercise-records">
                   {style === 'weight-reps' ? (
                     <>
                       <PrCard label={t('train.prWeight')} value={formatLoad(prs.maxWeight, unitSystem, 0)} hint={topSetHint} testID="exercise-top-set" />
@@ -588,8 +590,9 @@ function PrCard({ label, value, hint, info, testID }: {
   const t = useT();
   const styles = useThemedStyles(createStyles);
   const { colors } = useTheme();
+  const stacked = useStacked();
   return (
-    <View style={styles.prCard} testID={testID}>
+    <View style={[styles.prCard, stacked && styles.prCardStacked]} testID={testID}>
       <Text style={styles.prValue}>{value}</Text>
       {info ? (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>

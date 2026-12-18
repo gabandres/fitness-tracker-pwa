@@ -19,7 +19,7 @@ import { MenuButton, type MenuButtonAction } from '@/components/MenuButton';
 import { PressScale } from '@/lib/motion';
 import { AdaptiveRow } from '@/components/AdaptiveRow';
 import { Heading } from '@/components/Heading';
-import { useLegendGlyphScale } from '@/lib/font-scale';
+import { useLegendGlyphScale, useStacked } from '@/lib/font-scale';
 import * as haptics from '@/lib/haptics';
 import { useTheme, useThemedStyles, type Theme } from '@/lib/theme-context';
 import { font, radius, space, TARGET, type } from '@/theme';
@@ -939,6 +939,7 @@ export interface WeightTrendRowProps {
 function WeightTrendRowImpl({ series, unitSystem, onOpenBody, onLogWeight, t, locale }: WeightTrendRowProps) {
   const styles = useThemedStyles(createStyles);
   const { colors } = useTheme();
+  const stacked = useStacked();
   let last: number | null = null;
   for (let i = series.length - 1; i >= 0; i--) {
     if (series[i].trend != null) {
@@ -969,7 +970,7 @@ function WeightTrendRowImpl({ series, unitSystem, onOpenBody, onLogWeight, t, lo
       }}
       testID="weight-trend-row"
     >
-      <Text style={[styles.title, styles.rowTitle]} numberOfLines={2}>{title}</Text>
+      <Text style={[styles.title, styles.rowTitle, stacked && styles.rowTitleOwn]} numberOfLines={stacked ? undefined : 2}>{title}</Text>
       <Text style={empty ? styles.linkText : styles.readout} testID="weight-trend-readout">
         {readout ?? (empty ? t('body.logWeight') : t('trends.openBodyShort'))}
       </Text>
@@ -1381,4 +1382,7 @@ const createStyles = ({ colors }: Theme) =>
     // The one-line weight row (UX r4): a card's frame, one TARGET-tall line.
     row: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', minHeight: TARGET, paddingVertical: space.md, columnGap: space.sm },
     rowTitle: { flexGrow: 1, flexShrink: 1 },
+    // Large text: the title takes the first line whole, the readout the next
+    // ("W…" beside the number at 200 %, UX r7 t-trends-M-TRUNC-1-1).
+    rowTitleOwn: { flexBasis: '100%', flexShrink: 0 },
   });

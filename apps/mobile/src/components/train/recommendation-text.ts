@@ -27,11 +27,13 @@ import {
   type StallCheck,
   type StallReport,
   type UnitSystem,
+  formatDisplayNumber,
   formatLoad,
   loadUnit,
   progressionCall,
   toDisplayLoad,
   targetRirOf,
+  withUnit,
 } from '@macrolog/core';
 import type { SetStructure } from '@/lib/workout';
 import type { I18nKey, TFn } from '@/i18n';
@@ -401,8 +403,10 @@ export function basisText(
   const b = rec.basis;
   const call = progressionCall(rec);
   if (!b || rec.load == null || b.reps.length === 0 || !['increase', 'hold', 'drop'].includes(call)) return null;
-  const n = (lb: number) => String(toDisplayLoad(lb, unitSystem));
-  const load = formatLoad(rec.load, unitSystem);
+  // Every load with its unit and the locale's decimal mark (UX round 7,
+  // r2-session-X-ignia-04-1): "17,5 lb: +2.5 … com 15" mixed both.
+  const n = (lb: number) => formatLoad(lb, unitSystem);
+  const load = n(rec.load);
   const date = day(b.date);
   const reps = b.reps.join('/');
   const from = b.load ?? 0;
@@ -417,7 +421,7 @@ export function basisText(
     line = t('train.rec.basis.same', { load, from: n(from), reps, date });
   } else if (rec.load > from) {
     const step = Math.round((toDisplayLoad(rec.load, unitSystem) - toDisplayLoad(from, unitSystem)) * 10) / 10;
-    line = t('train.rec.basis.up', { load, step, reps: Math.max(...b.reps), from: n(from), date });
+    line = t('train.rec.basis.up', { load, step: withUnit(formatDisplayNumber(step, 1), loadUnit(unitSystem)), reps: Math.max(...b.reps), from: n(from), date });
   } else {
     line = t('train.rec.basis.down', { load, from: n(from), reps, date });
   }

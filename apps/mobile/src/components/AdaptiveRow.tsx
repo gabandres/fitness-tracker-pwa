@@ -21,6 +21,7 @@ export function AdaptiveRow({
   stackedStyle,
   gap = 8,
   threshold,
+  accessibilityLabel,
   testID,
 }: {
   children: ReactNode;
@@ -30,12 +31,15 @@ export function AdaptiveRow({
   gap?: number;
   /** Font scale to stack at; defaults to `STACK_FONT_SCALE` (1.35). */
   threshold?: number;
+  /** Reads the row as one stop, with this name. */
+  accessibilityLabel?: string;
   testID?: string;
 }) {
   const stacked = useStacked(threshold);
   return (
     <View
       testID={testID}
+      {...(accessibilityLabel != null ? { accessible: true, accessibilityLabel } : {})}
       style={[
         stacked
           ? { flexDirection: 'column', alignItems: 'flex-start', gap }

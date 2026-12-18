@@ -164,7 +164,7 @@ describe('TL-5 — "Log again" lives in the meal header', () => {
     );
     const chip = view.getByTestId('copy-slot-dinner');
     // Without yesterday's labels it names the meal (S25 r21 LOGA-3).
-    expect(chip.props.accessibilityLabel).toBe("Log again yesterday's dinner, 764 calories");
+    expect(chip.props.accessibilityLabel).toBe('Same as yesterday: dinner, 764 calories');
     expect(chip).toHaveTextContent(/Same as yesterday: dinner\W+764\W+kcal$/);
     expect(view.queryByTestId('copy-slot-lunch')).toBeNull();
     expect(view.queryByTestId('copy-slot-breakfast')).toBeNull();
@@ -188,7 +188,7 @@ describe('TL-5 — "Log again" lives in the meal header', () => {
     );
     const dinner = view.getByTestId('copy-slot-dinner');
     expect(dinner).toHaveTextContent(/Same as yesterday: Chicken thighs, Jasmine rice\W+764\W+kcal$/);
-    expect(dinner.props.accessibilityLabel).toBe('Log again from yesterday: Chicken thighs, Jasmine rice, 764 calories');
+    expect(dinner.props.accessibilityLabel).toBe('Same as yesterday: Chicken thighs, Jasmine rice, 764 calories');
     expect(view.getByTestId('copy-slot-breakfast')).toHaveTextContent(/Same as yesterday: Eggs, Toast\W+\+2\W+more\W+512\W+kcal$/);
     // Distinct from a past day's picker label.
     expect(view.queryByText(/Log again today/)).toBeNull();

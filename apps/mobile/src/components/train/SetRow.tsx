@@ -108,6 +108,10 @@ export interface SetRowProps {
    *  with no prescription and no same-kind PREVIOUS offers (core
    *  `countToAccept`). */
   exerciseTargetReps?: number;
+  /** The reps the call expects at the load it raised this row to (core
+   *  `expectedReps`): offered in place of last time's, which were at a
+   *  lighter load. */
+  expected?: number;
   /** The last row of the card: its reps field ends the keyboard chain. */
   isLastSet: boolean;
   /** The card shows an RIR column (`liftUsesRir`). Off: no RIR cell and no
@@ -150,6 +154,7 @@ export const SetRow = memo(function SetRow({
   previous,
   previousSet,
   exerciseTargetReps,
+  expected,
   isLastSet,
   rirColumn,
   targetRir = 0,
@@ -245,9 +250,9 @@ export const SetRow = memo(function SetRow({
   // typed — which is most rows, for most users, on most sessions. Then, on a
   // working row, to the lift's own target: a row whose PREVIOUS was a warm-up
   // offered 0 beside rows offering 8 (v3 QA).
-  const acceptCount = countToAccept(set, previousSet, logStyle, exerciseTargetReps);
+  const acceptCount = expected ?? countToAccept(set, previousSet, logStyle, exerciseTargetReps);
   /** The offer is last time's numbers, not a target (the a11y hint says which). */
-  const fromLastTime = set.targetReps == null && set.targetDurationSec == null
+  const fromLastTime = expected == null && set.targetReps == null && set.targetDurationSec == null
     && (logStyle === 'time' ? previousSet?.durationSec : previousSet?.reps) != null;
   // RIR is meaningful on real working effort, not warmups/back-offs.
   // `continuation` carries RIR too: a rest-pause continuation is taken to

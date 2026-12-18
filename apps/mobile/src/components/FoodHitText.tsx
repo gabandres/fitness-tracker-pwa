@@ -3,6 +3,7 @@ import { type ServingOption, type UnitSystem, bindUnits, foodNameParts, withUnit
 import { type Locale, type TFn, useLocale, useT } from '@/i18n';
 import { formatNumber } from '@/lib/date-format';
 import { useStacked } from '@/lib/font-scale';
+import { portionName } from '@/lib/portion-words';
 import { useThemedStyles, type Theme } from '@/lib/theme-context';
 import { font } from '@/theme';
 
@@ -64,7 +65,7 @@ export function FoodHitText({
  * grammar slip. Exported for test.
  */
 export function shortServingLabel(s: Pick<ServingOption, 'label' | 'grams'>, locale: Locale, system: UnitSystem): string {
-  if (!(s.grams > 0)) return s.label;
+  if (!(s.grams > 0)) return portionName(s.label, locale) ?? s.label;
   // ONE style per unit system (S25 r15 SRCH-1): one list mixed "100 g",
   // "3 oz (85 g)" and "1 serving (85 g)" for the same user. A weight reads
   // "3 oz (85 g)" (imperial, oz first) or "85 g" (metric); a counted portion
@@ -75,6 +76,14 @@ export function shortServingLabel(s: Pick<ServingOption, 'label' | 'grams'>, loc
   if (WEIGHT_LABEL.test(s.label)) return weight;
   if (s.label.length > SERVING_LABEL_MAX || ONE_OF_PLURAL.test(s.label)) return weight;
   const counted = GRAMS_SUFFIX.exec(s.label);
+  // The database's portion words in the app's language; one it cannot say
+  // ("4 oz crumbled") is its weight (UX r7 walk-es-pr-search-X-ignia-03-1).
+  if (locale !== 'en') {
+    const name = portionName(counted ? counted[1] : s.label, locale);
+    if (name == null) return weight;
+    if (!counted || (system === 'us' && IMPERIAL_WEIGHT.test(counted[1]))) return name;
+    return `${name} (${system === 'us' ? withUnit(ozText(s.grams, locale), 'oz') : grams})`;
+  }
   if (counted && system === 'us') {
     // "4 oz crumbled (113 g)" already names its ounces: a suffix would print
     // "4 oz crumbled (4 oz)" (S25 r17 SRCH-2).
