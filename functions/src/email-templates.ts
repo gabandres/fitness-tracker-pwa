@@ -1166,3 +1166,173 @@ export function day1NudgeEmail(params: Day1NudgeParams): RenderedEmail {
   ];
   return build(params.locale, c.subject, c.preheader, c.heading, blocks, footerLifecycle(params.locale, params.unsubscribeUrl));
 }
+
+// ─── Retention survey (retention lever 2, 2026-12-17) ────────────────
+//
+// Sent ONCE, by hand, from `scripts/retention-survey-2026-12.mts`, to
+// activated users who stopped logging. One question, four numbered answers,
+// and a reply that reaches a person (Reply-To is `REPLY_TO`, the support inbox
+// that forwards to the owner). No button: the answer IS the reply, and a link
+// to the app would read as the real ask.
+
+export interface RetentionSurveyParams {
+  locale: EmailLocale;
+  displayName?: string | null;
+  unsubscribeUrl?: string;
+}
+
+interface SurveyCopy {
+  subject: string;
+  preheader: string;
+  heading: string;
+  body: string;
+  options: string[];
+  reply: string;
+  note: string;
+}
+
+const SURVEY: Record<EmailLocale, SurveyCopy> = {
+  "en": {
+    subject: "What made you stop logging?",
+    preheader: "One question. Reply with a number.",
+    heading: "One question",
+    body: "You logged meals in Ignia for a while and then stopped. That's fine, and nothing is lost. I'd like to know why, so I can fix what got in the way. What made you stop logging?",
+    options: [
+      "Logging took too long",
+      "I didn't see results",
+      "I forgot",
+      "Something else",
+    ],
+    reply: "Just reply with a number, or tell me more.",
+    note: "Your reply reaches a person and is only used to improve Ignia.",
+  },
+  "es-PR": {
+    subject: "¿Qué te hizo dejar de registrar?",
+    preheader: "Una pregunta. Responde con un número.",
+    heading: "Una pregunta",
+    body: "Registraste comidas en Ignia por un tiempo y luego paraste. Está bien, y no se perdió nada. Me gustaría saber por qué, para arreglar lo que estorbó. ¿Qué te hizo dejar de registrar?",
+    options: [
+      "Registrar tomaba mucho tiempo",
+      "No vi resultados",
+      "Se me olvidó",
+      "Otra cosa",
+    ],
+    reply: "Solo responde con un número, o cuéntame más.",
+    note: "Tu respuesta le llega a una persona y solo se usa para mejorar Ignia.",
+  },
+  "pt-BR": {
+    subject: "O que fez você parar de registrar?",
+    preheader: "Uma pergunta. Responda com um número.",
+    heading: "Uma pergunta",
+    body: "Você registrou refeições no Ignia por um tempo e depois parou. Tudo bem, e nada se perdeu. Eu gostaria de saber por quê, para corrigir o que atrapalhou. O que fez você parar de registrar?",
+    options: [
+      "Registrar demorava demais",
+      "Não vi resultados",
+      "Esqueci",
+      "Outra coisa",
+    ],
+    reply: "É só responder com um número, ou me contar mais.",
+    note: "Sua resposta chega a uma pessoa e só é usada para melhorar o Ignia.",
+  },
+};
+
+export function retentionSurveyEmail(params: RetentionSurveyParams): RenderedEmail {
+  const c = SURVEY[params.locale];
+  const first = firstNameOf(params.displayName);
+  const blocks: Block[] = [
+    { kind: "lead", text: GREETING[params.locale](first) },
+    { kind: "para", text: c.body },
+    // Numbered in the text itself, so "2" means the same thing in the HTML
+    // part, the plain-text part and whatever a mail client quotes back.
+    { kind: "list", items: c.options.map((o, i) => `<strong>${i + 1}.</strong> ${o}`) },
+    { kind: "para", text: `<strong>${c.reply}</strong>` },
+    { kind: "note", text: c.note },
+  ];
+  return build(params.locale, c.subject, c.preheader, c.heading, blocks, footerLifecycle(params.locale, params.unsubscribeUrl));
+}
+
+// ─── Fresh start (retention lever 6, 2026-12-17) ─────────────────────
+//
+// Sent by `fresh-start.ts` on a temporal landmark (a Monday, the 1st of a
+// month, Jan 1) to an activated user idle 7–30 days, at most once per lapse.
+// Calm by design (UX_AUDIT S13): no "you missed", no streak, no count of the
+// days away. The one number is progress toward the measured maintenance,
+// counted the way the estimator counts it.
+
+export type FreshStartLandmark = "week" | "month" | "year";
+
+export interface FreshStartParams {
+  locale: EmailLocale;
+  landmark: FreshStartLandmark;
+  /** Complete logged days toward the measured estimate (core's count). */
+  loggedDays: number;
+  /** MEASURED_MIN_DAYS (14). */
+  neededDays: number;
+  displayName?: string | null;
+  unsubscribeUrl?: string;
+}
+
+interface FreshStartCopy {
+  opener: Record<FreshStartLandmark, string>;
+  subject: Record<FreshStartLandmark, string>;
+  building: (n: number, of: number) => string;
+  ready: (of: number) => string;
+  preheaderBuilding: (n: number, of: number) => string;
+  preheaderReady: string;
+  button: string;
+  note: string;
+}
+
+const FRESH: Record<EmailLocale, FreshStartCopy> = {
+  "en": {
+    opener: { week: "New week.", month: "New month.", year: "New year." },
+    subject: { week: "New week, one meal", month: "New month, one meal", year: "New year, one meal" },
+    building: (n, of) => `Log one meal today and Ignia keeps building your measured maintenance: <strong>${n} of ${of} days</strong> done.`,
+    ready: (of) => `You've logged the ${of} days Ignia needs to measure your maintenance. Log one meal today and it stays current.`,
+    preheaderBuilding: (n, of) => `${n} of ${of} days toward your measured maintenance.`,
+    preheaderReady: "Your measured maintenance has what it needs. One meal keeps it current.",
+    button: "Log one meal",
+    note: "No catching up needed. Today is enough.",
+  },
+  "es-PR": {
+    opener: { week: "Semana nueva.", month: "Mes nuevo.", year: "Año nuevo." },
+    subject: { week: "Semana nueva, una comida", month: "Mes nuevo, una comida", year: "Año nuevo, una comida" },
+    building: (n, of) => `Registra una comida hoy e Ignia sigue construyendo tu mantenimiento medido: <strong>${n} de ${of} días</strong> listos.`,
+    ready: (of) => `Ya registraste los ${of} días que Ignia necesita para medir tu mantenimiento. Registra una comida hoy y se mantiene al día.`,
+    preheaderBuilding: (n, of) => `${n} de ${of} días hacia tu mantenimiento medido.`,
+    preheaderReady: "Tu mantenimiento medido tiene lo que necesita. Una comida lo mantiene al día.",
+    button: "Registrar una comida",
+    note: "No hay nada que ponerse al día. Hoy es suficiente.",
+  },
+  "pt-BR": {
+    opener: { week: "Semana nova.", month: "Mês novo.", year: "Ano novo." },
+    subject: { week: "Semana nova, uma refeição", month: "Mês novo, uma refeição", year: "Ano novo, uma refeição" },
+    building: (n, of) => `Registre uma refeição hoje e o Ignia continua construindo sua manutenção medida: <strong>${n} de ${of} dias</strong> prontos.`,
+    ready: (of) => `Você já registrou os ${of} dias de que o Ignia precisa para medir sua manutenção. Registre uma refeição hoje e ela continua atualizada.`,
+    preheaderBuilding: (n, of) => `${n} de ${of} dias rumo à sua manutenção medida.`,
+    preheaderReady: "Sua manutenção medida tem o que precisa. Uma refeição a mantém atualizada.",
+    button: "Registrar uma refeição",
+    note: "Não precisa compensar nada. Hoje basta.",
+  },
+};
+
+export function freshStartEmail(params: FreshStartParams): RenderedEmail {
+  const c = FRESH[params.locale];
+  const ready = params.loggedDays >= params.neededDays;
+  const n = Math.max(0, Math.min(params.loggedDays, params.neededDays));
+  const blocks: Block[] = [
+    { kind: "lead", text: GREETING[params.locale](firstNameOf(params.displayName)) },
+    // The heading is the opener ("New week."), so the body starts at the ask.
+    { kind: "para", text: ready ? c.ready(params.neededDays) : c.building(n, params.neededDays) },
+    { kind: "button", label: c.button, href: APP_LINK },
+    { kind: "note", text: c.note },
+  ];
+  return build(
+    params.locale,
+    c.subject[params.landmark],
+    ready ? c.preheaderReady : c.preheaderBuilding(n, params.neededDays),
+    c.opener[params.landmark],
+    blocks,
+    footerLifecycle(params.locale, params.unsubscribeUrl),
+  );
+}
