@@ -648,6 +648,14 @@ collections + a `WorkoutStore` facet back the Train tab.
   the old name. A rename that should show everywhere rewrites all three, keyed
   by `exerciseId` (`scripts/template-updates-2026-09-30.mjs` is the precedent);
   progression joins on `exerciseId`, so history survives either way.
+- **Seed display localization** (2026-12-18) — seeded text (a library
+  exercise's name and `defaultCues`, a starter template's name, notes and cue
+  overrides) is stored in the language active when it was cloned. Train
+  DISPLAYS it in the current app language while it is untouched: core
+  `seed-display.ts` swaps a stored value only when it exactly equals that seed
+  entry's text in some supported locale, and returns anything edited as is.
+  Stored data is never rewritten by it; the template editor saves the stored
+  text back verbatim while what it showed is unchanged.
 - **Cardio block** — The canonical term for one logged cardio effort: a run, a
   ride, a walk. Type `CardioBlock` in `packages/core/src/cardio.ts`, stored as
   `cardio: CardioBlock[]` **on the session**, beside `exercises[]`
