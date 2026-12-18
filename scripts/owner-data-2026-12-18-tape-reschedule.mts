@@ -16,6 +16,8 @@
  *   title and note say it is done, with the logged numbers. Re-run this script
  *   after the tape is logged; before that, phase 2 plans nothing.
  *
+ * Notes are capped at 300 chars by core `homePlanOf`; the script refuses longer.
+ *
  * Dry run unless `--apply`; a re-run plans nothing.
  *
  *   npx jiti scripts/owner-data-2026-12-18-tape-reschedule.mts [--apply]
@@ -27,7 +29,7 @@ import { checkInToday, homePlanOf } from '../packages/core/src/home-plan.ts';
 const NEW_DATE = '2026-12-19';
 const INSTRUCTIONS = 'navel, standing, end of normal exhale, median of 3; log waist + neck';
 const TITLE = 'Baseline tape — Sat 12/19, morning';
-const NOTE = `Baseline tape: ${INSTRUCTIONS}. Moved from 12/12 (not taped then). The Fri 1/08 checkpoint compares waist against this tape (fallback 11/30, 31.3 in) and the 7-day weight against the week of 12/7–12/13; then tape every 2 weeks: 1/22, 2/05, 2/19, 3/05.`;
+const NOTE = `Baseline tape: ${INSTRUCTIONS}. Moved from 12/12. The Fri 1/08 checkpoint compares waist against this tape (fallback 11/30, 31.3 in) and the 7-day weight against the week of 12/7–12/13; then tape every 2 weeks: 1/22, 2/05, 2/19, 3/05.`;
 const CHECKPOINT_NOTE = 'Checkpoint: 7-day avg weight vs week of 12/7–12/13; waist vs the 12/19 baseline tape (fallback 11/30, 31.3 in). Down ≥1 lb or waist down ≥0.25in = keep. Neither = lean toward the floor.';
 const TAPE_DATES = ['2027-01-22', '2027-02-05', '2027-02-19', '2027-03-05'];
 
@@ -51,6 +53,8 @@ if (plan?.checkIn) {
     ? { title: `Baseline tape — done Sat 12/19`, note: `Logged ${NEW_DATE}: waist ${tape.get('waist')} in${tape.get('neck') != null ? `, neck ${tape.get('neck')} in` : ''}. The Fri 1/08 checkpoint compares waist against it, weight against the week of 12/7–12/13; then tape every 2 weeks: 1/22, 2/05, 2/19, 3/05.` }
     : { title: TITLE, note: NOTE };
   const nextCheckIn = { ...c, date: NEW_DATE, ...done, sites: ['waist', 'neck'] };
+  if (nextCheckIn.note.length > 300) s.problem(`checkIn note is ${nextCheckIn.note.length} chars; the app keeps 300`);
+  if (CHECKPOINT_NOTE.length > 300) s.problem(`1/08 note is ${CHECKPOINT_NOTE.length} chars; the app keeps 300`);
 
   const notes = (plan.notes ?? []) as Record<string, any>[];
   const cp = notes.filter((n) => n.from === '2027-01-08' && n.to === '2027-01-08');
