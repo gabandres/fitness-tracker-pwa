@@ -248,6 +248,11 @@ export const esPR: Record<I18nKey, string> = {
   'today.maintenanceOutlier':
     '1 pesaje ignorado — un cambio real de peso puede parecer una lectura mala',
   'today.measureProgress': '{n} de {needed} días registrados para medir tu mantenimiento',
+  'today.soFarIntake': 'Hasta ahora: unas {kcal} kcal al día en días registrados completos',
+  'today.soFarIntakeA11y': 'Hasta ahora: unas {kcal} calorías al día en días registrados completos',
+  'today.soFarWeightDown': 'peso con tendencia a bajar',
+  'today.soFarWeightUp': 'peso con tendencia a subir',
+  'today.soFarWeightSteady': 'peso estable',
   'today.measureNext.one': 'Registra comidas {n} día más e Ignia mide lo que quemas de verdad — sin fórmula',
   'today.measureNext.other': 'Registra comidas {n} días más e Ignia mide lo que quemas de verdad — sin fórmula',
   'today.maintenanceIncomplete': 'Mantenimiento: no hay suficientes días completos ({n} de {needed})',

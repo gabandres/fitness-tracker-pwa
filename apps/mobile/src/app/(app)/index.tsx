@@ -1312,6 +1312,8 @@ function TodayScreen({ onRetry }: { onRetry: () => void }) {
               fat={summary.totalFat}
               maintenance={maintenance}
               progress={measurement}
+              // Day 7 on (lever 7): intake so far + weight direction, never a burn.
+              soFar={soFar}
               // The rings explain themselves on a tap, as Apple Fitness's
               // drill in (Today re-score) — the same sheet as the header "?".
               onPress={() => {
