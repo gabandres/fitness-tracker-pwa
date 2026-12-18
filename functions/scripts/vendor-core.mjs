@@ -17,7 +17,9 @@ import { fileURLToPath } from "node:url";
 const here = dirname(fileURLToPath(import.meta.url));
 const SRC = resolve(here, "../../packages/core/src");
 const OUT = resolve(here, "../src/_core");
-const ENTRIES = ["cloud-export.ts", "export-dataset.ts", "csv-export.ts"];
+// `measured-days.ts` (2026-12-17): the fresh-start email counts days toward the
+// measured maintenance with the estimator's own functions (tdee.ts, log-window.ts).
+const ENTRIES = ["cloud-export.ts", "export-dataset.ts", "csv-export.ts", "tdee.ts", "complete-day.ts", "log-window.ts"];
 
 if (!existsSync(SRC)) {
   if (existsSync(OUT) && readdirSync(OUT).length > 0) {
