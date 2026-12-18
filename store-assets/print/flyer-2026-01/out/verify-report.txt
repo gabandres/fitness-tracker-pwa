@@ -1,0 +1,34 @@
+PASS ignia-flyer-es-letter-print-bleed.pdf: 1 page
+PASS ignia-flyer-es-letter-print-bleed.pdf: media 9.5x12 in (trim 8.5x11 + bleed + slug)
+PASS ignia-flyer-es-letter-print-bleed.pdf: fonts embedded, none Type 3 (Geist-W420 CIDFontType2, Geist-W560 CIDFontType2, Geist-W620 CIDFontType2, Geist-W680 CIDFontType2)
+PASS ignia-flyer-es-letter-print-bleed.pdf: image 1320x2868 at 458 dpi effective
+PASS ignia-flyer-es-letter-print-bleed.pdf: image not stretched (x 459 / y 458 dpi)
+PASS ignia-flyer-es-letter-print-bleed.pdf @ 300 dpi: decoded ['https://ignia.fit/es/download?utm_source=flyer&utm_medium=print&utm_campaign=gym-2027-01-es']
+PASS ignia-flyer-es-letter-print-bleed.pdf @ 72 dpi: decoded ['https://ignia.fit/es/download?utm_source=flyer&utm_medium=print&utm_campaign=gym-2027-01-es']
+PASS ignia-flyer-es-letter-office.pdf: 1 page
+PASS ignia-flyer-es-letter-office.pdf: page 8.5x11 in
+PASS ignia-flyer-es-letter-office.pdf: fonts embedded, none Type 3 (Geist-W420 CIDFontType2, Geist-W560 CIDFontType2, Geist-W620 CIDFontType2, Geist-W680 CIDFontType2)
+PASS ignia-flyer-es-letter-office.pdf: image 1320x2868 at 485 dpi effective
+PASS ignia-flyer-es-letter-office.pdf: image not stretched (x 486 / y 485 dpi)
+PASS ignia-flyer-es-letter-office.pdf @ 300 dpi: decoded ['https://ignia.fit/es/download?utm_source=flyer&utm_medium=print&utm_campaign=gym-2027-01-es']
+PASS ignia-flyer-es-letter-office.pdf @ 72 dpi: decoded ['https://ignia.fit/es/download?utm_source=flyer&utm_medium=print&utm_campaign=gym-2027-01-es']
+PASS ignia-flyer-es-preview.png: 1236x1600
+PASS ignia-flyer-es-preview.png: decoded ['https://ignia.fit/es/download?utm_source=flyer&utm_medium=print&utm_campaign=gym-2027-01-es']
+INFO ignia-flyer-es-preview.png: downscaled to 300 px tall (across the room) still decodes -> True
+PASS ignia-flyer-en-letter-print-bleed.pdf: 1 page
+PASS ignia-flyer-en-letter-print-bleed.pdf: media 9.5x12 in (trim 8.5x11 + bleed + slug)
+PASS ignia-flyer-en-letter-print-bleed.pdf: fonts embedded, none Type 3 (Geist-W420 CIDFontType2, Geist-W560 CIDFontType2, Geist-W620 CIDFontType2, Geist-W680 CIDFontType2)
+PASS ignia-flyer-en-letter-print-bleed.pdf: image 1320x2868 at 458 dpi effective
+PASS ignia-flyer-en-letter-print-bleed.pdf: image not stretched (x 459 / y 458 dpi)
+PASS ignia-flyer-en-letter-print-bleed.pdf @ 300 dpi: decoded ['https://ignia.fit/download?utm_source=flyer&utm_medium=print&utm_campaign=gym-2027-01-en']
+PASS ignia-flyer-en-letter-print-bleed.pdf @ 72 dpi: decoded ['https://ignia.fit/download?utm_source=flyer&utm_medium=print&utm_campaign=gym-2027-01-en']
+PASS ignia-flyer-en-letter-office.pdf: 1 page
+PASS ignia-flyer-en-letter-office.pdf: page 8.5x11 in
+PASS ignia-flyer-en-letter-office.pdf: fonts embedded, none Type 3 (Geist-W420 CIDFontType2, Geist-W560 CIDFontType2, Geist-W620 CIDFontType2, Geist-W680 CIDFontType2)
+PASS ignia-flyer-en-letter-office.pdf: image 1320x2868 at 485 dpi effective
+PASS ignia-flyer-en-letter-office.pdf: image not stretched (x 486 / y 485 dpi)
+PASS ignia-flyer-en-letter-office.pdf @ 300 dpi: decoded ['https://ignia.fit/download?utm_source=flyer&utm_medium=print&utm_campaign=gym-2027-01-en']
+PASS ignia-flyer-en-letter-office.pdf @ 72 dpi: decoded ['https://ignia.fit/download?utm_source=flyer&utm_medium=print&utm_campaign=gym-2027-01-en']
+PASS ignia-flyer-en-preview.png: 1236x1600
+PASS ignia-flyer-en-preview.png: decoded ['https://ignia.fit/download?utm_source=flyer&utm_medium=print&utm_campaign=gym-2027-01-en']
+INFO ignia-flyer-en-preview.png: downscaled to 300 px tall (across the room) still decodes -> True

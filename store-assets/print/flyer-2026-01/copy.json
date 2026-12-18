@@ -1,0 +1,71 @@
+{
+  "_comment": "Flyer copy per language. Every claim must be backed by the live build (docs/go-to-market.md §0). The QR URL is decoded back out of every rendered file by verify.py and must match `url` exactly.",
+  "es": {
+    "htmlLang": "es-PR",
+    "url": "https://ignia.fit/es/download?utm_source=flyer&utm_medium=print&utm_campaign=gym-2027-01-es",
+    "urlShown": "ignia.fit/es",
+    "eyebrow": "Contador de calorías y proteína",
+    "headline": [
+      "Deja de adivinar",
+      "tus calorías."
+    ],
+    "standfirst": "Anota lo que comes y pésate. Después de **14 días**, Ignia sabe cuántas calorías quemas tú, con tus datos y no con una fórmula.",
+    "free": "Gratis. Sin anuncios ni suscripción.",
+    "points": [
+      {
+        "title": "Proteína, todos los días",
+        "body": "Tu meta del día y cuántos gramos te faltan."
+      },
+      {
+        "title": "Foto, código de barras o voz",
+        "body": "Sácale foto al plato y la app estima las calorías."
+      },
+      {
+        "title": "Tu rutina de pesas, en la misma app",
+        "body": "Te dice cuándo subirle peso a cada ejercicio."
+      }
+    ],
+    "ctaKicker": "Escanea con la cámara",
+    "cta": "Descárgala gratis.",
+    "platforms": "App Store y Google Play",
+    "orVisit": "o entra a",
+    "trust": "No vendemos tus datos.",
+    "credit": "Hecho por Bermudez Systems LLC",
+    "frontShot": "img/today-hero_es-PR_dark.png",
+    "frontAlt": "Pantalla Hoy de Ignia"
+  },
+  "en": {
+    "htmlLang": "en",
+    "url": "https://ignia.fit/download?utm_source=flyer&utm_medium=print&utm_campaign=gym-2027-01-en",
+    "urlShown": "ignia.fit",
+    "eyebrow": "Calorie and protein tracker",
+    "headline": [
+      "Stop guessing",
+      "your calories."
+    ],
+    "standfirst": "Log your meals and weigh in. After **14 days**, Ignia knows how many calories you burn, from your data instead of a formula.",
+    "free": "Free. No ads, no subscription.",
+    "points": [
+      {
+        "title": "Protein, every day",
+        "body": "Your daily target and the grams left today."
+      },
+      {
+        "title": "Photo, barcode or voice",
+        "body": "Snap the plate and the app estimates the calories."
+      },
+      {
+        "title": "Your lifts, same app",
+        "body": "It tells you when to add weight to each lift."
+      }
+    ],
+    "ctaKicker": "Scan with your camera",
+    "cta": "Get it free.",
+    "platforms": "App Store and Google Play",
+    "orVisit": "or visit",
+    "trust": "We never sell your data.",
+    "credit": "Made by Bermudez Systems LLC",
+    "frontShot": "img/today-hero_en_dark.png",
+    "frontAlt": "Ignia Today screen"
+  }
+}

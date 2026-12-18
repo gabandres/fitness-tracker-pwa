@@ -1,0 +1,161 @@
+/* Ignia gym flyer. All geometry is in inches on the 8.5 x 11 in trim; build.mjs
+   wraps the trim in a bleed/slug frame (print PDF), a white office frame, or
+   nothing (preview). Tokens follow docs/ux/web-revamp-direction.md (dark). */
+
+/* Static instances (make-fonts.py): a variable font embeds as Type 3 in the PDF.
+   Only these weights exist; any other weight in this file would be synthesised. */
+@font-face { font-family: "Geist"; src: url("fonts/Geist-W420.ttf"); font-weight: 420; }
+@font-face { font-family: "Geist"; src: url("fonts/Geist-W560.ttf"); font-weight: 560; }
+@font-face { font-family: "Geist"; src: url("fonts/Geist-W620.ttf"); font-weight: 620; }
+@font-face { font-family: "Geist"; src: url("fonts/Geist-W680.ttf"); font-weight: 680; }
+
+/* PDF rule for this file: no alpha in gradients, no box-shadow, no filter, no
+   transform on anything with content. Chromium rasterises those at 72 dpi.
+   Flat rgba fills and opacity stay vector. verify.py fails on any raster
+   under 300 dpi. */
+
+:root {
+  --bg: #0b0a09;
+  --bg-2: #121110;
+  --surface: #181614;
+  --ink: #f6f3ee;
+  --ink-2: #c8c1b6;
+  --ink-3: #9d958a;
+  --accent: #ff7440;
+  --accent-ink: #ff8a5c;
+  --line: #26231f;
+  --paper: #fbfaf7;
+  --paper-ink: #15120e;
+  --paper-ink-2: #48423a;
+  --paper-ink-3: #665f55;
+  --paper-line: #e7e3db;
+  --paper-accent: #b23f0d;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { background: #fff; }
+body {
+  font-family: "Geist", system-ui, sans-serif;
+  color: var(--ink);
+  -webkit-font-smoothing: antialiased;
+  font-variant-numeric: tabular-nums;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+/* ---------- frames ---------- */
+.page { position: relative; overflow: hidden; break-after: page; }
+.page:last-child { break-after: auto; }
+
+/* print: trim 8.5x11, 0.125 bleed, slug to 0.5 in for crop marks */
+.mode-print .page { width: 9.5in; height: 12in; }
+.mode-print .art { position: absolute; left: 0.375in; top: 0.375in; width: 8.75in; height: 11.25in; overflow: hidden; }
+.mode-print .trim { left: 0.125in; top: 0.125in; }
+.crop { position: absolute; background: #000; }
+
+/* office: Letter page, white border so no printer clips the art */
+.mode-office .page { width: 8.5in; height: 11in; display: flex; align-items: center; justify-content: center; }
+.mode-office .art {
+  /* zoom, not transform: a transformed subtree is rasterised in the PDF.
+     Flex centring, because zoom also scales left/top. */
+  position: relative; flex: none; width: 8.5in; height: 11in; zoom: var(--office-scale);
+  border-radius: 0.16in; overflow: hidden;
+}
+
+/* preview: the trim only */
+.mode-preview .page { width: 8.5in; height: 11in; }
+.mode-preview .art { position: absolute; inset: 0; overflow: hidden; }
+
+/* ---------- artwork ---------- */
+.art-bg { position: absolute; inset: 0; }
+.art-bg { background: var(--bg); }
+
+.trim { position: absolute; left: 0; top: 0; width: 8.5in; height: 11in; }
+
+.brand {
+  position: absolute; left: 0.5in; top: 0.5in;
+  display: flex; align-items: center; gap: 0.12in;
+}
+.brand .tile { width: 0.46in; height: 0.46in; border-radius: 0.105in; overflow: hidden; border: 0.008in solid #2e2a26; }
+.brand .tile svg { display: block; width: 100%; height: 100%; }
+.brand .name { font-size: 22pt; font-weight: 620; letter-spacing: -0.03em; }
+
+.topurl { position: absolute; right: 0.5in; top: 0.62in; font-size: 10pt; font-weight: 560; color: var(--ink-2); }
+
+.eyebrow {
+  position: absolute; left: 0.5in; top: 1.17in;
+  font-size: 11.5pt; font-weight: 560; color: var(--accent-ink); letter-spacing: 0.005em;
+}
+
+h1 {
+  font-kerning: normal; text-rendering: geometricPrecision; font-feature-settings: "kern" 1;
+  position: absolute; left: 0.47in; top: 1.42in; width: 7.7in;
+  font-size: var(--h1-size, 64pt); line-height: 1.02; font-weight: 680; letter-spacing: -0.048em; word-spacing: 0.045em;
+  color: var(--ink);
+}
+h1 .l2 { color: var(--accent); }
+
+/* the left column flows, so a longer line pushes the rest down instead of
+   colliding; build.mjs fails the build if it then reaches the QR card */
+/* grid: margins 0.5 in; left column 0.5-4.4 in, gutter 0.5, right column 4.9-8.0 in */
+.lead { position: absolute; left: 0.5in; top: 3.42in; width: 3.9in; display: flex; flex-direction: column; }
+.lead p, .lead .b { text-wrap: pretty; } /* no one-word last lines */
+.standfirst {
+  font-size: 12.5pt; line-height: 1.42; color: var(--ink); font-weight: 420;
+}
+.standfirst b { font-weight: 620;
+}
+.free {
+  margin-top: 0.12in;
+  font-size: 15pt; line-height: 1.25; font-weight: 620; color: var(--ink); letter-spacing: -0.01em;
+}
+
+.points { margin-top: 0.2in; list-style: none; }
+.points li { border-top: 0.01in solid #3a352f; padding: 0.09in 0 0.09in; }
+.points .t { font-size: 12.5pt; font-weight: 620; letter-spacing: -0.01em; color: var(--ink); }
+.points .b { font-size: 10.5pt; line-height: 1.3; color: var(--ink-2); margin-top: 0.02in; }
+
+/* ---------- phones ---------- */
+.phone {
+  position: absolute; width: var(--w);
+  padding: calc(var(--w) * 0.032);
+  border-radius: calc(var(--w) * 0.165);
+  background: #1d1b19;
+  border: calc(var(--w) * 0.005) solid #48433e;
+}
+.phone .screen { position: relative; width: 100%; aspect-ratio: 1320 / 2868; /* on the screen, not the bezel box, or the capture stretches */ border-radius: calc(var(--w) * 0.137); overflow: hidden; background: #000; }
+.phone img { display: block; width: 100%; height: auto; }
+.phone .island {
+  position: absolute; left: 35.75%; top: 1.15%;
+  width: 28.5%; height: 3.85%; border-radius: 999px; background: #000;
+}
+/* the phone fills the right column exactly; its lower part is clipped well inside
+   the QR card, so nothing shows below the card */
+.phone-clip { position: absolute; left: 0; top: 0; width: 8.5in; height: 8.6in; overflow: hidden; z-index: 3; }
+.phone.front { --w: 3.1in; left: 4.9in; top: 3.4in; }
+
+/* ---------- QR card ---------- */
+.card {
+  position: absolute; left: 0.5in; top: 7.06in; width: 7.5in; height: 3.44in; z-index: 5;
+  background: var(--paper); color: var(--paper-ink); border-radius: 0.28in;
+  overflow: hidden;
+}
+.qr { position: absolute; left: 0.12in; top: 0.12in; width: 3.2in; height: 3.2in; }
+.qr svg { display: block; width: 100%; height: 100%; }
+.cta { position: absolute; left: 4.4in; top: 0.38in; bottom: 0.38in; right: 0.382in; display: flex; flex-direction: column; justify-content: center; } /* left = the 4.9 in column line; right inset = the QR's quiet-zone edge (0.12 + 4/49 x 3.2 in) */
+.cta .kicker {
+  font-size: 10.5pt; font-weight: 620; color: var(--paper-accent);
+  display: flex; align-items: center; gap: 0.08in;
+}
+.cta .kicker svg { width: 0.3in; height: 0.16in; }
+.cta .big { text-wrap: balance; font-size: 34pt; line-height: 0.98; font-weight: 680; letter-spacing: -0.045em; margin-top: 0.1in; }
+.cta .plat { margin-top: 0.14in; font-size: 12pt; font-weight: 560; color: var(--paper-ink-2); display: flex; align-items: center; gap: 0.1in; }
+.cta .plat .sep { width: 0.04in; height: 0.04in; border-radius: 50%; background: var(--paper-ink-3); }
+.cta .url { margin-top: 0.26in; padding-top: 0.13in; border-top: 0.01in solid var(--paper-line); font-size: 10pt; color: var(--paper-ink-3); }
+.cta .url b { display: block; font-size: 15pt; font-weight: 620; color: var(--paper-ink); letter-spacing: -0.01em; margin-top: 0.02in; }
+
+.credit {
+  position: absolute; left: 0.5in; right: 0.5in; top: 10.6in;
+  display: flex; justify-content: space-between;
+  font-size: 8.5pt; color: var(--ink-2); letter-spacing: 0.005em;
+}
