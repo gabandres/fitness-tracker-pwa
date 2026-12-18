@@ -542,6 +542,7 @@ export const esPR: Record<I18nKey, string> = {
   'today.openYesterdayA11y': 'Abrir ayer',
   'today.streakA11y': 'Racha de {n} días',
   'today.streakHint': 'Abre tus logros',
+  'today.weekRecord': '{n} de 7 días registrados esta semana',
   'today.slotEmpty': 'nada registrado',
   'today.addToSlot': 'Añadir',
   'today.addToSlotA11y': '{slot}: añadir',

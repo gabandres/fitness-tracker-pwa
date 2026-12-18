@@ -30,6 +30,10 @@ export function foodDayKeys(
   return [...keys].sort();
 }
 
+/** The diary's week: Monday first — History's grid and the weekly budget's
+ *  ISO week (UX r2 U-WALK-3-2). There is no per-user week-start setting. */
+export const DIARY_WEEK_STARTS_ON = 1 as const;
+
 /** First day of the week holding `todayKey`: 0 = Sunday, 1 = Monday. */
 export function weekStartKey(todayKey: string, weekStartsOn: 0 | 1): string {
   const d = parseYmd(todayKey);

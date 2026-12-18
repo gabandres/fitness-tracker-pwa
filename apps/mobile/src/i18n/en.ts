@@ -594,6 +594,7 @@ export const en = {
   'today.openYesterdayA11y': 'Open yesterday',
   'today.streakA11y': '{n}-day streak',
   'today.streakHint': 'Opens your milestones',
+  'today.weekRecord': '{n} of 7 days logged this week',
   'today.slotEmpty': 'nothing logged',
   'today.addToSlot': 'Add',
   'today.addToSlotA11y': 'Add to {slot}',

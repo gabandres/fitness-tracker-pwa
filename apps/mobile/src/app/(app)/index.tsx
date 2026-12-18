@@ -13,7 +13,7 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { firstLogScrollTarget } from '@/lib/first-log-scroll';
 import { captureAndShare } from '@/lib/shareCapture';
 import type { DateKey, MealSlot, MealType } from '@macrolog/core';
-import { activeTravel, addDays, formatBodyWeight, calendarDateKey, checkInToday, dayBefore, dayBoundaryOf, isTravelDay, estimatedMealDone, estimatedMealToday, estimatedMealType, fastLengthHours, homePlanOf, pastFastPrefill, maintenanceView, missedDaysBeforeToday, parseYmd, proteinFirstForDay, type ProteinFirstProfile, travelPeriodsOf, usualSteps, USUAL_STEPS_WINDOW_DAYS } from '@macrolog/core';
+import { activeTravel, addDays, formatBodyWeight, calendarDateKey, checkInToday, dayBefore, dayBoundaryOf, isTravelDay, estimatedMealDone, estimatedMealToday, estimatedMealType, fastLengthHours, homePlanOf, pastFastPrefill, maintenanceView, missedDaysBeforeToday, daysLoggedThisWeek, DIARY_WEEK_STARTS_ON, parseYmd, proteinFirstForDay, type ProteinFirstProfile, travelPeriodsOf, usualSteps, USUAL_STEPS_WINDOW_DAYS } from '@macrolog/core';
 import { HomePlanTodayCard } from '@/components/HomePlanCards';
 import { MedicationTodayCard } from '@/components/MedicationTodayCard';
 import { useActivityRange } from '@/hooks/useActivityRange';
@@ -83,7 +83,7 @@ import { enterUp, PressScale, usePulse } from '@/lib/motion';
 import { recordPositiveMoment } from '@/lib/reviewPrompt';
 import { useTheme, useThemedStyles, type Theme } from '@/lib/theme-context';
 import { contentColumn, font, headerTitle, radius, space, TARGET, type } from '@/theme';
-import { formatDate } from '@/lib/date-format';
+import { formatDate, formatNumber } from '@/lib/date-format';
 import { TAB_SCROLL_BAND, tabReadableBottom } from '@/lib/glass';
 import { useActiveWorkout } from '@/lib/active-workout-signal';
 import { PILL_TAB_CLEARANCE } from '@/components/train/ActiveWorkoutPill';
@@ -368,6 +368,7 @@ function TodayScreen({ onRetry }: { onRetry: () => void }) {
     return null;
   }, [loggedDayKeys, todayKey]);
   const welcomeBack = useWelcomeBackMemory(user?.uid, todayKey);
+  const weekLogged = daysLoggedThisWeek(loggedDayKeys, todayKey, DIARY_WEEK_STARTS_ON);
   const welcomeBackWanted = wantsWelcomeBack({
     isToday,
     todayEntries: todayLogs.length,
@@ -1386,13 +1387,25 @@ function TodayScreen({ onRetry }: { onRetry: () => void }) {
             onOpenMaintenance={() => router.navigate('/trends' as Href)}
           />
 
-          <Animated.Text
-            style={styles.sectionTitle}
-            entering={enterUp(2)}
-            accessibilityRole="header"
-          >
-            {t('today.entries')}
-          </Animated.Text>
+          {/* Lever 9 (2026-12-17): the week so far as a RECORD beside the
+              diary's title — "4 of 7 days logged this week". Counts up,
+              starts over each Monday, never shows 0, a miss costs nothing,
+              no countdown (UX_AUDIT §S13). The streak chip in the header is
+              unchanged; this is the forgiving view beside it. */}
+          <View style={styles.sectionRow}>
+            <Animated.Text
+              style={styles.sectionTitle}
+              entering={enterUp(2)}
+              accessibilityRole="header"
+            >
+              {t('today.entries')}
+            </Animated.Text>
+            {weekLogged > 0 ? (
+              <Text style={styles.weekRecord} testID="week-record" maxFontSizeMultiplier={1.6}>
+                {t('today.weekRecord', { n: formatNumber(weekLogged, locale) })}
+              </Text>
+            ) : null}
+          </View>
           {/* "Repeat yesterday" on an empty day, one chip per meal yesterday
               had and today has not once it has begun — copied with a receipt
               and an Undo. Above the list, not under it: at the foot of a long
@@ -1636,6 +1649,8 @@ function createStyles({ colors }: Theme) {
     retryBtn: { borderWidth: 1, borderColor: colors.ink, borderRadius: radius.pill, paddingHorizontal: space.md, minHeight: TARGET, justifyContent: 'center' },
     retryText: { fontSize: font.small, fontWeight: '700', color: colors.ink },
     sectionTitle: { fontFamily: type.heading, fontSize: font.h3, color: colors.ink },
+    sectionRow: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', flexWrap: 'wrap', columnGap: space.md },
+    weekRecord: { fontSize: font.small, color: colors.muted, fontWeight: '600' },
     // The header row overflowed and the overflow fell off the right edge,
     // taking most of the avatar with it (measured on a OnePlus 8T, 360dp:
     // 1,200px of content in 1,080px). `space-between` distributes free space

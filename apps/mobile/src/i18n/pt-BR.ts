@@ -540,6 +540,7 @@ export const ptBR: Record<I18nKey, string> = {
   'today.openYesterdayA11y': 'Abrir ontem',
   'today.streakA11y': 'Sequência de {n} dias',
   'today.streakHint': 'Abre suas conquistas',
+  'today.weekRecord': '{n} de 7 dias registrados nesta semana',
   'today.slotEmpty': 'nada registrado',
   'today.addToSlot': 'Adicionar',
   'today.addToSlotA11y': 'Adicionar ao {slot}',

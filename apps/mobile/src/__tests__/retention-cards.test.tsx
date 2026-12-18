@@ -195,3 +195,17 @@ describe('WidgetAskCard', () => {
     expect(widgetSteps('ios')[0]).toBe('widgetAsk.ios1');
   });
 });
+
+// Lever 9: the week line is a RECORD (UX_AUDIT §S13): days logged of the
+// week's 7 and nothing else — no "to go", no streak-break word, no nudge.
+describe('the week record copy', () => {
+  const shape: Record<string, RegExp> = {
+    en: /^\{n\} of 7 days logged this week$/,
+    'es-PR': /^\{n\} de 7 días registrados esta semana$/,
+    'pt-BR': /^\{n\} de 7 dias registrados nesta semana$/,
+  };
+  it.each(LOCALES)('%s says "{n} of 7 days logged this week" and nothing more', (locale) => {
+    const dict = LOCALE_DEFS[locale as keyof typeof LOCALE_DEFS].dict as Record<string, string>;
+    expect(dict['today.weekRecord']).toMatch(shape[locale]);
+  });
+});
