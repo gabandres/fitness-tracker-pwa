@@ -25,6 +25,8 @@ import { AnalyticsService } from './services/analytics.service';
 import { AdminService } from './services/admin.service';
 import { DeferErrorComponent } from './components/ui/defer-error.component';
 import { adminPreviewEnabled } from './components/admin/admin-preview';
+import { SiteHeaderComponent } from './components/site/site-header.component';
+import { SiteFooterComponent } from './components/site/site-footer.component';
 
 /**
  * Every URL the shell answers. The logging app's routes (`/app`, `/history`,
@@ -65,53 +67,68 @@ type Route =
     RetiredComponent,
     AuthActionComponent,
     TranslocoDirective,
+    SiteHeaderComponent,
+    SiteFooterComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <ng-container *transloco="let t">
     <a href="#main" class="skip-link">{{ t('app.skipToMain') }}</a>
 
+    @if (isSite()) {
+      <!-- The public site (2026-12 revamp, docs/ux/web-revamp-direction.md):
+           one header, full-width pages that set their own column, one footer
+           (or the prerendered static one — SiteFooterComponent decides). -->
+      <app-site-header />
+      <main id="main" class="s-main" tabindex="-1">
+        @if (route() === 'landing') {
+          @defer (on immediate) { <app-landing /> }
+          @placeholder { <div class="s-wrap s-loading" aria-hidden="true"><span class="s-spinner"></span></div> } @error { <app-defer-error /> }
+        } @else if (route() === 'calculator') {
+          @defer (on immediate) { <app-calculator /> }
+          @placeholder { <div class="s-wrap s-loading" aria-hidden="true"><span class="s-spinner"></span></div> } @error { <app-defer-error /> }
+        } @else if (route() === 'macros') {
+          @defer (on immediate) { <app-macros-page /> }
+          @placeholder { <div class="s-wrap s-loading" aria-hidden="true"><span class="s-spinner"></span></div> } @error { <app-defer-error /> }
+        } @else if (route() === 'faq') {
+          @defer (on immediate) { <app-faq /> }
+          @placeholder { <div class="s-wrap s-loading" aria-hidden="true"><span class="s-spinner"></span></div> } @error { <app-defer-error /> }
+        } @else if (route() === 'vs') {
+          @defer (on immediate) { <app-vs-page /> }
+          @placeholder { <div class="s-wrap s-loading" aria-hidden="true"><span class="s-spinner"></span></div> } @error { <app-defer-error /> }
+        } @else if (route() === 'publicProfile') {
+          @defer (on immediate) { <app-public-profile /> }
+          @placeholder { <div class="s-wrap s-loading" aria-hidden="true"><span class="s-spinner"></span></div> } @error { <app-defer-error /> }
+        } @else if (route() === 'transformations') {
+          @defer (on immediate) { <app-transformations /> }
+          @placeholder { <div class="s-wrap s-loading" aria-hidden="true"><span class="s-spinner"></span></div> } @error { <app-defer-error /> }
+        } @else if (route() === 'privacy') {
+          @defer (on immediate) { <app-privacy /> }
+          @placeholder { <div class="s-wrap s-loading" aria-hidden="true"><span class="s-spinner"></span></div> } @error { <app-defer-error /> }
+        } @else if (route() === 'terms') {
+          @defer (on immediate) { <app-terms /> }
+          @placeholder { <div class="s-wrap s-loading" aria-hidden="true"><span class="s-spinner"></span></div> } @error { <app-defer-error /> }
+        } @else if (route() === 'changelog') {
+          @defer (on immediate) { <app-changelog /> }
+          @placeholder { <div class="s-wrap s-loading" aria-hidden="true"><span class="s-spinner"></span></div> } @error { <app-defer-error /> }
+        } @else if (route() === 'status') {
+          @defer (on immediate) { <app-status /> }
+          @placeholder { <div class="s-wrap s-loading" aria-hidden="true"><span class="s-spinner"></span></div> } @error { <app-defer-error /> }
+        } @else if (route() === 'retired') {
+          @defer (on immediate) { <app-retired /> }
+          @placeholder { <div class="s-wrap s-loading" aria-hidden="true"><span class="s-spinner"></span></div> } @error { <app-defer-error /> }
+        } @else {
+          @defer (on immediate) { <app-not-found /> }
+          @placeholder { <div class="s-wrap s-loading" aria-hidden="true"><span class="s-spinner"></span></div> } @error { <app-defer-error /> }
+        }
+      </main>
+      <app-site-footer />
+    } @else {
     <main id="main" class="px-5 sm:px-8 md:px-12 pt-[max(0.5rem,env(safe-area-inset-top))] sm:pt-5 pb-12"
       [class.min-h-screen]="!consoleOpen()" [hidden]="consoleOpen()">
       <div class="max-w-[560px] md:max-w-[1100px] mx-auto">
 
-        @if (route() === 'landing') {
-          @defer (on immediate) { <app-landing /> }
-          @placeholder { <div class="py-20 text-center caption">…</div> } @error { <app-defer-error /> }
-        } @else if (route() === 'calculator') {
-          @defer (on immediate) { <app-calculator /> }
-          @placeholder { <div class="py-20 text-center caption">…</div> } @error { <app-defer-error /> }
-        } @else if (route() === 'macros') {
-          @defer (on immediate) { <app-macros-page /> }
-          @placeholder { <div class="py-20 text-center caption">…</div> } @error { <app-defer-error /> }
-        } @else if (route() === 'faq') {
-          @defer (on immediate) { <app-faq /> }
-          @placeholder { <div class="py-20 text-center caption">…</div> } @error { <app-defer-error /> }
-        } @else if (route() === 'vs') {
-          @defer (on immediate) { <app-vs-page /> }
-          @placeholder { <div class="py-20 text-center caption">…</div> } @error { <app-defer-error /> }
-        } @else if (route() === 'publicProfile') {
-          @defer (on immediate) { <app-public-profile /> }
-          @placeholder { <div class="py-20 text-center caption">…</div> } @error { <app-defer-error /> }
-        } @else if (route() === 'transformations') {
-          @defer (on immediate) { <app-transformations /> }
-          @placeholder { <div class="py-20 text-center caption">…</div> } @error { <app-defer-error /> }
-        } @else if (route() === 'privacy') {
-          @defer { <app-privacy /> }
-          @placeholder { <div class="py-20 text-center caption">…</div> } @error { <app-defer-error /> }
-        } @else if (route() === 'terms') {
-          @defer { <app-terms /> }
-          @placeholder { <div class="py-20 text-center caption">…</div> } @error { <app-defer-error /> }
-        } @else if (route() === 'changelog') {
-          @defer { <app-changelog /> }
-          @placeholder { <div class="py-20 text-center caption">…</div> } @error { <app-defer-error /> }
-        } @else if (route() === 'status') {
-          @defer { <app-status /> }
-          @placeholder { <div class="py-20 text-center caption">…</div> } @error { <app-defer-error /> }
-        } @else if (route() === 'retired') {
-          @defer { <app-retired /> }
-          @placeholder { <div class="py-20 text-center caption">…</div> } @error { <app-defer-error /> }
-        } @else if (route() === 'authAction') {
+        @if (route() === 'authAction') {
           @defer { <app-auth-action /> }
           @placeholder { <div class="py-20 text-center caption">…</div> } @error { <app-defer-error /> }
         } @else if (route() === 'admin') {
@@ -124,9 +141,6 @@ type Route =
           }
           <!-- Signed in (or dev preview): the console renders full-bleed
                below, outside this max-width column. -->
-        } @else {
-          @defer { <app-not-found /> }
-          @placeholder { <div class="py-20 text-center caption">…</div> } @error { <app-defer-error /> }
         }
 
         <footer class="mt-16">
@@ -152,6 +166,7 @@ type Route =
         </footer>
       </div>
     </main>
+    }
 
     @if (consoleOpen()) {
       @if (admin.impersonating()) {
@@ -186,6 +201,9 @@ export class App {
   /** Dev-only: `ng serve` + /admin?preview=1 renders the console on fixtures. */
   protected readonly adminPreview = adminPreviewEnabled();
   /** True while the admin console owns the viewport (the shell's <main> and footer hide). */
+  /** Every route but the admin console and the auth-action card is the public
+   *  site: new header/footer, `html[data-site]` tokens, system colour scheme. */
+  protected readonly isSite = computed(() => this.route() !== 'admin' && this.route() !== 'authAction');
   protected readonly consoleOpen = computed(() => this.route() === 'admin' && (this.adminPreview || (this.auth.ready() && this.auth.isSignedIn())));
 
   private detectRoute(): Route {
@@ -258,14 +276,18 @@ export class App {
     // admin's own visits must not count as users (ADR-0036 decision 6).
     this.analytics.pageview();
 
-    // Theme: the stored choice survives from the logging app, and every
-    // palette is free (v1 has no Pro tier), so apply whatever is there and
-    // follow the system while it is 'auto'.
-    applyThemeChoice(readStoredTheme());
-    window.matchMedia('(prefers-color-scheme: dark)')
-      .addEventListener('change', () => {
-        if (readStoredTheme() === 'auto') applyThemeChoice('auto');
-      });
+    // The public site follows prefers-color-scheme in CSS alone
+    // (styles-site.css, html[data-site]) so it never flashes; the stored
+    // palette is applied only to the admin console and the auth-action card.
+    if (this.isSite()) {
+      document.documentElement.setAttribute('data-site', '');
+    } else {
+      applyThemeChoice(readStoredTheme());
+      window.matchMedia('(prefers-color-scheme: dark)')
+        .addEventListener('change', () => {
+          if (readStoredTheme() === 'auto') applyThemeChoice('auto');
+        });
+    }
 
     // Per-route document.title. /changelog and /status set their own
     // in-component; the content pages carry theirs in the prerendered

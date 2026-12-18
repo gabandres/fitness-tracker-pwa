@@ -30,7 +30,7 @@
                 "output": "/.well-known"
               }
             ],
-            "styles": ["src/styles.css", "src/styles-v2.css", "src/app/components/admin/admin.css"]
+            "styles": ["src/styles.css", "src/styles-v2.css", "src/styles-site.css", "src/app/components/admin/admin.css"]
           },
           "configurations": {
             "production": {

@@ -5,9 +5,15 @@
     <title>Ignia — how many calories do I have left today?</title>
     <base href="/" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <!-- Light-paper default; app.ts swaps this per theme (dark/sepia/…)
-         at runtime so the browser chrome always matches the palette. -->
-    <meta name="theme-color" content="#f2ead7" />
+    <!-- Browser chrome follows the site's colour scheme (styles-site.css).
+         /admin re-points the first tag at its stored theme at runtime
+         (utils/theme.ts applyThemeChoice). -->
+    <meta name="theme-color" content="#fbfaf7" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0b0a09" media="(prefers-color-scheme: dark)" />
+    <meta name="color-scheme" content="light dark" />
+    <!-- Paint the right canvas before the bundle loads, so a dark-mode
+         visitor never sees a white frame. Same values as --s-bg. -->
+    <style>html{background:#fbfaf7}@media (prefers-color-scheme:dark){html{background:#0b0a09}}</style>
     <!-- iOS Safari smart banner → the App Store listing. Only renders in
          mobile Safari (not in the installed PWA), so it upsells the native
          app to web visitors without touching the standalone experience.
@@ -97,22 +103,11 @@
     <link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180x180.png" />
     <link rel="apple-touch-icon" sizes="192x192" href="icons/icon-192x192.png" />
 
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:ital,wght@0,300;0,400;0,500;0,700;1,400&display=swap"
-      rel="stylesheet"
-    />
-    <!-- v2 type stack — Geist Sans + Geist Mono. Canonical fonts
-         post-v1-retirement; Instrument Serif/DM Sans/JetBrains Mono
-         remain loaded above only because preserved utility CSS
-         (.field-input etc., still used inside entry-sheet-v2 child
-         components) reads from --font-* variables that point at
-         them. Geist is what every v2 surface renders in. -->
-    <link
-      href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600;700&family=Geist+Mono:wght@400;500;600&family=Manrope:wght@400;500;600;700;800&display=swap"
-      rel="stylesheet"
-    />
+    <!-- Self-hosted Geist (OFL, public/fonts/OFL.txt): latin subset,
+         font-display swap, preloaded so the hero headline paints in it.
+         Replaced the render-blocking Google Fonts CSS (2026-12 revamp,
+         docs/ux/web-revamp-direction.md). -->
+    <link rel="preload" href="/fonts/geist-v5-latin.woff2" as="font" type="font/woff2" crossorigin />
   </head>
   <body>
     <app-root></app-root>

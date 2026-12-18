@@ -1,310 +1,230 @@
-import { ChangeDetectionStrategy, Component, ElementRef, afterNextRender, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, afterNextRender, inject, signal } from '@angular/core';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { Firestore, doc, getDoc } from '@angular/fire/firestore';
-import { APP_STORE_URL, PLAY_STORE_URL, PLAY_STORE_LIVE, playBadgeSrc } from '../../utils/app-store';
+import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
 import { TranslationService } from '../../services/translation.service';
 import { localizedPath } from '../../i18n/locale-path';
-import { CALC_VARIANTS } from '../../seo/seo-routes';
+import { AppScreenComponent } from '../site/app-screen.component';
+import { StoreBadgesComponent } from '../site/store-badges.component';
+import { freshStartSeason } from '../site/season';
+import { VS_LINKS } from '../site/site-links';
 
 /**
- * Public marketing surface at `/` — redesigned 2026-08-30 (round two of the
- * post-ADR-0036 revamp: same brand, new page).
+ * Public landing at `/` and `/es/` — rebuilt in the 2026-12 revamp
+ * (docs/ux/web-revamp-direction.md § Landing page). Top to bottom:
  *
- * Scroll rhythm (top → bottom):
- *   0. Sticky glass nav — brand wordmark, three anchors, one CTA
- *   1. Full-bleed dark hero — display serif headline + a CSS-built phone
- *      frame rendering the Today screen (ring, protein bar, entries)
- *   2. Features — six numbered cells in one hairline grid
- *   3. Quick targets — the /macros/* SEO links as a compact chip strip
- *   4. Manifesto band — full-bleed dark, the privacy pledge at display size
- *   5. Comparisons — the /vs/* links as chips
- *   6. Closing CTA — ember-tinted panel with the store row (id="pricing")
- *   7. Footer — site directory (the visible SEO link graph: every
- *      calculator variant, comparison, resource + the /es language
- *      switch) above the made-by credit + secondary nav
+ *   1. Hero — the claim, both stores, the calculator as the soft CTA, two
+ *      real captures in device frames. In the fresh-start window the eyebrow
+ *      names the new year (season.ts); the headline is evergreen.
+ *   2. Fact strip — four checkable facts, no invented numbers.
+ *   3. Measured maintenance — the ADR-0024 story in three steps.
+ *   4. Everything included — the bento of free features.
+ *   5. Free where others charge — the paywall table from the competitive
+ *      scan (addendum 2026-11-19), with its source date.
+ *   6. Private by design.
+ *   7. Start from a number — calculator, quick targets, comparisons.
+ *   8. Closing CTA.
  *
- * Layout note: app.ts wraps every page in a max-width column with side
- * padding. This page escapes it with `.lp-bleed` (negative 50vw margins —
- * safe because styles.css already clips body x-overflow) so the dark bands
- * can run edge to edge; every band then carries its own `.lp-wrap` inner
- * column, which is what keeps the whole page on one 1104px grid.
- *
- * Motion: sections tagged `.lp-reveal` fade/rise once via one
- * IntersectionObserver armed in afterNextRender. The hidden initial state
- * only exists under `prefers-reduced-motion: no-preference` AND after JS
- * adds `.lp-motion` to the host — no JS (or reduced motion) means
- * everything simply renders visible.
+ * Reads one Firestore doc (`public/stats`) for the sign-up count, shown only
+ * at 100 or more. The shared header and footer come from app.ts.
  */
 @Component({
   selector: 'app-landing',
   standalone: true,
-  imports: [TranslocoDirective],
+  imports: [TranslocoDirective, AppScreenComponent, StoreBadgesComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <ng-container *transloco="let t">
 
-    <article style="padding-bottom: clamp(48px, 7vw, 80px);">
-
-      <!-- ── 0. sticky glass nav ─────────────────────────────── -->
-      <div class="lp-navwrap lp-bleed" style="--lp-ember: #ff8a5c;">
-        <nav class="lp-nav" aria-label="Ignia">
-          <a href="/" class="lp-brand">ignia</a>
-          <div class="lp-navlinks">
-            <a href="#features">{{ t('landing.whatItDoesRule') }}</a>
-            <a [href]="lp('/calculator')">{{ t('landing.navCalculator') }}</a>
-            <a [href]="lp('/faq')">{{ t('landing.navFaq') }}</a>
-            <a [href]="supportPath()">{{ t('landing.navSupport') }}</a>
+    <!-- 1. Hero -->
+    <section class="s-hero" aria-labelledby="hero-title">
+      <div class="s-wrap s-hero__grid">
+        <div>
+          <p class="s-pill">
+            <b>{{ season() ? t('home.hero.seasonBadge', { year: season()!.year }) : t('home.hero.badge') }}</b>
+            {{ t('home.hero.platforms') }}
+          </p>
+          <h1 id="hero-title" class="s-display">
+            {{ t('home.hero.titleLead') }} <em>{{ t('home.hero.titleEm') }}</em>
+          </h1>
+          <p class="s-lead">{{ t('home.hero.sub') }}</p>
+          <div class="s-hero__cta">
+            <app-store-badges [eager]="true" />
+            <a class="s-arrow" [href]="lp('/calculator')">{{ t('home.hero.ctaCalc') }}</a>
           </div>
-          <a [href]="APP_STORE_URL" rel="noopener" class="lp-nav-cta">{{ t('landing.startLogging') }}</a>
-        </nav>
+          @if (signups(); as n) {
+            <p class="s-hero__proof">{{ t('home.hero.proof', { n }) }}</p>
+          }
+        </div>
+        <div class="s-hero__visual">
+          <div class="s-hero__glow" aria-hidden="true"></div>
+          <div class="s-hero__phones">
+            <app-screen class="s-device--back" screen="trends" [alt]="t('home.shots.trends')" sizes="(max-width: 979px) 200px, 236px" />
+            <app-screen class="s-device--front" screen="today" [alt]="t('home.shots.today')" [priority]="true" sizes="(max-width: 979px) 240px, 280px" />
+          </div>
+        </div>
       </div>
+    </section>
 
-      <!-- ── 1. hero ─────────────────────────────────────────── -->
-      <section class="lp-hero lp-bleed">
-        <div class="lp-wrap lp-hero-grid">
-          <div class="lp-hero-copy">
-            <p class="lp-kicker">{{ t('landing.calibrationLogNo') }}</p>
-            <h1 class="lp-display lp-hero-h1">
-              {{ t('landing.heroLead') }}<br />
-              <em>{{ t('landing.heroEm') }}</em>
-            </h1>
-            <p class="lp-hero-sub">{{ t('landing.heroSub') }}</p>
-            <div class="lp-cta-row">
-              <a [href]="APP_STORE_URL" rel="noopener" class="lp-badge" [attr.aria-label]="t('landing.appStoreAlt')">
-                <img src="/appstore-badge.svg" alt="{{ t('landing.appStoreAlt') }}"
-                  width="180" height="60" loading="eager" decoding="async" fetchpriority="high" />
-              </a>
-              @if (PLAY_STORE_LIVE) {
-                <a [href]="PLAY_STORE_URL" rel="noopener" class="lp-badge" [attr.aria-label]="t('landing.playStoreAlt')">
-                  <img [src]="playBadgeSrc()" alt="{{ t('landing.playStoreAlt') }}"
-                    width="564" height="168" loading="eager" decoding="async" />
-                </a>
-              }
-            </div>
-            <div class="lp-hero-links">
-              <a [href]="lp('/calculator')" class="v2-link">{{ t('landing.tryCalculator') }} →</a>
-              @if (socialProofCount(); as n) {
-                <p class="lp-proof" role="note">{{ t('landing.socialProof', { n }) }}</p>
-              }
-            </div>
+    <!-- 2. Facts -->
+    <section class="s-wrap" [attr.aria-label]="t('home.facts.label')">
+      <dl class="s-facts">
+        @for (f of facts; track f) {
+          <div class="s-fact">
+            <dt>{{ t('home.facts.' + f + 'Value') }}</dt>
+            <dd>{{ t('home.facts.' + f) }}</dd>
           </div>
+        }
+      </dl>
+    </section>
 
-          <div class="lp-hero-visual">
-            <div class="lp-glow" aria-hidden="true"></div>
-            <figure class="lp-phone" role="img" [attr.aria-label]="t('landing.heroMockupAlt')">
-              <div class="lp-screen" aria-hidden="true">
-                <div class="lp-island"></div>
-                <div class="lp-scr-head">
-                  <p class="lp-scr-title">{{ t('landing.mockToday') }}</p>
-                  <span class="lp-scr-streak">{{ t('landing.mockStreak') }}</span>
-                </div>
-                <div class="lp-ring-wrap">
-                  <svg viewBox="0 0 180 180" fill="none">
-                    <circle cx="90" cy="90" r="80" stroke="rgba(255,255,255,0.08)" stroke-width="12" />
-                    <circle cx="90" cy="90" r="80" stroke="#ff8a5c" stroke-width="12" stroke-linecap="round"
-                      stroke-dasharray="382 503" transform="rotate(-90 90 90)" />
-                  </svg>
-                  <div class="lp-ring-center">
-                    <p class="lp-ring-num">1,553</p>
-                    <p class="lp-ring-den">/ 2,040 kcal</p>
-                  </div>
-                </div>
+    <!-- 3. Measured maintenance -->
+    <section id="features" class="s-sec" aria-labelledby="measured-title">
+      <div class="s-wrap s-split s-reveal">
+        <div>
+          <p class="s-eyebrow">{{ t('home.measured.eyebrow') }}</p>
+          <h2 id="measured-title" class="s-h2">{{ t('home.measured.title') }}</h2>
+          <p class="s-lead" style="margin-top: 20px">{{ t('home.measured.lead') }}</p>
+          <ol class="s-steps">
+            @for (s of steps; track s) {
+              <li>
                 <div>
-                  <div class="lp-macro-row">
-                    <span>{{ t('landing.mockProtein') }}</span>
-                    <span><strong>138g</strong> <em>/ 150g</em></span>
-                  </div>
-                  <div class="lp-bar"><i></i></div>
+                  <h3>{{ t('home.measured.' + s + 'Title') }}</h3>
+                  <p>{{ t('home.measured.' + s + 'Body') }}</p>
                 </div>
-                <div class="lp-chips">
-                  <span>{{ t('landing.mockCarbs') }} · 184g</span>
-                  <span>{{ t('landing.mockFat') }} · 62g</span>
-                </div>
-                <div class="lp-entries">
-                  <div class="lp-entry">
-                    <div>
-                      <p class="lp-entry-name">{{ t('landing.mockEntry1Name') }}</p>
-                      <p class="lp-entry-meta">{{ t('landing.mockEntry1Meta') }}</p>
-                    </div>
-                    <span class="lp-entry-kcal">540</span>
-                  </div>
-                  <div class="lp-entry">
-                    <div>
-                      <p class="lp-entry-name">{{ t('landing.mockEntry2Name') }}</p>
-                      <p class="lp-entry-meta">{{ t('landing.mockEntry2Meta') }}</p>
-                    </div>
-                    <span class="lp-entry-kcal">310</span>
-                  </div>
-                </div>
-              </div>
-            </figure>
-          </div>
-        </div>
-      </section>
-
-      <!-- ── 2. features — one hairline grid, six numbered cells ── -->
-      <section id="features" class="lp-bleed lp-sec">
-        <div class="lp-wrap">
-          <div class="lp-reveal">
-            <p class="lp-eyebrow">{{ t('landing.whatItDoesRule') }}</p>
-            <h2 class="lp-display lp-lead">{{ t('landing.proofHeadline') }}</h2>
-          </div>
-          <div class="lp-featgrid lp-reveal">
-            @for (f of FEATURES; track f.n) {
-              <article class="lp-feat">
-                <p class="lp-feat-n">{{ f.n }} — {{ t('landing.proof' + f.k + 'Stamp') }}</p>
-                <h3>{{ t('landing.proof' + f.k + 'Title') }}</h3>
-                <p>{{ t('landing.proof' + f.k + 'Body') }}</p>
-              </article>
+              </li>
             }
-          </div>
+          </ol>
+          <p class="s-note">{{ t('home.measured.note') }}</p>
         </div>
-      </section>
-
-      <!-- ── 3. quick targets (the /macros/* SEO links) ──────── -->
-      <section class="lp-bleed" style="padding-bottom: clamp(48px, 7vw, 88px);">
-        <div class="lp-wrap lp-reveal">
-          <div class="lp-targets-head">
-            <div>
-              <h2>{{ t('landing.quickTargetsRule') }}</h2>
-              <p class="v2-caption" style="margin-top: 6px; max-width: 46ch;">{{ t('landing.quickTargetsLead') }}</p>
-            </div>
-            <a [href]="lp('/calculator')" class="v2-link" style="font-size: 0.875rem;">{{ t('landing.qtAllWeights') }}</a>
-          </div>
-          <div class="lp-target-chips">
-            <a [href]="lp('/macros/lose/150-lb')">{{ t('landing.qtLose150') }}</a>
-            <a [href]="lp('/macros/lose/180-lb')">{{ t('landing.qtLose180') }}</a>
-            <a [href]="lp('/macros/lose/220-lb')">{{ t('landing.qtLose220') }}</a>
-            <a [href]="lp('/macros/maintain/150-lb')">{{ t('landing.qtMaintain150') }}</a>
-            <a [href]="lp('/macros/maintain/180-lb')">{{ t('landing.qtMaintain180') }}</a>
-            <a [href]="lp('/macros/gain/170-lb')">{{ t('landing.qtGain170') }}</a>
-          </div>
+        <div class="s-split__visual">
+          <div class="s-hero__glow" aria-hidden="true"></div>
+          <app-screen screen="trends" [alt]="t('home.shots.trends')" sizes="(max-width: 600px) 70vw, 300px" />
         </div>
-      </section>
+      </div>
+    </section>
 
-      <!-- ── 4. manifesto band ───────────────────────────────── -->
-      <section class="lp-manifesto lp-bleed">
-        <div class="lp-wrap lp-reveal">
-          <p class="lp-eyebrow">{{ t('landing.privacyLabel') }}</p>
-          <h2 class="lp-display lp-manifesto-h2">
-            {{ t('landing.privacyLead') }}
-            <em>{{ t('landing.privacyEm') }}</em>
-          </h2>
-          <p class="lp-manifesto-body">{{ t('landing.privacyBody') }}</p>
-          <p class="lp-manifesto-links">
-            <a [href]="lp('/privacy')">{{ t('landing.privacyLink') }}</a>
-            &nbsp;·&nbsp;
-            <a [href]="lp('/terms')">{{ t('landing.termsLink') }}</a>
-          </p>
+    <!-- 4. Everything included -->
+    <section class="s-sec s-sec--alt" aria-labelledby="included-title">
+      <div class="s-wrap">
+        <div class="s-section-head s-reveal">
+          <p class="s-eyebrow">{{ t('home.included.eyebrow') }}</p>
+          <h2 id="included-title" class="s-h2">{{ t('home.included.title') }}</h2>
+          <p class="s-lead">{{ t('home.included.lead') }}</p>
         </div>
-      </section>
-
-      <!-- ── 5. comparisons ──────────────────────────────────── -->
-      <section class="lp-bleed lp-sec" style="padding-bottom: clamp(40px, 5vw, 64px);">
-        <div class="lp-wrap lp-reveal">
-          <p class="lp-eyebrow">{{ t('landing.comparisonsRule') }}</p>
-          <div class="lp-vs-row">
-            <a [href]="lp('/vs/myfitnesspal')">vs MyFitnessPal</a>
-            <a [href]="lp('/vs/loseit')">vs Lose It!</a>
-            <a [href]="lp('/vs/macrofactor')">vs MacroFactor</a>
-            <a [href]="lp('/vs/cronometer')">vs Cronometer</a>
-            <a [href]="lp('/vs/calai')">vs Cal AI</a>
-          </div>
-        </div>
-      </section>
-
-      <!-- ── 6. closing CTA ──────────────────────────────────── -->
-      <section id="pricing" class="lp-bleed" style="padding-bottom: clamp(56px, 8vw, 96px);">
-        <div class="lp-wrap">
-          <div class="lp-cta-panel lp-reveal">
-            <p class="lp-eyebrow">{{ t('landing.downloadStamp') }}</p>
-            <h2 class="lp-display">{{ t('landing.downloadHeadline') }}</h2>
-            <p class="lp-cta-body">{{ t('landing.downloadBody') }}</p>
-            <div class="lp-cta-stores">
-              <a [href]="APP_STORE_URL" rel="noopener" class="lp-badge" [attr.aria-label]="t('landing.appStoreAlt')">
-                <img src="/appstore-badge.svg" alt="{{ t('landing.appStoreAlt') }}"
-                  width="180" height="60" loading="lazy" decoding="async" />
-              </a>
-              @if (PLAY_STORE_LIVE) {
-                <a [href]="PLAY_STORE_URL" rel="noopener" class="lp-badge" [attr.aria-label]="t('landing.playStoreAlt')">
-                  <img [src]="playBadgeSrc()" alt="{{ t('landing.playStoreAlt') }}"
-                    width="564" height="168" loading="lazy" decoding="async" />
-                </a>
+        <ul class="s-bento s-reveal" role="list" style="list-style: none; margin: 0; padding: 0">
+          @for (f of tiles; track f.k) {
+            <li class="s-tile" [class.s-tile--wide]="f.wide" [class.s-tile--tall]="f.shot">
+              <span class="s-tile__icon" aria-hidden="true" [innerHTML]="icons[f.icon]"></span>
+              <h3>{{ t('home.included.' + f.k + 'Title') }}</h3>
+              <p>{{ t('home.included.' + f.k + 'Body') }}</p>
+              @if (f.shot) {
+                <div class="s-tile__shot">
+                  <app-screen [screen]="f.shot" [alt]="t('home.shots.' + f.shot)" sizes="230px" />
+                </div>
+              } @else {
+                <span class="s-tile__tag">{{ t('home.included.free') }}</span>
               }
-            </div>
-            <p class="lp-cta-note">{{ PLAY_STORE_LIVE ? t('landing.downloadAndroidLive') : t('landing.downloadAndroidSoon') }}</p>
-            <p class="lp-cta-note"><a [href]="downloadPath()">{{ t('landing.downloadMore') }}</a></p>
+            </li>
+          }
+        </ul>
+      </div>
+    </section>
+
+    <!-- 5. Free where others charge -->
+    <section class="s-sec" aria-labelledby="wedge-title">
+      <div class="s-wrap">
+        <div class="s-section-head s-reveal">
+          <p class="s-eyebrow">{{ t('home.wedge.eyebrow') }}</p>
+          <h2 id="wedge-title" class="s-h2">{{ t('home.wedge.title') }}</h2>
+          <p class="s-lead">{{ t('home.wedge.lead') }}</p>
+        </div>
+        <div class="s-table-wrap s-reveal">
+          <table class="s-table s-table--stack">
+            <caption class="s-sr">{{ t('home.wedge.caption') }}</caption>
+            <thead>
+              <tr>
+                <th scope="col">{{ t('home.wedge.colFeature') }}</th>
+                <th scope="col">{{ t('home.wedge.colPaid') }}</th>
+                <th scope="col" class="s-us">Ignia</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (r of wedgeRows; track r) {
+                <tr>
+                  <th scope="row">{{ t('home.wedge.' + r + 'Feature') }}</th>
+                  <td [attr.data-label]="t('home.wedge.colPaid')">{{ t('home.wedge.' + r + 'Paid') }}</td>
+                  <td class="s-us" data-label="Ignia"><span class="s-yes">{{ t('home.wedge.' + r + 'Us') }}</span></td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        <p class="s-note">{{ t('home.wedge.source') }}</p>
+      </div>
+    </section>
+
+    <!-- 6. Privacy -->
+    <section class="s-wrap" aria-labelledby="pledge-title">
+      <div class="s-pledge s-reveal">
+        <p class="s-eyebrow">{{ t('home.pledge.eyebrow') }}</p>
+        <h2 id="pledge-title" class="s-h2">{{ t('home.pledge.titleLead') }} <em>{{ t('home.pledge.titleEm') }}</em></h2>
+        <ul class="s-pledge__list">
+          @for (p of pledges; track p) {
+            <li>{{ t('home.pledge.' + p) }}</li>
+          }
+        </ul>
+        <p class="s-pledge__links">
+          <a class="s-arrow" [href]="lp('/privacy')">{{ t('home.pledge.privacyLink') }}</a>
+          <a class="s-arrow" [href]="lp('/terms')">{{ t('home.pledge.termsLink') }}</a>
+        </p>
+      </div>
+    </section>
+
+    <!-- 7. Start from a number -->
+    <section id="compare" class="s-sec" aria-labelledby="start-title">
+      <div class="s-wrap">
+        <div class="s-section-head s-reveal">
+          <p class="s-eyebrow">{{ t('home.start.eyebrow') }}</p>
+          <h2 id="start-title" class="s-h2">{{ t('home.start.title') }}</h2>
+        </div>
+        <div class="s-start s-reveal">
+          <div class="s-card">
+            <h3 class="s-h3">{{ t('home.start.calcTitle') }}</h3>
+            <p class="s-body">{{ t('home.start.calcBody') }}</p>
+            <div><a class="s-btn s-btn--primary" [href]="lp('/calculator')">{{ t('home.start.calcCta') }}</a></div>
+            <p class="s-start__label">{{ t('home.start.quickLabel') }}</p>
+            <ul class="s-chips">
+              @for (q of quickTargets; track q.href) {
+                <li><a class="s-chip" [href]="lp(q.href)">{{ q.weight }} lb <small>{{ t('site.goal.' + q.goal) }}</small></a></li>
+              }
+            </ul>
+          </div>
+          <div class="s-card">
+            <h3 class="s-h3">{{ t('home.start.compareTitle') }}</h3>
+            <p class="s-body">{{ t('home.start.compareBody') }}</p>
+            <ul class="s-chips" style="margin-top: 6px">
+              @for (v of vs; track v.slug) {
+                <li><a class="s-chip" [href]="lp('/vs/' + v.slug)">{{ t('home.start.vsChip', { name: v.name }) }}</a></li>
+              }
+            </ul>
+            <a class="s-arrow" [href]="lp('/faq')" style="margin-top: auto">{{ t('home.start.faqLink') }}</a>
           </div>
         </div>
-      </section>
+      </div>
+    </section>
 
-      <!-- ── 7. footer: site directory + credits ─────────────── -->
-      <!-- The directory is the human-visible half of the SEO link graph:
-           every calculator variant, comparison and resource page gets a
-           real <a href> from the landing page, plus the language switch
-           into the /es/ half. The crawlable copy for first-pass bots is
-           injected into the served HTML by scripts/prerender-seo.mjs
-           (inside <noscript> on the shell); this one is what people see. -->
-      <nav class="lp-dir" [attr.aria-label]="t('landing.dirLabel')">
-        <div>
-          <h2 class="lp-dir-h">{{ t('landing.dirCalculators') }}</h2>
-          <ul>
-            <li><a [href]="lp('/calculator')">{{ t('landing.navCalculator') }}</a></li>
-            @for (v of CALC_VARIANTS; track v.slug) {
-              <li><a [href]="lp('/' + v.slug)">{{ variantLabel(t('calcVariants.' + v.key + '.title')) }}</a></li>
-            }
-          </ul>
-        </div>
-        <div>
-          <h2 class="lp-dir-h">{{ t('landing.dirCompare') }}</h2>
-          <ul>
-            <li><a [href]="lp('/vs/myfitnesspal')">vs MyFitnessPal</a></li>
-            <li><a [href]="lp('/vs/loseit')">vs Lose It!</a></li>
-            <li><a [href]="lp('/vs/macrofactor')">vs MacroFactor</a></li>
-            <li><a [href]="lp('/vs/cronometer')">vs Cronometer</a></li>
-            <li><a [href]="lp('/vs/calai')">vs Cal AI</a></li>
-          </ul>
-        </div>
-        <div>
-          <h2 class="lp-dir-h">{{ t('landing.dirResources') }}</h2>
-          <ul>
-            <li><a [href]="downloadPath()">{{ t('landing.dirDownload') }}</a></li>
-            <li><a [href]="lp('/faq')">{{ t('landing.dirFaq') }}</a></li>
-            <li><a [href]="supportPath()">{{ t('landing.dirSupport') }}</a></li>
-            <li><a [href]="lp('/transformations')">{{ t('landing.dirTransformations') }}</a></li>
-            <li><a [href]="lp('/changelog')">{{ t('landing.dirChangelog') }}</a></li>
-            <li><a [href]="lp('/status')">{{ t('landing.dirStatus') }}</a></li>
-          </ul>
-        </div>
-        <div>
-          <h2 class="lp-dir-h">{{ t('landing.dirLegal') }}</h2>
-          <ul>
-            <li><a [href]="lp('/privacy')">{{ t('landing.dirPrivacy') }}</a></li>
-            <li><a [href]="lp('/terms')">{{ t('landing.dirTerms') }}</a></li>
-            <li><a [href]="otherLangPath()" [attr.hreflang]="otherLangCode()" [attr.lang]="otherLangCode()">{{ t('landing.otherLang') }}</a></li>
-          </ul>
-        </div>
-      </nav>
+    <!-- 8. Closing CTA -->
+    <section class="s-sec s-sec--alt s-final" aria-labelledby="final-title">
+      <div class="s-wrap s-reveal">
+        <p class="s-eyebrow" style="justify-content: center">{{ t('home.final.eyebrow') }}</p>
+        <h2 id="final-title" class="s-h2">{{ t('home.final.title') }}</h2>
+        <p class="s-lead">{{ t('home.final.lead') }}</p>
+        <app-store-badges />
+        <p class="s-final__note">{{ t('home.final.note') }} <a class="s-link" [href]="lp('/download')">{{ t('home.final.more') }}</a></p>
+      </div>
+    </section>
 
-      <footer class="lp-footer">
-        <div>
-          <p class="lp-footer-brand">ignia</p>
-          <!-- The publisher claim is safe to make (and link): the Apple
-               membership migrated to the LLC on 2026-08-25 and the Play
-               app transfer landed 2026-08-29. -->
-          <p class="lp-footer-made">
-            {{ t('landing.madeBy') }}
-            <a href="https://bermudezsystems.com/" target="_blank" rel="noopener">Bermudez Systems LLC</a>
-            &nbsp;·&nbsp;&copy; {{ _getYear() }}
-          </p>
-        </div>
-        <div class="lp-footer-nav">
-          <a [href]="downloadPath()" class="v2-link font-medium">{{ t('landing.getOnIphone') }}</a>
-          <a href="/faq" class="v2-link font-medium">{{ t('landing.faqLink') }}</a>
-          <a [href]="supportPath()" class="v2-link font-medium" style="color: var(--v2-accent);">{{ t('landing.supportLink') }} ♥</a>
-        </div>
-      </footer>
-    </article>
     </ng-container>
   `,
 })
@@ -313,109 +233,89 @@ export class LandingComponent {
   private readonly i18n = inject(TranslationService);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
-  /** `/download` and `/support` are hand-written files in `public/`, not SPA
-   *  routes, so they don't pick up the active language the way the rest of
-   *  the app does. Hard-coding the English paths sent every Spanish visitor
-   *  from the Spanish landing page to an English page at the exact step
-   *  where they decide to install. */
-  protected readonly downloadPath = computed(() => localizedPath('/download', this.i18n.language()));
-  protected readonly supportPath = computed(() => localizedPath('/support', this.i18n.language()));
+  protected readonly season = signal(freshStartSeason());
+  protected readonly vs = VS_LINKS;
 
-  /** Locale-aware internal link: a Spanish visitor stays on `/es/...` URLs.
-   *  Navigation here is full page loads (plain anchors, no router — ADR-0036),
-   *  so an unprefixed href would silently drop an /es visitor back into the
-   *  English half. Same mechanism as downloadPath/supportPath above. */
+  protected readonly facts = ['free', 'measured', 'ways', 'ads'] as const;
+  protected readonly steps = ['step1', 'step2', 'step3'] as const;
+  protected readonly pledges = ['p1', 'p2', 'p3', 'p4'] as const;
+  protected readonly wedgeRows = ['barcode', 'photo', 'progression', 'adaptive'] as const;
+
+  protected readonly tiles: ReadonlyArray<{ k: string; icon: keyof typeof ICONS; wide?: boolean; shot?: 'train' | 'search' }> = [
+    { k: 'train', icon: 'dumbbell', shot: 'train' },
+    { k: 'scan', icon: 'camera' },
+    { k: 'search', icon: 'barcode' },
+    { k: 'voice', icon: 'mic' },
+    { k: 'protein', icon: 'target' },
+    { k: 'coach', icon: 'chat' },
+    { k: 'fasting', icon: 'timer' },
+    { k: 'sync', icon: 'heart' },
+    { k: 'watch', icon: 'watch' },
+    { k: 'import', icon: 'import', wide: true },
+  ];
+
+  protected readonly quickTargets = [
+    { goal: 'lose', weight: 150 }, { goal: 'lose', weight: 180 }, { goal: 'lose', weight: 220 },
+    { goal: 'maintain', weight: 150 }, { goal: 'maintain', weight: 180 }, { goal: 'gain', weight: 170 },
+  ].map((q) => ({ ...q, href: `/macros/${q.goal}/${q.weight}-lb` }));
+
+  /** Constant, in-file SVG markup — trusted so the sanitizer keeps the <svg>. */
+  protected readonly icons = Object.fromEntries(
+    Object.entries(ICONS).map(([k, v]) => [k, inject(DomSanitizer).bypassSecurityTrustHtml(v)]),
+  ) as Record<keyof typeof ICONS, SafeHtml>;
+
+  /** `public/stats.totalUsers`, rounded down to 10, shown only at ≥100:
+   *  "join 7 people" is worse than saying nothing. */
+  protected readonly signups = signal<number | null>(null);
+
+  constructor() {
+    void this.loadSignups();
+    afterNextRender(() => this.armReveal());
+  }
+
   protected lp(path: string): string {
     return localizedPath(path, this.i18n.language());
   }
 
-  /** The other locale's landing page — the visible half of the hreflang
-   *  pair (`/` ↔ `/es/`), and the only crawlable entry into the /es half
-   *  the client-rendered page carries. */
-  protected readonly otherLangPath = computed(() =>
-    this.i18n.language() === 'es-PR' ? '/' : '/es/');
-  protected readonly otherLangCode = computed(() =>
-    this.i18n.language() === 'es-PR' ? 'en' : 'es');
-
-  /** Footer-directory rows for the calculator variants — the published table
-   *  itself (src/app/seo/seo-routes.ts), not a copy of it. This list is the
-   *  only crawlable path INTO the variant pages from `/`, so a variant that
-   *  reached the sitemap but not this list would be an orphan in the link
-   *  graph; reading the manifest is what makes that impossible. */
-  protected readonly CALC_VARIANTS = CALC_VARIANTS;
-
-  /** "Cutting Calculator · Calorie Deficit & Protein · Ignia" → "Cutting
-   *  Calculator". The calcVariants titles are page titles; the first `·`
-   *  segment is the name, the rest is SEO qualifier + brand. */
-  protected variantLabel(title: string): string {
-    return title.split('·')[0].trim();
-  }
-
-  /** App Store listing. The ID is the ASC app ID — same value as
-   *  `submit.production.ios.ascAppId` in apps/mobile/eas.json and the
-   *  `apple-itunes-app` smart-banner meta in src/index.html. */
-  protected readonly APP_STORE_URL = APP_STORE_URL;
-  protected readonly PLAY_STORE_URL = PLAY_STORE_URL;
-  protected readonly PLAY_STORE_LIVE = PLAY_STORE_LIVE;
-  /** Google's badge is localized artwork, so the Spanish half gets the es-419 file. */
-  protected readonly playBadgeSrc = computed(() => playBadgeSrc(this.i18n.language()));
-
-  /** The six feature cells — `k` indexes the `landing.proof{k}*` i18n
-   *  triads, `n` is the printed calibration-log numeral. */
-  protected readonly FEATURES = [
-    { n: '01', k: 'Photo' },
-    { n: '02', k: 'Capture' },
-    { n: '03', k: 'Tdee' },
-    { n: '04', k: 'Trends' },
-    { n: '05', k: 'Sync' },
-    { n: '06', k: 'Coach' },
-  ] as const;
-
-  /** Social-proof count from `public/stats.totalUsers`. Intentionally
-      gated at 100 — below that we'd be doing anti-social-proof ("join
-      7+ quiet loggers" is worse than no signal at all). */
-  protected readonly socialProofCount = signal<number | null>(null);
-  private static readonly SOCIAL_PROOF_MIN = 100;
-
-  constructor() {
-    void this.loadSocialProof();
-    // Scroll-reveal: browser-only, additive, and inert both without JS
-    // (the hidden state exists only under `.lp-motion`) and under
-    // prefers-reduced-motion (the hidden state is media-gated in CSS).
-    afterNextRender(() => this.armReveal());
-  }
-
   private armReveal(): void {
-    const root = this.host.nativeElement as HTMLElement;
+    const root = this.host.nativeElement;
     if (typeof IntersectionObserver === 'undefined') return;
-    root.classList.add('lp-motion');
+    root.classList.add('s-motion');
     const io = new IntersectionObserver(
       (entries) => {
         for (const e of entries) {
           if (e.isIntersecting) {
-            (e.target as HTMLElement).classList.add('lp-in');
+            e.target.classList.add('s-in');
             io.unobserve(e.target);
           }
         }
       },
-      { threshold: 0.12, rootMargin: '0px 0px -48px 0px' },
+      { threshold: 0.08, rootMargin: '0px 0px -40px 0px' },
     );
-    root.querySelectorAll('.lp-reveal').forEach((el) => io.observe(el));
+    root.querySelectorAll('.s-reveal').forEach((el) => io.observe(el));
   }
 
-  private async loadSocialProof(): Promise<void> {
+  private async loadSignups(): Promise<void> {
     try {
       const snap = await getDoc(doc(this.firestore, 'public', 'stats'));
       const total = (snap.data()?.['totalUsers'] as number | undefined) ?? 0;
-      if (total >= LandingComponent.SOCIAL_PROOF_MIN) {
-        // Round down to nearest 10 so "127" doesn't read as precise
-        // (and shifts visibly every reload). "120+" feels calibrated.
-        this.socialProofCount.set(Math.floor(total / 10) * 10);
-      }
-    } catch { /* non-critical; landing renders fine without it */ }
-  }
-
-  protected _getYear(): number {
-    return new Date().getFullYear();
+      if (total >= 100) this.signups.set(Math.floor(total / 10) * 10);
+    } catch { /* non-critical: the hero reads fine without it */ }
   }
 }
+
+/** 24-px line icons (decorative; every tile's meaning is in its heading). */
+const svg = (d: string) =>
+  `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+const ICONS = {
+  camera: svg('<path d="M4 8.5A2.5 2.5 0 0 1 6.5 6h1.2l1.3-2h6l1.3 2h1.2A2.5 2.5 0 0 1 20 8.5v8a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 16.5z"/><circle cx="12" cy="12.5" r="3.5"/>'),
+  barcode: svg('<path d="M4 6v12M7 6v12M10.5 6v12M14 6v12M16.5 6v12M20 6v12"/>'),
+  mic: svg('<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/>'),
+  target: svg('<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1"/>'),
+  chat: svg('<path d="M20 12a7.5 7.5 0 0 1-11.2 6.5L4 20l1.5-4.6A7.5 7.5 0 1 1 20 12z"/>'),
+  timer: svg('<circle cx="12" cy="13" r="7.5"/><path d="M12 9v4l2.5 2M9.5 2.5h5"/>'),
+  heart: svg('<path d="M12 20s-7.5-4.6-7.5-10A4.5 4.5 0 0 1 12 7.4 4.5 4.5 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10z"/><path d="M7 12h2.5l1.2-2.2 2 4.4 1.3-2.2H17"/>'),
+  watch: svg('<rect x="6.5" y="6" width="11" height="12" rx="3"/><path d="M9 6l.6-3h4.8L15 6M9 18l.6 3h4.8L15 18M12 10v2.5l1.5 1"/>'),
+  dumbbell: svg('<path d="M6.5 7v10M17.5 7v10M3.5 9.5v5M20.5 9.5v5M6.5 12h11"/>'),
+  import: svg('<path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19.5h14"/>'),
+} as const;
