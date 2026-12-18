@@ -19,7 +19,7 @@ import Animated, {
   withSequence,
   withTiming,
 } from 'react-native-reanimated';
-import { displayKcalRange, kcalLeft, parseYmd, planNoteText, type MaintenanceView, type MeasurementProgress, type ProteinFirstView, withUnit } from '@macrolog/core';
+import { displayKcalRange, kcalLeft, parseYmd, planNoteText, type MaintenanceView, type MeasurementProgress, type MeasurementSoFar, type ProteinFirstView, withUnit } from '@macrolog/core';
 import { BottomSheet } from '@/components/BottomSheet';
 import { type TFn, useLocale, useT } from '@/i18n';
 import { plural } from '@/i18n/grammar';
@@ -364,6 +364,22 @@ interface Props {
    *  `trailingKcalAverage`). Shown only beside a plan's weekly guide
    *  (`ProteinFirstView.weeklyAvgMax`, 2026-12-11): a place, not a grade. */
   weekAvg?: { avg: number; days: number } | null;
+  /** From the 7th logged day until measured mode opens (core
+   *  `measurementSoFar`, retention lever 7): what the days so far add up to —
+   *  their average intake and the weigh-in direction. One muted line under
+   *  the progress track. It is NOT a maintenance figure and never says burn
+   *  (ADR-0024): nothing measured exists before the 14 days. */
+  soFar?: MeasurementSoFar | null;
+}
+
+/** "So far: about 1,850 kcal a day on fully logged days · weight trending
+ *  down" — the intake half always, the weight half when there is a pace. */
+function soFarText(t: TFn, locale: ReturnType<typeof useLocale>, soFar: MeasurementSoFar, spoken: boolean): string {
+  const kcal = formatNumber(soFar.avgKcal, locale);
+  const intake = t(spoken ? 'today.soFarIntakeA11y' : 'today.soFarIntake', { kcal });
+  if (!soFar.weight) return intake;
+  const weight = t(soFar.weight === 'down' ? 'today.soFarWeightDown' : soFar.weight === 'up' ? 'today.soFarWeightUp' : 'today.soFarWeightSteady');
+  return spoken ? `${intake}. ${weight}` : `${intake} · ${weight}`;
 }
 
 /**
@@ -388,6 +404,7 @@ export function HeroRings({
   hideStatusLine = false,
   proteinFirst = null,
   weekAvg = null,
+  soFar = null,
 }: Props) {
   const t = useT();
   const locale = useLocale();
@@ -810,6 +827,16 @@ export function HeroRings({
                 ? plural(t, locale, 'today.measureNext', progress.daysToGo)
                 : plural(t, locale, 'today.measureWeighIns', progress.weighInsToGo)}
           </Text>
+          {soFar ? (
+            <Text
+              style={styles.maintenanceCaveat}
+              testID="measure-so-far"
+              maxFontSizeMultiplier={HERO_SECONDARY_MAX_SCALE}
+              accessibilityLabel={soFarText(t, locale, soFar, true)}
+            >
+              {soFarText(t, locale, soFar, false)}
+            </Text>
+          ) : null}
         </View>
       ) : null}
 

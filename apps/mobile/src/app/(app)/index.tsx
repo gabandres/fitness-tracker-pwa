@@ -13,7 +13,7 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { firstLogScrollTarget } from '@/lib/first-log-scroll';
 import { captureAndShare } from '@/lib/shareCapture';
 import type { DateKey, MealSlot, MealType } from '@macrolog/core';
-import { activeTravel, addDays, formatBodyWeight, calendarDateKey, checkInToday, dayBefore, dayBoundaryOf, isTravelDay, estimatedMealDone, estimatedMealToday, estimatedMealType, fastLengthHours, homePlanOf, pastFastPrefill, maintenanceView, parseYmd, proteinFirstForDay, type ProteinFirstProfile, travelPeriodsOf, usualSteps, USUAL_STEPS_WINDOW_DAYS } from '@macrolog/core';
+import { activeTravel, addDays, formatBodyWeight, calendarDateKey, checkInToday, dayBefore, dayBoundaryOf, isTravelDay, estimatedMealDone, estimatedMealToday, estimatedMealType, fastLengthHours, homePlanOf, pastFastPrefill, maintenanceView, missedDaysBeforeToday, daysLoggedThisWeek, DIARY_WEEK_STARTS_ON, parseYmd, proteinFirstForDay, type ProteinFirstProfile, travelPeriodsOf, usualSteps, USUAL_STEPS_WINDOW_DAYS } from '@macrolog/core';
 import { HomePlanTodayCard } from '@/components/HomePlanCards';
 import { MedicationTodayCard } from '@/components/MedicationTodayCard';
 import { useActivityRange } from '@/hooks/useActivityRange';
@@ -53,7 +53,9 @@ import { UpdateBanner } from '@/components/UpdateBanner';
 import { VerifyEmailBanner } from '@/components/VerifyEmailBanner';
 import { FirstMealCard, HowIgniaWorksCard } from '@/components/FirstMealCard';
 import { ReminderAskCard, useReminderAsk } from '@/components/ReminderAskCard';
-import { everLoggedFood, showFirstMealCard, wantsReminderAsk } from '@/lib/today-gate';
+import { everLoggedFood, showFirstMealCard, wantsReminderAsk, wantsWelcomeBack, wantsWidgetAsk } from '@/lib/today-gate';
+import { useWelcomeBackMemory, useWidgetAskMemory } from '@/lib/retention-cards';
+import { WelcomeBackCard, WidgetAskCard } from '@/components/RetentionCards';
 import { ALL_TRACKERS_ON, useTrackerPrefs } from '@/lib/tracker-prefs';
 import { syncReminders } from '@/lib/reminders';
 import { type I18nKey, type Locale, useLocale, useT } from '@/i18n';
@@ -81,7 +83,7 @@ import { enterUp, PressScale, usePulse } from '@/lib/motion';
 import { recordPositiveMoment } from '@/lib/reviewPrompt';
 import { useTheme, useThemedStyles, type Theme } from '@/lib/theme-context';
 import { contentColumn, font, headerTitle, radius, space, TARGET, type } from '@/theme';
-import { formatDate } from '@/lib/date-format';
+import { formatDate, formatNumber } from '@/lib/date-format';
 import { TAB_SCROLL_BAND, tabReadableBottom } from '@/lib/glass';
 import { useActiveWorkout } from '@/lib/active-workout-signal';
 import { PILL_TAB_CLEARANCE } from '@/components/train/ActiveWorkoutPill';
@@ -304,6 +306,8 @@ function TodayScreen({ onRetry }: { onRetry: () => void }) {
     profile: todayProfile,
     hasPriorLogs,
     loggedDays,
+    loggedDayKeys,
+    soFar,
     kcalWeekAvg,
     weighedInBeforeToday,
     todayWeightLb,
@@ -329,7 +333,10 @@ function TodayScreen({ onRetry }: { onRetry: () => void }) {
   // The tour is offered here once food is logged, never pushed (S25 FR-5).
   const tourSeen = useTourSeen();
   const offerTour = shouldOfferTour({ seen: tourSeen, isToday, everLogged, loggedDays });
-  const reminderAsk = useReminderAsk(user?.uid);
+  // Lever 3 (2026-12-17): the ask names today's meal and a yes uses its time;
+  // a "Not now" comes back once from the 3rd logged day.
+  const todayMeals = useMemo(() => todayLogs.filter((l) => l.calories > 0), [todayLogs]);
+  const reminderAsk = useReminderAsk(user?.uid, { loggedDays, todayKey, todayMeals });
   const reminderAskWanted = wantsReminderAsk({
     isToday,
     everLogged,
@@ -353,7 +360,40 @@ function TodayScreen({ onRetry }: { onRetry: () => void }) {
   // the slot and the note line (`TodayNote`).
   const recalibration = useRecalibration();
   const healthReconnect = useHealthReconnect(user?.uid);
-  const nudge = useTodayNudge(recalibration.digest.shouldSurface, healthReconnect.visible, reminderAskWanted, offerTour);
+  // Retention levers 5 and 8 (2026-12-17): the calm welcome back after 3+
+  // days away, and the one-time widget ask on the 2nd–7th logged day. Both
+  // take the single Nudge slot, so at most one card shows (5 > 3 > 8).
+  const lapseKey = useMemo(() => {
+    for (let i = loggedDayKeys.length - 1; i >= 0; i--) if (loggedDayKeys[i] < todayKey) return loggedDayKeys[i];
+    return null;
+  }, [loggedDayKeys, todayKey]);
+  const welcomeBack = useWelcomeBackMemory(user?.uid, todayKey);
+  const weekLogged = daysLoggedThisWeek(loggedDayKeys, todayKey, DIARY_WEEK_STARTS_ON);
+  const welcomeBackWanted = wantsWelcomeBack({
+    isToday,
+    todayEntries: todayLogs.length,
+    missedDays: missedDaysBeforeToday(loggedDayKeys, todayKey),
+    lapseKey,
+    dismissedFor: welcomeBack.dismissedFor,
+  });
+  const widgetAsk = useWidgetAskMemory(user?.uid, todayKey);
+  const widgetAskWanted =
+    widgetAsk.expanded ||
+    wantsWidgetAsk({
+      isToday,
+      todayEntries: todayLogs.length,
+      loggedDays,
+      seen: widgetAsk.seen,
+      otherAnsweredToday: widgetAsk.otherAnsweredToday,
+    });
+  const nudge = useTodayNudge(
+    recalibration.digest.shouldSurface,
+    healthReconnect.visible,
+    reminderAskWanted,
+    offerTour,
+    welcomeBackWanted,
+    widgetAskWanted,
+  );
   // Milestones are evaluated here because this is where the streak already
   // exists. Deliberately NOT part of `useTodayNudge`'s union — the note asks
   // for nothing, so it is a state readout and does not compete for that slot.
@@ -1273,6 +1313,8 @@ function TodayScreen({ onRetry }: { onRetry: () => void }) {
               fat={summary.totalFat}
               maintenance={maintenance}
               progress={measurement}
+              // Day 7 on (lever 7): intake so far + weight direction, never a burn.
+              soFar={soFar}
               // The rings explain themselves on a tap, as Apple Fitness's
               // drill in (Today re-score) — the same sheet as the header "?".
               onPress={() => {
@@ -1297,6 +1339,17 @@ function TodayScreen({ onRetry }: { onRetry: () => void }) {
           {firstMeal ? (
             <FirstMealCard
               onLog={() => router.navigate({ pathname: '/(app)', params: { openAdd: String(Date.now()) } } as Href)}
+            />
+          ) : null}
+          {/* Lever 5: back after 3+ days away. Same place as the first-meal
+              card (the two are exclusive: that one needs no log ever). */}
+          {nudge === 'welcomeBack' && lapseKey ? (
+            <WelcomeBackCard
+              onLog={() => {
+                welcomeBack.dismiss(lapseKey);
+                router.navigate({ pathname: '/(app)', params: { openAdd: String(Date.now()) } } as Href);
+              }}
+              onDismiss={() => welcomeBack.dismiss(lapseKey)}
             />
           ) : null}
           {/* Its successor once food is logged: the tour offered in one
@@ -1334,20 +1387,36 @@ function TodayScreen({ onRetry }: { onRetry: () => void }) {
             onOpenMaintenance={() => router.navigate('/trends' as Href)}
           />
 
-          <Animated.Text
-            style={styles.sectionTitle}
-            entering={enterUp(2)}
-            accessibilityRole="header"
-          >
-            {t('today.entries')}
-          </Animated.Text>
+          {/* Lever 9 (2026-12-17): the week so far as a RECORD beside the
+              diary's title — "4 of 7 days logged this week". Counts up,
+              starts over each Monday, never shows 0, a miss costs nothing,
+              no countdown (UX_AUDIT §S13). The streak chip in the header is
+              unchanged; this is the forgiving view beside it. */}
+          <View style={styles.sectionRow}>
+            <Animated.Text
+              style={styles.sectionTitle}
+              entering={enterUp(2)}
+              accessibilityRole="header"
+            >
+              {t('today.entries')}
+            </Animated.Text>
+            {weekLogged > 0 ? (
+              <Text style={styles.weekRecord} testID="week-record" maxFontSizeMultiplier={1.6}>
+                {t('today.weekRecord', { n: formatNumber(weekLogged, locale) })}
+              </Text>
+            ) : null}
+          </View>
           {/* "Repeat yesterday" on an empty day, one chip per meal yesterday
               had and today has not once it has begun — copied with a receipt
               and an Undo. Above the list, not under it: at the foot of a long
               day it was the one thing nobody scrolled to. Only when there is
               something to copy: on day 1 it used to buzz success and do
               nothing. */}
-          {todayLogs.length === 0 && yesterdayCount > 0 ? (
+          {/* Since retention lever 4 (2026-12-17) each empty meal offers its
+              own "Same as yesterday" row on an empty day too, so the whole-day
+              button only shows when it saves more than one tap: yesterday had
+              two or more meals. */}
+          {todayLogs.length === 0 && yesterdayCount > 0 && yesterdaySlots.length >= 2 ? (
             <Animated.View entering={enterUp(3)}>
               <PressScale
                 style={[styles.repeatBtn, repeating && styles.repeatBtnDisabled]}
@@ -1368,7 +1437,7 @@ function TodayScreen({ onRetry }: { onRetry: () => void }) {
           {/* A meal's own "Yesterday" chip sits in its header (S25 r6 TL-5);
               only yesterday's unfiled rows, which have no header to sit in,
               keep this row. */}
-          {todayLogs.length > 0 && copySlots.includes('other') ? (
+          {copySlots.includes('other') ? (
             <View style={styles.copyRow} testID="copy-from-yesterday">
               <Text style={styles.copyLabel}>{t('today.copyFromYesterday')}</Text>
               <View style={styles.copyChips}>
@@ -1409,7 +1478,9 @@ function TodayScreen({ onRetry }: { onRetry: () => void }) {
               onDelete={diary.deleteFromList}
               onAddToSlot={diary.openSlot}
               onMove={diary.moveToSlot}
-              copySlots={todayLogs.length > 0 ? copySlots : undefined}
+              // Every empty meal yesterday had (lever 4) — on an empty day
+              // too, not only once today has begun.
+              copySlots={copySlots}
               copySlotKcal={yesterdaySlotKcal}
               copySlotNames={yesterdaySlotNames}
               onCopySlot={onCopySlot}
@@ -1482,6 +1553,12 @@ function TodayScreen({ onRetry }: { onRetry: () => void }) {
               )
             }
           />
+
+          {/* Lever 8: the widget ask, once — under the reminders ask, which
+              outranks it for the same slot. */}
+          {nudge === 'widgetAsk' ? (
+            <WidgetAskCard expanded={widgetAsk.expanded} onExpand={widgetAsk.expand} onDone={widgetAsk.done} />
+          ) : null}
 
           {/* Clears the + button at the foot of the list — and, while a
               workout is live, the "Workout · Resume" pill over the tab bar
@@ -1572,6 +1649,8 @@ function createStyles({ colors }: Theme) {
     retryBtn: { borderWidth: 1, borderColor: colors.ink, borderRadius: radius.pill, paddingHorizontal: space.md, minHeight: TARGET, justifyContent: 'center' },
     retryText: { fontSize: font.small, fontWeight: '700', color: colors.ink },
     sectionTitle: { fontFamily: type.heading, fontSize: font.h3, color: colors.ink },
+    sectionRow: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', flexWrap: 'wrap', columnGap: space.md },
+    weekRecord: { fontSize: font.small, color: colors.muted, fontWeight: '600' },
     // The header row overflowed and the overflow fell off the right edge,
     // taking most of the avatar with it (measured on a OnePlus 8T, 360dp:
     // 1,200px of content in 1,080px). `space-between` distributes free space

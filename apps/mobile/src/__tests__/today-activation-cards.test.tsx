@@ -17,13 +17,14 @@ const mockReminders = { enabled: false, grant: true };
 jest.mock('@/lib/reminders', () => ({
   getReminderSettings: jest.fn(async () => ({ enabled: mockReminders.enabled, meals: {} })),
   setRemindersEnabled: jest.fn(async () => mockReminders.grant),
+  setMealReminders: jest.fn(async () => undefined),
 }));
 
 import { DailyMetrics } from '@/components/DailyMetrics';
 import { FirstMealCard } from '@/components/FirstMealCard';
 import { HeroRings } from '@/components/HeroRings';
 import { ReminderAskCard, reminderAskKey, useReminderAsk } from '@/components/ReminderAskCard';
-import { setRemindersEnabled } from '@/lib/reminders';
+import { setMealReminders, setRemindersEnabled } from '@/lib/reminders';
 import { ALL_TRACKERS_ON, NEW_ACCOUNT_TRACKERS } from '@/lib/tracker-prefs';
 import { en } from '@/i18n/en';
 import type { MeasurementProgress } from '@macrolog/core';
@@ -169,5 +170,66 @@ describe('useReminderAsk + ReminderAskCard', () => {
     const { result } = await mountAsk();
     const view = await render(<ReminderAskCard ask={result.current} suppressed />);
     expect(view.queryByTestId('reminder-ask-card')).toBeNull();
+  });
+});
+
+describe('lever 3 (2026-12-17): named for the meal, a yes uses its time, one re-ask', () => {
+  const lunchAt = new Date(2026, 11, 17, 12, 40);
+  const ctx = { loggedDays: 1, todayKey: '2026-12-17', todayMeals: [{ date: lunchAt, mealType: 'lunch' }] };
+
+  it('names the meal just logged and the time a yes will use', async () => {
+    const hook = await renderHook(() => useReminderAsk('u1', ctx));
+    await act(async () => {});
+    const view = await render(<ReminderAskCard ask={hook.result.current} />);
+    expect(view.getByTestId('reminder-ask-title')).toHaveTextContent('Want a nudge at lunch tomorrow?');
+    expect(view.getByTestId('reminder-ask-body')).toHaveTextContent(/around 1:15\sPM/);
+  });
+
+  it('a yes writes the logged meal\'s time before the OS prompt', async () => {
+    (setMealReminders as jest.Mock).mockClear();
+    const hook = await renderHook(() => useReminderAsk('u1', ctx));
+    await act(async () => {});
+    await act(async () => {
+      await hook.result.current.enable();
+    });
+    expect(setMealReminders).toHaveBeenCalledTimes(1);
+    // The mock's stored schedule is not the default, so it is kept as is —
+    // the derivation itself is pinned in core (`logging-record.test.ts`).
+    expect(setRemindersEnabled).toHaveBeenCalledWith(true);
+  });
+
+  it('first "Not now" waits for a later day; the re-ask\'s "Not now" is final', async () => {
+    const first = await renderHook(() => useReminderAsk('u1', ctx));
+    await act(async () => {});
+    await act(async () => {
+      first.result.current.notNow();
+    });
+    expect(setRemindersEnabled).not.toHaveBeenCalled();
+    expect(await AsyncStorage.getItem(reminderAskKey('u1'))).toBe('later:2026-12-17');
+    expect(first.result.current.answered).toBe(true);
+
+    // Same day, or a later day before the 3rd logged day: still closed.
+    const sameDay = await renderHook(() => useReminderAsk('u1', { ...ctx, loggedDays: 3 }));
+    await act(async () => {});
+    expect(sameDay.result.current.answered).toBe(true);
+    const day2 = await renderHook(() => useReminderAsk('u1', { ...ctx, loggedDays: 2, todayKey: '2026-12-18' }));
+    await act(async () => {});
+    expect(day2.result.current.answered).toBe(true);
+
+    const day3 = await renderHook(() => useReminderAsk('u1', { ...ctx, loggedDays: 3, todayKey: '2026-12-19' }));
+    await act(async () => {});
+    expect(day3.result.current.answered).toBe(false);
+    await act(async () => {
+      day3.result.current.notNow();
+    });
+    expect(await AsyncStorage.getItem(reminderAskKey('u1'))).toBe('1');
+    expect(setRemindersEnabled).not.toHaveBeenCalled();
+  });
+
+  it('an answer stored before this change stays final', async () => {
+    await AsyncStorage.setItem(reminderAskKey('u1'), '1');
+    const hook = await renderHook(() => useReminderAsk('u1', { ...ctx, loggedDays: 9, todayKey: '2026-12-30' }));
+    await act(async () => {});
+    expect(hook.result.current.answered).toBe(true);
   });
 });

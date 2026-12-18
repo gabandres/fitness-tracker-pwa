@@ -106,3 +106,92 @@ export function wantsReminderAsk(input: {
     input.answered === false
   );
 }
+
+/** Logged days before a "Not now" on the reminders ask may be asked once more
+ *  (retention lever 3, 2026-12-17). */
+export const REMINDER_REASK_MIN_DAYS = 3;
+
+/**
+ * Whether the reminders ask is still open, from what the device stored for it
+ * (`reminderAsk.v1.<uid>`):
+ *
+ * - nothing → never answered: open.
+ * - `later:<day>` → one "Not now", on that day: open again ONCE, on a later
+ *   day, from the account's {@link REMINDER_REASK_MIN_DAYS}rd logged day on.
+ * - anything else (`'1'`: a yes, an OS answer, a second "Not now", or the
+ *   answer stored before 2026-12-17) → closed for good. Existing users who
+ *   already decided keep their decision.
+ *
+ * `undefined` = the read has not landed: unknown never asks.
+ */
+export function reminderAskOpen(input: {
+  stored: string | null | undefined;
+  loggedDays: number;
+  todayKey: string;
+}): boolean | null {
+  if (input.stored === undefined) return null;
+  if (input.stored === null) return true;
+  const m = /^later:(\d{4}-\d{2}-\d{2})$/.exec(input.stored);
+  if (!m) return false;
+  return input.loggedDays >= REMINDER_REASK_MIN_DAYS && input.todayKey > m[1];
+}
+
+/** Whole days with no log, before today, that make an open a "return"
+ *  (retention lever 5). Last log Friday, opened Tuesday: 3. */
+export const WELCOME_BACK_MISSED_DAYS = 3;
+
+/**
+ * The calm "Welcome back. Start with today." card (lever 5): only on an empty
+ * today, for an account that HAS logged before, after
+ * {@link WELCOME_BACK_MISSED_DAYS}+ whole days without a log
+ * (`missedDays`, core `missedDaysBeforeToday`). Once per lapse: `dismissedFor`
+ * is the lapse's last logged day the card was last closed for (`undefined`
+ * until the device read lands — unknown never shows). It goes by itself with
+ * the day's first entry. It never counts or names the missed days.
+ */
+export function wantsWelcomeBack(input: {
+  isToday: boolean;
+  todayEntries: number;
+  missedDays: number | null;
+  lapseKey: string | null;
+  dismissedFor: string | null | undefined;
+}): boolean {
+  return (
+    input.isToday &&
+    input.todayEntries === 0 &&
+    input.missedDays != null &&
+    input.missedDays >= WELCOME_BACK_MISSED_DAYS &&
+    input.lapseKey != null &&
+    input.dismissedFor !== undefined &&
+    input.dismissedFor !== input.lapseKey
+  );
+}
+
+/** The logged-day window the widget ask may appear in (lever 8): from the
+ *  2nd logged day, and through the first week in case another card held the
+ *  slot on days 2–3. Never after. */
+export const WIDGET_ASK_FIRST_DAY = 2;
+export const WIDGET_ASK_LAST_DAY = 7;
+
+/**
+ * The one-time "Add Ignia to your home screen" card (lever 8): after a log on
+ * today, on the account's 2nd–7th logged day, never once seen (`seen`:
+ * dismissed or tapped, per device; null until read), and not on a day another
+ * retention card was already answered (`otherAnsweredToday`) — one ask a day.
+ */
+export function wantsWidgetAsk(input: {
+  isToday: boolean;
+  todayEntries: number;
+  loggedDays: number;
+  seen: boolean | null;
+  otherAnsweredToday: boolean | null;
+}): boolean {
+  return (
+    input.isToday &&
+    input.todayEntries > 0 &&
+    input.loggedDays >= WIDGET_ASK_FIRST_DAY &&
+    input.loggedDays <= WIDGET_ASK_LAST_DAY &&
+    input.seen === false &&
+    input.otherAnsweredToday === false
+  );
+}

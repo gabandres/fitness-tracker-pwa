@@ -140,6 +140,9 @@ export * from './maintenance-display';
 // Today hero's footer before `maintenanceView` has anything to show. Same
 // contract: presentation gate over the estimator's own thresholds, no math.
 export * from './measurement-progress';
+// The logging record read backwards (retention levers 5, 7, 9): week count,
+// missed days, the day-7 "so far" readout. Never a forward count.
+export * from './logging-record';
 // The maintenance estimate's history (a per-day replay of calculateTdee, no
 // new math) and the weight trend line — the two lines Trends draws.
 export * from './tdee-series';

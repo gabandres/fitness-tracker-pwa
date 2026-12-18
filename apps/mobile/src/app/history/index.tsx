@@ -3,7 +3,7 @@ import { Stack, useRouter } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { HeaderBack, useDetailHeaderOptions } from '@/components/DetailHeader';
-import { type DaySummary, ON_TARGET_BAND_KCAL, balanceVerdict, bindUnits, bodyWeightUnit, calorieRangeState, dailyTargetsOn, formatBodyWeight, homePlanOf, nutritionWindowToday, toDisplayWeight, dayKeyAt, monthGrid, parseYmd, recentWeeksGrid } from '@macrolog/core';
+import { type DaySummary, ON_TARGET_BAND_KCAL, balanceVerdict, bindUnits, bodyWeightUnit, calorieRangeState, dailyTargetsOn, formatBodyWeight, homePlanOf, nutritionWindowToday, toDisplayWeight, dayKeyAt, monthGrid, parseYmd, recentWeeksGrid, DIARY_WEEK_STARTS_ON } from '@macrolog/core';
 import { OfflineBanner } from '@/components/OfflineBanner';
 import { useAuth } from '@/lib/auth';
 import { useLegendGlyphScale, useStacked } from '@/lib/font-scale';
@@ -25,7 +25,7 @@ const weekdayLetters = (locale: Locale) =>
 /** The calendar's rows start on Monday, the same week as Trends' weekly
  *  budget (UX r2 ignia-walk-weekly-reader-U-WALK-3-2): on a Sunday History
  *  began a new row while Trends still counted Monday to Sunday. */
-const WEEK_STARTS_ON = 1;
+const WEEK_STARTS_ON = DIARY_WEEK_STARTS_ON;
 
 /** Calendar digits and weekday letters are chrome in a fixed 7-column grid:
  *  they grow, but only this far, or "10" overruns its cell (S25 AX-1). */
