@@ -143,6 +143,8 @@ export * from './measurement-progress';
 // The logging record read backwards (retention levers 5, 7, 9): week count,
 // missed days, the day-7 "so far" readout. Never a forward count.
 export * from './logging-record';
+// Last week read back on Monday (2026-12-18): a record, built on lever 9's helpers.
+export * from './weekly-review';
 // The maintenance estimate's history (a per-day replay of calculateTdee, no
 // new math) and the weight trend line — the two lines Trends draws.
 export * from './tdee-series';

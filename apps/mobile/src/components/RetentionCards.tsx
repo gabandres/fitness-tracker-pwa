@@ -1,14 +1,16 @@
 import Ionicons from '@/components/Icon';
 import { Platform, StyleSheet, Text, View } from 'react-native';
 import { Touchable } from '@/components/Touchable';
+import { bodyWeightUnit, parseYmd, toDisplayWeight, type UnitSystem, type WeeklyReview } from '@macrolog/core';
 import { useLocale, useT } from '@/i18n';
-import { formatNumber } from '@/lib/date-format';
+import { plural } from '@/i18n/grammar';
+import { formatDayRange, formatNumber } from '@/lib/date-format';
 import * as haptics from '@/lib/haptics';
 import { useTheme, useThemedStyles, type Theme } from '@/lib/theme-context';
 import { font, radius, space, TARGET } from '@/theme';
 
 /**
- * Two of Today's retention cards (`docs/research/retention-levers.md`,
+ * Today's retention cards (`docs/research/retention-levers.md`,
  * 2026-12-17). Both are Nudges: they take Today's single Nudge slot
  * (`useTodayNudge`), so they never stack with each other, the reminders ask or
  * anything else; their gates are pure in `lib/today-gate.ts` and their
@@ -182,6 +184,170 @@ export function WidgetAskCard({
   );
 }
 
+/**
+ * "Your maintenance is measured" (2026-12-18) — the day-14 moment. The hero's
+ * countdown just stops when maintenance turns measured; this says once what
+ * changed: the number, where it came from, and what the target does now.
+ *
+ * Auto targets follow the measured number from today; a target the user set
+ * stays theirs (core `dailyTargets`: `calorieSource === 'user'` is never
+ * recalculated). Either way the measured estimate is energy balance alone —
+ * the device's activity multiplier is a formula-only prior and never reaches
+ * it (ADR-0024 decision 4), which is what the second line says in words.
+ *
+ * One link, to Daily targets, where the target and the measured number sit
+ * side by side; a close cross for the rest. Shown once (`lib/retention-cards`).
+ */
+export function MeasuredReadyCard({
+  kcal,
+  userTarget,
+  onOpenTargets,
+  onDismiss,
+}: {
+  kcal: number;
+  userTarget: boolean;
+  onOpenTargets: () => void;
+  onDismiss: () => void;
+}) {
+  const t = useT();
+  const locale = useLocale();
+  const { colors } = useTheme();
+  const styles = useThemedStyles(createStyles);
+  return (
+    <View style={styles.card} testID="measured-ready-card">
+      <View style={styles.headRow}>
+        <Text style={[styles.title, styles.flex]} accessibilityRole="header">
+          {t('measuredReady.title')}
+        </Text>
+        <Touchable
+          style={styles.close}
+          onPress={() => {
+            haptics.tap();
+            onDismiss();
+          }}
+          accessibilityRole="button"
+          accessibilityLabel={t('common.dismiss')}
+          testID="measured-ready-dismiss"
+        >
+          <Ionicons name="close" size={18} color={colors.muted} />
+        </Touchable>
+      </View>
+      <Text style={styles.lead} testID="measured-ready-kcal">
+        {t('measuredReady.body', { n: formatNumber(Math.round(kcal), locale) })}
+      </Text>
+      <Text style={styles.body}>{t(userTarget ? 'measuredReady.user' : 'measuredReady.auto')}</Text>
+      <View style={styles.actions}>
+        <Touchable
+          style={styles.secondary}
+          onPress={() => {
+            haptics.tap();
+            onOpenTargets();
+          }}
+          accessibilityRole="button"
+          accessibilityLabel={t('measuredReady.open')}
+          testID="measured-ready-open"
+        >
+          <Text style={styles.secondaryText}>{t('measuredReady.open')}</Text>
+        </Touchable>
+      </View>
+    </View>
+  );
+}
+
+/**
+ * The review's lines, in order, each only when it has something to say
+ * (2026-12-18). A RECORD of a finished week, as lever 9's "4 of 7 days" line:
+ * no streak, nothing "to go", and no zero shown for a miss — a week with no
+ * protein day or no workout simply has no such line. The weight line is the
+ * week's own trend fit (core `weightPace` over its 7 days), present only past
+ * the fit's gate.
+ */
+export function weeklyReviewLines(
+  review: WeeklyReview,
+  unitSystem: UnitSystem | undefined,
+  t: ReturnType<typeof useT>,
+  locale: ReturnType<typeof useLocale>,
+): string[] {
+  const lines = [t('weeklyReview.days', { n: formatNumber(review.daysLogged, locale) })];
+  if (review.proteinDays != null && review.proteinDays > 0) {
+    lines.push(plural(t, locale, 'weeklyReview.protein', review.proteinDays));
+  }
+  if (review.weight) {
+    if (review.weight.direction === 'steady') lines.push(t('weeklyReview.weightSteady'));
+    else {
+      const n = formatNumber(toDisplayWeight(Math.abs(review.weight.lbPerWeek), unitSystem), locale, {
+        minimumFractionDigits: 1,
+        maximumFractionDigits: 1,
+      });
+      lines.push(
+        t(review.weight.direction === 'down' ? 'weeklyReview.weightDown' : 'weeklyReview.weightUp', {
+          rate: `${n}\u00a0${bodyWeightUnit(unitSystem)}`,
+        }),
+      );
+    }
+  }
+  if (review.workouts > 0) lines.push(plural(t, locale, 'weeklyReview.workouts', review.workouts));
+  return lines;
+}
+
+/**
+ * The weekly review card (2026-12-18): last Monday–Sunday, on Monday (and
+ * Tuesday if Monday was not opened), closed with one tap for the week.
+ * Read as one block by a screen reader.
+ */
+export function WeeklyReviewCard({
+  review,
+  unitSystem,
+  onDismiss,
+}: {
+  review: WeeklyReview;
+  unitSystem: UnitSystem | undefined;
+  onDismiss: () => void;
+}) {
+  const t = useT();
+  const locale = useLocale();
+  const { colors } = useTheme();
+  const styles = useThemedStyles(createStyles);
+  const range = formatDayRange(parseYmd(review.from), parseYmd(review.to), locale);
+  const lines = weeklyReviewLines(review, unitSystem, t, locale);
+  return (
+    <View style={styles.card} testID="weekly-review-card">
+      <View style={styles.headRow}>
+        <View
+          style={styles.flex}
+          accessible
+          accessibilityLabel={[t('weeklyReview.a11y', { range }), ...lines].join('. ')}
+          testID="weekly-review-summary"
+        >
+          <Text style={styles.title} accessibilityRole="header">
+            {t('weeklyReview.title')}
+          </Text>
+          <Text style={styles.caption}>{range}</Text>
+          <View style={styles.lines}>
+            {lines.map((line, i) => (
+              <Text key={i} style={i === 0 ? styles.lead : styles.body} testID={`weekly-review-line-${i}`}>
+                {line}
+              </Text>
+            ))}
+          </View>
+        </View>
+        <Touchable
+          style={styles.close}
+          onPress={() => {
+            haptics.tap();
+            onDismiss();
+          }}
+          accessibilityRole="button"
+          accessibilityLabel={t('common.dismiss')}
+          testID="weekly-review-dismiss"
+        >
+          <Ionicons name="close" size={18} color={colors.muted} />
+        </Touchable>
+      </View>
+    </View>
+  );
+}
+
 const createStyles = ({ colors }: Theme) =>
   StyleSheet.create({
     card: {
@@ -197,6 +363,9 @@ const createStyles = ({ colors }: Theme) =>
     flex: { flex: 1, gap: space.xs },
     title: { fontSize: font.body, color: colors.ink, fontWeight: '800' },
     body: { fontSize: font.small, color: colors.muted, lineHeight: 20 },
+    lead: { fontSize: font.small, color: colors.ink, lineHeight: 20, fontWeight: '600' },
+    caption: { fontSize: font.small, color: colors.muted },
+    lines: { gap: 2, marginTop: space.xs },
     close: { minWidth: TARGET, minHeight: TARGET, alignItems: 'center', justifyContent: 'center', marginTop: -space.sm, marginRight: -space.sm },
     actions: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.sm, marginTop: space.sm },
     secondary: {

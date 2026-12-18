@@ -263,6 +263,14 @@ These three windows look similar and are NOT interchangeable. See
   Function (entitlement check + 6-day rate limit + admin-SDK writes).
   Past reports stay readable on tier downgrade; only new generations
   are blocked.
+- **WeeklyReview** — NOT the WeeklyReport above: Today's free, non-AI
+  Monday card that reads the previous Monday–Sunday back as a record (days
+  logged of 7, protein-target days, the week's weight trend, finished
+  workouts; `packages/core/src/weekly-review.ts`, 2026-12-18). Reads a DATE
+  window of its own (`useWeeklyReview`), never RecentLogs or the 400-row
+  window. Its sibling, the one-time "maintenance is measured" card, dates
+  itself by the derived `first-measured` milestone (the target history's
+  first `maintenanceSource: 'measured'` record; never a stored milestone doc).
 - **Coach panel** — The single Trends *AI surface* that presents two
   actions with their own gates: **"Ask the coach"** (the free, quota'd
   consultation Q&A — 3 free / 30 paid; shown first as the free hook) and

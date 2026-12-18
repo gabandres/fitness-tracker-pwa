@@ -38,6 +38,20 @@ import { useUpdateVisible } from '@/components/UpdateBanner';
  *   first entry, after which the recalibration card can have the slot.
  * - **widgetAsk** (lever 8) ranks under the reminders ask: both follow a log,
  *   and the reminder is the one that brings someone back tomorrow.
+ *
+ * **Two more (2026-12-18)**, so the full retention order is welcome back >
+ * measured ready > (recalibration) > weekly review > (tour, reminders ask) >
+ * widget ask:
+ * - **measuredReady** — the one-time "your maintenance is measured" card, for
+ *   a week after the first measured day. Above recalibration: on the day the
+ *   estimate turns measured, that is the bigger news and the reason the number
+ *   moved. Under welcome back, which leaves with the day's first entry.
+ * - **weeklyReview** — last week's record, Monday and Tuesday only. Above the
+ *   tour offer and the reminders ask: those wait a day at no cost, this one
+ *   expires with Tuesday. Never with welcome back: a lapser gets that card
+ *   instead (`wantsWeeklyReview`), and the slot keeps them apart regardless.
+ * Neither can reach an account that has never logged (14 logged days; a
+ * logged day last week), so the first-meal card is never pushed down by them.
  * What's-new used to be third here. Since 2026-09-15 it is a full screen
  * (`app/whats-new.tsx`) opened once per release from the tab layout, so it
  * never competes for the slot — a card at caption size under a dismiss cross
@@ -60,7 +74,9 @@ export type TodayNudge =
   | 'update'
   | 'healthReconnect'
   | 'welcomeBack'
+  | 'measuredReady'
   | 'recalibration'
+  | 'weeklyReview'
   | 'tour'
   | 'reminderAsk'
   | 'widgetAsk'
@@ -91,6 +107,8 @@ export function useTodayNudge(
   tour = false,
   welcomeBack = false,
   widgetAsk = false,
+  measuredReady = false,
+  weeklyReview = false,
 ): TodayNudge {
   // Called before any return — it is a hook, and skipping it behind an early
   // return would break the rules of hooks the moment the priority changed.
@@ -99,7 +117,9 @@ export function useTodayNudge(
   if (update) return 'update';
   if (healthReconnect) return 'healthReconnect';
   if (welcomeBack) return 'welcomeBack';
+  if (measuredReady) return 'measuredReady';
   if (recalibration) return 'recalibration';
+  if (weeklyReview) return 'weeklyReview';
   if (tour) return 'tour';
   if (reminderAsk) return 'reminderAsk';
   if (widgetAsk) return 'widgetAsk';

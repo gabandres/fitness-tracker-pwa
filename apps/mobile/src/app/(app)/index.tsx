@@ -13,7 +13,7 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { firstLogScrollTarget } from '@/lib/first-log-scroll';
 import { captureAndShare } from '@/lib/shareCapture';
 import type { DateKey, MealSlot, MealType } from '@macrolog/core';
-import { activeTravel, addDays, formatBodyWeight, calendarDateKey, checkInToday, dayBefore, dayBoundaryOf, isTravelDay, estimatedMealDone, estimatedMealToday, estimatedMealType, fastLengthHours, homePlanOf, pastFastPrefill, maintenanceView, missedDaysBeforeToday, daysLoggedThisWeek, DIARY_WEEK_STARTS_ON, parseYmd, proteinFirstForDay, type ProteinFirstProfile, travelPeriodsOf, usualSteps, USUAL_STEPS_WINDOW_DAYS } from '@macrolog/core';
+import { activeTravel, addDays, formatBodyWeight, calendarDateKey, checkInToday, dayBefore, dayBoundaryOf, isTravelDay, estimatedMealDone, estimatedMealToday, estimatedMealType, fastLengthHours, homePlanOf, pastFastPrefill, maintenanceView, missedDaysBeforeToday, daysLoggedThisWeek, DIARY_WEEK_STARTS_ON, dayOfWeek, previousWeek, parseYmd, proteinFirstForDay, type ProteinFirstProfile, travelPeriodsOf, usualSteps, USUAL_STEPS_WINDOW_DAYS } from '@macrolog/core';
 import { HomePlanTodayCard } from '@/components/HomePlanCards';
 import { MedicationTodayCard } from '@/components/MedicationTodayCard';
 import { useActivityRange } from '@/hooks/useActivityRange';
@@ -53,9 +53,11 @@ import { UpdateBanner } from '@/components/UpdateBanner';
 import { VerifyEmailBanner } from '@/components/VerifyEmailBanner';
 import { FirstMealCard, HowIgniaWorksCard } from '@/components/FirstMealCard';
 import { ReminderAskCard, useReminderAsk } from '@/components/ReminderAskCard';
-import { everLoggedFood, showFirstMealCard, wantsReminderAsk, wantsWelcomeBack, wantsWidgetAsk } from '@/lib/today-gate';
-import { useWelcomeBackMemory, useWidgetAskMemory } from '@/lib/retention-cards';
-import { WelcomeBackCard, WidgetAskCard } from '@/components/RetentionCards';
+import { everLoggedFood, MEASURED_READY_DAYS, showFirstMealCard, wantsMeasuredReady, wantsReminderAsk, wantsWeeklyReview, wantsWelcomeBack, wantsWidgetAsk, weeklyReviewOpen } from '@/lib/today-gate';
+import { useMeasuredReadyMemory, useWeeklyReviewMemory, useWelcomeBackMemory, useWidgetAskMemory } from '@/lib/retention-cards';
+import { MeasuredReadyCard, WeeklyReviewCard, WelcomeBackCard, WidgetAskCard } from '@/components/RetentionCards';
+import { useFirstMeasuredDay } from '@/hooks/useFirstMeasuredDay';
+import { useWeeklyReview } from '@/hooks/useWeeklyReview';
 import { ALL_TRACKERS_ON, useTrackerPrefs } from '@/lib/tracker-prefs';
 import { syncReminders } from '@/lib/reminders';
 import { type I18nKey, type Locale, useLocale, useT } from '@/i18n';
@@ -369,13 +371,62 @@ function TodayScreen({ onRetry }: { onRetry: () => void }) {
   }, [loggedDayKeys, todayKey]);
   const welcomeBack = useWelcomeBackMemory(user?.uid, todayKey);
   const weekLogged = daysLoggedThisWeek(loggedDayKeys, todayKey, DIARY_WEEK_STARTS_ON);
+  const missedDays = missedDaysBeforeToday(loggedDayKeys, todayKey);
   const welcomeBackWanted = wantsWelcomeBack({
     isToday,
     todayEntries: todayLogs.length,
-    missedDays: missedDaysBeforeToday(loggedDayKeys, todayKey),
+    missedDays,
     lapseKey,
     dismissedFor: welcomeBack.dismissedFor,
   });
+  // The day-14 moment (2026-12-18): "your maintenance is measured", once, in
+  // the week after the first measured day (the target history's first
+  // measured record — core `first-measured`, a derived milestone). Read only
+  // while it could still show; an older measurement retires it for good, so
+  // an account measured before this shipped never sees it.
+  const measuredNow = targetsAuthoritative && targets.tdee.source === 'measured';
+  const measuredReady = useMeasuredReadyMemory(user?.uid, todayKey);
+  const firstMeasured = useFirstMeasuredDay(user?.uid, measuredNow && measuredReady.done === false);
+  // No measured record yet while measured now: today's record is still being
+  // written, so today is the first day.
+  const firstMeasuredKey = firstMeasured === undefined ? null : (firstMeasured ?? todayKey);
+  const measuredDaysAgo =
+    measuredNow && firstMeasuredKey
+      ? Math.round((parseYmd(todayKey).getTime() - parseYmd(firstMeasuredKey).getTime()) / 86_400_000)
+      : null;
+  const retireMeasuredReady = measuredReady.retire;
+  useEffect(() => {
+    if (measuredReady.done === false && measuredDaysAgo != null && measuredDaysAgo > MEASURED_READY_DAYS) retireMeasuredReady();
+  }, [measuredReady.done, measuredDaysAgo, retireMeasuredReady]);
+  const measuredReadyWanted = wantsMeasuredReady({
+    isToday,
+    measured: measuredNow,
+    daysAgo: measuredDaysAgo,
+    done: measuredReady.done,
+  });
+  // Last week read back (2026-12-18): Monday, and Tuesday for a Monday that
+  // went unopened; once per week; never for a lapser (welcome back's open).
+  // The week's rows come from a DATE window of its own (`useWeeklyReview`),
+  // opened only on those two days and only until closed.
+  const weeklyReviewMemory = useWeeklyReviewMemory(user?.uid, todayKey);
+  const reviewWeek = previousWeek(todayKey, DIARY_WEEK_STARTS_ON);
+  const reviewDay = dayOfWeek(todayKey, DIARY_WEEK_STARTS_ON);
+  const reviewWindow = {
+    isToday,
+    dayOfWeek: reviewDay,
+    weekFrom: reviewWeek.from,
+    reviewedWeek: weeklyReviewMemory.reviewedWeek,
+    missedDays,
+  };
+  const reviewMayShow = weeklyReviewOpen(reviewWindow);
+  const weeklyReviewData = useWeeklyReview({
+    uid: user?.uid,
+    todayKey,
+    boundary,
+    enabled: reviewMayShow,
+    fallbackProtein: targets.proteinTarget > 0 ? targets.proteinTarget : null,
+  });
+  const weeklyReviewWanted = wantsWeeklyReview({ ...reviewWindow, daysLogged: weeklyReviewData?.daysLogged ?? 0 });
   const widgetAsk = useWidgetAskMemory(user?.uid, todayKey);
   const widgetAskWanted =
     widgetAsk.expanded ||
@@ -393,6 +444,8 @@ function TodayScreen({ onRetry }: { onRetry: () => void }) {
     offerTour,
     welcomeBackWanted,
     widgetAskWanted,
+    measuredReadyWanted,
+    weeklyReviewWanted,
   );
   // Milestones are evaluated here because this is where the streak already
   // exists. Deliberately NOT part of `useTodayNudge`'s union — the note asks
@@ -1350,6 +1403,30 @@ function TodayScreen({ onRetry }: { onRetry: () => void }) {
                 router.navigate({ pathname: '/(app)', params: { openAdd: String(Date.now()) } } as Href);
               }}
               onDismiss={() => welcomeBack.dismiss(lapseKey)}
+            />
+          ) : null}
+          {/* The day-14 moment, once: what the measured number is and what the
+              target does with it. Same place as welcome back (the slot keeps
+              them apart). */}
+          {nudge === 'measuredReady' && maintenance ? (
+            <MeasuredReadyCard
+              kcal={maintenance.maintenance}
+              userTarget={targets.calorieSource === 'user'}
+              onOpenTargets={() => {
+                measuredReady.close();
+                router.push('/daily-targets' as Href);
+              }}
+              onDismiss={measuredReady.close}
+            />
+          ) : null}
+          {/* Last week's record on Monday (and Tuesday): one tap closes it for
+              the week. Under the hero, where a Monday card is seen; it cannot
+              reach an account that has never logged. */}
+          {nudge === 'weeklyReview' && weeklyReviewData ? (
+            <WeeklyReviewCard
+              review={weeklyReviewData}
+              unitSystem={unitSystem}
+              onDismiss={() => weeklyReviewMemory.dismiss(weeklyReviewData.from)}
             />
           ) : null}
           {/* Its successor once food is logged: the tour offered in one

@@ -9,6 +9,7 @@ let mockParams: Record<string, string> = {};
 let mockEarned: Record<string, Date> = {};
 let mockDates: Record<string, unknown> = {};
 let mockAsked: string[] = [];
+let mockFirstMeasured: string | null | undefined;
 
 jest.mock('expo-router', () => ({
   ...jest.requireActual('expo-router'),
@@ -29,6 +30,9 @@ jest.mock('@expo/vector-icons/Ionicons', () => {
   const { createElement } = jest.requireActual('react');
   return { __esModule: true, default: ({ name }: { name: string }) => createElement(Text, null, name) };
 });
+// The derived `first-measured` (2026-12-18): the target history's first
+// measured day, read by its own hook.
+jest.mock('@/hooks/useFirstMeasuredDay', () => ({ useFirstMeasuredDay: () => mockFirstMeasured }));
 jest.mock('@/hooks/useMilestones', () => ({
   useMilestoneRecord: () => ({ earned: mockEarned, ready: true }),
 }));
@@ -43,6 +47,27 @@ const backfill = new Date(2026, 10, 30, 8, 48);
 beforeEach(() => {
   mockDates = {};
   mockAsked = [];
+  mockFirstMeasured = undefined;
+});
+
+// 2026-12-18: "Maintenance measured" is a derived row with a real date of its
+// own — never stored, never part of the first-run backfill.
+it('shows the derived first-measured row, recorded on its own day', async () => {
+  mockParams = {};
+  mockEarned = { 'first-weigh-in': backfill, 'streak-7': backfill };
+  mockFirstMeasured = '2026-11-30';
+  const view = await render(<MilestonesScreen />);
+  expect(view.getByTestId('milestone-first-measured')).toHaveTextContent(/Maintenance measured/);
+  expect(view.getByTestId('milestone-first-measured')).toHaveTextContent(/Recorded Nov 30, 2026/);
+  expect(view.getByTestId('milestone-first-weigh-in')).toHaveTextContent(/Earned · the start of your record$/);
+});
+
+it('no first-measured row before maintenance is measured', async () => {
+  mockParams = {};
+  mockEarned = { 'streak-7': backfill };
+  mockFirstMeasured = null;
+  const view = await render(<MilestonesScreen />);
+  expect(view.queryByTestId('milestone-first-measured')).toBeNull();
 });
 
 it('explains the streak the chip showed', async () => {

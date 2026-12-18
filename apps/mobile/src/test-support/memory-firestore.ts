@@ -428,7 +428,10 @@ type SnapshotArgs = [Target, ...unknown[]];
 function onSnapshot(...args: SnapshotArgs): () => void {
   const [target, ...rest] = args;
   const options = typeof rest[0] === 'object' && rest[0] !== null && typeof rest[0] !== 'function' ? (rest.shift() as { includeMetadataChanges?: boolean }) : {};
-  const next = rest[0] as (snap: unknown) => void;
+  // Both SDK forms: `(snap) => …` and an observer `{ next, error }` (the one
+  // `subscribeLogsForRange` passes).
+  const handler = rest[0] as ((snap: unknown) => void) | { next?: (snap: unknown) => void };
+  const next = typeof handler === 'function' ? handler : (snap: unknown) => handler?.next?.(snap);
   return memory.listen({
     target,
     next,

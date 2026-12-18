@@ -51,7 +51,40 @@ export type MilestoneKey =
   | 'first-fast'
   | 'first-weigh-in'
   | 'meals-100'
-  | 'goal-reached';
+  | 'goal-reached'
+  | 'first-measured';
+
+/**
+ * Milestones that are DERIVED on every read and never written to
+ * `users/{uid}/milestones` (2026-12-18).
+ *
+ * `first-measured` — the first day maintenance came from the user's own logs
+ * and weigh-ins rather than the formula — already has a dated record: the
+ * daily target history (`users/{uid}/dailyTargets/{dateKey}`) stores
+ * `maintenanceSource` for every day Today planned, so the first
+ * `'measured'` record IS the milestone. Storing a second copy would need a
+ * `firestore.rules` change (`isMilestoneKey` enumerates the stored keys) for a
+ * fact the account already holds, so readers merge it in with
+ * {@link firstMeasuredDay} instead. Like every derived milestone its date is
+ * when Ignia noticed (the first day Today planned on a measured number), so
+ * the archive says "Recorded", never "Achieved on".
+ *
+ * Nothing may pass one of these to a milestone WRITE: the rules would deny
+ * it, and a denied write is swallowed, so the mistake would be silent.
+ */
+export const DERIVED_MILESTONES: readonly MilestoneKey[] = ['first-measured'];
+
+/** The first day the target history says maintenance was MEASURED, or null.
+ *  Records may arrive in any order; a record without a source says nothing. */
+export function firstMeasuredDay(
+  records: Iterable<{ date: string; maintenanceSource?: 'measured' | 'formula' | 'seed' | null }>,
+): string | null {
+  let first: string | null = null;
+  for (const r of records) {
+    if (r.maintenanceSource === 'measured' && (first == null || r.date < first)) first = r.date;
+  }
+  return first;
+}
 
 /**
  * Consecutive-day thresholds, ascending.
@@ -92,6 +125,7 @@ export const MILESTONE_ORDER: readonly MilestoneKey[] = [
   'first-fast',
   'streak-7',
   'streak-14',
+  'first-measured',
   'meals-100',
   'streak-30',
   'streak-60',
