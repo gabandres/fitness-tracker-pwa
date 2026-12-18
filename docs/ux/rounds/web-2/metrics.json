@@ -1,0 +1,1238 @@
+{
+ "project": "ignia-web",
+ "round": 2,
+ "date": "2026-12-18",
+ "mode": "full",
+ "platforms": [
+  "web"
+ ],
+ "commit": "4609c59f5 + uncommitted work (see report.md)",
+ "rubric_version": "1.0.0",
+ "packs": {
+  "web": "1.0.0"
+ },
+ "trend_restart": false,
+ "code_only": false,
+ "judge": {
+  "model": "claude-opus-5-5",
+  "brief_version": "reviewer-brief 2026-12 (lead notes appended)"
+ },
+ "capture": {
+  "tool": "Playwright + axe-core (ux-tools/web/audit.mjs, from checks/web_audit.mjs) against npm run build served by firebase serve --only hosting",
+  "dir": "C:/Users/gabri/ux-tools/web/cap/w2r",
+  "matrix": {
+   "languages": [
+    "en",
+    "es-PR"
+   ],
+   "themes": [
+    "light",
+    "dark"
+   ],
+   "sizes": [
+    "1440x900",
+    "390x844",
+    "320x256 (reflow)"
+   ],
+   "text_scales": [
+    100,
+    200
+   ]
+  },
+  "screens": [
+   "/",
+   "/calculator",
+   "/protein-calculator",
+   "/macros/lose/180-lb",
+   "/macros/gain/150-lb",
+   "/es/macros/maintain/160-lb",
+   "/faq",
+   "/vs/{myfitnesspal,calai,macrofactor,cronometer,loseit}",
+   "/transformations",
+   "/changelog",
+   "/status",
+   "/privacy",
+   "/terms",
+   "/support",
+   "/download",
+   "/app",
+   "/not-a-page",
+   "(es twins)",
+   "season band 2026-12-28 / 2027-01-31"
+  ]
+ },
+ "page_length": {
+  "en-light:root@1440x900": {
+   "screens": 7.88,
+   "source": "scroll",
+   "evidence": "C:\\Users\\gabri\\ux-tools\\web\\cap\\w2r\\en-light\\root@1440x900.png",
+   "list_page": true
+  },
+  "en-light:calculator@1440x900": {
+   "screens": 1.46,
+   "source": "scroll",
+   "evidence": "C:\\Users\\gabri\\ux-tools\\web\\cap\\w2r\\en-light\\calculator@1440x900.png",
+   "list_page": false
+  },
+  "en-light:protein-calculator@1440x900": {
+   "screens": 1.46,
+   "source": "scroll",
+   "evidence": "C:\\Users\\gabri\\ux-tools\\web\\cap\\w2r\\en-light\\protein-calculator@1440x900.png",
+   "list_page": false
+  },
+  "en-light:macros-lose-180-lb@1440x900": {
+   "screens": 2.3,
+   "source": "scroll",
+   "evidence": "C:\\Users\\gabri\\ux-tools\\web\\cap\\w2r\\en-light\\macros-lose-180-lb@1440x900.png",
+   "list_page": true
+  },
+  "en-light:macros-gain-150-lb@1440x900": {
+   "screens": 2.24,
+   "source": "scroll",
+   "evidence": "C:\\Users\\gabri\\ux-tools\\web\\cap\\w2r\\en-light\\macros-gain-150-lb@1440x900.png",
+   "list_page": true
+  },
+  "en-light:faq@1440x900": {
+   "screens": 1.73,
+   "source": "scroll",
+   "evidence": "C:\\Users\\gabri\\ux-tools\\web\\cap\\w2r\\en-light\\faq@1440x900.png",
+   "list_page": true
+  },
+  "en-light:vs-myfitnesspal@1440x900": {
+   "screens": 3.09,
+   "source": "scroll",
+   "evidence": "C:\\Users\\gabri\\ux-tools\\web\\cap\\w2r\\en-light\\vs-myfitnesspal@1440x900.png",
+   "list_page": true
+  },
+  "en-light:vs-calai@1440x900": {
+   "screens": 2.6,
+   "source": "scroll",
+   "evidence": "C:\\Users\\gabri\\ux-tools\\web\\cap\\w2r\\en-light\\vs-calai@1440x900.png",
+   "list_page": true
+  },
+  "en-light:vs-macrofactor@1440x900": {
+   "screens": 2.88,
+   "source": "scroll",
+   "evidence": "C:\\Users\\gabri\\ux-tools\\web\\cap\\w2r\\en-light\\vs-macrofactor@1440x900.png",
+   "list_page": true
+  },
+  "en-light:vs-cronometer@1440x900": {
+   "screens": 3.15,
+   "source": "scroll",
+   "evidence": "C:\\Users\\gabri\\ux-tools\\web\\cap\\w2r\\en-light\\vs-cronometer@1440x900.png",
+   "list_page": true
+  },
+  "en-light:vs-loseit@1440x900": {
+   "screens": 3.03,
+   "source": "scroll",
+   "evidence": "C:\\Users\\gabri\\ux-tools\\web\\cap\\w2r\\en-light\\vs-loseit@1440x900.png",
+   "list_page": true
+  },
+  "en-light:transformations@1440x900": {
+   "screens": 1.38,
+   "source": "scroll",
+   "evidence": "C:\\Users\\gabri\\ux-tools\\web\\cap\\w2r\\en-light\\transformations@1440x900.png",
+   "list_page": false
+  },
+  "en-light:changelog@1440x900": {
+   "screens": 3.15,
+   "source": "scroll",
+   "evidence": "C:\\Users\\gabri\\ux-tools\\web\\cap\\w2r\\en-light\\changelog@1440x900.png",
+   "list_page": true
+  },
+  "en-light:status@1440x900": {
+   "screens": 1.39,
+   "source": "scroll",
+   "evidence": "C:\\Users\\gabri\\ux-tools\\web\\cap\\w2r\\en-light\\status@1440x900.png",
+   "list_page": false
+  },
+  "en-light:privacy@1440x900": {
+   "screens": 10.88,
+   "source": "scroll",
+   "evidence": "C:\\Users\\gabri\\ux-tools\\web\\cap\\w2r\\en-light\\privacy@1440x900.png",
+   "list_page": true
+  },
+  "en-light:terms@1440x900": {
+   "screens": 4.71,
+   "source": "scroll",
+   "evidence": "C:\\Users\\gabri\\ux-tools\\web\\cap\\w2r\\en-light\\terms@1440x900.png",
+   "list_page": true
+  },
+  "en-light:support@1440x900": {
+   "screens": 1.72,
+   "source": "scroll",
+   "evidence": "C:\\Users\\gabri\\ux-tools\\web\\cap\\w2r\\en-light\\support@1440x900.png",
+   "list_page": false
+  },
+  "en-light:download@1440x900": {
+   "screens": 1.52,
+   "source": "scroll",
+   "evidence": "C:\\Users\\gabri\\ux-tools\\web\\cap\\w2r\\en-light\\download@1440x900.png",
+   "list_page": false
+  },
+  "en-light:app@1440x900": {
+   "screens": 1.25,
+   "source": "scroll",
+   "evidence": "C:\\Users\\gabri\\ux-tools\\web\\cap\\w2r\\en-light\\app@1440x900.png",
+   "list_page": false
+  },
+  "en-light:not-a-page@1440x900": {
+   "screens": 1.19,
+   "source": "scroll",
+   "evidence": "C:\\Users\\gabri\\ux-tools\\web\\cap\\w2r\\en-light\\not-a-page@1440x900.png",
+   "list_page": false
+  },
+  "en-light:u-not-a-profile@1440x900": {
+   "screens": 1,
+   "source": "scroll",
+   "evidence": "C:\\Users\\gabri\\ux-tools\\web\\cap\\w2r\\en-light\\u-not-a-profile@1440x900.png",
+   "list_page": false
+  },
+  "en-light:root@390x844": {
+   "screens": 12.91,
+   "source": "scroll",
+   "evidence": "C:\\Users\\gabri\\ux-tools\\web\\cap\\w2r\\en-light\\root@390x844.png",
+   "list_page": true
+  },
+  "en-light:calculator@390x844": {
+   "screens": 3.2,
+   "source": "scroll",
+   "evidence": "C:\\Users\\gabri\\ux-tools\\web\\cap\\w2r\\en-light\\calculator@390x844.png",
+   "list_page": false
+  },
+  "en-light:protein-calculator@390x844": {
+   "screens": 3.44,
+   "source": "scroll",
+   "evidence": "C:\\Users\\gabri\\ux-tools\\web\\cap\\w2r\\en-light\\protein-calculator@390x844.png",
+   "list_page": false
+  },
+  "en-light:macros-lose-180-lb@390x844": {
+   "screens": 3.07,
+   "source": "scroll",
+   "evidence": "C:\\Users\\gabri\\ux-tools\\web\\cap\\w2r\\en-light\\macros-lose-180-lb@390x844.png",
+   "list_page": true
+  },
+  "en-light:macros-gain-150-lb@390x844": {
+   "screens": 3.07,
+   "source": "scroll",
+   "evidence": "C:\\Users\\gabri\\ux-tools\\web\\cap\\w2r\\en-light\\macros-gain-150-lb@390x844.png",
+   "list_page": true
+  },
+  "en-light:faq@390x844": {
+   "screens": 3.16,
+   "source": "scroll",
+   "evidence": "C:\\Users\\gabri\\ux-tools\\web\\cap\\w2r\\en-light\\faq@390x844.png",
+   "list_page": true
+  },
+  "en-light:vs-myfitnesspal@390x844": {
+   "screens": 5.83,
+   "source": "scroll",
+   "evidence": "C:\\Users\\gabri\\ux-tools\\web\\cap\\w2r\\en-light\\vs-myfitnesspal@390x844.png",
+   "list_page": true
+  },
+  "en-light:vs-calai@390x844": {
+   "screens": 4.31,
+   "source": "scroll",
+   "evidence": "C:\\Users\\gabri\\ux-tools\\web\\cap\\w2r\\en-light\\vs-calai@390x844.png",
+   "list_page": true
+  },
+  "en-light:vs-macrofactor@390x844": {
+   "screens": 5.33,
+   "source": "scroll",
+   "evidence": "C:\\Users\\gabri\\ux-tools\\web\\cap\\w2r\\en-light\\vs-macrofactor@390x844.png",
+   "list_page": true
+  },
+  "en-light:vs-cronometer@390x844": {
+   "screens": 5.7,
+   "source": "scroll",
+   "evidence": "C:\\Users\\gabri\\ux-tools\\web\\cap\\w2r\\en-light\\vs-cronometer@390x844.png",
+   "list_page": true
+  },
+  "en-light:vs-loseit@390x844": {
+   "screens": 5.55,
+   "source": "scroll",
+   "evidence": "C:\\Users\\gabri\\ux-tools\\web\\cap\\w2r\\en-light\\vs-loseit@390x844.png",
+   "list_page": true
+  },
+  "en-light:transformations@390x844": {
+   "screens": 2.15,
+   "source": "scroll",
+   "evidence": "C:\\Users\\gabri\\ux-tools\\web\\cap\\w2r\\en-light\\transformations@390x844.png",
+   "list_page": false
+  },
+  "en-light:changelog@390x844": {
+   "screens": 5.15,
+   "source": "scroll",
+   "evidence": "C:\\Users\\gabri\\ux-tools\\web\\cap\\w2r\\en-light\\changelog@390x844.png",
+   "list_page": true
+  },
+  "en-light:status@390x844": {
+   "screens": 2.15,
+   "source": "scroll",
+   "evidence": "C:\\Users\\gabri\\ux-tools\\web\\cap\\w2r\\en-light\\status@390x844.png",
+   "list_page": false
+  },
+  "en-light:privacy@390x844": {
+   "screens": 19.92,
+   "source": "scroll",
+   "evidence": "C:\\Users\\gabri\\ux-tools\\web\\cap\\w2r\\en-light\\privacy@390x844.png",
+   "list_page": true
+  },
+  "en-light:terms@390x844": {
+   "screens": 8.22,
+   "source": "scroll",
+   "evidence": "C:\\Users\\gabri\\ux-tools\\web\\cap\\w2r\\en-light\\terms@390x844.png",
+   "list_page": true
+  },
+  "en-light:support@390x844": {
+   "screens": 3.76,
+   "source": "scroll",
+   "evidence": "C:\\Users\\gabri\\ux-tools\\web\\cap\\w2r\\en-light\\support@390x844.png",
+   "list_page": false
+  },
+  "en-light:download@390x844": {
+   "screens": 3.37,
+   "source": "scroll",
+   "evidence": "C:\\Users\\gabri\\ux-tools\\web\\cap\\w2r\\en-light\\download@390x844.png",
+   "list_page": false
+  },
+  "en-light:app@390x844": {
+   "screens": 1.84,
+   "source": "scroll",
+   "evidence": "C:\\Users\\gabri\\ux-tools\\web\\cap\\w2r\\en-light\\app@390x844.png",
+   "list_page": false
+  },
+  "en-light:not-a-page@390x844": {
+   "screens": 1.83,
+   "source": "scroll",
+   "evidence": "C:\\Users\\gabri\\ux-tools\\web\\cap\\w2r\\en-light\\not-a-page@390x844.png",
+   "list_page": false
+  },
+  "en-light:u-not-a-profile@390x844": {
+   "screens": 1,
+   "source": "scroll",
+   "evidence": "C:\\Users\\gabri\\ux-tools\\web\\cap\\w2r\\en-light\\u-not-a-profile@390x844.png",
+   "list_page": false
+  },
+  "en-dark:root@1440x900": {
+   "screens": 7.88,
+   "source": "scroll",
+   "evidence": "C:\\Users\\gabri\\ux-tools\\web\\cap\\w2r\\en-dark\\root@1440x900.png",
+   "list_page": true
+  },
+  "en-dark:calculator@1440x900": {
+   "screens": 1.46,
+   "source": "scroll",
+   "evidence": "C:\\Users\\gabri\\ux-tools\\web\\cap\\w2r\\en-dark\\calculator@1440x900.png",
+   "list_page": false
+  },
+  "en-dark:protein-calculator@1440x900": {
+   "screens": 1.46,
+   "source": "scroll",
+   "evidence": "C:\\Users\\gabri\\ux-tools\\web\\cap\\w2r\\en-dark\\protein-calculator@1440x900.png",
+   "list_page": false
+  },
+  "en-dark:macros-lose-180-lb@1440x900": {
+   "screens": 2.3,
+   "source": "scroll",
+   "evidence": "C:\\Users\\gabri\\ux-tools\\web\\cap\\w2r\\en-dark\\macros-lose-180-lb@1440x900.png",
+   "list_page": true
+  },
+  "en-dark:macros-gain-150-lb@1440x900": {
+   "screens": 2.24,
+   "source": "scroll",
+   "evidence": "C:\\Users\\gabri\\ux-tools\\web\\cap\\w2r\\en-dark\\macros-gain-150-lb@1440x900.png",
+   "list_page": true
+  },
+  "en-dark:faq@1440x900": {
+   "screens": 1.73,
+   "source": "scroll",
+   "evidence": "C:\\Users\\gabri\\ux-tools\\web\\cap\\w2r\\en-dark\\faq@1440x900.png",
+   "list_page": true
+  },
+  "en-dark:vs-myfitnesspal@1440x900": {
+   "screens": 3.09,
+   "source": "scroll",
+   "evidence": "C:\\Users\\gabri\\ux-tools\\web\\cap\\w2r\\en-dark\\vs-myfitnesspal@1440x900.png",
+   "list_page": true
+  },
+  "en-dark:vs-calai@1440x900": {
+   "screens": 2.6,
+   "source": "scroll",
+   "evidence": "C:\\Users\\gabri\\ux-tools\\web\\cap\\w2r\\en-dark\\vs-calai@1440x900.png",
+   "list_page": true
+  },
+  "en-dark:vs-macrofactor@1440x900": {
+   "screens": 2.88,
+   "source": "scroll",
+   "evidence": "C:\\Users\\gabri\\ux-tools\\web\\cap\\w2r\\en-dark\\vs-macrofactor@1440x900.png",
+   "list_page": true
+  },
+  "en-dark:vs-cronometer@1440x900": {
+   "screens": 3.15,
+   "source": "scroll",
+   "evidence": "C:\\Users\\gabri\\ux-tools\\web\\cap\\w2r\\en-dark\\vs-cronometer@1440x900.png",
+   "list_page": true
+  },
+  "en-dark:vs-loseit@1440x900": {
+   "screens": 3.03,
+   "source": "scroll",
+   "evidence": "C:\\Users\\gabri\\ux-tools\\web\\cap\\w2r\\en-dark\\vs-loseit@1440x900.png",
+   "list_page": true
+  },
+  "en-dark:transformations@1440x900": {
+   "screens": 1.38,
+   "source": "scroll",
+   "evidence": "C:\\Users\\gabri\\ux-tools\\web\\cap\\w2r\\en-dark\\transformations@1440x900.png",
+   "list_page": false
+  },
+  "en-dark:changelog@1440x900": {
+   "screens": 3.15,
+   "source": "scroll",
+   "evidence": "C:\\Users\\gabri\\ux-tools\\web\\cap\\w2r\\en-dark\\changelog@1440x900.png",
+   "list_page": true
+  },
+  "en-dark:status@1440x900": {
+   "screens": 1.39,
+   "source": "scroll",
+   "evidence": "C:\\Users\\gabri\\ux-tools\\web\\cap\\w2r\\en-dark\\status@1440x900.png",
+   "list_page": false
+  },
+  "en-dark:privacy@1440x900": {
+   "screens": 10.88,
+   "source": "scroll",
+   "evidence": "C:\\Users\\gabri\\ux-tools\\web\\cap\\w2r\\en-dark\\privacy@1440x900.png",
+   "list_page": true
+  },
+  "en-dark:terms@1440x900": {
+   "screens": 4.71,
+   "source": "scroll",
+   "evidence": "C:\\Users\\gabri\\ux-tools\\web\\cap\\w2r\\en-dark\\terms@1440x900.png",
+   "list_page": true
+  },
+  "en-dark:support@1440x900": {
+   "screens": 1.72,
+   "source": "scroll",
+   "evidence": "C:\\Users\\gabri\\ux-tools\\web\\cap\\w2r\\en-dark\\support@1440x900.png",
+   "list_page": false
+  },
+  "en-dark:download@1440x900": {
+   "screens": 1.52,
+   "source": "scroll",
+   "evidence": "C:\\Users\\gabri\\ux-tools\\web\\cap\\w2r\\en-dark\\download@1440x900.png",
+   "list_page": false
+  },
+  "en-dark:app@1440x900": {
+   "screens": 1.25,
+   "source": "scroll",
+   "evidence": "C:\\Users\\gabri\\ux-tools\\web\\cap\\w2r\\en-dark\\app@1440x900.png",
+   "list_page": false
+  },
+  "en-dark:not-a-page@1440x900": {
+   "screens": 1.19,
+   "source": "scroll",
+   "evidence": "C:\\Users\\gabri\\ux-tools\\web\\cap\\w2r\\en-dark\\not-a-page@1440x900.png",
+   "list_page": false
+  },
+  "en-dark:u-not-a-profile@1440x900": {
+   "screens": 1,
+   "source": "scroll",
+   "evidence": "C:\\Users\\gabri\\ux-tools\\web\\cap\\w2r\\en-dark\\u-not-a-profile@1440x900.png",
+   "list_page": false
+  },
+  "en-dark:root@390x844": {
+   "screens": 12.91,
+   "source": "scroll",
+   "evidence": "C:\\Users\\gabri\\ux-tools\\web\\cap\\w2r\\en-dark\\root@390x844.png",
+   "list_page": true
+  },
+  "en-dark:calculator@390x844": {
+   "screens": 3.2,
+   "source": "scroll",
+   "evidence": "C:\\Users\\gabri\\ux-tools\\web\\cap\\w2r\\en-dark\\calculator@390x844.png",
+   "list_page": false
+  },
+  "en-dark:protein-calculator@390x844": {
+   "screens": 3.44,
+   "source": "scroll",
+   "evidence": "C:\\Users\\gabri\\ux-tools\\web\\cap\\w2r\\en-dark\\protein-calculator@390x844.png",
+   "list_page": false
+  },
+  "en-dark:macros-lose-180-lb@390x844": {
+   "screens": 3.07,
+   "source": "scroll",
+   "evidence": "C:\\Users\\gabri\\ux-tools\\web\\cap\\w2r\\en-dark\\macros-lose-180-lb@390x844.png",
+   "list_page": true
+  },
+  "en-dark:macros-gain-150-lb@390x844": {
+   "screens": 3.07,
+   "source": "scroll",
+   "evidence": "C:\\Users\\gabri\\ux-tools\\web\\cap\\w2r\\en-dark\\macros-gain-150-lb@390x844.png",
+   "list_page": true
+  },
+  "en-dark:faq@390x844": {
+   "screens": 3.16,
+   "source": "scroll",
+   "evidence": "C:\\Users\\gabri\\ux-tools\\web\\cap\\w2r\\en-dark\\faq@390x844.png",
+   "list_page": true
+  },
+  "en-dark:vs-myfitnesspal@390x844": {
+   "screens": 5.83,
+   "source": "scroll",
+   "evidence": "C:\\Users\\gabri\\ux-tools\\web\\cap\\w2r\\en-dark\\vs-myfitnesspal@390x844.png",
+   "list_page": true
+  },
+  "en-dark:vs-calai@390x844": {
+   "screens": 4.31,
+   "source": "scroll",
+   "evidence": "C:\\Users\\gabri\\ux-tools\\web\\cap\\w2r\\en-dark\\vs-calai@390x844.png",
+   "list_page": true
+  },
+  "en-dark:vs-macrofactor@390x844": {
+   "screens": 5.33,
+   "source": "scroll",
+   "evidence": "C:\\Users\\gabri\\ux-tools\\web\\cap\\w2r\\en-dark\\vs-macrofactor@390x844.png",
+   "list_page": true
+  },
+  "en-dark:vs-cronometer@390x844": {
+   "screens": 5.7,
+   "source": "scroll",
+   "evidence": "C:\\Users\\gabri\\ux-tools\\web\\cap\\w2r\\en-dark\\vs-cronometer@390x844.png",
+   "list_page": true
+  },
+  "en-dark:vs-loseit@390x844": {
+   "screens": 5.55,
+   "source": "scroll",
+   "evidence": "C:\\Users\\gabri\\ux-tools\\web\\cap\\w2r\\en-dark\\vs-loseit@390x844.png",
+   "list_page": true
+  },
+  "en-dark:transformations@390x844": {
+   "screens": 2.15,
+   "source": "scroll",
+   "evidence": "C:\\Users\\gabri\\ux-tools\\web\\cap\\w2r\\en-dark\\transformations@390x844.png",
+   "list_page": false
+  },
+  "en-dark:changelog@390x844": {
+   "screens": 5.15,
+   "source": "scroll",
+   "evidence": "C:\\Users\\gabri\\ux-tools\\web\\cap\\w2r\\en-dark\\changelog@390x844.png",
+   "list_page": true
+  },
+  "en-dark:status@390x844": {
+   "screens": 2.15,
+   "source": "scroll",
+   "evidence": "C:\\Users\\gabri\\ux-tools\\web\\cap\\w2r\\en-dark\\status@390x844.png",
+   "list_page": false
+  },
+  "en-dark:privacy@390x844": {
+   "screens": 19.92,
+   "source": "scroll",
+   "evidence": "C:\\Users\\gabri\\ux-tools\\web\\cap\\w2r\\en-dark\\privacy@390x844.png",
+   "list_page": true
+  },
+  "en-dark:terms@390x844": {
+   "screens": 8.22,
+   "source": "scroll",
+   "evidence": "C:\\Users\\gabri\\ux-tools\\web\\cap\\w2r\\en-dark\\terms@390x844.png",
+   "list_page": true
+  },
+  "en-dark:support@390x844": {
+   "screens": 3.76,
+   "source": "scroll",
+   "evidence": "C:\\Users\\gabri\\ux-tools\\web\\cap\\w2r\\en-dark\\support@390x844.png",
+   "list_page": false
+  },
+  "en-dark:download@390x844": {
+   "screens": 3.37,
+   "source": "scroll",
+   "evidence": "C:\\Users\\gabri\\ux-tools\\web\\cap\\w2r\\en-dark\\download@390x844.png",
+   "list_page": false
+  },
+  "en-dark:app@390x844": {
+   "screens": 1.84,
+   "source": "scroll",
+   "evidence": "C:\\Users\\gabri\\ux-tools\\web\\cap\\w2r\\en-dark\\app@390x844.png",
+   "list_page": false
+  },
+  "en-dark:not-a-page@390x844": {
+   "screens": 1.83,
+   "source": "scroll",
+   "evidence": "C:\\Users\\gabri\\ux-tools\\web\\cap\\w2r\\en-dark\\not-a-page@390x844.png",
+   "list_page": false
+  },
+  "en-dark:u-not-a-profile@390x844": {
+   "screens": 1,
+   "source": "scroll",
+   "evidence": "C:\\Users\\gabri\\ux-tools\\web\\cap\\w2r\\en-dark\\u-not-a-profile@390x844.png",
+   "list_page": false
+  },
+  "es-light:es@1440x900": {
+   "screens": 7.98,
+   "source": "scroll",
+   "evidence": "C:\\Users\\gabri\\ux-tools\\web\\cap\\w2r\\es-light\\es@1440x900.png",
+   "list_page": true
+  },
+  "es-light:es-calculator@1440x900": {
+   "screens": 1.49,
+   "source": "scroll",
+   "evidence": "C:\\Users\\gabri\\ux-tools\\web\\cap\\w2r\\es-light\\es-calculator@1440x900.png",
+   "list_page": false
+  },
+  "es-light:es-protein-calculator@1440x900": {
+   "screens": 1.57,
+   "source": "scroll",
+   "evidence": "C:\\Users\\gabri\\ux-tools\\web\\cap\\w2r\\es-light\\es-protein-calculator@1440x900.png",
+   "list_page": false
+  },
+  "es-light:es-macros-maintain-160-lb@1440x900": {
+   "screens": 2.47,
+   "source": "scroll",
+   "evidence": "C:\\Users\\gabri\\ux-tools\\web\\cap\\w2r\\es-light\\es-macros-maintain-160-lb@1440x900.png",
+   "list_page": true
+  },
+  "es-light:es-faq@1440x900": {
+   "screens": 1.76,
+   "source": "scroll",
+   "evidence": "C:\\Users\\gabri\\ux-tools\\web\\cap\\w2r\\es-light\\es-faq@1440x900.png",
+   "list_page": true
+  },
+  "es-light:es-vs-myfitnesspal@1440x900": {
+   "screens": 3.38,
+   "source": "scroll",
+   "evidence": "C:\\Users\\gabri\\ux-tools\\web\\cap\\w2r\\es-light\\es-vs-myfitnesspal@1440x900.png",
+   "list_page": true
+  },
+  "es-light:es-vs-calai@1440x900": {
+   "screens": 2.72,
+   "source": "scroll",
+   "evidence": "C:\\Users\\gabri\\ux-tools\\web\\cap\\w2r\\es-light\\es-vs-calai@1440x900.png",
+   "list_page": true
+  },
+  "es-light:es-vs-macrofactor@1440x900": {
+   "screens": 3.11,
+   "source": "scroll",
+   "evidence": "C:\\Users\\gabri\\ux-tools\\web\\cap\\w2r\\es-light\\es-vs-macrofactor@1440x900.png",
+   "list_page": true
+  },
+  "es-light:es-vs-cronometer@1440x900": {
+   "screens": 3.25,
+   "source": "scroll",
+   "evidence": "C:\\Users\\gabri\\ux-tools\\web\\cap\\w2r\\es-light\\es-vs-cronometer@1440x900.png",
+   "list_page": true
+  },
+  "es-light:es-vs-loseit@1440x900": {
+   "screens": 3.21,
+   "source": "scroll",
+   "evidence": "C:\\Users\\gabri\\ux-tools\\web\\cap\\w2r\\es-light\\es-vs-loseit@1440x900.png",
+   "list_page": true
+  },
+  "es-light:es-transformations@1440x900": {
+   "screens": 1.45,
+   "source": "scroll",
+   "evidence": "C:\\Users\\gabri\\ux-tools\\web\\cap\\w2r\\es-light\\es-transformations@1440x900.png",
+   "list_page": false
+  },
+  "es-light:es-changelog@1440x900": {
+   "screens": 3.32,
+   "source": "scroll",
+   "evidence": "C:\\Users\\gabri\\ux-tools\\web\\cap\\w2r\\es-light\\es-changelog@1440x900.png",
+   "list_page": true
+  },
+  "es-light:es-status@1440x900": {
+   "screens": 1.46,
+   "source": "scroll",
+   "evidence": "C:\\Users\\gabri\\ux-tools\\web\\cap\\w2r\\es-light\\es-status@1440x900.png",
+   "list_page": false
+  },
+  "es-light:es-privacy@1440x900": {
+   "screens": 11.61,
+   "source": "scroll",
+   "evidence": "C:\\Users\\gabri\\ux-tools\\web\\cap\\w2r\\es-light\\es-privacy@1440x900.png",
+   "list_page": true
+  },
+  "es-light:es-terms@1440x900": {
+   "screens": 5.12,
+   "source": "scroll",
+   "evidence": "C:\\Users\\gabri\\ux-tools\\web\\cap\\w2r\\es-light\\es-terms@1440x900.png",
+   "list_page": true
+  },
+  "es-light:es-support@1440x900": {
+   "screens": 1.88,
+   "source": "scroll",
+   "evidence": "C:\\Users\\gabri\\ux-tools\\web\\cap\\w2r\\es-light\\es-support@1440x900.png",
+   "list_page": false
+  },
+  "es-light:es-download@1440x900": {
+   "screens": 1.66,
+   "source": "scroll",
+   "evidence": "C:\\Users\\gabri\\ux-tools\\web\\cap\\w2r\\es-light\\es-download@1440x900.png",
+   "list_page": false
+  },
+  "es-light:es-app@1440x900": {
+   "screens": 1.32,
+   "source": "scroll",
+   "evidence": "C:\\Users\\gabri\\ux-tools\\web\\cap\\w2r\\es-light\\es-app@1440x900.png",
+   "list_page": false
+  },
+  "es-light:es-not-a-page@1440x900": {
+   "screens": 1.26,
+   "source": "scroll",
+   "evidence": "C:\\Users\\gabri\\ux-tools\\web\\cap\\w2r\\es-light\\es-not-a-page@1440x900.png",
+   "list_page": false
+  },
+  "es-light:es@390x844": {
+   "screens": 13.09,
+   "source": "scroll",
+   "evidence": "C:\\Users\\gabri\\ux-tools\\web\\cap\\w2r\\es-light\\es@390x844.png",
+   "list_page": true
+  },
+  "es-light:es-calculator@390x844": {
+   "screens": 3.3,
+   "source": "scroll",
+   "evidence": "C:\\Users\\gabri\\ux-tools\\web\\cap\\w2r\\es-light\\es-calculator@390x844.png",
+   "list_page": false
+  },
+  "es-light:es-protein-calculator@390x844": {
+   "screens": 3.54,
+   "source": "scroll",
+   "evidence": "C:\\Users\\gabri\\ux-tools\\web\\cap\\w2r\\es-light\\es-protein-calculator@390x844.png",
+   "list_page": false
+  },
+  "es-light:es-macros-maintain-160-lb@390x844": {
+   "screens": 3.41,
+   "source": "scroll",
+   "evidence": "C:\\Users\\gabri\\ux-tools\\web\\cap\\w2r\\es-light\\es-macros-maintain-160-lb@390x844.png",
+   "list_page": true
+  },
+  "es-light:es-faq@390x844": {
+   "screens": 3.25,
+   "source": "scroll",
+   "evidence": "C:\\Users\\gabri\\ux-tools\\web\\cap\\w2r\\es-light\\es-faq@390x844.png",
+   "list_page": true
+  },
+  "es-light:es-vs-myfitnesspal@390x844": {
+   "screens": 6.27,
+   "source": "scroll",
+   "evidence": "C:\\Users\\gabri\\ux-tools\\web\\cap\\w2r\\es-light\\es-vs-myfitnesspal@390x844.png",
+   "list_page": true
+  },
+  "es-light:es-vs-calai@390x844": {
+   "screens": 4.55,
+   "source": "scroll",
+   "evidence": "C:\\Users\\gabri\\ux-tools\\web\\cap\\w2r\\es-light\\es-vs-calai@390x844.png",
+   "list_page": true
+  },
+  "es-light:es-vs-macrofactor@390x844": {
+   "screens": 5.66,
+   "source": "scroll",
+   "evidence": "C:\\Users\\gabri\\ux-tools\\web\\cap\\w2r\\es-light\\es-vs-macrofactor@390x844.png",
+   "list_page": true
+  },
+  "es-light:es-vs-cronometer@390x844": {
+   "screens": 6.14,
+   "source": "scroll",
+   "evidence": "C:\\Users\\gabri\\ux-tools\\web\\cap\\w2r\\es-light\\es-vs-cronometer@390x844.png",
+   "list_page": true
+  },
+  "es-light:es-vs-loseit@390x844": {
+   "screens": 5.82,
+   "source": "scroll",
+   "evidence": "C:\\Users\\gabri\\ux-tools\\web\\cap\\w2r\\es-light\\es-vs-loseit@390x844.png",
+   "list_page": true
+  },
+  "es-light:es-transformations@390x844": {
+   "screens": 2.2,
+   "source": "scroll",
+   "evidence": "C:\\Users\\gabri\\ux-tools\\web\\cap\\w2r\\es-light\\es-transformations@390x844.png",
+   "list_page": false
+  },
+  "es-light:es-changelog@390x844": {
+   "screens": 5.61,
+   "source": "scroll",
+   "evidence": "C:\\Users\\gabri\\ux-tools\\web\\cap\\w2r\\es-light\\es-changelog@390x844.png",
+   "list_page": true
+  },
+  "es-light:es-status@390x844": {
+   "screens": 2.29,
+   "source": "scroll",
+   "evidence": "C:\\Users\\gabri\\ux-tools\\web\\cap\\w2r\\es-light\\es-status@390x844.png",
+   "list_page": false
+  },
+  "es-light:es-privacy@390x844": {
+   "screens": 21.67,
+   "source": "scroll",
+   "evidence": "C:\\Users\\gabri\\ux-tools\\web\\cap\\w2r\\es-light\\es-privacy@390x844.png",
+   "list_page": true
+  },
+  "es-light:es-terms@390x844": {
+   "screens": 9.05,
+   "source": "scroll",
+   "evidence": "C:\\Users\\gabri\\ux-tools\\web\\cap\\w2r\\es-light\\es-terms@390x844.png",
+   "list_page": true
+  },
+  "es-light:es-support@390x844": {
+   "screens": 3.9,
+   "source": "scroll",
+   "evidence": "C:\\Users\\gabri\\ux-tools\\web\\cap\\w2r\\es-light\\es-support@390x844.png",
+   "list_page": false
+  },
+  "es-light:es-download@390x844": {
+   "screens": 3.66,
+   "source": "scroll",
+   "evidence": "C:\\Users\\gabri\\ux-tools\\web\\cap\\w2r\\es-light\\es-download@390x844.png",
+   "list_page": false
+  },
+  "es-light:es-app@390x844": {
+   "screens": 1.95,
+   "source": "scroll",
+   "evidence": "C:\\Users\\gabri\\ux-tools\\web\\cap\\w2r\\es-light\\es-app@390x844.png",
+   "list_page": false
+  },
+  "es-light:es-not-a-page@390x844": {
+   "screens": 1.87,
+   "source": "scroll",
+   "evidence": "C:\\Users\\gabri\\ux-tools\\web\\cap\\w2r\\es-light\\es-not-a-page@390x844.png",
+   "list_page": false
+  },
+  "es-dark:es@1440x900": {
+   "screens": 7.98,
+   "source": "scroll",
+   "evidence": "C:\\Users\\gabri\\ux-tools\\web\\cap\\w2r\\es-dark\\es@1440x900.png",
+   "list_page": true
+  },
+  "es-dark:es-calculator@1440x900": {
+   "screens": 1.49,
+   "source": "scroll",
+   "evidence": "C:\\Users\\gabri\\ux-tools\\web\\cap\\w2r\\es-dark\\es-calculator@1440x900.png",
+   "list_page": false
+  },
+  "es-dark:es-protein-calculator@1440x900": {
+   "screens": 1.57,
+   "source": "scroll",
+   "evidence": "C:\\Users\\gabri\\ux-tools\\web\\cap\\w2r\\es-dark\\es-protein-calculator@1440x900.png",
+   "list_page": false
+  },
+  "es-dark:es-macros-maintain-160-lb@1440x900": {
+   "screens": 2.47,
+   "source": "scroll",
+   "evidence": "C:\\Users\\gabri\\ux-tools\\web\\cap\\w2r\\es-dark\\es-macros-maintain-160-lb@1440x900.png",
+   "list_page": true
+  },
+  "es-dark:es-faq@1440x900": {
+   "screens": 1.76,
+   "source": "scroll",
+   "evidence": "C:\\Users\\gabri\\ux-tools\\web\\cap\\w2r\\es-dark\\es-faq@1440x900.png",
+   "list_page": true
+  },
+  "es-dark:es-vs-myfitnesspal@1440x900": {
+   "screens": 3.38,
+   "source": "scroll",
+   "evidence": "C:\\Users\\gabri\\ux-tools\\web\\cap\\w2r\\es-dark\\es-vs-myfitnesspal@1440x900.png",
+   "list_page": true
+  },
+  "es-dark:es-vs-calai@1440x900": {
+   "screens": 2.72,
+   "source": "scroll",
+   "evidence": "C:\\Users\\gabri\\ux-tools\\web\\cap\\w2r\\es-dark\\es-vs-calai@1440x900.png",
+   "list_page": true
+  },
+  "es-dark:es-vs-macrofactor@1440x900": {
+   "screens": 3.11,
+   "source": "scroll",
+   "evidence": "C:\\Users\\gabri\\ux-tools\\web\\cap\\w2r\\es-dark\\es-vs-macrofactor@1440x900.png",
+   "list_page": true
+  },
+  "es-dark:es-vs-cronometer@1440x900": {
+   "screens": 3.25,
+   "source": "scroll",
+   "evidence": "C:\\Users\\gabri\\ux-tools\\web\\cap\\w2r\\es-dark\\es-vs-cronometer@1440x900.png",
+   "list_page": true
+  },
+  "es-dark:es-vs-loseit@1440x900": {
+   "screens": 3.21,
+   "source": "scroll",
+   "evidence": "C:\\Users\\gabri\\ux-tools\\web\\cap\\w2r\\es-dark\\es-vs-loseit@1440x900.png",
+   "list_page": true
+  },
+  "es-dark:es-transformations@1440x900": {
+   "screens": 1.45,
+   "source": "scroll",
+   "evidence": "C:\\Users\\gabri\\ux-tools\\web\\cap\\w2r\\es-dark\\es-transformations@1440x900.png",
+   "list_page": false
+  },
+  "es-dark:es-changelog@1440x900": {
+   "screens": 3.32,
+   "source": "scroll",
+   "evidence": "C:\\Users\\gabri\\ux-tools\\web\\cap\\w2r\\es-dark\\es-changelog@1440x900.png",
+   "list_page": true
+  },
+  "es-dark:es-status@1440x900": {
+   "screens": 1.46,
+   "source": "scroll",
+   "evidence": "C:\\Users\\gabri\\ux-tools\\web\\cap\\w2r\\es-dark\\es-status@1440x900.png",
+   "list_page": false
+  },
+  "es-dark:es-privacy@1440x900": {
+   "screens": 11.61,
+   "source": "scroll",
+   "evidence": "C:\\Users\\gabri\\ux-tools\\web\\cap\\w2r\\es-dark\\es-privacy@1440x900.png",
+   "list_page": true
+  },
+  "es-dark:es-terms@1440x900": {
+   "screens": 5.12,
+   "source": "scroll",
+   "evidence": "C:\\Users\\gabri\\ux-tools\\web\\cap\\w2r\\es-dark\\es-terms@1440x900.png",
+   "list_page": true
+  },
+  "es-dark:es-support@1440x900": {
+   "screens": 1.88,
+   "source": "scroll",
+   "evidence": "C:\\Users\\gabri\\ux-tools\\web\\cap\\w2r\\es-dark\\es-support@1440x900.png",
+   "list_page": false
+  },
+  "es-dark:es-download@1440x900": {
+   "screens": 1.66,
+   "source": "scroll",
+   "evidence": "C:\\Users\\gabri\\ux-tools\\web\\cap\\w2r\\es-dark\\es-download@1440x900.png",
+   "list_page": false
+  },
+  "es-dark:es-app@1440x900": {
+   "screens": 1.32,
+   "source": "scroll",
+   "evidence": "C:\\Users\\gabri\\ux-tools\\web\\cap\\w2r\\es-dark\\es-app@1440x900.png",
+   "list_page": false
+  },
+  "es-dark:es-not-a-page@1440x900": {
+   "screens": 1.26,
+   "source": "scroll",
+   "evidence": "C:\\Users\\gabri\\ux-tools\\web\\cap\\w2r\\es-dark\\es-not-a-page@1440x900.png",
+   "list_page": false
+  },
+  "es-dark:es@390x844": {
+   "screens": 13.09,
+   "source": "scroll",
+   "evidence": "C:\\Users\\gabri\\ux-tools\\web\\cap\\w2r\\es-dark\\es@390x844.png",
+   "list_page": true
+  },
+  "es-dark:es-calculator@390x844": {
+   "screens": 3.3,
+   "source": "scroll",
+   "evidence": "C:\\Users\\gabri\\ux-tools\\web\\cap\\w2r\\es-dark\\es-calculator@390x844.png",
+   "list_page": false
+  },
+  "es-dark:es-protein-calculator@390x844": {
+   "screens": 3.54,
+   "source": "scroll",
+   "evidence": "C:\\Users\\gabri\\ux-tools\\web\\cap\\w2r\\es-dark\\es-protein-calculator@390x844.png",
+   "list_page": false
+  },
+  "es-dark:es-macros-maintain-160-lb@390x844": {
+   "screens": 3.41,
+   "source": "scroll",
+   "evidence": "C:\\Users\\gabri\\ux-tools\\web\\cap\\w2r\\es-dark\\es-macros-maintain-160-lb@390x844.png",
+   "list_page": true
+  },
+  "es-dark:es-faq@390x844": {
+   "screens": 3.25,
+   "source": "scroll",
+   "evidence": "C:\\Users\\gabri\\ux-tools\\web\\cap\\w2r\\es-dark\\es-faq@390x844.png",
+   "list_page": true
+  },
+  "es-dark:es-vs-myfitnesspal@390x844": {
+   "screens": 6.27,
+   "source": "scroll",
+   "evidence": "C:\\Users\\gabri\\ux-tools\\web\\cap\\w2r\\es-dark\\es-vs-myfitnesspal@390x844.png",
+   "list_page": true
+  },
+  "es-dark:es-vs-calai@390x844": {
+   "screens": 4.55,
+   "source": "scroll",
+   "evidence": "C:\\Users\\gabri\\ux-tools\\web\\cap\\w2r\\es-dark\\es-vs-calai@390x844.png",
+   "list_page": true
+  },
+  "es-dark:es-vs-macrofactor@390x844": {
+   "screens": 5.66,
+   "source": "scroll",
+   "evidence": "C:\\Users\\gabri\\ux-tools\\web\\cap\\w2r\\es-dark\\es-vs-macrofactor@390x844.png",
+   "list_page": true
+  },
+  "es-dark:es-vs-cronometer@390x844": {
+   "screens": 6.14,
+   "source": "scroll",
+   "evidence": "C:\\Users\\gabri\\ux-tools\\web\\cap\\w2r\\es-dark\\es-vs-cronometer@390x844.png",
+   "list_page": true
+  },
+  "es-dark:es-vs-loseit@390x844": {
+   "screens": 5.82,
+   "source": "scroll",
+   "evidence": "C:\\Users\\gabri\\ux-tools\\web\\cap\\w2r\\es-dark\\es-vs-loseit@390x844.png",
+   "list_page": true
+  },
+  "es-dark:es-transformations@390x844": {
+   "screens": 2.2,
+   "source": "scroll",
+   "evidence": "C:\\Users\\gabri\\ux-tools\\web\\cap\\w2r\\es-dark\\es-transformations@390x844.png",
+   "list_page": false
+  },
+  "es-dark:es-changelog@390x844": {
+   "screens": 5.61,
+   "source": "scroll",
+   "evidence": "C:\\Users\\gabri\\ux-tools\\web\\cap\\w2r\\es-dark\\es-changelog@390x844.png",
+   "list_page": true
+  },
+  "es-dark:es-status@390x844": {
+   "screens": 2.29,
+   "source": "scroll",
+   "evidence": "C:\\Users\\gabri\\ux-tools\\web\\cap\\w2r\\es-dark\\es-status@390x844.png",
+   "list_page": false
+  },
+  "es-dark:es-privacy@390x844": {
+   "screens": 21.67,
+   "source": "scroll",
+   "evidence": "C:\\Users\\gabri\\ux-tools\\web\\cap\\w2r\\es-dark\\es-privacy@390x844.png",
+   "list_page": true
+  },
+  "es-dark:es-terms@390x844": {
+   "screens": 9.05,
+   "source": "scroll",
+   "evidence": "C:\\Users\\gabri\\ux-tools\\web\\cap\\w2r\\es-dark\\es-terms@390x844.png",
+   "list_page": true
+  },
+  "es-dark:es-support@390x844": {
+   "screens": 3.9,
+   "source": "scroll",
+   "evidence": "C:\\Users\\gabri\\ux-tools\\web\\cap\\w2r\\es-dark\\es-support@390x844.png",
+   "list_page": false
+  },
+  "es-dark:es-download@390x844": {
+   "screens": 3.66,
+   "source": "scroll",
+   "evidence": "C:\\Users\\gabri\\ux-tools\\web\\cap\\w2r\\es-dark\\es-download@390x844.png",
+   "list_page": false
+  },
+  "es-dark:es-app@390x844": {
+   "screens": 1.95,
+   "source": "scroll",
+   "evidence": "C:\\Users\\gabri\\ux-tools\\web\\cap\\w2r\\es-dark\\es-app@390x844.png",
+   "list_page": false
+  },
+  "es-dark:es-not-a-page@390x844": {
+   "screens": 1.87,
+   "source": "scroll",
+   "evidence": "C:\\Users\\gabri\\ux-tools\\web\\cap\\w2r\\es-dark\\es-not-a-page@390x844.png",
+   "list_page": false
+  }
+ },
+ "page_length_after_fixes_1440": {
+  "calculator@1440x900": 1.38,
+  "protein-calculator@1440x900": 1.38,
+  "macros-lose-180-lb@1440x900": 2.25,
+  "macros-gain-150-lb@1440x900": 2.15,
+  "root@1440x900": 7.55,
+  "faq@1440x900": 1.68,
+  "vs-myfitnesspal@1440x900": 2.96,
+  "vs-calai@1440x900": 2.41,
+  "vs-macrofactor@1440x900": 2.79,
+  "vs-cronometer@1440x900": 2.94,
+  "vs-loseit@1440x900": 2.85,
+  "transformations@1440x900": 1.38,
+  "changelog@1440x900": 2.96,
+  "status@1440x900": 1.38,
+  "support@1440x900": 1.47,
+  "terms@1440x900": 4.43,
+  "download@1440x900": 1.39,
+  "privacy@1440x900": 10.17,
+  "app@1440x900": 1.2,
+  "not-a-page@1440x900": 1.17,
+  "es-calculator@1440x900": 1.42,
+  "es-protein-calculator@1440x900": 1.42,
+  "es-macros-maintain-160-lb@1440x900": 2.3,
+  "es@1440x900": 7.62,
+  "es-faq@1440x900": 1.71,
+  "es-vs-myfitnesspal@1440x900": 3.12,
+  "es-vs-calai@1440x900": 2.5,
+  "es-vs-macrofactor@1440x900": 2.9,
+  "es-vs-cronometer@1440x900": 3.02,
+  "es-vs-loseit@1440x900": 3.02,
+  "es-transformations@1440x900": 1.41,
+  "es-changelog@1440x900": 3.05,
+  "es-status@1440x900": 1.41,
+  "es-support@1440x900": 1.48,
+  "es-terms@1440x900": 4.78,
+  "es-download@1440x900": 1.49,
+  "es-app@1440x900": 1.27,
+  "es-not-a-page@1440x900": 1.14,
+  "es-privacy@1440x900": 10.91
+ },
+ "audits": {
+  "axe": {
+   "errors": 0,
+   "report": "cap/w2r/*/findings.jsonl (capture); cap/w2rfix after fixes: 0"
+  },
+  "lighthouse_lab_after_fixes": {
+   "/": {
+    "scores": {
+     "performance": 66,
+     "accessibility": 100,
+     "best-practices": 100,
+     "seo": 100,
+     "agentic-browsing": 100
+    },
+    "lcp_s": 6.0,
+    "cls": 0.014,
+    "tbt_ms": 286
+   },
+   "/calculator": {
+    "scores": {
+     "performance": 71,
+     "accessibility": 100,
+     "best-practices": 100,
+     "seo": 100,
+     "agentic-browsing": 100
+    },
+    "lcp_s": 5.5,
+    "cls": 0,
+    "tbt_ms": 364
+   },
+   "/macros/lose/180-lb": {
+    "scores": {
+     "performance": 73,
+     "accessibility": 100,
+     "best-practices": 100,
+     "seo": 100,
+     "agentic-browsing": 100
+    },
+    "lcp_s": 4.7,
+    "cls": 0,
+    "tbt_ms": 399
+   }
+  }
+ },
+ "readability": {
+  "engine": "builtin",
+  "measured": "after fixes",
+  "en": {
+   "strings": 460,
+   "flesch_reading_ease": 74.6,
+   "long_sentences": 4
+  },
+  "es": {
+   "strings": 460,
+   "szigriszt_pazos": 74.3,
+   "long_sentences": 6
+  },
+  "locale_parity": "463 = 463 keys, 0 missing"
+ },
+ "compliance": {
+  "pass": 14,
+  "fail": 7,
+  "not_tested": 5,
+  "failed_rules": [
+   "N-FIGURE",
+   "A-1.3.1",
+   "A-1.4.4",
+   "M-LEN-1",
+   "M-LEN-2",
+   "X-ignia-web-03",
+   "X-ignia-web-04"
+  ]
+ },
+ "walkthrough": {
+  "1 New-Year visitor, phone 390": {
+   "steps": 3,
+   "failures": 1,
+   "completed": true
+  },
+  "4 es-PR visitor, phone 390": {
+   "steps": 3,
+   "failures": 1,
+   "completed": true
+  },
+  "2 calculator user, phone 390": {
+   "steps": 5,
+   "failures": 1,
+   "completed": true
+  },
+  "4 es-PR visitor, phone 390 (calculator)": {
+   "steps": 5,
+   "failures": 1,
+   "completed": true
+  },
+  "3 keyboard user, 1440": {
+   "steps": 4,
+   "failures": 1,
+   "completed": true
+  },
+  "B persona 1": {
+   "steps": 6,
+   "failures": 0,
+   "completed": true
+  },
+  "B persona 2": {
+   "steps": 3,
+   "failures": 0,
+   "completed": true
+  },
+  "B persona 3": {
+   "steps": 9,
+   "failures": 0,
+   "completed": true
+  }
+ },
+ "scores": {
+  "criteria": {
+   "C1": 7.21,
+   "C2": 7.61,
+   "C3": 9.02,
+   "C4": 8.8,
+   "C5": 8.0,
+   "C6": 9.5,
+   "C7": 8.0,
+   "C8": 9.7,
+   "C9": 9.3,
+   "C10": 10.0,
+   "C11": 9.21,
+   "C12": 8.2
+  },
+  "judged": 86.7,
+  "caps_applied": [
+   "C1 (reviewer B): N-FIGURE"
+  ],
+  "by_reviewer": {
+   "A": 88.9,
+   "B": 83.2
+  },
+  "by_reviewer_criteria": {
+   "A": {
+    "C1": 8,
+    "C2": 8,
+    "C3": 10,
+    "C4": 9,
+    "C5": 8,
+    "C6": 9.5,
+    "C7": 8,
+    "C8": 9.5,
+    "C9": 9.5,
+    "C10": 10,
+    "C11": 10,
+    "C12": 8
+   },
+   "B": {
+    "C1": 6,
+    "C2": 7,
+    "C3": 7.5,
+    "C4": 8.5,
+    "C5": 8,
+    "C6": 9.5,
+    "C7": 8,
+    "C8": 10,
+    "C9": 9,
+    "C10": 10,
+    "C11": 8,
+    "C12": 8.5
+   }
+  },
+  "weights": "A 8.5 (landing 3, calculator 2, macros 1, 404/retired 0.5, header/footer 2), B 5.5 (vs 1.5, faq 1, support 1, status/changelog/transformations/legal 0.5 each)",
+  "scored_before_fixes": true
+ }
+}
