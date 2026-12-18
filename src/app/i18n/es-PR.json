@@ -581,10 +581,13 @@
       "proof": "Más de {{n}} personas ya se registraron."
     },
     "shots": {
-      "today": "Pantalla Hoy de Ignia: calorías restantes, proteína y las comidas del día.",
-      "trends": "Pantalla Tendencias de Ignia: mantenimiento medido con tus propios registros y pesajes.",
-      "train": "Pantalla Entrenar de Ignia: una sesión con series, repeticiones y el próximo peso sugerido.",
-      "search": "Búsqueda de alimentos de Ignia: resultados de la base de datos en tu teléfono."
+      "today": "Pantalla Hoy de Ignia: quedan 867 kcal, los anillos de calorías y proteína, y un aviso de que tu mantenimiento ya está medido.",
+      "trainSession": "Entrenamiento en curso en Ignia: series de press de banca a 175 lb con repeticiones y RIR, y un cronómetro de descanso.",
+      "trends": "Pantalla Tendencias de Ignia: mantenimiento medido en 2,731 kcal con tus propios registros.",
+      "train": "Pantalla Entrenar de Ignia: tres entrenamientos en los últimos siete días y la próxima sesión lista.",
+      "search": "Búsqueda de alimentos de Ignia: resultados de pechuga de pollo con calorías y proteína por porción.",
+      "coach": "Coach de Ignia: preguntas sugeridas sobre tu progreso, contestadas con tus propios datos.",
+      "week": "Pantalla Tendencias de Ignia: cómo vas esta semana y tu presupuesto semanal de calorías contra tu meta."
     },
     "facts": {
       "label": "Ignia en cuatro números",

@@ -581,10 +581,13 @@
       "proof": "{{n}}+ people have already signed up."
     },
     "shots": {
-      "today": "Ignia's Today screen: calories left, protein and today's meals.",
-      "trends": "Ignia's Trends screen: maintenance measured from your own logs and weigh-ins.",
-      "train": "Ignia's Train screen: a lifting session with sets, reps and the suggested next weight.",
-      "search": "Ignia's food search: results from the food database on your phone."
+      "today": "Ignia's Today screen: 867 kcal left, the calorie and protein rings, and a card saying your maintenance is now measured.",
+      "trainSession": "Ignia's workout in progress: Bench Press sets at 175 lb with reps and RIR, and a rest timer.",
+      "trends": "Ignia's Trends screen: maintenance measured at 2,731 kcal from your own logs.",
+      "train": "Ignia's Train screen: three workouts in the last seven days and the next session ready to start.",
+      "search": "Ignia's food search: chicken breast results with calories and protein per serving.",
+      "coach": "Ignia's coach: suggested questions about your progress, answered from your own data.",
+      "week": "Ignia's Trends screen: where you stand this week and your weekly calorie budget against your target."
     },
     "facts": {
       "label": "Ignia in four numbers",

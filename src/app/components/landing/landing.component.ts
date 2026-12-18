@@ -1,10 +1,11 @@
-import { ChangeDetectionStrategy, Component, ElementRef, afterNextRender, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, afterNextRender, computed, inject, signal } from '@angular/core';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { Firestore, doc, getDoc } from '@angular/fire/firestore';
 import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
 import { TranslationService } from '../../services/translation.service';
 import { localizedPath } from '../../i18n/locale-path';
 import { AppScreenComponent } from '../site/app-screen.component';
+import { hasScreen, type ScreenId } from '../site/screens';
 import { StoreBadgesComponent } from '../site/store-badges.component';
 import { freshStartSeason } from '../site/season';
 import { VS_LINKS } from '../site/site-links';
@@ -59,8 +60,8 @@ import { VS_LINKS } from '../site/site-links';
         <div class="s-hero__visual">
           <div class="s-hero__glow" aria-hidden="true"></div>
           <div class="s-hero__phones">
-            <app-screen class="s-device--back" screen="trends" [alt]="t('home.shots.trends')" sizes="(max-width: 979px) 200px, 236px" />
-            <app-screen class="s-device--front" screen="today" [alt]="t('home.shots.today')" [priority]="true" sizes="(max-width: 979px) 240px, 280px" />
+            <app-screen class="s-device--back" [screen]="heroBack()" [alt]="t(heroBack() === 'train-session' ? 'home.shots.trainSession' : 'home.shots.week')" sizes="(max-width: 979px) 45vw, 220px" />
+            <app-screen class="s-device--front" screen="today-hero" [alt]="t('home.shots.today')" [priority]="true" sizes="(max-width: 979px) 52vw, 250px" />
           </div>
         </div>
       </div>
@@ -99,7 +100,7 @@ import { VS_LINKS } from '../site/site-links';
         </div>
         <div class="s-split__visual">
           <div class="s-hero__glow" aria-hidden="true"></div>
-          <app-screen screen="trends" [alt]="t('home.shots.trends')" sizes="(max-width: 600px) 70vw, 300px" />
+          <app-screen screen="trends-maintenance" [alt]="t('home.shots.trends')" sizes="(max-width: 600px) 70vw, 300px" />
         </div>
       </div>
     </section>
@@ -113,14 +114,14 @@ import { VS_LINKS } from '../site/site-links';
           <p class="s-lead">{{ t('home.included.lead') }}</p>
         </div>
         <ul class="s-bento s-reveal" role="list" style="list-style: none; margin: 0; padding: 0">
-          @for (f of tiles; track f.k) {
+          @for (f of tiles(); track f.k) {
             <li class="s-tile" [class.s-tile--wide]="f.wide" [class.s-tile--tall]="f.shot">
               <span class="s-tile__icon" aria-hidden="true" [innerHTML]="icons[f.icon]"></span>
               <h3>{{ t('home.included.' + f.k + 'Title') }}</h3>
               <p>{{ t('home.included.' + f.k + 'Body') }}</p>
               @if (f.shot) {
                 <div class="s-tile__shot">
-                  <app-screen [screen]="f.shot" [alt]="t('home.shots.' + f.shot)" sizes="230px" />
+                  <app-screen [screen]="f.shot" [alt]="t('home.shots.' + f.alt)" sizes="230px" />
                 </div>
               } @else {
                 <span class="s-tile__tag">{{ t('home.included.free') }}</span>
@@ -241,18 +242,33 @@ export class LandingComponent {
   protected readonly pledges = ['p1', 'p2', 'p3', 'p4'] as const;
   protected readonly wedgeRows = ['barcode', 'photo', 'progression', 'adaptive'] as const;
 
-  protected readonly tiles: ReadonlyArray<{ k: string; icon: keyof typeof ICONS; wide?: boolean; shot?: 'train' | 'search' }> = [
-    { k: 'train', icon: 'dumbbell', shot: 'train' },
+  /** Four columns × four rows at desktop: three tall tiles carry captures. */
+  private readonly allTiles: ReadonlyArray<{ k: string; icon: keyof typeof ICONS; wide?: boolean; shot?: ScreenId; alt?: string }> = [
+    { k: 'train', icon: 'dumbbell', shot: 'train-next-up', alt: 'train' },
     { k: 'scan', icon: 'camera' },
-    { k: 'search', icon: 'barcode' },
+    { k: 'search', icon: 'barcode', shot: 'add-food-search', alt: 'search' },
     { k: 'voice', icon: 'mic' },
+    { k: 'coach', icon: 'chat', shot: 'coach', alt: 'coach' },
     { k: 'protein', icon: 'target' },
-    { k: 'coach', icon: 'chat' },
     { k: 'fasting', icon: 'timer' },
-    { k: 'sync', icon: 'heart' },
-    { k: 'watch', icon: 'watch' },
+    { k: 'sync', icon: 'heart', wide: true },
+    { k: 'watch', icon: 'watch', wide: true },
     { k: 'import', icon: 'import', wide: true },
   ];
+
+  /** A tile shows its capture only when one exists in this language; without
+   *  it the tile goes wide instead of tall, so the grid still closes. */
+  protected readonly tiles = computed(() =>
+    this.allTiles.map((f) =>
+      f.shot && !hasScreen(f.shot, this.i18n.language()) ? { ...f, shot: undefined, wide: true } : f,
+    ),
+  );
+
+  /** Lifting behind Today in English; the weekly budget in Spanish until the
+   *  es-PR Train captures are redone (screens.ts). */
+  protected readonly heroBack = computed<ScreenId>(() =>
+    hasScreen('train-session', this.i18n.language()) ? 'train-session' : 'trends-week',
+  );
 
   protected readonly quickTargets = [
     { goal: 'lose', weight: 150 }, { goal: 'lose', weight: 180 }, { goal: 'lose', weight: 220 },

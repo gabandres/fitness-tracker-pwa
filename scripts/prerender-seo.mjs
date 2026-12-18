@@ -446,7 +446,7 @@ const FOOTER_STYLE = `<style>
   .ig-sm{--s-bg-2:#f3f1ec;--s-ink:#15120e;--s-ink-2:#48423a;--s-ink-3:#665f55;--s-line:#e7e3db;
     --s-font:'Geist',ui-sans-serif,system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
     border-top:1px solid var(--s-line);background:var(--s-bg-2);color:var(--s-ink-2);
-    font:15px/1.6 var(--s-font);padding:clamp(48px,7vw,80px) clamp(20px,5vw,40px) 40px}
+    font:14px/1.5 var(--s-font);padding:clamp(40px,5vw,56px) clamp(20px,5vw,40px) 28px}
   @media (prefers-color-scheme:dark){.ig-sm{--s-bg-2:#121110;--s-ink:#f6f3ee;--s-ink-2:#c8c1b6;--s-ink-3:#9d958a;--s-line:#26231f}}
   .ig-sm__in{max-width:1200px;margin:0 auto;display:grid;gap:32px 24px;grid-template-columns:repeat(2,minmax(0,1fr))}
   @media (min-width:900px){.ig-sm__in{grid-template-columns:1.4fr repeat(5,minmax(0,1fr))}}
@@ -458,9 +458,9 @@ const FOOTER_STYLE = `<style>
   .ig-sm ul{list-style:none;margin:0;padding:0;min-width:0}
   .ig-sm li{margin:0}
   .ig-sm h2{font-size:13px;font-weight:600;letter-spacing:.01em;color:var(--s-ink);margin:0 0 8px}
-  .ig-sm a{color:var(--s-ink-2);text-decoration:none;display:inline-flex;align-items:center;min-height:36px}
+  .ig-sm a{color:var(--s-ink-2);text-decoration:none;display:inline-flex;align-items:center;min-height:30px}
   .ig-sm a:hover{color:var(--s-ink);text-decoration:underline;text-underline-offset:3px}
-  .ig-sm__foot{max-width:1200px;margin:40px auto 0;padding-top:20px;border-top:1px solid var(--s-line);
+  .ig-sm__foot{max-width:1200px;margin:28px auto 0;padding-top:20px;border-top:1px solid var(--s-line);
     display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 24px;font-size:14px;color:var(--s-ink-3)}
   .ig-sm__foot p{margin:0}
   .ig-sm__foot a{min-height:32px}

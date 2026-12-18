@@ -11,7 +11,7 @@
  * An empty table is valid: the device frame then renders an honest empty
  * screen with the app icon instead of fabricated UI.
  */
-export type ScreenId = 'today' | 'trends' | 'train' | 'search' | 'scan' | 'coach' | 'body' | 'fasting';
+export type ScreenId = 'today-hero' | 'trends-maintenance' | 'trends-week' | 'train-session' | 'train-next-up' | 'add-food-search' | 'coach';
 export type ScreenLocale = 'en' | 'es';
 export type ScreenTheme = 'light' | 'dark';
 
@@ -21,10 +21,36 @@ export interface ScreenSize {
 }
 
 /** id → the variants that exist (`en-dark`, `es-light`, …) and the 390-px size. */
-export const SCREENS: Partial<Record<ScreenId, { size: ScreenSize; variants: readonly `${ScreenLocale}-${ScreenTheme}`[] }>> = {};
+const FULL = ['en-light', 'en-dark', 'es-light', 'es-dark'] as const;
+const DARK_ONLY = ['en-dark', 'es-dark'] as const;
+/** The es-PR Train captures of 2026-12-18 show English exercise names (the
+ *  capture account's demo data was seeded in English), so they are not
+ *  shipped. When the re-capture lands: copy it in as
+ *  `train-{session,next-up}-es-{light,dark}-{390,780}.{avif,webp}` and switch
+ *  these two entries back to FULL. */
+const EN_ONLY = ['en-light', 'en-dark'] as const;
+const SIZE: ScreenSize = { w: 390, h: 847 };
+
+/** Capture of 2026-12-18, app commit 15c122d63 (1.2.12), iPhone 16 Pro Max
+ *  simulator, synthetic seeded account — see the direction doc. */
+export const SCREENS: Partial<Record<ScreenId, { size: ScreenSize; variants: readonly `${ScreenLocale}-${ScreenTheme}`[] }>> = {
+  'today-hero': { size: SIZE, variants: FULL },
+  'trends-maintenance': { size: SIZE, variants: FULL },
+  'trends-week': { size: SIZE, variants: FULL },
+  'train-session': { size: SIZE, variants: EN_ONLY },
+  'train-next-up': { size: SIZE, variants: EN_ONLY },
+  'add-food-search': { size: SIZE, variants: DARK_ONLY },
+  coach: { size: SIZE, variants: DARK_ONLY },
+};
 
 export const SCREEN_WIDTHS = [390, 780] as const;
 
 export function screenSrcset(id: ScreenId, variant: string, ext: 'avif' | 'webp'): string {
   return SCREEN_WIDTHS.map((w) => `/screens/${id}-${variant}-${w}.${ext} ${w}w`).join(', ');
+}
+
+/** Whether a capture exists in this language (no fallback to another). */
+export function hasScreen(id: ScreenId, lang: string): boolean {
+  const loc: ScreenLocale = lang.startsWith('es') ? 'es' : 'en';
+  return !!SCREENS[id]?.variants.some((v) => v.startsWith(loc + '-'));
 }

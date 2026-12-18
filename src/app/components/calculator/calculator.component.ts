@@ -94,7 +94,7 @@ function detectGoalFromPath(): GoalDirection {
     <div class="s-page">
       <div class="s-wrap">
         <div class="s-calc">
-          <div>
+          <div class="s-calc__main">
             <header class="s-page-head">
               <p class="s-eyebrow">{{ t(variantEyebrowKey()) }}</p>
               <h1 class="s-h1">{{ t(variantH1Key()) }}</h1>
@@ -168,21 +168,22 @@ function detectGoalFromPath(): GoalDirection {
               </div>
             }
           </section>
+
+          <section class="s-related s-calc__how" aria-labelledby="calc-how">
+            <h2 id="calc-how" class="s-h3">{{ t('calculator.howTitle') }}</h2>
+            <div class="s-prose" style="margin-top: 12px">
+              <p>{{ t('calculator.howBody') }}</p>
+              <ul>
+                <li>{{ t('calculator.howBullet1') }}</li>
+                <li>{{ t('calculator.howBullet2') }}</li>
+                <li>{{ t('calculator.howBullet3') }}</li>
+              </ul>
+              <p class="s-small">{{ t('calculator.disclaimer') }}</p>
+            </div>
+            <a class="s-arrow" [href]="lp('/faq')">{{ t('calculator.faqLink') }}</a>
+          </section>
         </div>
 
-        <section class="s-wrap--prose s-related" style="padding-inline: 0; margin-inline: 0" aria-labelledby="calc-how">
-          <h2 id="calc-how" class="s-h3">{{ t('calculator.howTitle') }}</h2>
-          <div class="s-prose" style="margin-top: 12px">
-            <p>{{ t('calculator.howBody') }}</p>
-            <ul>
-              <li>{{ t('calculator.howBullet1') }}</li>
-              <li>{{ t('calculator.howBullet2') }}</li>
-              <li>{{ t('calculator.howBullet3') }}</li>
-            </ul>
-            <p class="s-small">{{ t('calculator.disclaimer') }}</p>
-          </div>
-          <a class="s-arrow" [href]="lp('/faq')">{{ t('calculator.faqLink') }}</a>
-        </section>
       </div>
     </div>
     </ng-container>

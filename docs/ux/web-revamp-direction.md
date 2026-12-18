@@ -86,11 +86,13 @@ Targets: every link and control ≥44 px tall on touch layouts (inline prose lin
 1. **Hero**: eyebrow "Free on iPhone and Android"; H1 "Calories and protein, measured to you."; one-sentence
    standfirst (measured maintenance, protein-first, lifting, free); both store badges; "Get your starting target"
    link to the calculator; the public user count only when `public/stats` says ≥100. Visual: Today screen in front,
-   Trends behind, ember glow.
+   Train's live session behind (Spanish: Trends' weekly budget, until the es-PR Train re-capture), ember glow.
 2. **Fact strip**: $0 every feature · 14 days to a measured maintenance · 4 ways to log · 0 ads, nothing sold.
 3. **Measured, not guessed**: three steps (log, weigh in, the target follows) beside the Trends capture.
-4. **Everything is included**: bento of photo scan, barcode + search, voice, coach, fasting, Train with
-   auto-progression, Health / Oura sync, Watch + widgets.
+4. **Everything is included**: bento of Train with auto-progression (Train "next up" capture), photo scan,
+   offline search + barcode (Add food capture), voice, coach (coach capture), protein first, fasting, Health /
+   Oura sync, Watch + widgets, import/export. A tile whose capture is missing in the page's language drops the
+   shot and goes wide, so the grid still closes.
 5. **Free where others charge**: the paywall table from `docs/research/competitive-feature-scan.md` (addendum
    2026-11-19), with the source date printed under it.
 6. **Private by design**: the privacy pledge band.
@@ -112,4 +114,17 @@ The only product imagery is a fresh capture of the current build, taken for this
 below). The old `hero-mockup`, `demo-collage`, `og-product` and the 2026-11-08 store set are not used as product
 imagery on the site.
 
-Capture used: _pending — filled in when the capture lands_.
+Capture used: **2026-12-18**, app commit **15c122d63** (1.2.12, Release simulator build with OTA updates off),
+iPhone 16 Pro Max simulator on iOS 27.2 (build Mac), a synthetic capture account with seeded demo data, status bar
+fixed at 9:41. Source set: `C:\Users\gabri\ignia-web-shots\2026-12-18\` (`manifest.json`; outside git).
+
+- Copied to `public/screens/<id>-<en|es>-<light|dark>-<390|780>.<avif|webp>`; every slot is 390×847 CSS px, given
+  explicit width/height (`src/app/components/site/screens.ts`), dark variants through `<source media>`.
+- Screens: `today-hero`, `train-session` (hero); `trends-maintenance` (measured section); `trends-week` (es hero);
+  `train-next-up`, `add-food-search`, `coach` (bento). `add-food-search` and `coach` ship dark only by choice.
+- **es-PR Train excluded**: the 2026-12-18 es-PR Train shots show English exercise names, so `train-session` and
+  `train-next-up` are `EN_ONLY`. When the re-capture lands, copy it in as
+  `train-{session,next-up}-es-{light,dark}-{390,780}.{avif,webp}` and switch both entries back to `FULL`; the
+  Spanish hero and bento pick them up with no other change.
+- Share cards (`og-image.png`, `og-image-es.png`) are type-only, rendered from `scripts/og-card.html` by
+  `scripts/render-og-card.mjs`; they show no app UI, so they never go stale with the app.

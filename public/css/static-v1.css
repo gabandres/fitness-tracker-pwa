@@ -43,6 +43,8 @@ p { margin: 0 0 14px; color: var(--ink-2); }
 .lede { font-size: clamp(1.125rem, 1.05rem + 0.35vw, 1.3125rem); line-height: 1.55; color: var(--ink-2); margin-bottom: 28px; }
 a { color: var(--ink); text-decoration-color: var(--accent); text-underline-offset: 3px; text-decoration-thickness: 1.5px; }
 strong { color: var(--ink); font-weight: 600; }
+p a, dd a, li a { padding-block: 3px; }
+h1, h2 { overflow-wrap: break-word; }
 .badges { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 8px 0 12px; }
 .badges a { display: inline-flex; border-radius: 12px; }
 .badges img { display: block; height: 52px; width: auto; }
