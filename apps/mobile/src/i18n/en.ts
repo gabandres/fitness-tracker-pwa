@@ -2488,7 +2488,7 @@ export const en = {
   'settings.deleteAccount': 'Delete account',
   'settings.deleteAccountSub': 'Permanently erase your account and data',
   'settings.deleteAccountBusy': 'Deleting your account…',
-  'settings.deleteConfirmBody': 'This permanently erases your account and every meal, weight, water, sleep, measurement, workout and photo you have saved. It cannot be undone.',
+  'settings.deleteConfirmBody': 'This permanently erases your account and every meal, weight, water, sleep, measurement and workout you have saved. It cannot be undone.',
   'settings.deleteConfirmCta': 'Delete account…',
   'settings.deleteFinalTitle': 'Delete your account forever?',
   'settings.deleteFinalBody': 'This is your last chance to cancel. Your data cannot be recovered afterwards.',
@@ -2684,6 +2684,8 @@ export const en = {
   // ── health sync ──
   'settings.healthSection': 'Apple Health / Health Connect',
   'settings.healthSub': 'Syncs weight, sleep and water both ways, and brings in your steps and workouts.',
+  // Health Connect is never asked for steps (`HC_SKIPPED_KINDS`).
+  'settings.healthSubAndroid': 'Syncs weight, sleep and water both ways, and brings in your active energy and workouts.',
   'settings.healthConnected': 'Connected. Your Health data will stay in sync.',
   'settings.healthDenied': 'Permission denied. Enable Health access in your phone Settings to connect.',
   'settings.healthSyncHint': 'Pull the latest from Health',
@@ -2808,7 +2810,7 @@ export const en = {
   'feedback.sentBody': 'I read every one of these.',
   'feedback.err': "Couldn't send. Check your connection and try again.",
   'feedback.tooLong': '{n} characters over the limit.',
-  'feedback.privacy': 'Sent with your app version and language so I can reproduce it. Nothing else.',
+  'feedback.privacy': 'Sent with your account email and ID, the topic you pick, your app version, phone type (iPhone or Android) and language, so I can reproduce it.',
   'feedback.whatsNewPrompt': 'Something missing, or broken? Tell me.',
 
   // ── water entry ──
@@ -2952,7 +2954,7 @@ export const en = {
   'connected.recordsUnknown': 'No import has run yet.',
   'connected.details': 'What Ignia reads',
   'connected.privacyTitle': 'Your data stays yours',
-  'connected.privacyBody': 'Ignia never sells what it reads or passes it to a third party. Disconnect here any time to stop syncing.',
+  'connected.privacyBody': 'Ignia never sells your data. The coach and photo scan send what they need to Google Gemini: your question with your recent numbers, or the photo. Disconnect here any time to stop syncing.',
   'connected.scopeUpgrade': 'Ignia now reads more from Oura than you approved. Reconnect to include it.',
   'settings.connectedApps': 'Connected apps',
   'settings.connectedAppsSub': '{store} and Oura',
@@ -3470,9 +3472,12 @@ export const en = {
   'train.restNotify.notNow': 'Not now',
   'connected.healthPrime.title': 'Before your phone asks',
   'connected.healthPrime.body': 'The next screen is the system permission prompt. Here is exactly what Ignia does with it:',
-  'connected.healthPrime.reads': 'Reads: weight, sleep, water, steps, active energy and cardio workouts.',
-  'connected.healthPrime.writes': 'Writes: your weigh-ins, sleep, water, meals and finished workouts.',
-  'connected.healthPrime.privacy': 'Nothing leaves your phone except to your own Ignia account — never to a third party.',
+  // Per platform: the lists are what `requestPermissions` asks each store for (`lib/health.ts`).
+  'connected.healthPrime.reads': 'Reads: weight, sleep, water, steps, walking and running distance, active energy, workouts, and heart rate during workouts.',
+  'connected.healthPrime.readsAndroid': 'Reads: weight, sleep, water, active energy and workouts.',
+  'connected.healthPrime.writes': 'Writes: your weigh-ins, body fat, sleep, water and meals.',
+  'connected.healthPrime.writesAndroid': 'Writes: your weigh-ins, body fat, sleep, water, meals and finished workouts.',
+  'connected.healthPrime.privacy': 'Saved to your Ignia account, never sold. If you ask the coach, your recent weights and workout days go to Google Gemini to answer you.',
   'connected.healthPrime.continue': 'Continue',
   'connected.healthPrime.notNow': 'Not now',
   // Body review — Health / Connected apps (2026-10-04)

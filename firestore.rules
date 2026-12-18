@@ -1052,10 +1052,91 @@ service cloud.firestore {
       return isValidProfileInitial(data) || isValidProfileCompleted(data);
     }
 
+    // Minimum age 16 (owner, 2026-12-18; it was 13), checked where an age is
+    // SET: at create, or by an update that changes it. A whole-document check
+    // would be wrong: every profile write re-validates the merged doc, so it
+    // would reject every later write (a push token, a target, `lastSeenAt`)
+    // from an account that stored 13-15 before the change. No age at all is
+    // fine. Core: `isAllowedAgeEntry` (profile-bounds.ts).
+    function isAllowedAge(after) {
+      return after.get('age', 16) >= 16;
+    }
+
+    // What a client may not change on its own profile. A function taking the
+    // two maps, not inline `request.resource.data` / `resource.data` on every
+    // line: each of those costs expressions, and a full profile's update runs
+    // close to the 1,000 a request may evaluate (the "real-shaped profile"
+    // tests fail first).
+    function keepsServerFields(before, after) {
+      return (
+          // Referral fields are immutable from the client:
+          //   - `referredBy` is set once on profile create
+          //     and represents an audit trail. Letting users
+          //     edit it post-create would let them re-claim
+          //     a reward by switching referrers.
+          //   - `compedUntil` and `referralRewardGrantedAt`
+          //     are server-stamped by the onSubscriptionWritten
+          //     trigger via admin SDK (which bypasses rules).
+          //     A client write here = unauthorized self-grant.
+          (before.get('referredBy', null) ==
+              after.get('referredBy', null))
+          && (before.get('compedUntil', null) ==
+              after.get('compedUntil', null))
+          && (before.get('referralRewardGrantedAt', null) ==
+              after.get('referralRewardGrantedAt', null))
+          // publicSlug + publicProfileEnabled are server-only
+          // (set by claimPublicSlug / releasePublicSlug). A
+          // direct client write here would let users grab any
+          // slug bypassing uniqueness checks.
+          && (before.get('publicSlug', null) ==
+              after.get('publicSlug', null))
+          && (before.get('publicProfileEnabled', null) ==
+              after.get('publicProfileEnabled', null))
+          // lastWeeklyDigestSentAt is server-stamped by
+          // sendWeeklyDigest; clients read but cannot reset
+          // it (which would cause duplicate sends).
+          && (before.get('lastWeeklyDigestSentAt', null) ==
+              after.get('lastWeeklyDigestSentAt', null))
+          // day1NudgeSentAt is server-stamped by runDay1Nudge.
+          && (before.get('day1NudgeSentAt', null) ==
+              after.get('day1NudgeSentAt', null))
+          // Server-only notification/lifecycle latches (all
+          // written by admin-SDK CFs: dayThreeCoachPushSent by
+          // sendDayThreeCoachPush, welcomeEmailSentAt by
+          // sendWelcomeEmail, firstEntryAt by onDailyLogCreated).
+          // Clients read them but must not set/flip them, else a
+          // user could suppress their own day-3 nudge / welcome
+          // email or forge activation metrics.
+          // (ageConfirmedAt / onboardingV2CompletedAt /
+          // targetsRefinedAt are deliberately NOT pinned — those
+          // are legitimately client-stamped.)
+          && (before.get('dayThreeCoachPushSent', null) ==
+              after.get('dayThreeCoachPushSent', null))
+          && (before.get('welcomeEmailSentAt', null) ==
+              after.get('welcomeEmailSentAt', null))
+          && (before.get('firstEntryAt', null) ==
+              after.get('firstEntryAt', null))
+          // `syntheticAccount` marks the seeded demo/review
+          // logins so retention cohorts can drop them. It is a
+          // measurement flag, not a user setting: a client that
+          // could set it would delete itself from every product
+          // metric, and one that could clear it would put the
+          // seeded 83-log account back into the numbers.
+          && (before.get('syntheticAccount', null) ==
+              after.get('syntheticAccount', null))
+          // Legacy `webhookApiKey`: keep it or delete it, never
+          // set or change it (nothing has read it since
+          // `logWebhook` was deleted 2026-10-15).
+          && after.get('webhookApiKey', null) in
+              [null, before.get('webhookApiKey', null)]
+      );
+    }
+
     // ─── Per-user subtree ───────────────────────────────────────
     match /users/{uid} {
       allow read:   if isOwner(uid) || isAdmin();
       allow create: if isOwnerWriter(uid) && isValidProfile(request.resource.data)
+                       && isAllowedAge(request.resource.data)
                        // Every server-only field is listed in the profile
                        // validators so an existing doc stays editable, but a
                        // client that could set one at CREATE time would
@@ -1065,66 +1146,10 @@ service cloud.firestore {
                        // See serverOnlyProfileFields().
                        && !request.resource.data.keys().hasAny(serverOnlyProfileFields());
       allow update: if isOwnerWriter(uid) && isValidProfile(request.resource.data)
-                       // Referral fields are immutable from the client:
-                       //   - `referredBy` is set once on profile create
-                       //     and represents an audit trail. Letting users
-                       //     edit it post-create would let them re-claim
-                       //     a reward by switching referrers.
-                       //   - `compedUntil` and `referralRewardGrantedAt`
-                       //     are server-stamped by the onSubscriptionWritten
-                       //     trigger via admin SDK (which bypasses rules).
-                       //     A client write here = unauthorized self-grant.
-                       && (resource.data.get('referredBy', null) ==
-                           request.resource.data.get('referredBy', null))
-                       && (resource.data.get('compedUntil', null) ==
-                           request.resource.data.get('compedUntil', null))
-                       && (resource.data.get('referralRewardGrantedAt', null) ==
-                           request.resource.data.get('referralRewardGrantedAt', null))
-                       // publicSlug + publicProfileEnabled are server-only
-                       // (set by claimPublicSlug / releasePublicSlug). A
-                       // direct client write here would let users grab any
-                       // slug bypassing uniqueness checks.
-                       && (resource.data.get('publicSlug', null) ==
-                           request.resource.data.get('publicSlug', null))
-                       && (resource.data.get('publicProfileEnabled', null) ==
-                           request.resource.data.get('publicProfileEnabled', null))
-                       // lastWeeklyDigestSentAt is server-stamped by
-                       // sendWeeklyDigest; clients read but cannot reset
-                       // it (which would cause duplicate sends).
-                       && (resource.data.get('lastWeeklyDigestSentAt', null) ==
-                           request.resource.data.get('lastWeeklyDigestSentAt', null))
-                       // day1NudgeSentAt is server-stamped by runDay1Nudge.
-                       && (resource.data.get('day1NudgeSentAt', null) ==
-                           request.resource.data.get('day1NudgeSentAt', null))
-                       // Server-only notification/lifecycle latches (all
-                       // written by admin-SDK CFs: dayThreeCoachPushSent by
-                       // sendDayThreeCoachPush, welcomeEmailSentAt by
-                       // sendWelcomeEmail, firstEntryAt by onDailyLogCreated).
-                       // Clients read them but must not set/flip them, else a
-                       // user could suppress their own day-3 nudge / welcome
-                       // email or forge activation metrics.
-                       // (ageConfirmedAt / onboardingV2CompletedAt /
-                       // targetsRefinedAt are deliberately NOT pinned — those
-                       // are legitimately client-stamped.)
-                       && (resource.data.get('dayThreeCoachPushSent', null) ==
-                           request.resource.data.get('dayThreeCoachPushSent', null))
-                       && (resource.data.get('welcomeEmailSentAt', null) ==
-                           request.resource.data.get('welcomeEmailSentAt', null))
-                       && (resource.data.get('firstEntryAt', null) ==
-                           request.resource.data.get('firstEntryAt', null))
-                       // `syntheticAccount` marks the seeded demo/review
-                       // logins so retention cohorts can drop them. It is a
-                       // measurement flag, not a user setting: a client that
-                       // could set it would delete itself from every product
-                       // metric, and one that could clear it would put the
-                       // seeded 83-log account back into the numbers.
-                       && (resource.data.get('syntheticAccount', null) ==
-                           request.resource.data.get('syntheticAccount', null))
-                       // Legacy `webhookApiKey`: keep it or delete it, never
-                       // set or change it (nothing has read it since
-                       // `logWebhook` was deleted 2026-10-15).
-                       && request.resource.data.get('webhookApiKey', null) in
-                           [null, resource.data.get('webhookApiKey', null)];
+                       // An age already stored stays writable; a new one is 16+.
+                       && (isAllowedAge(request.resource.data)
+                           || request.resource.data.age == resource.data.get('age', null))
+                       && keepsServerFields(resource.data, request.resource.data);
 
       match /dailyLogs/{logId} {
         allow read:   if isOwner(uid) || isAdmin();

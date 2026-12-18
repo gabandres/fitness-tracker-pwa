@@ -35,9 +35,11 @@ export async function sendFeedback(uid: string, draft: FeedbackDraft): Promise<v
     message,
     category: draft.category ?? 'none',
     createdAt: Timestamp.now(),
-    // Attached silently so a report can be reproduced without asking the
-    // reporter what they were running. Version, platform and language only —
-    // the composer says so in as many words.
+    // Attached so a report can be reproduced without asking the
+    // reporter what they were running. Version, platform and language; the
+    // owner's email adds the account's address and uid
+    // (`functions/src/feedback-notify.ts`). `feedback.privacy` lists all of it:
+    // a field added here or there goes into that line too.
     appVersion: Application.nativeApplicationVersion ?? 'unknown',
     platform: Platform.OS === 'ios' ? 'ios' : 'android',
     locale: getLocale(),

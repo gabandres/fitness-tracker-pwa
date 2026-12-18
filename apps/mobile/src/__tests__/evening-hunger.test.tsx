@@ -10,6 +10,8 @@ import { act, fireEvent, renderWithProviders as render, within } from '@/test-ut
 import { hungerWeek } from '@macrolog/core';
 import { DailyMetrics } from '@/components/DailyMetrics';
 import { HungerTrendsCard } from '@/components/HungerTrendsCard';
+import { trendsFoldKey } from '@/components/TrendsFold';
+import { setPersistedTab } from '@/hooks/usePersistedTab';
 
 jest.mock('@/lib/auth', () => ({ useAuth: () => ({ user: null, profile: null }) }));
 jest.mock('@/components/BottomSheet', () => {
@@ -129,6 +131,9 @@ describe('Today: evening hunger row', () => {
 });
 
 describe('Trends: evening hunger card', () => {
+  // Folded until opened, then remembered (`trends-fold.test.tsx`).
+  beforeEach(() => setPersistedTab(trendsFoldKey('hunger'), 'open'));
+
   it('shows the 7-day average, how many days it covers, and the rule at the target + 100', async () => {
     const week = hungerWeek({ '2026-10-18': 6, '2026-10-19': 7, '2026-10-20': 8 }, WEEK);
     const view = await render(<HungerTrendsCard week={week} targetKcal={1850} />);

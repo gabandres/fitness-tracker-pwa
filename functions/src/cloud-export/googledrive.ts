@@ -86,16 +86,20 @@ export async function redeemServerAuthCode(deps: HttpDeps, client: GoogleClient,
   return { refreshToken: body.refresh_token };
 }
 
-/** Revoke a token (and with it the grant). Best effort: a failure is ignored. */
+/** Revoke a token (and with it the grant). Throws when Google did not confirm it. */
+async function revokeGoogleOrThrow(deps: HttpDeps, tokenValue: string): Promise<void> {
+  const res = await deps.fetch(REVOKE_URL, {
+    method: "POST",
+    headers: { "content-type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({ token: tokenValue }).toString(),
+  });
+  await res.arrayBuffer().catch(() => undefined);
+  if (!res.ok) throw new CloudExportError(codeForStatus(res.status), res.status);
+}
+
+/** {@link revokeGoogleOrThrow}, best effort: a failure is ignored. */
 export async function revokeGoogle(deps: HttpDeps, tokenValue: string): Promise<void> {
-  await deps
-    .fetch(REVOKE_URL, {
-      method: "POST",
-      headers: { "content-type": "application/x-www-form-urlencoded" },
-      body: new URLSearchParams({ token: tokenValue }).toString(),
-    })
-    .then((r) => r.arrayBuffer())
-    .catch(() => undefined);
+  await revokeGoogleOrThrow(deps, tokenValue).catch(() => undefined);
 }
 
 /** Drive's query language quotes with `'`; backslash escapes. */
@@ -218,9 +222,9 @@ export class GoogleDriveProvider implements CloudExportProvider {
     throw new CloudExportError(codeForStatus(res.status), res.status);
   }
 
-  /** Disconnect: revoke the grant at Google, so Ignia leaves the account's "third-party access" list. */
+  /** Revoke the grant at Google, so Ignia leaves the account's "third-party access" list. */
   async revoke(): Promise<void> {
-    await revokeGoogle(this.deps, this.session.refreshToken);
+    await revokeGoogleOrThrow(this.deps, this.session.refreshToken);
   }
 }
 

@@ -163,14 +163,11 @@ export class DropboxProvider implements CloudExportProvider {
     return this.fail(res);
   }
 
-  /** Disconnect: revoke the token at Dropbox (and with it the app's link). */
+  /** Revoke the access token at Dropbox, which also disables its refresh token. */
   async revoke(): Promise<void> {
-    try {
-      await this.refresh();
-      const res = await this.deps.fetch(`${DROPBOX_API}/auth/token/revoke`, { method: "POST", headers: { authorization: `Bearer ${this.accessToken}` } });
-      await res.arrayBuffer().catch(() => undefined);
-    } catch {
-      /* best effort: the grant is forgotten here either way */
-    }
+    await this.refresh();
+    const res = await this.deps.fetch(`${DROPBOX_API}/auth/token/revoke`, { method: "POST", headers: { authorization: `Bearer ${this.accessToken}` } });
+    await res.arrayBuffer().catch(() => undefined);
+    if (!res.ok) throw new CloudExportError(codeForStatus(res.status), res.status);
   }
 }

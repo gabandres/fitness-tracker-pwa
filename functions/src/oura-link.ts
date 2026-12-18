@@ -29,6 +29,7 @@ const CLIENT_ID = "347c0b55-f507-47e4-8cf2-afcb67c3085f";
 
 const AUTHORIZE_URL = "https://cloud.ouraring.com/oauth/authorize";
 const TOKEN_URL = "https://api.ouraring.com/oauth/token";
+export const REVOKE_URL = "https://api.ouraring.com/oauth/revoke";
 
 const SITE = "https://ignia.fit";
 
@@ -306,6 +307,7 @@ function isTokenResponse(v: unknown): v is OuraTokenResponse {
 async function postToken(
   params: Record<string, string>,
   clientSecret: string,
+  timeoutMs = 15_000,
 ): Promise<OuraTokenResponse> {
   const body = new URLSearchParams({
     ...params,
@@ -319,7 +321,7 @@ async function postToken(
     method: "POST",
     headers: { "Content-Type": "application/x-www-form-urlencoded" },
     body: body.toString(),
-    signal: AbortSignal.timeout(15_000),
+    signal: AbortSignal.timeout(timeoutMs),
   });
 
   if (!res.ok) {
@@ -397,6 +399,41 @@ export async function getOuraAccessToken(
     // staleness to the user rather than silently pretending to be linked.
     return null;
   }
+}
+
+/**
+ * End the grant at Oura, for account deletion (`revoke-grants.ts`). False when
+ * no token is stored; throws when Oura did not confirm the revoke.
+ *
+ * Oura revokes by ACCESS token (`oauth/revoke?access_token=…`, a POST: it
+ * answers 405 to a GET), and one lives about a day, so an expired one is
+ * refreshed first. The refreshed pair is deliberately NOT stored: the document
+ * is about to be deleted, and a late write would put a credential back under
+ * an account that no longer exists.
+ */
+export async function revokeOuraGrant(
+  uid: string,
+  clientSecret: () => string,
+  timeoutMs: number,
+  nowMs: number = Date.now(),
+): Promise<boolean> {
+  const data = (await tokenDoc(uid).get()).data();
+  const refresh = data?.["refreshToken"];
+  let access: unknown = data?.["accessToken"];
+  const expiresAt = data?.["expiresAt"];
+  const live = typeof access === "string" && access && expiresAt instanceof Timestamp && expiresAt.toMillis() - nowMs > 60_000;
+  if (!live) {
+    if (typeof refresh !== "string" || !refresh) return false;
+    access = (await postToken({ grant_type: "refresh_token", refresh_token: refresh }, clientSecret(), timeoutMs)).access_token;
+  }
+  const res = await fetch(`${REVOKE_URL}?${new URLSearchParams({ access_token: access as string })}`, {
+    method: "POST",
+    signal: AbortSignal.timeout(timeoutMs),
+  });
+  await res.arrayBuffer().catch(() => undefined);
+  // The status only: the URL carries the token.
+  if (!res.ok) throw new Error(`oura revoke endpoint returned ${res.status}`);
+  return true;
 }
 
 // ─── Callables ──────────────────────────────────────────────────────

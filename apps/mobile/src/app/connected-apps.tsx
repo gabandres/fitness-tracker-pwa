@@ -160,6 +160,14 @@ export default function ConnectedAppsScreen() {
    *  this screen can offer: the OS permission screen (Body review, U11). */
   const [healthDenied, setHealthDenied] = useState(false);
   const store = Platform.OS === 'ios' ? t('health.storeIos') : t('health.storeAndroid');
+  // What each store is asked for (`requestPermissions`): Health Connect is never
+  // asked for steps, distance or heart rate, and HealthKit never for writing
+  // workouts. The sheet before the prompt and "What Ignia reads" show the same.
+  const healthLines = [
+    t(Platform.OS === 'ios' ? 'connected.healthPrime.reads' : 'connected.healthPrime.readsAndroid'),
+    t(Platform.OS === 'ios' ? 'connected.healthPrime.writes' : 'connected.healthPrime.writesAndroid'),
+    t('connected.healthPrime.privacy'),
+  ];
   const deniedMsg = Platform.OS === 'ios' ? t('settings.healthDeniedIos') : t('settings.healthDeniedAndroid');
 
   /** Results are SPOKEN (A9): a status line that changes under a button the
@@ -366,7 +374,7 @@ export default function ConnectedAppsScreen() {
               name={store}
               connected={healthSync.connected}
               onPress={() => void toggleHealth(!healthSync.connected)}
-              description={t('settings.healthSub')}
+              description={t(Platform.OS === 'ios' ? 'settings.healthSub' : 'settings.healthSubAndroid')}
               testID="health-row"
               actionTestID="health-toggle"
             />
@@ -450,7 +458,7 @@ export default function ConnectedAppsScreen() {
               open={showHealthDetails}
               onToggle={() => setShowHealthDetails((v) => !v)}
               testID="health-details"
-              lines={[t('connected.healthPrime.reads'), t('connected.healthPrime.writes'), t('connected.healthPrime.privacy')]}
+              lines={healthLines}
             />
             {healthDenied ? (
               <Touchable
@@ -643,9 +651,9 @@ export default function ConnectedAppsScreen() {
           </Text>
           <Text style={styles.primeBody}>{t('connected.healthPrime.body')}</Text>
           <View style={styles.primeList}>
-            <Text style={styles.primeLine}>{t('connected.healthPrime.reads')}</Text>
-            <Text style={styles.primeLine}>{t('connected.healthPrime.writes')}</Text>
-            <Text style={styles.primeLine}>{t('connected.healthPrime.privacy')}</Text>
+            {healthLines.map((line) => (
+              <Text key={line} style={styles.primeLine}>{line}</Text>
+            ))}
           </View>
           <View style={styles.primeRow}>
             <Touchable
