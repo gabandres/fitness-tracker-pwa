@@ -5,6 +5,9 @@ ledger, which moved verbatim to `apps/mobile/docs/fingerprint-ledger.md` on
 2026-09-14 (AGENTS.md keeps only the current-fingerprint table).
 
 ## 2026-12-18 (late night) — Privacy copy, age 16+, 2-year retention, grants revoked on deletion (rules + functions + OTA)
+Shipped 2026-12-18: `firestore:rules`, functions `deleteAccount`, `adminDeleteUser`, `hourlyTasks`, then the OTA from
+`1032613c` (iOS build 76 `8e44723f…`, Android vc 55 `53984408…`). Store privacy labels matched to the code the same
+evening (App Store published; Play Data safety in review).
 
 Owner decisions from the website's privacy and terms rewrite. Nothing here was seen on a device.
 - **Copy, three languages**: the "never to a third party" lines now say the coach and photo scan send data to Google
