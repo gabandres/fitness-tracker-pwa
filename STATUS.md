@@ -81,7 +81,7 @@ in front of the lens, and all of it on iOS.
 
 ### Blocked on a Mac
 
-- **Store screenshots** — re-shoot of the 11-08 set (ASC 1.2.12 + Play phone frames) in progress 2026-12-18.
+- **App Store screenshots: the 2026-12-18 re-shoot is not in ASC yet.** 1.2.12 in review carries the 11-08 set; ASC refuses screenshot writes while it waits (`409 … Can't Create Screenshot while Waiting For Review`). Upload `store-assets/out/{en,es}` to the next editable version (`docs/app-store-metadata.md`, *Screenshots on file*). Play en-US has them since 2026-12-18.
 - **Background steps** — the HealthKit plugin's AppDelegate hook does not match
   Expo 57's multi-line `didFinishLaunching`, so observers register from
   `index.js` → `steps-background.ts` a second or two into each launch. If

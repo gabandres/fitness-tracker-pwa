@@ -150,6 +150,14 @@ appId: fit.ignia.app
 - extendedWaitUntil:
     visible: '.*kcal.*'
     timeout: 30000
+# On a cold launch the ring's "kcal left" caption renders at a fraction of its
+# size (2026-12-18, twice); a tab round-trip re-renders it right.
+- tapOn:
+    id: 'tab-trends'
+- tapOn:
+    id: 'tab-index'
+- waitForAnimationToEnd:
+    timeout: 4000
 - takeScreenshot: ${OUT}/01-today
 
 # ── 4. Trends ──

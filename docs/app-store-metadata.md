@@ -519,14 +519,32 @@ here recorded that 1.2.0 was accepted with `usesIdfa: null`; it asked to be
 deleted once the explicit `false` was confirmed to work, which the table row
 above and the 1.2.3 read-back confirm — deleted 2026-09-17.)
 
-### Screenshots on file — RE-SHOT 2026-11-08 (v2), uploaded to the 1.2.12 draft (en-US 5, es-MX 5, both `--replace`d; watch slots untouched)
+### Screenshots on file — RE-SHOT 2026-12-18 (v3) in `store-assets/out/`; ASC 1.2.12 still holds the 2026-11-08 set
 
-> **NOT LIVE YET.** ASC refuses screenshot edits on a `READY_FOR_SALE` version,
-> so they sit on a **1.2.12 *Prepare for Submission* draft** (id `30305a82…`,
-> created 2026-11-08 for this purpose, `AFTER_APPROVAL`). They go live only when
-> a 1.2.12 binary (no Mac to build one since 2026-11-13) is attached and passes review (draft re-read in ASC 2026-11-19). The 1.2.11 listing
-> still shows the 2026-09-05 set. The draft copied 1.2.11's description,
-> keywords and watch frames. What's New is empty; write it before submitting.
+> **v3 is NOT IN ASC.** 1.2.12 (id `30305a82…`) was submitted with the
+> 2026-11-08 frames and is `WAITING_FOR_REVIEW`; ASC refuses any screenshot
+> write on a version in review (2026-12-18: `POST /v1/appScreenshots → 409 …
+> Can't Create Screenshot while Waiting For Review`; nothing was deleted).
+> Upload v3 to the next editable version, ADDITIVELY first (old + new ≤ 10),
+> order new first, then delete the old ones. ASC also refuses edits on
+> `READY_FOR_SALE`. **Play** (en-US, its only listing) took v3 on 2026-12-18:
+> `store-assets/play/phone-01..05.png` from `scripts/play-store-assets.mjs`,
+> replaced in one edit (deleteall + 5 uploads, list verified, committed); a
+> listing change goes through Play review and restarts a release review in
+> flight (see §3 bullets).
+
+v3 (2026-12-18): same five screens and captions, from a Release simulator build
+of `main` @ `548722267` (1.2.12, `EXUpdatesEnabled=false`) on an iPhone 16 Pro
+Max simulator (iOS 27.2), dark, signed in as the capture account
+`ux-test@ignia.fit` (seeded `--reset --any-hour`, `--locale es-PR` for es, so
+the Spanish frames show Spanish lift names; reseeded English afterwards). es
+frame 3 searches "pechuga de pollo"; USDA food names stay English (data). Shot
+with `store-shots.yaml`'s steps through the ux-s25 runner, with one addition:
+**Today is shot after a tab round-trip**, because on a cold launch the ring's
+"kcal left" caption renders at a fraction of its size (an app bug, seen on two
+separate launches 2026-12-18; a re-render draws it right).
+
+v2 (2026-11-08):
 
 What changed from the 2026-09-05 set, which looked flat: dark theme throughout
 (ADR-0014, dark leads), and the whole phone drawn in a bezel with a Dynamic
