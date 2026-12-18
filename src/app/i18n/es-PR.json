@@ -6,60 +6,60 @@
   },
   "calcVariants": {
     "tdeeWomen": {
-      "title": "Calculadora de TDEE para Mujeres · Ignia",
+      "title": "Calculadora de TDEE para Mujeres | Ignia",
       "label": "Calculadora de TDEE para mujeres",
       "eyebrow": "TDEE · mujeres",
       "heading": "Calculadora de TDEE para mujeres",
-      "body": "Un estimado inicial de tus calorías diarias (TDEE) y tu proteína, solo con tu peso: peso × 14 para mantener, × 11 para bajar, × 17 para subir, y 1.6 g de proteína por kg. Es la misma regla para mujeres y hombres; después de dos semanas registrando, la app mide tu mantenimiento real."
+      "body": "Un estimado inicial de tus calorías diarias (TDEE) y tu proteína, solo con tu peso: peso en libras × 14 para mantener, × 11 para bajar, × 17 para subir, y 1.6 g de proteína por kg. Es la misma regla para mujeres y hombres; después de dos semanas registrando, la app mide tu mantenimiento real."
     },
     "tdeeMen": {
-      "title": "Calculadora de TDEE para Hombres · Ignia",
+      "title": "Calculadora de TDEE para Hombres | Ignia",
       "label": "Calculadora de TDEE para hombres",
       "eyebrow": "TDEE · hombres",
       "heading": "Calculadora de TDEE para hombres",
-      "body": "Un estimado inicial de tus calorías diarias (TDEE) y tu proteína, solo con tu peso: peso × 14 para mantener, × 11 para bajar, × 17 para subir, y 1.6 g de proteína por kg. Es la misma regla para hombres y mujeres; después de dos semanas registrando, la app mide tu mantenimiento real."
+      "body": "Un estimado inicial de tus calorías diarias (TDEE) y tu proteína, solo con tu peso: peso en libras × 14 para mantener, × 11 para bajar, × 17 para subir, y 1.6 g de proteína por kg. Es la misma regla para hombres y mujeres; después de dos semanas registrando, la app mide tu mantenimiento real."
     },
     "cutting": {
-      "title": "Calculadora de Déficit · Ignia",
+      "title": "Calculadora de Déficit | Ignia",
       "label": "Calculadora de déficit",
       "eyebrow": "Déficit",
       "heading": "Calculadora de déficit",
-      "body": "Déficit calórico con proteína alta para perder grasa sin perder músculo. Valores: ~11 kcal/lb y 1.6 g de proteína por kg de peso (≈0.73 g/lb) — el mínimo respaldado por la evidencia para conservar músculo en un déficit sostenible."
+      "body": "Déficit calórico con proteína alta para perder grasa sin perder músculo. Valores: ~11 kcal/lb y 1.6 g de proteína por kg de peso (≈0.73 g/lb), el nivel en el que un metaanálisis de 2018 con 49 estudios vio que la ganancia de músculo deja de subir (Morton et al.)."
     },
     "bulking": {
-      "title": "Calculadora de Volumen Limpio · Ignia",
+      "title": "Calculadora de Volumen Limpio | Ignia",
       "label": "Calculadora de volumen",
       "eyebrow": "Volumen",
       "heading": "Calculadora de volumen",
       "body": "Superávit limpio para crecimiento muscular: ~17 kcal/lb y 1.6 g/kg de proteína (≈0.73 g/lb). Suficiente para crecer, controlado para no acumular grasa innecesaria."
     },
     "maintenance": {
-      "title": "Calculadora de Mantenimiento · Ignia",
+      "title": "Calculadora de Mantenimiento | Ignia",
       "label": "Calculadora de mantenimiento",
       "eyebrow": "Mantenimiento",
       "heading": "Calculadora de mantenimiento",
       "body": "Encuentra las calorías que mantienen tu peso actual. Útil entre déficit y volumen, o como base antes de decidir hacia dónde ir."
     },
     "keto": {
-      "title": "Calculadora de Macros Keto · Ignia",
+      "title": "Calculadora de Macros Keto | Ignia",
       "label": "Calculadora de macros keto",
       "eyebrow": "Keto · bajo en carbohidratos",
       "heading": "Calculadora de macros keto",
       "body": "Metas de calorías y proteína para keto. La calculadora fija las calorías y la proteína; en keto mantienes los carbohidratos bajos y la grasa completa el resto. Ignia también registra carbohidratos y grasas en cada entrada, sin ponerles metas."
     },
     "weightLoss": {
-      "title": "Calculadora de Pérdida de Peso · Ignia",
+      "title": "Calculadora de Pérdida de Peso | Ignia",
       "label": "Calculadora de pérdida de peso",
       "eyebrow": "Pérdida de peso",
       "heading": "Calculadora de pérdida de peso",
-      "body": "¿Cuántas calorías debes comer para bajar de peso? Ingresa tu peso y te damos un objetivo diario de calorías y proteína para perder grasa de forma sostenible."
+      "body": "¿Cuántas calorías debes comer para bajar de peso? Ingresa tu peso y te damos una meta diaria de calorías y proteína para perder grasa de forma sostenible."
     },
     "protein": {
-      "title": "Calculadora de Proteína · Ignia",
+      "title": "Calculadora de Proteína | Ignia",
       "label": "Calculadora de proteína",
       "eyebrow": "Proteína",
       "heading": "Calculadora de proteína",
-      "body": "¿Cuánta proteína necesitas? Ignia usa 1.6 g por kg de peso (≈0.73 g por libra), respaldado por la investigación — suficiente para conservar músculo en déficit y construirlo en volumen. Ingresa tu peso para ver tu meta."
+      "body": "¿Cuánta proteína necesitas? Ignia usa 1.6 g por kg de peso (≈0.73 g por libra): el punto en el que más proteína dejó de añadir músculo en un metaanálisis de 49 estudios (Morton et al., 2018). Suficiente para conservar músculo en déficit y construirlo en volumen. Ingresa tu peso para ver tu meta."
     }
   },
   "transformations": {
@@ -70,7 +70,7 @@
     "subtitle": "Cada tarjeta es una persona que usa Ignia y decidió hacer público su progreso. Abre una para ver la historia completa.",
     "loading": "Cargando…",
     "error": "No se pudieron cargar las transformaciones. Inténtalo más tarde.",
-    "empty": "Todavía no hay perfiles públicos. Aparecen aquí cuando alguien decide compartir su progreso desde la app.",
+    "empty": "Todavía no hay perfiles públicos. Por ahora la app no permite compartir uno.",
     "start": "Inicio",
     "current": "Actual",
     "ctaTitle": "Empieza tu propio registro",
@@ -110,12 +110,12 @@
       "terms": "términos",
       "status": "estado",
       "contact": "contacto",
-      "dataCredit": "Datos de alimentos de Open Food Facts (ODbL) y USDA FoodData Central."
+      "dataCredit": "Datos de alimentos de Open Food Facts (ODbL) y USDA FoodData Central. No es consejo médico."
     }
   },
   "legal": {
     "esBetaBanner": "La traducción al español está en beta — los textos legales (privacidad, términos) son autoritativos en inglés.",
-    "authoritativeBanner": "La versión en inglés es la autoritativa en caso de conflicto."
+    "authoritativeBanner": "Si hay diferencias entre los dos textos, vale la versión en inglés."
   },
   "verify": {
     "stamp": "verifica",
@@ -136,10 +136,8 @@
   },
   "changelog": {
     "section": "Novedades",
-    "titleLead": "Lo que",
-    "titleEm": "lanzamos.",
-    "subtitle": "Lo más destacado, lo más reciente primero.",
-    "pageTitle": "Novedades — Ignia",
+    "subtitle": "Lo más reciente primero.",
+    "pageTitle": "Novedades | Ignia",
     "loading": "Cargando las novedades…",
     "error": "No pudimos cargar esta página. Revisa tu conexión y vuelve a intentarlo.",
     "retry": "Volver a intentar"
@@ -151,23 +149,23 @@
     "body": "Puede que se haya movido o que la dirección tenga un error. Estos son los lugares que la gente suele buscar:",
     "home": "Ve al inicio",
     "changelog": "Mira las novedades",
-    "pageTitle": "No encontrado — Ignia",
+    "pageTitle": "No encontrado | Ignia",
     "calculator": "Abre la calculadora",
     "faq": "Lee las preguntas frecuentes"
   },
   "status": {
-    "section": "Estado",
     "titleLead": "Estado del",
-    "titleEm": "sistema.",
-    "subtitle": "La salud en vivo de los servicios detrás de Ignia, revisada cada vez que abres esta página.",
-    "pageTitle": "Estado — Ignia",
+    "titleEm": "sistema",
+    "subtitle": "El estado de los servicios de Ignia. El sitio web y la base de datos se revisan cuando abres esta página; los correos programados se reportan cada cierto tiempo.",
+    "pageTitle": "Estado | Ignia",
     "changelogLink": "Mira las novedades",
+    "supportLink": "Reporta un problema",
     "fetchError": "No pudimos llegar a la base de datos desde este navegador. Muchas veces es la conexión o un bloqueador de contenido; intenta otra vez en un momento.",
-    "lastPulse": "Las tareas en segundo plano se revisaron por última vez {{ago}}.",
+    "lastPulse": "Los correos programados se revisaron por última vez {{ago}}.",
     "service": {
-      "hosting": "Sitio web y enlaces de la app",
+      "hosting": "Sitio web y enlaces",
       "firestore": "Base de datos",
-      "scheduler": "Tareas programadas"
+      "scheduler": "Correos programados"
     },
     "state": {
       "up": "Funcionando",
@@ -176,7 +174,7 @@
     "job": {
       "healthy": "Funcionando",
       "degraded": "Con atraso",
-      "down": "Detenidas",
+      "down": "Detenidos",
       "unknown": "Desconocido"
     },
     "label": {
@@ -186,10 +184,10 @@
       "unknown": "No se pudo comprobar"
     },
     "summary": {
-      "healthy": "Las tareas programadas, la base de datos y el sitio web responden normalmente.",
-      "degraded": "La señal programada viene atrasada. Las apps siguen funcionando; algunas tareas en segundo plano pueden tardar.",
-      "down": "La señal programada está desactualizada o no responde. Las tareas en segundo plano, como los informes semanales y los recordatorios, probablemente están en pausa hasta que se resuelva.",
-      "unknown": "No pudimos leer la señal, así que no sabemos el estado de las tareas programadas."
+      "healthy": "El sitio web, la base de datos y los correos programados funcionan normalmente.",
+      "degraded": "La revisión de los correos programados viene atrasada. Las apps siguen funcionando; algunos correos pueden tardar.",
+      "down": "La revisión de los correos programados está desactualizada o no responde. Probablemente estén en pausa hasta que se resuelva; puedes seguir registrando en la app.",
+      "unknown": "No pudimos leer la revisión de los correos programados, así que no sabemos su estado."
     },
     "ago": {
       "now": "hace un momento",
@@ -203,99 +201,195 @@
     "services": "Servicios"
   },
   "privacy": {
-    "backLink": "← volver a Ignia",
-    "stamp": "política",
-    "section": "Privacidad",
     "titleLead": "Política",
-    "titleEm": "de privacidad.",
-    "pageTitle": "Privacidad — Ignia",
-    "lastUpdated": "Última actualización: 23 de julio de 2026 · en español claro, sin trucos.",
-    "storeHeading": "Qué guardamos",
-    "storeBody1": "Cuando inicias sesión con Google, guardamos tu correo, nombre de perfil y URL de la foto de perfil — nada más de tu cuenta de Google. Todo lo demás en Ignia son cosas que tú mismo escribes: peso, calorías, proteína, fechas, medidas corporales, etiquetas de comidas, toggles de entrenamiento, y presets personalizados.",
-    "storeBody2": "Todo esto se guarda en Google Cloud Firestore, limitado a tu ID de usuario. Nadie más — ni nosotros — puede leerlo sin tu inicio de sesión de Google.",
-    "healthHeading": "Apple Health y Health Connect",
-    "healthBody": "Si conectas Apple Health (iOS) o Health Connect (Android), Ignia lee solo las métricas que apruebes — peso, sueño, agua, pasos y energía activa — y escribe de vuelta el peso, sueño, agua, grasa corporal, nutrición y entrenamientos que registras, para mantener ambos sincronizados. Los pasos y la energía activa son de solo lectura: los mide tu teléfono o reloj e Ignia nunca los escribe de vuelta. Este intercambio ocurre en tu dispositivo entre Ignia y el almacén de salud del sistema. Los datos de salud se usan únicamente para mantener tu propio registro al día: nunca los usamos para publicidad, nunca los vendemos, nunca los compartimos con terceros y nunca los usamos para entrenar modelos. Puedes revocar el acceso cuando quieras en Ajustes de iOS → Privacidad y seguridad → Salud, o en la app Health Connect en Android; revocarlo no borra lo que ya esté guardado en tu registro de Ignia. Eliminar tu cuenta borra esos datos junto con todo lo demás.",
-    "geminiHeading": "Qué enviamos a Gemini AI de Google",
-    "geminiIntro": "Dos funciones envían datos a Gemini AI de Google:",
-    "geminiPhoto": "<strong>Foto-a-Macros</strong>: la foto de comida que tomas se envía a Gemini 2.0 Flash para estimar calorías y proteína. Las fotos se procesan en el momento y nosotros no las retenemos. Aplica la política de retención de la API de Google — ver <a href='https://ai.google.dev/gemini-api/terms' target='_blank' rel='noopener' class='underline'>términos de la API de Gemini</a>.",
-    "geminiCoach": "<strong>Consultas con el coach de IA</strong>: tu pregunta, el resumen de 14 días de tu bitácora, los campos de tu perfil (edad, sexo, altura, nivel de actividad, ritmo) y tu TDEE actual se envían a Gemini como contexto de cada consulta. Tu correo, nombre o foto nunca se incluyen directamente.",
-    "dontHeading": "Qué no hacemos",
-    "dontSell": "No vendemos tus datos a nadie.",
-    "dontAds": "No mostramos anuncios.",
-    "dontTrain": "No usamos tus datos para entrenar ningún modelo de IA.",
-    "dontShare": "No compartimos tus datos fuera de esta lista de subprocesadores: Google Cloud / Firebase (hosting, auth, Firestore, FCM), Google Gemini API (análisis de fotos + coach IA), Resend (correo transaccional — tu dirección, para enviarte el restablecimiento de contraseña, el correo de bienvenida y el resumen semanal), Stripe (pagos — solo si te suscribes), y Sentry (reportes de errores, sin contenido personal). No usamos analytics de terceros ni rastreadores de anuncios. Sí llevamos un contador propio de uso — un documento por persona por día, con solo cuántas veces ocurrieron cosas como registrar una comida o abrir la app. No guarda nombres de comidas, ni macros, ni fotos, ni texto libre; vive en tu propia cuenta y se borra con ella.",
-    "callHeading": "Tus datos, tu decisión",
-    "callExport": "<strong>Exportar</strong>: descarga toda tu bitácora como CSV desde el dashboard cuando quieras.",
-    "callFullExport": "<strong>Exportación completa (JSON)</strong>: todos tus campos de perfil, registros, presets, pesos, medidas, reportes y cuotas — formato portable para solicitudes GDPR Art. 20.",
-    "exportButton": "descargar exportación JSON completa",
-    "exportRunning": "preparando exportación…",
-    "callDelete": "<strong>Eliminar</strong>: usa el botón de abajo para borrar permanentemente tu cuenta y cada registro, preset, peso, medida e informe asociado. Esto es irreversible.",
-    "callQuestions": "<strong>Preguntas</strong>: escribe a <a href='mailto:support@ignia.fit' class='underline'>support&#64;ignia.fit</a>.",
-    "deleteStepsHeading": "Cómo borrar tu cuenta",
-    "deleteStepsIntro": "Puedes borrar tu cuenta de Ignia y todo lo que contiene tú mismo, cuando quieras. No tienes que pedírnoslo, y no preguntamos por qué.",
-    "deleteStepsApp": "<strong>En la app</strong>: Ajustes → Borrar cuenta, y luego escribe <em>delete</em> para confirmar.",
-    "deleteStepsWeb": "<strong>En la web</strong>: ya no existe una versión de Ignia para navegador, así que no hay dónde iniciar sesión para borrar desde aquí — usa la app, o el correo de abajo.",
-    "deleteStepsNoAccess": "<strong>Si no puedes iniciar sesión</strong> — perdiste acceso a la cuenta, o ya borraste la app — escribe a <a href='mailto:support@ignia.fit?subject=Solicitud%20de%20borrado%20de%20cuenta' class='underline'>support&#64;ignia.fit</a> desde el correo con el que te registraste. La borramos nosotros, dentro de 30 días y casi siempre mucho antes.",
-    "deleteWhat": "<strong>Qué se borra:</strong> tu perfil, cada registro, preset, comida personalizada, peso, medida, entrenamiento e informe, más el propio registro de acceso. Borrar la cuenta también revoca Iniciar sesión con Apple. Es inmediato e irreversible — no hay periodo de recuperación ni copia archivada que podamos restaurar.",
-    "deleteRetention": "<strong>Qué queda brevemente:</strong> los respaldos cifrados de rutina de Firestore pueden conservar una copia hasta 30 días, como parte del funcionamiento normal de Google Cloud. No son accesibles por personas, nunca se usan para repoblar una cuenta borrada, y caducan automáticamente. Después de eso, no queda nada tuyo.",
-    "gdprHeading": "Tus derechos bajo GDPR",
-    "gdprBody": "Si vives en el Espacio Económico Europeo, el Reino Unido o Suiza, el Reglamento General de Protección de Datos aplica a tus datos. Puedes ejercer estos derechos cuando quieras — escríbenos o usa los controles descritos en \"lo que puedes hacer\".",
-    "gdprAccess": "Acceso — pedir una copia de los datos personales que tenemos sobre ti.",
-    "gdprRectify": "Rectificación — corregir datos inexactos o incompletos desde la app o por correo.",
-    "gdprErase": "Supresión — eliminar tu cuenta y todos los datos asociados (Privacidad → Eliminar cuenta).",
-    "gdprPortable": "Portabilidad — exportar tu historial como CSV desde Panel → Exportar.",
-    "gdprRestrict": "Limitación — pedir que dejemos de procesar tus datos mientras se resuelve una disputa.",
-    "gdprObject": "Oposición — oponerte a cualquier procesamiento que consideres ilegítimo.",
-    "ccpaHeading": "Tus derechos bajo CCPA / CPRA",
-    "ccpaBody": "Si vives en California, aplican CCPA y CPRA. No vendemos ni compartimos tu información personal con terceros para publicidad conductual entre contextos, punto. Tienes derecho a saber qué datos tenemos, a pedir su eliminación y a apelar cualquier negativa. Usa los controles de exportación / eliminación mencionados arriba, o escríbenos.",
-    "jurisdictionHeading": "Responsable del tratamiento y jurisdicción",
-    "jurisdictionBody": "El responsable del tratamiento de datos de Ignia es Bermudez Systems LLC, una compañía de responsabilidad limitada de Wyoming. El contacto preferido para solicitudes de datos es correo electrónico: <a href=\"mailto:support@ignia.fit?subject=Solicitud%20de%20datos\" class=\"underline decoration-dotted\">support@ignia.fit</a>. Si no puedes usar correo, abre un issue público en <a href=\"https://github.com/gabandres/fitness-tracker-pwa/issues/new?labels=privacy&amp;title=Data+request\" class=\"underline decoration-dotted\" target=\"_blank\" rel=\"noopener\">nuestro rastreador de GitHub</a> o usa el botón Ajustes → Comentarios en la app. Respondemos en 30 días según lo requerido por GDPR. Esta política y tu uso de Ignia se rigen por las leyes de la jurisdicción del operador (Puerto Rico, Estados Unidos), sin consideración de principios de conflicto de leyes.",
-    "medicalHeading": "Aviso médico",
-    "medicalBody": "Ignia no es un dispositivo médico, y el coach de IA no es un dietista. Nada en la app es consejo médico. Si estás haciendo algo clínicamente significativo — un déficit por debajo de 1,500 kcal, pérdida de peso de más del 1% del peso corporal por semana, o comer para tratar una condición médica — habla con un médico o nutricionista real primero.",
-    "dangerStamp": "peligro",
-    "dangerSection": "Elimina tu cuenta",
-    "signInFirst": "Elimínala en la app: Ajustes → Tus datos y tu cuenta → Eliminar cuenta. O escríbele a soporte y te la eliminamos.",
-    "confirmEmail": "Borrar permanentemente {{email}} y cada registro, preset, peso, medida e informe asociado. Esto no se puede deshacer.",
-    "deleteButton": "eliminar mi cuenta",
-    "typeDeletePrefix": "Escribe",
-    "typeDeleteWord": "eliminar",
-    "typeDeleteSuffix": "para confirmar:",
-    "deletePlaceholder": "eliminar",
-    "confirm": "confirmar",
-    "confirmAria": "Confirmar eliminación de cuenta",
-    "cancel": "cancelar",
-    "erasing": "borrando tu cuenta…",
-    "tryAgain": "intentar de nuevo",
-    "errorFallback": "Falló la eliminación de la cuenta."
+    "titleEm": "de privacidad",
+    "pageTitle": "Privacidad | Ignia",
+    "lastUpdated": "Última actualización: 2026-12-18 · en español claro, sin trucos.",
+    "sections": [
+      {
+        "id": "who",
+        "heading": "Quiénes somos",
+        "body": "<p>Ignia es una app para llevar la cuenta de calorías y proteína, hecha por Bermudez Systems LLC, una compañía de responsabilidad limitada de Wyoming (“nosotros”). Ignia son dos cosas:</p><ul><li><strong>La app de Ignia</strong> para iPhone y Android, donde entras a tu cuenta y registras.</li><li><strong>El sitio web, ignia.fit</strong>: páginas informativas, calculadoras, comparaciones, ayuda, esta política y los términos. En el sitio web no se puede entrar a una cuenta ni registrar nada.</li></ul><p>Bermudez Systems LLC es la responsable del tratamiento de tus datos. Preguntas sobre tus datos: <strong><a href=\"mailto:support@ignia.fit\">support@ignia.fit</a></strong>.</p>"
+      },
+      {
+        "id": "summary",
+        "heading": "En resumen",
+        "body": "<ul><li>Nos das un correo electrónico (o entras con Apple o Google) y lo que decidas registrar.</li><li>Lo usamos para que Ignia funcione para ti y para entender cómo se usa la app. No lo vendemos, no mostramos anuncios y la app no tiene código de publicidad ni de rastreo.</li><li>Algunos proveedores procesan datos por nosotros (Google, Sentry, Resend, Expo, algunos más y los servicios que tú conectes). Más abajo te decimos todos y qué recibe cada uno.</li><li>Puedes exportar tu registro o eliminar tu cuenta desde la app cuando quieras.</li></ul>"
+      },
+      {
+        "id": "collect",
+        "heading": "Qué recopilamos",
+        "body": "<p><strong>Tu cuenta.</strong> Tu nombre, tu correo electrónico y una contraseña, o lo que Apple o Google compartan cuando entras con ellos (correo y, si lo dan, nombre y enlace a la foto). En iPhone puedes entrar con Apple. También guardamos que tienes 16 años o más.</p><p><strong>Lo que tú escribes.</strong> Tu perfil (edad, sexo, estatura, nivel de actividad, objetivo, ritmo, metas diarias, sistema de unidades, idioma y zona horaria) y todo lo que registras: comidas con sus calorías y macros, comidas guardadas y alimentos propios (con el código de barras si lo escaneaste), peso, agua, sueño, nivel de hambre, medidas del cuerpo y estimados de grasa corporal, entrenamientos y programas, ayunos, logros y las metas que aplicaban cada día.</p><p><strong>Lo que importas.</strong> Si conectas Apple Health, Health Connect u Oura, los datos de la <a href=\"#health\">sección 8</a>, y los archivos CSV que decidas importar de otra app.</p><p><strong>Comentarios.</strong> El mensaje que envías desde Ajustes → Enviar comentarios, con la versión de la app, la plataforma y el idioma.</p><p><strong>Contadores de uso.</strong> Un registro por persona al día que solo tiene totales, como cuántas veces se abrió la app, se registró una comida, se escaneó un código de barras o se le preguntó al Asesor, cuántos segundos tomó registrar y la plataforma. Nada de nombres de comidas, números que registraste ni texto libre.</p><p><strong>Informes de errores y rendimiento.</strong> Cuando la app tiene un error, enviamos un informe a Sentry: qué falló, el modelo del teléfono, el sistema operativo y la versión de la app, las pantallas y acciones justo antes (por ejemplo, “comida registrada”) y el identificador de tu cuenta (un código al azar, nunca tu correo). También medimos qué tan rápido cargan algunas pantallas en más o menos una de cada cinco sesiones. Estos informes no incluyen el contenido de tu registro.</p><p><strong>Identificador de notificaciones.</strong> Si tu teléfono nos da uno, guardamos un identificador de notificaciones para enviarte las de la <a href=\"#notifications\">sección 10</a>.</p>"
+      },
+      {
+        "id": "on-device",
+        "heading": "Lo que se queda en tu teléfono",
+        "body": "<ul><li><strong>Registro de medicamentos.</strong> Si lo usas, se guarda solo en tu teléfono. Nunca nos llega, nunca se exporta a una app de salud y no cuenta en los números de uso. Al cerrar sesión se borra.</li><li><strong>Recordatorios, temporizadores y Actividades en Vivo</strong> se programan en tu teléfono.</li><li><strong>Los widgets y la app del Apple Watch</strong> reciben del teléfono los números de hoy; del reloj no regresa nada.</li><li><strong>La búsqueda de alimentos</strong> comunes se hace en tu teléfono, con una base de datos del USDA que viene en la app.</li><li><strong>El registro por voz</strong> usa el reconocimiento de voz de tu teléfono. Si tu teléfono puede reconocer tu idioma sin conexión, el audio nunca sale del teléfono; si no, el servicio de voz de Apple o de Google lo convierte en texto. Nosotros nunca recibimos el audio y no usamos IA para leerlo.</li></ul>"
+      },
+      {
+        "id": "providers",
+        "heading": "Dónde se guardan tus datos y quién los procesa",
+        "body": "<p>Tu cuenta y tu registro se guardan en Google Firebase (Authentication y Cloud Firestore) y los procesan nuestras Cloud Functions en Google Cloud. La base de datos y las Cloud Functions están en Estados Unidos. Guardamos una copia de respaldo semanal de la base de datos hasta por 30 días para poder corregir errores.</p><p>Proveedores y qué reciben:</p><div class=\"s-legal-table\"><table><thead><tr><th scope=\"col\">Proveedor</th><th scope=\"col\">Para qué</th><th scope=\"col\">Qué recibe</th></tr></thead><tbody><tr><th scope=\"row\">Google Cloud / Firebase</th><td><span class=\"s-cell-label\">Para qué</span>Inicio de sesión, base de datos, funciones del servidor, alojamiento del sitio</td><td><span class=\"s-cell-label\">Qué recibe</span>Tu cuenta y todo lo de la <a href=\"#collect\">sección 3</a>, menos los informes de errores y rendimiento</td></tr><tr><th scope=\"row\">Google Gemini API</th><td><span class=\"s-cell-label\">Para qué</span>Escaneo de fotos y Asesor (<a href=\"#ai\">sección 6</a>)</td><td><span class=\"s-cell-label\">Qué recibe</span>Las fotos y tu nota, o tu pregunta y los números de la <a href=\"#ai\">sección 6</a></td></tr><tr><th scope=\"row\">Sentry</th><td><span class=\"s-cell-label\">Para qué</span>Informes de errores y rendimiento</td><td><span class=\"s-cell-label\">Qué recibe</span>Lo de la <a href=\"#collect\">sección 3</a>, “Informes de errores y rendimiento”</td></tr><tr><th scope=\"row\">Resend</th><td><span class=\"s-cell-label\">Para qué</span>Envío de correos</td><td><span class=\"s-cell-label\">Qué recibe</span>Tu correo electrónico y el contenido de cada correo (<a href=\"#email\">sección 9</a>)</td></tr><tr><th scope=\"row\">Expo</th><td><span class=\"s-cell-label\">Para qué</span>Actualizaciones de la app y notificaciones</td><td><span class=\"s-cell-label\">Qué recibe</span>Tu identificador de notificaciones y la notificación; versión de la app y plataforma para las actualizaciones</td></tr><tr><th scope=\"row\">Servicios de Google Play (Android)</th><td><span class=\"s-cell-label\">Para qué</span>Recuperar tu sesión en un Android nuevo (Block Store)</td><td><span class=\"s-cell-label\">Qué recibe</span>Tu sesión, guardada en tu copia de seguridad de Google</td></tr><tr><th scope=\"row\">Apple, Google</th><td><span class=\"s-cell-label\">Para qué</span>Iniciar sesión con Apple o Google</td><td><span class=\"s-cell-label\">Qué recibe</span>Lo que compartes con ellos al entrar</td></tr><tr><th scope=\"row\">Open Food Facts</th><td><span class=\"s-cell-label\">Para qué</span>Búsqueda por código de barras (<a href=\"#food\">sección 7</a>)</td><td><span class=\"s-cell-label\">Qué recibe</span>El número del código de barras y la dirección de internet de tu teléfono</td></tr><tr><th scope=\"row\">Servicios que tú conectas</th><td><span class=\"s-cell-label\">Para qué</span>Oura, Apple Health, Health Connect, tu almacenamiento en la nube (secciones <a href=\"#health\">8</a> y <a href=\"#cloud-export\">12</a>)</td><td><span class=\"s-cell-label\">Qué recibe</span>Solo lo que esa conexión necesita</td></tr></tbody></table></div><p>No vendemos tus datos ni los compartimos para publicidad. Ignia no tiene anuncios, no usa el identificador de publicidad y no te rastrea entre apps.</p><p><strong>En el sitio web.</strong> ignia.fit no usa cookies ni scripts de analítica o anuncios. Si una página tiene un error, se envía un informe (página, navegador, error) a Sentry. Algunas páginas cargan información pública de Google Firebase, como el estado del servicio. Un enlace de descarga que trae el nombre de una campaña le pasa ese nombre al App Store o a Google Play.</p>"
+      },
+      {
+        "id": "ai",
+        "heading": "Funciones con IA",
+        "body": "<p>Dos funciones usan el modelo Gemini de Google. Solo funcionan cuando las usas, y cada una tiene un límite diario.</p><ul><li><strong>Escaneo de fotos.</strong> Las fotos que tomas o escoges (hasta tres por escaneo) de una comida o de una etiqueta de nutrición, y la nota que añadas, se envían a Gemini para reconocer el alimento y la porción, o para leer la etiqueta. Las calorías y los macros salen de nuestra base de datos del USDA cuando tiene ese alimento; si no, son un estimado de Gemini o los números de la etiqueta. No guardamos las fotos. Los registros de nuestro servidor guardan los alimentos reconocidos y la explicación de las porciones, con el identificador de tu cuenta, para resolver problemas.</li><li><strong>Asesor.</strong> Tu pregunta y números de tu registro: estatura, edad, sexo, nivel de actividad, ritmo, peso meta, tu mantenimiento estimado y tu meta, la tendencia de tu peso y hasta 14 días de fecha, peso, calorías, proteína y si hiciste ejercicio. Nunca se incluyen tu correo, tu nombre ni fotos. No guardamos la respuesta.</li></ul><p>La app también tiene un reporte semanal con IA que no está disponible por ahora. Si lo ofrecemos, enviará el mismo tipo de números del perfil y una tabla de 14 días (peso, calorías, proteína, cantidad de comidas y si hiciste ejercicio), y solo cuando pidas un reporte.</p><p>Google procesa estas solicitudes bajo los <a href=\"https://ai.google.dev/gemini-api/terms\">términos de Gemini API</a>. Nosotros no usamos tus datos para entrenar ningún modelo de IA.</p><p>Los estimados de la IA pueden estar mal. Revísalos antes de guardar.</p>"
+      },
+      {
+        "id": "food",
+        "heading": "Búsqueda de alimentos",
+        "body": "<p>La búsqueda de alimentos comunes se hace en tu teléfono. Si buscas una cadena de restaurantes por su nombre, el texto de la búsqueda va a nuestro servidor, que lo busca en una base de datos de nutrición de restaurantes; la búsqueda se guarda en caché sin tu identidad. Al escanear un código de barras, tu teléfono le pregunta directamente a Open Food Facts por ese producto, así que Open Food Facts ve el código y tu dirección de internet. Si importas una receta con un enlace, tu teléfono abre esa página, así que ese sitio también ve tu dirección de internet. Los datos de alimentos vienen de USDA FoodData Central y Open Food Facts (ODbL).</p>"
+      },
+      {
+        "id": "health",
+        "heading": "Apple Health, Health Connect y Oura",
+        "body": "<p>Conectarlos es opcional, y tú escoges qué permitir.</p><p><strong>Apple Health (iPhone).</strong> Ignia puede leer peso, agua, sueño, pasos, energía activa, distancia caminando y corriendo, entrenamientos y el ritmo cardíaco durante esos entrenamientos. Los pasos se pueden actualizar en segundo plano. Puede escribir el peso, agua, sueño, porcentaje de grasa corporal, calorías, proteína, carbohidratos y grasa que registras.</p><p><strong>Health Connect (Android).</strong> Ignia puede leer peso, sueño, hidratación, calorías activas quemadas y sesiones de ejercicio, y escribir peso, sueño, hidratación, grasa corporal, nutrición y sesiones de ejercicio. En Android no lee pasos.</p><p><strong>Oura.</strong> Si conectas tu cuenta de Oura, Ignia le pide a Oura tus entrenamientos y datos diarios (pasos, calorías activas y duración del sueño). La llave de la conexión se guarda en nuestro servidor, donde la app no la puede leer. Al desconectar borramos nuestra copia; para quitarle el acceso a Ignia por completo, quítalo también en tu cuenta de Oura.</p><p><strong>Cómo lo usamos.</strong> Lo que importas se guarda en tu registro de Ignia, en tu cuenta, así que aparece en todos tus dispositivos y en tus exportaciones, igual que lo que escribes a mano. Los datos de salud se usan solo para mantener al día tu registro y tus estimados. Nunca los vendemos, nunca los usamos para publicidad ni mercadeo, nunca los usamos para entrenar modelos de IA y nunca los compartimos con nadie, salvo con los proveedores de la <a href=\"#providers\">sección 5</a> que hacen funcionar lo que estás usando (por ejemplo, si le preguntas al Asesor, tus pesos registrados son parte del contexto). Puedes quitar el acceso en Ajustes del iPhone → Privacidad y seguridad → Salud, en la app Health Connect o en Oura; eso detiene las importaciones nuevas, pero lo que ya está en tu registro se queda. Si eliminas tu cuenta, se borra. Lo que Ignia escribió en Apple Health o Health Connect se queda allí hasta que lo borres en esas apps.</p>"
+      },
+      {
+        "id": "email",
+        "heading": "Correos",
+        "body": "<ul><li><strong>Correos de la cuenta</strong> (verificación y cambio de contraseña): el de verificación llega cuando creas la cuenta con un correo, y el de cambio de contraseña cuando lo pides. No te puedes dar de baja de estos.</li><li><strong>Bienvenida y primeros pasos</strong>: una bienvenida cuando terminas de configurar, un recordatorio como un día después si no has vuelto, y de vez en cuando una nota de “empezar de nuevo” un lunes o el primero de mes si dejaste de registrar. También podemos hacerle una pregunta corta a quien dejó de registrar, para saber por qué.</li><li><strong>Resumen semanal</strong>: solo si activas “Resumen semanal por correo” en Ajustes. Muestra tu promedio de calorías y proteína, el cambio de peso, los días registrados y tu racha.</li></ul><p>Todo correo que no sea de la cuenta trae un enlace para darte de baja con un clic. Si te das de baja, o apagas el resumen semanal, dejan de llegar todos; los correos de la cuenta siguen llegando. Los correos salen de hello@mail.ignia.fit a través de Resend, y las respuestas llegan a <a href=\"mailto:support@ignia.fit\">support@ignia.fit</a>.</p><p>Cuando envías comentarios desde la app, nos llega un correo con tu mensaje y el correo de tu cuenta para poder contestarte.</p>"
+      },
+      {
+        "id": "notifications",
+        "heading": "Notificaciones",
+        "body": "<p>Los recordatorios que configuras se programan en tu teléfono. También podemos enviarte una notificación si una exportación programada a la nube deja de funcionar, y notificaciones silenciosas para que la app descargue una actualización en segundo plano. Puedes apagar las notificaciones en los ajustes de tu teléfono.</p>"
+      },
+      {
+        "id": "profiles",
+        "heading": "Páginas de perfil público",
+        "body": "<p>El sitio web puede mostrar una página pública de progreso, solo si tú la activas, en ignia.fit/u/tu-nombre y en la lista de ignia.fit/transformations, con un nombre que tú escoges, tu peso inicial, actual y meta, el cambio total y la fecha de inicio. Nunca muestra tu correo, edad, sexo ni tu registro. Ahora mismo la app no ofrece cómo crear una, así que no existe ninguna página a menos que la hayas creado. Si tienes una, eliminar tu cuenta la quita.</p>"
+      },
+      {
+        "id": "cloud-export",
+        "heading": "Exportación programada a la nube (donde esté disponible)",
+        "body": "<p>Si esta opción aparece en tus Ajustes y la activas, Ignia guarda tu exportación CSV una vez al día en una carpeta que escojas en OneDrive, Google Drive o Dropbox. Guardamos la llave de acceso a ese servicio en nuestro servidor, donde la app no la puede leer. Al desconectar borramos nuestra llave y, en Google Drive y Dropbox, cancelamos nuestro acceso; en OneDrive, quita también a Ignia desde tu cuenta de Microsoft. Mientras la exportación está activa, Ignia borra sus propios archivos diarios más viejos cuando hay más de la cantidad que escogiste. Cuando la apagas, los archivos de tu carpeta son tuyos y se quedan allí.</p>"
+      },
+      {
+        "id": "access",
+        "heading": "Quién puede ver tus datos",
+        "body": "<p>Tú. Nuestras reglas de seguridad impiden que la cuenta de otra persona los lea. Ignia tiene un solo administrador, el dueño de Bermudez Systems LLC, que puede ver los datos de las cuentas para operar y proteger Ignia y para darte ayuda, y para hacer algo que tú pediste (por ejemplo, eliminar tu cuenta por correo). Suspender o eliminar una cuenta, las exportaciones generales y entrar como un usuario para investigar un problema quedan en un registro de auditoría. Divulgaremos datos si la ley lo exige.</p>"
+      },
+      {
+        "id": "delete",
+        "heading": "Cuánto tiempo guardamos los datos y cómo borrarlos",
+        "body": "<p>Guardamos tus datos mientras tengas una cuenta. No eliminamos cuentas por inactividad.</p><p><strong>Elimina tu cuenta en la app:</strong> Ajustes → <strong>Tus datos y tu cuenta</strong> → <strong>Eliminar cuenta</strong>, y confirma con <strong>Eliminar para siempre</strong>. Desde ese mismo aviso puedes exportar tus datos antes.</p><p><strong>¿No puedes entrar o ya borraste la app?</strong> Escríbenos a <a href=\"mailto:support@ignia.fit\">support@ignia.fit</a> desde el correo de tu cuenta y pídenos que la eliminemos. Lo hacemos en un máximo de 30 días, casi siempre mucho antes.</p><p><strong>Qué se borra:</strong> tu perfil, todo lo que registraste o importaste, tus ajustes, contadores de uso, límites, cualquier página pública, cualquier llave de conexión guardada y tu cuenta de acceso. También se revoca el acceso de Iniciar sesión con Apple. La eliminación es inmediata y no se puede deshacer.</p><p><strong>Qué queda después:</strong></p><ul><li>Las copias de respaldo de la base de datos, que vencen en un máximo de 30 días. Nunca se usan para recuperar una cuenta eliminada.</li><li>Informes de errores, registros del servidor y registros de envío de correos que guardan Sentry, Google Cloud y Resend, según sus propios plazos.</li><li>El registro de acciones del administrador sobre tu cuenta (auditoría), que se guarda para rendir cuentas, sin fecha fija de borrado.</li><li>Copias fuera de Ignia que controlas tú: lo que se escribió en Apple Health o Health Connect, las exportaciones que guardaste o enviaste a tu nube, y los permisos que diste en Oura, Google Drive, Dropbox o Microsoft. Bórralos allí.</li><li>Los comentarios que nos enviaste, que se quedan en nuestro correo, y cualquier copia guardada antes de una corrección que nos pediste hacer en tu cuenta. No tienen fecha fija de borrado; escríbenos para borrarlos.</li></ul>"
+      },
+      {
+        "id": "rights",
+        "heading": "Tus derechos",
+        "body": "<p>Vivas donde vivas, puedes:</p><ul><li><strong>Pedir una copia.</strong> Ajustes → Tus datos y tu cuenta → <strong>Exporta tus datos</strong> te da un CSV con tus comidas, pesos, agua, sueño, medidas, entrenamientos y más. Para una copia completa de todo lo que tenemos (incluido tu perfil y los contadores de uso) en JSON, escríbenos.</li><li><strong>Corregirlos.</strong> Edítalos en la app o escríbenos.</li><li><strong>Borrarlos.</strong> Mira la <a href=\"#delete\">sección 14</a>.</li><li><strong>Preguntar u oponerte.</strong> Escríbenos, o usa Ajustes → Enviar comentarios en la app.</li></ul><p><strong>EEE, Reino Unido y Suiza (RGPD).</strong> Procesamos tus datos para darte el servicio que pediste (contrato), y para los informes de errores, la seguridad, las copias de respaldo y los contadores de uso porque tenemos un interés legítimo en que Ignia funcione y mejore. Los datos de salud se procesan con tu consentimiento explícito cuando conectas una fuente de salud, y lo puedes retirar cuando quieras. Tienes derecho de acceso, rectificación, supresión, portabilidad, limitación y oposición, y puedes presentar una queja ante tu autoridad de protección de datos. Nuestros proveedores pueden procesar datos en Estados Unidos.</p><p><strong>California (CCPA/CPRA).</strong> No vendemos ni compartimos información personal para publicidad basada en tu actividad en otros sitios. Puedes pedir ver, corregir o borrar tus datos, y apelar si te decimos que no. No te trataremos distinto por usar estos derechos.</p><p>Contestamos las solicitudes en un máximo de 30 días.</p>"
+      },
+      {
+        "id": "children",
+        "heading": "Menores",
+        "body": "<p>Ignia es para personas de 16 años o más; la app te pregunta la edad o te pide confirmarlo. Si crees que alguien menor tiene una cuenta, escríbenos y la eliminamos.</p>"
+      },
+      {
+        "id": "security",
+        "heading": "Seguridad",
+        "body": "<p>Los datos viajan cifrados, y Google los cifra cuando están guardados. Las llaves de conexión de Apple, Oura y la nube se guardan donde la app no las puede leer. Ningún sistema es perfecto; si una brecha te afecta, te avisaremos como lo exige la ley.</p>"
+      },
+      {
+        "id": "changes",
+        "heading": "Cambios",
+        "body": "<p>Cuando cambiemos esta política, actualizamos la fecha de arriba. Si el cambio es importante, también lo diremos en la app.</p>"
+      },
+      {
+        "id": "contact",
+        "heading": "Contacto y ley aplicable",
+        "body": "<p>Bermudez Systems LLC · <a href=\"mailto:support@ignia.fit\">support@ignia.fit</a>. Esta política se rige por las leyes del Estado Libre Asociado de Puerto Rico y la ley federal de EE. UU. aplicable, sin considerar reglas de conflicto de leyes, y no te quita ningún derecho que te dé la ley de donde vives.</p>"
+      },
+      {
+        "id": "medical",
+        "heading": "No es consejo médico",
+        "body": "<p>Ignia no es un dispositivo médico, y el Asesor no es médico ni nutricionista. Mira los <a href=\"/es/terms#medical\">términos de uso</a>.</p>"
+      }
+    ]
   },
   "terms": {
-    "backLink": "← volver a Ignia",
-    "stamp": "política",
-    "section": "Términos de uso",
     "titleLead": "Términos",
-    "titleEm": "de uso.",
-    "pageTitle": "Términos — Ignia",
-    "lastUpdated": "Última actualización: 7 de julio de 2026 · corto, porque no deberías necesitar un abogado para leer esto.",
-    "dealHeading": "El acuerdo",
-    "dealBody": "Ignia es un tracker de calorías, proteína y peso con un coach de IA. Al iniciar sesión, aceptas usarlo como está pensado — una herramienta personal de registro — y no abusar de él (scraping, hacer ingeniería inversa del webhook, intentar acceder a datos de otros usuarios, etc.).",
-    "medHeading": "No es consejo médico",
-    "medBody": "Los números que muestra esta app (TDEE, meta, rango, respuestas del coach) son estimaciones, no prescripciones. El coach de IA es un modelo de lenguaje entrenado con texto público — trátalo como un amigo bien informado que puede equivocarse, no como un doctor o dietista. Habla con un profesional humano antes de hacer cambios significativos en tu dieta, especialmente si tienes una condición médica, estás embarazada, eres menor de 18, o te estás recuperando de un trastorno alimentario.",
-    "dataHeading": "Tu cuenta, tus datos",
-    "dataBody": "Tus datos son tuyos. Puedes exportarlos como CSV o eliminar tu cuenta cuando quieras desde la <a href='/es/privacy' class='underline'>página de privacidad</a>. Guardamos copias de seguridad por hasta 30 días como parte de las operaciones estándar de Google Cloud Firestore; estas no son accesibles por humanos y se purgan automáticamente.",
-    "availHeading": "Disponibilidad + cambios",
-    "availBody": "Ignia corre en Google Cloud. Hacemos lo posible por mantenerlo disponible, pero no garantizamos uptime. Podemos cambiar funciones, precios o estos términos — cuando lo hagamos, la fecha de \"última actualización\" del pie de página cambiará y los cambios importantes se anunciarán dentro de la app.",
-    "liabilityHeading": "Responsabilidad",
-    "liabilityBody": "Ignia se entrega \"tal cual\" y \"según disponibilidad,\" sin garantías de ningún tipo, expresas o implícitas, incluyendo comerciabilidad, idoneidad para un propósito particular y no infracción. No somos responsables por decisiones que tomes basado en su salida, por datos perdidos, ni por ningún daño indirecto, incidental o consecuente del uso de la app. En la medida máxima permitida por la ley, nuestra responsabilidad total hacia ti está limitada a lo que nos hayas pagado en los últimos 12 meses (que para la mayoría es cero).",
-    "arbHeading": "Arbitraje y renuncia a demandas colectivas",
-    "arbBody": "<strong>Lee esto con cuidado — afecta tus derechos legales.</strong> Si tenemos una disputa que no podemos resolver por correo, tú y el desarrollador acuerdan resolverla mediante <strong>arbitraje individual vinculante</strong> en vez de en corte, excepto que cualquiera puede llevar un reclamo elegible a la corte de reclamos menores. <strong>Tú y el desarrollador renuncian al derecho a un juicio con jurado y al derecho a presentar o participar en una demanda colectiva o arbitraje colectivo</strong> — las disputas se manejan solo de forma individual. El arbitraje se administrará bajo las reglas de consumidor de un proveedor reconocido como AAA o JAMS. Puedes optar por salir de este acuerdo de arbitraje dentro de los 30 días de aceptar estos términos por primera vez, escribiendo a <a href='mailto:support@ignia.fit?subject=Arbitration%20opt-out' class='underline'>support&#64;ignia.fit</a> con el asunto \"Arbitration opt-out.\" Si alguna parte de esta sección es inaplicable, el resto sigue vigente, excepto que una corte (no un árbitro) decide cualquier reclamo que no se pueda renunciar.",
-    "lawHeading": "Ley aplicable + quién opera Ignia",
-    "lawBody": "Ignia es operada por Bermudez Systems LLC, una compañía de responsabilidad limitada de Wyoming. Estos términos se rigen por las leyes del Estado Libre Asociado de Puerto Rico y la ley federal de EE. UU. aplicable, sin considerar reglas de conflicto de leyes. Ignia se ofrece solo en Estados Unidos y Puerto Rico y no está dirigida a usuarios en la UE, el Reino Unido o el EEE.",
-    "subsHeading": "Suscripciones + renovación automática",
-    "subsBody": "<strong>Ignia no tiene planes pagos hoy.</strong> Todo es gratis, no hay nada que comprar, y no recogemos datos de pago. Esta sección describe cómo funcionarían las suscripciones si algún día se ofrecen, y aplica solo a partir de ese momento. Pro se ofrecería mensual o anual vía Stripe, con el precio mostrado en la tarjeta de suscripción antes de cobrarte. Los planes se <strong>renovarían automáticamente</strong> al final de cada ciclo, y podrías cancelar en cualquier momento desde Ajustes; la cancelación surtiría efecto al final del período ya pagado. Te enviaríamos un recibo por cada renovación. Cualquier cambio de precio se anunciaría en la app, respetando tu precio actual hasta el fin del término vigente.",
-    "refundsHeading": "Reembolsos",
-    "refundsBody": "<strong>UE / Reino Unido / Suiza:</strong> Si eres consumidor en la UE, el Reino Unido o Suiza, tienes un derecho legal de desistimiento de 14 días desde tu primer cobro de suscripción. Para ejercerlo, escribe a <a href='mailto:support@ignia.fit?subject=Refund%20request' class='underline'>support&#64;ignia.fit</a> dentro de esos 14 días indicando el correo de tu cuenta — emitimos reembolso completo, sin preguntas.<br/><br/><strong>Resto del mundo:</strong> No ofrecemos reembolsos automáticos por períodos parciales, pero si algo se sintió mal — una renovación que no querías, una función que no funcionó, un problema del lado nuestro — escríbenos y lo resolvemos. La prueba gratuita de 7 días te da una ventana sin cobro para confirmar que Ignia es para ti antes de mover dinero.<br/><br/><strong>Contracargos:</strong> por favor escríbenos antes de abrir un contracargo; casi siempre podemos resolverlo más rápido que Stripe.",
-    "contactHeading": "Contacto",
-    "contactBody": "Escribe a <a href='mailto:support@ignia.fit' class='underline'>support&#64;ignia.fit</a> para cualquier cosa — reportes de bugs, peticiones de eliminación de datos, ideas de funciones, o quejas."
+    "titleEm": "de uso",
+    "pageTitle": "Términos | Ignia",
+    "lastUpdated": "Última actualización: 2026-12-18 · cortos, porque no deberías necesitar un abogado para leerlos.",
+    "sections": [
+      {
+        "id": "deal",
+        "heading": "El acuerdo",
+        "body": "<p>Estos términos son un acuerdo entre tú y Bermudez Systems LLC, una compañía de responsabilidad limitada de Wyoming, que opera Ignia. Al crear una cuenta o usar la app, los aceptas. La <a href=\"/es/privacy\">política de privacidad</a> explica qué hacemos con tus datos.</p>"
+      },
+      {
+        "id": "what",
+        "heading": "Qué es Ignia",
+        "body": "<p>Ignia es una app para llevar la cuenta de calorías, proteína y peso en iPhone y Android, con un Asesor de IA, escaneo de fotos y estimados de tus calorías de mantenimiento. El sitio web ignia.fit tiene páginas informativas y calculadoras. <strong>Ignia es gratis.</strong> En la app no hay nada que comprar y no recopilamos datos de pago. Si algún día ofrecemos algo pagado, se venderá por el App Store o Google Play bajo sus términos, con el precio a la vista antes de pagar, y antes actualizaremos estos términos.</p>"
+      },
+      {
+        "id": "account",
+        "heading": "Tu cuenta",
+        "body": "<p>Tienes que tener 16 años o más. Usa un correo real que controles, no compartas tus datos de acceso y avísanos si crees que otra persona está usando tu cuenta. Eres responsable de lo que pase en tu cuenta.</p>"
+      },
+      {
+        "id": "use",
+        "heading": "Uso aceptable",
+        "body": "<p>Usa Ignia como una herramienta personal. No:</p><ul><li>intentes entrar a cuentas o datos de otras personas, ni brincarte nuestros límites o la seguridad;</li><li>extraigas, copies o revendas el servicio o sus datos de alimentos, ni le hagas ingeniería inversa a la app o a nuestros servidores más allá de lo que permite la ley;</li><li>sobrecargues el servicio ni automatices solicitudes a la IA;</li><li>subas nada ilegal ni algo que no tengas derecho a compartir;</li><li>uses Ignia para hacerle daño a nadie.</li></ul>"
+      },
+      {
+        "id": "medical",
+        "heading": "No es consejo médico",
+        "body": "<p>Ignia no es un dispositivo médico y no da consejos médicos. Los números que muestra (mantenimiento, metas, tendencias, respuestas del Asesor) son estimados para ayudarte a llevar la cuenta, no indicaciones médicas. Habla con un médico o nutricionista licenciado antes de hacer cambios importantes (como comer menos de 1,500 kcal al día o bajar más de 1% de tu peso por semana), sobre todo si tienes una condición de salud, tomas medicamentos, estás embarazada o lactando, tienes menos de 18 años, o tienes o has tenido un trastorno de la conducta alimentaria. Si te sientes mal, para y busca ayuda.</p>"
+      },
+      {
+        "id": "ai",
+        "heading": "Estimados de la IA",
+        "body": "<p>El escaneo de fotos y el Asesor usan un modelo de IA. Puede leer mal una foto, calcular mal una porción o equivocarse. Toma sus respuestas como el consejo de un amigo que sabe del tema pero se puede equivocar: revísalas y edita cualquier entrada antes de guardarla. Eres responsable de lo que registras y de las decisiones que tomas con eso. Las funciones de IA tienen límites diarios.</p>"
+      },
+      {
+        "id": "data",
+        "heading": "Tus datos",
+        "body": "<p>Tus datos son tuyos. Nos das permiso para guardarlos y procesarlos solo para que Ignia funcione para ti, como explica la política de privacidad. Puedes exportarlos o eliminar tu cuenta cuando quieras desde la app (Ajustes → Tus datos y tu cuenta).</p>"
+      },
+      {
+        "id": "other",
+        "heading": "Otros servicios",
+        "body": "<p>Si conectas Apple Health, Health Connect, Oura, Entrar con Apple o Google, o un servicio de almacenamiento en la nube, también aplican sus términos, y no somos responsables de ellos. Los datos de alimentos vienen de USDA FoodData Central y Open Food Facts (Open Database License) y pueden tener errores.</p>"
+      },
+      {
+        "id": "availability",
+        "heading": "Disponibilidad y cambios",
+        "body": "<p>Trabajamos para que Ignia funcione, pero no garantizamos que siempre esté disponible o sin errores, y podemos cambiar o quitar funciones. Cuando cambiemos estos términos actualizamos la fecha de arriba, y los cambios importantes los anunciaremos en la app. Si sigues usando Ignia después de un cambio, lo aceptas.</p>"
+      },
+      {
+        "id": "termination",
+        "heading": "Cierre de tu cuenta",
+        "body": "<p>Puedes dejar de usar Ignia y eliminar tu cuenta cuando quieras. Podemos suspender o cerrar una cuenta que incumpla estos términos o ponga en riesgo el servicio o a otras personas, y trataremos de avisarte por correo. Si algún día cerramos Ignia, trataremos de avisarte a tiempo para que exportes tus datos.</p>"
+      },
+      {
+        "id": "warranty",
+        "heading": "Sin garantías",
+        "body": "<p>Ignia se ofrece “tal cual” y “según disponibilidad”, sin garantías de ningún tipo, expresas o implícitas, incluidas las de comerciabilidad, idoneidad para un propósito particular y no infracción.</p>"
+      },
+      {
+        "id": "liability",
+        "heading": "Límites de responsabilidad",
+        "body": "<p>Hasta donde lo permita la ley, no somos responsables de las decisiones que tomes basadas en lo que muestra Ignia, de datos perdidos ni de ningún daño indirecto, incidental o consecuente por usarla, y nuestra responsabilidad total contigo se limita a lo que nos hayas pagado en los últimos 12 meses (para casi todo el mundo, cero). En algunos lugares la ley no permite estos límites, así que puede que no apliquen en tu caso.</p>"
+      },
+      {
+        "id": "arbitration",
+        "heading": "Arbitraje y renuncia a demandas colectivas",
+        "body": "<p><strong>Lee esto con cuidado. Afecta tus derechos.</strong> Si tenemos una disputa que no podamos resolver por correo, tú y nosotros acordamos resolverla mediante <strong>arbitraje individual vinculante</strong> en vez de en un tribunal, excepto que cualquiera de los dos puede presentar un reclamo elegible en un tribunal de reclamaciones menores. <strong>Tú y nosotros renunciamos al derecho a un juicio por jurado y al derecho a presentar o participar en una demanda colectiva o un arbitraje colectivo</strong>; las disputas se atienden solo de forma individual. El arbitraje se llevará bajo las reglas para consumidores de un proveedor reconocido como AAA o JAMS. Puedes excluirte de esta sección dentro de los 30 días después de aceptar estos términos por primera vez, escribiendo a <a href=\"mailto:support@ignia.fit\">support@ignia.fit</a> con el asunto “Arbitration opt-out” (exclusión de arbitraje). Si alguna parte de esta sección no se puede hacer cumplir, el resto sigue aplicando, excepto que un tribunal, no un árbitro, decide cualquier reclamo al que no se pueda renunciar.</p>"
+      },
+      {
+        "id": "law",
+        "heading": "Ley aplicable",
+        "body": "<p>Estos términos se rigen por las leyes del Estado Libre Asociado de Puerto Rico y la ley federal de EE. UU. aplicable, sin considerar reglas de conflicto de leyes. Si eres consumidor, mantienes las protecciones que te dé la ley de donde vives.</p>"
+      },
+      {
+        "id": "contact",
+        "heading": "Contacto",
+        "body": "<p>Escríbenos a <a href=\"mailto:support@ignia.fit\">support@ignia.fit</a> con lo que sea: errores, solicitudes de datos, ideas o quejas.</p>"
+      }
+    ]
   },
   "errors": {
     "unknown": "Algo salió mal. Por favor intenta de nuevo.",
@@ -327,6 +421,7 @@
     "lbs": "lb",
     "weightOutOfRange": "Ingresa un peso entre {{min}} y {{max}} lb.",
     "goalLabel": "¿Cuál es tu objetivo?",
+    "goalLabelProtein": "Muestra también las calorías para:",
     "goalLose": "Bajar",
     "goalMaintain": "Mantener",
     "goalGain": "Subir",
@@ -335,8 +430,8 @@
     "kcalLabel": "Calorías",
     "proteinLabel": "Proteína",
     "gramSuffix": " g",
-    "ctaTitle": "Guarda estas metas y empieza a registrar.",
-    "ctaBody": "Registra tus comidas contra estas metas en la app. En dos semanas las cambia por tu mantenimiento medido. Todo es gratis.",
+    "ctaTitle": "Empieza a registrar con estas metas.",
+    "ctaBody": "Registra tus comidas en la app con estas metas. En dos semanas las cambia por tu mantenimiento medido.",
     "ctaButton": "Descarga la app — gratis",
     "ctaFinePrint": "Sin tarjeta de crédito. Todo es gratis — historial completo, escáner de código de barras, registro por foto y metas que se ajustan solas.",
     "share": "Compartir",
@@ -346,8 +441,8 @@
     "shareText": "{{kcal}} kcal · {{protein}} g de proteína/día. Calcula las tuyas:",
     "howTitle": "Cómo se calcula",
     "howBody": "Ignia usa una regla sencilla basada en tu peso para que tengas un número hoy mismo, antes de tener 14 días de datos tuyos:",
-    "howBullet1": "Calorías: peso × 11 (bajar), 14 (mantener) o 17 (subir), redondeado a 10 kcal.",
-    "howBullet2": "Proteína: 1.6 g por kg de peso (≈0.73 g por libra), sea cual sea el objetivo, redondeado a 5 g.",
+    "howBullet1": "Calorías: tu peso en libras × 11 (bajar), 14 (mantener) o 17 (subir), redondeado a 10 kcal.",
+    "howBullet2": "Proteína: 1.6 g por kg de peso (≈0.73 g por libra), sea cual sea el objetivo, redondeado a 5 g.",
     "howBullet3": "Cuando registres 14 días o más, Ignia cambia a tu mantenimiento medido: las calorías que, según la tendencia de tu peso, de verdad quemas.",
     "disclaimer": "Estas metas iniciales no son consejo médico. Si tratas alguna condición, consulta con un nutricionista registrado.",
     "faqLink": "Preguntas frecuentes",
@@ -357,7 +452,8 @@
     "resultAnnounce": "Para {{weight}} lb, {{goal}}: {{kcal}} kcal y {{protein}} g de proteína al día.",
     "kcalUnit": "kcal al día",
     "proteinUnit": "g al día",
-    "emptyResult": "Pon tu peso y elige un objetivo. Tus calorías y proteína diarias salen aquí."
+    "goalHintProtein": "Opcional. Tu meta de proteína es la misma con cualquiera.",
+    "emptyResult": "Pon tu peso y toca Calcular. Tus calorías y proteína diarias salen aquí."
   },
   "macrosPage": {
     "eyebrow": "Macros diarios",
@@ -365,14 +461,14 @@
     "proteinLabel": "Proteína",
     "gramSuffix": " g",
     "title": {
-      "lose": "Macros para bajar de peso a las {{weight}} lb | Ignia",
+      "lose": "Macros para bajar de peso con {{weight}} lb | Ignia",
       "maintain": "Macros para mantener las {{weight}} lb | Ignia",
-      "gain": "Macros para subir de peso a las {{weight}} lb | Ignia"
+      "gain": "Macros para subir de peso con {{weight}} lb | Ignia"
     },
     "heading": {
-      "lose": "Macros para bajar de peso a las {{weight}} lb",
+      "lose": "Macros para bajar de peso con {{weight}} lb",
       "maintain": "Macros para mantener las {{weight}} lb",
-      "gain": "Macros para subir de peso a las {{weight}} lb"
+      "gain": "Macros para subir de peso con {{weight}} lb"
     },
     "subhead": {
       "lose": "Metas diarias de calorías y proteína para alguien que pesa {{weight}} lb y quiere bajar grasa.",
@@ -380,21 +476,21 @@
       "gain": "Metas diarias de calorías y proteína para alguien que pesa {{weight}} lb y quiere ganar masa."
     },
     "explainer": {
-      "lose": "Con {{weight}} lb, el estimado para bajar grasa es {{weight}} × 11 ≈ {{kcal}} kcal al día, con {{protein}} g de proteína (1.6 g por kg). La proteína va alta a propósito: conserva la masa magra mientras el déficit quema la grasa. Cumple primero con la proteína; los carbohidratos y las grasas completan el resto de las calorías.",
-      "maintain": "Con {{weight}} lb, el estimado de mantenimiento es {{weight}} × 14 ≈ {{kcal}} kcal al día, con {{protein}} g de proteína (1.6 g por kg). Regístralo por dos semanas: luego la app mide tu mantenimiento real con la tendencia de tu peso.",
-      "gain": "Con {{weight}} lb, el estimado para subir limpio es {{weight}} × 17 ≈ {{kcal}} kcal al día, con {{protein}} g de proteína (1.6 g por kg). El superávit es moderado para que la mayor parte de lo que subas sea músculo, no grasa. Combínalo con sobrecarga progresiva en el gimnasio de 3 a 5 veces por semana."
+      "lose": "Con {{weight}} lb, el estimado para bajar grasa es {{weight}} × 11 {{eq}} {{kcal}} kcal al día, con {{protein}} g de proteína (1.6 g por kg, redondeado a 5 g). La proteína va alta a propósito: conserva la masa magra mientras el déficit quema la grasa. Cumple primero con la proteína; los carbohidratos y las grasas completan el resto de las calorías.",
+      "maintain": "Con {{weight}} lb, el estimado de mantenimiento es {{weight}} × 14 {{eq}} {{kcal}} kcal al día, con {{protein}} g de proteína (1.6 g por kg, redondeado a 5 g). Regístralo por dos semanas: luego la app mide tu mantenimiento real con la tendencia de tu peso.",
+      "gain": "Con {{weight}} lb, el estimado para subir limpio es {{weight}} × 17 {{eq}} {{kcal}} kcal al día, con {{protein}} g de proteína (1.6 g por kg, redondeado a 5 g). El superávit es moderado para que la mayor parte de lo que subas sea músculo, no grasa. Combínalo con sobrecarga progresiva en el gimnasio de 3 a 5 veces por semana."
     },
     "ctaTitle": "Sigue estas metas a diario.",
-    "ctaBody": "Registra tus comidas contra estos números, mira cómo se llenan las calorías y la proteína, y deja que la app mida tu mantenimiento real en dos semanas. Gratis.",
+    "ctaBody": "Registra tus comidas con estas metas, mira cómo se llenan las calorías y la proteína, y deja que la app mida tu mantenimiento real en dos semanas. Gratis.",
     "ctaSignup": "Descarga la app — gratis",
-    "ctaRefine": "Refinar para mi peso",
+    "ctaRefine": "Ajústalo a tu peso",
     "howTitle": "De dónde sale este número",
     "disclaimer": "Estas metas iniciales no son consejo médico. Consulta con un nutricionista registrado si tienes alguna condición médica.",
     "relatedTitle": "Metas relacionadas",
     "sibling": {
-      "lose": "Bajar a las {{weight}} lb",
-      "maintain": "Mantener las {{weight}} lb",
-      "gain": "Subir a las {{weight}} lb"
+      "lose": "Bajar · {{weight}} lb",
+      "maintain": "Mantener · {{weight}} lb",
+      "gain": "Subir · {{weight}} lb"
     },
     "share": "Compartir",
     "shareCopied": "¡Copiado!",
@@ -415,16 +511,17 @@
     "othersTitle": "Otras comparaciones",
     "siblingLink": "vs {{name}}",
     "winsHere": "Aquí gana {{name}}",
-    "sourceNote": "Revisado en la página de cada app en las tiendas, su sitio web y su centro de ayuda, en noviembre de 2026. Los planes cambian; verifícalos antes de depender de ellos.",
+    "sourceNote": "Revisado en la página de cada app en las tiendas, su sitio web y su centro de ayuda el 18 de diciembre de 2026. Los planes cambian; verifícalos antes de depender de ellos.",
+    "sourcesLabel": "Fuentes",
     "diffTitle": "En qué se diferencia Ignia de {{name}}"
   },
   "faq": {
     "pageTitle": "Preguntas frecuentes sobre macros y calorías | Ignia",
     "eyebrow": "Preguntas frecuentes",
-    "title": "Macros, calorías y pérdida de grasa — respuestas directas.",
+    "title": "Macros, calorías y pérdida de grasa — respuestas directas.",
     "intro": "Preguntas comunes de quienes usan Ignia. Cortas, prácticas y sin rodeos.",
-    "ctaTitle": "¿Quieres una meta con la que puedas actuar hoy?",
-    "ctaBody": "Usa la calculadora gratis. Sin registro.",
+    "ctaTitle": "¿Quieres una meta para empezar hoy?",
+    "ctaBody": "Usa la calculadora gratis. Sin crear cuenta.",
     "ctaButton": "Abrir calculadora",
     "items": [
       {
@@ -441,19 +538,19 @@
       },
       {
         "q": "¿Debo bajar más rápido?",
-        "a": "Casi nunca. Una pérdida de 0.5-1% del peso por semana es el punto óptimo — suficientemente rápido para ver progreso, suficientemente lento para mantener músculo y cordura. Cortar más rápido que 1.5%/semana mata la calidad del entrenamiento y la adherencia, y la balanza recupera en cuanto comes normal dos días."
+        "a": "Casi nunca. Una pérdida de 0.5-1% del peso por semana es el punto óptimo — suficientemente rápido para ver progreso, suficientemente lento para mantener músculo y cordura. Bajar más de 1.5% por semana acaba con la calidad del entrenamiento y la constancia, y la balanza vuelve a subir en cuanto comes normal dos días."
       },
       {
         "q": "¿Qué tan precisa es una estimación calórica basada en peso?",
-        "a": "Dentro de ~10-15% para la persona promedio. Dos personas de 180 lb pueden tener mantenimientos que difieran 300+ kcal por nivel de actividad, masa magra y adaptación metabólica. La calculadora te arranca; después de 14 días registrados, Ignia cambia a un TDEE medido según tu tendencia real, mucho más preciso."
+        "a": "Dentro de ~10-15% para la persona promedio. Dos personas de 180 lb pueden tener mantenimientos que difieran 300+ kcal por nivel de actividad, masa magra y adaptación metabólica. La calculadora te da el punto de partida; después de 14 días registrados, Ignia cambia a tu mantenimiento medido, calculado con tu tendencia de peso real y lo que comes, mucho más preciso."
       },
       {
         "q": "¿Necesito pesar la comida para registrar macros?",
-        "a": "Las primeras semanas, sí — si quieres que los números signifiquen algo. Después de 1-2 meses tendrás un ojo calibrado para porciones comunes y puedes estimar con buena precisión. Báscula de cocina barata: $15. La mejor inversión fitness que harás."
+        "a": "Las primeras semanas, sí — si quieres que los números signifiquen algo. Después de 1-2 meses tendrás un ojo calibrado para porciones comunes y puedes estimar con buena precisión. Báscula de cocina barata: $15. La mejor inversión que harás para tu entrenamiento."
       },
       {
         "q": "¿Y los días libres?",
-        "a": "Un día con superávit de 1,000 kcal deshace ~1.5 días de déficit moderado — molesto pero recuperable. El problema real es que los días libres se vuelven fines de semana libres. Mete 1-2 comidas altas en calorías por semana en vez de un día completo descontrolado. Las matemáticas son iguales, la psicología es más amable."
+        "a": "Un día con superávit de 1,000 kcal deshace unos dos días de un déficit de 500 kcal/día — molesto pero recuperable. El problema real es que los días libres se vuelven fines de semana libres. Mete 1-2 comidas altas en calorías por semana en vez de un día completo descontrolado. Las matemáticas son iguales, la psicología es más amable."
       },
       {
         "q": "¿Debo comerme las calorías que quemo haciendo ejercicio?",
@@ -465,11 +562,11 @@
       },
       {
         "q": "¿Esto reemplaza a un nutricionista?",
-        "a": "No. La calculadora y la app te dan una meta inicial y una forma de llevar la cuenta de lo que cumples. Si manejas alguna condición médica (diabetes, problemas renales, historia de TCA, embarazo), trabaja con un nutricionista registrado. La matemática es general; sus consejos son específicos para ti."
+        "a": "No. La calculadora y la app te dan una meta inicial y una forma de llevar la cuenta de lo que cumples. Si manejas alguna condición médica (diabetes, problemas renales, historial de trastornos alimentarios, embarazo), trabaja con un nutricionista registrado. La matemática es general; sus consejos son específicos para ti."
       },
       {
-        "q": "¿Qué pasa después de crear cuenta?",
-        "a": "Onboarding de dos preguntas (peso actual, meta), y estás registrando comidas contra tus metas en menos de 30 segundos. Todo es gratis — historial completo, escáner de código de barras, registro por foto, el temporizador de ayuno y metas que se ajustan a tu propia tendencia de peso. No hay plan pago ni nada que comprar."
+        "q": "¿Qué pasa después de crear tu cuenta?",
+        "a": "Contestas unas preguntas rápidas: tu objetivo y tu peso actual, y si quieres un primer estimado más cercano, tu estatura, edad, sexo y actividad. Luego registras tu primera comida. Todo es gratis — historial completo, escáner de código de barras, registro por foto, el cronómetro de ayuno y el mantenimiento medido con tu propia tendencia de peso. No hay plan pago ni nada que comprar."
       }
     ],
     "contactLead": "¿No encuentras tu pregunta? Escríbenos a"
@@ -478,8 +575,8 @@
     "pageTitle": "Ignia se mudó a las apps",
     "section": "La versión web se retiró",
     "title": "Ignia ahora vive en las apps.",
-    "body": "Misma cuenta, mismo registro: inicia sesión en la app del App Store o de Google Play.",
-    "dataSafe": "Nada de lo que registraste se tocó. Inicia sesión en la app con la misma cuenta y ahí está todo.",
+    "body": "Misma cuenta, mismo registro: descarga la app e inicia sesión.",
+    "dataSafe": "Nada de lo que registraste se tocó.",
     "appStoreAlt": "Descárgalo en el App Store",
     "playStoreAlt": "Descargar en Google Play",
     "exportLead": "¿Quieres una copia de tus datos, o borrar tu cuenta?",
@@ -576,7 +673,7 @@
       "legal": "Legal",
       "privacy": "Política de privacidad",
       "terms": "Términos de uso",
-      "contact": "Escríbele a soporte",
+      "contact": "Escríbenos",
       "madeBy": "Hecho por"
     },
     "crumbs": "Ruta de navegación",
@@ -637,7 +734,7 @@
       "searchTitle": "Búsqueda que funciona sin internet",
       "searchBody": "La base de datos de alimentos vive en tu teléfono, así que la búsqueda responde al instante. Escanea el código de barras de cualquier producto empacado.",
       "voiceTitle": "O simplemente dilo",
-      "voiceBody": "Describe tu comida con tus palabras e Ignia la convierte en entradas.",
+      "voiceBody": "Describe tu comida con tus palabras e Ignia la anota por ti.",
       "proteinTitle": "La proteína primero",
       "proteinBody": "Una meta diaria de proteína según tu peso, justo al lado de tus calorías.",
       "coachTitle": "Un asesor que lee tu registro",
@@ -676,7 +773,7 @@
       "eyebrow": "Privacidad desde el diseño",
       "titleLead": "Sin anuncios. Sin vender datos.",
       "titleEm": "Nunca.",
-      "p1": "No vendemos tus datos y no hay anuncios.",
+      "p1": "Las calculadoras no piden cuenta, y no te rastreamos entre apps ni sitios.",
       "p2": "No entrenamos IA con tus registros.",
       "p3": "Las fotos de comidas se analizan y no se guardan.",
       "p4": "Exporta o borra todo desde la app, cuando quieras.",
@@ -687,10 +784,10 @@
       "eyebrow": "Empieza con un número",
       "title": "Conoce tu meta antes de instalar.",
       "calcTitle": "Calculadora de macros",
-      "calcBody": "Pones tu peso y tu meta, y sale una meta diaria de calorías y proteína. Sin registrarte, sin email.",
+      "calcBody": "Pones tu peso y tu objetivo, y sale una meta diaria de calorías y proteína. Sin registrarte, sin email.",
       "calcCta": "Abre la calculadora",
       "quickLabel": "Puntos de partida comunes",
-      "compareTitle": "¿Comparando apps?",
+      "compareTitle": "¿Estás comparando apps?",
       "compareBody": "Comparaciones honestas lado a lado, incluso donde la otra app gana.",
       "vsChip": "vs {{name}}",
       "faqLink": "Lee las preguntas frecuentes"

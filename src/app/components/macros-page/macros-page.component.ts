@@ -17,6 +17,7 @@ import {
   GoalDirection,
   CALC_WEIGHT_MIN_LB as WEIGHT_MIN_LB,
   CALC_WEIGHT_MAX_LB as WEIGHT_MAX_LB,
+  KCAL_MULTIPLIER,
   computeKcal,
   computeProtein,
 } from '@macrolog/core';
@@ -69,7 +70,7 @@ import { share } from '../../utils/share';
             <div><dt>{{ t('macrosPage.proteinLabel') }}</dt><dd>{{ protein() }}<small>{{ t('calculator.proteinUnit') }}</small></dd></div>
           </dl>
           <div style="display: flex; flex-wrap: wrap; gap: 8px 20px; align-items: center; margin-top: 16px">
-            <a class="s-arrow" [href]="lp('/calculator')">{{ t('macrosPage.ctaRefine') }}</a>
+            <a class="s-arrow" [href]="lp('/calculator') + '?goal=' + p.goal + '&weight=' + p.weight">{{ t('macrosPage.ctaRefine') }}</a>
             <button type="button" class="s-btn s-btn--secondary s-btn--sm" (click)="onShare()">
               <lucide-icon name="share-2" [size]="16" aria-hidden="true" />
               {{ shareLabel() }}
@@ -145,6 +146,7 @@ export class MacrosPageComponent {
       // Same thousands separator as the readout above it (en-US grouping; the
       // es-PR copy writes 1,980 too).
       kcal: this.kcal().toLocaleString('en-US'),
+      eq: this.kcal() === p.weight * KCAL_MULTIPLIER[p.goal] ? '=' : '≈',
       protein: this.protein(),
     });
   });
@@ -215,11 +217,11 @@ export class MacrosPageComponent {
   protected async onShare(): Promise<void> {
     const p = this.parsed();
     if (!p) return;
-    const url = `https://ignia.fit/macros/${p.goal}/${p.weight}-lb`;
+    const url = `https://ignia.fit${this.lp(`/macros/${p.goal}/${p.weight}-lb`)}`;
     const channel = await share({
       title: this.translation.t(`macrosPage.heading.${p.goal}`, { weight: p.weight }),
       text: this.translation.t('macrosPage.shareText', {
-        kcal: this.kcal(),
+        kcal: this.kcal().toLocaleString('en-US'),
         protein: this.protein(),
       }),
       url,

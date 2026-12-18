@@ -272,8 +272,12 @@ function replaceHeadTag(html, regex, replacement) {
 }
 
 function rewrite(html, route, alternates) {
-  const { title, description, canonical, ogImage, jsonLd, locale } = route;
+  const { title, description, canonical, ogImage, jsonLd, locale, noindex } = route;
   let out = html;
+
+  // A hidden page (reachable by URL, out of the nav, the footer and the
+  // sitemap) tells crawlers not to index it.
+  if (noindex) out = out.replace('</head>', '    <meta name="robots" content="noindex" />\n  </head>');
 
   // <html lang> — the app resets this at runtime, but a crawler that
   // never executes the bundle reads whatever the served file says.
@@ -438,32 +442,22 @@ function writeRoute(relPath, html) {
 // tokens. They are restated on `.ig-sm` with the same values as
 // src/styles-site.css so the footer is finished even before, or without, the
 // app stylesheet; the class rules mirror that file's `.ig-sm` block.
+/** The footer's rules, lifted from the app's stylesheet so there is one copy. */
+const footerBlock = (file) => {
+  const css = readFileSync(resolve(root, file), 'utf8').replace(/\r\n/g, '\n');
+  const m = /\/\* @footer-start[\s\S]*?\*\/\n([\s\S]*?)\/\* @footer-end \*\//.exec(css);
+  if (!m) throw new Error(`prerender: no @footer-start block in ${file}`);
+  return m[1];
+};
+const FOOTER_CSS = footerBlock('src/styles-site.css');
+if (footerBlock('public/css/static-v2.css') !== FOOTER_CSS) {
+  throw new Error('prerender: the footer block in public/css/static-v2.css differs from src/styles-site.css; copy it over');
+}
 const FOOTER_STYLE = `<style>
-  .ig-sm{--s-bg-2:#f3f1ec;--s-ink:#15120e;--s-ink-2:#48423a;--s-ink-3:#665f55;--s-line:#e7e3db;
-    --s-font:'Geist',ui-sans-serif,system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
-    border-top:1px solid var(--s-line);background:var(--s-bg-2);color:var(--s-ink-2);
-    font:14px/1.5 var(--s-font);padding:clamp(40px,5vw,56px) clamp(20px,5vw,40px) 28px}
+  .ig-sm{--s-bg-2:#f3f1ec;--s-ink:#15120e;--s-ink-2:#48423a;--s-ink-3:#665f55;--s-line:#e7e3db;--s-wrap:1200px;--s-gutter:clamp(20px,5vw,40px);
+    --s-font:'Geist',ui-sans-serif,system-ui,-apple-system,'Segoe UI',Roboto,sans-serif}
   @media (prefers-color-scheme:dark){.ig-sm{--s-bg-2:#121110;--s-ink:#f6f3ee;--s-ink-2:#c8c1b6;--s-ink-3:#9d958a;--s-line:#26231f}}
-  .ig-sm__in{max-width:1200px;margin:0 auto;display:grid;gap:32px 24px;grid-template-columns:repeat(auto-fit,minmax(min(100%,9rem),1fr))}
-  @media (min-width:900px){.ig-sm__in{grid-template-columns:1.4fr repeat(5,minmax(0,1fr))}}
-  .ig-sm__brand{grid-column:1/-1}
-  @media (min-width:900px){.ig-sm__brand{grid-column:auto}}
-  .ig-sm__brand a{display:inline-flex;align-items:center;gap:10px;color:var(--s-ink);font-weight:660;font-size:19px;letter-spacing:-.03em;text-decoration:none}
-  .ig-sm__brand img{width:28px;height:28px;border-radius:8px}
-  .ig-sm__brand p{margin:12px 0 0;color:var(--s-ink-3);font-size:14px;max-width:22em}
-  .ig-sm ul{list-style:none;margin:0;padding:0;min-width:0;overflow-wrap:anywhere}
-  .ig-sm li{margin:0}
-  .ig-sm li+li{margin-top:2px}
-  .ig-sm h2{font-size:13px;font-weight:600;letter-spacing:.01em;color:var(--s-ink);margin:0 0 8px}
-  .ig-sm a{color:var(--s-ink-2);text-decoration:none;display:inline-flex;align-items:center;min-height:30px;padding-block:3px;line-height:1.3}
-  .ig-sm a:hover{color:var(--s-ink);text-decoration:underline;text-underline-offset:3px}
-  .ig-sm__foot{max-width:1200px;margin:28px auto 0;padding-top:20px;border-top:1px solid var(--s-line);
-    display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 24px;font-size:14px;color:var(--s-ink-3)}
-  .ig-sm__foot p{margin:0}
-  .ig-sm__foot a{min-height:32px}
-  .ig-sm__foot p a{text-decoration:underline;text-underline-offset:3px}
-  @media (pointer:coarse){.ig-sm a{min-height:44px}}
-</style>`;
+${FOOTER_CSS.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\n\s*\n/g, '\n')}</style>`;
 
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
 const li = (href, label) => `<li><a href="${href}">${esc(label)}</a></li>`;
@@ -525,82 +519,38 @@ const para = (s) => `<p style="margin:0 0 8px">${esc(s)}</p>`;
 const rawPara = (s) => `<p style="margin:0 0 8px">${s}</p>`;
 
 /**
- * The ordered content sections of the two legal pages, as
- * `[headingKey, [bodyKey, ...]]`.
- *
- * Enumerated rather than pattern-matched. Both files interleave prose with
- * UI-control labels ("Export", "Cancel", `deleteButton`) that must not be
- * rendered as page copy, and no length or prefix rule separates the two
- * cleanly — `dontAds` is 17 characters of real content and `deleteButton` is
- * 17 characters of button. `assertLegalCoverage` below fails the build when a
- * new section is added to i18n and not to this table, so being explicit here
- * costs a line per section and cannot go quietly stale.
+ * The two legal pages carry their text as an ordered list,
+ * `<page>.sections: [{ id, heading, body }]`, in each i18n bundle. The
+ * component (`src/app/components/legal/legal-page.component.ts`) renders that
+ * list and this script writes the same list into the no-JS fallback, so the
+ * app and the crawler can't drift apart. `body` is authored HTML (see
+ * `rawPara`); headings stay escaped.
  *
  * These are the two URLs Apple and Google require to be live and readable
  * (`/privacy` for App Review, `/terms` for the listing), which is why they are
  * the first pages that had to stop being empty.
  */
-const LEGAL_SECTIONS = {
-  privacy: [
-    ['storeHeading', ['storeBody1', 'storeBody2']],
-    ['healthHeading', ['healthBody']],
-    ['geminiHeading', ['geminiIntro', 'geminiPhoto', 'geminiCoach']],
-    ['dontHeading', ['dontSell', 'dontAds', 'dontTrain', 'dontShare']],
-    ['callHeading', ['callExport', 'callFullExport', 'callDelete', 'callQuestions']],
-    ['deleteStepsHeading', [
-      'deleteStepsIntro', 'deleteStepsApp', 'deleteStepsWeb', 'deleteStepsNoAccess',
-      'deleteWhat', 'deleteRetention',
-    ]],
-    ['gdprHeading', [
-      'gdprBody', 'gdprAccess', 'gdprRectify', 'gdprErase',
-      'gdprPortable', 'gdprRestrict', 'gdprObject',
-    ]],
-    ['ccpaHeading', ['ccpaBody']],
-    ['jurisdictionHeading', ['jurisdictionBody']],
-    ['medicalHeading', ['medicalBody']],
-  ],
-  terms: [
-    ['dealHeading', ['dealBody']],
-    ['medHeading', ['medBody']],
-    ['dataHeading', ['dataBody']],
-    ['availHeading', ['availBody']],
-    ['liabilityHeading', ['liabilityBody']],
-    ['arbHeading', ['arbBody']],
-    ['lawHeading', ['lawBody']],
-    ['subsHeading', ['subsBody']],
-    ['refundsHeading', ['refundsBody']],
-    ['contactHeading', ['contactBody']],
-  ],
-};
-
-/** Fail the build if i18n grew a legal section this table does not know about.
- *  A silently-dropped section on `/privacy` is a compliance page that is
- *  complete in the app and incomplete to a crawler — exactly the kind of drift
- *  nothing else here would report. */
 function assertLegalCoverage(locale) {
-  for (const [page, table] of Object.entries(LEGAL_SECTIONS)) {
-    const known = new Set(table.map(([h]) => h));
-    const missing = Object.keys(locale.i18n[page] ?? {})
-      .filter((k) => k.endsWith('Heading') && !known.has(k));
-    if (missing.length) {
+  for (const page of ['privacy', 'terms']) {
+    const list = locale.i18n[page]?.sections;
+    if (!Array.isArray(list) || !list.length || list.some((x) => !x.id || !x.heading || !x.body)) {
       throw new Error(
-        `prerender-seo: ${locale.lang} ${page} has section heading(s) not in ` +
-        `LEGAL_SECTIONS: ${missing.join(', ')}. Add them (with their body keys) ` +
-        `so the prerendered page carries the same sections the app renders.`,
+        `prerender-seo: ${locale.lang} ${page}.sections must be a non-empty list of ` +
+        `{ id, heading, body } (the legal pages render nothing else).`,
       );
     }
   }
 }
 
-/** Legal page copy — headings + paragraphs, in the order the app renders. */
-function legalContent(page, i18n) {
+/** Legal page copy — headings + bodies, in the order the app renders. */
+function legalContent(page, i18n, prefix) {
   const src = i18n[page];
-  const stamp = src.lastUpdated ? rawPara(src.lastUpdated) : '';
-  // Headings are plain text and stay escaped; bodies are authored HTML — see
-  // `rawPara`. The two are not interchangeable here.
-  return stamp + LEGAL_SECTIONS[page]
-    .map(([hk, bodyKeys]) =>
-      h2(src[hk]) + bodyKeys.filter((k) => src[k]).map((k) => rawPara(src[k])).join(''))
+  const stamp = src.lastUpdated ? para(src.lastUpdated) : '';
+  // Numbered like the page, whose text refers to "section 8"; the ids are
+  // anchors there, and `<base href="/">` means a link needs the page's path.
+  const path = `${prefix}/${page}`;
+  return stamp + src.sections
+    .map((x, i) => `<div id="ns-${x.id}">${h2(`${i + 1}. ${x.heading}`)}${x.body.replaceAll('href="#', `href="${path}#ns-`)}</div>`)
     .join('');
 }
 
@@ -639,7 +589,11 @@ function vsContent(slug, i18n, lang) {
     `<th scope="col" style="text-align:left;padding:4px 8px 4px 0">${esc(i18n.vs.colFeature)}</th>` +
     `<th scope="col" style="text-align:left;padding:4px 8px 4px 0">Ignia</th>` +
     `<th scope="col" style="text-align:left;padding:4px 0">${esc(p.name)}</th>` +
-    `</tr></thead><tbody>${rows}</tbody></table>`
+    `</tr></thead><tbody>${rows}</tbody></table>` +
+    para(i18n.vs.sourceNote) +
+    `<p>${esc(i18n.vs.sourcesLabel)}: ` +
+    p.sources.map((s) => `<a href="${esc(s.url)}" rel="noopener">${esc(lang === 'es' ? s.labelEs : s.label)}</a>`).join(' · ') +
+    `</p>`
   );
 }
 
@@ -651,7 +605,7 @@ function macrosContent(i18n, { goal, weight, kcal, protein }) {
     para(interp(i18n.macrosPage.subhead[goal], { weight })) +
     para(`${i18n.macrosPage.kcalLabel}: ${kcal} · ` +
          `${i18n.macrosPage.proteinLabel}: ${protein}${i18n.macrosPage.gramSuffix}`) +
-    para(interp(i18n.macrosPage.explainer[goal], { weight, kcal: kcal.toLocaleString('en-US'), protein }))
+    para(interp(i18n.macrosPage.explainer[goal], { weight, kcal: kcal.toLocaleString('en-US'), eq: kcal === weight * KCAL[goal] ? '=' : '≈', protein }))
   );
 }
 
@@ -698,11 +652,10 @@ function footerGroups(route, locale) {
   targets.push(li(p('/calculator'), i18n.site.footer.allWeights));
 
   const product = [
-    li(p('/') || '/', copy.navHome),
     li(p('/download'), copy.navDownload),
     li(p('/faq'), copy.crumbFaq),
     li(p('/support'), copy.navSupport),
-    li(p('/transformations'), copy.navTransformations),
+    li('mailto:support@ignia.fit', i18n.site.footer.contact),
     li(p('/changelog'), stripBrand(i18n.changelog.pageTitle)),
     li(p('/status'), stripBrand(i18n.status.pageTitle)),
   ];
@@ -710,7 +663,6 @@ function footerGroups(route, locale) {
   const legal = [
     li(p('/privacy'), i18n.site.footer.privacy),
     li(p('/terms'), i18n.site.footer.terms),
-    li('mailto:support@ignia.fit', i18n.site.footer.contact),
   ];
 
   return [
@@ -826,7 +778,7 @@ function buildRoutes(locale) {
       description: copy[p.copyKey],
       // /privacy and /terms carry their full text; /changelog and /status are
       // generated at runtime and have no static copy to lift.
-      content: LEGAL_SECTIONS[p.i18nKey] ? legalContent(p.i18nKey, i18n) : undefined,
+      content: (p.i18nKey === 'privacy' || p.i18nKey === 'terms') ? legalContent(p.i18nKey, i18n, prefix) : undefined,
       canonical: url(p.key),
       changefreq: p.changefreq,
       priority: p.priority,
@@ -876,6 +828,10 @@ function buildRoutes(locale) {
 
   // /transformations has no pageTitle key of its own — the page's own lead and
   // subtitle are the copy, so the title is composed from them.
+  // Hidden since 2026-12-18 (owner: no public profiles yet): still served at
+  // its URL, but noindex, out of the sitemap, the nav and the footer. To bring
+  // it back, drop `noindex` here and restore the two footer links
+  // (footerGroups below, site-footer.component.ts) and the static pages' footers.
   routes.push({
     key: '/transformations',
     locale,
@@ -887,6 +843,7 @@ function buildRoutes(locale) {
     changefreq: 'weekly',
     priority: 0.8,
     jsonLd: breadcrumb([home, { name: i18n.transformations.section, url: url('/transformations') }]),
+    noindex: true,
   });
 
   for (const v of VS) {
@@ -963,7 +920,7 @@ function buildRoutes(locale) {
       const kcal = computeKcal(weight, goal);
       const protein = computeProtein(weight);
       const title = interp(i18n.macrosPage.title[goal], { weight });
-      const description = interp(i18n.macrosPage.explainer[goal], { weight, kcal: kcal.toLocaleString('en-US'), protein }).slice(0, 320);
+      const description = interp(i18n.macrosPage.explainer[goal], { weight, kcal: kcal.toLocaleString('en-US'), eq: kcal === weight * KCAL[goal] ? '=' : '≈', protein }).slice(0, 320);
       const pageUrl = url(`/macros/${goal}/${weight}-lb`);
       routes.push({
         key: `/macros/${goal}/${weight}-lb`,
@@ -1083,7 +1040,7 @@ const sitemapUrls = [
     priority: 1.0,
     alternates: alternatesByKey.get('/'),
   }),
-  ...routes.map((r) =>
+  ...routes.filter((r) => !r.noindex).map((r) =>
     sitemapEntry({
       path: r.path,
       changefreq: r.changefreq,
@@ -1099,6 +1056,18 @@ writeFileSync(
   `<?xml version="1.0" encoding="UTF-8"?>\n` +
     `<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" ${XHTML_NS}>\n` +
     `${sitemapUrls.join('\n')}\n</urlset>\n`,
+  'utf8',
+);
+
+// The shell again, as the page Hosting serves with a real 404 status for a URL
+// nothing else matches (firebase.json lists the SPA-only routes). Same app, so
+// a route missing from that list still renders. No canonical, no alternates:
+// an unknown URL must not claim to be the homepage.
+writeFileSync(
+  resolve(dist, '404.html'),
+  shell
+    .replace(/\s*<link\s+rel="(?:canonical|alternate)"[^>]*>/g, '')
+    .replace('</head>', '    <meta name="robots" content="noindex" />\n  </head>'),
   'utf8',
 );
 

@@ -72,7 +72,7 @@
           }
         },
         {
-          "_comment": "Oura Cloud API OAuth2 redirect. Registered at developer.ouraring.com as https://ignia.fit/oura/callback and compared byte-for-byte by Oura, so this path is not free to rename. Without this rewrite hosting serves the SPA shell via the ** rewrite below and the flow dead-ends on a branded 404 that returns 200 — the same failure /open had.",
+          "_comment": "Oura Cloud API OAuth2 redirect. Registered at developer.ouraring.com as https://ignia.fit/oura/callback and compared byte-for-byte by Oura, so this path is not free to rename. Without this rewrite the flow dead-ends on the branded 404 — the same failure /open had.",
           "source": "/oura/callback",
           "function": {
             "functionId": "ouraCallback",
@@ -95,7 +95,132 @@
           }
         },
         {
-          "source": "**",
+          "_comment": "The SPA routes that have no prerendered file (detectRoute in src/app/app.ts), one entry each because Hosting did not match an alternation here. Everything else unknown gets /404.html, which is the same shell served with a real 404 status, so a route missing from this list still renders; it only reports 404.",
+          "source": "/admin",
+          "destination": "/index.html"
+        },
+        {
+          "source": "/auth/action",
+          "destination": "/index.html"
+        },
+        {
+          "source": "/app",
+          "destination": "/index.html"
+        },
+        {
+          "source": "/app/**",
+          "destination": "/index.html"
+        },
+        {
+          "source": "/history",
+          "destination": "/index.html"
+        },
+        {
+          "source": "/history/**",
+          "destination": "/index.html"
+        },
+        {
+          "source": "/trends",
+          "destination": "/index.html"
+        },
+        {
+          "source": "/trends/**",
+          "destination": "/index.html"
+        },
+        {
+          "source": "/body",
+          "destination": "/index.html"
+        },
+        {
+          "source": "/body/**",
+          "destination": "/index.html"
+        },
+        {
+          "source": "/train",
+          "destination": "/index.html"
+        },
+        {
+          "source": "/train/**",
+          "destination": "/index.html"
+        },
+        {
+          "source": "/onboarding",
+          "destination": "/index.html"
+        },
+        {
+          "source": "/onboarding/**",
+          "destination": "/index.html"
+        },
+        {
+          "source": "/macros/lose/*-lb",
+          "destination": "/index.html"
+        },
+        {
+          "source": "/macros/maintain/*-lb",
+          "destination": "/index.html"
+        },
+        {
+          "source": "/macros/gain/*-lb",
+          "destination": "/index.html"
+        },
+        {
+          "source": "/es/app",
+          "destination": "/index.html"
+        },
+        {
+          "source": "/es/app/**",
+          "destination": "/index.html"
+        },
+        {
+          "source": "/es/history",
+          "destination": "/index.html"
+        },
+        {
+          "source": "/es/history/**",
+          "destination": "/index.html"
+        },
+        {
+          "source": "/es/trends",
+          "destination": "/index.html"
+        },
+        {
+          "source": "/es/trends/**",
+          "destination": "/index.html"
+        },
+        {
+          "source": "/es/body",
+          "destination": "/index.html"
+        },
+        {
+          "source": "/es/body/**",
+          "destination": "/index.html"
+        },
+        {
+          "source": "/es/train",
+          "destination": "/index.html"
+        },
+        {
+          "source": "/es/train/**",
+          "destination": "/index.html"
+        },
+        {
+          "source": "/es/onboarding",
+          "destination": "/index.html"
+        },
+        {
+          "source": "/es/onboarding/**",
+          "destination": "/index.html"
+        },
+        {
+          "source": "/es/macros/lose/*-lb",
+          "destination": "/index.html"
+        },
+        {
+          "source": "/es/macros/maintain/*-lb",
+          "destination": "/index.html"
+        },
+        {
+          "source": "/es/macros/gain/*-lb",
           "destination": "/index.html"
         }
       ],

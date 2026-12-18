@@ -28,8 +28,7 @@ type FetchStatus = 'loading' | 'ready' | 'error';
     <div class="s-page">
       <div class="s-wrap s-wrap--narrow">
         <header class="s-page-head">
-          <p class="s-eyebrow">{{ t('status.section') }}</p>
-          <h1 class="s-h1">{{ t('status.titleLead') }} <em>{{ t('status.titleEm') }}</em></h1>
+          <h1 class="s-h1">{{ t('status.titleLead') }} {{ t('status.titleEm') }}</h1>
           <p class="s-lead">{{ t('status.subtitle') }}</p>
         </header>
 
@@ -68,7 +67,10 @@ type FetchStatus = 'loading' | 'ready' | 'error';
           </ul>
         }
 
-        <p style="margin-top: 32px"><a class="s-arrow" [href]="lp('/changelog')">{{ t('status.changelogLink') }}</a></p>
+        <p style="margin-top: 32px; display: flex; flex-wrap: wrap; gap: 12px 28px">
+          <a class="s-arrow" [href]="lp('/support')">{{ t('status.supportLink') }}</a>
+          <a class="s-arrow" [href]="lp('/changelog')">{{ t('status.changelogLink') }}</a>
+        </p>
       </div>
     </div>
     </ng-container>

@@ -27,8 +27,7 @@ type FetchStatus = 'loading' | 'ready' | 'error';
     <div class="s-page">
       <div class="s-wrap s-wrap--prose">
         <header class="s-page-head">
-          <p class="s-eyebrow">{{ t('changelog.section') }}</p>
-          <h1 class="s-h1">{{ t('changelog.titleLead') }} <em>{{ t('changelog.titleEm') }}</em></h1>
+          <h1 class="s-h1">{{ t('changelog.section') }}</h1>
           <p class="s-lead">{{ t('changelog.subtitle') }}</p>
         </header>
         @if (status() === 'loading') {

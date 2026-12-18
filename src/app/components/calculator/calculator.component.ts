@@ -66,8 +66,24 @@ function detectVariant(): CalcVariantKey {
   return VARIANT_PATHS[currentPath()]?.variant ?? 'default';
 }
 
+function inRange(lb: number): boolean {
+  return Number.isFinite(lb) && lb >= WEIGHT_MIN_LB && lb <= WEIGHT_MAX_LB;
+}
+
+/** `?weight=180&goal=lose`, as the /macros pages link here ("Refine for my
+ *  weight"): the fields start where the visitor left off. Bad values are ignored. */
+function queryPrefill(): { weight: string; goal: GoalDirection | null } {
+  const q = new URLSearchParams(typeof window === 'undefined' ? '' : window.location.search);
+  const weight = Number(q.get('weight'));
+  const goal = q.get('goal');
+  return {
+    weight: inRange(weight) ? String(weight) : '',
+    goal: goal === 'lose' || goal === 'maintain' || goal === 'gain' ? goal : null,
+  };
+}
+
 function detectGoalFromPath(): GoalDirection {
-  return VARIANT_PATHS[currentPath()]?.goal ?? 'maintain';
+  return queryPrefill().goal ?? VARIANT_PATHS[currentPath()]?.goal ?? 'maintain';
 }
 
 /**
@@ -93,7 +109,7 @@ function detectGoalFromPath(): GoalDirection {
     <ng-container *transloco="let t">
     <div class="s-page">
       <div class="s-wrap">
-        <div class="s-calc">
+        <div class="s-calc" [class.s-calc--done]="showResult()">
           <div class="s-calc__main">
             <header class="s-page-head">
               <p class="s-eyebrow">{{ t(variantEyebrowKey()) }}</p>
@@ -114,7 +130,7 @@ function detectGoalFromPath(): GoalDirection {
                 <div class="s-input-row">
                   <input id="calc-weight" name="weight" type="number" inputmode="decimal"
                     [min]="WEIGHT_MIN_LB" [max]="WEIGHT_MAX_LB" step="1" autocomplete="off"
-                    [ngModel]="weightInput()" (ngModelChange)="weightInput.set($event)"
+                    [ngModel]="weightInput()" (ngModelChange)="onWeightInput($event)" (blur)="onWeightBlur()"
                     class="s-input"
                     [attr.aria-invalid]="weightError() ? 'true' : null"
                     [attr.aria-describedby]="weightError() ? 'calc-weight-hint calc-weight-err' : 'calc-weight-hint'" />
@@ -127,7 +143,10 @@ function detectGoalFromPath(): GoalDirection {
 
               <div class="s-field">
                 <fieldset>
-                  <legend>{{ t('calculator.goalLabel') }}</legend>
+                  <legend>{{ t(variantKey() === 'protein' ? 'calculator.goalLabelProtein' : 'calculator.goalLabel') }}</legend>
+                  @if (variantKey() === 'protein') {
+                    <span class="s-hint">{{ t('calculator.goalHintProtein') }}</span>
+                  }
                   <div class="s-segment">
                     @for (opt of goalOptions; track opt.value) {
                       <label>
@@ -149,7 +168,7 @@ function detectGoalFromPath(): GoalDirection {
             <p class="s-sr" aria-live="polite">{{ showResult() ? t('calculator.resultAnnounce', { weight: weight(), goal: t('site.goal.' + goal()), kcal: (kcal() | number), protein: protein() }) : '' }}</p>
             @if (showResult()) {
               <p class="s-small" style="margin-top: 6px">{{ t('calculator.resultFor', { weight: weight(), goal: t('site.goal.' + goal()) }) }}</p>
-              <dl class="s-readout" style="margin-top: 18px">
+              <dl class="s-readout" [class.s-readout--swap]="variantKey() === 'protein'" style="margin-top: 18px">
                 <div><dt>{{ t('calculator.kcalLabel') }}</dt><dd>{{ kcal() | number }}<small>{{ t('calculator.kcalUnit') }}</small></dd></div>
                 <div><dt>{{ t('calculator.proteinLabel') }}</dt><dd>{{ protein() }}<small>{{ t('calculator.proteinUnit') }}</small></dd></div>
               </dl>
@@ -202,7 +221,7 @@ export class CalculatorComponent {
   protected readonly WEIGHT_MIN_LB = WEIGHT_MIN_LB;
   protected readonly WEIGHT_MAX_LB = WEIGHT_MAX_LB;
 
-  protected readonly weightInput = signal<string>('');
+  protected readonly weightInput = signal<string>(queryPrefill().weight);
   protected readonly goal = signal<GoalDirection>(detectGoalFromPath());
   protected readonly variantKey = signal<CalcVariantKey>(detectVariant());
   protected readonly weightError = signal<string | null>(null);
@@ -246,17 +265,37 @@ export class CalculatorComponent {
     return v === 'default' ? 'calculator.eyebrow' : `calcVariants.${v}.eyebrow`;
   }
 
+  /** Once a result is on screen it follows both fields: the goal already
+   *  re-computed on change, the weight now does too. A half-typed weight
+   *  leaves the last result until the field loses focus (onWeightBlur). */
+  protected onWeightInput(value: string): void {
+    this.weightInput.set(value);
+    if (!this.showResult() && !this.weightError()) return;
+    const raw = parseFloat(value);
+    if (!inRange(raw)) return;
+    this.weightError.set(null);
+    this.weight.set(raw);
+  }
+
+  /** Leaving the field on an out-of-range weight says so and drops the old
+   *  result, so the field and the card never disagree. */
+  protected onWeightBlur(): void {
+    if (!this.showResult() || inRange(parseFloat(this.weightInput()))) return;
+    this.rejectWeight();
+  }
+
+  private rejectWeight(): void {
+    this.weightError.set(
+      this.translation.t('calculator.weightOutOfRange', { min: WEIGHT_MIN_LB, max: WEIGHT_MAX_LB }),
+    );
+    this.weight.set(null);
+  }
+
   protected onSubmit(e: Event): void {
     e.preventDefault();
     const raw = parseFloat(this.weightInput());
-    if (!Number.isFinite(raw) || raw < WEIGHT_MIN_LB || raw > WEIGHT_MAX_LB) {
-      this.weightError.set(
-        this.translation.t('calculator.weightOutOfRange', {
-          min: WEIGHT_MIN_LB,
-          max: WEIGHT_MAX_LB,
-        }),
-      );
-      this.weight.set(null);
+    if (!inRange(raw)) {
+      this.rejectWeight();
       // Move focus to the summary so the error is announced and visible.
       queueMicrotask(() => setTimeout(() => (document.querySelector('.s-error-summary') as HTMLElement | null)?.focus()));
       return;

@@ -31,7 +31,8 @@ const EN_DARK_ONLY = ['en-dark'] as const;
 const SIZE: ScreenSize = { w: 390, h: 847 };
 
 /** Captures of 2026-12-18 (app commit 15c122d63, 1.2.12; the es-PR Train pair
- *  re-captured at 548722267 with Spanish seed data), iPhone 16 Pro Max
+ *  re-captured at 548722267 with Spanish seed data; the four Today shots
+ *  retaken at b4eb3a765 after the ring-caption fix), iPhone 16 Pro Max
  *  simulator, synthetic seeded account — see the direction doc. */
 export const SCREENS: Partial<Record<ScreenId, { size: ScreenSize; variants: readonly `${ScreenLocale}-${ScreenTheme}`[] }>> = {
   'today-hero': { size: SIZE, variants: FULL },

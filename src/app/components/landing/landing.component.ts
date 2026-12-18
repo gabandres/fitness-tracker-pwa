@@ -60,7 +60,7 @@ import { VS_LINKS } from '../site/site-links';
           <div class="s-hero__glow" aria-hidden="true"></div>
           <div class="s-hero__phones">
             <app-screen class="s-device--back" [screen]="heroBack()" [alt]="t(heroBack() === 'train-session' ? 'home.shots.trainSession' : 'home.shots.week')" sizes="(max-width: 979px) 45vw, 220px" />
-            <app-screen class="s-device--front" screen="today-hero" [alt]="t('home.shots.today')" [priority]="true" sizes="(max-width: 979px) 52vw, 250px" />
+            <app-screen class="s-device--front" screen="today-hero" [cropTop]="135" [alt]="t('home.shots.today')" [priority]="true" sizes="(max-width: 979px) 52vw, 250px" />
           </div>
         </div>
       </div>
@@ -255,12 +255,21 @@ export class LandingComponent {
   ];
 
   /** A tile shows its capture only when one exists in this language; without
-   *  it the tile goes wide instead of tall, so the grid still closes. */
-  protected readonly tiles = computed(() =>
-    this.allTiles.map((f) =>
-      f.shot && !hasScreen(f.shot, this.i18n.language()) ? { ...f, shot: undefined, wide: true } : f,
-    ),
-  );
+   *  it the tile goes wide instead of tall and moves down to the wide row
+   *  (before `sync`), so the 4-column grid still closes with no holes
+   *  (a wide tile among the tall ones left two empty cells, W2). */
+  protected readonly tiles = computed(() => {
+    const lang = this.i18n.language();
+    const kept: Array<(typeof this.allTiles)[number]> = [];
+    const widened: Array<(typeof this.allTiles)[number]> = [];
+    for (const f of this.allTiles) {
+      if (f.shot && !hasScreen(f.shot, lang)) widened.push({ ...f, shot: undefined, wide: true });
+      else kept.push(f);
+    }
+    const at = kept.findIndex((f) => f.k === 'sync');
+    kept.splice(at < 0 ? kept.length : at, 0, ...widened);
+    return kept;
+  });
 
   /** Lifting behind Today in English; the weekly budget in Spanish until the
    *  es-PR Train captures are redone (screens.ts). */
@@ -284,7 +293,13 @@ export class LandingComponent {
 
   constructor() {
     void this.loadSignups();
-    afterNextRender(() => this.armReveal());
+    afterNextRender(() => {
+      this.armReveal();
+      // "Features" / "Compare" from another page: the browser looked for the
+      // section before this component rendered it, so scroll there now.
+      const target = location.hash.length > 1 ? document.getElementById(location.hash.slice(1)) : null;
+      target?.scrollIntoView({ behavior: 'instant', block: 'start' });
+    });
   }
 
   protected lp(path: string): string {

@@ -52,11 +52,10 @@ import { CALCULATOR_KEYS, TARGET_SEEDS, VS_LINKS, lp, otherLangHref } from './si
             </ul>
             <ul>
               <li><h2>{{ t('site.footer.product') }}</h2></li>
-              <li><a [href]="link('/')">{{ t('site.footer.home') }}</a></li>
               <li><a [href]="link('/download')">{{ t('site.footer.download') }}</a></li>
               <li><a [href]="link('/faq')">{{ t('site.footer.faq') }}</a></li>
               <li><a [href]="link('/support')">{{ t('site.footer.support') }}</a></li>
-              <li><a [href]="link('/transformations')">{{ t('site.footer.transformations') }}</a></li>
+              <li><a href="mailto:support&#64;ignia.fit">{{ t('site.footer.contact') }}</a></li>
               <li><a [href]="link('/changelog')">{{ t('site.footer.changelog') }}</a></li>
               <li><a [href]="link('/status')">{{ t('site.footer.status') }}</a></li>
             </ul>
@@ -64,7 +63,6 @@ import { CALCULATOR_KEYS, TARGET_SEEDS, VS_LINKS, lp, otherLangHref } from './si
               <li><h2>{{ t('site.footer.legal') }}</h2></li>
               <li><a [href]="link('/privacy')">{{ t('site.footer.privacy') }}</a></li>
               <li><a [href]="link('/terms')">{{ t('site.footer.terms') }}</a></li>
-              <li><a href="mailto:support&#64;ignia.fit">{{ t('site.footer.contact') }}</a></li>
             </ul>
           </div>
           <div class="ig-sm__foot">

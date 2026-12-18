@@ -101,6 +101,14 @@ export class TransformationsComponent implements OnInit {
   protected readonly profiles = signal<PublicProfileSummary[]>([]);
 
   ngOnInit(): void {
+    // Hidden since 2026-12-18 (owner): reachable by URL only, never indexed.
+    // The prerendered file carries the same tag (prerender-seo.mjs).
+    if (typeof document !== 'undefined' && !document.querySelector('meta[name="robots"]')) {
+      const meta = document.createElement('meta');
+      meta.name = 'robots';
+      meta.content = 'noindex';
+      document.head.appendChild(meta);
+    }
     void this.load();
   }
 

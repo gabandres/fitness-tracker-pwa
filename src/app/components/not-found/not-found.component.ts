@@ -34,6 +34,16 @@ import { localizedPath } from '../../i18n/locale-path';
 export class NotFoundComponent {
   private readonly i18n = inject(TranslationService);
 
+  constructor() {
+    // Hosting answers 404 for almost every unknown URL; the few it can't tell
+    // apart (`/macros/lose/1000-lb`) answer 200, so the page says noindex too.
+    if (document.querySelector('meta[name="robots"]')) return;
+    const meta = document.createElement('meta');
+    meta.name = 'robots';
+    meta.content = 'noindex';
+    document.head.appendChild(meta);
+  }
+
   protected lp(path: string): string {
     return localizedPath(path, this.i18n.language());
   }

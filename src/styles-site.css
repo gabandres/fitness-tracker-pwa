@@ -104,6 +104,8 @@
 }
 
 /* ── Base (public routes only) ───────────────────────────────────── */
+/* rem = the reader's own text size (styles.css pins 16px for the console). */
+html[data-site] { font-size: 100%; }
 html[data-site],
 html[data-site][data-ui] body {
   background: var(--s-bg);
@@ -111,10 +113,10 @@ html[data-site][data-ui] body {
   color: var(--s-ink);
   font-family: var(--s-font);
   font-feature-settings: 'ss01' 1;
-  font-size: 1.0625rem;
   line-height: 1.6;
   transition: none;
 }
+html[data-site][data-ui] body { font-size: 1.0625rem; }
 html[data-site] { scroll-padding-top: calc(var(--s-header-h) + 16px); }
 @media (prefers-reduced-motion: no-preference) { html[data-site] { scroll-behavior: smooth; } }
 @media (max-width: 480px) { html[data-site][data-ui] body { font-size: 1rem; } }
@@ -142,7 +144,7 @@ html[data-site] p { text-wrap: pretty; }
 .s-sec--tight { padding-block: clamp(48px, 7vw, 88px); }
 .s-sec--alt { background: var(--s-bg-2); }
 .s-main { display: block; min-height: 60vh; }
-.s-page { padding-block: clamp(32px, 5vw, 64px) clamp(48px, 6vw, 80px); }
+.s-page { padding-block: clamp(28px, 4vw, 48px) clamp(40px, 4.5vw, 64px); }
 
 /* ── Type ────────────────────────────────────────────────────────── */
 .s-display, .s-h1, .s-h2 { font-weight: 640; color: var(--s-ink); margin: 0; }
@@ -187,10 +189,12 @@ html[data-site] p { text-wrap: pretty; }
 }
 .s-link:hover { text-decoration-color: var(--s-accent); }
 .s-arrow {
-  display: inline-block; padding-block: 10px; line-height: 1.5;
+  /* Room for the arrow is kept on every line and the arrow itself takes no
+     width, so it can't wrap onto a line of its own (200 % text). */
+  display: inline-block; padding-block: 10px; padding-right: 1.5em; line-height: 1.5;
   color: var(--s-ink); font-weight: 560; text-decoration: none;
 }
-.s-arrow::after { content: ''; display: inline-block; vertical-align: -0.15em; margin-left: 0.5em; width: 1em; height: 1em; background: currentColor;
+.s-arrow::after { content: ''; display: inline-block; vertical-align: -0.15em; margin-left: 0.5em; margin-right: -1.5em; width: 1em; height: 1em; background: currentColor;
   -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 8h10M9 4l4 4-4 4'/%3E%3C/svg%3E") center / contain no-repeat;
           mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 8h10M9 4l4 4-4 4'/%3E%3C/svg%3E") center / contain no-repeat;
   transition: transform 180ms var(--s-ease); }
@@ -200,8 +204,8 @@ html[data-site] p { text-wrap: pretty; }
 
 .s-btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 10px;
-  min-height: 48px; padding: 0 22px; border-radius: 999px;
-  font: inherit; font-size: 1rem; font-weight: 580; letter-spacing: -0.005em;
+  min-height: 48px; padding: 0.4em 22px; border-radius: 999px;
+  font: inherit; font-size: 1rem; line-height: 1.35; font-weight: 580; letter-spacing: -0.005em;
   text-decoration: none; cursor: pointer; border: 1px solid transparent;
   transition: background-color 160ms var(--s-ease), border-color 160ms var(--s-ease), transform 160ms var(--s-ease);
 }
@@ -210,7 +214,7 @@ html[data-site] p { text-wrap: pretty; }
 .s-btn--primary:hover { background: var(--s-btn-bg-hover); }
 .s-btn--secondary { background: var(--s-surface); color: var(--s-ink); border-color: var(--s-line-2); }
 .s-btn--secondary:hover { border-color: var(--s-ink-3); }
-.s-btn--sm { min-height: 40px; padding: 0 16px; font-size: 0.9375rem; }
+.s-btn--sm { min-height: 40px; padding: 0.3em 16px; font-size: 0.9375rem; }
 .s-btn--block { width: 100%; }
 @media (pointer: coarse) { .s-btn--sm { min-height: 44px; } }
 
@@ -220,13 +224,20 @@ html[data-site] p { text-wrap: pretty; }
 .s-store:hover { transform: translateY(-2px); }
 .s-store img { display: block; height: 52px; width: auto; }
 .s-store--play img { height: 52px; }
+/* Phones: both badges stay on one row at one height (a stacked pair had a ragged edge, W2). */
+@media (max-width: 420px) {
+  .s-stores .s-store img { height: 46px; }
+  .s-cta .s-stores, .s-card .s-stores { gap: 8px; }
+  .s-cta .s-store img, .s-card .s-store img { height: 40px; }
+  .s-calc__result .s-card { padding: 18px; }
+}
 @media (prefers-color-scheme: dark) { .s-store img { outline: 1px solid #3a352f; border-radius: 9px; } }
 
 /* Chips (link lists) */
 .s-chips { display: flex; flex-wrap: wrap; gap: 10px; margin: 0; padding: 0; list-style: none; }
 .s-chip {
   display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 18px;
-  border-radius: 999px; border: 1px solid var(--s-line-2); background: var(--s-surface);
+  border-radius: 22px; border: 1px solid var(--s-line-2); background: var(--s-surface);
   color: var(--s-ink); font-size: 0.9375rem; font-weight: 520; text-decoration: none;
   transition: border-color 160ms var(--s-ease), background-color 160ms var(--s-ease);
 }
@@ -246,6 +257,8 @@ html[data-site] p { text-wrap: pretty; }
 .s-band { background: var(--s-band-bg); color: var(--s-band-ink); font-size: var(--s-fs-sm); }
 .s-band .s-wrap { display: flex; align-items: center; justify-content: center; gap: 6px 14px; flex-wrap: wrap; min-height: 44px; padding-block: 8px; text-align: center; }
 .s-band strong { font-weight: 640; }
+/* Phones: one short line and the link; the hero right below says the rest. */
+@media (max-width: 599px) { .s-band__more { display: none; } }
 .s-band a { color: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1.5px; display: inline-flex; align-items: center; min-height: 28px; }
 .s-band a:focus-visible { outline-color: currentColor; }
 
@@ -283,7 +296,9 @@ html[data-site] p { text-wrap: pretty; }
 }
 .s-menu-btn svg { width: 18px; height: 18px; }
 .s-menu {
-  border-top: 1px solid var(--s-line); background: var(--s-bg);
+  /* Hangs under the bar, out of the flow: closing it never moves the page, so an in-page jump lands right. */
+  position: absolute; left: 0; right: 0; top: 100%;
+  border-top: 1px solid var(--s-line); border-bottom: 1px solid var(--s-line); background: var(--s-bg);
   padding: 8px var(--s-gutter) 20px;
   max-height: calc(100dvh - var(--s-header-h)); overflow-y: auto;
 }
@@ -316,7 +331,7 @@ app-screen { display: block; width: 100%; max-width: 300px; }
 
 /* ── Landing ─────────────────────────────────────────────────────── */
 .s-hero { position: relative; overflow: clip; padding-block: clamp(40px, 7vw, 96px) clamp(56px, 8vw, 112px); }
-.s-hero__grid { display: grid; gap: clamp(40px, 6vw, 72px); align-items: center; }
+.s-hero__grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: clamp(40px, 6vw, 72px); align-items: center; }
 @media (min-width: 980px) { .s-hero__grid { grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr); } }
 .s-hero .s-display { margin-top: 22px; }
 .s-hero .s-lead { margin-top: 24px; max-width: 34em; }
@@ -326,12 +341,12 @@ app-screen { display: block; width: 100%; max-width: 300px; }
 .s-hero__glow { position: absolute; inset: -10% -20%; background: var(--s-glow); pointer-events: none; }
 .s-hero__phones { position: relative; width: min(100%, 460px); aspect-ratio: 1 / 1.22; }
 .s-hero__phones app-screen { position: absolute; max-width: none; }
-.s-hero__phones .s-device--front { width: 52%; left: 6%; top: 1%; transform: rotate(-4deg); z-index: 1; }
+.s-hero__phones .s-device--front { width: 52%; left: 6%; top: 8%; transform: rotate(-4deg); z-index: 1; }
 .s-hero__phones .s-device--back { width: 45%; right: 5%; top: 11%; transform: rotate(5deg); }
 
 .s-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5rem), 1fr)); gap: 1px; background: var(--s-line); border-block: 1px solid var(--s-line); }
 .s-fact { padding: clamp(22px, 3vw, 36px) clamp(14px, 2vw, 28px); background: var(--s-bg); margin: 0; min-width: 0; }
-.s-fact dt { font-family: var(--s-mono); font-size: clamp(1.375rem, 0.8rem + 2.6vw, 3rem); hyphens: manual; white-space: nowrap; font-weight: 500; letter-spacing: -0.04em; line-height: 1; color: var(--s-ink); }
+.s-fact dt { font-family: var(--s-mono); font-size: clamp(1.375rem, 0.35rem + 2.6vw, 2.6rem); hyphens: manual; white-space: nowrap; font-weight: 500; letter-spacing: -0.04em; line-height: 1; color: var(--s-ink); }
 .s-fact dd { margin: 12px 0 0; color: var(--s-ink-2); font-size: 0.9375rem; line-height: 1.45; max-width: 18em; }
 
 .s-split { display: grid; gap: clamp(40px, 6vw, 88px); align-items: center; }
@@ -362,6 +377,8 @@ app-screen { display: block; width: 100%; max-width: 300px; }
 .s-tile__tag::before { content: ''; width: 14px; height: 14px; background: currentColor; -webkit-mask: var(--s-check) center / contain no-repeat; mask: var(--s-check) center / contain no-repeat; }
 .s-tile__shot { margin: 18px auto -64px; width: 70%; max-width: 230px; }
 .s-tile__shot app-screen { max-width: none; }
+/* Phones: the top half of the capture is enough, the page is long already. */
+@media (max-width: 719px) { .s-tile__shot { height: 270px; margin: 14px auto -24px; overflow: clip; } }
 /* Phones: text-only tiles become compact rows (icon beside the words); the
    section already says every feature is free, so the per-tile tag goes. */
 @media (max-width: 719px) {
@@ -429,7 +446,8 @@ app-screen { display: block; width: 100%; max-width: 300px; }
 .s-crumbs a { color: var(--s-ink-2); text-decoration: none; display: inline-flex; align-items: center; min-height: 32px; }
 .s-crumbs a:hover { color: var(--s-ink); text-decoration: underline; }
 @media (max-width: 899px), (pointer: coarse) { .s-crumbs a { min-height: 44px; } }
-.s-crumbs li + li::before { content: '/'; margin: 0 8px; color: var(--s-line-2); }
+/* The separator leads its crumb, so a wrapped line never ends on a loose one. */
+.s-crumbs li + li::before { content: '/'; margin: 0 8px 0 4px; color: var(--s-line-2); }
 
 .s-stack > * + * { margin-top: clamp(28px, 4vw, 48px); }
 .s-related { margin-top: clamp(48px, 7vw, 80px); padding-top: clamp(32px, 5vw, 48px); border-top: 1px solid var(--s-line); }
@@ -519,6 +537,21 @@ app-screen { display: block; width: 100%; max-width: 300px; }
 .s-prose ul, .s-prose ol { padding-left: 1.3em; }
 .s-prose li { margin: 0.35em 0; }
 .s-prose li::marker { color: var(--s-ink-3); }
+/* Legal pages: the provider table. Stacks into one block per row on phones
+   (and at 200 % text), so it never scrolls sideways or clips. */
+.s-legal-table { margin: 0 0 1.2em; }
+.s-legal-table table { width: 100%; border-collapse: collapse; font-size: var(--s-fs-sm); line-height: 1.55; }
+.s-legal-table th, .s-legal-table td { text-align: left; vertical-align: top; padding: 10px 12px 10px 0; border-top: 1px solid var(--s-line); }
+.s-legal-table thead th { border-top: 0; color: var(--s-ink); font-weight: 600; }
+.s-legal-table tbody th { color: var(--s-ink); font-weight: 600; }
+.s-cell-label { display: none; }
+@media (max-width: 40rem) {
+  .s-prose .s-legal-table thead { position: absolute; width: 1px; height: 1px; overflow: clip; clip: rect(0 0 0 0); }
+  .s-cell-label { display: block; margin-top: 4px; font-size: var(--s-fs-xs); font-weight: 600; color: var(--s-ink-3); }
+  .s-legal-table table, .s-legal-table tbody, .s-legal-table tr, .s-legal-table th, .s-legal-table td { display: block; }
+  .s-legal-table tr { border-top: 1px solid var(--s-line); padding: 10px 0; }
+  .s-prose .s-legal-table th, .s-prose .s-legal-table td { border: 0; padding: 2px 0; }
+}
 .s-prose strong { color: var(--s-ink); font-weight: 600; }
 .s-prose a { color: var(--s-ink); font-weight: 520; text-decoration: underline; text-decoration-color: var(--s-accent); text-underline-offset: 3px; text-decoration-thickness: 1.5px; }
 .s-prose code { font-family: var(--s-mono); font-size: 0.875em; background: var(--s-bg-2); border: 1px solid var(--s-line); padding: 1px 6px; border-radius: 6px; }
@@ -527,11 +560,18 @@ app-screen { display: block; width: 100%; max-width: 300px; }
 .s-prose th, .s-prose td { border-bottom: 1px solid var(--s-line); padding: 10px 12px; text-align: left; vertical-align: top; }
 .s-prose th { color: var(--s-ink); font-weight: 600; }
 .s-toc { font-size: var(--s-fs-sm); }
-.s-toc ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
-.s-toc a { display: flex; align-items: center; min-height: 36px; color: var(--s-ink-2); text-decoration: none; }
+.s-toc summary { display: flex; align-items: center; gap: 8px; min-height: 44px; width: fit-content; cursor: pointer; font-weight: 600; color: var(--s-ink); list-style: none; }
+.s-toc summary::-webkit-details-marker { display: none; }
+.s-toc summary::after { content: ''; width: 8px; height: 8px; margin-top: -4px; border: solid currentColor; border-width: 0 1.8px 1.8px 0; transform: rotate(45deg); }
+.s-toc [open] summary::after { margin-top: 4px; transform: rotate(225deg); }
+.s-toc ol { list-style: none; margin: 0; padding: 0; display: grid; }
+.s-toc a[aria-current] { color: var(--s-ink); font-weight: 600; }
+@media (pointer: coarse), (max-width: 1079px) { .s-toc a { min-height: 44px; } }
+.s-toc a { display: flex; align-items: center; min-height: 30px; line-height: 1.3; padding-block: 3px; color: var(--s-ink-2); text-decoration: none; }
 .s-toc a:hover { color: var(--s-ink); text-decoration: underline; }
-.s-legal { display: grid; gap: 48px; }
-@media (min-width: 1080px) { .s-legal { grid-template-columns: 220px minmax(0, 1fr); } .s-legal .s-toc { position: sticky; top: calc(var(--s-header-h) + 32px); align-self: start; } }
+.s-legal { display: grid; grid-template-columns: minmax(0, 1fr); gap: 32px 48px; }
+@media (min-width: 1080px) { .s-legal { grid-template-columns: 220px minmax(0, 1fr); } .s-legal .s-toc { position: sticky; top: calc(var(--s-header-h) + 24px); align-self: start; } }
+.s-legal .s-prose p, .s-legal .s-prose ul { max-width: 68ch; }
 .s-meta { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: var(--s-fs-sm); color: var(--s-ink-3); margin-top: 16px; }
 
 /* Status */
@@ -541,6 +581,7 @@ app-screen { display: block; width: 100%; max-width: 300px; }
 .s-status-dot--bad { background: var(--s-danger); box-shadow: 0 0 0 4px color-mix(in srgb, var(--s-danger) 20%, transparent); }
 .s-rows { list-style: none; margin: 0; padding: 0; border: 1px solid var(--s-line); border-radius: var(--s-r-md); background: var(--s-surface); overflow: hidden; }
 .s-rows > li { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 16px 20px; min-height: 60px; flex-wrap: wrap; }
+@media (max-width: 480px) { .s-rows > li { padding-inline: 16px; gap: 10px; } }
 .s-rows > li + li { border-top: 1px solid var(--s-line); }
 
 /* Empty / loading */
@@ -563,23 +604,42 @@ app-screen { display: block; width: 100%; max-width: 300px; }
 .s-message .s-stores { justify-content: center; margin-top: 32px; }
 
 /* ── Footer (app-rendered and the prerendered static one share these) ── */
-.ig-sm { border-top: 1px solid var(--s-line); background: var(--s-bg-2); color: var(--s-ink-2); font: 0.875rem/1.5 var(--s-font); padding: clamp(40px, 5vw, 56px) var(--s-gutter) 28px; margin-top: 0; }
+/* @footer-start (the one copy of the footer's rules: scripts/prerender-seo.mjs inlines this block in every
+   prerendered page and checks that public/css/static-v2.css carries the same one) */
+.ig-sm { border-top: 1px solid var(--s-line); background: var(--s-bg-2); color: var(--s-ink-2); font: 0.875rem/1.5 var(--s-font); padding: clamp(32px, 3vw, 40px) var(--s-gutter) 24px; margin-top: 0; }
 .ig-sm__in { max-width: var(--s-wrap); margin: 0 auto; display: grid; gap: 32px 24px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr)); }
-@media (min-width: 900px) { .ig-sm__in { grid-template-columns: 1.4fr repeat(5, minmax(0, 1fr)); } }
 .ig-sm__brand { grid-column: 1 / -1; }
-@media (min-width: 900px) { .ig-sm__brand { grid-column: auto; } }
-.ig-sm__brand p { margin: 12px 0 0; color: var(--s-ink-3); font-size: var(--s-fs-sm); max-width: 22em; }
+.ig-sm__brand a { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; }
+.ig-sm__brand img { width: 28px; height: 28px; border-radius: 8px; }
+.ig-sm__brand p { margin: 12px 0 0; color: var(--s-ink-3); font-size: 0.875rem; line-height: 1.5; max-width: 22em; }
 .ig-sm ul { list-style: none; margin: 0; padding: 0; min-width: 0; overflow-wrap: anywhere; }
-.ig-sm h2 { font-size: var(--s-fs-xs); font-weight: 600; letter-spacing: 0.01em; text-transform: none; color: var(--s-ink); margin: 0 0 8px; }
+.ig-sm h2 { font-size: 0.8125rem; line-height: 1.5; font-weight: 600; letter-spacing: 0.01em; text-transform: none; color: var(--s-ink); margin: 0 0 8px; }
 .ig-sm li { margin: 0; }
 .ig-sm li + li { margin-top: 2px; }
 .ig-sm a { color: var(--s-ink-2); text-decoration: none; display: inline-flex; align-items: center; min-height: 30px; padding-block: 3px; line-height: 1.3; font-size: 0.875rem; }
 .ig-sm a:hover { color: var(--s-ink); text-decoration: underline; text-underline-offset: 3px; }
-.ig-sm__foot { max-width: var(--s-wrap); margin: 28px auto 0; padding-top: 20px; border-top: 1px solid var(--s-line); display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 24px; font-size: var(--s-fs-sm); color: var(--s-ink-3); }
-.ig-sm__foot p { margin: 0; }
-.ig-sm__foot a { min-height: 32px; font-size: var(--s-fs-sm); color: var(--s-ink-2); }
-.ig-sm__foot p a { text-decoration: underline; text-underline-offset: 3px; }
-@media (pointer: coarse) { .ig-sm a { min-height: 44px; } }
+.ig-sm .ig-sm__brand a { color: var(--s-ink); font-weight: 660; font-size: 1.1875rem; letter-spacing: -0.03em; }
+.ig-sm__foot { max-width: var(--s-wrap); margin: 20px auto 0; padding-top: 14px; border-top: 1px solid var(--s-line); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 24px; font-size: 0.875rem; color: var(--s-ink-3); }
+.ig-sm__foot p { margin: 0; color: var(--s-ink-3); font-size: 0.875rem; max-width: 64em; }
+.ig-sm__foot a { min-height: 32px; }
+.ig-sm__foot p a { display: inline; min-height: 0; text-decoration: underline; text-underline-offset: 3px; }
+/* Phones: the weight list goes (the calculators cover every weight); links get room between them. */
+@media (max-width: 599px) {
+  .ig-sm__in { gap: 24px 20px; }
+  .ig-sm__in > ul:nth-of-type(3) { display: none; }
+  .ig-sm li + li { margin-top: 6px; }
+}
+/* Wide: one row; the two long lists (calculators, targets) run in two columns. */
+@media (min-width: 900px) {
+  .ig-sm__in { grid-template-columns: 1.1fr 2.2fr 0.9fr 2.1fr 0.9fr 0.9fr; gap: 24px 20px; }
+  .ig-sm__brand { grid-column: auto; }
+  .ig-sm__in > ul:nth-of-type(1), .ig-sm__in > ul:nth-of-type(3) { columns: 2; column-gap: 20px; }
+  .ig-sm__in > ul:nth-of-type(1) > li:first-child, .ig-sm__in > ul:nth-of-type(3) > li:first-child { column-span: all; }
+  .ig-sm__in > ul > li { break-inside: avoid; }
+  .ig-sm__in > ul > li + li { margin-top: 0; }
+}
+@media (pointer: coarse) { .ig-sm a { min-height: 44px; } .ig-sm__foot p a { min-height: 0; padding-block: 12px; } }
+/* @footer-end */
 
 /* ── Reveal motion (landing; JS-armed, reduced-motion-gated) ─────── */
 @media (prefers-reduced-motion: no-preference) {
@@ -591,10 +651,13 @@ app-screen { display: block; width: 100%; max-width: 300px; }
 .s-sr { position: absolute !important; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: clip; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
 
 /* ── Calculator ──────────────────────────────────────────────────── */
-.s-calc { display: grid; gap: clamp(32px, 5vw, 56px) clamp(32px, 5vw, 64px); align-items: start; grid-template-areas: 'main' 'result' 'how'; }
-.s-calc__main { grid-area: main; } .s-calc__result { grid-area: result; } .s-calc__how { grid-area: how; margin-top: 0; }
+.s-calc { display: grid; grid-template-columns: minmax(0, 1fr); gap: clamp(32px, 5vw, 56px) clamp(32px, 5vw, 64px); align-items: start; grid-template-areas: 'main' 'result' 'how'; }
+.s-calc__main { grid-area: main; } .s-calc__result { grid-area: result; } .s-calc__how { grid-area: how; margin-top: 0; padding-top: 24px; }
 @media (min-width: 980px) {
   .s-calc { grid-template-columns: minmax(0, 1fr) minmax(0, 0.9fr); grid-template-areas: 'main result' 'main how'; grid-template-rows: auto 1fr; row-gap: 32px; }
+  /* With a result the card is tall: the method runs across the page below both columns. */
+  .s-calc--done { grid-template-areas: 'main result' 'how how'; }
+  .s-calc--done .s-calc__how ul { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 40px; }
 }
 .s-calc__result { background: var(--s-surface); border: 1px solid var(--s-line); border-radius: var(--s-r-lg); padding: clamp(22px, 3vw, 32px); box-shadow: var(--s-shadow-2); }
 .s-calc__result .s-readout { box-shadow: none; }
@@ -610,7 +673,6 @@ app-screen { display: block; width: 100%; max-width: 300px; }
 .s-btn--danger { background: var(--s-danger); color: var(--s-surface); }
 .s-btn--danger:hover { filter: brightness(0.94); }
 .s-btn:disabled { opacity: 0.45; cursor: not-allowed; }
-.s-prose h2 { scroll-margin-top: calc(var(--s-header-h) + 24px); }
 .s-readout--3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .s-readout--3 dd { font-size: clamp(1.5rem, 1.1rem + 1.8vw, 2.5rem); }
 @media (max-width: 420px) { .s-readout--3 > div { padding: 16px 12px; } }
@@ -628,14 +690,27 @@ app-screen { display: block; width: 100%; max-width: 300px; }
 /* Visible text = accessible name at both widths (2.5.3): display:none drops the other label from the tree. */
 @media (max-width: 480px) { .s-header .s-long { display: none; } .s-header .s-short { display: inline; } }
 .s-state { display: inline-flex; align-items: center; gap: 10px; margin-left: auto; white-space: nowrap; font-weight: 540; color: var(--s-ink); }
-@media (max-width: 560px) { .s-readout dd small { display: block; margin: 6px 0 0; } }
 
 /* ── 2.5.8 / 1.4.4 hardening ─────────────────────────────────────── */
 /* Inline links in running text get a 24 px tall hit box without moving the
    line (inline padding is painted, not laid out). */
 .s-prose a, .s-link, .s-faq__a a, .s-small a { padding-block: 3px; }
-html[data-site] h1, html[data-site] h2, html[data-site] h3, .s-readout dd { overflow-wrap: break-word; hyphens: auto; }
+html[data-site] h1, html[data-site] h2, html[data-site] h3 { overflow-wrap: break-word; hyphens: manual; }
+/* Phones with large text: the headline stops growing where a ten-letter word still fits the line. */
+@media (max-width: 599px) { html[data-site] .s-h1 { font-size: min(var(--s-fs-h1), 14vw); } }
+/* Readout cells wrap to one column when a figure would not fit (200 % text, narrow cards); a figure never
+   breaks inside itself, and its unit always sits under it. Hairlines are inset shadows' outer edge, clipped
+   by the card, so they follow any wrap. */
+.s-readout { display: flex; flex-wrap: wrap; }
+.s-readout > div { flex: 1 1 10rem; min-width: 0; box-shadow: -1px 0 0 var(--s-line), 0 -1px 0 var(--s-line); }
+.s-readout > div + div { border-left: 0; }
+.s-readout--3 > div { flex-basis: 6.5rem; }
+.s-readout--swap > div:first-child { order: 1; }
+.s-readout dd { overflow-wrap: normal; white-space: nowrap; }
+.s-readout dd small { display: block; margin: 6px 0 0; white-space: normal; }
 .s-tile, .s-pledge, .s-table-wrap, .s-rows, .s-readout { overflow: clip; }
-@media (max-width: 360px) { .s-readout:not(.s-readout--3) { grid-template-columns: minmax(0, 1fr); } .s-readout:not(.s-readout--3) > div + div { border-left: 0; border-top: 1px solid var(--s-line); } }
 /* The Dynamic Island (simulator captures leave it out). */
 .s-device__screen::after { content: ''; position: absolute; top: 1.6%; left: 50%; width: 31%; height: 3.6%; transform: translateX(-50%); border-radius: 999px; background: #000; pointer-events: none; }
+/* A capture cropped at the top (cropTop): no status bar, so no island; anchored to the bottom. */
+.s-device--cropped .s-device__screen::after { display: none; }
+.s-device--cropped .s-device__screen img { object-position: bottom center; }

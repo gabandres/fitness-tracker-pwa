@@ -45,7 +45,7 @@ import { VS_PROFILES, VsProfile, localizeVs, vsProfileFor } from './vs-data';
           </nav>
           <header class="s-page-head" style="max-width: 760px">
             <p class="s-eyebrow">{{ t('vs.eyebrow') }}</p>
-            <h1 class="s-h1">{{ t('vs.heading', { name: p.name }) }}</h1>
+            <h1 class="s-h1">{{ t('vs.heading', { name: softName(p.name) }) }}</h1>
             <p class="s-lead">{{ p.tagline }}</p>
           </header>
 
@@ -66,9 +66,9 @@ import { VS_PROFILES, VsProfile, localizeVs, vsProfileFor } from './vs-data';
             </section>
           }
 
-          <section class="s-card s-card--flat" style="max-width: 760px" aria-labelledby="vs-honest">
+          <section class="s-card s-card--flat" aria-labelledby="vs-honest">
             <h2 id="vs-honest" class="s-h3">{{ t('vs.honestTitle') }}</h2>
-            <p class="s-body" style="margin-top: 10px">{{ p.honestSummary }}</p>
+            <p class="s-body" style="margin-top: 10px; max-width: 68ch">{{ p.honestSummary }}</p>
           </section>
 
           <section style="margin-top: clamp(40px, 6vw, 64px)" aria-labelledby="vs-table">
@@ -100,13 +100,18 @@ import { VS_PROFILES, VsProfile, localizeVs, vsProfileFor } from './vs-data';
               </table>
             </div>
             <p class="s-note">{{ t('vs.sourceNote') }}</p>
+            <p class="s-note vs-sources">{{ t('vs.sourcesLabel') }}:
+              @for (s of p.sources; track s.url; let last = $last) {
+                <a [href]="s.url" rel="noopener">{{ isEs() ? s.labelEs : s.label }}</a>@if (!last) {<span aria-hidden="true"> · </span>}
+              }
+            </p>
           </section>
 
           <aside class="s-cta" style="margin-top: clamp(40px, 6vw, 64px)" [attr.aria-label]="t('vs.ctaTitle')">
             <div>
               <h2 class="s-h3">{{ t('vs.ctaTitle') }}</h2>
               <p>{{ t('vs.ctaBody') }}</p>
-              <a class="s-arrow vs-arrow" [href]="lp('/calculator')" (click)="trackCtaClick('calculator')">{{ t('vs.ctaCalculator') }}</a>
+              <a class="s-arrow" [href]="lp('/calculator')" (click)="trackCtaClick('calculator')">{{ t('vs.ctaCalculator') }}</a>
             </div>
             <div class="s-cta__actions">
               <!-- Comparison traffic is the highest-intent on the site, so the
@@ -133,7 +138,7 @@ import { VS_PROFILES, VsProfile, localizeVs, vsProfileFor } from './vs-data';
        long Spanish words wrap whole. Beats the site-wide hyphens: auto. */
     .s-h1, .s-h2, .s-h3, .vs-diff__title { hyphens: manual; }
 
-    .vs-diff { max-width: 760px; margin: calc(-1 * clamp(8px, 2vw, 24px)) 0 clamp(28px, 4vw, 40px); }
+    .vs-diff { margin: calc(-1 * clamp(8px, 2vw, 24px)) 0 clamp(28px, 4vw, 40px); }
     .vs-diff__title { margin: 0 0 10px; font-size: var(--s-fs-sm); font-weight: 600; color: var(--s-ink-2); }
     .vs-diff ul { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
     @media (min-width: 720px) { .vs-diff ul { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; } }
@@ -149,10 +154,8 @@ import { VS_PROFILES, VsProfile, localizeVs, vsProfileFor } from './vs-data';
     .vs-table { table-layout: fixed; }
     .vs-table th, .vs-table td { overflow-wrap: break-word; }
 
-    /* The arrow scales with the text and follows the last word, so at 200 %
-       text it stays with the label instead of detaching to the right. */
-    .vs-arrow { display: inline-block; padding-block: 10px; line-height: 1.5; }
-    .vs-arrow::after { display: inline-block; width: 1em; height: 1em; margin-inline-start: 0.4em; vertical-align: -0.15em; }
+    .vs-sources a { color: var(--s-ink-2); text-decoration: underline; text-decoration-color: var(--s-line-2); text-underline-offset: 3px; padding-block: 3px; }
+    .vs-sources a:hover { color: var(--s-ink); text-decoration-color: var(--s-accent); }
 
     .vs-chip { flex-wrap: wrap; column-gap: 8px; row-gap: 0; padding-block: 6px; }
   `],
@@ -169,6 +172,8 @@ export class VsPageComponent {
     const lang = this.translation.language();
     return VS_PROFILES.filter((o) => o.slug !== p.slug).map((o) => localizeVs(o, lang));
   });
+
+  protected readonly isEs = computed(() => this.translation.language().startsWith('es'));
 
   /** The first three rows Ignia wins: the "how it differs" strip. */
   protected readonly diffs = computed(() =>
@@ -200,6 +205,12 @@ export class VsPageComponent {
     const p = this.profile();
     return p ? localizeVs(p, this.translation.language()) : null;
   });
+
+  /** Soft hyphens inside the long one-word names: at 200 % text on a phone the
+   *  H1 breaks as "MyFitness-/Pal" instead of mid-syllable. */
+  protected softName(name: string): string {
+    return name.replace(/([a-z]{4,})([A-Z])/g, '$1\u00AD$2').replace('Cronometer', 'Crono\u00ADmeter');
+  }
 
   protected lp(path: string): string {
     return localizedPath(path, this.translation.language());

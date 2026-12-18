@@ -128,8 +128,45 @@ fixed at 9:41. Source set: `C:\Users\gabri\ignia-web-shots\2026-12-18\` (`manife
   the Spanish hero shows Train behind Today like the English one, and the Spanish bento has the Train tile's shot.
 - **es-PR food search not shipped**: the bundled USDA food names are English by nature, so `add-food-search` is
   English dark only and the Spanish bento tile drops the shot and goes wide.
+- **Hero Today shot cropped at the top** (owner, 2026-12-18, round W2): the capture's date row ("Fri, Dec 18")
+  must never show a stale day in the hero, least of all during the New-Year band. `app-screen` takes `cropTop` (CSS
+  px of the 390-wide capture); the hero passes 135, which leaves the status bar, the "Today" title and the date row
+  out of frame, so the front device starts at the ring card and is that much shorter. The capture itself is not
+  edited. The Train shot behind it still reads "on 12/17" inside a coaching line (a past session, not today's date).
+- **Today shots retaken** (owner, 2026-12-18): all four `today-hero` pairs (en / es-PR × dark / light, 390w + 780w, AVIF +
+  WebP) come from `C:\Users\gabri\ignia-web-shots\2026-12-18c\` (`manifest.json`): app commit `b4eb3a765`, 1.2.12 Release
+  simulator build with the iOS hero-caption fix (`7d04a054a`), iPhone 16 Pro Max, iOS 27.2, synthetic account, cold launch
+  per frame. They replace the 08:04 set from `15c122d63`. The `today-meals` shots in the same folder are not used on the site.
 - Share cards (`og-image.png`, `og-image-es.png`) are type-only, rendered from `scripts/og-card.html` by
   `scripts/render-og-card.mjs`; they show no app UI, so they never go stale with the app.
+
+## Decisions from round W2 (owner, 2026-12-18)
+
+- **/vs facts**: every competitor claim is in `docs/research/competitive-feature-scan.md` or on a primary page (the
+  company's own site, help center, store listing or press release), listed under each table with the date read;
+  everything else was dropped. The 2026-12-18 check, row by row: `docs/research/vs-sources-2026-12.md`. The MFP / Cal AI
+  acquisition, MFP's brand and chain counts and "private-equity owned", the Lose It! offline row, MacroFactor's
+  fasting and calculator rows and Cal AI's offline, strength and independence rows are gone; Lose It! gained the
+  sourced barcode row.
+- **/transformations is hidden**, reversibly: out of the footer (SPA and static pages), out of the sitemap, `noindex`
+  in the prerendered file and at runtime; the route still serves at its URL. To restore: `scripts/prerender-seo.mjs`
+  (`noindex` on the route, the footer group) and `site-footer.component.ts`.
+- **/privacy and /terms rewritten** from the code (data inventory: `docs/legal-inventory.md`, with its open owner
+  questions in §19). Each page is `<page>.sections` in the i18n bundles, rendered by
+  `components/legal/legal-page.component.ts` and written into the no-JS fallback by the prerender, so the two can't
+  drift. The web delete/export controls are gone (only an admin can sign in on the web); `/privacy#delete` is the
+  delete section.
+- **Unknown URLs answer 404.** The catch-all rewrite to `index.html` is gone; `firebase.json` lists every app route
+  without its own file (`/admin`, `/auth/action`, the retired paths, `/macros/<goal>/*-lb`, en and es) and the
+  prerender writes the shell as `404.html`. **A new SPA route without a prerendered file needs a rewrite there**, or it
+  404s. Left over: an impossible weight (`/macros/lose/1000-lb`) still answers 200 with the not-found page.
+- **Footer**: calculators and targets run in two columns on wide screens; phones drop the macro-target list (the links
+  stay in the markup for crawlers). Its CSS is one block, `/* @footer-start */ … /* @footer-end */`
+  in `src/styles-site.css`; the prerender inlines it, and fails the build if the copy in `public/css/static-v2.css`
+  differs.
+- **Utility pages** (legal, status, changelog, support) use one plain title: no eyebrow, no period. The legal contents
+  list is open beside the text from 1080 px and collapsed below it; its links carry the page path, because
+  `<base href="/">` sends a bare `#id` to the landing.
 
 ## Download page (/download, /es/download)
 

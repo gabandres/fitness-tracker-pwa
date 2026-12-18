@@ -12,7 +12,7 @@ import { SCREENS, ScreenId, ScreenLocale, ScreenTheme, screenSrcset } from './sc
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <figure class="s-device" [style.--s-device-ar]="ratio()" style="margin: 0">
+    <figure class="s-device" [class.s-device--cropped]="cropTop() > 0" [style.--s-device-ar]="ratio()" style="margin: 0">
       <div class="s-device__screen">
         @if (pick(); as p) {
           <picture>
@@ -41,6 +41,11 @@ export class AppScreenComponent {
   readonly priority = input(false);
   /** CSS `sizes` for the 390/780 srcset; defaults to the frame's max width. */
   readonly sizes = input('(max-width: 600px) 60vw, 300px');
+  /** CSS px (of the 390-wide capture) to leave off the top: the frame gets
+   *  shorter and the capture is anchored to its bottom. Nothing in the
+   *  capture is edited; the top is simply out of frame. Used by the hero's
+   *  Today shot so its date row never shows a stale day (owner, 2026-12-18). */
+  readonly cropTop = input(0);
 
   private readonly locale = computed<ScreenLocale>(() => (this.i18n.language() === 'es-PR' ? 'es' : 'en'));
 
@@ -60,7 +65,14 @@ export class AppScreenComponent {
 
   protected readonly ratio = computed(() => {
     const entry = SCREENS[this.screen()];
-    return entry ? `${entry.size.w} / ${entry.size.h}` : null;
+    if (!entry) return null;
+    const { w, h } = entry.size;
+    if (!this.cropTop()) return `${w} / ${h}`;
+    // The frame pads its screen by 3.2 % of its width on every side, so the
+    // frame's ratio is not the screen's: without this, ~22 px more of the top
+    // than asked for stays in view (the date row did, W2).
+    const pad = 0.064;
+    return `${w} / ${((h - this.cropTop()) * (1 - pad) + w * pad).toFixed(1)}`;
   });
 
   protected set(variant: string, ext: 'avif' | 'webp'): string {

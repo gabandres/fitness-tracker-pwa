@@ -4,15 +4,15 @@ Solo lo más destacado. Las notas completas de cada versión están en su págin
 
 ## Diciembre de 2026
 
-- **Más fácil seguir.** "Igual que ayer" llena una comida vacía con un toque, y
+- **Seguir es más fácil.** “Igual que ayer” llena una comida vacía con un toque, y
   Hoy cuenta los días que llevas registrados esta semana.
-- **Qué bueno verte de nuevo.** Después de unos días fuera, Ignia te pone a
-  empezar con hoy. Tras tu primer registro, te ofrece un recordatorio a la hora
+- **Qué bueno verte de nuevo.** Después de unos días fuera, Ignia te deja
+  empezar de nuevo desde hoy. Tras tu primer registro, te ofrece un recordatorio a la hora
   de esa comida.
 - **Una app más tranquila y clara.** Hoy, Tendencias y Cuerpo muestran menos a
-  la vez, y Ajustes separa lo de todos los días de tus datos y lo avanzado.
+  la vez, y Ajustes separa lo diario, tus datos y lo avanzado.
 - **Un solo peso sugerido, con su razón.** El próximo peso de cada ejercicio
-  dice de dónde sale, como "30 lb — igual que el 12/7".
+  dice de dónde sale, como “30 lb — igual que el 12/7”.
 - **Los días pasados conservan su meta.** Cambiar tu meta ya no vuelve a
   calificar los días que ya registraste.
 - **Lectores de pantalla.** VoiceOver y TalkBack leen los números en palabras y
@@ -34,12 +34,12 @@ Solo lo más destacado. Las notas completas de cada versión están en su págin
 - **Registra otra vez y trae tus entrenamientos.** Copia entradas de cualquier
   día pasado a hoy e importa tu historial desde Hevy o Strong.
 - **Pasos en segundo plano.** En iPhone, tus pasos del día se actualizan desde
-  Apple Health sin abrir Ignia, comparados con lo usual.
-- **Entrenamientos que terminan solos.** Ignia pregunta "¿Sigues entrenando?"
+  Apple Health sin abrir Ignia, comparados con tu promedio.
+- **Entrenamientos que terminan solos.** Ignia pregunta “¿Sigues entrenando?”
   tras 20 minutos sin una serie y cierra un entrenamiento olvidado en tu última
   serie.
-- **Empieza a registrar enseguida.** Sin esperar la verificación del email antes
-  de tu primera comida, y tú escoges qué rastreadores salen en Hoy.
+- **Empieza a registrar enseguida.** Sin esperar la verificación del correo antes
+  de tu primera comida, y tú escoges qué indicadores salen en Hoy.
 
 ## Octubre de 2026
 
@@ -56,8 +56,7 @@ Solo lo más destacado. Las notas completas de cada versión están en su págin
   cerrado, y a pantallas más anchas en plegables y tabletas Android.
 - **Arreglos.** Un alimento registrado conserva su peso en gramos, todo cambio en
   Hoy se puede deshacer y tocar el widget con la app cerrada ya no la hace fallar.
-
-- **Versión 1.2.5.** Hojas y menús nativos, un cronómetro de descanso en la
+- **Menús nativos y cronómetros en la pantalla bloqueada.** Hojas y menús nativos, un cronómetro de descanso en la
   pantalla bloqueada y en la Dynamic Island, terminar un ayuno desde la pantalla
   bloqueada, el mantenimiento y el peso de tendencia en una gráfica a lo largo
   del tiempo, y los tamaños de texto grandes bien acomodados.
