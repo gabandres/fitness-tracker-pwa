@@ -58,11 +58,11 @@ export const EXPORT_FASTS_LIMIT = 2000;
 
 export function fastFromDoc(id: string, data: Record<string, unknown>): Fast {
   const at = (v: unknown) => (isTimestampLike(v) ? v.toDate() : new Date(NaN));
-  const source = data.source;
+  const source = data['source'];
   return {
     id,
-    startedAt: at(data.startedAt),
-    endedAt: at(data.endedAt),
+    startedAt: at(data['startedAt']),
+    endedAt: at(data['endedAt']),
     ...(source === 'timer' || source === 'manual' ? { source } : {}),
   };
 }

@@ -134,17 +134,17 @@ export function clampKeep(v: unknown): number {
  *  Every bad field falls back to its default on its own. */
 export function normalizeCloudExportSettings(raw: unknown, fallbackTimeZone: string): CloudExportSettings {
   const r = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
-  const provider = CLOUD_EXPORT_PROVIDERS.includes(r.provider as CloudExportProviderId)
-    ? (r.provider as CloudExportProviderId)
+  const provider = CLOUD_EXPORT_PROVIDERS.includes(r['provider'] as CloudExportProviderId)
+    ? (r['provider'] as CloudExportProviderId)
     : CLOUD_EXPORT_DEFAULTS.provider;
   return {
-    enabled: r.enabled === true,
+    enabled: r['enabled'] === true,
     provider,
-    folderPath: normalizeFolderPath(r.folderPath) ?? CLOUD_EXPORT_DEFAULTS.folderPath,
-    localTime: isValidLocalTime(r.localTime) ? r.localTime : CLOUD_EXPORT_DEFAULTS.localTime,
-    timeZone: isValidTimeZone(r.timeZone) ? r.timeZone : isValidTimeZone(fallbackTimeZone) ? fallbackTimeZone : 'UTC',
-    keep: clampKeep(r.keep),
-    jsonTwin: r.jsonTwin === true,
+    folderPath: normalizeFolderPath(r['folderPath']) ?? CLOUD_EXPORT_DEFAULTS.folderPath,
+    localTime: isValidLocalTime(r['localTime']) ? r['localTime'] : CLOUD_EXPORT_DEFAULTS.localTime,
+    timeZone: isValidTimeZone(r['timeZone']) ? r['timeZone'] : isValidTimeZone(fallbackTimeZone) ? fallbackTimeZone : 'UTC',
+    keep: clampKeep(r['keep']),
+    jsonTwin: r['jsonTwin'] === true,
   };
 }
 
@@ -182,7 +182,7 @@ function wallClockAt(ms: number, timeZone: string): WallClock & { s: number } {
   for (const p of formatterFor(timeZone).formatToParts(new Date(ms))) {
     if (p.type !== 'literal') parts[p.type] = Number(p.value);
   }
-  return { y: parts.year, mo: parts.month, d: parts.day, h: parts.hour % 24, mi: parts.minute, s: parts.second };
+  return { y: parts['year'], mo: parts['month'], d: parts['day'], h: parts['hour'] % 24, mi: parts['minute'], s: parts['second'] };
 }
 
 /** The zone's UTC offset at `ms`, in ms (east positive). */
