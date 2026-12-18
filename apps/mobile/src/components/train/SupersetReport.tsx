@@ -6,6 +6,7 @@ import {
   formatLoad,
   sessionSupersetReport,
   type ReportSide,
+  localizeSeedExerciseName,
 } from '@macrolog/core';
 import { useLocale, useT } from '@/i18n';
 import { plural } from '@/i18n/grammar';
@@ -178,17 +179,17 @@ export function SessionSupersetReport({ sessions, session }: { sessions: readonl
             accessible
             accessibilityLabel={t('train.supersetReport.liftA11y', {
               label: e.label ?? '',
-              name: e.name,
+              name: localizeSeedExerciseName(e.name, locale),
               load: e.load != null ? formatLoad(e.load, unitSystem) : t('train.supersetReport.none'),
               reps: n.say(e.activationRepsAvg),
               mini: n.say(e.firstMiniRepsAvg),
-              status: [status, e.flag ? t('train.supersetReport.flagShort', { name: e.name }) : null].filter(Boolean).join('. '),
+              status: [status, e.flag ? t('train.supersetReport.flagShort', { name: localizeSeedExerciseName(e.name, locale) }) : null].filter(Boolean).join('. '),
             })}
           >
             <Text style={styles.reportMetricValue}>
               {`${t('train.supersetReport.liftLine', {
                 label: e.label ?? '',
-                name: e.name,
+                name: localizeSeedExerciseName(e.name, locale),
                 load: e.load != null ? formatLoad(e.load, unitSystem) : '—',
                 reps: n.show(e.activationRepsAvg),
                 mini: n.show(e.firstMiniRepsAvg),
@@ -197,7 +198,7 @@ export function SessionSupersetReport({ sessions, session }: { sessions: readonl
             {e.flag ? (
               <View style={styles.reportFlag}>
                 <Ionicons name="alert-circle-outline" size={16} color={colors.warn} />
-                <Text style={[styles.reportFlagText, { flex: 1 }]}>{t('train.supersetReport.flagShort', { name: e.name })}</Text>
+                <Text style={[styles.reportFlagText, { flex: 1 }]}>{t('train.supersetReport.flagShort', { name: localizeSeedExerciseName(e.name, locale) })}</Text>
               </View>
             ) : null}
           </View>

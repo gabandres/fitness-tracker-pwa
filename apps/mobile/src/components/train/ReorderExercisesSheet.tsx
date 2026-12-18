@@ -4,10 +4,10 @@ import { Text, View, useWindowDimensions } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import Animated, { useAnimatedRef } from 'react-native-reanimated';
 import Sortable from 'react-native-sortables';
-import { exerciseIsFullyDone, moveBlockAware, supersetTags } from '@macrolog/core';
+import { exerciseIsFullyDone, moveBlockAware, supersetTags, localizeSeedExerciseName } from '@macrolog/core';
 import { BottomSheet } from '@/components/BottomSheet';
 import { SheetHeader } from '@/components/SheetHeader';
-import { useT } from '@/i18n';
+import { useLocale, useT } from '@/i18n';
 import * as haptics from '@/lib/haptics';
 import { useTheme, useThemedStyles } from '@/lib/theme-context';
 import { isTickedSet, type SessionExercise } from '@/lib/workout';
@@ -62,6 +62,7 @@ export const ReorderExercisesSheet = memo(function ReorderExercisesSheet({
   onClose: () => void;
 }) {
   const t = useT();
+  const locale = useLocale();
   const styles = useThemedStyles(createStyles);
   const { colors } = useTheme();
   const scrollRef = useAnimatedRef<Animated.ScrollView>();
@@ -119,7 +120,7 @@ export const ReorderExercisesSheet = memo(function ReorderExercisesSheet({
                     style={[ARROW_BTN, !can && { opacity: 0.3 }]}
                     onPress={() => move(i, dir === 'up' ? i - 1 : i + 1)}
                     disabled={!can}
-                    accessibilityLabel={`${t(dir === 'up' ? 'train.moveUp' : 'train.moveDown')}, ${ex.name}`}
+                    accessibilityLabel={`${t(dir === 'up' ? 'train.moveUp' : 'train.moveDown')}, ${localizeSeedExerciseName(ex.name, locale)}`}
                     accessibilityElementsHidden
                     importantForAccessibility="no-hide-descendants"
                     testID={`reorder-${dir}-${i}`}
@@ -148,7 +149,7 @@ export const ReorderExercisesSheet = memo(function ReorderExercisesSheet({
                 const name = (
                   <View style={{ flex: 1 }}>
                     {tag ? <Text style={styles.supersetTag}>{t('train.superset.tag', { label: tag })}</Text> : null}
-                    <Text style={styles.exName} numberOfLines={2} maxFontSizeMultiplier={NAME_FONT_CAP} testID={`reorder-name-${i}`}>{ex.name}</Text>
+                    <Text style={styles.exName} numberOfLines={2} maxFontSizeMultiplier={NAME_FONT_CAP} testID={`reorder-name-${i}`}>{localizeSeedExerciseName(ex.name, locale)}</Text>
                   </View>
                 );
                 return (
@@ -156,7 +157,7 @@ export const ReorderExercisesSheet = memo(function ReorderExercisesSheet({
                     key={keys[i]}
                     style={[styles.tplExCard, styles.tplExTop, { width: rowWidth, alignItems: 'center' }, largeText && ROW_STACKED, tag ? styles.supersetRail : null]}
                     accessible
-                    accessibilityLabel={`${tag ? `${t('train.superset.tag', { label: tag })}, ` : ''}${ex.name}, ${t('train.setCountA11y', { done: logged, total: ex.sets.length })}`}
+                    accessibilityLabel={`${tag ? `${t('train.superset.tag', { label: tag })}, ` : ''}${localizeSeedExerciseName(ex.name, locale)}, ${t('train.setCountA11y', { done: logged, total: ex.sets.length })}`}
                     accessibilityActions={[
                       // Only when it moves something: a superset moves as a block.
                       ...(canUp ? [{ name: 'moveUp', label: t('train.moveUp') }] : []),

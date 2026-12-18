@@ -1,4 +1,5 @@
 import Ionicons from '@/components/Icon';
+import { localizeSeedTemplateName } from '@macrolog/core';
 import { useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { Touchable } from './Touchable';
@@ -79,7 +80,7 @@ export function ActiveWorkoutPill({ onResume }: { onResume: () => void }) {
   }, [workout.active]);
 
   if (!workout.active) return null;
-  const name = workout.name || t('train.activePill');
+  const name = (workout.name && localizeSeedTemplateName(workout.name, locale)) || t('train.activePill');
   // Clamped: `now` can trail a just-started workout by up to one tick.
   const elapsedSec = workout.startedAt != null ? Math.max(0, now - workout.startedAt) / 1000 : null;
   // "55 s" / "12 min", not "0:55" (S25 r4 TR-14): beside a name, m:ss read

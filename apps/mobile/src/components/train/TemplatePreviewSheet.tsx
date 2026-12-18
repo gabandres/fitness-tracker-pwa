@@ -1,5 +1,5 @@
 import { ScrollView, Text, View } from 'react-native';
-import { formatLoad, isWorkingSet, loadUnit } from '@macrolog/core';
+import { formatLoad, isWorkingSet, loadUnit, localizeSeedExerciseName, localizeSeedTemplateName } from '@macrolog/core';
 import { Touchable } from './Touchable';
 import { BottomSheet } from '@/components/BottomSheet';
 import { SheetHeader } from '@/components/SheetHeader';
@@ -73,7 +73,7 @@ export function TemplatePreviewSheet({
         accessibilityRole="button"
         testID="template-preview-start"
       >
-        <Text style={styles.finishText}>{t('train.startNamed', { name: tpl.name })}</Text>
+        <Text style={styles.finishText}>{t('train.startNamed', { name: localizeSeedTemplateName(tpl.name, locale, tpl.seedKey) })}</Text>
       </Touchable>
       <Touchable
         style={styles.cancelBtn}
@@ -90,7 +90,7 @@ export function TemplatePreviewSheet({
       {tpl ? (
         <View style={styles.sheetStack}>
           <SheetHeader
-            title={tpl.name}
+            title={localizeSeedTemplateName(tpl.name, locale, tpl.seedKey)}
             trailing={{ label: t('common.done'), onPress: onClose, testID: 'template-preview-done' }}
           />
           <ScrollView
@@ -121,7 +121,7 @@ export function TemplatePreviewSheet({
                   key={`${ex.exerciseId}-${i}`}
                   style={styles.starterPreviewRow}
                   accessible
-                  accessibilityLabel={`${ex.name}, ${spoken}`}
+                  accessibilityLabel={`${localizeSeedExerciseName(ex.name, locale)}, ${spoken}`}
                   testID={`template-preview-row-${i}`}
                 >
                   {/* The prescription goes UNDER the name, at every text size
@@ -130,7 +130,7 @@ export function TemplatePreviewSheet({
                       plantilla (170 lb)" took the row and "Bench Press" broke
                       letter by letter. */}
                   <View style={{ flex: 1 }} testID={`template-preview-col-${i}`}>
-                    <Text style={styles.histDate} testID={`template-preview-name-${i}`}>{ex.name}</Text>
+                    <Text style={styles.histDate} testID={`template-preview-name-${i}`}>{localizeSeedExerciseName(ex.name, locale)}</Text>
                     <Text style={[styles.histSub, { fontVariant: ['tabular-nums'] }]} testID={`template-preview-line-${i}`}>{line}</Text>
                   </View>
                 </View>

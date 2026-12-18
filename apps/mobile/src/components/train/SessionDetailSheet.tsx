@@ -2,7 +2,7 @@ import Ionicons from '@/components/Icon';
 import { useMemo } from 'react';
 import { ScrollView, Text, View } from 'react-native';
 import { Touchable } from './Touchable';
-import { finishSummary, formatLoad, otherSetCells, rowUnitSystem, sessionCardioSec, sessionCounts } from '@macrolog/core';
+import { finishSummary, formatLoad, otherSetCells, rowUnitSystem, sessionCardioSec, sessionCounts, localizeSeedExerciseName, localizeSeedTemplateName } from '@macrolog/core';
 import { BottomSheet } from '@/components/BottomSheet';
 import { SheetHeader } from '@/components/SheetHeader';
 import { type I18nKey, useLocale, useT } from '@/i18n';
@@ -85,7 +85,7 @@ export function SessionDetailSheet({
             suggest there were. The same holds for every read-only sheet here:
             the template preview, the exercise detail, the glossaries. */}
         <SheetHeader
-          title={session.templateName || t('train.workout')}
+          title={(session.templateName && localizeSeedTemplateName(session.templateName, locale)) || t('train.workout')}
           trailing={{ label: t('common.done'), onPress: onClose, testID: 'session-detail-done' }}
         />
         <ScrollView nestedScrollEnabled showsVerticalScrollIndicator={false} contentContainerStyle={styles.finishScroll} testID="session-detail">
@@ -146,7 +146,7 @@ export function SessionDetailSheet({
                   red here, green there, for the same record. */}
               <Ionicons name="trophy-outline" size={16} color={colors.good} />
               <Text style={styles.summaryBest}>
-                {t('train.summaryNewBest', { name: pr.name, weight: formatLoad(pr.weight, rowUnitSystem(session.exercises.find((e) => e.exerciseId === pr.exerciseId)?.loadUnit, unitSystem) ?? unitSystem), reps: pr.reps })}
+                {t('train.summaryNewBest', { name: localizeSeedExerciseName(pr.name, locale), weight: formatLoad(pr.weight, rowUnitSystem(session.exercises.find((e) => e.exerciseId === pr.exerciseId)?.loadUnit, unitSystem) ?? unitSystem), reps: pr.reps })}
               </Text>
             </View>
           ))}
@@ -169,7 +169,7 @@ export function SessionDetailSheet({
                 // history table's 56pt DATE column, so "Romanian deadlift"
                 // broke into four lines beside its numbers (UX_AUDIT S20).
                 <View key={`${ex.exerciseId}-${i}`} style={styles.detailExRow} accessible>
-                  <Text style={styles.detailExName} numberOfLines={2}>{ex.name}</Text>
+                  <Text style={styles.detailExName} numberOfLines={2}>{localizeSeedExerciseName(ex.name, locale)}</Text>
                   {line || !others ? <Text style={styles.detailSets}>{line || t('train.detailNoSets')}</Text> : null}
                   {others ? (
                     <Text style={[styles.detailSets, { color: colors.muted }]} testID={`detail-other-sets-${i}`}>{others}</Text>

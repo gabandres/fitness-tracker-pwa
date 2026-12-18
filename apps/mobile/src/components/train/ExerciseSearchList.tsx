@@ -5,6 +5,7 @@ import {
   type SeedExercise,
   searchExerciseLibrary,
   seedExerciseName,
+  localizeSeedExerciseName,
 } from '@macrolog/core';
 import type { Exercise } from '@/lib/workout';
 import { type I18nKey, useLocale, useT } from '@/i18n';
@@ -209,7 +210,7 @@ export function ExerciseSearchList({
                 testID={`${testIDPrefix}-mine-${i}`}
               >
                 <View style={styles.searchMain}>
-                  <Text style={styles.catalogName}>{e.name}</Text>
+                  <Text style={styles.catalogName}>{localizeSeedExerciseName(e.name, locale, e.seedKey)}</Text>
                   {e.id && inTemplate?.has(e.id) ? (
                     <Text style={styles.searchMuscles} testID={`${testIDPrefix}-mine-${i}-in`}>{t('train.inTemplate')}</Text>
                   ) : null}
@@ -220,7 +221,7 @@ export function ExerciseSearchList({
             return onToggleCatalog ? (
               <View key={e.id ?? `mine-${i}`} style={styles.pickRow}>
                 {row}
-                {tick(catalogPickKey(e), e.name, () => onToggleCatalog(e), `${testIDPrefix}-mine-${i}-pick`)}
+                {tick(catalogPickKey(e), localizeSeedExerciseName(e.name, locale, e.seedKey), () => onToggleCatalog(e), `${testIDPrefix}-mine-${i}-pick`)}
               </View>
             ) : row;
           })}

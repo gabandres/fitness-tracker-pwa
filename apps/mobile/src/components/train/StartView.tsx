@@ -44,6 +44,8 @@ import {
   volumeCalls,
   volumeGateMet,
   weeklyClusterAudit,
+  localizeSeedExerciseName,
+  localizeSeedTemplateName,
 } from '@macrolog/core';
 import { effectiveTrainingPhase } from '@macrolog/core/workout';
 import { CONTEXT_MENUS, ContextMenu } from '@/components/ContextMenu';
@@ -407,7 +409,7 @@ export function StartView({
   }
 
   const sessionLabel = (s: WorkoutSession) =>
-    [s.templateName || t('train.workout'), formatDate(s.date, locale, { weekday: 'short', month: 'short', day: 'numeric' })].join(' · ');
+    [(s.templateName && localizeSeedTemplateName(s.templateName, locale)) || t('train.workout'), formatDate(s.date, locale, { weekday: 'short', month: 'short', day: 'numeric' })].join(' · ');
 
   /** The load a session started now opens a template row at — read by the
    *  preview ("175 lb ↑ up from 170") and the editor ("Next session starts at
@@ -497,7 +499,7 @@ export function StartView({
                   with no reps was half a set. */}
               {stats.topSet ? (
                 <Text style={[styles.trendChip, blockChips && styles.trendChipBlock]} testID="hero-top-set">
-                  {t('train.topSet')} · {stats.topSet.name}  <Text style={styles.trendChipValue}>
+                  {t('train.topSet')} · {localizeSeedExerciseName(stats.topSet.name, locale)}  <Text style={styles.trendChipValue}>
                     {formatLoad(stats.topSet.weight, unitSystem, 0)}
                     {stats.topSet.reps != null && stats.topSet.reps > 0 ? ` × ${stats.topSet.reps}` : ''}
                   </Text>
@@ -760,12 +762,12 @@ export function StartView({
                 android_ripple={TRAIN_RIPPLE}
                 onPress={() => setDetailEx(e)}
                 accessibilityRole="button"
-                accessibilityLabel={`${e.name}, ${subA11y}`}
+                accessibilityLabel={`${localizeSeedExerciseName(e.name, locale, e.seedKey)}, ${subA11y}`}
                 testID={`exercise-${e.id}`}
               >
                 <View style={styles.exLibRowLine}>
                   <View style={{ flex: 1 }}>
-                    <Text style={styles.histDate}>{e.name}</Text>
+                    <Text style={styles.histDate}>{localizeSeedExerciseName(e.name, locale, e.seedKey)}</Text>
                     <Text style={styles.histSub}>{sub}</Text>
                   </View>
                   <Ionicons name="chevron-forward" size={18} color={colors.muted} />
@@ -948,7 +950,9 @@ const TemplateCard = memo(function TemplateCard({
   // The ⋯ fallback sheet, where neither the context menu nor the native
   // pull-down exists (an older Android binary).
   const [menuOpen, setMenuOpen] = useState(false);
-  const names = templateExerciseNames(tpl, t);
+  const names = templateExerciseNames(tpl, t, 3, locale);
+  // A cloned starter's name in the app's current language while untouched.
+  const tplName = localizeSeedTemplateName(tpl.name, locale, tpl.seedKey);
   // A superset draft running on this template (2026-10-11): said on the card,
   // with the way back in its menu — not only in a Drafts list further down.
   // A superset draft switched on here — not a Program v2 one: a program's
@@ -997,7 +1001,7 @@ const TemplateCard = memo(function TemplateCard({
   function duplicate() {
     const { id: _id, createdAt: _c, updatedAt: _u, archivedAt: _a, ...draft } = tpl;
     train
-      .saveTemplate({ ...draft, name: t('train.copyName', { name: tpl.name }).slice(0, 100) })
+      .saveTemplate({ ...draft, name: t('train.copyName', { name: tplName }).slice(0, 100) })
       .then(() => showToast(t('train.templateDuplicated'), { testID: 'train-toast' }))
       .catch((e) => {
         haptics.warning();
@@ -1010,8 +1014,8 @@ const TemplateCard = memo(function TemplateCard({
     const id = tpl.id;
     confirm({
       // Named (train-ux H10): "Delete Upper A?", not "Delete this template?".
-      title: t('train.deleteTemplateTitle', { name: tpl.name }),
-      body: [t('train.deleteTemplateBody'), ...(activeDraft ? [t('train.drafts.deleteActiveWarn', { name: tpl.name })] : [])].join('\n\n'),
+      title: t('train.deleteTemplateTitle', { name: tplName }),
+      body: [t('train.deleteTemplateBody'), ...(activeDraft ? [t('train.drafts.deleteActiveWarn', { name: tplName })] : [])].join('\n\n'),
       confirmText: t('train.delete'),
       destructive: true,
       onConfirm: () => {
@@ -1051,9 +1055,9 @@ const TemplateCard = memo(function TemplateCard({
   const menuBtn = CONTEXT_MENUS ? null : (
     <MenuButton
       style={styles.headerIconBtn}
-      title={tpl.name}
+      title={tplName}
       actions={toMenuButtonActions(menuActions, t)}
-      accessibilityLabel={t('train.templateMenuA11y', { name: tpl.name })}
+      accessibilityLabel={t('train.templateMenuA11y', { name: tplName })}
       testID={`template-menu-${tpl.id}`}
       iconColor={colors.muted}
       onFallbackPress={() => setMenuOpen(true)}
@@ -1064,7 +1068,7 @@ const TemplateCard = memo(function TemplateCard({
       style={styles.tplStart}
       onPress={start}
       accessibilityRole="button"
-      accessibilityLabel={t('train.startNamed', { name: tpl.name })}
+      accessibilityLabel={t('train.startNamed', { name: tplName })}
       testID={`start-template-${tpl.id}`}
     >
       <Text style={styles.tplStartText}>{t('train.startTpl')}</Text>
@@ -1075,7 +1079,7 @@ const TemplateCard = memo(function TemplateCard({
   // it and the row, and the Start button lost its place at the edge.
   return (
     <ContextMenu
-      title={tpl.name}
+      title={tplName}
       preview={<TemplatePreview tpl={tpl} sub={sub} />}
       previewSize={{ width: PREVIEW_WIDTH, height: templatePreviewHeight(tpl) }}
       onPreviewPress={() => onPreview(tpl, sub)}
@@ -1101,14 +1105,14 @@ const TemplateCard = memo(function TemplateCard({
           // State AND content belong in the label; a hint only says what the
           // action does. The counts, exercises and last date sat in the hint,
           // so anyone with hints off never heard them (train-ux H8).
-          accessibilityLabel={[tpl.name, tag?.text, sub, names]
+          accessibilityLabel={[tplName, tag?.text, sub, names]
             .filter(Boolean)
             .join(', ')}
           accessibilityHint={t('train.tplPreviewHint')}
           // The editor stays one action away for a screen reader too.
           accessibilityActions={[
             { name: 'edit', label: t('train.editTemplate') },
-            ...(activeDraft ? [{ name: 'revert', label: t('train.drafts.revertA11y', { name: tpl.name }) }] : []),
+            ...(activeDraft ? [{ name: 'revert', label: t('train.drafts.revertA11y', { name: tplName }) }] : []),
           ]}
           onAccessibilityAction={(e) => {
             if (e.nativeEvent.actionName === 'edit') onEdit(tpl);
@@ -1120,7 +1124,7 @@ const TemplateCard = memo(function TemplateCard({
               (S25 r3 TR-15): the Next-up template has no Start of its own. */}
           <View style={styles.tplMainRow}>
             <View style={{ flex: 1, gap: 2 }}>
-              <Text style={styles.histDate}>{tpl.name}</Text>
+              <Text style={styles.histDate}>{tplName}</Text>
               {tag ? (
                 <Text style={styles.supersetTag} testID={`template-${tag.kind}-${tpl.id}`}>{tag.text}</Text>
               ) : null}
@@ -1153,7 +1157,7 @@ const TemplateCard = memo(function TemplateCard({
           style={styles.tplNextToggleBtn}
           onPress={() => draftActions.revert(activeDraft)}
           accessibilityRole="button"
-          accessibilityLabel={t('train.drafts.revertA11y', { name: tpl.name })}
+          accessibilityLabel={t('train.drafts.revertA11y', { name: tplName })}
           testID={`template-switch-back-${tpl.id}`}
         >
           <Text style={styles.tplNextToggle}>{t('train.drafts.revert')}</Text>
@@ -1165,7 +1169,7 @@ const TemplateCard = memo(function TemplateCard({
       {CONTEXT_MENUS ? null : (
         <ExerciseMenuSheet
           visible={menuOpen}
-          name={tpl.name}
+          name={tplName}
           actions={menuActions}
           onClose={() => setMenuOpen(false)}
           testIDPrefix={`template-menu-${tpl.id}`}
@@ -1251,7 +1255,7 @@ function ArchivedTemplates({
               <View key={tpl.id} style={styles.tplCard} testID={`archived-template-${tpl.id}`}>
                 <View style={styles.tplCardTop}>
                   <View style={styles.tplMain}>
-                    <Text style={styles.histDate}>{tpl.name}</Text>
+                    <Text style={styles.histDate}>{localizeSeedTemplateName(tpl.name, locale, tpl.seedKey)}</Text>
                     {tpl.tags?.length ? <Text style={styles.histSub}>{tpl.tags.join(' · ')}</Text> : null}
                     <Text style={styles.histSub}>
                       {at ? t('train.tplLast', { day: formatDate(at, locale, { month: 'short', day: 'numeric' }) }) : t('train.nextNever')}
@@ -1262,7 +1266,7 @@ function ArchivedTemplates({
                       style={styles.textAction}
                       onPress={() => unarchive(tpl.id as string)}
                       accessibilityRole="button"
-                      accessibilityLabel={t('train.unarchiveA11y', { name: tpl.name })}
+                      accessibilityLabel={t('train.unarchiveA11y', { name: localizeSeedTemplateName(tpl.name, locale, tpl.seedKey) })}
                       testID={`unarchive-template-${tpl.id}`}
                     >
                       <Text style={styles.sectionAction}>{t('train.unarchive')}</Text>
@@ -1296,11 +1300,11 @@ function TemplatePreview({ tpl, sub }: { tpl: WorkoutTemplate; sub: string }) {
   const more = tpl.exercises.length - shown.length;
   return (
     <View style={styles.preview}>
-      <Text style={styles.previewTitle} numberOfLines={1}>{tpl.name}</Text>
+      <Text style={styles.previewTitle} numberOfLines={1}>{localizeSeedTemplateName(tpl.name, locale, tpl.seedKey)}</Text>
       <Text style={styles.histSub}>{sub}</Text>
       {shown.map((e, i) => (
         <View key={`${e.exerciseId}-${i}`} style={styles.previewRow}>
-          <Text style={styles.previewName} numberOfLines={1}>{e.name}</Text>
+          <Text style={styles.previewName} numberOfLines={1}>{localizeSeedExerciseName(e.name, locale)}</Text>
           <Text style={styles.previewMeta}>
             {/* Counted the way the editor's card counts them: a myo-reps
                 block is one cluster, not three sets (train-ux E-N2). */}
@@ -1316,20 +1320,21 @@ function TemplatePreview({ tpl, sub }: { tpl: WorkoutTemplate; sub: string }) {
 /** A logged workout, opened up: each exercise with its working sets. */
 function SessionPreview({ session: s, date, vol }: { session: WorkoutSession; date: string; vol: string | null }) {
   const t = useT();
+  const locale = useLocale();
   const styles = useThemedStyles(createStyles);
   const unitSystem = useUnitSystem();
   const shown = s.exercises.slice(0, PREVIEW_LINES);
   const more = s.exercises.length - shown.length;
   return (
     <View style={styles.preview}>
-      <Text style={styles.previewTitle} numberOfLines={1}>{s.templateName || t('train.workout')}</Text>
+      <Text style={styles.previewTitle} numberOfLines={1}>{(s.templateName && localizeSeedTemplateName(s.templateName, locale)) || t('train.workout')}</Text>
       <Text style={styles.histSub}>{[date, vol].filter(Boolean).join(' · ')}</Text>
       {shown.map((e, i) => (
         <View key={`${e.exerciseId}-${i}`} style={styles.previewBlock}>
           {/* Not `previewName` alone: its `flex: 1` is for the template
               preview's ROW; in this column it sized every name to 0 and the
               menu preview listed numbers with no lifts (train-ux H-N1). */}
-          <Text style={[styles.previewName, styles.previewBlockName]} numberOfLines={1} testID={`session-preview-name-${i}`}>{e.name}</Text>
+          <Text style={[styles.previewName, styles.previewBlockName]} numberOfLines={1} testID={`session-preview-name-${i}`}>{localizeSeedExerciseName(e.name, locale)}</Text>
           <Text style={styles.previewMeta} numberOfLines={1}>
             {setLine(e, e.logStyle ?? 'weight-reps', unitSystem) || t('train.detailNoSets')}
           </Text>
@@ -1439,7 +1444,7 @@ const SessionRow = memo(function SessionRow({
   const duration = s.durationMin != null && s.durationMin > 0 ? durationText(s.durationMin, t) : null;
   // The workout's NAME leads, the date goes under it: "Fri, Aug 7 / 3
   // exercises" could not say which of four templates it was (train-ux H2).
-  const title = s.templateName || date;
+  const title = (s.templateName && localizeSeedTemplateName(s.templateName, locale)) || date;
   // A count never parts from its noun at a line break ("9 / sets").
   const keep = (x: string) => x.replace(/(\d) (?=[^\s\d\u00b7])/g, '$1\u00a0');
   // What the workout WAS leads — "3 exercises · 9 sets · 58 min" — and the
@@ -1470,7 +1475,7 @@ const SessionRow = memo(function SessionRow({
       // iOS: the system context menu takes the long-press (below).
       onLongPress={CONTEXT_MENUS ? undefined : () => setMenuOpen(true)}
       accessibilityRole="button"
-      accessibilityLabel={[s.templateName, date, summary, duration, vol ? t('train.histVolumeA11y', { load: vol }) : null].filter(Boolean).join(', ')}
+      accessibilityLabel={[s.templateName && localizeSeedTemplateName(s.templateName, locale), date, summary, duration, vol ? t('train.histVolumeA11y', { load: vol }) : null].filter(Boolean).join(', ')}
       accessibilityHint={t('train.sessionRowHint')}
       accessibilityActions={[
         { name: 'activate' },
@@ -1501,7 +1506,7 @@ const SessionRow = memo(function SessionRow({
   );
   // Wrapped in the context menu either way, as the template card is: off iOS
   // it renders only its child.
-  const name = [s.templateName || t('train.workout'), date].join(' · ');
+  const name = [(s.templateName && localizeSeedTemplateName(s.templateName, locale)) || t('train.workout'), date].join(' · ');
   const content = CONTEXT_MENUS ? row : (
     <View style={styles.histRowWrap}>
       <View style={{ flex: 1 }}>{row}</View>
@@ -1525,7 +1530,7 @@ const SessionRow = memo(function SessionRow({
   );
   return (
     <ContextMenu
-      title={[date, s.templateName].filter(Boolean).join(' · ')}
+      title={[date, s.templateName && localizeSeedTemplateName(s.templateName, locale)].filter(Boolean).join(' · ')}
       preview={<SessionPreview session={s} date={date} vol={vol} />}
       previewSize={{ width: PREVIEW_WIDTH, height: sessionPreviewHeight(s) }}
       onPreviewPress={() => onOpen(s)}

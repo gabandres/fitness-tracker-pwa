@@ -16,6 +16,7 @@ import {
   dumbbellStepLb,
   structureOf,
   toDisplayLoad,
+  localizeSeedExerciseName,
 } from '@macrolog/core';
 import { CATEGORY_REP_RANGES, EXERCISE_CATEGORIES } from '@macrolog/core/workout';
 import { BottomSheet } from '@/components/BottomSheet';
@@ -26,7 +27,7 @@ import { showToast } from '@/components/Toast';
 import { createStyles } from '@/components/train/train-styles';
 import { MuscleChips, MuscleCreditLine } from '@/components/train/MuscleChips';
 import type { MuscleGroup } from '@macrolog/core/workout';
-import { type I18nKey, useT } from '@/i18n';
+import { type I18nKey, useLocale, useT } from '@/i18n';
 
 /** The label for each effort standard — the chip and the summary line. */
 const EFFORT_KEYS: Record<EffortStandard, I18nKey> = {
@@ -144,6 +145,7 @@ export interface LiftSettingsDraftArgs {
  */
 export function useLiftSettingsDraft({ active, exercise, templateRow, onClose, onSave }: LiftSettingsDraftArgs) {
   const t = useT();
+  const locale = useLocale();
   const unitSystem = useUnitSystem();
 
   // The draft. Text buffers for the numeric fields, so a half-typed value
@@ -255,7 +257,7 @@ export function useLiftSettingsDraft({ active, exercise, templateRow, onClose, o
       return true;
     }
     confirm({
-      title: t('train.lift.discardTitle', { name: name || t('train.lift.title') }),
+      title: t('train.lift.discardTitle', { name: (name && localizeSeedExerciseName(name, locale, exercise?.seedKey)) || t('train.lift.title') }),
       confirmText: t('train.discard'),
       destructive: true,
       onConfirm: onClose,
@@ -675,6 +677,7 @@ export function LiftSettingsSheet({
   actions?: readonly LiftSheetAction[];
 }) {
   const t = useT();
+  const locale = useLocale();
   const styles = useThemedStyles(createStyles);
   const { colors } = useTheme();
   const draft = useLiftSettingsDraft({ active: visible, exercise, templateRow, onClose, onSave });
@@ -691,7 +694,7 @@ export function LiftSettingsSheet({
     >
       <View style={styles.sheetStack}>
       <SheetHeader
-        title={draft.name || t('train.lift.title')}
+        title={(draft.name && localizeSeedExerciseName(draft.name, locale, exercise?.seedKey)) || t('train.lift.title')}
         leading={{ label: t('common.cancel'), onPress: () => void draft.requestClose(), testID: 'lift-cancel' }}
         trailing={{ label: t('common.save'), onPress: () => void draft.save(), disabled: !draft.canSave, testID: 'lift-save-header' }}
       />

@@ -35,6 +35,7 @@ import {
   weeklyClusterAudit,
   workingSetCells,
   rowCall,
+  localizeSeedExerciseName,
 } from '@macrolog/core';
 import type { CardioModality } from '@macrolog/core/cardio';
 import type { Side } from '@macrolog/core/workout';
@@ -381,8 +382,9 @@ export function templateSummary(tpl: WorkoutTemplate, t: TFn): string {
 
 /** "Bench Press · Row · Squat +2" — the first three exercise names, so a
  *  template row says what is IN it (Train review item 10). */
-export function templateExerciseNames(tpl: WorkoutTemplate, t: TFn, shown = 3): string {
-  const names = tpl.exercises.slice(0, shown).map((e) => e.name);
+export function templateExerciseNames(tpl: WorkoutTemplate, t: TFn, shown = 3, locale?: string): string {
+  // Seeded names in the app's current language while untouched (core `seed-display.ts`).
+  const names = tpl.exercises.slice(0, shown).map((e) => (locale ? localizeSeedExerciseName(e.name, locale) : e.name));
   const rest = tpl.exercises.length - names.length;
   return rest > 0 ? `${names.join(' · ')} ${t('train.tplMore', { n: rest })}` : names.join(' · ');
 }

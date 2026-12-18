@@ -12,6 +12,7 @@ import {
   setRowLabels,
   supersetFlow,
   type UnitSystem,
+  localizeSeedExerciseName,
 } from '@macrolog/core';
 import {
   endAllRestActivities,
@@ -523,8 +524,8 @@ function labelFor(
   // "of 4" only when the rows are plain numbers; "Set 1b of 7" is no count.
   const plain = ex.sets.every((x) => x.group == null && !x.label);
   const label = plain
-    ? fill(dict['train.lockSet.labelOf'], { name: ex.name, n, total: ex.sets.length, value })
-    : fill(dict['train.lockSet.label'], { name: ex.name, n, value });
+    ? fill(dict['train.lockSet.labelOf'], { name: localizeSeedExerciseName(ex.name, locale), n, total: ex.sets.length, value })
+    : fill(dict['train.lockSet.label'], { name: localizeSeedExerciseName(ex.name, locale), n, value });
   return label.length > MAX_LABEL ? `${label.slice(0, MAX_LABEL - 1)}…` : label;
 }
 
@@ -821,8 +822,10 @@ export function applySetInboxAction(
   let rest: { endsAt: number; seconds: number; total: number } | null = null;
   if (seconds > 0) {
     const locale = workout?.locale ?? lastExercise?.locale ?? 'en';
-    current = { endsAt: action.endsAtMs, exerciseName: ex.name, startedAt: action.atMs, locale };
-    lastExercise = { name: ex.name, locale };
+    // The lock screen shows a seeded lift in the app's language (core `seed-display.ts`).
+    const shown = localizeSeedExerciseName(ex.name, locale);
+    current = { endsAt: action.endsAtMs, exerciseName: shown, startedAt: action.atMs, locale };
+    lastExercise = { name: shown, locale };
     rest = { endsAt: action.endsAtMs, seconds, total: Math.max(seconds, Math.round((action.endsAtMs - action.atMs) / 1000)) };
   }
   return {
