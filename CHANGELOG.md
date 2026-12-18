@@ -4,6 +4,15 @@ Entries below that cite "the row in `apps/mobile/AGENTS.md`" mean the OTA/build
 ledger, which moved verbatim to `apps/mobile/docs/fingerprint-ledger.md` on
 2026-09-14 (AGENTS.md keeps only the current-fingerprint table).
 
+## 2026-12-18 (later) — Day-14 "maintenance is measured" card and Monday "Last week" card (OTA)
+
+`709bc77e`, JS only. A one-time Today card within 7 days of maintenance first becoming measured, plus the derived
+`first-measured` milestone (the Trends ◆ the glossary already promised); a Monday/Tuesday "Last week" card (days
+logged, protein days, weight trend, workouts; hidden at 0 days). One retention card at a time: welcome back >
+measured > recalibration > last week > tour > reminders > widget. Core 3139, mobile related jest 327 suites green.
+Published from the PC (`15c122d6`): iOS build 76 `9f319730…` (1.2.12 still in review), Android vc 55 `b235bd1f…`,
+vc 54 `bccea745…`, vc 53 `1606d256…`.
+
 ## 2026-12-18 — Retention levers 1–9 shipped; 1.2.12 (iOS build 76, Android vc 55) to store review
 
 The plan is `docs/research/retention-levers.md` (2026-12-17). Merged as `retention-server` and `retention-mobile`
