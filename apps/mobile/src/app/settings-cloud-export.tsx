@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, StyleSheet, Text, TextInput, View } from 'react-native';
 import Ionicons from '@/components/Icon';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -18,6 +18,7 @@ import { OfflineBanner } from '@/components/OfflineBanner';
 import { Touchable } from '@/components/Touchable';
 import { ChoiceRow, SettingsSection, SwitchRow, createSettingsStyles } from '@/components/settings/SettingsParts';
 import { type I18nKey, useLocale, useT } from '@/i18n';
+import { plural } from '@/i18n/grammar';
 import { useAuth } from '@/lib/auth';
 import {
   connectProvider,
@@ -90,6 +91,7 @@ export default function SettingsCloudExport() {
   const [timeText, setTimeText] = useState(settings.localTime);
   const [keepText, setKeepText] = useState(String(settings.keep));
   const [fieldErr, setFieldErr] = useState<'folder' | 'time' | 'keep' | null>(null);
+  const keepRef = useRef<TextInput>(null);
 
   // The fields follow the stored doc when it arrives or changes elsewhere.
   useEffect(() => {
@@ -126,7 +128,26 @@ export default function SettingsCloudExport() {
     const n = Number(keepText.trim());
     if (!Number.isInteger(n) || n < CLOUD_EXPORT_KEEP_MIN || n > CLOUD_EXPORT_KEEP_MAX) return setFieldErr('keep');
     setFieldErr(null);
-    if (n !== settings.keep) write({ ...settings, keep: n });
+    if (n === settings.keep) return;
+    // Lowering the count deletes older daily files on the next run
+    // (`uploadAndPrune` reads `keep` then; nothing deletes on its own clock),
+    // so ask BEFORE writing it. The file ledger is server-only, so the exact
+    // count is not knowable here: ask whenever an export has ever succeeded.
+    if (n < settings.keep && status.lastSuccessAt != null) {
+      confirm({
+        title: plural(t, locale, 'cloudExport.keepConfirmTitle', n),
+        body: t('cloudExport.keepConfirmBody', { provider: name }),
+        confirmText: t('cloudExport.keepConfirm'),
+        destructive: true,
+        onConfirm: () => write({ ...settings, keep: n }),
+        onCancel: () => {
+          setKeepText(String(settings.keep));
+          keepRef.current?.focus();
+        },
+      });
+      return;
+    }
+    write({ ...settings, keep: n });
   };
 
   const onConnect = () => {
@@ -361,6 +382,7 @@ export default function SettingsCloudExport() {
           <View style={[styles.blockDivided, local.field]}>
             <Text style={styles.rowLabel}>{t('cloudExport.keep')}</Text>
             <TextInput
+              ref={keepRef}
               style={[local.input, fieldErr === 'keep' && styles.gateInputErr]}
               value={keepText}
               onChangeText={setKeepText}
