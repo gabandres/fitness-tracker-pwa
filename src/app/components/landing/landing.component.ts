@@ -52,9 +52,8 @@ import { VS_LINKS } from '../site/site-links';
             <app-store-badges [eager]="true" />
             <a class="s-arrow" [href]="lp('/calculator')">{{ t('home.hero.ctaCalc') }}</a>
           </div>
-          @if (signups(); as n) {
-            <p class="s-hero__proof">{{ t('home.hero.proof', { n }) }}</p>
-          }
+          <!-- Arrives after a database read: the line keeps its room from the first paint, so nothing moves. -->
+          <p class="s-hero__proof">@if (signups(); as n) {<span>{{ t('home.hero.proof', { n }) }}</span>}</p>
         </div>
         <div class="s-hero__visual">
           <div class="s-hero__glow" aria-hidden="true"></div>
@@ -114,7 +113,7 @@ import { VS_LINKS } from '../site/site-links';
         </div>
         <ul class="s-bento s-reveal" role="list" style="list-style: none; margin: 0; padding: 0">
           @for (f of tiles(); track f.k) {
-            <li class="s-tile" [class.s-tile--wide]="f.wide" [class.s-tile--tall]="f.shot">
+            <li class="s-tile" [class.s-tile--wide]="f.wide" [class.s-tile--tall]="f.shot" [class.s-tile--fill]="$last && odd()">
               <span class="s-tile__icon" aria-hidden="true" [innerHTML]="icons[f.icon]"></span>
               <h3>{{ t('home.included.' + f.k + 'Title') }}</h3>
               <p>{{ t('home.included.' + f.k + 'Body') }}</p>
@@ -122,8 +121,6 @@ import { VS_LINKS } from '../site/site-links';
                 <div class="s-tile__shot">
                   <app-screen [screen]="f.shot" [alt]="t('home.shots.' + f.alt)" sizes="230px" />
                 </div>
-              } @else {
-                <span class="s-tile__tag">{{ t('home.included.free') }}</span>
               }
             </li>
           }
@@ -270,6 +267,9 @@ export class LandingComponent {
     kept.splice(at < 0 ? kept.length : at, 0, ...widened);
     return kept;
   });
+
+  /** Two columns (tablet): a capture fills two cells, so an odd total is closed by a wide last tile. */
+  protected readonly odd = computed(() => this.tiles().reduce((n, f) => n + (f.shot ? 2 : 1), 0) % 2 === 1);
 
   /** Lifting behind Today in English; the weekly budget in Spanish until the
    *  es-PR Train captures are redone (screens.ts). */

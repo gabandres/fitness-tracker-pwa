@@ -11,6 +11,7 @@ import { AnalyticsService } from '../../services/analytics.service';
 import { localizedPath } from '../../i18n/locale-path';
 
 interface FaqItem { q: string; a: string; }
+interface FaqGroup { title: string; items: FaqItem[]; }
 
 /**
  * Public FAQ at /faq. Targets "people also ask" boxes for fitness +
@@ -38,16 +39,22 @@ interface FaqItem { q: string; a: string; }
           <h1 class="s-h1">{{ t('faq.title') }}</h1>
           <p class="s-lead">{{ t('faq.intro') }}</p>
           <p class="s-small" style="margin-top: 20px">{{ t('faq.contactLead') }} <a class="s-link" href="mailto:support&#64;ignia.fit">support&#64;ignia.fit</a></p>
+          <p class="s-small" style="margin-top: 12px"><a class="s-link" [href]="lp('/support')">{{ t('site.footer.support') }}</a> · <a class="s-link" [href]="lp('/download')">{{ t('site.footer.download') }}</a></p>
         </header>
         <div>
-          <div class="s-faq">
-            @for (item of items(); track item.q) {
-              <details>
-                <summary>{{ item.q }}</summary>
-                <div class="s-faq__a"><p>{{ item.a }}</p></div>
-              </details>
-            }
-          </div>
+          @for (group of groups(); track group.title) {
+            <section class="s-faq-group" [attr.aria-labelledby]="'faq-g' + $index">
+              <h2 class="s-h3" [id]="'faq-g' + $index">{{ group.title }}</h2>
+              <div class="s-faq">
+                @for (item of group.items; track item.q) {
+                  <details>
+                    <summary>{{ item.q }}</summary>
+                    <div class="s-faq__a"><p>{{ item.a }}</p></div>
+                  </details>
+                }
+              </div>
+            </section>
+          }
           <aside class="s-cta" style="margin-top: clamp(40px, 6vw, 64px)" [attr.aria-label]="t('faq.ctaTitle')">
             <div>
               <h2 class="s-h3">{{ t('faq.ctaTitle') }}</h2>
@@ -67,13 +74,13 @@ export class FaqComponent {
   private readonly translation = inject(TranslationService);
   private readonly analytics = inject(AnalyticsService);
 
-  /** Pulls the array of {q, a} from the translation file so en + es-PR
+  /** Pulls the grouped array of {q, a} from the translation file so en + es-PR
    *  can diverge per-locale without code changes. Recomputed when the
    *  user toggles language. */
-  protected readonly items = computed<FaqItem[]>(() => {
+  protected readonly groups = computed<FaqGroup[]>(() => {
     // Language read for reactivity so the array re-resolves on toggle.
     this.translation.language();
-    const raw = this.translation.tObject<FaqItem[]>('faq.items');
+    const raw = this.translation.tObject<FaqGroup[]>('faq.groups');
     return Array.isArray(raw) ? raw : [];
   });
 

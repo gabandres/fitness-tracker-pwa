@@ -25,11 +25,12 @@ type FetchStatus = 'loading' | 'ready' | 'error';
   template: `
     <ng-container *transloco="let t">
     <div class="s-page">
-      <div class="s-wrap s-wrap--prose">
-        <header class="s-page-head">
+      <div class="s-wrap s-faq-layout">
+        <header class="s-page-head s-faq-layout__head">
           <h1 class="s-h1">{{ t('changelog.section') }}</h1>
-          <p class="s-lead">{{ t('changelog.subtitle') }}</p>
+          <p class="s-lead">{{ t('changelog.subtitle') }} <a class="s-link" href="https://apps.apple.com/app/id6788589414" rel="noopener">{{ t('changelog.storeLink') }}</a>.</p>
         </header>
+        <div>
         @if (status() === 'loading') {
           <p class="s-loading" role="status"><span class="s-spinner" aria-hidden="true"></span>{{ t('changelog.loading') }}</p>
         } @else if (status() === 'error') {
@@ -40,6 +41,7 @@ type FetchStatus = 'loading' | 'ready' | 'error';
         } @else {
           <article class="s-prose s-changelog" [innerHTML]="html()"></article>
         }
+        </div>
       </div>
     </div>
     </ng-container>

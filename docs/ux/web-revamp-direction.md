@@ -92,7 +92,8 @@ Targets: every link and control ≥44 px tall on touch layouts (inline prose lin
 4. **Everything is included**: bento of Train with auto-progression (Train "next up" capture), photo scan,
    offline search + barcode (Add food capture), voice, coach (coach capture), protein first, fasting, Health /
    Oura sync, Watch + widgets, import/export. A tile whose capture is missing in the page's language drops the
-   shot and goes wide, so the grid still closes.
+   shot and goes wide, so the grid still closes. From 720 px a capture spans two rows beside two text tiles, and every
+   capture is cut at one height by the card's bottom edge (W3). No per-tile "free" tag: the section heading says it.
 5. **Free where others charge**: the paywall table from `docs/research/competitive-feature-scan.md` (addendum
    2026-11-19), with the source date printed under it.
 6. **Private by design**: the privacy pledge band.
@@ -164,6 +165,13 @@ fixed at 9:41. Source set: `C:\Users\gabri\ignia-web-shots\2026-12-18\` (`manife
   stay in the markup for crawlers). Its CSS is one block, `/* @footer-start */ … /* @footer-end */`
   in `src/styles-site.css`; the prerender inlines it, and fails the build if the copy in `public/css/static-v2.css`
   differs.
+- **One left edge** (W3): every page title starts at the header's edge (120 px at 1440). Status, changelog and FAQ use
+  the two-column frame (title left, content right); legal, `/vs` and `/macros` use the full width with a text measure.
+- **The app is shown where people decide** (W3): Trends on `/download` and in the closing card of each `/vs` page, Today
+  beside the answer on `/macros` (desktop).
+- **Calculator length** (W3): at 1440×900 a result must fit 1.5 screens. Share sits in the card's header, the method
+  runs in three columns, and the footer uses short link names under "Calculators".
+- **Under 1,500 kcal** the calculators and `/macros` pages show a caution (`calculator.lowIntake`).
 - **Utility pages** (legal, status, changelog, support) use one plain title: no eyebrow, no period. The legal contents
   list is open beside the text from 1080 px and collapsed below it; its links carry the page path, because
   `<base href="/">` sends a bare `#id` to the landing.

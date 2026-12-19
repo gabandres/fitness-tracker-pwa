@@ -11,6 +11,7 @@ import { TranslationService } from '../../services/translation.service';
 import { AnalyticsService } from '../../services/analytics.service';
 import { localizedPath, stripLangPrefix } from '../../i18n/locale-path';
 import { APP_STORE_CPP } from '../../utils/app-store';
+import { AppScreenComponent } from '../site/app-screen.component';
 import { StoreBadgesComponent } from '../site/store-badges.component';
 import { VS_PROFILES, VsProfile, localizeVs, vsProfileFor } from './vs-data';
 
@@ -29,12 +30,12 @@ import { VS_PROFILES, VsProfile, localizeVs, vsProfileFor } from './vs-data';
 @Component({
   selector: 'app-vs-page',
   standalone: true,
-  imports: [TranslocoDirective, StoreBadgesComponent],
+  imports: [TranslocoDirective, AppScreenComponent, StoreBadgesComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <ng-container *transloco="let t">
     <div class="s-page">
-      <article class="s-wrap" style="max-width: calc(960px + 2 * var(--s-gutter))">
+      <article class="s-wrap">
         @if (view(); as p) {
           <nav [attr.aria-label]="t('site.crumbs')">
             <ol class="s-crumbs">
@@ -66,9 +67,9 @@ import { VS_PROFILES, VsProfile, localizeVs, vsProfileFor } from './vs-data';
             </section>
           }
 
-          <section class="s-card s-card--flat" aria-labelledby="vs-honest">
+          <section class="s-card s-card--flat vs-honest" aria-labelledby="vs-honest">
             <h2 id="vs-honest" class="s-h3">{{ t('vs.honestTitle') }}</h2>
-            <p class="s-body" style="margin-top: 10px; max-width: 68ch">{{ p.honestSummary }}</p>
+            <p class="s-body">{{ p.honestSummary }}</p>
           </section>
 
           <section style="margin-top: clamp(40px, 6vw, 64px)" aria-labelledby="vs-table">
@@ -107,7 +108,7 @@ import { VS_PROFILES, VsProfile, localizeVs, vsProfileFor } from './vs-data';
             </p>
           </section>
 
-          <aside class="s-cta" style="margin-top: clamp(40px, 6vw, 64px)" [attr.aria-label]="t('vs.ctaTitle')">
+          <aside class="s-cta s-cta--shot" style="margin-top: clamp(40px, 6vw, 64px)" [attr.aria-label]="t('vs.ctaTitle')">
             <div>
               <h2 class="s-h3">{{ t('vs.ctaTitle') }}</h2>
               <p>{{ t('vs.ctaBody') }}</p>
@@ -118,6 +119,7 @@ import { VS_PROFILES, VsProfile, localizeVs, vsProfileFor } from './vs-data';
                    App Store badge goes to the Switchers custom product page. -->
               <app-store-badges [appStoreUrl]="APP_STORE_URL" (picked)="trackCtaClick($event)" />
             </div>
+            <div class="s-cta__shot"><app-screen screen="trends-maintenance" [alt]="t('home.shots.trends')" sizes="200px" /></div>
           </aside>
 
           <nav class="s-related" aria-labelledby="other-comparisons">
@@ -141,7 +143,11 @@ import { VS_PROFILES, VsProfile, localizeVs, vsProfileFor } from './vs-data';
     .vs-diff { margin: calc(-1 * clamp(8px, 2vw, 24px)) 0 clamp(28px, 4vw, 40px); }
     .vs-diff__title { margin: 0 0 10px; font-size: var(--s-fs-sm); font-weight: 600; color: var(--s-ink-2); }
     .vs-diff ul { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
-    @media (min-width: 720px) { .vs-diff ul { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; } }
+    /* Two differences or three, the row always closes. */
+    @media (min-width: 720px) { .vs-diff ul { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; } }
+    .vs-honest { display: grid; gap: 10px; }
+    .vs-honest .s-body { max-width: 68ch; margin: 0; }
+    @media (min-width: 980px) { .vs-honest { grid-template-columns: minmax(0, 1fr) minmax(0, 2.2fr); gap: 40px; } }
     .vs-diff li {
       display: flex; flex-direction: column; gap: 2px; padding: 10px 14px;
       border: 1px solid var(--s-accent-line); border-radius: var(--s-r-md); background: var(--s-accent-soft);

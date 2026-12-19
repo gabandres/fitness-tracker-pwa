@@ -554,11 +554,13 @@ function legalContent(page, i18n, prefix) {
     .join('');
 }
 
-/** The 12 Q&A pairs — the same list the page renders and the same list the
+/** The Q&A pairs, by group — the same list the page renders and the same list the
  *  FAQPage JSON-LD already declares. Having the schema without the prose was
  *  the odd half: Google matches rich results against on-page text. */
 function faqContent(i18n) {
-  return i18n.faq.items.map((it) => h2(it.q) + para(it.a)).join('');
+  return i18n.faq.groups
+    .map((g) => h2(g.title) + g.items.map((it) => `<h3>${esc(it.q)}</h3>` + para(it.a)).join(''))
+    .join('');
 }
 
 /**
@@ -906,7 +908,7 @@ function buildRoutes(locale) {
       {
         '@context': 'https://schema.org',
         '@type': 'FAQPage',
-        mainEntity: i18n.faq.items.map((it) => ({
+        mainEntity: i18n.faq.groups.flatMap((g) => g.items).map((it) => ({
           '@type': 'Question',
           name: it.q,
           acceptedAnswer: { '@type': 'Answer', text: it.a },

@@ -12,6 +12,7 @@ import { LucideAngularModule } from 'lucide-angular';
 import { TranslationService } from '../../services/translation.service';
 import { AnalyticsService } from '../../services/analytics.service';
 import { localizedPath, stripLangPrefix } from '../../i18n/locale-path';
+import { AppScreenComponent } from '../site/app-screen.component';
 import { StoreBadgesComponent } from '../site/store-badges.component';
 import {
   GoalDirection,
@@ -45,12 +46,12 @@ import { share } from '../../utils/share';
 @Component({
   selector: 'app-macros-page',
   standalone: true,
-  imports: [DecimalPipe, TranslocoDirective, LucideAngularModule, StoreBadgesComponent],
+  imports: [AppScreenComponent, DecimalPipe, TranslocoDirective, LucideAngularModule, StoreBadgesComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <ng-container *transloco="let t">
     <div class="s-page">
-      <article class="s-wrap s-wrap--prose">
+      <article class="s-wrap">
         @if (parsed(); as p) {
           <nav [attr.aria-label]="t('site.crumbs')">
             <ol class="s-crumbs">
@@ -65,6 +66,8 @@ import { share } from '../../utils/share';
             <p class="s-lead">{{ subhead() }}</p>
           </header>
 
+          <div class="s-answer">
+          <div>
           <dl class="s-readout">
             <div><dt>{{ t('macrosPage.kcalLabel') }}</dt><dd>{{ kcal() | number }}<small>{{ t('calculator.kcalUnit') }}</small></dd></div>
             <div><dt>{{ t('macrosPage.proteinLabel') }}</dt><dd>{{ protein() }}<small>{{ t('calculator.proteinUnit') }}</small></dd></div>
@@ -78,13 +81,18 @@ import { share } from '../../utils/share';
             <p class="s-sr" role="status">{{ justCopied() ? t('macrosPage.shareCopied') : '' }}</p>
           </div>
 
-          <section class="s-prose" style="margin-top: clamp(40px, 6vw, 64px)" aria-labelledby="macros-how">
+          @if (kcal() < 1500) {
+            <p class="s-caution">{{ t('calculator.lowIntake') }}</p>
+          }
+
+          <section class="s-prose" style="margin-top: clamp(32px, 4vw, 44px)" aria-labelledby="macros-how">
             <h2 id="macros-how">{{ t('macrosPage.howTitle') }}</h2>
             <p>{{ explainer() }}</p>
             <p class="s-small">{{ t('macrosPage.disclaimer') }}</p>
           </section>
+          </div>
 
-          <aside class="s-cta" style="margin-top: clamp(40px, 6vw, 64px)" [attr.aria-label]="t('macrosPage.ctaTitle')">
+          <aside class="s-cta s-cta--side" [attr.aria-label]="t('macrosPage.ctaTitle')">
             <div>
               <h2 class="s-h3">{{ t('macrosPage.ctaTitle') }}</h2>
               <p>{{ t('macrosPage.ctaBody') }}</p>
@@ -92,7 +100,9 @@ import { share } from '../../utils/share';
             <div class="s-cta__actions">
               <app-store-badges (picked)="onSignupClick()" />
             </div>
+            <div class="s-cta__shot"><app-screen screen="today-hero" [cropTop]="135" [alt]="t('home.shots.today')" sizes="220px" /></div>
           </aside>
+          </div>
 
           <nav class="s-related" aria-labelledby="related-targets">
             <h2 id="related-targets" class="s-h3">{{ t('macrosPage.relatedTitle') }}</h2>

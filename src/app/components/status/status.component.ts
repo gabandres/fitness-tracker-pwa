@@ -26,11 +26,12 @@ type FetchStatus = 'loading' | 'ready' | 'error';
   template: `
     <ng-container *transloco="let t">
     <div class="s-page">
-      <div class="s-wrap s-wrap--narrow">
-        <header class="s-page-head">
+      <div class="s-wrap s-faq-layout">
+        <header class="s-page-head s-faq-layout__head">
           <h1 class="s-h1">{{ t('status.titleLead') }} {{ t('status.titleEm') }}</h1>
           <p class="s-lead">{{ t('status.subtitle') }}</p>
         </header>
+        <div>
 
         @if (fetchStatus() === 'loading') {
           <p class="s-loading" role="status"><span class="s-spinner" aria-hidden="true"></span>{{ t('status.checking') }}</p>
@@ -71,6 +72,7 @@ type FetchStatus = 'loading' | 'ready' | 'error';
           <a class="s-arrow" [href]="lp('/support')">{{ t('status.supportLink') }}</a>
           <a class="s-arrow" [href]="lp('/changelog')">{{ t('status.changelogLink') }}</a>
         </p>
+        </div>
       </div>
     </div>
     </ng-container>

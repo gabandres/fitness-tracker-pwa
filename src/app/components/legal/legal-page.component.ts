@@ -28,7 +28,7 @@ export interface LegalSection {
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <ng-container *transloco="let t">
-    <div class="s-page"><div class="s-wrap" style="max-width: calc(1080px + 2 * var(--s-gutter))">
+    <div class="s-page"><div class="s-wrap">
       @if (showAuthoritativeBanner()) {
         <p class="s-card s-card--flat s-small" style="margin-bottom: 32px; padding: 14px 18px">{{ t('legal.authoritativeBanner') }}</p>
       }
@@ -78,10 +78,22 @@ export class LegalPageComponent {
       target?.scrollIntoView({ behavior: 'instant', block: 'start' });
       if (!this.wide) return;
       const heads = [...document.querySelectorAll<HTMLElement>('.s-legal .s-prose > h2')];
-      const mark = () => this.here.set(heads.filter((h) => h.getBoundingClientRect().top < 140).at(-1)?.id ?? null);
+      const mark = () => {
+        // The last sections are shorter than a screen and never reach the top:
+        // at the end of the page the one the visitor asked for is marked, else the last.
+        const end = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4;
+        const asked = heads.find((h) => '#' + h.id === location.hash);
+        const seen = (h?: HTMLElement) => !!h && h.getBoundingClientRect().top < window.innerHeight && h.getBoundingClientRect().top > 0;
+        const top = heads.filter((h) => h.getBoundingClientRect().top < 140).at(-1);
+        this.here.set((end ? (seen(asked) ? asked : heads.filter(seen).at(-1)) : top)?.id ?? null);
+      };
       mark();
       window.addEventListener('scroll', mark, { passive: true });
-      destroyed.onDestroy(() => window.removeEventListener('scroll', mark));
+      window.addEventListener('hashchange', mark);
+      destroyed.onDestroy(() => {
+        window.removeEventListener('scroll', mark);
+        window.removeEventListener('hashchange', mark);
+      });
     });
   }
 

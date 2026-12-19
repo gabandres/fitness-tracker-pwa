@@ -17,6 +17,7 @@ import {
   GoalDirection,
   CALC_WEIGHT_MIN_LB as WEIGHT_MIN_LB,
   CALC_WEIGHT_MAX_LB as WEIGHT_MAX_LB,
+  KCAL_MULTIPLIER,
   computeKcal,
   computeProtein,
 } from '@macrolog/core';
@@ -163,25 +164,36 @@ function detectGoalFromPath(): GoalDirection {
           </div>
 
           <section class="s-calc__result" id="calc-result" aria-labelledby="calc-result-title">
-            <h2 id="calc-result-title" class="s-h3">{{ t('calculator.resultTitle') }}</h2>
+            <div class="s-calc__bar">
+              <div>
+                <h2 id="calc-result-title" class="s-h3">{{ t('calculator.resultTitle') }}</h2>
+                @if (showResult()) {
+                  <p class="s-small" style="margin-top: 4px">{{ t('calculator.resultFor', { weight: weight(), goal: t('site.goal.' + goal()) }) }}</p>
+                }
+              </div>
+              @if (showResult()) {
+                <button type="button" class="s-btn s-btn--secondary s-btn--sm" (click)="onShare()">
+                  <lucide-icon name="share-2" [size]="16" aria-hidden="true" />
+                  {{ shareLabel() }}
+                </button>
+              }
+            </div>
             <!-- One short sentence is announced on Calculate, not the whole card. -->
             <p class="s-sr" aria-live="polite">{{ showResult() ? t('calculator.resultAnnounce', { weight: weight(), goal: t('site.goal.' + goal()), kcal: (kcal() | number), protein: protein() }) : '' }}</p>
             @if (showResult()) {
-              <p class="s-small" style="margin-top: 6px">{{ t('calculator.resultFor', { weight: weight(), goal: t('site.goal.' + goal()) }) }}</p>
               <dl class="s-readout" [class.s-readout--swap]="variantKey() === 'protein'" style="margin-top: 18px">
                 <div><dt>{{ t('calculator.kcalLabel') }}</dt><dd>{{ kcal() | number }}<small>{{ t('calculator.kcalUnit') }}</small></dd></div>
                 <div><dt>{{ t('calculator.proteinLabel') }}</dt><dd>{{ protein() }}<small>{{ t('calculator.proteinUnit') }}</small></dd></div>
               </dl>
-              <div class="s-card s-card--accent" style="margin-top: 16px">
+              <p class="s-small" style="margin-top: 14px">{{ t('calculator.resultMath', { weight: weight(), factor: factor(), kcal: (kcal() | number), protein: protein() }) }}</p>
+              @if (kcal() < 1500) {
+                <p class="s-caution">{{ t('calculator.lowIntake') }}</p>
+              }
+              <div class="s-card s-card--accent s-calc__next">
                 <h3 class="s-h3">{{ t('calculator.ctaTitle') }}</h3>
                 <p class="s-body">{{ t('calculator.ctaBody') }}</p>
-                <app-store-badges style="margin-top: 18px" (picked)="trackStore($event)" />
-                <p class="s-small" style="margin-top: 14px">{{ t('calculator.ctaFinePrint') }}</p>
+                <app-store-badges style="margin-top: 14px" (picked)="trackStore($event)" />
               </div>
-              <button type="button" class="s-btn s-btn--secondary s-btn--sm" style="margin-top: 16px" (click)="onShare()">
-                <lucide-icon name="share-2" [size]="16" aria-hidden="true" />
-                {{ shareLabel() }}
-              </button>
               <p class="s-sr" role="status">{{ justCopied() ? t('calculator.shareCopied') : '' }}</p>
             } @else {
               <div class="s-calc__empty">
@@ -193,15 +205,16 @@ function detectGoalFromPath(): GoalDirection {
           <section class="s-related s-calc__how" aria-labelledby="calc-how">
             <h2 id="calc-how" class="s-h3">{{ t('calculator.howTitle') }}</h2>
             <div class="s-prose" style="margin-top: 12px">
-              <p>{{ t('calculator.howBody') }}</p>
               <ul>
                 <li>{{ t('calculator.howBullet1') }}</li>
                 <li>{{ t('calculator.howBullet2') }}</li>
                 <li>{{ t('calculator.howBullet3') }}</li>
               </ul>
-              <p class="s-small">{{ t('calculator.disclaimer') }}</p>
             </div>
-            <a class="s-arrow" [href]="lp('/faq')">{{ t('calculator.faqLink') }}</a>
+            <div class="s-calc__foot">
+              <p class="s-small">{{ t('calculator.disclaimer') }}</p>
+              <a class="s-arrow" [href]="lp('/faq')">{{ t('calculator.faqLink') }}</a>
+            </div>
           </section>
         </div>
 
@@ -244,6 +257,9 @@ export class CalculatorComponent {
     const w = this.weight();
     return w != null ? computeProtein(w) : 0;
   });
+
+  /** The multiplier behind the calorie figure, shown under it. */
+  protected readonly factor = computed(() => KCAL_MULTIPLIER[this.goal()]);
 
   constructor() {
     const v = this.variantKey();

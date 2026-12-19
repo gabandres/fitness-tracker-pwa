@@ -93,7 +93,7 @@ export const VS_PROFILES: VsProfile[] = [
       'MyFitnessPal has one of the largest food databases in the category: over 20 million foods, including restaurant dishes and menu items from popular restaurant brands. If you eat out constantly and want broad restaurant coverage, MFP is the stronger pick. The trade-offs are price and connectivity: Premium runs about $80/yr, barcode scanning sits behind it, and by its own help center you can’t access the food database when your phone is offline.',
     rows: [
       { feature: 'Price', us: 'Free: every feature, no ads, no subscription.', them: 'Free tier with ads; Premium is about $80/yr.', winner: 'us', highlight: 'Free: every feature' },
-      { feature: 'Food database', us: 'USDA food data built into the app, plus Open Food Facts for branded items.', them: '20M+ foods, including restaurant dishes: one of the world’s largest, by its own description.', winner: 'them' },
+      { feature: 'Food database', us: 'USDA food data built into the app, Open Food Facts for branded items, and dishes from 91 US restaurant chains.', them: '20M+ foods, including restaurant dishes: one of the world’s largest, by its own description.', winner: 'them' },
       { feature: 'Offline logging', us: 'Search and log with no signal; anything you log syncs when you’re back online.', them: 'Its help center: with no internet, “You can’t access the food database.”', winner: 'us', highlight: 'Logs with no signal' },
       { feature: 'Barcode scanning', us: 'Included, free.', them: 'Premium.', winner: 'us', highlight: 'Free barcode scanning' },
       { feature: MM_EN, us: 'After 14\u00a0days, switches from a formula estimate to maintenance measured from your own weight and intake trend.', them: 'Formula target from your profile; it offers to recalculate after every 10 lb you record losing.', winner: 'us' },
@@ -108,12 +108,12 @@ export const VS_PROFILES: VsProfile[] = [
     ],
     es: {
       tagline: 'MyFitnessPal es la opción de siempre en la categoría.',
-      short: 'Más de 20 millones de alimentos',
+      short: 'Más de 20 M de alimentos',
       honestSummary:
         'MyFitnessPal tiene una de las bases de datos de alimentos más grandes de la categoría: más de 20 millones de alimentos, incluidos platos de restaurantes y menús de cadenas populares. Si comes fuera todo el tiempo y quieres amplia cobertura de restaurantes, MFP es la mejor opción. Lo malo: el precio y la conexión. Premium cuesta unos $80 al año, el escáner de códigos de barras está detrás de ese pago y, según su propio centro de ayuda, sin internet no puedes acceder a la base de datos de alimentos.',
       rows: [
         { feature: 'Precio', us: 'Gratis: todas las funciones, sin anuncios, sin suscripción.', them: 'Versión gratis con anuncios; Premium cuesta unos $80 al año.', highlight: 'Gratis: todas las funciones' },
-        { feature: 'Base de datos de alimentos', us: 'Los datos de alimentos del USDA vienen dentro de la app, más Open Food Facts para productos de marca.', them: 'Más de 20 millones de alimentos, incluidos platos de restaurantes: una de las más grandes del mundo, según la propia MFP.' },
+        { feature: 'Base de datos de alimentos', us: 'Los datos de alimentos del USDA vienen dentro de la app, más Open Food Facts para productos de marca y platos de 91 cadenas de restaurantes de EE. UU.', them: 'Más de 20 millones de alimentos, incluidos platos de restaurantes: una de las más grandes del mundo, según la propia MFP.' },
         { feature: 'Registro sin internet', us: 'Busca y registra sin señal; lo que registres se sincroniza cuando vuelvas a tener conexión.', them: 'Su centro de ayuda dice que sin internet no puedes acceder a la base de datos de alimentos.', highlight: 'Registra sin señal' },
         { feature: 'Escáner de códigos de barras', us: 'Incluido, gratis.', them: 'Premium.', highlight: 'Escáner gratis' },
         { feature: MM_ES, us: 'A los 14\u00a0días cambia de un estimado por fórmula a un mantenimiento medido con la tendencia de tu peso y lo que comes.', them: 'Meta por fórmula a partir de tu perfil; ofrece recalcularla cada vez que registras 10 libras menos.' },
@@ -131,7 +131,7 @@ export const VS_PROFILES: VsProfile[] = [
       'Lose It! is what MyFitnessPal would be if it had been redesigned this decade — a focused, weight-loss-first app with a genuinely polished interface and a large food database with team-verified entries. If a single clear weight-loss flow is what you want, it is a good app. Ignia differs in scope rather than quality: it adds a training log and measured maintenance, and gives away what Lose It! keeps in Premium, such as barcode scanning and the fasting timer.',
     rows: [
       { feature: 'Price', us: 'Free, no ads.', them: 'Free with ads; Premium is a paid subscription.', winner: 'us', highlight: 'Free, no ads' },
-      { feature: 'Food database', us: 'USDA food data built in, plus Open Food Facts.', them: '56M+ items and recipes, with team-verified foods you can filter for, plus a recipe builder.', winner: 'them' },
+      { feature: 'Food database', us: 'USDA food data built in, Open Food Facts, and dishes from 91 US restaurant chains.', them: '56M+ items and recipes, with team-verified foods you can filter for, plus a recipe builder.', winner: 'them' },
       { feature: 'Barcode scanning', us: 'Included, free.', them: 'Premium.', winner: 'us', highlight: 'Free barcode scanning' },
       { feature: MM_EN, us: 'Maintenance measured from your 14\u2011day weight and intake trend.', them: 'Formula budget from your profile that adjusts as your recorded weight changes.', winner: 'us', highlight: 'From your own 14\u2011day trend' },
       { feature: 'Strength training', us: 'A real training tab: templates, sets, reps in reserve (RIR), automatic progression.', them: 'Exercise entries by name, duration and calories burned.', winner: 'us' },
@@ -151,7 +151,7 @@ export const VS_PROFILES: VsProfile[] = [
         'Lose It! es lo que sería MyFitnessPal si lo hubieran rediseñado esta década: una app enfocada primero en bajar de peso, con una interfaz pulida de verdad y una base de datos grande con alimentos verificados por su equipo. Si lo que quieres es un solo flujo claro para bajar de peso, es una buena app. Ignia se diferencia en alcance, no en calidad: suma un registro de entrenamiento y el mantenimiento medido, y regala lo que Lose It! deja en Premium, como el escáner de códigos de barras y el cronómetro de ayuno.',
       rows: [
         { feature: 'Precio', us: 'Gratis, sin anuncios.', them: 'Gratis con anuncios; Premium es una suscripción pagada.', highlight: 'Gratis, sin anuncios' },
-        { feature: 'Base de datos de alimentos', us: 'Datos de alimentos del USDA dentro de la app, más Open Food Facts.', them: 'Más de 56 millones de alimentos y recetas, con alimentos verificados por su equipo que puedes filtrar, y creador de recetas.' },
+        { feature: 'Base de datos de alimentos', us: 'Datos de alimentos del USDA dentro de la app, Open Food Facts y platos de 91 cadenas de restaurantes de EE. UU.', them: 'Más de 56 millones de alimentos y recetas, con alimentos verificados por su equipo que puedes filtrar, y creador de recetas.' },
         { feature: 'Escáner de códigos de barras', us: 'Incluido, gratis.', them: 'Premium.', highlight: 'Escáner gratis' },
         { feature: MM_ES, us: 'Mantenimiento medido con la tendencia de 14\u00a0días de tu peso y lo que comes.', them: 'Presupuesto por fórmula a partir de tu perfil que se ajusta según cambia el peso que registras.', highlight: 'Con tu tendencia de 14\u00a0días' },
         { feature: 'Entrenamiento de fuerza', us: 'Una pestaña de entrenamiento de verdad: plantillas, series, repeticiones en reserva (RIR) y progresión automática.', them: 'Entradas de ejercicio con nombre, duración y calorías quemadas.' },
@@ -165,11 +165,11 @@ export const VS_PROFILES: VsProfile[] = [
     tagline: 'Cronometer is the micronutrient nerd’s tracker.',
     short: 'Micronutrient detail',
     honestSummary:
-      'Cronometer is the gold standard if you care about micronutrients — vitamins, minerals, omega ratios, fiber — tracking roughly 84 nutrients per food from USDA and NCCDB data. If you want a complete nutritional picture, including for clinical reasons, Cronometer is the right tool and Ignia is not trying to be. Ignia deliberately leaves micros out so the daily flow stays fast. One difference is worth knowing because it is structural rather than a missing feature: Cronometer’s staff have said (2019) it cannot offer an offline mode, because its database license agreements don’t allow storing the data on your device. Ignia bundles public-domain USDA data, which is exactly why it can work with no signal.',
+      'Cronometer is the gold standard if you care about micronutrients — vitamins, minerals, omega ratios, fiber — tracking roughly 84 nutrients per food from USDA and NCCDB data. If you want a complete nutritional picture, including for clinical reasons, Cronometer is the right tool and Ignia is not trying to be. Ignia deliberately leaves micros out so the daily flow stays fast. One more difference: Ignia’s USDA food data comes inside the app, so you can search and log with no signal.',
     rows: [
       { feature: 'Price', us: 'Free, no ads.', them: 'Free tier available; Gold is about $60/yr.', winner: 'us', highlight: 'Free, no ads' },
       { feature: 'Micronutrients', us: 'Not tracked. Left out on purpose.', them: 'About 84 nutrients per entry. Best in the category.', winner: 'them' },
-      { feature: 'Offline logging', us: 'Search and log with no signal: the food data comes inside the app.', them: 'No offline mode, per its staff (2019): its database licenses don’t allow storing the data on your device.', winner: 'us', highlight: 'Logs with no signal' },
+      { feature: 'Offline logging', us: 'Search and log with no signal: the food data comes inside the app.', them: 'No offline mode, according to its staff (forum answer, 2019).', winner: 'us', highlight: 'Logs with no signal' },
       { feature: MM_EN, us: 'Maintenance measured from your own 14\u2011day trend.', them: 'Formula estimate (Mifflin-St Jeor plus activity), with a target set from your weight goal.', winner: 'us', highlight: 'From your own 14\u2011day trend' },
       { feature: 'Fasting timer', us: 'Included, free.', them: 'Gold.', winner: 'us' },
       { feature: 'Strength training', us: 'Templates, sets, reps in reserve (RIR) and automatic progression in the app.', them: 'Exercise entries by activity, duration and intensity, converted to calories burned.', winner: 'us' },
@@ -185,11 +185,11 @@ export const VS_PROFILES: VsProfile[] = [
       tagline: 'Cronometer es la app de los fanáticos de los micronutrientes.',
       short: 'Detalle de micronutrientes',
       honestSummary:
-        'Cronometer es la referencia si te importan los micronutrientes (vitaminas, minerales, proporciones de omega, fibra): registra unos 84 nutrientes por alimento con datos de USDA y NCCDB. Si quieres el cuadro nutricional completo, incluso por razones clínicas, Cronometer es la herramienta correcta e Ignia no intenta serlo. Ignia deja los micros fuera a propósito para que el día a día sea rápido. Hay una diferencia que conviene conocer, porque es estructural y no una función que falta: el personal de Cronometer dijo (2019) que no puede ofrecer un modo sin internet, porque los acuerdos de licencia de sus bases de datos no permiten guardarlas en tu teléfono. Ignia incluye datos de USDA de dominio público, y por eso mismo funciona sin señal.',
+        'Cronometer es la referencia si te importan los micronutrientes (vitaminas, minerales, proporciones de omega, fibra): registra unos 84 nutrientes por alimento con datos de USDA y NCCDB. Si quieres el cuadro nutricional completo, incluso por razones clínicas, Cronometer es la herramienta correcta e Ignia no intenta serlo. Ignia deja los micros fuera a propósito para que el día a día sea rápido. Otra diferencia: los datos de alimentos del USDA vienen dentro de Ignia, así que puedes buscar y registrar sin señal.',
       rows: [
         { feature: 'Precio', us: 'Gratis, sin anuncios.', them: 'Tiene versión gratis; Gold cuesta unos $60 al año.', highlight: 'Gratis, sin anuncios' },
         { feature: 'Micronutrientes', us: 'No los registra: los dejamos fuera a propósito.', them: 'Unos 84 nutrientes por entrada. Lo mejor de la categoría.' },
-        { feature: 'Registro sin internet', us: 'Busca y registra sin señal: los datos de alimentos vienen dentro de la app.', them: 'No funciona sin internet, según su personal (2019): las licencias no permiten guardar la base de datos en el teléfono.', highlight: 'Registra sin señal' },
+        { feature: 'Registro sin internet', us: 'Busca y registra sin señal: los datos de alimentos vienen dentro de la app.', them: 'No funciona sin internet, según su personal (respuesta en su foro, 2019).', highlight: 'Registra sin señal' },
         { feature: MM_ES, us: 'Mantenimiento medido con tu propia tendencia de 14\u00a0días.', them: 'Estimado por fórmula (Mifflin-St Jeor más actividad), con una meta fijada según tu meta de peso.', highlight: 'Con tu tendencia de 14\u00a0días' },
         { feature: 'Cronómetro de ayuno', us: 'Incluido, gratis.', them: 'Gold.' },
         { feature: 'Entrenamiento de fuerza', us: 'Plantillas, series, repeticiones en reserva (RIR) y progresión automática en la app.', them: 'Entradas de ejercicio por actividad, duración e intensidad, convertidas en calorías quemadas.' },

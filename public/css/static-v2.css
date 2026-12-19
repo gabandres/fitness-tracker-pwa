@@ -35,7 +35,7 @@ html { background: var(--s-bg); scroll-padding-top: calc(var(--s-header-h) + 16p
 body { margin: 0; background: var(--s-bg); color: var(--s-ink); font: 1.0625rem/1.6 var(--s-font); font-feature-settings: 'ss01' 1; -webkit-font-smoothing: antialiased; }
 @media (max-width: 480px) { body { font-size: 1rem; } }
 ::selection { background: var(--s-accent); color: #fff; }
-:focus-visible { outline: 2px solid var(--s-accent-ink); outline-offset: 3px; border-radius: 6px; }
+:focus-visible { outline: 2px solid var(--s-accent-ink); outline-offset: 3px; }
 h1, h2, h3 { text-wrap: balance; overflow-wrap: break-word; hyphens: manual; }
 p { text-wrap: pretty; }
 [hidden] { display: none !important; }
@@ -120,7 +120,8 @@ p { text-wrap: pretty; }
   .s-nav, .s-lang { display: inline-flex; }
   .s-menu-d { display: none; }
 }
-@media (max-width: 380px) { .s-header .s-btn--sm { padding: 0 12px; } .s-brand span { display: none; } }
+@media (max-width: 380px) { .s-header .s-btn--sm { padding: 0 12px; } }
+@media (max-width: 340px) { .s-header .s-brand span { display: none; } }
 
 /* ── Page ─────────────────────────────────────────────────────────── */
 main { display: block; padding-block: clamp(28px, 4vw, 48px) clamp(40px, 4vw, 48px); }
@@ -150,9 +151,23 @@ p a, dd a, li a { padding-block: 3px; }
 @media (min-width: 960px) and (max-width: 1079px) { .cols--3 > :first-child { grid-column: 1 / -1; } .cols--3 .card + .card { margin-top: 0; } }
 /* /download: the questions sit under the badges beside the list on wide screens, after the list on phones. */
 @media (min-width: 960px) {
-  .cols--download { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-areas: 'hero what' 'qa what'; grid-template-rows: auto 1fr; }
+  .cols--download { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-areas: 'hero shot' 'what what' 'qa qa'; }
+  .cols--download > .a-shot { grid-area: shot; }
   .cols--download > .a-hero { grid-area: hero; } .cols--download > .a-what { grid-area: what; } .cols--download > .a-qa { grid-area: qa; }
 }
+@media (min-width: 1120px) {
+  .cols--download { grid-template-columns: minmax(0, 1fr) 208px minmax(0, 1.15fr); grid-template-areas: 'hero shot what' 'qa qa what'; grid-template-rows: auto 1fr; gap: 28px 44px; }
+  .cols--download dl.qa { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 32px; }
+}
+/* The device frame of the app's own pages (src/styles-site.css § Device frame). */
+.a-shot { justify-self: center; width: 100%; max-width: 250px; }
+.s-device { position: relative; width: 100%; margin: 0; aspect-ratio: 390 / 847; padding: 3.2%; border-radius: 15% / 7%; background: linear-gradient(160deg, #2b2723, #0f0d0c 60%); box-shadow: 0 0 0 1px rgb(255 255 255 / 0.06) inset, 0 40px 80px -30px rgb(21 18 14 / 0.45), 0 18px 36px -18px rgb(21 18 14 / 0.35); }
+.s-device__screen { position: relative; width: 100%; height: 100%; border-radius: 12.5% / 5.8%; overflow: hidden; background: #0b0a09; }
+.s-device__screen picture { display: contents; }
+.s-device__screen img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: top center; }
+.s-device__screen::after { content: ''; position: absolute; top: 1.6%; left: 50%; width: 31%; height: 3.6%; transform: translateX(-50%); border-radius: 999px; background: #000; }
+/* Phones: the top half is enough, the page is long already. */
+@media (max-width: 959px) { .a-shot { max-width: none; max-height: 320px; overflow: clip; border-bottom: 1px solid var(--s-line); } .a-shot .s-device { max-width: 250px; margin-inline: auto; } }
 .section { margin-top: clamp(32px, 3vw, 40px); }
 
 .badges { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 0 0 12px; }
@@ -172,8 +187,8 @@ p a, dd a, li a { padding-block: 3px; }
 ul.ticks { list-style: none; margin: 0; padding: 0; }
 ul.ticks li { position: relative; overflow-wrap: break-word; padding: 10px 0 10px 26px; border-top: 1px solid var(--s-line); color: var(--s-ink-2); font-size: 1rem; line-height: 1.5; }
 ul.ticks li:first-child { border-top: 0; padding-top: 0; }
-ul.ticks li:first-child::before { top: 7px; }
-ul.ticks li::before { content: ''; position: absolute; left: 2px; top: 17px; width: 8px; height: 8px; border-radius: 99px; background: var(--s-accent); }
+ul.ticks li:first-child::before { top: calc(0.75em - 4px); }
+ul.ticks li::before { content: ''; position: absolute; left: 2px; top: calc(10px + 0.75em - 4px); width: 8px; height: 8px; border-radius: 99px; background: var(--s-accent); }
 ol.steps { margin: 0 0 12px; padding-left: 1.3em; color: var(--s-ink-2); }
 ol.steps li { margin-bottom: 4px; }
 ol.steps li::marker { color: var(--s-accent-ink); font-weight: 600; }
@@ -185,14 +200,15 @@ dl.qa dd { margin: 4px 0 0; color: var(--s-ink-2); }
 @media (min-width: 960px) {
   dl.qa--grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: clamp(28px, 4vw, 56px); border-top: 0; }
   dl.qa--grid > div:nth-child(-n+2) { border-top: 1px solid var(--s-line); }
-  dl.qa--grid3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  /* Same columns as the cards above it (.cols--3). */
+  dl.qa--grid3 { grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 32px; }
   dl.qa--grid3 > div:nth-child(3) { border-top: 1px solid var(--s-line); }
 }
 
 /* ── Footer (the prerendered `.ig-sm` site map, scripts/prerender-seo.mjs) ── */
 /* @footer-start (the one copy of the footer's rules: scripts/prerender-seo.mjs inlines this block in every
    prerendered page and checks that public/css/static-v2.css carries the same one) */
-.ig-sm { border-top: 1px solid var(--s-line); background: var(--s-bg-2); color: var(--s-ink-2); font: 0.875rem/1.5 var(--s-font); padding: clamp(32px, 3vw, 40px) var(--s-gutter) 24px; margin-top: 0; }
+.ig-sm { border-top: 1px solid var(--s-line); background: var(--s-bg-2); color: var(--s-ink-2); font: 0.875rem/1.5 var(--s-font); padding: clamp(28px, 2.2vw, 32px) var(--s-gutter) 18px; margin-top: 0; }
 .ig-sm__in { max-width: var(--s-wrap); margin: 0 auto; display: grid; gap: 32px 24px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr)); }
 .ig-sm__brand { grid-column: 1 / -1; }
 .ig-sm__brand a { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; }
@@ -205,8 +221,8 @@ dl.qa dd { margin: 4px 0 0; color: var(--s-ink-2); }
 .ig-sm a { color: var(--s-ink-2); text-decoration: none; display: inline-flex; align-items: center; min-height: 30px; padding-block: 3px; line-height: 1.3; font-size: 0.875rem; }
 .ig-sm a:hover { color: var(--s-ink); text-decoration: underline; text-underline-offset: 3px; }
 .ig-sm .ig-sm__brand a { color: var(--s-ink); font-weight: 660; font-size: 1.1875rem; letter-spacing: -0.03em; }
-.ig-sm__foot { max-width: var(--s-wrap); margin: 20px auto 0; padding-top: 14px; border-top: 1px solid var(--s-line); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 24px; font-size: 0.875rem; color: var(--s-ink-3); }
-.ig-sm__foot p { margin: 0; color: var(--s-ink-3); font-size: 0.875rem; max-width: 64em; }
+.ig-sm__foot { max-width: var(--s-wrap); margin: 16px auto 0; padding-top: 12px; border-top: 1px solid var(--s-line); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 24px; font-size: 0.875rem; color: var(--s-ink-3); }
+.ig-sm__foot p { margin: 0; color: var(--s-ink-3); font-size: 0.875rem; max-width: 74em; }
 .ig-sm__foot a { min-height: 32px; }
 .ig-sm__foot p a { display: inline; min-height: 0; text-decoration: underline; text-underline-offset: 3px; }
 /* Phones: the weight list goes (the calculators cover every weight); links get room between them. */
@@ -217,12 +233,13 @@ dl.qa dd { margin: 4px 0 0; color: var(--s-ink-2); }
 }
 /* Wide: one row; the two long lists (calculators, targets) run in two columns. */
 @media (min-width: 900px) {
-  .ig-sm__in { grid-template-columns: 1.1fr 2.2fr 0.9fr 2.1fr 0.9fr 0.9fr; gap: 24px 20px; }
+  .ig-sm__in { grid-template-columns: 0.9fr 2.4fr 0.95fr 2fr 1.05fr 1.1fr; gap: 24px 20px; }
   .ig-sm__brand { grid-column: auto; }
   .ig-sm__in > ul:nth-of-type(1), .ig-sm__in > ul:nth-of-type(3) { columns: 2; column-gap: 20px; }
   .ig-sm__in > ul:nth-of-type(1) > li:first-child, .ig-sm__in > ul:nth-of-type(3) > li:first-child { column-span: all; }
   .ig-sm__in > ul > li { break-inside: avoid; }
   .ig-sm__in > ul > li + li { margin-top: 0; }
+  .ig-sm__in > ul a { min-height: 26px; }
 }
 @media (pointer: coarse) { .ig-sm a { min-height: 44px; } .ig-sm__foot p a { min-height: 0; padding-block: 12px; } }
 /* @footer-end */

@@ -144,7 +144,8 @@ affected: verification and password reset.
 Model: **`gemini-3.5-flash-lite`** for all three features (`fn/gemini-client.ts:53`). Key is a server secret
 (`fn/init.ts:21`). Anthropic `claude-haiku-4-5` is coded as an alternative for photo scan but **not active**
 (`PHOTO_PROVIDER = "gemini"`, `fn/analyze-photo.ts:101-107`); its key is unbound. The project is on Gemini's **paid
-tier** per `fn/cost-model.ts:310-311` (but see owner question Q4).
+tier** (`fn/cost-model.ts:310-311`; the owner confirmed it 2026-12-18, §19 row 4). `fn/analyze-photo.ts:76-78, 120`
+still says "free tier": a stale comment.
 
 | Feature | Sent to Gemini | Stored by Ignia | Daily cap (free tier, UTC) |
 |---|---|---|---|
@@ -188,7 +189,7 @@ no client access (`fn/oura-link.ts:73-80, 341-346`); status at `users/{uid}/inte
 (`fn/oura-workouts.ts:29`), daily activity (steps, active calories) and sleep periods (total sleep duration)
 (`fn/oura-daily.ts:14-26`); the app saves them like Health imports. Disconnect (`unlinkOura`) deletes Ignia's copy but
 does **not** revoke the grant at Oura (`fn/oura-link.ts:428-440`). Account deletion erases `private` (token gone) without
-calling Oura. Available to all users (Settings → Connected apps, `m/app/settings.tsx:651`; no flag in
+calling Oura at this commit; production now revokes it (§19 row 16). Available to all users (Settings → Connected apps, `m/app/settings.tsx:651`; no flag in
 `m/app/connected-apps.tsx`).
 
 ## 11. Public profiles (`/u/<slug>`, `/transformations`)
@@ -208,7 +209,7 @@ not visible to users. When on: daily CSV (optional JSON twin) of the same data a
 the user picks; refresh token in `cloudExportTokens/{uid}` (`fn/gdpr.ts:220-227`); settings at
 `users/{uid}/settings/cloudExport`; failure notice by push. Google Drive scope `drive.file`; Dropbox app folder.
 iCloud: not built. Disconnect revokes at Google/Dropbox, not Microsoft (`fn/cloud-export/callable.ts:23-26`); account
-deletion deletes the token doc without a provider revoke.
+deletion deletes the token doc without a provider revoke at this commit; production now revokes Google and Dropbox (§19 row 16).
 
 ## 13. Notifications
 
@@ -242,17 +243,18 @@ the public page off; deletes every `users/{uid}` subcollection; purges legacy St
 health tombstones again; deletes the Firebase Auth user; last, `deleteRateLimit`. The app then clears the Block Store
 session (`m/lib/deleteAccount.ts:16-24`). Immediate; no grace period in code.
 
-**What remains**: `auditLogs` (admin actions) retained by design (`fn/gdpr.ts:189-190`); weekly backups up to the
+**What remains**: `auditLogs` (admin actions) retained by design (`fn/gdpr.ts:189-190`) and in-app feedback, both
+deleted after 2 years (live 2026-12-18, §19); weekly backups up to the
 30-day lifecycle (§2c); `config/retentionEarly` entry until the next daily run (§2b); hashed password-reset rate-limit
 docs; Sentry events (uid), Cloud Logging lines (uid, food names), Resend send logs (address), each under the vendor's
 retention (not in code); data the user already wrote to Apple Health / Health Connect or to their own cloud folder;
-Oura / Microsoft grants at the provider (§10, §12). The medication log lives only on the device (§16) and is
+the Microsoft grant at the provider (§12). The medication log lives only on the device (§16) and is
 removed on sign-out.
 
 **Export**: in-app = **CSV** of meals, weights, water, sleep, measurements, workouts, targets, hunger, activity, fasts
 (`m/lib/dataExport.ts:1-56`; label `m/i18n/en.ts:2522-2523`). The full JSON export (`exportUserData`: profile minus
 tokens, every subcollection except `private`, quota docs, `usageEvents`, `fn/gdpr.ts:375-445`) is reachable **only**
-from the web `/privacy` button, i.e. not by ordinary users (Q8).
+from the web `/privacy` button, i.e. not by ordinary users (§19 row 8).
 
 ## 15. Payments
 
@@ -305,58 +307,43 @@ Others (`expo-camera`, `expo-image-picker`, `expo-image-manipulator`, `expo-shar
 `expo-store-review`, UI libraries) work on the device or hand control to the OS. `expo-camera` permission text says
 barcodes only while the camera also takes meal photos (`app.json` `expo-camera.cameraPermission`).
 
-## 19. Owner questions (code vs labels and current text; not resolved here)
+## 19. Owner decisions (2026-12-18) and what is still open
 
-The repo does not hold the full App Store App Privacy or Play Data safety answers. It records only: "health data +
-email, no Photos" (`docs/app-store-metadata.md:805`) and the 2026-09 addition of Device ID on both
-(`CHANGELOG.md:3990-3998`), and the listing line "No ads. No data selling. No cross-app tracking." (`:200`).
+The published `/privacy` and `/terms` (en + es-PR) follow these answers. The code for rows 10, 16 and the 2-year
+deletion is live on production (owner's agent, 2026-12-18); it is not in this branch's tree, so §9 to §14 above still
+describe the code at the branch's commit.
 
-1. **Photos label.** `docs/app-store-metadata.md:805` says "no Photos". Photo scan sends meal / label photos off the
-   device to Google (§7). Ignia stores none. Whether this counts as "collected" depends on Google's retention under
-   the account's Gemini terms. Confirm the declaration.
-2. **Undeclared types?** Code collects, and the recorded labels do not mention: crash data and performance data
-   (Sentry, §5), user ID (uid in Sentry), product interaction (`usageEvents`), fitness (workouts, steps), user content
-   / customer support (feedback text, coach questions), name (Auth display name in emails). Confirm ASC and Play list
-   each, with "linked to user" where uid is attached.
-3. **Audio.** Voice logging may send audio to Apple/Google's recognizer (§7). It is the OS's service, not Ignia's;
-   confirm how the labels treat it.
-4. **Gemini tier.** `fn/cost-model.ts:310` says "the project is on the paid tier"; `fn/analyze-photo.ts:76-78, 120`
-   say the model "is still on the free tier". Free-tier Gemini API content can be used by Google to improve products;
-   the old policy promises "We don't use your data to train any AI model". Confirm the billing tier before keeping a
-   no-training promise.
-5. **Countries.** Current terms say "offered only in the United States and Puerto Rico and is not directed to users
-   in the EU, UK, or EEA". STATUS.md:22 says iOS ships to 175 of 175 territories; Play 158 countries (STATUS.md:24).
-   The draft drops the sentence and keeps GDPR rights; confirm.
-6. **"Photo" in deletion copy.** `public/support.html:86-88` and `m/i18n/en.ts:2488` say deletion erases every
-   "photo you have saved"; no photo is saved anywhere (§4).
-7. **Old in-app path.** Current `/privacy` says "Settings → Delete account, then type delete" (`en.json`
-   `privacy.deleteStepsApp`); the real path is §14, with no typing. The same page's `signInFirst` has the right path.
-8. **Full JSON export unreachable.** The policy promised a "Full JSON export"; only the web `/privacy` button calls it
-   and only admins can sign in on the web. Offer it by email, add it to the app, or drop the promise (the draft says
-   "ask by email").
-9. **Arbitration clause** (current terms) is kept verbatim in substance in the draft; confirm, given iOS ships to
-   EU/UK consumers.
-10. **Minimum age.** Onboarding attests 16+ (`m/i18n/en.ts:3288`); rules accept `age >= 13`
-    (`packages/core/src/profile-bounds.ts:22`). The draft says 16.
-11. **Postal address.** No postal address appears on any current page; only `support@ignia.fit`. Decide whether to add
-    one (some CCPA/GDPR readers expect it).
-12. **Health Connect manifest.** `app.json` declares `READ_STEPS`, which `HC_PERMISSIONS` never requests
-    (`m/lib/health.ts:1114-1124`), and lacks `READ_EXERCISE`, which it does request; the fingerprint ledger says vc 45's
-    built manifest had READ_EXERCISE and no READ_STEPS (prebuild patches, `apps/mobile/docs/fingerprint-ledger.md:603`).
-    Confirm the Play Data safety health types against the shipped manifest.
-13. **iOS workout write.** `writeWorkout` calls `saveWorkoutSample` but `HKWorkoutTypeIdentifier` is not in `toShare`
-    (`m/lib/health.ts:693, 698-707, 904-912`); the old policy says Ignia writes workouts. The draft says "workouts you
-    log" for Health Connect and iOS; confirm iOS actually writes. The published text now claims no iOS
-    workout write.
-14. **Sentry IP.** Web Sentry has no explicit `sendDefaultPii` and the Sentry server can still record the sender's IP
-    unless the project setting "Prevent storing of IP addresses" is on (console, not code). Confirm.
-15. **Firestore location: resolved** 2026-12-18. `(default)` is in `nam5` (US multi-region), so the text says the database
-    and Cloud Functions are in the United States.
-16. **Oura / Microsoft grants after deletion** stay at the provider (§10, §12). The draft tells users to remove them
-    there; confirm or add a revoke.
-17. **Admin access.** Rules let the single admin read all user data and impersonate users (audit-logged). The old
-    text said "No one else, including us, can read it without your Google login"; the draft discloses admin access.
-18. **Feedback reaches the owner's mailbox** with the reporter's email (§6). The draft discloses it.
+| # | Question | Answer | In the text |
+|---|---|---|---|
+| 1 | Photos label | The policy describes the code; the store labels will be changed to match | Meal photos go to Gemini for real-time analysis and are never stored |
+| 2 | Undeclared types | Same: name, crash data, usage counts, user ID and feedback are described | privacy §3 |
+| 3 | Audio | No change: the OS speech service, named as such | privacy §3, §5 |
+| 4 | Gemini tier | **Paid tier, confirmed.** Say Google doesn't use the data to train its models, no stronger claim. Google's paid terms (effective 2026-03-23): prompts and responses not used "to improve our products", logged for a limited time to detect policy violations | privacy §6 |
+| 5 | Countries | Stay available in the EU/EEA/UK | privacy §14: legal bases, consent for health data and its withdrawal, rights, complaint, transfers |
+| 6 | "Photo" in deletion copy | Web copy corrected (W2). `m/i18n/en.ts` is an app change | — |
+| 7, 8 | Old in-app path, JSON export | Corrected in the 2026-12-18 text (JSON on request by email) | privacy §12, §13 |
+| 9 | Arbitration | Doesn't apply to EEA, UK or Swiss consumers, who keep their mandatory rights and local courts | terms, disputes and law sections |
+| 10 | Minimum age | 16 everywhere; the app takes no new age under 16 | privacy §15, terms |
+| 11 | Postal address | Email only, no postal address | privacy §19 |
+| 12 | Health Connect `READ_STEPS` | Unused permission, gone in the next binary; the text names only what the app reads | privacy §8 |
+| 13 | iOS workout write | Unused write being removed; the text claims none | privacy §8 |
+| 15 | Firestore location | `(default)` is in `nam5` (US multi-region) | privacy §5, §14 |
+| 16 | Grants after deletion | Account deletion revokes Apple, Oura, Google Drive and Dropbox at the provider. Microsoft has no revocation endpoint: the OneDrive token is deleted on our side and the user removes the app at account.microsoft.com | privacy §12 |
+| 17, 18 | Admin access; feedback reaches the mailbox | Disclosed as drafted | privacy §11, §3 |
+| — | Audit log and in-app feedback | Deleted after 2 years | privacy §12 |
+| — | Spanish legal text | Ships as written, no "pending review" note | — |
+
+Still open:
+
+- **Gemini API age terms.** Google's terms bar API clients "directed towards or likely to be accessed by individuals
+  under the age of 18". Ignia accepts 16 and up. Either raise the AI features to 18+ or get advice.
+- **EU and UK representative** (GDPR Art. 27): none is named in the policy.
+- **Consent record.** The text rests health data on explicit consent. No separate consent step with a stored record was
+  found in the app for typed health data (weight, sleep); Apple Health / Health Connect / Oura have their own screens.
+- **Transfer mechanism per provider** (Data Privacy Framework or standard contractual clauses) was not checked one by one.
+- **Feedback emails** copied to the owner's mailbox (§6) are outside the 2-year deletion; the text offers deletion on request.
+- **Sentry IP.** Web Sentry has no explicit `sendDefaultPii`; the project setting "Prevent storing of IP addresses" is a
+  console setting, not code.
 
 ## 20. Could not determine from the repo
 

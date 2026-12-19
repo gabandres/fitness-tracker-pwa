@@ -1,7 +1,3 @@
-Highlights only. Every version’s full notes are on its
-[App Store](https://apps.apple.com/app/id6788589414) and
-[Google Play](https://play.google.com/store/apps/details?id=fit.ignia.app) listing.
-
 ## December 2026
 
 - **Easier to keep going.** “Same as yesterday” fills an empty meal in one tap,
@@ -11,11 +7,11 @@ Highlights only. Every version’s full notes are on its
 - **A calmer, clearer app.** Today, Trends and Body show less at once, and
   Settings keeps everyday options apart from your data and advanced ones.
 - **One suggested weight, with its reason.** Each lift’s next load says where it
-  came from, like “30 lb — same as 12/7.”
+  came from, like “30 lb — same as 12/7.”
 - **Past days keep their own target.** Changing your target no longer re-grades
   the days you already logged.
 - **Screen readers.** VoiceOver and TalkBack read numbers as words and reach
-  every control inside a sheet.
+  every button in pop-up panels.
 - **Fixes.** The weekly budget counts from the day you joined, the History
   calendar lines up on small iPhones, and large text fits on more screens.
 
@@ -50,7 +46,7 @@ Highlights only. Every version’s full notes are on its
   screens on Android foldables and tablets.
 - **Fixes.** A logged food keeps its gram weight, every change on Today can be
   undone, and tapping the widget with the app closed no longer crashes it.
-- **Native menus and Lock Screen timers.** Native sheets and menus, a rest timer on the Lock Screen
+- **Familiar menus and Lock Screen timers.** Menus that look like the rest of your phone, a rest timer on the Lock Screen
   and in the Dynamic Island, ending a fast from the Lock Screen, maintenance and
   trend weight charted over time, and larger text sizes laid out properly.
 

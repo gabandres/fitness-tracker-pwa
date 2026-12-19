@@ -1,7 +1,3 @@
-Solo lo más destacado. Las notas completas de cada versión están en su página de
-[App Store](https://apps.apple.com/app/id6788589414) y de
-[Google Play](https://play.google.com/store/apps/details?id=fit.ignia.app).
-
 ## Diciembre de 2026
 
 - **Seguir es más fácil.** “Igual que ayer” llena una comida vacía con un toque, y
@@ -12,11 +8,11 @@ Solo lo más destacado. Las notas completas de cada versión están en su págin
 - **Una app más tranquila y clara.** Hoy, Tendencias y Cuerpo muestran menos a
   la vez, y Ajustes separa lo diario, tus datos y lo avanzado.
 - **Un solo peso sugerido, con su razón.** El próximo peso de cada ejercicio
-  dice de dónde sale, como “30 lb — igual que el 12/7”.
+  dice de dónde sale, como “30 lb — igual que el 12/7”.
 - **Los días pasados conservan su meta.** Cambiar tu meta ya no vuelve a
   calificar los días que ya registraste.
 - **Lectores de pantalla.** VoiceOver y TalkBack leen los números en palabras y
-  llegan a cada control dentro de una hoja.
+  llegan a todos los botones de los paneles.
 - **Arreglos.** El presupuesto semanal cuenta desde el día en que empezaste, el
   calendario del Historial cuadra en iPhones pequeños y el texto grande cabe en
   más pantallas.
@@ -56,7 +52,7 @@ Solo lo más destacado. Las notas completas de cada versión están en su págin
   cerrado, y a pantallas más anchas en plegables y tabletas Android.
 - **Arreglos.** Un alimento registrado conserva su peso en gramos, todo cambio en
   Hoy se puede deshacer y tocar el widget con la app cerrada ya no la hace fallar.
-- **Menús nativos y cronómetros en la pantalla bloqueada.** Hojas y menús nativos, un cronómetro de descanso en la
+- **Menús conocidos y cronómetros en la pantalla bloqueada.** Menús como los del resto de tu teléfono, un cronómetro de descanso en la
   pantalla bloqueada y en la Dynamic Island, terminar un ayuno desde la pantalla
   bloqueada, el mantenimiento y el peso de tendencia en una gráfica a lo largo
   del tiempo, y los tamaños de texto grandes bien acomodados.

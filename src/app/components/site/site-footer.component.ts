@@ -24,7 +24,7 @@ import { CALCULATOR_KEYS, TARGET_SEEDS, VS_LINKS, lp, otherLangHref } from './si
         <footer class="ig-sm" [attr.aria-label]="t('site.footer.label')">
           <div class="ig-sm__in">
             <div class="ig-sm__brand">
-              <a [href]="link('/')" class="s-brand" style="min-height: 0">
+              <a [href]="link('/')" [attr.aria-label]="t('site.nav.home')">
                 <img src="/icons/icon-72x72.png" width="28" height="28" alt="" loading="lazy" />
                 <span>Ignia</span>
               </a>
@@ -40,7 +40,7 @@ import { CALCULATOR_KEYS, TARGET_SEEDS, VS_LINKS, lp, otherLangHref } from './si
             <ul>
               <li><h2>{{ t('site.footer.compare') }}</h2></li>
               @for (v of vs; track v.slug) {
-                <li><a [href]="link('/vs/' + v.slug)">vs {{ v.name }}</a></li>
+                <li><a [href]="link('/vs/' + v.slug)">vs&nbsp;{{ v.name }}</a></li>
               }
             </ul>
             <ul>
