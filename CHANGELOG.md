@@ -4,6 +4,20 @@ Entries below that cite "the row in `apps/mobile/AGENTS.md`" mean the OTA/build
 ledger, which moved verbatim to `apps/mobile/docs/fingerprint-ledger.md` on
 2026-09-14 (AGENTS.md keeps only the current-fingerprint table).
 
+## 2026-12-18 (late night) — ignia.fit revamped and live; new privacy policy and terms
+
+Hosting deployed from `9478ab2d` (merge of `web-revamp`). Every public page is rebuilt on a new system: self-hosted
+Geist, shared header and footer, fresh 2026-12-18 app captures (the Today shots from the caption-fix retake, date row
+framed out of the hero), official store badges, `/download` routing phones to their store with campaign tags.
+UX rounds W1 78.4 → W2 86.7 → W3 92.3 (docs/ux/rounds/web-1..3; W3's fixes not re-judged; C1 8.8, C2 7.6, C7 8.3 and
+C11 7.6 stay under 9). `/privacy` and `/terms` (en + es-PR) rewritten from a code-derived data inventory
+(`docs/legal-inventory.md`) with the owner's ten decisions (Gemini paid tier, EU kept with GDPR terms, 16+, email
+contact only, 2-year retention, grant revocation, Cronometer claim dropped). `/vs` keeps only claims sourced from
+primary pages (`docs/research/vs-sources-2026-12.md`). `/transformations` is unlinked, out of the sitemap and noindex.
+Hosting no longer has a catch-all rewrite: unknown URLs answer 404. Open owner questions from W3: Gemini's under-18
+terms vs 16+, an EU/UK representative, recorded health-data consent, transfer basis per provider, feedback copies in
+the mailbox, kilograms in the calculators.
+
 ## 2026-12-18 (late night) — Privacy copy, age 16+, 2-year retention, grants revoked on deletion (rules + functions + OTA)
 Shipped 2026-12-18: `firestore:rules`, functions `deleteAccount`, `adminDeleteUser`, `hourlyTasks`, then the OTA from
 `1032613c` (iOS build 76 `8e44723f…`, Android vc 55 `53984408…`). Store privacy labels matched to the code the same
