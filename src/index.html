@@ -5,17 +5,26 @@
     <title>Ignia — how many calories do I have left today?</title>
     <base href="/" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <!-- Light-paper default; app.ts swaps this per theme (dark/sepia/…)
-         at runtime so the browser chrome always matches the palette. -->
-    <meta name="theme-color" content="#f2ead7" />
+    <!-- Browser chrome follows the site's colour scheme (styles-site.css).
+         /admin re-points the first tag at its stored theme at runtime
+         (utils/theme.ts applyThemeChoice). -->
+    <meta name="theme-color" content="#fbfaf7" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0b0a09" media="(prefers-color-scheme: dark)" />
+    <meta name="color-scheme" content="light dark" />
+    <!-- Paint the right canvas before the bundle loads, so a dark-mode
+         visitor never sees a white frame. Same values as --s-bg. With JS on,
+         app-root holds a screen of height until the app renders on pages with
+         the prerendered static footer, so that footer does not jump (CLS was 1.0). -->
+    <style>html{background:#fbfaf7}@media (prefers-color-scheme:dark){html{background:#0b0a09}}@media (scripting:enabled){app-root:has(~ footer.ig-sm){display:block;min-height:100vh}}</style>
     <!-- iOS Safari smart banner → the App Store listing. Only renders in
          mobile Safari (not in the installed PWA), so it upsells the native
          app to web visitors without touching the standalone experience.
          `app-id` is the ASC app ID, mirrored in apps/mobile/eas.json. -->
     <meta name="apple-itunes-app" content="app-id=6788589414, app-argument=https://ignia.fit/" />
 
-    <!-- Search + social preview. og:image lives at /og-image.png (1200×630).
-         Generate via `sharp` at build time — see scripts/og-image.ts. -->
+    <!-- Search + social preview. og:image is /og-image.png (1200×630); the
+         Spanish pages get /og-image-es.png (prerender-seo.mjs). Both are
+         rendered from scripts/og-card.html (2026-12 revamp). -->
     <meta name="description" content="A quiet, private log for the one question that matters — calories, protein, weight, fasting — with an AI coach that actually reads your data. Free on iPhone and Android. No ads. No selling. Ever." />
     <link rel="canonical" href="https://ignia.fit/" />
     <!-- Homepage language pair. Every other URL gets its own set written by
@@ -39,7 +48,7 @@
     <meta property="og:image:type" content="image/png" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content="Ignia — a calorie and protein ring with today's totals." />
+    <meta property="og:image:alt" content="Ignia: calories and protein, measured to you. Free on iPhone and Android." />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="Ignia" />
     <meta name="twitter:description" content="The quiet, private calorie + protein log. Free on iPhone and Android." />
@@ -97,22 +106,11 @@
     <link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180x180.png" />
     <link rel="apple-touch-icon" sizes="192x192" href="icons/icon-192x192.png" />
 
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:ital,wght@0,300;0,400;0,500;0,700;1,400&display=swap"
-      rel="stylesheet"
-    />
-    <!-- v2 type stack — Geist Sans + Geist Mono. Canonical fonts
-         post-v1-retirement; Instrument Serif/DM Sans/JetBrains Mono
-         remain loaded above only because preserved utility CSS
-         (.field-input etc., still used inside entry-sheet-v2 child
-         components) reads from --font-* variables that point at
-         them. Geist is what every v2 surface renders in. -->
-    <link
-      href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600;700&family=Geist+Mono:wght@400;500;600&family=Manrope:wght@400;500;600;700;800&display=swap"
-      rel="stylesheet"
-    />
+    <!-- Self-hosted Geist (OFL, public/fonts/OFL.txt): latin subset,
+         font-display swap, preloaded so the hero headline paints in it.
+         Replaced the render-blocking Google Fonts CSS (2026-12 revamp,
+         docs/ux/web-revamp-direction.md). -->
+    <link rel="preload" href="/fonts/geist-v5-latin.woff2" as="font" type="font/woff2" crossorigin />
   </head>
   <body>
     <app-root></app-root>

@@ -3,155 +3,110 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Soporte — Ignia</title>
-<meta name="description" content="Ayuda con Ignia: contacto, preguntas frecuentes, eliminación de cuenta, reportes de errores y sugerencias.">
-<meta name="theme-color" content="#f2ead7">
+<title>Soporte | Ignia</title>
+<meta name="description" content="Ayuda con Ignia: contacto, eliminación de cuenta, exportar tus datos, reportes de errores y sugerencias.">
 <link rel="canonical" href="https://ignia.fit/es/support">
 <link rel="alternate" hreflang="en" href="https://ignia.fit/support">
 <link rel="alternate" hreflang="es" href="https://ignia.fit/es/support">
 <link rel="alternate" hreflang="x-default" href="https://ignia.fit/support">
 <link rel="icon" href="/favicon.png">
-<style>
-  :root {
-    --paper: #f2ead7;
-    --ink: #201c17;
-    --muted: #6b6355;
-    --line: #ddd2b8;
-    --card: #fbf7ec;
-    --flame: #d4541e;
-  }
-  @media (prefers-color-scheme: dark) {
-    :root {
-      --paper: #16130f;
-      --ink: #f2ead7;
-      --muted: #a49a88;
-      --line: #322b22;
-      --card: #1f1a14;
-    }
-  }
-  * { box-sizing: border-box; }
-  body {
-    margin: 0;
-    background: var(--paper);
-    color: var(--ink);
-    font: 16px/1.65 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-    -webkit-font-smoothing: antialiased;
-  }
-  .wrap { max-width: 720px; margin: 0 auto; padding: 40px 20px 72px; }
-  header { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; }
-  header svg { width: 34px; height: 34px; flex: none; }
-  header .name { font-size: 26px; font-weight: 800; letter-spacing: -0.02em; }
-  h1 { font-size: 32px; line-height: 1.2; letter-spacing: -0.02em; margin: 20px 0 8px; }
-  h2 { font-size: 19px; margin: 36px 0 10px; letter-spacing: -0.01em; }
-  h3 { font-size: 16px; margin: 22px 0 4px; }
-  p { margin: 0 0 12px; }
-  .lede { color: var(--muted); font-size: 17px; margin-bottom: 28px; }
-  a { color: var(--flame); }
-  .card {
-    background: var(--card);
-    border: 1px solid var(--line);
-    border-radius: 14px;
-    padding: 20px 22px;
-    margin: 24px 0;
-  }
-  .mail { font-size: 18px; font-weight: 700; }
-  dl { margin: 0; }
-  dt { font-weight: 700; margin-top: 18px; }
-  dd { margin: 4px 0 0; color: var(--muted); }
-  .langswitch { font-size: 14px; color: var(--muted); margin: 0 0 4px; }
-  footer {
-    margin-top: 48px;
-    padding-top: 20px;
-    border-top: 1px solid var(--line);
-    color: var(--muted);
-    font-size: 14px;
-  }
-  footer a { color: var(--muted); }
-  .sep { opacity: 0.5; padding: 0 8px; }
-</style>
+<meta name="theme-color" content="#fbfaf7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0b0a09" media="(prefers-color-scheme: dark)">
+<link rel="preload" href="/fonts/geist-v5-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/css/static-v2.css">
+<script type="module" src="/js/site-v1.mjs"></script>
 </head>
 <body>
-<div class="wrap">
-
-  <header>
-    <svg viewBox="0 0 48 48" aria-hidden="true">
-      <path d="M24 3c1.6 7.4 6.4 10.6 9.9 14.6C37.6 21.7 39 25.4 39 29.3 39 37.4 32.3 44 24 44S9 37.4 9 29.3c0-4.6 2-8.2 4.6-11.3 1 1.6 2.3 2.8 3.9 3.4-.7-6.9 2.4-13.4 6.5-18.4z" fill="#d4541e"/>
-      <path d="M24 44c-4.6 0-8.3-3.6-8.3-8 0-2.5 1.1-4.5 2.6-6.3 2-2.3 3.9-4.7 4.6-8.2 2.2 3.1 4 4.6 5.9 6.8 2 2.3 3.5 4.7 3.5 7.7 0 4.4-3.7 8-8.3 8z" fill="#f5a524"/>
-    </svg>
-    <span class="name">Ignia</span>
-  </header>
-
-  <p class="langswitch"><a href="/support" hreflang="en">English →</a></p>
-
-  <h1>Soporte</h1>
-  <p class="lede">
-    Ignia es un contador de calorías y proteína gratis y privado. Si algo no
-    funciona o tienes una pregunta, escríbeme directamente — contesto yo, no un
-    formulario.
-  </p>
-
-  <div class="card">
-    <h2 style="margin-top:0">Contacto</h2>
-    <p>
-      Escríbeme por cualquier cosa: errores, preguntas, solicitudes para borrar
-      tu cuenta o tus datos, ideas para nuevas funciones o quejas.
-    </p>
-    <!-- email_off/email_on desactiva la ofuscación de correos de Cloudflare
-         Scrape Shield, que si no reemplaza la dirección con un placeholder
-         detrás de un decodificador JS — es decir, el contacto de soporte se ve
-         roto para cualquiera (App Review incluido) cuyo primer render no
-         tenga JS. -->
-    <!--email_off--><a class="mail" href="mailto:support@ignia.fit?subject=Soporte%20Ignia">support@ignia.fit</a><!--email_on-->
-    <p style="margin-top:14px; color: var(--muted); font-size: 14px;">
-      Respondo normalmente en menos de 2 días hábiles. Incluye tu dispositivo
-      (iPhone / iPad / Android), la versión de la app y qué estabas haciendo
-      cuando ocurrió el problema.
-    </p>
+<a class="skip" href="#main">Saltar al contenido principal</a>
+<div class="s-band" data-season role="region" aria-label="Año nuevo" hidden>
+  <div class="s-wrap">
+    <p><strong>Empieza el <span data-year>2027</span> con todo.</strong> <span class="s-band__more">Arranca con una meta de calorías que aprende de ti. Gratis.</span></p>
+    <a href="/es/calculator">Saca tu meta inicial</a>
   </div>
-
-  <h2>Preguntas frecuentes</h2>
-  <dl>
-    <dt>¿Cuánto cuesta Ignia?</dt>
-    <dd>Nada. Todas las funciones de la app son gratis. Hay una propina opcional si quieres apoyar el desarrollo — no desbloquea ninguna función.</dd>
-
-    <dt>¿Cómo borro mi cuenta y mis datos?</dt>
-    <dd>En la app: abre <strong>Ajustes → Eliminar cuenta</strong>. Esto borra permanentemente tu cuenta y todos los datos registrados. También puedes escribirme y lo hago por ti.</dd>
-
-    <dt>¿Cómo exporto mis datos?</dt>
-    <dd><strong>Ajustes → Datos → Descargar CSV</strong> exporta todo tu historial.</dd>
-
-    <dt>Olvidé mi contraseña.</dt>
-    <dd>Toca <strong>¿Olvidaste tu contraseña?</strong> en la pantalla de inicio de sesión y te llega un enlace para restablecerla. Si te registraste con Google o Apple, usa ese mismo botón para volver a entrar — esas cuentas no tienen contraseña.</dd>
-
-    <dt>El escáner de códigos de barras no abre la cámara.</dt>
-    <dd>Se denegó el acceso a la cámara. Abre <strong>Ajustes de iOS → Ignia → Cámara</strong> (o en Android <strong>Ajustes → Apps → Ignia → Permisos</strong>) y permite el acceso. Ignia solo usa la cámara para leer códigos de barras; no guarda ni sube fotos.</dd>
-
-    <dt>Mi meta de calorías se ve mal.</dt>
-    <dd>Las metas salen de tu estatura, peso, edad, nivel de actividad y objetivo. Revísalos en <strong>Ajustes → Metas</strong>. Ignia también recalibra tu meta diaria con el tiempo según tu tendencia de peso real.</dd>
-
-    <dt>¿Ignia funciona sin conexión?</dt>
-    <dd>La app web (<a href="https://ignia.fit">ignia.fit</a>) funciona sin conexión y sincroniza cuando vuelves a tener internet. La app móvil necesita conexión para sincronizar entre dispositivos.</dd>
-
-    <dt>¿Mis datos son privados?</dt>
-    <dd>Sí. Tus registros son tuyos. Ignia no vende datos ni muestra anuncios. Los detalles están en la <a href="https://ignia.fit/privacy">política de privacidad</a>.</dd>
-
-    <dt>¿Cómo reporto un error?</dt>
-    <dd>Escribe al correo de arriba, con una captura de pantalla si puedes. Los reportes son la forma más rápida de que algo se arregle.</dd>
-  </dl>
-
-  <footer>
-    <p style="margin-bottom: 12px;">
-      Datos de alimentos de <a href="https://world.openfoodfacts.org">Open Food Facts</a>
-      (ODbL) y <a href="https://fdc.nal.usda.gov">USDA FoodData Central</a>.
-      Ignia no es un dispositivo médico y no da consejo médico.
-    </p>
-    <a href="https://ignia.fit">ignia.fit</a><span class="sep">·</span>
-    <a href="https://ignia.fit/es/download">Descargar</a><span class="sep">·</span>
-    <a href="https://ignia.fit/privacy">Privacidad</a><span class="sep">·</span>
-    <a href="https://ignia.fit/terms">Términos</a><span class="sep">·</span>
-    <a href="https://ignia.fit/support" hreflang="en">English</a>
-  </footer>
-
 </div>
+<header class="s-header">
+  <div class="s-wrap s-header__in">
+    <a href="/es/" class="s-brand" aria-label="Inicio de Ignia"><img src="/icons/icon-72x72.png" width="28" height="28" alt=""><span>Ignia</span></a>
+    <nav class="s-nav" aria-label="Principal"><a href="/es/#features">Funciones</a><a href="/es/calculator">Calculadora</a><a href="/es/#compare">Comparar</a><a href="/es/faq">Preguntas</a><a href="/es/support" aria-current="page">Soporte</a></nav>
+    <div class="s-header__end">
+      <a class="s-lang" href="/support" hreflang="en" lang="en">English</a>
+      <a class="s-btn s-btn--primary s-btn--sm" href="/es/download"><span class="s-long">Descarga la app</span><span class="s-short">Descargar</span></a>
+      <details class="s-menu-d">
+        <summary class="s-menu-btn">
+          <svg class="s-when-closed" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 8h16M4 16h16"/></svg>
+          <svg class="s-when-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+          <span class="s-when-closed">Menú</span><span class="s-when-open">Cerrar</span>
+        </summary>
+        <nav id="s-menu" class="s-menu" aria-label="Principal">
+          <ul>
+            <li><a href="/es/#features">Funciones</a></li>
+            <li><a href="/es/calculator">Calculadora</a></li>
+            <li><a href="/es/#compare">Comparar</a></li>
+            <li><a href="/es/faq">Preguntas</a></li>
+            <li><a href="/es/support" aria-current="page">Soporte</a></li>
+            <li><a href="/support" hreflang="en" lang="en">English</a></li>
+          </ul>
+        </nav>
+      </details>
+    </div>
+  </div>
+</header>
+<main id="main" class="s-wrap">
+  <div class="cols cols--3">
+    <div>
+      <p class="eyebrow">Ayuda de una persona real</p>
+      <h1>Soporte</h1>
+      <p class="lede">
+        Ignia es un contador de calorías y proteína gratis y privado. Si algo no
+        funciona, confunde o falta, escríbenos: te contesta una persona, no un formulario.
+      </p>
+    </div>
+      <section class="card card--accent" aria-labelledby="contact">
+        <h2 id="contact">Contacto</h2>
+        <p>Errores, preguntas, solicitudes para borrar tu cuenta o tus datos, ideas para nuevas funciones o quejas.</p>
+        <!-- email_off/email_on desactiva la ofuscación de correos de Cloudflare
+             Scrape Shield, que si no reemplaza la dirección con un placeholder
+             detrás de un decodificador JS — es decir, el contacto de soporte se ve
+             roto para cualquiera (App Review incluido) cuyo primer render no
+             tenga JS. -->
+        <!--email_off--><a class="mail" href="mailto:support@ignia.fit?subject=Soporte%20Ignia">support@ignia.fit</a><!--email_on-->
+        <p class="fineprint">
+          Respondemos normalmente en menos de 2 días hábiles. Incluye tu dispositivo
+          (iPhone o Android), la versión de la app, qué estabas haciendo cuando
+          ocurrió el problema y una captura de pantalla si puedes.
+        </p>
+      </section>
+
+      <section class="card" id="delete-account" aria-labelledby="delete">
+        <h2 id="delete">Elimina tu cuenta</h2>
+        <ol class="steps">
+          <li>En la app, toca el engranaje arriba en cualquier pestaña para abrir <span class="path">Ajustes</span>.</li>
+          <li>Abre <span class="path">Tus datos y tu cuenta</span>.</li>
+          <li>Toca <span class="path">Eliminar cuenta</span> y confirma.</li>
+        </ol>
+        <p>
+          Esto borra permanentemente tu cuenta y cada comida, peso, agua, sueño,
+          medida y entrenamiento que hayas guardado. No se puede deshacer.
+          También puedes escribirnos y lo hacemos por ti.
+        </p>
+      </section>
+  </div>
+    <section class="section" aria-labelledby="help">
+      <h2 id="help">Ayuda con la app</h2>
+      <dl class="qa qa--grid qa--grid3">
+        <div><dt>¿Cómo exporto mis datos?</dt><dd><span class="path">Ajustes → Tus datos y tu cuenta → Exporta tus datos → Exportar</span> te da un CSV de tus comidas, peso, agua, sueño, medidas y entrenamientos.</dd></div>
+
+        <div><dt>Olvidé mi contraseña.</dt><dd>Toca <strong>¿Olvidaste tu contraseña?</strong> al iniciar sesión y te llega un enlace para cambiarla. Si usas Google o Apple, entra con ese botón: esas cuentas no tienen contraseña.</dd></div>
+
+        <div><dt>La cámara no abre.</dt><dd>Dale acceso en <strong>Ajustes de iOS → Ignia → Cámara</strong> o, en Android, en <strong>Ajustes → Apps → Ignia → Permisos</strong>.</dd></div>
+
+        <div><dt>Mi meta de calorías se ve mal.</dt><dd>Tu meta inicial sale de tu estatura, peso, edad, nivel de actividad y objetivo, e Ignia la ajusta según tu tendencia de peso real. Para revisarla o cambiarla, abre <span class="path">Ajustes → Metas diarias</span>.</dd></div>
+
+        <div><dt>¿Ignia funciona sin conexión?</dt><dd>Sí. Puedes buscar alimentos sin conexión, y lo que registres se sincroniza cuando vuelvas a conectarte. Ignia es una app para iPhone y Android; no hay versión web.</dd></div>
+        <div><dt>¿Mis datos son privados?</dt><dd>Sí. Tus registros son tuyos. Ignia no vende datos ni muestra anuncios. Los detalles están en la <a href="/es/privacy">política de privacidad</a>.</dd></div>
+      </dl>
+    </section>
+</main>
+<footer class="ig-sm" aria-label="Mapa del sitio"><div class="ig-sm__in"><div class="ig-sm__brand"><a href="/es/"><img src="/icons/icon-72x72.png" width="28" height="28" alt="" loading="lazy"><span>Ignia</span></a><p>La app gratis y privada de calorías y proteína que mide tu mantenimiento real. En iPhone y Android.</p></div><ul><li><h2>Calculadoras</h2></li><li><a href="/es/calculator">Calculadora de macros</a></li><li><a href="/es/tdee-calculator-women">TDEE para mujeres</a></li><li><a href="/es/tdee-calculator-men">TDEE para hombres</a></li><li><a href="/es/cutting-calculator">Déficit</a></li><li><a href="/es/bulking-calculator">Volumen</a></li><li><a href="/es/maintenance-calculator">Mantenimiento</a></li><li><a href="/es/keto-macro-calculator">Macros keto</a></li><li><a href="/es/weight-loss-calculator">Pérdida de peso</a></li><li><a href="/es/protein-calculator">Proteína</a></li></ul><ul><li><h2>Comparar</h2></li><li><a href="/es/vs/myfitnesspal">vs MyFitnessPal</a></li><li><a href="/es/vs/loseit">vs Lose It!</a></li><li><a href="/es/vs/cronometer">vs Cronometer</a></li><li><a href="/es/vs/macrofactor">vs MacroFactor</a></li><li><a href="/es/vs/calai">vs Cal AI</a></li></ul><ul><li><h2>Metas de macros</h2></li><li><a href="/es/macros/lose/150-lb">Bajar · 150 lb</a></li><li><a href="/es/macros/lose/180-lb">Bajar · 180 lb</a></li><li><a href="/es/macros/lose/200-lb">Bajar · 200 lb</a></li><li><a href="/es/macros/maintain/150-lb">Mantener · 150 lb</a></li><li><a href="/es/macros/maintain/180-lb">Mantener · 180 lb</a></li><li><a href="/es/macros/maintain/200-lb">Mantener · 200 lb</a></li><li><a href="/es/macros/gain/150-lb">Subir · 150 lb</a></li><li><a href="/es/macros/gain/180-lb">Subir · 180 lb</a></li><li><a href="/es/macros/gain/200-lb">Subir · 200 lb</a></li><li><a href="/es/calculator">Otro peso</a></li></ul><ul><li><h2>Ignia</h2></li><li><a href="/es/download">Descarga la app</a></li><li><a href="/es/faq">Preguntas frecuentes</a></li><li><a href="/es/support">Soporte</a></li><li><a href="mailto:support@ignia.fit">Escríbenos</a></li><li><a href="/es/changelog">Novedades</a></li><li><a href="/es/status">Estado</a></li></ul><ul><li><h2>Legal</h2></li><li><a href="/es/privacy">Política de privacidad</a></li><li><a href="/es/terms">Términos de uso</a></li></ul></div><div class="ig-sm__foot"><p>Hecho por <a href="https://bermudezsystems.com/" rel="noopener">Bermudez Systems LLC</a> · © <span data-year>2026</span> · Datos de alimentos de Open Food Facts (ODbL) y USDA FoodData Central. No es consejo médico.</p><a href="/support" hreflang="en" lang="en">English</a></div></footer>
 </body>
 </html>

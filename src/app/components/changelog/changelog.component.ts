@@ -1,6 +1,7 @@
-import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { marked } from 'marked';
+import { TranslationService } from '../../services/translation.service';
 
 type FetchStatus = 'loading' | 'ready' | 'error';
 
@@ -23,30 +24,26 @@ type FetchStatus = 'loading' | 'ready' | 'error';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <ng-container *transloco="let t">
-    <section class="max-w-[720px] mx-auto">
-      <a href="/" class="v2-caption" style="text-decoration: underline; text-decoration-style: dotted;">
-        {{ t('changelog.backLink') }}
-      </a>
-
-      <p class="v2-caption mt-6" style="text-transform: uppercase; letter-spacing: 0.08em;">
-        {{ t('changelog.section') }}
-      </p>
-      <h1 class="v2-h1 v2-display mt-1">
-        {{ t('changelog.titleLead') }}
-        <span style="color: var(--v2-accent);">{{ t('changelog.titleEm') }}</span>
-      </h1>
-      <p class="v2-caption mt-3">{{ t('changelog.subtitle') }}</p>
-
-      @if (status() === 'loading') {
-        <p class="v2-caption mt-10 text-center">{{ t('changelog.loading') }}</p>
-      } @else if (status() === 'error') {
-        <p class="v2-caption mt-10 text-center" role="alert" style="color: var(--v2-danger);">
-          {{ t('changelog.error') }}
-        </p>
-      } @else {
-        <article class="mt-8 v2-prose v2-prose--changelog" [innerHTML]="html()"></article>
-      }
-    </section>
+    <div class="s-page">
+      <div class="s-wrap s-faq-layout">
+        <header class="s-page-head s-faq-layout__head">
+          <h1 class="s-h1">{{ t('changelog.section') }}</h1>
+          <p class="s-lead">{{ t('changelog.subtitle') }} <a class="s-link" href="https://apps.apple.com/app/id6788589414" rel="noopener">{{ t('changelog.storeLink') }}</a>.</p>
+        </header>
+        <div>
+        @if (status() === 'loading') {
+          <p class="s-loading" role="status"><span class="s-spinner" aria-hidden="true"></span>{{ t('changelog.loading') }}</p>
+        } @else if (status() === 'error') {
+          <div class="s-card" role="alert">
+            <p class="s-body">{{ t('changelog.error') }}</p>
+            <button type="button" class="s-btn s-btn--secondary s-btn--sm" style="margin-top: 14px" (click)="retry()">{{ t('changelog.retry') }}</button>
+          </div>
+        } @else {
+          <article class="s-prose s-changelog" [innerHTML]="html()"></article>
+        }
+        </div>
+      </div>
+    </div>
     </ng-container>
   `,
 })
@@ -54,13 +51,22 @@ export class ChangelogComponent {
   protected readonly status = signal<FetchStatus>('loading');
   protected readonly html = signal<string>('');
 
+  private readonly i18n = inject(TranslationService);
+
   constructor() {
     this.load();
   }
 
+  protected retry(): void {
+    this.status.set('loading');
+    void this.load();
+  }
+
+  /** The Spanish page reads its own translated file. */
   private async load(): Promise<void> {
     try {
-      const res = await fetch('/changelog-public.md', { cache: 'no-cache' });
+      const file = this.i18n.language() === 'es-PR' ? '/changelog-public.es.md' : '/changelog-public.md';
+      const res = await fetch(file, { cache: 'no-cache' });
       if (!res.ok) throw new Error(`Status ${res.status}`);
       const md = await res.text();
       const rendered = marked.parse(md, { gfm: true, breaks: false }) as string;

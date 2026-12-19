@@ -6,21 +6,23 @@ import {
   inject,
   signal,
 } from '@angular/core';
+import { DecimalPipe } from '@angular/common';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { LucideAngularModule } from 'lucide-angular';
 import { TranslationService } from '../../services/translation.service';
 import { AnalyticsService } from '../../services/analytics.service';
-import { stripLangPrefix } from '../../i18n/locale-path';
-import { UiCard } from '../ui/card.component';
+import { localizedPath, stripLangPrefix } from '../../i18n/locale-path';
+import { AppScreenComponent } from '../site/app-screen.component';
+import { StoreBadgesComponent } from '../site/store-badges.component';
 import {
   GoalDirection,
   CALC_WEIGHT_MIN_LB as WEIGHT_MIN_LB,
   CALC_WEIGHT_MAX_LB as WEIGHT_MAX_LB,
+  KCAL_MULTIPLIER,
   computeKcal,
   computeProtein,
 } from '@macrolog/core';
 import { share } from '../../utils/share';
-import { APP_STORE_URL } from '../../utils/app-store';
 
 /**
  * Programmatic SEO landing for `/macros/<goal>/<weight>-lb`. Each URL
@@ -44,80 +46,75 @@ import { APP_STORE_URL } from '../../utils/app-store';
 @Component({
   selector: 'app-macros-page',
   standalone: true,
-  imports: [TranslocoDirective, LucideAngularModule, UiCard],
+  imports: [AppScreenComponent, DecimalPipe, TranslocoDirective, LucideAngularModule, StoreBadgesComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <ng-container *transloco="let t">
-    <article class="max-w-[640px] mx-auto px-5 sm:px-6 pt-10 pb-16">
-      @if (parsed(); as p) {
-        <header class="mb-6">
-          <p class="v2-caption" style="color: var(--v2-accent);">
-            {{ t('macrosPage.eyebrow') }}
-          </p>
-          <h1 class="v2-h1 v2-display mt-1">
-            {{ heading() }}
-          </h1>
-          <p class="v2-body-soft mt-3">
-            {{ subhead() }}
-          </p>
-        </header>
+    <div class="s-page">
+      <article class="s-wrap">
+        @if (parsed(); as p) {
+          <nav [attr.aria-label]="t('site.crumbs')">
+            <ol class="s-crumbs">
+              <li><a [href]="lp('/')">{{ t('site.footer.home') }}</a></li>
+              <li><a [href]="lp('/calculator')">{{ t('site.footer.calculator') }}</a></li>
+              <li aria-current="page">{{ t('site.goal.' + p.goal) }} · {{ p.weight }} lb</li>
+            </ol>
+          </nav>
+          <header class="s-page-head">
+            <p class="s-eyebrow">{{ t('macrosPage.eyebrow') }}</p>
+            <h1 class="s-h1">{{ heading() }}</h1>
+            <p class="s-lead">{{ subhead() }}</p>
+          </header>
 
-        <ui-card>
-          <div class="flex items-center justify-between py-1">
-            <span class="v2-caption">{{ t('macrosPage.kcalLabel') }}</span>
-            <span class="v2-h3 font-mono">{{ kcal() }}</span>
-          </div>
-          <hr class="v2-hr" style="margin: var(--v2-space-2) 0;" />
-          <div class="flex items-center justify-between py-1">
-            <span class="v2-caption">{{ t('macrosPage.proteinLabel') }}</span>
-            <span class="v2-h3 font-mono">{{ protein() }}{{ t('macrosPage.gramSuffix') }}</span>
-          </div>
-        </ui-card>
-
-        <ui-card variant="accent" class="block mt-5 text-center">
-          <h3 class="v2-h3">{{ t('macrosPage.ctaTitle') }}</h3>
-          <p class="v2-body-soft mt-2">{{ t('macrosPage.ctaBody') }}</p>
-          <div class="mt-5 flex flex-wrap justify-center gap-3">
-            <a [href]="APP_STORE_URL" rel="noopener" class="v2-btn v2-btn--primary v2-btn--lg" (click)="onSignupClick()">
-              {{ t('macrosPage.ctaSignup') }}
-            </a>
-            <a href="/calculator" class="v2-btn v2-btn--ghost">
-              {{ t('macrosPage.ctaRefine') }}
-            </a>
-            <button
-              type="button"
-              class="v2-btn v2-btn--ghost inline-flex items-center gap-2"
-              (click)="onShare()"
-              [attr.aria-label]="t('macrosPage.shareAria')">
-              <lucide-icon name="share-2" [size]="14" />
+          <div class="s-answer">
+          <div>
+          <dl class="s-readout">
+            <div><dt>{{ t('macrosPage.kcalLabel') }}</dt><dd>{{ kcal() | number }}<small>{{ t('calculator.kcalUnit') }}</small></dd></div>
+            <div><dt>{{ t('macrosPage.proteinLabel') }}</dt><dd>{{ protein() }}<small>{{ t('calculator.proteinUnit') }}</small></dd></div>
+          </dl>
+          <div style="display: flex; flex-wrap: wrap; gap: 8px 20px; align-items: center; margin-top: 16px">
+            <a class="s-arrow" [href]="lp('/calculator') + '?goal=' + p.goal + '&weight=' + p.weight">{{ t('macrosPage.ctaRefine') }}</a>
+            <button type="button" class="s-btn s-btn--secondary s-btn--sm" (click)="onShare()">
+              <lucide-icon name="share-2" [size]="16" aria-hidden="true" />
               {{ shareLabel() }}
             </button>
+            <p class="s-sr" role="status">{{ justCopied() ? t('macrosPage.shareCopied') : '' }}</p>
           </div>
-        </ui-card>
 
-        <section class="mt-10">
-          <h2 class="v2-h2 mb-3">{{ t('macrosPage.howTitle') }}</h2>
-          <p class="v2-body-soft">{{ explainer() }}</p>
-          <p class="v2-caption mt-4">{{ t('macrosPage.disclaimer') }}</p>
-        </section>
+          @if (kcal() < 1500) {
+            <p class="s-caution">{{ t('calculator.lowIntake') }}</p>
+          }
 
-        <!-- Sibling cross-links: thicken the SEO crawl graph and let
-             visitors hop to nearby weights / other goals at the same
-             weight without bouncing back to /calculator. -->
-        <nav class="mt-10" aria-labelledby="related-targets">
-          <h2 id="related-targets" class="v2-h2 mb-3">
-            {{ t('macrosPage.relatedTitle') }}
-          </h2>
-          <div class="flex flex-wrap gap-2">
-            @for (link of siblingLinks(); track link.href) {
-              <a [href]="link.href" class="v2-link" style="padding: 6px 10px; border: 1px solid var(--v2-rule); border-radius: var(--v2-radius-sm); text-decoration: none;">
-                {{ link.label }}
-              </a>
-            }
+          <section class="s-prose" style="margin-top: clamp(32px, 4vw, 44px)" aria-labelledby="macros-how">
+            <h2 id="macros-how">{{ t('macrosPage.howTitle') }}</h2>
+            <p>{{ explainer() }}</p>
+            <p class="s-small">{{ t('macrosPage.disclaimer') }}</p>
+          </section>
           </div>
-        </nav>
-      }
-    </article>
+
+          <aside class="s-cta s-cta--side" [attr.aria-label]="t('macrosPage.ctaTitle')">
+            <div>
+              <h2 class="s-h3">{{ t('macrosPage.ctaTitle') }}</h2>
+              <p>{{ t('macrosPage.ctaBody') }}</p>
+            </div>
+            <div class="s-cta__actions">
+              <app-store-badges (picked)="onSignupClick()" />
+            </div>
+            <div class="s-cta__shot"><app-screen screen="today-hero" [cropTop]="135" [alt]="t('home.shots.today')" sizes="220px" /></div>
+          </aside>
+          </div>
+
+          <nav class="s-related" aria-labelledby="related-targets">
+            <h2 id="related-targets" class="s-h3">{{ t('macrosPage.relatedTitle') }}</h2>
+            <ul class="s-chips">
+              @for (link of siblingLinks(); track link.href) {
+                <li><a class="s-chip" [href]="lp(link.href)">{{ link.label }}</a></li>
+              }
+            </ul>
+          </nav>
+        }
+      </article>
+    </div>
     </ng-container>
   `,
 })
@@ -156,7 +153,10 @@ export class MacrosPageComponent {
     if (!p) return '';
     return this.translation.t(`macrosPage.explainer.${p.goal}`, {
       weight: p.weight,
-      kcal: this.kcal(),
+      // Same thousands separator as the readout above it (en-US grouping; the
+      // es-PR copy writes 1,980 too).
+      kcal: this.kcal().toLocaleString('en-US'),
+      eq: this.kcal() === p.weight * KCAL_MULTIPLIER[p.goal] ? '=' : '≈',
       protein: this.protein(),
     });
   });
@@ -206,7 +206,9 @@ export class MacrosPageComponent {
     return out;
   });
 
-  protected readonly APP_STORE_URL = APP_STORE_URL;
+  protected lp(path: string): string {
+    return localizedPath(path, this.translation.language());
+  }
 
   protected onSignupClick(): void {
     const p = this.parsed();
@@ -225,11 +227,11 @@ export class MacrosPageComponent {
   protected async onShare(): Promise<void> {
     const p = this.parsed();
     if (!p) return;
-    const url = `https://ignia.fit/macros/${p.goal}/${p.weight}-lb`;
+    const url = `https://ignia.fit${this.lp(`/macros/${p.goal}/${p.weight}-lb`)}`;
     const channel = await share({
       title: this.translation.t(`macrosPage.heading.${p.goal}`, { weight: p.weight }),
       text: this.translation.t('macrosPage.shareText', {
-        kcal: this.kcal(),
+        kcal: this.kcal().toLocaleString('en-US'),
         protein: this.protein(),
       }),
       url,

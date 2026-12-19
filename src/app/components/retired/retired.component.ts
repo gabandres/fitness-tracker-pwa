@@ -1,8 +1,8 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { TranslationService } from '../../services/translation.service';
-import { APP_STORE_URL, PLAY_STORE_URL, playBadgeSrc } from '../../utils/app-store';
-import { UiCard } from '../ui/card.component';
+import { localizedPath } from '../../i18n/locale-path';
+import { StoreBadgesComponent } from '../site/store-badges.component';
 
 /**
  * Where the logging app used to be (ADR-0036).
@@ -19,44 +19,29 @@ import { UiCard } from '../ui/card.component';
 @Component({
   selector: 'app-retired',
   standalone: true,
-  imports: [TranslocoDirective, UiCard],
+  imports: [TranslocoDirective, StoreBadgesComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <ng-container *transloco="let t">
-    <section class="max-w-[560px] mx-auto px-5 sm:px-6 py-16">
-      <ui-card>
-        <p class="v2-caption" style="color: var(--v2-accent); text-transform: uppercase; letter-spacing: 0.08em;">
-          {{ t('retired.section') }}
-        </p>
-        <h1 class="v2-h1 mt-2">{{ t('retired.title') }}</h1>
-        <p class="v2-body-soft mt-4">{{ t('retired.body') }}</p>
-        <p class="v2-body-soft mt-3">{{ t('retired.dataSafe') }}</p>
-
-        <div class="mt-8 flex flex-wrap items-center gap-4">
-          <a [href]="APP_STORE_URL" rel="noopener" [attr.aria-label]="t('retired.appStoreAlt')">
-            <img src="/appstore-badge.svg" alt="{{ t('retired.appStoreAlt') }}"
-              width="180" height="60" loading="lazy" decoding="async" class="h-[52px] w-auto" />
-          </a>
-          <a [href]="PLAY_STORE_URL" rel="noopener" [attr.aria-label]="t('retired.playStoreAlt')">
-            <img [src]="playBadgeSrc()" alt="{{ t('retired.playStoreAlt') }}"
-              width="564" height="168" loading="lazy" decoding="async" class="h-[52px] w-auto" />
-          </a>
-        </div>
-
-        <p class="v2-caption mt-8">
-          {{ t('retired.exportLead') }}
-          <a href="/privacy" class="v2-link">{{ t('retired.exportLink') }}</a>
-        </p>
-      </ui-card>
+    <section class="s-wrap s-message">
+      <p class="s-eyebrow" style="justify-content: center">{{ t('retired.section') }}</p>
+      <h1 class="s-h1">{{ t('retired.title') }}</h1>
+      <p class="s-lead">{{ t('retired.body') }}</p>
+      <p class="s-body" style="margin-top: 16px">{{ t('retired.dataSafe') }}</p>
+      <app-store-badges />
+      <p class="s-small" style="margin-top: 32px">
+        {{ t('retired.exportLead') }}
+        <a class="s-link" [href]="lp('/privacy')">{{ t('retired.exportLink') }}</a>
+      </p>
     </section>
     </ng-container>
   `,
 })
 export class RetiredComponent {
   private readonly i18n = inject(TranslationService);
-  protected readonly APP_STORE_URL = APP_STORE_URL;
-  protected readonly PLAY_STORE_URL = PLAY_STORE_URL;
-  protected readonly playBadgeSrc = computed(() => playBadgeSrc(this.i18n.language()));
+  protected lp(path: string): string {
+    return localizedPath(path, this.i18n.language());
+  }
 
   constructor() {
     // Belt and braces: the prerenderer never emits these URLs, but the SPA

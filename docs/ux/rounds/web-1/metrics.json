@@ -1,0 +1,668 @@
+{
+  "project": "ignia-web",
+  "round": 1,
+  "date": "2026-12-18",
+  "mode": "full",
+  "platforms": [
+    "web"
+  ],
+  "commit": "1b4bdeed2",
+  "rubric_version": "1.0.0",
+  "packs": {
+    "web": "1.0.0"
+  },
+  "trend_restart": true,
+  "code_only": false,
+  "judge": {
+    "model": "claude-opus-5-5",
+    "brief_version": "reviewer-brief 2026-12 (lead notes appended)"
+  },
+  "capture": {
+    "tool": "Playwright + axe-core (ux-tools/web/audit.mjs, from checks/web_audit.mjs) against npm run build served by firebase serve --only hosting",
+    "dir": "C:/Users/gabri/ux-tools/web/cap/w1",
+    "matrix": {
+      "languages": [
+        "en",
+        "es-PR"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "sizes": [
+        "1440x900",
+        "390x844",
+        "320x256 (reflow)"
+      ],
+      "text_scales": [
+        100,
+        200
+      ]
+    },
+    "screens": [
+      "/",
+      "/calculator",
+      "/protein-calculator",
+      "/macros/lose/180-lb",
+      "/macros/gain/150-lb",
+      "/es/macros/maintain/160-lb",
+      "/faq",
+      "/vs/{myfitnesspal,calai,macrofactor,cronometer,loseit}",
+      "/transformations",
+      "/changelog",
+      "/status",
+      "/privacy",
+      "/terms",
+      "/support",
+      "/download",
+      "/app",
+      "/not-a-page",
+      "(es twins)",
+      "season band 2026-12-28 / 2027-01-31"
+    ]
+  },
+  "page_length": {
+    "en-light:root@1440x900": {
+      "screens": 8.04,
+      "source": "scroll",
+      "list_page": true
+    },
+    "en-light:calculator@1440x900": {
+      "screens": 2.19,
+      "source": "scroll",
+      "list_page": false
+    },
+    "en-light:protein-calculator@1440x900": {
+      "screens": 2.19,
+      "source": "scroll",
+      "list_page": false
+    },
+    "en-light:macros-lose-180-lb@1440x900": {
+      "screens": 2.68,
+      "source": "scroll",
+      "list_page": true
+    },
+    "en-light:macros-gain-150-lb@1440x900": {
+      "screens": 2.54,
+      "source": "scroll",
+      "list_page": true
+    },
+    "en-light:faq@1440x900": {
+      "screens": 2.12,
+      "source": "scroll",
+      "list_page": true
+    },
+    "en-light:vs-myfitnesspal@1440x900": {
+      "screens": 3.2,
+      "source": "scroll",
+      "list_page": true
+    },
+    "en-light:vs-calai@1440x900": {
+      "screens": 2.97,
+      "source": "scroll",
+      "list_page": true
+    },
+    "en-light:vs-macrofactor@1440x900": {
+      "screens": 2.99,
+      "source": "scroll",
+      "list_page": true
+    },
+    "en-light:vs-cronometer@1440x900": {
+      "screens": 3.08,
+      "source": "scroll",
+      "list_page": true
+    },
+    "en-light:vs-loseit@1440x900": {
+      "screens": 2.93,
+      "source": "scroll",
+      "list_page": true
+    },
+    "en-light:transformations@1440x900": {
+      "screens": 1.54,
+      "source": "scroll",
+      "list_page": false
+    },
+    "en-light:changelog@1440x900": {
+      "screens": 2.17,
+      "source": "scroll",
+      "list_page": true
+    },
+    "en-light:status@1440x900": {
+      "screens": 1.72,
+      "source": "scroll",
+      "list_page": false
+    },
+    "en-light:privacy@1440x900": {
+      "screens": 5.4,
+      "source": "scroll",
+      "list_page": true
+    },
+    "en-light:terms@1440x900": {
+      "screens": 4.16,
+      "source": "scroll",
+      "list_page": true
+    },
+    "en-light:support@1440x900": {
+      "screens": 2.6,
+      "source": "scroll",
+      "list_page": false
+    },
+    "en-light:download@1440x900": {
+      "screens": 2.25,
+      "source": "scroll",
+      "list_page": false
+    },
+    "en-light:app@1440x900": {
+      "screens": 1.5,
+      "source": "scroll",
+      "list_page": false
+    },
+    "en-light:not-a-page@1440x900": {
+      "screens": 1.35,
+      "source": "scroll",
+      "list_page": false
+    },
+    "en-light:u-not-a-profile@1440x900": {
+      "screens": 1,
+      "source": "scroll",
+      "list_page": false
+    },
+    "en-light:root@390x844": {
+      "screens": 14.47,
+      "source": "scroll",
+      "list_page": true
+    },
+    "en-light:calculator@390x844": {
+      "screens": 3.48,
+      "source": "scroll",
+      "list_page": false
+    },
+    "en-light:protein-calculator@390x844": {
+      "screens": 3.54,
+      "source": "scroll",
+      "list_page": false
+    },
+    "en-light:macros-lose-180-lb@390x844": {
+      "screens": 3.72,
+      "source": "scroll",
+      "list_page": true
+    },
+    "en-light:macros-gain-150-lb@390x844": {
+      "screens": 3.47,
+      "source": "scroll",
+      "list_page": true
+    },
+    "en-light:faq@390x844": {
+      "screens": 3.6,
+      "source": "scroll",
+      "list_page": true
+    },
+    "en-light:vs-myfitnesspal@390x844": {
+      "screens": 5.71,
+      "source": "scroll",
+      "list_page": true
+    },
+    "en-light:vs-calai@390x844": {
+      "screens": 5.18,
+      "source": "scroll",
+      "list_page": true
+    },
+    "en-light:vs-macrofactor@390x844": {
+      "screens": 5.31,
+      "source": "scroll",
+      "list_page": true
+    },
+    "en-light:vs-cronometer@390x844": {
+      "screens": 5.33,
+      "source": "scroll",
+      "list_page": true
+    },
+    "en-light:vs-loseit@390x844": {
+      "screens": 5.08,
+      "source": "scroll",
+      "list_page": true
+    },
+    "en-light:transformations@390x844": {
+      "screens": 2.48,
+      "source": "scroll",
+      "list_page": false
+    },
+    "en-light:changelog@390x844": {
+      "screens": 3.39,
+      "source": "scroll",
+      "list_page": true
+    },
+    "en-light:status@390x844": {
+      "screens": 2.47,
+      "source": "scroll",
+      "list_page": false
+    },
+    "en-light:privacy@390x844": {
+      "screens": 9.32,
+      "source": "scroll",
+      "list_page": true
+    },
+    "en-light:terms@390x844": {
+      "screens": 7.27,
+      "source": "scroll",
+      "list_page": true
+    },
+    "en-light:support@390x844": {
+      "screens": 3.36,
+      "source": "scroll",
+      "list_page": false
+    },
+    "en-light:download@390x844": {
+      "screens": 3.09,
+      "source": "scroll",
+      "list_page": false
+    },
+    "en-light:app@390x844": {
+      "screens": 2.28,
+      "source": "scroll",
+      "list_page": false
+    },
+    "en-light:not-a-page@390x844": {
+      "screens": 2.18,
+      "source": "scroll",
+      "list_page": false
+    },
+    "en-light:u-not-a-profile@390x844": {
+      "screens": 1,
+      "source": "scroll",
+      "list_page": false
+    },
+    "es-dark:es@1440x900": {
+      "screens": 8.13,
+      "source": "scroll",
+      "list_page": true
+    },
+    "es-dark:es-calculator@1440x900": {
+      "screens": 2.17,
+      "source": "scroll",
+      "list_page": false
+    },
+    "es-dark:es-protein-calculator@1440x900": {
+      "screens": 2.25,
+      "source": "scroll",
+      "list_page": false
+    },
+    "es-dark:es-macros-maintain-160-lb@1440x900": {
+      "screens": 2.68,
+      "source": "scroll",
+      "list_page": true
+    },
+    "es-dark:es-faq@1440x900": {
+      "screens": 2.11,
+      "source": "scroll",
+      "list_page": true
+    },
+    "es-dark:es-vs-myfitnesspal@1440x900": {
+      "screens": 3.3,
+      "source": "scroll",
+      "list_page": true
+    },
+    "es-dark:es-vs-calai@1440x900": {
+      "screens": 3.13,
+      "source": "scroll",
+      "list_page": true
+    },
+    "es-dark:es-vs-macrofactor@1440x900": {
+      "screens": 3.07,
+      "source": "scroll",
+      "list_page": true
+    },
+    "es-dark:es-vs-cronometer@1440x900": {
+      "screens": 3.13,
+      "source": "scroll",
+      "list_page": true
+    },
+    "es-dark:es-vs-loseit@1440x900": {
+      "screens": 3,
+      "source": "scroll",
+      "list_page": true
+    },
+    "es-dark:es-transformations@1440x900": {
+      "screens": 1.55,
+      "source": "scroll",
+      "list_page": false
+    },
+    "es-dark:es-changelog@1440x900": {
+      "screens": 2.33,
+      "source": "scroll",
+      "list_page": true
+    },
+    "es-dark:es-status@1440x900": {
+      "screens": 1.73,
+      "source": "scroll",
+      "list_page": false
+    },
+    "es-dark:es-privacy@1440x900": {
+      "screens": 5.55,
+      "source": "scroll",
+      "list_page": true
+    },
+    "es-dark:es-terms@1440x900": {
+      "screens": 4.45,
+      "source": "scroll",
+      "list_page": true
+    },
+    "es-dark:es-support@1440x900": {
+      "screens": 2.46,
+      "source": "scroll",
+      "list_page": false
+    },
+    "es-dark:es-download@1440x900": {
+      "screens": 2.17,
+      "source": "scroll",
+      "list_page": false
+    },
+    "es-dark:es-app@1440x900": {
+      "screens": 1.56,
+      "source": "scroll",
+      "list_page": false
+    },
+    "es-dark:es-not-a-page@1440x900": {
+      "screens": 1.42,
+      "source": "scroll",
+      "list_page": false
+    },
+    "es-dark:es@390x844": {
+      "screens": 14.54,
+      "source": "scroll",
+      "list_page": true
+    },
+    "es-dark:es-calculator@390x844": {
+      "screens": 3.6,
+      "source": "scroll",
+      "list_page": false
+    },
+    "es-dark:es-protein-calculator@390x844": {
+      "screens": 3.66,
+      "source": "scroll",
+      "list_page": false
+    },
+    "es-dark:es-macros-maintain-160-lb@390x844": {
+      "screens": 3.83,
+      "source": "scroll",
+      "list_page": true
+    },
+    "es-dark:es-faq@390x844": {
+      "screens": 3.64,
+      "source": "scroll",
+      "list_page": true
+    },
+    "es-dark:es-vs-myfitnesspal@390x844": {
+      "screens": 5.83,
+      "source": "scroll",
+      "list_page": true
+    },
+    "es-dark:es-vs-calai@390x844": {
+      "screens": 5.35,
+      "source": "scroll",
+      "list_page": true
+    },
+    "es-dark:es-vs-macrofactor@390x844": {
+      "screens": 5.43,
+      "source": "scroll",
+      "list_page": true
+    },
+    "es-dark:es-vs-cronometer@390x844": {
+      "screens": 5.48,
+      "source": "scroll",
+      "list_page": true
+    },
+    "es-dark:es-vs-loseit@390x844": {
+      "screens": 5.25,
+      "source": "scroll",
+      "list_page": true
+    },
+    "es-dark:es-transformations@390x844": {
+      "screens": 2.52,
+      "source": "scroll",
+      "list_page": false
+    },
+    "es-dark:es-changelog@390x844": {
+      "screens": 3.64,
+      "source": "scroll",
+      "list_page": true
+    },
+    "es-dark:es-status@390x844": {
+      "screens": 2.64,
+      "source": "scroll",
+      "list_page": false
+    },
+    "es-dark:es-privacy@390x844": {
+      "screens": 10.05,
+      "source": "scroll",
+      "list_page": true
+    },
+    "es-dark:es-terms@390x844": {
+      "screens": 7.91,
+      "source": "scroll",
+      "list_page": true
+    },
+    "es-dark:es-support@390x844": {
+      "screens": 3.18,
+      "source": "scroll",
+      "list_page": false
+    },
+    "es-dark:es-download@390x844": {
+      "screens": 2.91,
+      "source": "scroll",
+      "list_page": false
+    },
+    "es-dark:es-app@390x844": {
+      "screens": 2.36,
+      "source": "scroll",
+      "list_page": false
+    },
+    "es-dark:es-not-a-page@390x844": {
+      "screens": 2.22,
+      "source": "scroll",
+      "list_page": false
+    }
+  },
+  "page_length_after_fixes_1440": {
+    "root@1440x900": 8.08,
+    "calculator@1440x900": 1.72,
+    "protein-calculator@1440x900": 1.72,
+    "macros-lose-180-lb@1440x900": 2.67,
+    "macros-gain-150-lb@1440x900": 2.49,
+    "faq@1440x900": 1.97,
+    "vs-myfitnesspal@1440x900": 3.36,
+    "vs-calai@1440x900": 3.25,
+    "vs-macrofactor@1440x900": 3.17,
+    "vs-cronometer@1440x900": 3.28,
+    "vs-loseit@1440x900": 3.15,
+    "transformations@1440x900": 1.36,
+    "changelog@1440x900": 3.47,
+    "status@1440x900": 1.64,
+    "privacy@1440x900": 5.35,
+    "terms@1440x900": 4.08,
+    "support@1440x900": 1.8,
+    "download@1440x900": 1.77,
+    "app@1440x900": 1.49,
+    "not-a-page@1440x900": 1.39,
+    "es@1440x900": 8.43,
+    "es-calculator@1440x900": 1.72,
+    "es-protein-calculator@1440x900": 1.72,
+    "es-macros-maintain-160-lb@1440x900": 2.66,
+    "es-faq@1440x900": 1.97,
+    "es-vs-myfitnesspal@1440x900": 3.56,
+    "es-vs-calai@1440x900": 3.31,
+    "es-vs-macrofactor@1440x900": 3.31,
+    "es-vs-cronometer@1440x900": 3.34,
+    "es-vs-loseit@1440x900": 3.27,
+    "es-transformations@1440x900": 1.39,
+    "es-changelog@1440x900": 3.6,
+    "es-status@1440x900": 1.67,
+    "es-privacy@1440x900": 5.51,
+    "es-terms@1440x900": 4.38,
+    "es-support@1440x900": 1.85,
+    "es-download@1440x900": 1.9,
+    "es-app@1440x900": 1.52,
+    "es-not-a-page@1440x900": 1.42
+  },
+  "audits": {
+    "axe": {
+      "errors": 0,
+      "report": "cap/w1/*/findings.jsonl (W1 capture); re-check after fixes: 0"
+    },
+    "lighthouse_lab_after_fixes": {
+      "/": {
+        "scores": {
+          "performance": 65,
+          "accessibility": 100,
+          "best-practices": 100,
+          "seo": 100
+        },
+        "lcp_s": 5.9,
+        "cls": 0.013,
+        "tbt_ms": 302
+      },
+      "/calculator": {
+        "scores": {
+          "performance": 76,
+          "accessibility": 100,
+          "best-practices": 100,
+          "seo": 100
+        },
+        "lcp_s": 4.8,
+        "cls": 0,
+        "tbt_ms": 292
+      },
+      "/macros/lose/180-lb": {
+        "scores": {
+          "performance": 78,
+          "accessibility": 100,
+          "best-practices": 100,
+          "seo": 100
+        },
+        "lcp_s": 4.4,
+        "cls": 0,
+        "tbt_ms": 316
+      }
+    }
+  },
+  "readability": {
+    "engine": "builtin",
+    "en": {
+      "strings": 527,
+      "flesch_reading_ease": 71.0,
+      "long_sentences": 38
+    },
+    "es": {
+      "strings": 527,
+      "szigriszt_pazos": 72.2,
+      "long_sentences": 36
+    },
+    "locale_parity": "527 = 527 keys, 0 missing"
+  },
+  "compliance": {
+    "pass": 14,
+    "fail": 10,
+    "not_tested": 5,
+    "failed_rules": [
+      "N-FIGURE",
+      "A-2.5.3",
+      "A-1.4.4",
+      "A-3.2.3",
+      "A-3.2.4",
+      "P-WEB-01",
+      "P-WEB-11",
+      "M-LEN-1",
+      "M-LEN-2",
+      "X-ignia-web-02/03/04"
+    ]
+  },
+  "walkthrough": {
+    "visitor-phone/install": {
+      "steps": 1,
+      "failures": 0,
+      "completed": true
+    },
+    "calculator": {
+      "steps": 2,
+      "failures": 1,
+      "completed": true
+    },
+    "keyboard": {
+      "steps": 0,
+      "failures": 0,
+      "completed": true
+    },
+    "comparing/vs-mfp": {
+      "steps": 2,
+      "failures": 1,
+      "completed": true
+    },
+    "es-PR/tasks1-3": {
+      "steps": 2,
+      "failures": 1,
+      "completed": true
+    },
+    "existing-user/delete": {
+      "steps": 2,
+      "failures": 0,
+      "completed": true
+    }
+  },
+  "scores": {
+    "criteria": {
+      "C1": 7.21,
+      "C2": 6.0,
+      "C3": 7.98,
+      "C4": 8.61,
+      "C5": 7.61,
+      "C6": 8.0,
+      "C7": 8.0,
+      "C8": 8.21,
+      "C9": 9.61,
+      "C10": 10.0,
+      "C11": 6.79,
+      "C12": 7.09
+    },
+    "judged": 78.4,
+    "caps_applied": [
+      "C11 (reviewer A): A-2.5.3 Level A on the primary path",
+      "C1 (reviewer B): N-FIGURE",
+      "C2 (both): many Medium"
+    ],
+    "by_reviewer": {
+      "A": 78.5,
+      "B": 78.4
+    },
+    "by_reviewer_criteria": {
+      "A": {
+        "C1": 8,
+        "C2": 6,
+        "C3": 7,
+        "C4": 9,
+        "C5": 8,
+        "C6": 8,
+        "C7": 8,
+        "C8": 9,
+        "C9": 10,
+        "C10": 10,
+        "C11": 6,
+        "C12": 6.5
+      },
+      "B": {
+        "C1": 6,
+        "C2": 6,
+        "C3": 9.5,
+        "C4": 8,
+        "C5": 7,
+        "C6": 8,
+        "C7": 8,
+        "C8": 7,
+        "C9": 9,
+        "C10": 10,
+        "C11": 8,
+        "C12": 8
+      }
+    },
+    "weights": "A 8.5 (landing 3, calculator 2, macros 1, 404/retired 0.5, header/footer 2), B 5.5 (vs 1.5, faq 1, support 1, status/changelog/transformations/legal 0.5 each)"
+  }
+}

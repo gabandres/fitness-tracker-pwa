@@ -30,7 +30,9 @@ doc it writes) through the injected `Firestore`, and `/admin` goes through `Admi
 width; `AdminComponent` handles signed-in-but-not-admin). Routing is a signal read off `location.pathname` in `app.ts`
 — there is no `<router-outlet>`, which is what lets `scripts/prerender-seo.mjs` serve every content page from the same
 `index.html`. The retired logging routes (`/app`, `/history`, `/trends`, `/body`, `/train`, `/onboarding`) render
-`RetiredComponent`, not a 404. **`LEDGER_PORT`, `FitnessStore`, `FirestoreLedgerCore` and `in-memory-ledger.adapter`
+`RetiredComponent`, not a 404. Hosting has no catch-all rewrite: an unknown URL answers 404 with the shell
+(`404.html`, written by the prerender), so **a new route without a prerendered file needs a rewrite in `firebase.json`**.
+**`LEDGER_PORT`, `FitnessStore`, `FirestoreLedgerCore` and `in-memory-ledger.adapter`
 are gone** — if a doc still cites them it is stale.
 
 **The admin.** The one admin is the owner's Gmail, the sole entry of `SEED_ADMINS` in `functions/src/admin-claims.ts`,

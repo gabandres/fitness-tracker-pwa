@@ -141,3 +141,52 @@ on this rubric as an owner question; none are invented here.
 §S16–§S25 in `UX_AUDIT.md` (S18–S20 code-only, S21 first on-device, S25 rendered, 27 rounds, closed 2026-12-06 with
 every surface ≥ 9.0 on its own 10-point rubric). **Round 1 under `docs/ux/rounds/1/` is the first on this rubric:
 the score trend restarts there**; S25 scores are history, not comparable.
+
+## Web (ignia.fit public site) — added 2026-12-18, all lines provisional unless marked owner
+
+Owner, 2026-12-18: revamp the whole public site for Jan 1; review it with /ux-review in a loop until EVERY judged
+criterion is above 9 (stricter than "clean"); agents on **sss only** (owner overrode the sss usage gate).
+
+- **Platform / pack**: web 1.0.0 (`rubric/packs/web.md`, first pilot → its trend starts at round W1). Web rounds are
+  numbered `docs/ux/rounds/web-<n>/` so they never mix with the mobile trend.
+- **Scope**: the public shell: `/`, `/vs/<competitor>` (every one prerendered), `/calculator`, `/macros/...` (sample 3:
+  one lose, one gain, one es), `/faq`, `/transformations`, `/changelog`, `/status`, `/privacy`, `/terms`, `/support`
+  (and `support.html`/`download.html`/`open.html` if served), `/u/<slug>` (a public profile that exists; read-only),
+  a retired route (`/app`), a 404. Spanish routes as the prerender emits them. **Out of scope**: `/admin`, admin-gate,
+  auth-action (owner-only or token flows; nothing is signed in).
+- **Scratch data**: none needed: public pages only, no sign-in, no form submits that write. Firestore reads are the
+  public docs the pages already read (`public/stats`, `publicProfiles/{slug}`, `status/heartbeat`).
+- **Capture engine**: prod build in the web-revamp worktree (`npm run build`), served through the real hosting config:
+  `npx firebase serve --only hosting --port 5055` (test-web-ui skill). Then
+  `node <skill>/checks/web_audit.mjs --base http://localhost:5055 --routes <list> --project ignia-web --out <dir>
+  --list-pages <long pages> --primary /` with playwright + @axe-core/playwright installed in a scratch tools folder
+  (NOT the repo lockfile). Tiles: `tile_screens.py --viewport 1440x900` and `390x844`.
+- **Matrix**: default rounds en-light + es-PR-dark at both viewports; full rounds en/es-PR × light/dark × 1440/390,
+  plus 200 % text and 320 px reflow, plus Lighthouse (lab) on `/`, `/calculator`, one `/macros` page.
+- **Reference size** for M-LEN: 1440×900 (desktop); 390×844 lengths are reported in `metrics.json`, not counted (a
+  phone page is always longer; judged under C5 instead). Provisional, lead W1 [owner].
+- **List/landing pages** (M-LEN not flagged): `/`, `/vs/*`, `/faq`, `/changelog`, `/macros/*`, `/privacy`, `/terms`.
+- **Weights**: landing 3 · calculator 2 · /vs 1.5 · /macros 1 · /faq 1 · /support 1 · /status 0.5 · /changelog 0.5 ·
+  /transformations 0.5 · /privacy + /terms 0.5 · /u profile 0.5 · 404 + retired 0.5 · header/footer/nav (every page) 2.
+- **Personas / top tasks**:
+  | Persona | Task | Success | Budget |
+  |---|---|---|---|
+  | Visitor from a New-Year search, phone | Understand what Ignia is and install | store page opened from the right badge for their OS | 1 tap from the first screen |
+  | Visitor comparing apps | From `/vs/myfitnesspal` know what differs and what is free | can state 3 differences, reaches install | 2 |
+  | Calculator user | Get a kcal + protein number for themselves | number with unit and how it was made | 6 fields max |
+  | es-PR visitor | Any of the above in Spanish | no English left | same |
+  | Existing user | Delete my account / get support | delete-account instructions reached | 2 from `/` |
+  | Keyboard / screen-reader user | Reach install and the calculator result | announced, focus visible | failures only |
+- **Project rules (web)**:
+  | ID | Severity | Rule | Criterion |
+  |---|---|---|---|
+  | X-ignia-web-01 | High | No invented social proof: no testimonials, ratings, user counts, logos or awards that are not real and sourced | C3 |
+  | X-ignia-web-02 | Medium | Store badges go to the right store listing for the locale; both platforms always reachable | C6 |
+  | X-ignia-web-03 | Medium | es-PR reads naturally, parity with en, no mojibake | C2 |
+  | X-ignia-web-04 | Medium | Every number carries its unit and says how it was made (estimate vs measured) | C2/C3 |
+  | X-ignia-web-05 | Medium | A seasonal (January) element never looks stale outside its window | C4 |
+  | X-ignia-web-06 | High | Every app screenshot on the site matches the current app (owner, 2026-12-18: no stale images): captured from a build of `main` no older than the last UI change, recorded in `docs/ux/web-revamp-direction.md`; es-PR pages show es-PR screens | C3 |
+- **Reviewers**: default = one reviewer on sss; full = two reviewers, both on sss (owner, 2026-12-18; same model and
+  brief), split A: landing, header/footer, calculator, /macros, 404/retired; B: /vs, /faq, /support, /status,
+  /changelog, /transformations, legal, /u. Verify pass on sss. Juror: skip (sss Fable at 97 %); disputes → owner.
+- **Calibration**: none yet; round W1 proposes anchors as an owner question.
